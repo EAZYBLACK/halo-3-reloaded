@@ -430,7 +430,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
         float magnitude = normalize3d(&direction);
         if (magnitude != 0.0f) {
           float deceleration = handling->minimum_deceleration - drag;
-          float maximum_deceleration = (float)TLS_GAME_TIME_GLOBALS->ticks_per_second * magnitude;
+          float maximum_deceleration = (float)TLS_GAME_TIME_GLOBALS->tick_rate * magnitude;
           deceleration = maximum_deceleration > deceleration ? deceleration : maximum_deceleration;
           deceleration = MAX(deceleration, 0.0f);
           vehicle_type_alien_scout_add_scaled_vector(&acceleration, &direction, -(drag + deceleration), &acceleration);

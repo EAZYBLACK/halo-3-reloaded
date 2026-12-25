@@ -37,10 +37,10 @@ struct s_runtime_pool_memory_usage
 };
 struct s_havok_memory_usage
 {
-    union { s_runtime_pool_memory_usage runtime; s_runtime_pool_memory_usage runtime_pool_memory_usage; };
-    union { s_startup_pool_memory_usage startup; s_startup_pool_memory_usage startup_pool_memory_usage; };
+    s_runtime_pool_memory_usage runtime_pool_memory_usage;
+    s_startup_pool_memory_usage startup_pool_memory_usage;
     union { s_startup_pool_memory_usage overflow; s_startup_pool_memory_usage overflow_pool_memory_usage; };
-    union { s_2nd_overflow_pool_memory_usage second_overflow; s_2nd_overflow_pool_memory_usage second_overflow_pool_memory_usage; };
+    s_2nd_overflow_pool_memory_usage second_overflow_pool_memory_usage;
 };
 
 typedef char havok_memory_usage_size[(sizeof(s_havok_memory_usage) == 0x114) ? 1 : -1];

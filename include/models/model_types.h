@@ -84,26 +84,26 @@ struct s_model_definition
         };
     };
     s_tag_block variants;
-    s_tag_block groups;
+    s_tag_block instance_groups;
     s_tag_block materials;
     s_tag_block damage_info;
     s_tag_block targets;
-    s_tag_block regions;
-    s_tag_block nodes;
+    s_tag_block runtime_regions;
+    s_tag_block runtime_nodes;
     long runtime_node_list_checksum;
-    c_typed_tag_block<s_model_object_data> object_data;
+    c_typed_tag_block<s_model_object_data> model_object_data;
     s_tag_reference default_dialogue;
     s_tag_reference default_dialogue_female;
     unsigned long flags;
     long default_dialogue_sound_effect_id;
-    flags256 node_mask;
-    flags256 render_only_section_flags;
-    unsigned long runtime_flags;
+    flags256 render_only_node_flags;
+    flags256 sections_requiring_render_only_nodes;
+    unsigned long private_flags;
     s_tag_block scenario_load_parameters;
-    unsigned char shadow_detail;
-    unsigned char shadow_bounces;
-    s_tag_block shadow_cast_overrides;
-    s_tag_block shadow_receive_overrides;
+    unsigned char prt_shadow_detail;
+    unsigned char prt_shadow_bounces;
+    s_tag_block prt_region_shadow_cast_overrides;
+    s_tag_block prt_region_shadow_receive_overrides;
     s_tag_block model_occlusion_spheres;
     unsigned long shield_impact_third_person_group_tag;
     TAG_POINTER(const char) shield_impact_third_person_name;
@@ -115,14 +115,14 @@ struct s_model_definition
     long tag_index_184;
 };
 
-typedef char model_object_data_offset[(offsetof(s_model_definition, object_data) == 0xbc) ? 1 : -1];
+typedef char model_model_object_data_offset[(offsetof(s_model_definition, model_object_data) == 0xbc) ? 1 : -1];
 typedef char model_definition_size[(sizeof(s_model_definition) == 0x188) ? 1 : -1];
-typedef char model_section_flags_offset[(offsetof(s_model_definition, render_only_section_flags) == 0x110) ? 1 : -1];
-typedef char model_runtime_flags_offset[(offsetof(s_model_definition, runtime_flags) == 0x130) ? 1 : -1];
+typedef char model_section_flags_offset[(offsetof(s_model_definition, sections_requiring_render_only_nodes) == 0x110) ? 1 : -1];
+typedef char model_private_flags_offset[(offsetof(s_model_definition, private_flags) == 0x130) ? 1 : -1];
 typedef char model_scenario_load_parameters_offset[(offsetof(s_model_definition, scenario_load_parameters) == 0x134) ? 1 : -1];
-typedef char model_shadow_detail_offset[(offsetof(s_model_definition, shadow_detail) == 0x140) ? 1 : -1];
-typedef char model_shadow_cast_overrides_offset[(offsetof(s_model_definition, shadow_cast_overrides) == 0x144) ? 1 : -1];
-typedef char model_shadow_receive_overrides_offset[(offsetof(s_model_definition, shadow_receive_overrides) == 0x150) ? 1 : -1];
+typedef char model_prt_shadow_detail_offset[(offsetof(s_model_definition, prt_shadow_detail) == 0x140) ? 1 : -1];
+typedef char model_prt_region_shadow_cast_overrides_offset[(offsetof(s_model_definition, prt_region_shadow_cast_overrides) == 0x144) ? 1 : -1];
+typedef char model_prt_region_shadow_receive_overrides_offset[(offsetof(s_model_definition, prt_region_shadow_receive_overrides) == 0x150) ? 1 : -1];
 
 typedef char model_render_override_offset[(offsetof(s_model_definition, tag_index_174) == 0x174) ? 1 : -1];
 typedef char model_render_override_alternate_offset[(offsetof(s_model_definition, tag_index_184) == 0x184) ? 1 : -1];
@@ -143,13 +143,13 @@ typedef char model_materials_offset[(offsetof(s_model_definition, materials) == 
 
 typedef char model_damage_info_offset[(offsetof(s_model_definition, damage_info) == 0x88) ? 1 : -1];
 typedef char model_targets_offset[(offsetof(s_model_definition, targets) == 0x94) ? 1 : -1];
-typedef char model_regions_offset[(offsetof(s_model_definition, regions) == 0xa0) ? 1 : -1];
+typedef char model_runtime_regions_offset[(offsetof(s_model_definition, runtime_regions) == 0xa0) ? 1 : -1];
 typedef char model_flags_offset[(offsetof(s_model_definition, flags) == 0xe8) ? 1 : -1];
 
 typedef char model_model_occlusion_spheres_offset[(offsetof(s_model_definition, model_occlusion_spheres) == 0x15c) ? 1 : -1];
 
 typedef char model_animation_distance_offset[(offsetof(s_model_definition, animation_lod_distance) == 0x48) ? 1 : -1];
-typedef char model_node_mask_offset[(offsetof(s_model_definition, node_mask) == 0xf0) ? 1 : -1];
+typedef char model_render_only_node_flags_offset[(offsetof(s_model_definition, render_only_node_flags) == 0xf0) ? 1 : -1];
 
 typedef char model_default_dialogue_offset[(offsetof(s_model_definition, default_dialogue.index) == 0xd4) ? 1 : -1];
 typedef char model_default_dialogue_female_offset[(offsetof(s_model_definition, default_dialogue_female.index) == 0xe4) ? 1 : -1];

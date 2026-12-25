@@ -150,7 +150,7 @@ static long bot_profile_times_met(long controller_index, unsigned short hopper_i
         const s_files_user_recent_players_entry &entry = history.list[i];
         if (entry.hopper_identifier != hopper_identifier)
             continue;
-        if (memcmp(entry.player_identifier, &xuid, sizeof(xuid)) == 0)
+        if (memcmp(entry.xuid, &xuid, sizeof(xuid)) == 0)
             met++;
         examined++;
     }

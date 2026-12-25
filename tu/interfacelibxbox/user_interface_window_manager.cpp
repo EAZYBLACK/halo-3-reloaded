@@ -736,7 +736,7 @@ extern "C" bool window_manager_non_dead_cam_ui_active_for_game_player_controller
 
 static __forceinline bool window_manager_bink_playback_active()
 {
-    return bink_globals.active && bink_globals.enabled;
+    return bink_globals.initialized && bink_globals.playing;
 }
 static const float k_window_manager_sound_class_fade_time = 0.0f;
 // @address 0x9cc70 window_manager_update_fade
@@ -1063,7 +1063,7 @@ extern "C" void window_manager_add_widgets_to_render_list_recursive(const rectan
 }
 static __forceinline bool window_manager_bink_blocks_rendering()
 {
-    return bink_globals.active && (bink_globals.control_flags & 8) != 0;
+    return bink_globals.initialized && (bink_globals.control_flags & 8) != 0;
 }
 static __forceinline s_window_manager_screen_render_data *window_manager_screen_get_render_state(c_gui_screen_widget *screen)
 {
@@ -1742,7 +1742,7 @@ extern "C" bool window_manager_controller_input_should_be_suppressed(c_window_ma
 
 static __forceinline void window_manager_update_last_input_time()
 {
-    long milliseconds = g_user_interface_globals.milliseconds.peek();
+    long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
     __lwsync();
     _InterlockedExchange(&g_user_interface_globals.last_event_handled_milliseconds.value, milliseconds);
 }
@@ -1957,7 +1957,7 @@ c_gui_screen_widget *c_window_manager::load_screen(
                         gui_widget_add_child_widget(parent_handle->screen, screen);
                 }
                 gui_screen_widget_pre_update(screen);
-                long current_milliseconds = g_user_interface_globals.milliseconds.peek();
+                long current_milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
                 screen->update(current_milliseconds);
                 screen->post_update();
             }
@@ -2274,7 +2274,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
 
 static __forceinline unsigned long window_manager_get_ui_milliseconds()
 {
-    long milliseconds = g_user_interface_globals.milliseconds.peek();
+    long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
     return milliseconds;
 }
 

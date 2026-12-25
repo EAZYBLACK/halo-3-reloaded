@@ -74,9 +74,9 @@ static s_bot_grenade_info bot_grenade_info(short slot)
         for (long ri = 0; ri < rcount; ri++) {
             const s_projectile_material_response_definition *mr =
                 (const s_projectile_material_response_definition *)(base + ri * 64);
-            if (mr->response == 3 || mr->possible_response == 3)
+            if (mr->default_response == 3 || mr->possible_response == 3)
                 has_attach = true;
-            if (mr->response == 4 || mr->response == 5)
+            if (mr->default_response == 4 || mr->default_response == 5)
                 has_bounce = true;
         }
     }

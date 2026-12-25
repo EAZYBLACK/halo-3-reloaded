@@ -39,7 +39,7 @@ private:
     bool m_zoomed;
     bool m_prefer_tight;
     unsigned short m_zoom_level;
-    short m_last_seat_index;
+    short m_seat_index;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

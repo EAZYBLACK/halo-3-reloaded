@@ -240,7 +240,7 @@ void c_managed_session_overlapped_task::complete()
 bool managed_session_can_create_session(enum e_network_session_class _sym_p0)
 {
     bool has_controller = get_first_signed_in_controller_index() != _controller_none;
-    bool session_available = g_transport_security_globals.address_resolved;
+    bool session_available = g_transport_security_globals.local_address_valid;
     bool online_available = ::online_is_connected_to_live();
 
     if (((int)_sym_p0) == 2)
@@ -282,7 +282,7 @@ extern "C" long managed_session_create_host(long session_class, s_managed_sessio
     if (index != -1) {
         s_online_managed_session *session = online_session_get(index);
         session->session_class = session_class;
-        session->platform = 0;
+        session->secure_key_platform = 0;
         session->desired.private_slot_count = 0;
         session->desired.public_slot_count = 0;
         session_flag_set(session->flags, 1, creation_flags.test(_managed_session_creation_master));
@@ -311,7 +311,7 @@ long managed_session_create_client(e_network_session_class session_class,
     if (index != -1) {
         s_online_managed_session *session = online_session_get(index);
         session->session_class = session_class;
-        session->platform = platform;
+        session->secure_key_platform = platform;
         session->desired.private_slot_count = 0;
         session->desired.public_slot_count = 16;
         session->desired.description.secure_address = *host_address;
@@ -614,7 +614,7 @@ bool managed_session_get_security_information(
                     memcpy(description, &entry->actual.description, sizeof(*description));
             }
             if (platform)
-                *platform = (e_transport_platform)entry->platform;
+                *platform = (e_transport_platform)entry->secure_key_platform;
             result = true;
         }
     }
@@ -894,7 +894,7 @@ void managed_session_delete_session_internal(long index, s_online_managed_sessio
         if (transport_qos_globals.initialized)
             XNetQosListen((const s_transport_secure_identifier *)&session->actual.description, 0, 0, 0, 16);
         if (session->session_class == 1) {
-            if (session->platform == 0)
+            if (session->secure_key_platform == 0)
                 XNetUnregisterKey(&session->pending.description);
             managed_session_successful_delete_complete(index);
         } else {
@@ -924,7 +924,7 @@ void managed_session_create_session_internal(long index, s_online_managed_sessio
     if (session->desired.controller_index == _controller_none && session->session_class == 2) {
         failed = true;
     } else if (session->session_class != 0 &&
-        !(transport_available() && g_transport_security_globals.address_resolved)) {
+        !(transport_available() && g_transport_security_globals.local_address_valid)) {
         failed = true;
         session->create_failed_network_unavailable = true;
     } else if (session->session_class == 2 && !::online_is_connected_to_live()) {
@@ -951,9 +951,9 @@ void managed_session_create_session_internal(long index, s_online_managed_sessio
                 managed_session_successful_creation_complete(index);
             } else if (session->session_class == 1) {
                 if (nms_is_master(nms_make_flags(desired_flags)))
-                    failed = !transport_secure_key_create(&session->pending.description, (e_transport_platform)session->platform);
+                    failed = !transport_secure_key_create(&session->pending.description, (e_transport_platform)session->secure_key_platform);
                 if (!failed)
-                    failed = !network_managed_session_register_key(&session->pending.description, (e_transport_platform)session->platform);
+                    failed = !network_managed_session_register_key(&session->pending.description, (e_transport_platform)session->secure_key_platform);
                 if (!failed)
                     managed_session_successful_creation_complete(index);
             } else {
@@ -1015,9 +1015,9 @@ void managed_session_create_host_migration_internal(long index, s_online_managed
     } else if (session->session_class == 1) {
         bool failed = false;
         if (session->host_migration_requires_new_key)
-            failed = !transport_secure_key_create(&session->previous_description, (e_transport_platform)session->platform);
+            failed = !transport_secure_key_create(&session->previous_description, (e_transport_platform)session->secure_key_platform);
         if (!failed)
-            failed = !network_managed_session_register_key(&session->previous_description, (e_transport_platform)session->platform);
+            failed = !network_managed_session_register_key(&session->previous_description, (e_transport_platform)session->secure_key_platform);
         if (!failed)
             session_flag_set(session->flags, 8, true);
         managed_session_successful_host_migration_creation_complete(index);
@@ -1037,7 +1037,7 @@ void managed_session_delete_host_migration_internal(long index, s_online_managed
 {
     if (online_managed_session_test_bit(session->flags, 8))
     {
-        if (session->session_class != 0 && session->session_class == 1 && session->platform == 0)
+        if (session->session_class != 0 && session->session_class == 1 && session->secure_key_platform == 0)
             XNetUnregisterKey(&session->previous_description);
     }
     managed_session_successful_host_migration_delete_complete(index);
@@ -1604,7 +1604,7 @@ void managed_session_process_pending_operations(long index)
     }
     else if (managed_session_test_flags(session->managed_flags, _online_managed_session_create_failed_bit) && session->create_failed_network_unavailable)
     {
-        if (g_transport_security_globals.address_resolved)
+        if (g_transport_security_globals.local_address_valid)
         {
             session->create_failed_network_unavailable = false;
             session->pending_operation_bits.set(_online_managed_session_operation_create_bit, true);

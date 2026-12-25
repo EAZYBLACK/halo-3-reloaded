@@ -417,7 +417,7 @@ bool c_network_storage_cache::resize_cache(long requested_size)
             if (m_storage.entries[i].state)
                 total_size += m_storage.entries[i].file_size;
         } while ((unsigned long)++i < 128);
-        if (total_size > m_maximum_size) {
+        if (total_size > m_max_cache_size) {
             long oldest_index = -1;
             long i = 0;
             do {
@@ -451,7 +451,7 @@ bool c_network_storage_cache::resize_cache(long requested_size)
                 break;
             m_storage.entries[oldest_index].state = 0;
         }
-    } while (total_size > m_maximum_size);
+    } while (total_size > m_max_cache_size);
     return result;
 }
 
@@ -586,7 +586,7 @@ bool c_network_storage_cache::initialize(long maximum_size)
         m_storage.entries[i].state = 0;
     }
     bool result = g_utility_drive_mounted;
-    m_maximum_size = 0x3200000;
+    m_max_cache_size = 0x3200000;
     if (result) {
         s_file_reference file;
         // match: 0x41b368: first-byte stb + 271B memset; one memset emits a 272B call

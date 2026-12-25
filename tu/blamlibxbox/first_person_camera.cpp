@@ -193,8 +193,8 @@ static __forceinline void first_person_camera_input_state_get(long controller_in
 }
 static __forceinline void first_person_camera_look_velocity_get(long controller_index, real_euler_angles2d *velocity)
 {
-    velocity->yaw = input_abstraction_globals.player_controller_settings[controller_index].preferences.horizontal_look_sensitivity * 0.017453292f;
-    velocity->pitch = input_abstraction_globals.player_controller_settings[controller_index].preferences.vertical_look_sensitivity * 0.017453292f;
+    velocity->yaw = input_abstraction_globals.player_controller_settings[controller_index].preferences.yaw_rate * 0.017453292f;
+    velocity->pitch = input_abstraction_globals.player_controller_settings[controller_index].preferences.pitch_rate * 0.017453292f;
 }
 static __forceinline long first_person_camera_root_object(long object_index)
 {

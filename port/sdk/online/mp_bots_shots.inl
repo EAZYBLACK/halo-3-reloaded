@@ -305,7 +305,7 @@ static void bot_shot_landed(long owner_handle, long victim_handle, unsigned shor
     // share a number).
     bool fresh = false;
     for (int i = 0; i < 8; i++)
-        if ((unsigned short)owner->shots[i].shot_id == id && owner->shots[i].game_time > g_shots.seen_time[owner_abs])
+        if ((unsigned short)owner->shot_info[i].shot_id == id && owner->shot_info[i].game_time > g_shots.seen_time[owner_abs])
             fresh = true;
     if (!fresh)
         return;
@@ -360,7 +360,7 @@ static void bot_shots_tick(bool authority)
             continue;
         long newest = g_shots.seen_time[abs];
         for (int i = 0; i < 8; i++) {
-            const s_player_shot_info &info = pl->shots[i];
+            const s_player_shot_info &info = pl->shot_info[i];
             if (info.shot_id == -1 || info.game_time <= g_shots.seen_time[abs])
                 continue;
             if (info.game_time > newest)

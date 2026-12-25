@@ -60,9 +60,9 @@ static void unpack_havok_vehicle_physics_shapes_64(s_tag_block *block)
 bool havok_vehicle_physics_get_phantom_aabb(const s_havok_vehicle_physics_definition *definition, real_rectangle3d *aabb)
 {
     bool result = false;
-    if (definition->shapes.count != 0) {
+    if (definition->phantom_shapes_block.count != 0) {
         s_vehicle_phantom_shape_definition *shapes = (s_vehicle_phantom_shape_definition *)tag_block_get_element_with_size(
-            &definition->shapes, 0, sizeof(s_vehicle_phantom_shape_definition));
+            &definition->phantom_shapes_block, 0, sizeof(s_vehicle_phantom_shape_definition));
         if ((shapes->flags & 1) != 0) {
             *aabb = shapes->aabb_phantom_rectangle;
             result = true;
@@ -73,13 +73,13 @@ bool havok_vehicle_physics_get_phantom_aabb(const s_havok_vehicle_physics_defini
 
 void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *definition)
 {
-    if (definition->shapes.count != 0)
+    if (definition->phantom_shapes_block.count != 0)
     {
 #ifdef HALO3_64BIT
-        unpack_havok_vehicle_physics_shapes_64(&definition->shapes);
+        unpack_havok_vehicle_physics_shapes_64(&definition->phantom_shapes_block);
 #endif
         s_vehicle_phantom_shape_definition *shapes = (s_vehicle_phantom_shape_definition *)tag_block_get_element_with_size(
-            &definition->shapes, 0, sizeof(s_vehicle_phantom_shape_definition));
+            &definition->phantom_shapes_block, 0, sizeof(s_vehicle_phantom_shape_definition));
 
         for (long shape_index = 0; shape_index < shapes->multisphere_count; shape_index++)
         {

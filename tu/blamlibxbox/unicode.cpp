@@ -415,8 +415,8 @@ unsigned int wchar_escape_character_to_utf32(unsigned short c, const s_escape_ta
         if (c == table[i].wchar_character) {
             result = true;
             unicode = table[i].unicode_character;
-            ascii_parser = table[i].ascii_sequence_parser;
-            wchar_parser = table[i].wchar_sequence_parser;
+            ascii_parser = table[i].ascii_parser;
+            wchar_parser = table[i].wchar_parser;
             break;
         }
     }

@@ -337,13 +337,13 @@ bool c_simulation_map_variant_group_entity_definition::entity_update_encode(bool
                 if (active)
                 {
                     packet->write_integer("game-engine-flags", object_state->properties.game_engine_flags, 16);
-                    packet->write_integer("placement-flags", object_state->properties.placement_flags, 8);
+                    packet->write_integer("placement-flags", object_state->properties.flags, 8);
                     packet->write_integer("spawn-rate", object_state->properties.spawn_time_in_seconds, 8);
                     packet->write_integer("spare-clips", object_state->properties.shared_storage, 8);
-                    packet->write_integer("boundary-shape", object_state->properties.boundary_shape, 8);
+                    packet->write_integer("boundary-shape", object_state->properties.shape, 8);
                     packet->write_integer("team-designator", object_state->properties.team_affiliation, 8);
                     packet->write_integer("flags", object_state->flags, 16);
-                    switch (object_state->properties.boundary_shape)
+                    switch (object_state->properties.shape)
                     {
                     case 1:
                         packet->write_quantized_real("shape-boundary-width-radius", object_state->properties.boundary_width, 0.0f, 60.0f, 16, false, false);
@@ -491,13 +491,13 @@ bool c_simulation_map_variant_group_entity_definition::entity_update_decode(bool
         if (packet->read_bool("properties"))
         {
             state->properties.game_engine_flags.set_unsafe((unsigned short)packet->read_integer("game-engine-flags", 16));
-            state->properties.placement_flags.set_unsafe((unsigned char)packet->read_integer("placement-flags", 8));
+            state->properties.flags.set_unsafe((unsigned char)packet->read_integer("placement-flags", 8));
             state->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn-rate", 8);
             state->properties.shared_storage = (unsigned char)packet->read_integer("spare-clips", 8);
-            state->properties.boundary_shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
+            state->properties.shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
             state->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-designator", 8);
             state->flags = (short)packet->read_integer("flags", 16);
-            switch (state->properties.boundary_shape)
+            switch (state->properties.shape)
             {
             case 1:
                 state->properties.boundary_width = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);

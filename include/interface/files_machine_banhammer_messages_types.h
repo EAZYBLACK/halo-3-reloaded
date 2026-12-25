@@ -7,7 +7,7 @@
 struct s_map_file_manifest
 {
     long entry_count;
-    unsigned char signatures[128][256];
+    unsigned char entries[128][256];
 };
 typedef char files_machine_banhammer_messages_size_check[(sizeof(s_map_file_manifest) == 32772) ? 1 : -1];
 

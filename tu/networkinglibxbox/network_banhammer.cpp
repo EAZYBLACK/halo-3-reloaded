@@ -422,7 +422,7 @@ static __forceinline unsigned long network_banhammer_get_controller_cheat_flags(
     s_network_banhammer_controller_data *data = &g_network_banhammer_globals.controller_data[index];
     unsigned long result = 0;
     if (data->flags & 1)
-        result = g_network_banhammer_globals.controller_data[index].cheats | g_network_banhammer_globals.machine_cheat_flags;
+        result = g_network_banhammer_globals.controller_data[index].cheat_flags | g_network_banhammer_globals.machine_cheat_flags;
     return result;
 }
 // @address 0x3ea370 ?network_banhammer_report_on_cheaters@@YAXXZ
@@ -432,7 +432,7 @@ void network_banhammer_report_on_cheaters(void)
         s_network_banhammer_controller_data *data = &g_network_banhammer_globals.controller_data[index];
         if (data->flags & 1) {
             unsigned long cheats = network_banhammer_get_controller_cheat_flags(index);
-            if (cheats != data->reported) {
+            if (cheats != data->reported_cheat_flags) {
                 s_network_web_event_local_player players[4];
                 long count = 0;
                 cheating_player event;
@@ -443,7 +443,7 @@ void network_banhammer_report_on_cheaters(void)
                 ustrnzcpy_inline(event.name, data->name, 16);
                 event.xuid = data->xuid;
                 if (network_web_event_report_local_cheater(&event, players, count))
-                    data->reported = cheats;
+                    data->reported_cheat_flags = cheats;
             }
         }
     }
@@ -958,9 +958,9 @@ void network_banhammer_update_controllers()
                             user_interface_controller_update_network_properties((e_controller_index)controller_index);
                         unsigned long new_flags = ban_upload->player_flags;
                         bool changed_flags = false;
-                        if (new_flags != ui_controller->flags)
+                        if (new_flags != ui_controller->bungienet_user_flags)
                             changed_flags = true;
-                        ui_controller->flags = new_flags;
+                        ui_controller->bungienet_user_flags = new_flags;
                         if (changed_flags)
                             user_interface_controller_update_network_properties((e_controller_index)controller_index);
                     }
@@ -1049,8 +1049,8 @@ void network_banhammer_update_controllers()
                             for (long index = 0; index < messages->entry_count; index++)
                             {
                                 controller_data->repeated_play_list.list[index].hopper_identifier = messages->list[index].hopper_identifier;
-                                memcpy(&controller_data->repeated_play_list.list[index].player_identifier, &messages->list[index].player_identifier,
-                                    sizeof(messages->list[index].player_identifier));
+                                memcpy(&controller_data->repeated_play_list.list[index].xuid, &messages->list[index].xuid,
+                                    sizeof(messages->list[index].xuid));
                             }
                             controller_data->repeated_play_list.entry_count = messages->entry_count;
                         }

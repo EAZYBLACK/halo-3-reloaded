@@ -497,8 +497,8 @@ bool object_early_mover_get_obb(long early_mover_array_index, s_object_early_mov
         s_object_early_mover_obb_definition *entry = (s_object_early_mover_obb_definition *)definition->early_mover_obb_definition_block.address;
         real_matrix4x3 transform;
         object_get_world_matrix(object_index, &transform);
-        for (long node_index = 0; node_index < model->nodes.count; node_index++) {
-            s_model_node *node = &((s_model_node *)model->nodes.address)[node_index];
+        for (long node_index = 0; node_index < model->runtime_nodes.count; node_index++) {
+            s_model_node *node = &((s_model_node *)model->runtime_nodes.address)[node_index];
             if (node->name == entry->node_name) {
                 transform = *early_mover_node_matrix(object_index, (short)node_index);
                 break;
@@ -869,7 +869,7 @@ bool object_move_in_early_mover_local_space(long index, real_vector3d *mover_vel
                                 matrix4x3_transform_point(&mover->step_transform, &world.position, &position);
                                 real_vector3d displacement;
                                 object_early_movers_arm(&position, &world.position, &displacement);
-                                float rate=(float)TLS_GAME_TIME_GLOBALS->ticks_per_second;
+                                float rate=(float)TLS_GAME_TIME_GLOBALS->tick_rate;
                                 object_early_movers_3_scale_vector3d(&displacement, rate, &displacement);
                                 object_set_position_direct(index, &position, 0, 0, 0, false);
                                 *object_velocity = object->object.translational_velocity;

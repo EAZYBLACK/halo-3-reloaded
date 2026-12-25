@@ -512,7 +512,7 @@ void player_control_set_external_action(long player_index, const player_action *
     state->map_editor_data.rotation_valid = action->map_editor_data.rotation_valid;
     state->map_editor_data.rotation_yaw_pitch = action->map_editor_data.rotation_yaw_pitch;
     state->map_editor_data.flags = action->map_editor_data.flags;
-    memcpy(&state->aim_assist_targeting, &action->aim_assist, sizeof(state->aim_assist_targeting));
+    memcpy(&state->aim_assist_targeting, &action->aim_assist_data, sizeof(state->aim_assist_targeting));
 }
 
 #define PLAYER_CONTROL_TEST_BIT(flags, bit) (((flags) >> (bit)) & 1)
@@ -708,7 +708,7 @@ static __forceinline void player_control_aim_assist_clear(s_aim_assist_targeting
 {
     memset(result, 0, sizeof(*result));
     result->object_index = -1;
-    result->model_index = -1;
+    result->model_target_index = -1;
     result->player_index = -1;
 }
 
@@ -745,7 +745,7 @@ extern "C" void player_control_state_build_action(const s_player_control_state *
     out->map_editor_data.rotation_valid = input->map_editor_data.rotation_valid;
     out->map_editor_data.rotation_yaw_pitch = input->map_editor_data.rotation_yaw_pitch;
     out->map_editor_data.flags = input->map_editor_data.flags;
-    memcpy(&out->aim_assist, &input->aim_assist_targeting, sizeof(out->aim_assist));
+    memcpy(&out->aim_assist_data, &input->aim_assist_targeting, sizeof(out->aim_assist_data));
 }
 
 struct s_data_array;
@@ -848,7 +848,7 @@ static __forceinline long player_index_from_user_index_inline(long user_index)
 }
 static __forceinline void player_control_simulation_process_input(unsigned long mask, const player_action *actions, unsigned long flags)
 {
-    if (!g_simulation_globals.aborted && g_simulation_globals.world->exists())
+    if (!g_simulation_globals.simulation_aborted && g_simulation_globals.world->exists())
     {
 #if !defined(_XBOX) || defined(__clang__)
         if (mask) simulation_netstats_input_submit();
@@ -1114,8 +1114,8 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     else
         input->player_control_flags &= ~0x80;
 
-    float yaw_speed = input_abstraction_globals.player_controller_settings[controller_index].preferences.horizontal_look_sensitivity * 0.017453292f;
-    float pitch_speed = input_abstraction_globals.player_controller_settings[controller_index].preferences.vertical_look_sensitivity * 0.017453292f;
+    float yaw_speed = input_abstraction_globals.player_controller_settings[controller_index].preferences.yaw_rate * 0.017453292f;
+    float pitch_speed = input_abstraction_globals.player_controller_settings[controller_index].preferences.pitch_rate * 0.017453292f;
     if (state->unit_index != -1)
     {
         unit_datum *unit = ((unit_datum *)object_get(state->unit_index));
@@ -1293,7 +1293,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 if (secondary.object_index != -1)
                 {
                     input->aim_assist_targeting.object_index = secondary.object_index;
-                    input->aim_assist_targeting.model_index = secondary.model_index;
+                    input->aim_assist_targeting.model_target_index = secondary.model_target_index;
                     input->aim_assist_targeting.flags = secondary.flags;
                     input->aim_assist_targeting.target_lead_vector = secondary.target_lead_vector;
                 }
@@ -1805,7 +1805,7 @@ static void player_control_modify_desired_angles_internal(long user_index, float
     while (state->state.desired_angles.yaw < 0.0f) state->state.desired_angles.yaw += two_pi;
     while (state->state.desired_angles.yaw > two_pi) state->state.desired_angles.yaw -= two_pi;
     if (camera.unit_camera) {
-        float neutral = camera.unit_camera->pitch_auto_level;
+        float neutral = camera.unit_camera->pitch_autolevel;
         if (camera.unit_camera->pitch_range.upper != 0.0f || camera.unit_camera->pitch_range.lower != 0.0f) {
             lower = camera.unit_camera->pitch_range.lower;
             upper = camera.unit_camera->pitch_range.upper;
@@ -1852,7 +1852,7 @@ static void player_control_modify_desired_angles_internal(long user_index, float
     if (camera.seat_index != -1)
     {
         long ticks =
-            (long)(player_control_desired_seat_get(camera.unit_index, camera.seat_index)->pitch_interpolation_seconds * game_time_globals->ticks_per_second +
+            (long)(player_control_desired_seat_get(camera.unit_index, camera.seat_index)->pitch_interpolation_seconds * game_time_globals->tick_rate +
                 0.5f);
         if (ticks > 0)
             inverse_ticks = 1.0f / (float)ticks;

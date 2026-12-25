@@ -16,7 +16,7 @@ struct s_mesh_part_counter {
 struct s_object_render_context {              // 0x10 bytes
   s_mesh_part_counter mesh_parts;
   union {
-    long parameters;
+    long lod_transparency;
     struct {
       unsigned char model_alpha;
       // PC port: byte 1 receives 0xFF / LOD fade values from lod_transparency_word; bool triggers Clang !range !{0, 2} UB.

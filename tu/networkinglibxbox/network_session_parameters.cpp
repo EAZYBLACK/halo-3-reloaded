@@ -918,7 +918,7 @@ void c_network_session_parameters::register_parameters()
     m_parameter_interfaces[_network_session_parameter_type_countdown_timer] = &m_parameters.countdown_timer;
     m_parameter_interfaces[_network_session_parameter_type_countdown_timer]->initialize(_network_session_parameter_type_countdown_timer,
         "countdown-timer", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_voice_repeater] = &m_parameters.voice_repeater;
+    m_parameter_interfaces[_network_session_parameter_type_voice_repeater] = &m_parameters.voice_repeater_peer_index;
     m_parameter_interfaces[_network_session_parameter_type_voice_repeater]->initialize(_network_session_parameter_type_voice_repeater, "voice-repeater",
         _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
     m_parameter_interfaces[_network_session_parameter_type_requested_remote_join_data] = &m_parameters.requested_remote_join_data;

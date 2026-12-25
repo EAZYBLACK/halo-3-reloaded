@@ -142,7 +142,7 @@ extern "C" bool online_session_search_build_internal_search_parameters(
     const s_online_session_search_parameters *parameters, s_online_session_search_parameters_internal *__restrict internal_parameters)
 {
     bool success = true;
-    internal_parameters->procedure_index = online_session_search_xenon_get_query_id(parameters->query_type);
+    internal_parameters->procedure_index = online_session_search_xenon_get_query_id(parameters->query);
     internal_parameters->controller_index = parameters->controller_index;
     internal_parameters->context_count = parameters->context_count;
     for (long context_index = 0; context_index < parameters->context_count; context_index++)

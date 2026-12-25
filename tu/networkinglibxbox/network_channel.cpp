@@ -84,7 +84,7 @@ void c_network_channel::allocate(unsigned long flags, const char *name, c_networ
     m_remote_identifier = 0xffffffff;
     m_observer = observer;
     m_link = link;
-    m_message_gateway = gateway;
+    m_gateway = gateway;
     m_message_handler = handler;
     m_configuration = configuration;
     m_client_count = 0;
@@ -100,7 +100,7 @@ void c_network_channel::allocate(unsigned long flags, const char *name, c_networ
     c_network_message_queue *queue = &m_message_queue;
     queue->reset();
     queue->m_allocated = 1;
-    queue->m_name = NULL;
+    queue->m_channel_name = NULL;
     queue->m_message_types = types;
     register_base_client(25, (c_network_channel_client *)queue);
     if (m_connect_flags & 8)
@@ -133,7 +133,7 @@ void c_network_channel::open(const transport_address *remote_address, bool shoul
     {
         queue->m_outgoing_window.open(queue->m_outgoing_window.newest_sequence_number() + 1);
         memset(fragment, 0, sizeof(*fragment));
-        fragment->size = 32;
+        fragment->fragment_size_bytes = 32;
         queue->m_first_fragment_reserved = true;
     }
 }
@@ -174,7 +174,7 @@ void c_network_channel::close(e_network_channel_closure_reason closure_reason)
         message.channel_identifier = get_identifier();
         message.remote_channel_identifier = get_remote_identifier();
         message.closure_reason = closure_reason;
-        m_message_gateway->send_message_directed(&m_remote_address, _network_message_type_connect_closed, sizeof(message), &message);
+        m_gateway->send_message_directed(&m_remote_address, _network_message_type_connect_closed, sizeof(message), &message);
     }
     if (m_simulation_interface)
         m_simulation_interface->notify_closed();
@@ -267,7 +267,7 @@ void c_network_channel::check_to_send_connect_packet()
         s_network_message_connect_request message;
         message.requested_channel_flags = m_connect_flags;
         message.channel_identifier = m_identifier;
-        m_message_gateway->send_message_directed(&m_remote_address, _network_message_type_connect_request, sizeof(message), &message);
+        m_gateway->send_message_directed(&m_remote_address, _network_message_type_connect_request, sizeof(message), &message);
         m_next_connect_packet_time = network_channel_time_get() + m_configuration->connect_request_interval_msec;
     }
 }

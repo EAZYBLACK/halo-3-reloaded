@@ -247,7 +247,7 @@ void c_tag_resource_cache_new::verify_all_required_resources_available() {
     it.iterator.absolute_index = -1;
     it.iterator.index = -1;
     _ReadWriteBarrier();
-    it.iterator.data = (s_data_array *)m_cache_page_table.m_pages;
+    it.iterator.data = (s_data_array *)m_cache_page_table.m_resource_page_data;
     it.datum = data_iterator_next(&it.iterator);
     while (it.datum != 0) {
         it.datum = data_iterator_next(&it.iterator);
@@ -480,8 +480,8 @@ void tag_resource_cache_track_element(tag_resource_external_access_set_object *o
     }
     e->resource_handle_count = n;
     e->used_resource_handle_count = 0;
-    datum_new_at_index(o->m_cache_page_table.m_pages, idx);
-    s_tag_resource_page_datum *p = datum_get<s_tag_resource_page_datum>(o->m_cache_page_table.m_pages, idx);
+    datum_new_at_index(o->m_cache_page_table.m_resource_page_data, idx);
+    s_tag_resource_page_datum *p = datum_get<s_tag_resource_page_datum>(o->m_cache_page_table.m_resource_page_data, idx);
     int cnt = p->m_state;
     p->m_state = 0;
     if (cnt > 0) {
@@ -570,7 +570,7 @@ static __forceinline void tag_resource_cache_external_access_dispose_page_table(
     table->m_async_requests_idle = true;
     table->m_page_table_control_interface.m_page_table = 0;
     tag_resource_cache_external_access_data_make_invalid(table->m_async_requests);
-    tag_resource_cache_external_access_data_make_invalid((s_data_array *)table->m_pages);
+    tag_resource_cache_external_access_data_make_invalid((s_data_array *)table->m_resource_page_data);
     table->m_tracking_data_allocator->deallocate(table->m_tracking_allocation_base);
     table->m_ready_pages_flags.m_bit_storage = 0;
     table->m_ready_pages_flags.m_bit_count = 0;
@@ -585,7 +585,7 @@ static __forceinline void tag_resource_cache_external_access_clear_flags(c_wrapp
 }
 static __forceinline void tag_resource_cache_external_access_dispose_address_cache(c_tag_resource_address_cache *cache)
 {
-    cache->m_address_cache = 0;
+    cache->m_controller_interface = 0;
     cache->m_cached_access_datums.set_elements(0, 0);
     cache->m_published_resources_states.set_elements(0, 0);
     tag_resource_cache_external_access_clear_flags(&cache->m_ready_resource_addresses);
@@ -703,7 +703,7 @@ extern "C" long tag_resource_cache_new_initialize_for_new_map(c_tag_resource_cac
     c_allocation_base *allocator, c_tag_resource_page_range_allocator *range_allocator)
 {
     cache->m_tracking_data_allocator = allocator;
-    cache->m_published_interface_owner = cache;
+    cache->m_published_resource_interface = cache;
     cache->m_page_table_io_listener.m_resource_cache = cache;
     cache->m_cache_page_table.initialize_for_new_map(maximum_page_count, reader, datum_handler, page_allocator,
         (c_tag_resource_cache_published_location_interface *)cache, allocator, range_allocator);
@@ -743,7 +743,7 @@ void c_tag_resource_cache_new::dispose_from_old_map(void)
     for (long index = 0; index < 3; index++)
     {
         c_tag_resource_cache_file_access_cache *cache = &m_access_cache_thread_lock.m_access_cache_storage[index];
-        cache->m_resource_flags.set_elements(0, 0);
+        cache->m_resource_access_flags.set_elements(0, 0);
         cache->m_cached_resource_handles.set_elements(0, 0);
         cache->m_cached_resources.set_elements(0, 0);
         cache->m_allocator->deallocate(cache->m_allocation_base);
@@ -752,7 +752,7 @@ void c_tag_resource_cache_new::dispose_from_old_map(void)
     m_cache_inverse_page_table.dispose_from_old_map();
     tag_resource_cache_external_access_dispose_page_table(&m_cache_page_table);
     m_page_table_io_listener.m_resource_cache = 0;
-    m_published_interface_owner = 0;
+    m_published_resource_interface = 0;
     m_tracking_data_allocator = 0;
 }
 
@@ -764,9 +764,9 @@ static __forceinline bool tag_resource_cache_external_access_handle_is_optional(
 }
 // 0x21dfe0
 typedef char tag_resource_external_access_pairs_offset[(sizeof(void *) != 4
-    || offsetof(c_tag_resource_cache_dynamic_predictor, precomputed_prediction_pairs) == 0x28004) ? 1 : -1];
+    || offsetof(c_tag_resource_cache_dynamic_predictor, m_precomputed_prediction_table) == 0x28004) ? 1 : -1];
 typedef char tag_resource_external_access_second_pair_offset[(sizeof(void *) != 4
-    || offsetof(c_tag_resource_cache_dynamic_predictor, precomputed_prediction_pairs) + sizeof(s_tag_resource_cache_external_access_pair) == 0x2800c) ? 1 : -1];
+    || offsetof(c_tag_resource_cache_dynamic_predictor, m_precomputed_prediction_table) + sizeof(s_tag_resource_cache_external_access_pair) == 0x2800c) ? 1 : -1];
 typedef char tag_resource_external_access_value_list_offset[(sizeof(void *) != 4
     || offsetof(c_tag_resource_cache_dynamic_predictor, prediction_molecule_atoms) == 0x8a038) ? 1 : -1];
 typedef t_tag_resource_cache_external_access_list<long, 0x9000> tag_resource_external_access_value_list;
@@ -774,7 +774,7 @@ typedef char tag_resource_external_access_array_count_offset[(sizeof(void *) != 
     || offsetof(tag_resource_external_access_value_list, count) == 0x24000) ? 1 : -1];
 // @address 0x22eb28 tag_resource_cache_reset_state
 extern "C" void tag_resource_cache_reset_state(c_tag_resource_cache_dynamic_predictor *state) {
-    s_tag_resource_cache_external_access_pair *pairs = state->precomputed_prediction_pairs;
+    s_tag_resource_cache_external_access_pair *pairs = state->m_precomputed_prediction_table;
     pairs[0].elements = 0;
     pairs[0].count = 0;
     pairs[1].elements = 0;
@@ -1030,9 +1030,9 @@ void tag_resource_cache_initialize_hash_table(c_tag_resource_cache_dynamic_predi
     state->molecule_index_table.total_count = 0;
     memset(state->molecule_index_table.hash_entry_count, 0, sizeof(state->molecule_index_table.hash_entry_count));
     memset(state->molecule_index_table.original_hash_entry, 0xffff, sizeof(state->molecule_index_table.original_hash_entry));
-    s_tag_resource_cache_external_access_pair *image = state->precomputed_prediction_pairs;
+    s_tag_resource_cache_external_access_pair *image = state->m_precomputed_prediction_table;
     image[0] = a;
-    state->precomputed_prediction_pairs[1] = b;
+    state->m_precomputed_prediction_table[1] = b;
     image[2] = c;
     image[3] = d;
     long index = 0;
@@ -1120,7 +1120,7 @@ extern "C" bool tag_resource_cache_new_copy_resource_data(c_tag_resource_cache_n
         page_offset = cache->m_resource_datum_handler->get_optional_offset(resource);
     else
         page_offset = cache->m_resource_datum_handler->get_pageable_offset(resource);
-    s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)cache->m_cache_page_table.m_pages->data)[(unsigned short)page_index];
+    s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)cache->m_cache_page_table.m_resource_page_data->data)[(unsigned short)page_index];
     if (page->m_state == 4)
     {
 #ifdef HALO3_64BIT
@@ -1179,7 +1179,7 @@ void tag_resource_cache_find_duplicate_slot(c_tag_resource_cache_dynamic_predict
             }
         }
     }
-    s_tag_resource_cache_external_access_pair *pairs = state->precomputed_prediction_pairs;
+    s_tag_resource_cache_external_access_pair *pairs = state->m_precomputed_prediction_table;
     pairs[0] = tag_resource_cache_external_access_list_pair((t_tag_resource_cache_external_access_list<long, 0x4000> *)state->prediction_quanta.data);
     s_tag_resource_cache_external_access_pair slot_pair = tag_resource_cache_external_access_list_pair(
         (t_tag_resource_cache_external_access_list<s_tag_resource_prediction_molecule, 0x2000> *)&state->prediction_molecules);
@@ -1277,7 +1277,7 @@ void c_tag_resource_cache_new::end_tracking_resource(long resource)
         m_cache_address_cache.dispose_resource_address(handle, address);
         long page_index = m_resource_datum_handler->get_optional_page_index(resource);
         long page_absolute_index = (unsigned short)page_index;
-        ((s_tag_resource_page_datum *)m_cache_page_table.m_pages->data)[page_absolute_index].io_lock_count--;
+        ((s_tag_resource_page_datum *)m_cache_page_table.m_resource_page_data->data)[page_absolute_index].m_control_reference_count--;
         tag_resource_cache_delete_inverse_handle(&m_cache_inverse_page_table, page_index, handle);
         m_cache_controller.end_tracking_resource(handle);
     }
@@ -1286,7 +1286,7 @@ void c_tag_resource_cache_new::end_tracking_resource(long resource)
     m_cache_address_cache.dispose_resource_address(handle, address);
     if (m_resource_datum_handler->any_pageable_data(resource)) {
         long page_index = m_resource_datum_handler->get_required_page_index(resource);
-        ((s_tag_resource_page_datum *)m_cache_page_table.m_pages->data)[(unsigned short)page_index].io_lock_count--;
+        ((s_tag_resource_page_datum *)m_cache_page_table.m_resource_page_data->data)[(unsigned short)page_index].m_control_reference_count--;
         tag_resource_cache_delete_inverse_handle(&m_cache_inverse_page_table, page_index, handle);
     }
     m_cache_controller.end_tracking_resource(handle);
@@ -1328,7 +1328,7 @@ void c_tag_resource_cache_controller_demand_collector::update_active_slot()
         s_bit_vector key2010;
         key16.bits = m_demanded_resources;
         key16.count = 0xffff;
-        key2010.bits = m_required_resources;
+        key2010.bits = m_prediction_atoms;
         key2010.count = 0xffff;
         if (active_index != -1)
             tag_resource_cache_set_bits_from_set(&m_actual_predictor->m_fixed_predictor->precomputed_prediction_table, active_index, key2010, key16);
@@ -1337,12 +1337,12 @@ void c_tag_resource_cache_controller_demand_collector::update_active_slot()
         u_resource_key64 key2010;
         key16.address = m_demanded_resources;
         key16.low_word = 0xffff;
-        key2010.address = m_required_resources;
+        key2010.address = m_prediction_atoms;
         key2010.low_word = 0xffff;
         if (active_index != -1)
             tag_resource_cache_set_bits_from_set(&m_actual_predictor->m_fixed_predictor->precomputed_prediction_table, active_index, key2010.qword, key16.qword);
 #endif
-        unsigned long *active_bits = m_active_bits;
+        unsigned long *active_bits = m_prediction_molecules;
         long bit_index = (unsigned short)m_active_predicted_resource_molecule;
         active_bits[bit_index >> 5] |= 1 << (bit_index & 31);
         m_active_predicted_resource_molecule = -1;
@@ -1660,15 +1660,15 @@ void tag_resource_cache_get_or_add_group(c_tag_resource_cache_dynamic_predictor 
             group->predicted_resource_count = 0;
             s_tag_resource_cache_external_access_handle handle_callback(state, slot_index);
             bool success = state->tag_atom_generator->iterate(key, handle, &handle_callback);
-            state->precomputed_prediction_pairs[0] = tag_resource_cache_external_access_list_pair((t_tag_resource_cache_external_access_list<long, 0x4000> *)state->prediction_quanta.data);
-            state->precomputed_prediction_pairs[1] = tag_resource_cache_external_access_list_pair(
+            state->m_precomputed_prediction_table[0] = tag_resource_cache_external_access_list_pair((t_tag_resource_cache_external_access_list<long, 0x4000> *)state->prediction_quanta.data);
+            state->m_precomputed_prediction_table[1] = tag_resource_cache_external_access_list_pair(
                 (t_tag_resource_cache_external_access_list<s_tag_resource_prediction_atom, 0x9000> *)state->prediction_atoms);
             if (success) {
                 long existing = tag_resource_cache_find_duplicate_group(state, handle);
                 if (existing != handle) {
                     state->prediction_quanta.count = state->prediction_atoms[(unsigned short)handle].first_prediction_index;
                     state->group_count = (unsigned short)handle;
-                    s_tag_resource_cache_external_access_pair *pairs = state->precomputed_prediction_pairs;
+                    s_tag_resource_cache_external_access_pair *pairs = state->m_precomputed_prediction_table;
                     pairs[0] = tag_resource_cache_external_access_list_pair((t_tag_resource_cache_external_access_list<long, 0x4000> *)state->prediction_quanta.data);
                     s_tag_resource_cache_external_access_pair slot_pair = tag_resource_cache_external_access_list_pair(
                         (t_tag_resource_cache_external_access_list<s_tag_resource_prediction_molecule, 0x2000> *)&state
@@ -1707,7 +1707,7 @@ static __forceinline s_tag_resource_index_buffer tag_resource_external_access_in
 unsigned char c_tag_resource_cache_controller_demand_collector::test_active_bit(long index)
 {
     unsigned short bit = (unsigned short)index;
-    unsigned char result = tag_resource_external_access_test_bit(m_active_bits, bit);
+    unsigned char result = tag_resource_external_access_test_bit(m_prediction_molecules, bit);
     if (result == 0) {
         c_tag_resource_cache_precompiled_predictor *table = m_actual_predictor->m_fixed_predictor;
 #ifdef HALO3_64BIT
@@ -1715,7 +1715,7 @@ unsigned char c_tag_resource_cache_controller_demand_collector::test_active_bit(
         s_bit_vector key2010;
         key16.bits = m_demanded_resources;
         key16.count = 0xffff;
-        key2010.bits = m_required_resources;
+        key2010.bits = m_prediction_atoms;
         key2010.count = 0xffff;
         result = 0;
         if (index != -1) {
@@ -1726,7 +1726,7 @@ unsigned char c_tag_resource_cache_controller_demand_collector::test_active_bit(
         u_resource_key64 key2010;
         key16.address = m_demanded_resources;
         key16.low_word = 0xffff;
-        key2010.address = m_required_resources;
+        key2010.address = m_prediction_atoms;
         key2010.low_word = 0xffff;
         result = 0;
         if (index != -1) {
@@ -1734,7 +1734,7 @@ unsigned char c_tag_resource_cache_controller_demand_collector::test_active_bit(
         }
 #endif
         if (result != 0) {
-            tag_resource_external_access_set_bit(m_active_bits, bit);
+            tag_resource_external_access_set_bit(m_prediction_molecules, bit);
         }
     }
     return result;

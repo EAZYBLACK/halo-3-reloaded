@@ -111,18 +111,18 @@ public:
     struct s_outgoing_fragment_record
     {
         unsigned char flags;
-        unsigned char size;
-        unsigned short bits;
+        unsigned char fragment_size_bytes;
+        unsigned short fragment_size_bits;
         long packet_sequence_number;
-        s_outgoing_fragment_record *next;
+        s_outgoing_fragment_record *next_fragment;
         unsigned char payload[0];
     };
     struct s_incoming_fragment_record
     {
         unsigned char flags;
-        unsigned char size;
-        unsigned short bits;
-        s_incoming_fragment_record *next;
+        unsigned char fragment_size_bytes;
+        unsigned short fragment_size_bits;
+        s_incoming_fragment_record *next_fragment;
         char data[32];
     };
     void reset();
@@ -142,12 +142,12 @@ public:
             m_outgoing_fragment_list_head = 0;
             m_outgoing_fragment_list_tail = 0;
         } else {
-            m_outgoing_fragment_list_head = fragment->next;
+            m_outgoing_fragment_list_head = fragment->next_fragment;
         }
 #ifdef HALO3_64BIT
-        m_outgoing_payload_bytes -= fragment->size + offsetof(s_outgoing_fragment_record, payload);
+        m_outgoing_payload_bytes -= fragment->fragment_size_bytes + offsetof(s_outgoing_fragment_record, payload);
 #else
-        m_outgoing_payload_bytes -= fragment->size + 12;
+        m_outgoing_payload_bytes -= fragment->fragment_size_bytes + 12;
 #endif
         ::network_heap_free_block(fragment);
     }
@@ -157,12 +157,12 @@ public:
     {
         reset();
         m_allocated = false;
-        m_name = NULL;
+        m_channel_name = NULL;
     }
     bool m_allocated;
     bool m_connection_lost, m_first_fragment_reserved, m_second_fragment_sent;
     bool m_establishment_received;
-    const char *m_name;
+    const char *m_channel_name;
     c_network_message_type_collection *m_message_types;
     c_sliding_window m_outgoing_window;
     s_outgoing_fragment_record *m_outgoing_fragment_list_head;
@@ -288,7 +288,7 @@ private:
 public:
     c_network_link *m_link;
     c_network_observer *m_observer;
-    c_network_message_gateway *m_message_gateway;
+    c_network_message_gateway *m_gateway;
     c_network_message_handler *m_message_handler;
     const s_channel_configuration *m_configuration;
     c_network_connection m_connection;

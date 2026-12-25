@@ -48,7 +48,7 @@ struct s_physics_model_node_constraint_edge_constraint {  /* 36 bytes: an edge's
     short constraint_type;
     short constraint_type_index;
     long flags;                                             /* bit 2: not created with the component */
-    float max_friction_torque;                              /* 0 = use the constraint definition's */
+    float friction;                              /* 0 = use the constraint definition's */
     s_tag_block ragdoll_motors;                             /* s_physics_model_ragdoll_motors */
     s_tag_block limited_hinge_motors;                       /* s_physics_model_motor_reference */
 };
@@ -67,7 +67,7 @@ struct s_physics_model_ragdoll_constraint
 {
     s_physics_model_constraint_bodies bodies;
     // Reserved bytes in the serialized constraint record.
-    char pad74[4];
+    char flags[4];
     float min_twist;
     float max_twist;
     float min_cone;
@@ -241,7 +241,7 @@ typedef char physics_model_regions_offset[(offsetof(s_physics_model_definition, 
 
 // Serialized gaps are part of the record layouts.
 typedef char physics_limited_hinge_padding_offset[(offsetof(s_physics_model_limited_hinge_constraint, pad74) == 0x74) ? 1 : -1];
-typedef char physics_ragdoll_padding_offset[(offsetof(s_physics_model_ragdoll_constraint, pad74) == 0x74) ? 1 : -1];
+typedef char physics_ragdoll_padding_offset[(offsetof(s_physics_model_ragdoll_constraint, flags) == 0x74) ? 1 : -1];
 typedef char physics_stiff_spring_padding_offset[(offsetof(s_physics_model_stiff_spring_constraint, pad74) == 0x74) ? 1 : -1];
 typedef char physics_prismatic_padding_offset[(offsetof(s_physics_model_prismatic_constraint, pad74) == 0x74) ? 1 : -1];
 typedef char physics_phantom_marker_padding_offset[(offsetof(s_physics_model_phantom_type, pad10) == 0x10) ? 1 : -1];

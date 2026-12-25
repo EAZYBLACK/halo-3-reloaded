@@ -213,14 +213,14 @@ struct s_bink_runtime
     s_bink_prediction_message predict_message;
 };
 struct _bink_globals {
-    bool enabled;
-    bool active;
-    char spare_after_active[2];
-    bool ready;
-    char spare_after_ready;
     bool playing;
-    unsigned long start_tick;
-    long movie_tag_index;
+    bool initialized;
+    char spare_after_active[2];
+    bool map_load_complete;
+    char stop_bink_playback;
+    bool should_be_playing_deterministic_bink;
+    unsigned long bink_start_tick;
+    long bink_resource_tag_index;
     void *movie_data;
     unsigned __int64 movie_resource_flags;
     unsigned long control_flags;
@@ -237,8 +237,8 @@ typedef char bink_prediction_message_size[(sizeof(s_bink_prediction_message) == 
 typedef char bink_texture_set_size[(sizeof(s_bink_prepare_texture_set) == 0xd8) ? 1 : -1];
 typedef char bink_runtime_size[(sizeof(void *) != 4 || ((sizeof(s_bink_runtime) == 0x394) )) ? 1 : -1];
 typedef char bink_globals_size[(sizeof(void *) != 4 || ((sizeof(_bink_globals) == 0x4e0) )) ? 1 : -1];
-typedef char bink_globals_enabled_offset[(offsetof(_bink_globals, enabled) == 0) ? 1 : -1];
-typedef char bink_globals_active_offset[(offsetof(_bink_globals, active) == 1) ? 1 : -1];
+typedef char bink_globals_playing_offset[(offsetof(_bink_globals, playing) == 0) ? 1 : -1];
+typedef char bink_globals_initialized_offset[(offsetof(_bink_globals, initialized) == 1) ? 1 : -1];
 typedef char bink_globals_runtime_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, runtime) == 0x138) )) ? 1 : -1];
 typedef char bink_globals_load_procs_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, pending_load_procs) == 0x4cc) )) ? 1 : -1];
 

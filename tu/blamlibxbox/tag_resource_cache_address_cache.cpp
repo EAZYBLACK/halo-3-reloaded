@@ -91,7 +91,7 @@ void c_tag_resource_address_cache::populate_access_cache(c_tag_resource_cache_fi
     tag_resource_cache_address_cache_fill_array<void *>(&access_cache->m_cached_resources, 0);
     tag_resource_cache_address_cache_fill_array<long>(&access_cache->m_cached_resource_handles, -1);
     tag_resource_cache_address_cache_fill_array<__int64>(&access_cache->m_cached_resource_snapshots, -1);
-    tag_resource_cache_address_cache_fill_array<unsigned long>(&access_cache->m_resource_flags, 0);
+    tag_resource_cache_address_cache_fill_array<unsigned long>(&access_cache->m_resource_access_flags, 0);
 
     s_published_resources_state *published_state = find_or_add_cached_published_state(access_cache);
     bool &published = published_state->active;
@@ -173,5 +173,5 @@ void c_tag_resource_address_cache::initialize_for_new_map(
     s_cached_resource_state empty_state = { NONE, 0, 0 };
     tag_resource_cache_address_cache_fill_array(&m_cached_access_datums, empty_state);
     tag_resource_cache_address_cache_fill_array<__int64>(&m_cached_resource_snapshots, -1);
-    m_address_cache = this;
+    m_controller_interface = this;
 }

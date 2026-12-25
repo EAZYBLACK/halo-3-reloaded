@@ -652,7 +652,7 @@ bool dialogue_speak(ai_dialogue_definitions *dialogue_globals, long parameter, c
     if (result) {
         team_state[option->vocalization_index] = game_time +
             (long)(((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[option->vocalization_index].repeat_delay
-            * (float)tls_game_time_globals()->ticks_per_second +
+            * (float)tls_game_time_globals()->tick_rate +
                 0.5f);
     }
     return result;
@@ -1596,7 +1596,7 @@ static __forceinline float ai_dialogue_ticks_to_seconds(long ticks)
 }
 static __forceinline short ai_dialogue_seconds_to_ticks_round(float seconds)
 {
-    return (short)(int)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
+    return (short)(int)((float)tls_game_time_globals()->tick_rate * seconds + 0.5f);
 }
 static __forceinline void ai_dialogue_actor_move_freeze(long actor_index, short ticks)
 {
@@ -1659,9 +1659,9 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
     }
 
     ai_dialogue_definitions *definitions;
-    if (item->vocalization != NONE && (definitions = ai_dialogue_globals_get()) != 0)
+    if (item->vocalization_index != NONE && (definitions = ai_dialogue_globals_get()) != 0)
     {
-        s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[item->vocalization];
+        s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[item->vocalization_index];
         if (actor && vocalization->speaker_freeze_time > 0.0f)
             ai_dialogue_actor_move_freeze(unit->unit.actor_index, ai_dialogue_seconds_to_ticks_round(vocalization->speaker_freeze_time));
         if (vocalization->listener_freeze_time > 0.0f && target && ((1 << target->object.type) & 0x1003) && target->unit.actor_index != NONE)
@@ -1693,7 +1693,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
                         if (target)
                         {
                             ai_dialogue_actor_look_at(actor, 2.0f, information);
-                            ai_dialogue_action_setup_animation(&actor->action, &actor->glance_direction,
+                            ai_dialogue_action_setup_animation(&actor->actions, &actor->glance_direction,
                                 g_involuntary_vocalization_names[vocalization->animation_impulse]);
                             break;
                         }
@@ -1708,10 +1708,10 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
             }
         }
         if (record && actor && vocalization->emotion > 0)
-            dialogue_emotion(unit->unit.actor_index, vocalization->emotion, (short)(tls_game_time_globals()->ticks_per_second + record->duration));
+            dialogue_emotion(unit->unit.actor_index, vocalization->emotion, (short)(tls_game_time_globals()->tick_rate + record->duration));
     }
 
-    if (actor && item->vocalization != NONE && item->vocalization_record_index != NONE && actor->clump_index != NONE)
+    if (actor && item->vocalization_index != NONE && item->vocalization_record_index != NONE && actor->clump_index != NONE)
     {
         character_general_properties *properties = character_definition_general_properties_get(actor->character_index);
         if (properties && (properties->flags & 0x10))
@@ -1724,7 +1724,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
             {
                 if (other != actor)
                 {
-                    other->chorus_vocalization_index = item->vocalization;
+                    other->chorus_vocalization_index = item->vocalization_index;
                     other->chorus_pitch_range_index = item->pitch_range;
                     other->chorus_permutation_index = item->permutation_index;
                     other->chorus_vocalization_delay_ticks = ai_dialogue_seconds_to_ticks_round(_real_random_range(tls_random_seed(), 0.1f, 0.5f));
@@ -1754,7 +1754,7 @@ static __forceinline bool ai_dialogue_actor_get_range(long actor_index, float *r
     *range = ai_dialogue_range_maximum;
     character_weapon_properties *properties = actor_weapon_properties_get(actor_index);
     if (properties) {
-        *range = properties->maximum_range;
+        *range = properties->maximum_firing_range;
         result = true;
     }
     return result;
@@ -2427,7 +2427,7 @@ bool dialogue_reply_event(long unit_index, long object_index, long reply_record_
     short chosen = dialogue_choose_option(options, option_count);
     if (chosen != -1)
     {
-        __int64 time = tls_game_time_globals()->ticks_per_second;
+        __int64 time = tls_game_time_globals()->tick_rate;
         long param = (long)((float)(double)time * 0.2f + 0.5f) + record->duration + record->start_time;
         long queue_index;
         if (dialogue_speak(definitions, param, &options[chosen], &queue_index))
@@ -2635,7 +2635,7 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
                 }
                 if (vocalization && record && vocalization->listener_emotion > 0)
                     dialogue_emotion(target->unit.actor_index, vocalization->listener_emotion,
-                        (short)(tls_game_time_globals()->ticks_per_second + record->duration));
+                        (short)(tls_game_time_globals()->tick_rate + record->duration));
             }
         }
     }

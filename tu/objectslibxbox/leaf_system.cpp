@@ -265,8 +265,8 @@ void leaf_system_cleanup(long leaf_system_index, float delta)
         s_leaf *leaf = &datum->leaves[leaf_index];
         if (leaf->flags & 1)
         {
-            leaf->age_in_quarter_ticks = (unsigned short)((float)leaf->age_in_quarter_ticks + (float)TLS_GAME_TIME_GLOBALS->ticks_per_second * delta * 4.0f);
-            if ((float)leaf->age_in_quarter_ticks / 4.0f / (float)TLS_GAME_TIME_GLOBALS->ticks_per_second >= definition->lifetime)
+            leaf->age_in_quarter_ticks = (unsigned short)((float)leaf->age_in_quarter_ticks + (float)TLS_GAME_TIME_GLOBALS->tick_rate * delta * 4.0f);
+            if ((float)leaf->age_in_quarter_ticks / 4.0f / (float)TLS_GAME_TIME_GLOBALS->tick_rate >= definition->lifetime)
                 leaf->flags = (unsigned char)(leaf->flags & 0xfe);
         }
     }
@@ -565,7 +565,7 @@ float g_leaf_system_time;
 
 static __forceinline short leaf_system_game_ticks_per_second(void)
 {
-    return TLS_GAME_TIME_GLOBALS->ticks_per_second;
+    return TLS_GAME_TIME_GLOBALS->tick_rate;
 }
 
 __forceinline float s_leaf::get_age_in_seconds() const

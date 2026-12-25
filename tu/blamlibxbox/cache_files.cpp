@@ -98,7 +98,7 @@ struct s_cache_file_security_globals {
     s_network_http_request_hash hashes[3];
     unsigned char hash_working_memory[0x400];
     s_network_http_request_hash hash_of_hashes;
-    unsigned char signature[256];
+    unsigned char rsa_signature[256];
 };
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char cache_files_size_security_globals[(sizeof(void *) != 4 || (sizeof(s_cache_file_security_globals) == 0x3570)) ? 1 : -1];
@@ -917,7 +917,7 @@ bool scenario_tags_load(const char *scenario_path)
                     security->hashes_valid = false;
                     memset(security->hashes, 187, sizeof(security->hashes));
                     memset(&security->hash_of_hashes, 204, sizeof(security->hash_of_hashes));
-                    memset(security->signature, 221, sizeof(security->signature));
+                    memset(security->rsa_signature, 221, sizeof(security->rsa_signature));
                     memcpy(&security->clean_header, cache_file_globals_get_header(), sizeof(s_cache_file_header));
                     cache_file_builder_security_clean_header(&security->clean_header);
                     cache_file_header_to_disk(&security->clean_header);
@@ -955,15 +955,15 @@ bool scenario_tags_load(const char *scenario_path)
 #endif
                     }
                     security_calculate_hash((const char *)security->hashes, sizeof(security->hashes), true, &security->hash_of_hashes);
-                    memcpy(security->signature, cache_file_globals_get_header()->signature, sizeof(security->signature));
+                    memcpy(security->rsa_signature, cache_file_globals_get_header()->signature, sizeof(security->rsa_signature));
                     main_loop_pregame();
                     s_cache_file_security_globals *verified = cache_file_get_security_globals();
 #if !defined(_XBOX) || defined(__clang__)
                     // Films and saves still need the digest of the actual edited bytes.
                     success = sections_hashed && (port_config_modded_maps() ||
-                        security_rsa_compute_and_verify_signature(&verified->hash_of_hashes, verified->signature));
+                        security_rsa_compute_and_verify_signature(&verified->hash_of_hashes, verified->rsa_signature));
 #else
-                    success = security_rsa_compute_and_verify_signature(&verified->hash_of_hashes, verified->signature);
+                    success = security_rsa_compute_and_verify_signature(&verified->hash_of_hashes, verified->rsa_signature);
 #endif
                     if (success)
                         verified->hashes_valid = true;

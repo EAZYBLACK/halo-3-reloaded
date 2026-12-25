@@ -1188,15 +1188,15 @@ bool main_startup_sequence(void)
     {
         if (::csstricmp(g_main_startup_movie_path, "xdemo") != 0)
         {
-            bool bink_ready = bink_globals.active != 0 && bink_globals.enabled != 0;
+            bool bink_ready = bink_globals.initialized != 0 && bink_globals.playing != 0;
             if (!bink_ready)
             {
                 ::main_kick_startup_masking_sequence(0);
                 input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
                 input_update();
-                bink_globals.ready = 1;
+                bink_globals.map_load_complete = 1;
             }
-            result = bink_globals.active != 0 && bink_globals.enabled != 0;
+            result = bink_globals.initialized != 0 && bink_globals.playing != 0;
         }
         input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
         main_globals.startup_sequence = 0;
@@ -2746,8 +2746,8 @@ struct s_network_globals;
 static __forceinline bool main_bink_playback_enabled()
 {
     bool result = false;
-    if (bink_globals.active)
-        result = bink_globals.enabled != 0;
+    if (bink_globals.initialized)
+        result = bink_globals.playing != 0;
     return result;
 }
 // @address 0x1b9920 main_loop_pregame
@@ -2771,7 +2771,7 @@ extern "C" void main_loop_pregame()
                 main_loop_pregame_show_progress_screen();
             }
             sound_idle();
-            if (bink_globals.active && main_bink_playback_enabled() &&
+            if (bink_globals.initialized && main_bink_playback_enabled() &&
                 bink_globals.runtime.bink_signal_movie_finished != 0) {
                 bink_playback_stop();
             }
@@ -2888,7 +2888,7 @@ static __forceinline bool main_time_halted()
 
 static __forceinline unsigned long user_interface_milliseconds()
 {
-    return g_user_interface_globals.milliseconds.peek();
+    return g_user_interface_globals.m_current_milliseconds.peek();
 }
 static __forceinline void closed_caption_update()
 {
@@ -3279,8 +3279,8 @@ extern "C" void main_loop_pregame_show_progress_screen()
     long mode;
 
     wide_text[0] = 0;
-    bool bink = bink_globals.active &&
-                bink_globals.enabled;
+    bool bink = bink_globals.initialized &&
+                bink_globals.playing;
     if (bink) {
         mode = 1;
     } else {

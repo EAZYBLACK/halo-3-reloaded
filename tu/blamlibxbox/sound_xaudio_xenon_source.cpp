@@ -25,7 +25,7 @@ static __forceinline void sound_xaudio_xenon_source_assert(bool condition) { (vo
 
 static __forceinline unsigned long sound_xaudio_xenon_source_uses_xma2(s_sound_permutation_chunk *chunk)
 {
-    return (unsigned long)chunk->designator >> 31;
+    return (unsigned long)chunk->chunk_size_and_flags >> 31;
 }
 
 __forceinline void c_platform_source_datum::release_sound_data()

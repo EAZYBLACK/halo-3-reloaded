@@ -25,7 +25,7 @@ private:
     void update_joining();
     void update_leaving();
 
-    c_flags<e_matchmaking_find_match_flags, unsigned char, k_matchmaking_find_match_flag_count> m_update_flags;
+    c_flags<e_matchmaking_find_match_flags, unsigned char, k_matchmaking_find_match_flag_count> m_flags;
     // Untouched by every March accessor; preserved for layout (m_seeker follows at 0x30).
     unsigned char : 8;
     unsigned char : 8;

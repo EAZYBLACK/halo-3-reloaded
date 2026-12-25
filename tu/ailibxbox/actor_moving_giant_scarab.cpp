@@ -224,7 +224,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                     {
                         actor_path *path = &actor->path;
                         real_point3d estimated;
-                        actor_estimate_position(actor->unit_index, 1, &path->steps[path->step_index].point.point, NULL, NULL, NULL, &estimated);
+                        actor_estimate_position(actor->unit_index, 1, &path->steps[path->step_index].point.m_point, NULL, NULL, NULL, &estimated);
                         real_vector3d direction;
                         if (actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, &estimated, &direction, NULL, NULL))
                         {

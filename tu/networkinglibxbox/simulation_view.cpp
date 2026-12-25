@@ -319,8 +319,8 @@ void c_simulation_view::detach_observer_channel()
         simulation_view_deregister_client(&m_distributed_view->m_replication_scheduler, 1);
         simulation_view_deregister_client(&m_distributed_view->m_replication_scheduler, 0);
         simulation_view_deregister_telemetry_provider(&m_distributed_view->m_replication_scheduler);
-        simulation_view_deregister_entity_view(entity_manager, m_view_index);
-        simulation_view_deregister_event_view(event_manager, m_view_index);
+        simulation_view_deregister_entity_view(entity_manager, m_world_view_index);
+        simulation_view_deregister_event_view(event_manager, m_world_view_index);
         ((c_replication_control_view *)&m_distributed_view->m_control_view)->destroy();
         simulation_view_destroy_event_view(&m_distributed_view->m_event_view);
         simulation_view_destroy_entity_view(&m_distributed_view->m_entity_view);
@@ -614,7 +614,7 @@ bool c_simulation_view::handle_synchronous_actions(
             {
                 if (action_mask & (1 << player_index))
                 {
-                    c_simulation_player *player = simulation_world_find_player_by_machine(world, &m_machine_identifier, player_index);
+                    c_simulation_player *player = simulation_world_find_player_by_machine(world, &m_remote_machine_identifier, player_index);
                     if (player && player->m_player_type == 3)
                     {
                         player->m_current_action = actions[player_index];
@@ -642,7 +642,7 @@ void c_simulation_view::dispatch_synchronous_actions(unsigned long action_mask, 
         const long elapsed_ms = (long)(now_ms - s_last_dispatch_ms);
         // one actions message per update and 33 ms (from Summer's halo-3 port, v0.10.2): no duplicates at high FPS
         const long min_dispatch_ms = 33;
-        if (s_last_view == this && m_action_number > 0 && update_number == s_last_update_number &&
+        if (s_last_view == this && m_synchronous_received_action_number > 0 && update_number == s_last_update_number &&
             elapsed_ms >= 0 && elapsed_ms < min_dispatch_ms)
         {
             return;
@@ -653,8 +653,8 @@ void c_simulation_view::dispatch_synchronous_actions(unsigned long action_mask, 
 #endif
         s_network_message_synchronous_actions message;
         memset(&message, 0, sizeof(message));
-        message.action_number = m_action_number;
-        m_action_number++;
+        message.action_number = m_synchronous_received_action_number;
+        m_synchronous_received_action_number++;
         message.current_update_number = update_number;
         message.valid_user_mask = action_mask;
         for (long player_index = 0; player_index < 4; ++player_index)
@@ -705,7 +705,7 @@ void c_simulation_view::update_view_activation_state(void)
             }
             else if (this->m_view_type == 1)
             {
-                this->m_action_number = 0;
+                this->m_synchronous_received_action_number = 0;
                 if (this->m_synchronous_catchup_buffer_offset != -1)
                 {
                     this->m_synchronous_catchup_buffer_offset = -1;
@@ -728,7 +728,7 @@ void c_simulation_view::update_view_activation_state(void)
             if (this == authority)
             {
                 simulation_reset();
-                if (!simulation_globals_get()->reset_in_progress)
+                if (!simulation_globals_get()->simulation_reset_in_progress)
                     world->send_player_acknowledgements(true);
             }
         }
@@ -896,13 +896,13 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
         m_synchronous_catchup_time_of_last_activity = time;
         m_catchup_finish_time = -1;
         memset(&m_catchup_word0, 0, sizeof(m_catchup_word0) + sizeof(m_catchup_data1) +
-            sizeof(m_catchup_data2) + sizeof(m_catchup_data3));
+            sizeof(m_catchup_data2) + sizeof(m_simulation_player_acknowledged_mask));
         m_catchup_message_type = 2;
         m_catchup_data1 = crc_checksum_buffer(simulation_view_crc_new(), game_state_globals.compressed_buffer,
             game_state_globals.compressed_size);
         const void *game_state_buffer = game_state_globals.game_state_buffer;
-        m_catchup_data3 = simulation_view_crc_new();
-        m_catchup_data3 = crc_checksum_buffer(m_catchup_data3, game_state_buffer, 0x7e0000);
+        m_simulation_player_acknowledged_mask = simulation_view_crc_new();
+        m_simulation_player_acknowledged_mask = crc_checksum_buffer(m_simulation_player_acknowledged_mask, game_state_buffer, 0x7e0000);
         result = true;
     }
     return result;
@@ -1272,7 +1272,7 @@ static __forceinline void simulation_view_initialize_event_view(
     c_replication_event_manager_view *view, long view_index, c_replication_event_manager *event_manager)
 {
     view->m_view_index = view_index;
-    view->m_manager = event_manager;
+    view->m_event_manager = event_manager;
     view->m_packet_list = 0;
     view->m_packet_list_length = 0;
     view->m_initialized = true;
@@ -1365,15 +1365,15 @@ void c_simulation_view::attach_observer_channel(c_network_observer *observer, lo
     {
         c_replication_event_manager *event_manager = simulation_view_get_event_manager(m_world);
         c_replication_entity_manager *entity_manager = simulation_view_get_entity_manager(m_world);
-        simulation_view_initialize_scheduler(&m_distributed_view->m_replication_scheduler, m_view_index);
+        simulation_view_initialize_scheduler(&m_distributed_view->m_replication_scheduler, m_world_view_index);
         simulation_view_initialize_telemetry_provider(&m_distributed_view->m_telemetry_provider, this);
         simulation_view_register_telemetry_provider(&m_distributed_view->m_replication_scheduler, &m_distributed_view->m_telemetry_provider);
-        simulation_view_initialize_event_view(&m_distributed_view->m_event_view, m_view_index, event_manager);
+        simulation_view_initialize_event_view(&m_distributed_view->m_event_view, m_world_view_index, event_manager);
         m_distributed_view->m_replication_scheduler.register_client(0, &m_distributed_view->m_event_view);
-        simulation_view_register_event_view(event_manager, m_view_index, &m_distributed_view->m_event_view);
-        simulation_view_initialize_entity_view(&m_distributed_view->m_entity_view, m_view_index, entity_manager);
+        simulation_view_register_event_view(event_manager, m_world_view_index, &m_distributed_view->m_event_view);
+        simulation_view_initialize_entity_view(&m_distributed_view->m_entity_view, m_world_view_index, entity_manager);
         m_distributed_view->m_replication_scheduler.register_client(1, &m_distributed_view->m_entity_view);
-        entity_manager->register_view(m_view_index, &m_distributed_view->m_entity_view);
+        entity_manager->register_view(m_world_view_index, &m_distributed_view->m_entity_view);
         ((c_replication_control_view *)&m_distributed_view->m_control_view)->initialize(&m_distributed_view->m_telemetry_provider);
         m_distributed_view->m_replication_scheduler.register_client(2, (c_replication_scheduler_client *)&m_distributed_view->m_control_view);
         simulation_view_initialize_results_replicator(&m_distributed_view->m_game_results_replicator, this);

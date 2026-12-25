@@ -341,9 +341,9 @@ void task_update_behaviors(long objective_index, short task_index)
             long engage_time = record->engage_request_time;
             if (engage_time != NONE && TLS_GAME_TIME_GLOBALS->time - engage_time >
 #if defined(_XBOX) && !defined(__clang__)
-                (long)((float)(double)(int)(short)TLS_GAME_TIME_GLOBALS->ticks_per_second * AI_REAL_CONSTANTS[1350] + AI_REAL_CONSTANTS[0]))
+                (long)((float)(double)(int)(short)TLS_GAME_TIME_GLOBALS->tick_rate * AI_REAL_CONSTANTS[1350] + AI_REAL_CONSTANTS[0]))
 #else
-                (long)((float)(double)(int)(short)TLS_GAME_TIME_GLOBALS->ticks_per_second * 2.0f + AI_REAL_CONSTANTS[0]))
+                (long)((float)(double)(int)(short)TLS_GAME_TIME_GLOBALS->tick_rate * 2.0f + AI_REAL_CONSTANTS[0]))
 #endif
             {
                 record->flags.set(_task_record_engage_allowed, true);
@@ -1629,10 +1629,10 @@ void objective_task_request_group_grenade(short objective_index, short task_inde
         if (record->group_grenade_time == NONE ||
 #if defined(_XBOX) && !defined(__clang__)
             ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time - record->group_grenade_time >
-                (long)((float)((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->ticks_per_second * AI_REAL_CONSTANTS[3504] + AI_REAL_CONSTANTS[0]))
+                (long)((float)((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->tick_rate * AI_REAL_CONSTANTS[3504] + AI_REAL_CONSTANTS[0]))
 #else
             ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time - record->group_grenade_time >
-                (long)((float)((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->ticks_per_second * 8.0f + AI_REAL_CONSTANTS[0]))
+                (long)((float)((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->tick_rate * 8.0f + AI_REAL_CONSTANTS[0]))
 #endif
         {
             bool requested = false;
@@ -2785,7 +2785,7 @@ void objective_update(long objective_index)
             s_task_record *task = objective_get_task_record((unsigned short)objective_index, task_index);
             if (task->flags.test(_task_record_broken) &&
                 ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time - task->broken_time >
-                (long)((float)((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->ticks_per_second * k_objectives_break_timeout_seconds
+                (long)((float)((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->tick_rate * k_objectives_break_timeout_seconds
                     + break_timeout_rounding))
                 task->flags.set(_task_record_broken, false);
             task_update_behaviors(objective_index, task_index);

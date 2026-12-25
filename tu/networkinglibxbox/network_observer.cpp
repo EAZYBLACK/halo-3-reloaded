@@ -172,7 +172,7 @@ static __forceinline c_network_session *network_observer_life_cycle_get_session_
 {
   c_network_session *result = 0;
   if (g_network_life_cycle_globals.initialized)
-    result = g_network_life_cycle_globals.manager.m_target_squad_session;
+    result = g_network_life_cycle_globals.manager.m_target_session;
   return result;
 }
 

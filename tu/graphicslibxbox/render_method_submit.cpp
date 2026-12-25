@@ -883,7 +883,7 @@ bool set_pixel_and_vertex_shaders(const c_render_method *render_method, e_vertex
 static __forceinline void render_method_submit_stream(const s_render_geometry *geometry, long buffer_index, long stream, unsigned __int64 frequency)
 {
     const c_rasterizer_vertex_buffer *buffer = (const c_rasterizer_vertex_buffer *)render_geometry_get_vertex_buffer(geometry, buffer_index);
-    D3DDevice_SetStreamSource(g_command_buffer_device, stream, buffer->m_d3d_buffer, 0, buffer->m_vertex_stride, frequency);
+    D3DDevice_SetStreamSource(g_command_buffer_device, stream, buffer->m_d3d_buffer, 0, buffer->m_stride, frequency);
 }
 // @address 0x46e178 render_method_submit_set_mesh_streams
 extern "C" unsigned char render_method_submit_set_mesh_streams(c_rasterizer_xenon_memory *memory, s_rasterizer_xenon_memory_request *request,
@@ -956,9 +956,9 @@ extern "C" void apply_texture_coordinate_animation(s_animation_transform *transf
     if (function->m_data.address != 0 && function->m_data.size > 0)
         progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
     transform->texture_uv.x =
-        (end->offset.x - start->offset.x) * progress + start->offset.x + (combine ? transform->texture_uv.x : zero);
+        (end->texture_uv.x - start->texture_uv.x) * progress + start->texture_uv.x + (combine ? transform->texture_uv.x : zero);
     transform->texture_uv.y =
-        (end->offset.y - start->offset.y) * progress + start->offset.y + (combine ? transform->texture_uv.y : zero);
+        (end->texture_uv.y - start->texture_uv.y) * progress + start->texture_uv.y + (combine ? transform->texture_uv.y : zero);
 }
 // @address 0x4a45a0 apply_sprite_animation
 extern "C" void apply_sprite_animation(s_animation_transform *transform, float time, bool combine,
@@ -1837,16 +1837,16 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
                         enabled = 1;
                         float scale[4];
                         render_method_submit_vector(
-                            scale, lightmap->coefficients_map_scale[0].scale, lightmap->coefficients_map_scale[1].scale,
-                                lightmap->coefficients_map_scale[2].scale, 0.0f);
+                            scale, lightmap->compression_vectors[0].scale, lightmap->compression_vectors[1].scale,
+                                lightmap->compression_vectors[2].scale, 0.0f);
                         c_rasterizer::get_device()->SetPixelShaderConstantF(210, scale, 1);
                         render_method_submit_vector(
-                            scale, lightmap->coefficients_map_scale[3].scale, lightmap->coefficients_map_scale[4].scale,
-                                lightmap->coefficients_map_scale[5].scale, 0.0f);
+                            scale, lightmap->compression_vectors[3].scale, lightmap->compression_vectors[4].scale,
+                                lightmap->compression_vectors[5].scale, 0.0f);
                         c_rasterizer::get_device()->SetPixelShaderConstantF(211, scale, 1);
                         render_method_submit_vector(
-                            scale, lightmap->coefficients_map_scale[6].scale, lightmap->coefficients_map_scale[7].scale,
-                                lightmap->coefficients_map_scale[8].scale, 0.0f);
+                            scale, lightmap->compression_vectors[6].scale, lightmap->compression_vectors[7].scale,
+                                lightmap->compression_vectors[8].scale, 0.0f);
                         c_rasterizer::get_device()->SetPixelShaderConstantF(212, scale, 1);
                     }
                     else

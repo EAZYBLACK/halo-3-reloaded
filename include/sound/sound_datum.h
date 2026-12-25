@@ -17,7 +17,7 @@ struct sound_datum
     unsigned char controller_synch_id;
     c_sound_datum_flags flags;
     unsigned short playback_flags;
-    long playback_index;
+    long playback_designator;
     long definition_index;
     long source_identifier;
     const s_sound_event_callbacks *tracker;

@@ -11,7 +11,7 @@ struct c_atmosphere_setting
     string_id name;
     float dominant_light_theta;
     float dominant_light_phi;
-    real_rgb_color color;
+    real_rgb_color m_dominant_light_color;
     float m_dominant_light_intensity;
     float reference_datum_plane;
     float rayleigh_height_scale;

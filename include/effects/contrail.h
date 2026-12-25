@@ -20,19 +20,19 @@ public:
     static void initialize_for_map();
     static void dispose_from_game();
     long identifier;
-    long sibling;
-    long gpu_index;
-    long first_profile;
-    long definition_index;
-    long location_index;
+    long m_next_sibling_index;
+    long m_contrail_gpu_index;
+    long m_first_profile_index;
+    long m_definition_block_index;
+    long m_parent_location_index;
     unsigned long flags;
     mutable unsigned long random_seed_starter;
     float random_seed[2];
     float profile_accumulator;
     real_point3d previous_profile_position;
     float length;
-    union { unsigned long property0; float emission_rate; };
-    union { unsigned long property1; float profile_lifespan; };
+    union { unsigned long m_emission_rate; float emission_rate; };
+    union { unsigned long m_profile_lifespan; float profile_lifespan; };
     union { real_vector2d uv_offset; struct { float initial0, initial1; }; };
     static long create(unsigned char type, long parent, long definition_index, unsigned long seed);
     void pulse(float delta_time, bool force, c_contrail_states *states);
@@ -48,7 +48,7 @@ public:
         return datum_get_absolute<c_contrail>(g_contrail_data_array, static_cast<unsigned short>(index));
     }
     __forceinline bool get_should_frame_advance() const { return (flags & 1) != 0; }
-    __forceinline long get_next_sibling_index() const { return sibling; }
+    __forceinline long get_next_sibling_index() const { return m_next_sibling_index; }
     __forceinline void set_should_frame_advance(bool value) { if (value) flags |= 1; else flags &= ~1u; }
     __forceinline void frame_advance(float delta_time);
     static void destroy(long index);

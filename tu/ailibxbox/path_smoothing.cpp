@@ -464,7 +464,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     if (distance > 0.0f &&
                         pathfinding_test_pill2d(false, 0, NONE, projection, projection_sign, &current_point, current_sector_ref,
                             raw_steps[test_step_index].sector_ref, &direction, radius, distance, false, test_step_index == raw_step_count - 1,
-                            false, &state->error, &pill_result))
+                            false, &state->error_info, &pill_result))
                     {
                         collision_step_index = test_step_index;
                         collision_structure_bsp_index = pill_result.link_structure_index;
@@ -517,13 +517,13 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                             real_point3d new_point;
                             inverse_project_point3d(&avoidance_point, projection, projection_sign, &new_point);
                             path_collision_result collision_result;
-                            pathfinding_test_line(&current_point, current_sector_ref, &new_point, g_sector_none, &state->error, &collision_result);
+                            pathfinding_test_line(&current_point, current_sector_ref, &new_point, g_sector_none, &state->error_info, &collision_result);
                             if (!collision_result.collision)
                             {
                                 c_sector_ref new_sector_ref = collision_result.sector_ref;
                                 path_collision_result final_collision_result;
                                 if (!pathfinding_test_line(&new_point, new_sector_ref, raw_steps[collision_step_index].point.get_point(),
-                                        raw_steps[collision_step_index].sector_ref, &state->error, &final_collision_result))
+                                        raw_steps[collision_step_index].sector_ref, &state->error_info, &final_collision_result))
                                 {
                                     current_sector_ref = new_sector_ref;
                                     current_point = new_point;

@@ -104,19 +104,19 @@ extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short hei
     bitmap->type = 0;
     bitmap->format = format;
     bitmap->flags = 48 | (!external ? 8 : 0);
-    bitmap->mipmap_count = 0;
+    bitmap->mipmap_count_excluding_highest = 0;
     bitmap->curve = 0;
     bitmap->texture_ref = -1;
     if (!(width & (width - 1)) && !(height & (height - 1)))
         bitmap->flags |= 1;
     if (bitmap_format_is_compressed(format))
         bitmap->flags |= 2;
-    bitmap->runtime_flags |= 2;
-    bitmap->runtime_flags |= 4;
+    bitmap->more_flags |= 2;
+    bitmap->more_flags |= 4;
     if (!(bitmap->flags & 16))
-        bitmap->runtime_flags |= 8;
+        bitmap->more_flags |= 8;
     else
-        bitmap->runtime_flags &= ~8;
+        bitmap->more_flags &= ~8;
     bitmap->base_address = 0;
 }
 static __forceinline bool bitmaps_handle_valid(long handle)

@@ -234,19 +234,19 @@ void c_gui_text_widget::add_definition_fields(const s_text_widget_definition *so
     if (globals)
     {
         real_argb_color zero = real_argb_color();
-        bool color_is_zero = memcmp(&dest_definition->color, &zero, sizeof(zero)) == 0;
+        bool color_is_zero = memcmp(&dest_definition->text_color, &zero, sizeof(zero)) == 0;
         if (source_definition->text_color_preset != 0 || color_is_zero)
         {
-            if (source_definition->text_color_preset == 0 && globals->text_colors.count() > 0)
-                dest_definition->color = globals->text_colors[0].color;
+            if (source_definition->text_color_preset == 0 && globals->color_presets.count() > 0)
+                dest_definition->text_color = globals->color_presets[0].color;
             else
             {
-                for (long index = 0; index < globals->text_colors.count(); ++index)
+                for (long index = 0; index < globals->color_presets.count(); ++index)
                 {
-                    const s_named_text_color *color = &globals->text_colors[index];
+                    const s_named_text_color *color = &globals->color_presets[index];
                     if (source_definition->text_color_preset == color->name)
                     {
-                        dest_definition->color = color->color;
+                        dest_definition->text_color = color->color;
                         break;
                     }
                 }
@@ -260,10 +260,10 @@ void c_gui_text_widget::add_definition_fields(const s_text_widget_definition *so
 real_argb_color *c_gui_text_widget::get_cumulative_color_tint(real_argb_color *color)
 {
     *color = m_animated_state.color;
-    color->alpha = definition.color.alpha * color->alpha;
-    color->rgb.red = definition.color.rgb.red * color->rgb.red;
-    color->rgb.green = definition.color.rgb.green * color->rgb.green;
-    color->rgb.blue = definition.color.rgb.blue * color->rgb.blue;
+    color->alpha = definition.text_color.alpha * color->alpha;
+    color->rgb.red = definition.text_color.rgb.red * color->rgb.red;
+    color->rgb.green = definition.text_color.rgb.green * color->rgb.green;
+    color->rgb.blue = definition.text_color.rgb.blue * color->rgb.blue;
     return color;
 }
 
@@ -414,8 +414,8 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             if (definition.value_override_list == _string_id_focused_list)
             {
                 named_list = 0;
-                if (!parent_screen->m_suppress_focus && parent_screen->m_focused_widget != 0)
-                    named_list = gui_widget_get_parent_list(parent_screen->m_focused_widget);
+                if (!parent_screen->m_suppress_focus && parent_screen->m_current_focused_widget != 0)
+                    named_list = gui_widget_get_parent_list(parent_screen->m_current_focused_widget);
             }
             else
             {
@@ -595,8 +595,8 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     shadow_color.rgb.green = 0.0f;
     shadow_color.rgb.red = 0.0f;
     const s_user_interface_shared_globals *globals = user_interface_shared_tag_globals_try_and_get();
-    if (globals != 0 && globals->shadow_color.alpha > 0.0f)
-        shadow_color = globals->shadow_color;
+    if (globals != 0 && globals->default_text_shadow_color.alpha > 0.0f)
+        shadow_color = globals->default_text_shadow_color;
     c_user_interface_text *text = get_text_internal();
     float shadow_alpha = 0.0f;
     if (text->get_drop_shadow_style() != 0)

@@ -48,12 +48,12 @@ struct s_keyframe_codec_header : s_animation_codec_header
 {
     long translation_channels_offset;
     long scale_channels_offset;
-    long rotation_times_offset;
-    long translation_times_offset;
-    long scale_times_offset;
-    long rotation_values_offset;
-    long translation_values_offset;
-    long scale_values_offset;
+    long rotation_key_time_offset;
+    long translation_key_time_offset;
+    long scale_key_time_offset;
+    long rotation_key_payload_offset;
+    long translation_key_payload_offset;
+    long scale_key_payload_offset;
     unsigned char rotation_channels_padding[4]; /* filler so the inline channel array starts at 0x30; no codec reader uses these bytes */
     unsigned long rotation_channels[1];
 };
@@ -85,7 +85,7 @@ class c_codec_description
 {
 public:
     const char *name;
-    long codec_type;
+    long type;
     long time_value;
     animation_codec_decompress_translation_proc decompress_rotation;
     animation_codec_decompress_translation_proc decompress_translation;

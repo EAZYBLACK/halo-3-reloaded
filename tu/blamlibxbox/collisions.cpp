@@ -121,7 +121,7 @@ struct bsp3d;
 
 typedef char collisions_materials_offset[(offsetof(structure_bsp, collision_materials) == 0x24) ? 1 : -1];
 
-typedef char collisions_breakable_surfaces_offset[(offsetof(structure_bsp, breakable_surfaces) == 0xe4) ? 1 : -1];
+typedef char collisions_breakable_surface_sets_offset[(offsetof(structure_bsp, breakable_surface_sets) == 0xe4) ? 1 : -1];
 
 typedef char collisions_bounds_offset[(offsetof(structure_bsp, structure_physics) + offsetof(s_structure_physics,
     structure_bounds_min) == 0x298) ? 1 : -1];
@@ -477,7 +477,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
     const structure_instanced_geometry_instance *instance =
         &((const structure_instanced_geometry_instance *)structure_bsp->instanced_geometry_instances.address)[instance_index];
     const structure_instanced_geometry_definition *definition =
-        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_index];
+        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_block_index];
     if (!(instance->flags & 2) &&
         (!(bool)((flags >> 10) & 1) || !(instance->flags & 4)) &&
         collisions_test_instanced_geometry(context, instance_index, instance, definition, flags) &&
@@ -485,8 +485,8 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
         const collision_bsp *bsp = &definition->bsp;
         real_point3d local_point;
         real_vector3d local_vector;
-        matrix4x3_inverse_transform_point(&instance->transform, point, &local_point);
-        matrix4x3_inverse_transform_vector(&instance->transform, vector, &local_vector);
+        matrix4x3_inverse_transform_point(&instance->world_transform, point, &local_point);
+        matrix4x3_inverse_transform_vector(&instance->world_transform, vector, &local_vector);
         if ((bool)((flags >> 4) & 1) && definition->render_bsp.count != 0)
             bsp = (const collision_bsp *)definition->render_bsp.address;
         collision_bsp_test_vector_result bsp_result;
@@ -505,7 +505,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
             result->instanced_geometry_instance_index = instance_index;
             result->object_index = -1;
             result->structure_bsp_index = context->structure_bsp_index;
-            build_collision_result_from_bsp_result(result, &bsp_result, &instance->transform);
+            build_collision_result_from_bsp_result(result, &bsp_result, &instance->world_transform);
             success = true;
         }
     }
@@ -570,13 +570,13 @@ bool instanced_geometry_test_point(const structure_context *context, long instan
     const structure_instanced_geometry_instance *instance =
         &((const structure_instanced_geometry_instance *)structure_bsp->instanced_geometry_instances.address)[instance_index];
     const structure_instanced_geometry_definition *definition =
-        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_index];
+        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_block_index];
     if (!(instance->flags & 2) &&
         (!(bool)((flags >> 10) & 1) || !(instance->flags & 4)) &&
         collisions_test_instanced_geometry(context, instance_index, instance, definition, flags) &&
         point_in_sphere(point, &instance->world_bounding_sphere_center, instance->world_bounding_sphere_radius)) {
         real_point3d local_point;
-        matrix4x3_inverse_transform_point(&instance->transform, point, &local_point);
+        matrix4x3_inverse_transform_point(&instance->world_transform, point, &local_point);
         if (bsp3d_test_point((const bsp3d *)&definition->bsp, 0, &local_point) == -1)
             result = true;
     }
@@ -915,9 +915,9 @@ inline bool get_bsp_from_collision_result(
         const structure_instanced_geometry_instance *instance =
             &((const structure_instanced_geometry_instance *)structure->instanced_geometry_instances.address)[collision->instanced_geometry_instance_index];
         const structure_instanced_geometry_definition *definition =
-            &collisions_cached_definitions_get(collision->structure_bsp_index)[instance->definition_index];
+            &collisions_cached_definitions_get(collision->structure_bsp_index)[instance->definition_block_index];
         *bsp = &definition->bsp;
-        *matrix = &instance->transform;
+        *matrix = &instance->world_transform;
         break;
     }
     case 4: {
@@ -1026,7 +1026,7 @@ extern "C" c_global_material_type collision_get_bsp_surface_material(long struct
         const structure_bsp *structure = global_structure_bsp_get(structure_bsp_index);
         const structure_instanced_geometry_instance *instance =
             &((const structure_instanced_geometry_instance *)structure->instanced_geometry_instances.address)[instance_index];
-        bsp = &collisions_cached_definitions_get(structure_bsp_index)[instance->definition_index].bsp;
+        bsp = &collisions_cached_definitions_get(structure_bsp_index)[instance->definition_block_index].bsp;
     } else {
         bsp = collisions_global_bsp_get(structure_bsp_index);
     }
@@ -1051,14 +1051,14 @@ void instanced_geometry_get_features_in_sphere(const structure_context *context,
     const structure_instanced_geometry_instance *instance =
         &((const structure_instanced_geometry_instance *)context->structure_bsp->instanced_geometry_instances.address)[instance_index];
     const structure_instanced_geometry_definition *definition =
-        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_index];
+        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_block_index];
     if (collisions_test_instanced_geometry(context, instance_index, instance, definition, flags)) {
         if (collisions_features_point_in_sphere(point, &instance->world_bounding_sphere_center, radius
             + instance->world_bounding_sphere_radius)) {
             real_matrix4x3 inverse;
             real_point3d local_point;
             collision_bsp_test_sphere_result sphere_result;
-            matrix4x3_inverse(&instance->transform, &inverse);
+            matrix4x3_inverse(&instance->world_transform, &inverse);
             matrix4x3_transform_point(&inverse, point, &local_point);
             const s_breakable_surface_set *sets =
                 ::breakable_surface_get_first_set(*structure_bsp_index, instance_index);
@@ -1066,7 +1066,7 @@ void instanced_geometry_get_features_in_sphere(const structure_context *context,
             if (collision_bsp_test_sphere(&definition->bsp, c_collision_bsp_test_sphere_flags(6),
                 set_count, sets, &local_point, inverse.scale * radius, &sphere_result)) {
                 ::collision_bsp_get_features_in_sphere(&definition->bsp,
-                    &sphere_result, &instance->transform,
+                    &sphere_result, &instance->world_transform,
                     feature_radius, height, -1, -1, instance_index, *structure_bsp_index, features);
             }
         }
@@ -1413,8 +1413,8 @@ static __forceinline bool collisions_cluster_mark(s_cluster_reference reference)
 {
     s_structure_globals *globals = collisions_structure_globals_get();
     long sequence = globals->cluster_marker;
-    long previous = globals->cluster_markers[reference.bsp_index][reference.cluster_index];
-    globals->cluster_markers[reference.bsp_index][reference.cluster_index] = sequence;
+    long previous = globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index];
+    globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] = sequence;
     return previous != sequence;
 }
 
@@ -1439,7 +1439,7 @@ static __forceinline const s_breakable_surface_set *breakable_surface_get_defaul
     const s_breakable_surface_set *result = 0;
     const s_breakable_surface_globals *globals = (const s_breakable_surface_globals *)g_breakable_surface_globals;
     if ((globals->initialized_bsp_indices & (1 << structure_bsp_index)) != 0
-        && global_structure_bsp_get(structure_bsp_index)->breakable_surfaces.count > 0) {
+        && global_structure_bsp_get(structure_bsp_index)->breakable_surface_sets.count > 0) {
         short entry_index = globals->structure_first_breakable_surface_set_index[structure_bsp_index];
         if (entry_index != -1)
             result = &globals->breakable_surface_sets[entry_index];
@@ -1539,7 +1539,7 @@ inline void collision_bsp_test_context_initialize(long structure_bsp_index, stru
     const scenario_structure_bsp_reference *reference =
         &((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index];
     const s_structure_bsp_resource *first = &((structure_bsp *)
-        tag_get('sbsp', reference->structure_bsp.index))->resource;
+        tag_get('sbsp', reference->structure_bsp.index))->resource_interface;
     context->structure_bsp = (structure_bsp *)tag_get('sbsp', reference->structure_bsp.index);
     s_structure_bsp_resources *resources;
     if (first->use_tag_resource != 0) {
@@ -1548,7 +1548,7 @@ inline void collision_bsp_test_context_initialize(long structure_bsp_index, stru
         resources = (s_structure_bsp_resources *)first->raw_resources.address;
     }
     context->structure_resources = resources;
-    const s_structure_bsp_resource *second = &context->structure_bsp->resource;
+    const s_structure_bsp_resource *second = &context->structure_bsp->resource_interface;
     if (second->use_tag_resource != 0) {
         resources = second->tag_resources.get_resources();
     } else {
@@ -1616,7 +1616,7 @@ static __forceinline bool collisions_ground_plane_point_in_sphere(const real_poi
 static __forceinline bool collisions_ground_plane_cluster_mark(s_cluster_reference reference)
 {
     s_structure_globals *globals = collisions_structure_globals_get();
-    long *marker = &globals->cluster_markers[reference.bsp_index][reference.cluster_index];
+    long *marker = &globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index];
     long sequence = globals->cluster_marker;
     long previous = *marker;
     *marker = sequence;
@@ -1632,7 +1632,7 @@ static __forceinline const structure_bsp *collisions_ground_plane_structure_bsp_
 
 static __forceinline long collisions_ground_plane_surface_set_count(long structure_bsp_index)
 {
-    return collisions_ground_plane_structure_bsp_get(structure_bsp_index)->breakable_surfaces.count;
+    return collisions_ground_plane_structure_bsp_get(structure_bsp_index)->breakable_surface_sets.count;
 }
 
 static __forceinline const s_breakable_surface_globals *collisions_ground_plane_breakable_globals_get()
@@ -1727,7 +1727,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
                                                         structure_bsp->instanced_geometry_instances.address)[instance_index];
                                             const structure_instanced_geometry_definition *definition =
                                                 &((const structure_instanced_geometry_definition *)
-                                                        resources->instanced_geometry_definitions.address)[instance->definition_index];
+                                                        resources->instanced_geometry_definitions.address)[instance->definition_block_index];
                                             runtime_instance_index = instance_index;
                                             if (!collisions_ground_plane_test_instanced_geometry(runtime, runtime_instance_index,
                                                 definition,
@@ -1741,7 +1741,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
                                             real_matrix4x3 inverse;
                                             real_point3d local_point;
                                             collision_bsp_test_sphere_result instanced_sphere_result;
-                                            matrix4x3_inverse(&instance->transform, &inverse);
+                                            matrix4x3_inverse(&instance->world_transform, &inverse);
                                             transform_point_at_height(&inverse, point, point_z, &local_point);
                                             const s_breakable_surface_set *instance_sets =
                                                 ::breakable_surface_get_first_set(bsp_index, instance_index);
@@ -1751,7 +1751,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
                                                 set_count, instance_sets, &local_point, inverse.scale * radius,
                                                 &instanced_sphere_result))
                                                 plane_count = collision_structure_ground_plane_process_surfaces(
-                                                    &instanced_sphere_result, &instance->transform, instance_bsp, point, vector,
+                                                    &instanced_sphere_result, &instance->world_transform, instance_bsp, point, vector,
                                                     256, plane_count, planes);
                                         }
                                     }
@@ -1980,7 +1980,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
             const s_collision_materials_extant_flags *materials
                 = (const s_collision_materials_extant_flags *)&g_structure_seam_globals->collision_materials_extant_flags[structure_bsp_index];
             const s_breakable_surface_set *sets = breakable_surface_get_default_set(structure_bsp_index);
-            short set_count = (short)global_structure_bsp_get(structure_bsp_index)->breakable_surfaces.count;
+            short set_count = (short)global_structure_bsp_get(structure_bsp_index)->breakable_surface_sets.count;
             if (collision_bsp_test_vector(bsp_flags, bsp, materials, set_count, sets,
                 point, vector, k_real_max, bsp_result)) {
                 if (collision_flag_test(flags.collision_flags, 0) && collision->fraction > bsp_results[structure_bsp_index].t) {

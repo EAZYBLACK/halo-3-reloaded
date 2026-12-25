@@ -162,8 +162,8 @@ static __forceinline float lights_tangent(float angle)
 static __forceinline void lights_get_geometry_from_definition(const light_definition *definition, light_geometry *geometry)
 {
     memset(geometry, 0, sizeof(*geometry));
-    geometry->type = definition->geometry_type;
-    if (lights_type_is_spherical((short)geometry->type)) {
+    geometry->geometry_type = definition->geometry_type;
+    if (lights_type_is_spherical((short)geometry->geometry_type)) {
         geometry->frustum_near_width = geometry->frustum_height_scale = definition->maximum_distance;
     } else {
         geometry->frustum_near_width = definition->near_width > k_real_epsilon ? definition->near_width : k_real_epsilon;
@@ -177,8 +177,8 @@ static __forceinline void lights_get_geometry_from_scenario(
     const light_definition *definition, const s_scenario_light *scenario_light, light_geometry *geometry)
 {
     memset(geometry, 0, sizeof(*geometry));
-    geometry->type = scenario_light->type;
-    if (lights_type_is_spherical((short)geometry->type)) {
+    geometry->geometry_type = scenario_light->type;
+    if (lights_type_is_spherical((short)geometry->geometry_type)) {
         geometry->frustum_near_width = scenario_light->cutoff_distance;
         geometry->frustum_height_scale = scenario_light->cutoff_distance;
     } else {
@@ -361,7 +361,7 @@ void lights_update(void)
             }
         }
         if (light->flags & 16) {
-            if ((float)(current_time - light->creation_time) > (float)game_time_globals->ticks_per_second * definition->destroy_after)
+            if ((float)(current_time - light->creation_time) > (float)game_time_globals->tick_rate * definition->destroy_after)
                 light_delete_internal(light_index, true);
         }
     }
@@ -373,7 +373,7 @@ void light_build_intermediate_geometry(const real_point3d *position, const real_
     const real_vector3d *up, float scale, long gel_index, light_geometry *geometry)
 {
     light_intermediate_geometry *intermediate = 0;
-    if (lights_type_is_spherical((short)geometry->type))
+    if (lights_type_is_spherical((short)geometry->geometry_type))
     {
         light_intermediate_geometry *sphere = &geometry->intermediate;
         sphere->sphere.diffuse_radius = geometry->frustum_near_width * scale;
@@ -416,7 +416,7 @@ void light_build_intermediate_geometry(const real_point3d *position, const real_
     cross_product3d(forward, up, &geometry->basis_right);
     geometry->origin_offset = 0.0f;
     geometry->origin = *position;
-    if (geometry->type == 1 && intermediate->frustum.projection.i > 0.0001f)
+    if (geometry->geometry_type == 1 && intermediate->frustum.projection.i > 0.0001f)
     {
         geometry->origin_offset = geometry->frustum_near_width / intermediate->frustum.projection.i / 2.0f;
         point_from_line3d(position, &intermediate->frustum.skew, -geometry->origin_offset, &geometry->origin);
@@ -809,9 +809,9 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
             vector_from_points3d(&scenario_light->position, &scenario_light->target_point, &direction);
             if (normalize3d(&direction) == 0.0f)
                 direction = light->forward;
-            else if (!lights_type_is_spherical((short)geometry.type) && lights_scenario_dot_product3d(direction, light->forward) < 0.5f)
+            else if (!lights_type_is_spherical((short)geometry.geometry_type) && lights_scenario_dot_product3d(direction, light->forward) < 0.5f)
                 direction = light->forward;
-            if (lights_type_is_spherical((short)geometry.type))
+            if (lights_type_is_spherical((short)geometry.geometry_type))
                 geometry.frustum_near_width = geometry.frustum_near_width > geometry.frustum_height_scale ? geometry.frustum_near_width : geometry.frustum_height_scale;
             else
                 geometry.frustum_near_width = lights_scenario_dot_product3d(light->forward, direction) * geometry.cutoff_distance;
@@ -885,7 +885,7 @@ void light_set_active_bit(long index, bool enable)
         datum->flags |= 2;
     else
         datum->flags &= ~2;
-    unsigned long *bits = ((lights_game_globals_definition *)lights_game_globals)->enabled_lights;
+    unsigned long *bits = ((lights_game_globals_definition *)lights_game_globals)->light_active_bitvector;
     if (enable)
         bits[i >> 5] |= 1 << (i & 31);
     else
@@ -1061,7 +1061,7 @@ bool light_build_render_geometry(long light_index, light_geometry *geometry)
     bool valid = false;
     light_get_geometry(light_index, geometry);
     light_build_intermediate_geometry(&light->position, &light->target_position, &light->forward, &light->up, light->size_modifier, definition->gel_index, geometry);
-    if (lights_type_is_spherical((short)geometry->type))
+    if (lights_type_is_spherical((short)geometry->geometry_type))
         valid = geometry->intermediate.sphere.maximum_radius > k_real_epsilon;
     else
         valid = geometry->intermediate.frustum.cutoff_distance >
@@ -1124,7 +1124,7 @@ void light_update_bounding_sphere(long light_index)
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     light_geometry geometry;
     light_get_geometry(light_index, &geometry);
-    if (lights_type_is_spherical((short)geometry.type))
+    if (lights_type_is_spherical((short)geometry.geometry_type))
     {
         float max_radius = geometry.frustum_near_width > geometry.frustum_height_scale ? geometry.frustum_near_width : geometry.frustum_height_scale;
         if (light->offset_origin_distance > 0.0f)
@@ -1180,7 +1180,7 @@ void light_calculate_lod_bounding_sphere(long light_index)
     {
         light_geometry geometry;
         light_get_geometry(light_index, &geometry);
-        spherical = lights_type_is_spherical((short)geometry.type);
+        spherical = lights_type_is_spherical((short)geometry.geometry_type);
     }
     if (spherical) {
         light->lod_sphere_center = light->bounding_center;
@@ -1570,13 +1570,13 @@ static __forceinline long lights_polygon2d_from_bounds(const real_rectangle2d *b
 void light_build_visibility_projections(const real_vector3d *forward, const real_vector3d *left, const light_geometry *geometry,
     visibility_projection *projections, short *projection_count)
 {
-    *projection_count = lights_type_is_spherical((short)geometry->type) ? 6 : 1;
+    *projection_count = lights_type_is_spherical((short)geometry->geometry_type) ? 6 : 1;
     for (long projection_index = 0; projection_index < *projection_count; projection_index++)
     {
         visibility_projection *projection = &projections[projection_index];
         real_rectangle2d bounds = *global_null_rectangle2d;
         memset(projection, 0, sizeof(*projection));
-        if (lights_type_is_spherical((short)geometry->type))
+        if (lights_type_is_spherical((short)geometry->geometry_type))
         {
             float extent = geometry->intermediate.sphere.maximum_radius > 0.0001f ? geometry->intermediate.sphere.maximum_radius : 0.0001f;
             real_vector3d points[8] = {
@@ -1640,7 +1640,7 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             negate_vector3d(forward, &projection->basis_to_world.rotation.up);
             projection->basis_to_world.position = geometry->origin;
             projection->basis_to_world.scale = 1.0f;
-            projection->parallel_projection_flag = geometry->type == 1 && geometry->field_of_view < 0.0001f;
+            projection->parallel_projection_flag = geometry->geometry_type == 1 && geometry->field_of_view < 0.0001f;
             projection->near_bounded_flag = geometry->origin_offset > 0.0f;
             projection->near_distance = geometry->origin_offset;
             real_point3d near_point;

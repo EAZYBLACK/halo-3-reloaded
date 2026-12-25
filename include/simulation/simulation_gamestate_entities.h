@@ -18,7 +18,7 @@ struct s_simulation_gamestate_entity
 
 struct s_simulation_queue_gamestate_clear_data
 {
-    unsigned long bits[64];
+    unsigned long simulation_gamestate_entities_to_clear[64];
 };
 
 typedef char simulation_gamestate_entity_size[(sizeof(s_simulation_gamestate_entity) == 0x10) ? 1 : -1];

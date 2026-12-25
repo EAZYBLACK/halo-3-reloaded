@@ -335,7 +335,7 @@ extern "C" int tag_resource_cache_get_page_reservation(c_tag_resource_cache_cont
         unsigned short definition_index = (unsigned short)control_datum->page_handle;
         c_tag_resource_page_table *reservation_table = cache_controller->m_resource_page_table->m_page_table;
         int result = -1;
-        if (((s_tag_resource_page_datum *)reservation_table->m_pages->data)[definition_index].m_state >= 3)
+        if (((s_tag_resource_page_datum *)reservation_table->m_resource_page_data->data)[definition_index].m_state >= 3)
             result = ((s_lruv_cache_block *)((s_data_array *)reservation_table->m_resource_page_lruv_cache.m_lruv_cache->blocks.block_data)->data)[definition_index].first_page_index;
         return result;
     }
@@ -368,7 +368,7 @@ c_basic_buffer<void> c_tag_resource_control_datum::get_cache_data()
 {
     c_tag_resource_cache_controller *controller = m_datum_info->m_cache_controller;
     long page_handle = datum_get<s_tag_resource_control_datum>(controller->m_resource_control_data, m_internal_resource_handle)->page_handle;
-    const s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(controller->m_resource_page_table->m_page_table->m_pages, page_handle);
+    const s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(controller->m_resource_page_table->m_page_table->m_resource_page_data, page_handle);
     c_basic_buffer<void> cache_data = page->buffer;
     unsigned long optional_offset = is_optional ? m_resource_datum_handler->get_optional_offset(m_external_resource_handle) : 0;
     return is_optional && optional_offset ? cache_data.get_sub_buffer(optional_offset, cache_data.m_size - optional_offset) : cache_data;
@@ -456,7 +456,7 @@ static __forceinline c_basic_buffer<void> tag_resource_cache_control_get_optiona
     c_tag_resource_cache_controller *controller, unsigned short definition)
 {
     c_tag_resource_page_table_control_interface *table = controller->m_resource_page_table;
-    s_data_array *arr = table->m_page_table->m_pages;
+    s_data_array *arr = table->m_page_table->m_resource_page_data;
     s_tag_resource_page_datum *entry = &((s_tag_resource_page_datum *)arr->data)[definition];
     c_basic_buffer<void> cache_data(c_basic_buffer<void>::_uninitialized);
     memcpy(&cache_data, &entry->buffer, sizeof(cache_data));
@@ -524,7 +524,7 @@ void c_tag_resource_cache_controller::release_page_reservation(long resource_han
         res->m_flags &= 0xbf;
         unsigned short definition = (unsigned short)datum->page_handle;
         c_tag_resource_page_table *table = ((c_tag_resource_page_table_control_interface *)m_resource_page_table)->m_page_table;
-        s_tag_resource_page_datum *pages = ((s_tag_resource_page_datum *)table->m_pages->data);
+        s_tag_resource_page_datum *pages = ((s_tag_resource_page_datum *)table->m_resource_page_data->data);
         s_tag_resource_page_datum *entry = (s_tag_resource_page_datum *)&pages[definition];
         short *reservation_slot = &entry->m_reservation;
         long old_reservation = (short)*reservation_slot;
@@ -594,7 +594,7 @@ static __forceinline bool tag_resource_cache_control_page_loaded(c_tag_resource_
 {
     unsigned short definition = (unsigned short)datum->page_handle;
     c_tag_resource_page_table_control_interface *table = controller->m_resource_page_table;
-    s_data_array *pages = table->m_page_table->m_pages;
+    s_data_array *pages = table->m_page_table->m_resource_page_data;
     s_tag_resource_page_datum *entry = &((s_tag_resource_page_datum *)pages->data)[definition];
     return entry->m_state >= 3;
 }
@@ -633,7 +633,7 @@ bool c_tag_resource_cache_controller::all_pages_loaded(long resource_handle)
 
 static __forceinline bool tag_resource_cache_control_reservation_sufficient(c_tag_resource_page_table_control_interface *pages, long handle, long reservation)
 {
-    return ((s_tag_resource_page_datum *)pages->m_page_table->m_pages->data)[(unsigned short)handle].m_reservation >= reservation;
+    return ((s_tag_resource_page_datum *)pages->m_page_table->m_resource_page_data->data)[(unsigned short)handle].m_reservation >= reservation;
 }
 static __forceinline void tag_resource_set_wrapped_flag(c_wrapped_flags *flags, const long &index, bool enabled)
 {
@@ -670,7 +670,7 @@ static __forceinline long tag_resource_cache_control_try_get_page_index(c_tag_re
         unsigned short definition = (unsigned short)datum->page_handle;
         c_tag_resource_page_table *table = controller->m_resource_page_table->m_page_table;
         long reservation = -1;
-        if (((s_tag_resource_page_datum *)table->m_pages->data)[definition].m_state >= 3)
+        if (((s_tag_resource_page_datum *)table->m_resource_page_data->data)[definition].m_state >= 3)
             reservation = ((s_lruv_cache_block *)((s_data_array *)table->m_resource_page_lruv_cache.m_lruv_cache->blocks.block_data)->data)[definition].first_page_index;
         return reservation;
     }

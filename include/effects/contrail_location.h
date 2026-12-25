@@ -17,9 +17,9 @@ public:
     static void initialize_for_map();
     static void dispose_from_game();
     long identifier;
-    long sibling;
-    long system_index;
-    long contrail_index;
+    long m_next_sibling_index;
+    long m_parent_system_index;
+    long m_first_contrail_index;
     unsigned long flags;
     real_matrix4x3 matrix;
     real_vector3d velocity;

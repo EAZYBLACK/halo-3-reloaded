@@ -22,8 +22,8 @@ struct s_service_record_identity
     long highest_skill;
     long experience;
     long experience_base;
-    e_experience_rank rank;
-    e_experience_grade grade;
+    e_experience_rank experience_rank;
+    e_experience_grade experience_grade;
     long games_completed;
 };
 

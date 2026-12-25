@@ -20,8 +20,8 @@ struct s_walker_physics_definition
     TAG_POINTER(s_walker_leg_definition) legs;
     TAG_POINTER(void) leg_block_definition;
     float lift_to_drop_transition_fraction;
-    float lift_exponent;
-    float drop_exponent;
+    float leg_lift_exponent;
+    float leg_drop_exponent;
     real_vector3d object_space_pivot_position;
     float walk_cycle_overshoot_fraction;
 };

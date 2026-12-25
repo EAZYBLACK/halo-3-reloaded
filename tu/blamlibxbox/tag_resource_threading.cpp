@@ -21,6 +21,6 @@ s_resource_access_cookie *c_tag_resource_thread_access::unlock_access_for_curren
  m_per_thread_acquired_access_cache[thread_index]=0;
  m_per_thread_access_cache[thread_index]=0;
  m_resource_thread_access_lock->release_access_cache_access(access_cache,allocate_event);
- m_access_lock.read_unlock();
+ m_resource_access_state_read_write_lock.read_unlock();
  return (s_resource_access_cookie *)result;
 }

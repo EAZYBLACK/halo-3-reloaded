@@ -21,7 +21,7 @@ static const float character_physics_utilities_final_axis_epsilon = 0.0001f;
 
 static __forceinline float character_physics_game_seconds_to_ticks_real(float seconds)
 {
-    return seconds * (float)tls_game_time_globals()->ticks_per_second;
+    return seconds * (float)tls_game_time_globals()->tick_rate;
 }
 
 static __forceinline float character_physics_game_tick_length()

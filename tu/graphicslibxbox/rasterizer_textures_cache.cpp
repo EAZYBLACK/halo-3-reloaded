@@ -72,20 +72,20 @@ c_rasterizer_texture_ref c_rasterizer_texture_ref::allocate(const bitmap_data *b
     else
         color_srgb = bitmap->curve == 1 || bitmap->curve == 5;
     unsigned long format = c_rasterizer::bitmap_format_to_hardware_format(
-        bitmap->format, (bitmap->runtime_flags & 8) != 0, color_srgb, alpha_srgb);
+        bitmap->format, (bitmap->more_flags & 8) != 0, color_srgb, alpha_srgb);
     void *texture = 0;
     if (format != -1) {
         switch (bitmap->type) {
         case 0: {
             void *out_texture = 0;
             int hr = c_d3d_resource_allocator::create_texture(bitmap->width, bitmap->height,
-                bitmap->mipmap_count + 1, 0, (_D3DFORMAT)format, 1, (D3DTexture **)&out_texture, 0, 0, 0);
+                bitmap->mipmap_count_excluding_highest + 1, 0, (_D3DFORMAT)format, 1, (D3DTexture **)&out_texture, 0, 0, 0);
             texture = hr >= 0 ? out_texture : 0;
             break;
         }
         case 2: {
             void *out_texture = 0;
-            int hr = c_d3d_resource_allocator::create_cube_texture(bitmap->width, bitmap->mipmap_count + 1,
+            int hr = c_d3d_resource_allocator::create_cube_texture(bitmap->width, bitmap->mipmap_count_excluding_highest + 1,
                 0, (_D3DFORMAT)format, 1, (D3DCubeTexture **)&out_texture, 0, 0, 0);
             texture = hr >= 0 ? out_texture : 0;
             break;

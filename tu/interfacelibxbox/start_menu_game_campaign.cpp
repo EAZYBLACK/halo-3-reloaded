@@ -232,7 +232,7 @@ void c_start_menu_game_campaign::update(unsigned long current_milliseconds)
     c_gui_custom_bitmap_widget *map_bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_map_image);
     bool show_widget;
     if (game_time_globals->initialized) {
-        show_widget = (bool)((game_time_globals->flags >> 2) & 1);
+        show_widget = (bool)((game_time_globals->paused_flags >> 2) & 1);
     } else {
         show_widget = false;
     }

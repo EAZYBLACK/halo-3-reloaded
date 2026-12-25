@@ -174,10 +174,10 @@ inline c_network_connection::c_network_connection() : m_incoming_window(128), m_
 inline c_network_connection::~c_network_connection() {
 }
 inline c_network_message_queue::c_network_message_queue() : m_outgoing_window(512), m_incoming_window(512) {
-    m_allocated = false; m_name = NULL; m_message_types = 0;
+    m_allocated = false; m_channel_name = NULL; m_message_types = 0;
 }
 inline c_network_message_queue::~c_network_message_queue() {
-    if (m_allocated) { reset(); m_allocated = false; m_name = NULL; }
+    if (m_allocated) { reset(); m_allocated = false; m_channel_name = NULL; }
 }
 inline c_network_channel_simulation_gatekeeper::c_network_channel_simulation_gatekeeper() {
     m_write_simulation_data_available = false; m_read_simulation_data_expected = false;
@@ -270,7 +270,7 @@ c_network_channel::c_network_channel()
 #endif
 {
     m_link = 0;
-    m_message_gateway = 0;
+    m_gateway = 0;
     m_message_handler = 0;
     m_client_count = 0;
     memset(m_clients, 0, sizeof(m_clients));

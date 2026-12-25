@@ -1868,7 +1868,7 @@ void weapon_set_state_update_timer(long weapon_index)
 {
     if (game_simulation_predicted()) {
         weapon_datum *weapon = weapon_get(weapon_index);
-        long ticks = (long)((float)game_time_globals->ticks_per_second * g_network_configuration.weapon_prediction_delay_timer + 0.5f);
+        long ticks = (long)((float)game_time_globals->tick_rate * g_network_configuration.weapon_prediction_delay_timer + 0.5f);
         if (ticks >= 255)
             ticks = 255;
         weapon->predicted_delay_timer = (unsigned char)ticks;
@@ -2153,7 +2153,7 @@ bool weapon_barrel_can_fire_this_tick(long weapon_index, short barrel_index, boo
     float rate_fraction = barrel->rate_of_fire;
     float rounds_per_second = barrel_definition->initial_rate_of_fire +
         rate_fraction * (barrel_definition->final_rate_of_fire - barrel_definition->initial_rate_of_fire);
-    float ticks_per_round = rounds_per_second > 0.0001f ? (float)game_time_globals->ticks_per_second / rounds_per_second : 0.0f;
+    float ticks_per_round = rounds_per_second > 0.0001f ? (float)game_time_globals->tick_rate / rounds_per_second : 0.0f;
     if (definition->age_rate_of_fire_penalty > 0.0f)
         ticks_per_round = (1.0f + weapon->age * definition->age_rate_of_fire_penalty) * ticks_per_round;
     if ((bit_test(barrel_definition->flags, 9) || bit_test(barrel_definition->flags, 10)) && definition->barrel_count > 1) {
@@ -2263,17 +2263,17 @@ bool weapon_owner_autoaimed_on_lockable_target(long index, long * __restrict tar
     *model_target_index = -1;
     if (aim->object_index != -1 && aim->primary_autoaim_level >= 1.0f) {
         unit_datum *object = (unit_datum *)object_try_and_get_unsafe_and_verify_type(aim->object_index, ~0UL);
-        if (object && aim->model_target != -1) {
+        if (object && aim->model_target_index != -1) {
             const _object_definition *def = TAG_GET('obje', const _object_definition, object->object.definition_index);
             long model_index = def->model.index;
             if (model_index != -1) {
                 const s_model_definition *m = TAG_GET('hlmt', const s_model_definition, model_index);
-                if (aim->model_target >= 0 && aim->model_target < m->targets.count) {
-                    const s_model_target *t = &((s_model_target *)m->targets.address)[aim->model_target];
+                if (aim->model_target_index >= 0 && aim->model_target_index < m->targets.count) {
+                    const s_model_target *t = &((s_model_target *)m->targets.address)[aim->model_target_index];
                     if (t->flags & 1) {
                         result = true;
                         *target_index = aim->object_index;
-                        *model_target_index = (char)aim->model_target;
+                        *model_target_index = (char)aim->model_target_index;
                     }
                 }
             }
@@ -2289,7 +2289,7 @@ bool weapon_tracked_on_something_trackable(long weapon_index, long * __restrict 
     bool result = false;
     game_time_globals_definition *globals = game_time_globals;
     weapon_datum *object = weapon_get(weapon_index);
-    if (globals->time - object->target_time < (long)((float)globals->ticks_per_second + 0.5f)) {
+    if (globals->time - object->target_time < (long)((float)globals->tick_rate + 0.5f)) {
         long target_index = object->tracked_object_index;
         if (target_index != -1 && object_try_and_get_unsafe_and_verify_type(target_index, ~0UL) != 0) {
             unsigned char state = object->tracked_model_target_index;
@@ -2389,7 +2389,7 @@ void weapon_barrel_idle(long weapon_index, short barrel_index)
 
 static __forceinline float weapons_inl_seconds_to_ticks(float seconds)
 {
-    return (float)game_time_globals->ticks_per_second * seconds;
+    return (float)game_time_globals->tick_rate * seconds;
 }
 
 void weapon_barrel_finish_recover(long weapon_index, short barrel_index)
@@ -2530,7 +2530,7 @@ void weapon_trigger_determine_analog_autofire_behavior(
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     weapon_trigger *trigger = &weapon->triggers[trigger_index];
     s_weapon_trigger_definition *trigger_definition = &definition->triggers[trigger_index];
-    long autofire_ticks = (long)(trigger_definition->autofire_time * (float)game_time_globals->ticks_per_second + 0.5f);
+    long autofire_ticks = (long)(trigger_definition->autofire_time * (float)game_time_globals->tick_rate + 0.5f);
     long autofire_threshold = (unsigned char)(255.0f * trigger_definition->autofire_throw);
     *fire = false;
     *alt = false;
@@ -3790,7 +3790,7 @@ void weapon_magazine_set_state(long weapon_index, short magazine_index, short st
 extern "C" void simulation_weapon_prepare_for_interruption(long weapon_index, long unused, bool clear_timer)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
-    short ticks_per_second = game_time_globals->ticks_per_second;
+    short ticks_per_second = game_time_globals->tick_rate;
     long threshold = (long)((float)ticks_per_second * 0.1f + 0.5f);
     short rounds_reloaded;
     if (weapon_reloading(weapon_index, -1, &rounds_reloaded)) {
@@ -4379,7 +4379,7 @@ extern "C" bool weapon_barrel_can_fire_this_tick_predicted(long weapon_index, sh
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_barrel *barrel = weapon_barrel_get(weapon_get(weapon_index), barrel_index);
     float rate_threshold = g_network_configuration.weapon_predicted_fire_allow_ratio;
-    float ticks_per_second = (float)game_time_globals->ticks_per_second;
+    float ticks_per_second = (float)game_time_globals->tick_rate;
     float minimum = game_seconds_to_ticks_real(g_network_configuration.weapon_predicted_fire_always_allow_threshold);
     if (shots) *shots = barrel->fire_count;
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -5139,7 +5139,7 @@ void weapon_barrel_create_projectiles(
                         if (allow_tracking)
                         {
                             targeting.object_index = aim_assist->object_index;
-                            targeting.model_target_index = (short)aim_assist->model_target;
+                            targeting.model_target_index = (short)aim_assist->model_target_index;
                         }
                     }
                     else if (weapon->tracked_object_index != NONE && !bit_test(barrel_definition->flags, 16))
@@ -5497,7 +5497,7 @@ void weapon_barrel_create_projectiles(
                 damage.damage_creating_object_index = owner_unit_index;
                 damage.scales[0] = 1.0f;
                 damage.area_of_effect_forward = forward;
-                damage.reporting_info = (unsigned char)(barrel_definition->damage_reporting_type << 2);
+                damage.damage_reporting_info = (unsigned char)(barrel_definition->damage_reporting_type << 2);
                 object_get_location(weapon_index, &damage.location);
                 if (owner_unit_index != NONE)
                     damage_compute_damage_owner_from_object_index(owner_unit_index, &damage.damage_owner);

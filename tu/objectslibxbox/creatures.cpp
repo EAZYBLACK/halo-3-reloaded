@@ -156,7 +156,7 @@ extern "C" void creature_cause_attached_damage(long creature_index)
     {
         s_damage_data damage_data;
         damage_data_new(&damage_data, damage_effect_index);
-        damage_compute_damage_owner_from_object_index(creature_index, &damage_data.owner);
+        damage_compute_damage_owner_from_object_index(creature_index, &damage_data.damage_owner);
         damage_data.epicenter = creature->object.bounding_center;
         damage_data.origin = damage_data.epicenter;
         object_cause_damage(&damage_data, creature->object.parent_object_index, -1, -1, -1, 0);
@@ -389,7 +389,7 @@ bool creature_try_to_impact(long creature_index)
     {
       s_damage_data damage;
       damage_data_new(&damage, damage_effect);
-      damage_compute_damage_owner_from_object_index(creature_index, &damage.owner);
+      damage_compute_damage_owner_from_object_index(creature_index, &damage.damage_owner);
       damage.location = impact_location;
       damage.origin = impact_point;
       damage.epicenter = creature->object.bounding_center;
@@ -410,7 +410,7 @@ bool creature_try_to_impact(long creature_index)
         real_vector3d_build_axes_from_vectors(&forward, &creature->object.up, &forward, &left, &up);
         object_set_position_direct(creature_index, &impact_point, &forward, &up, &impact_location, false);
         object_attach_to_node_with_type(impact_object_index, creature_index, impact_node_index);
-        creature->creature.attached_damage_delay_ticks = (signed char)(long)(0.2f * (float)tls_game_time_globals()->ticks_per_second + 0.5f);
+        creature->creature.attached_damage_delay_ticks = (signed char)(long)(0.2f * (float)tls_game_time_globals()->tick_rate + 0.5f);
       }
     }
     else

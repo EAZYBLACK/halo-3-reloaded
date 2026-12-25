@@ -533,7 +533,7 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
             mixer.attenuate_center_speakers(0.0f);
         }
     } else if (state->speaker_encoding == 0 && !sound_xaudio_test_flag(state->flags, 0) && channel_count <= 2) {
-        const real_decibel &attenuation = channel_count == 2 ? master->global_mix.stereo_attenuation : master->global_mix.mono_attenuation;
+        const real_decibel &attenuation = channel_count == 2 ? master->global_mix.stereo_unspatialized_attenuation_db : master->global_mix.mono_unspatialized_attenuation_db;
         mixer.attenuate_all_speakers(sound_xaudio_xenon_mix_master_gain(attenuation));
         const s_sound_surround_mix_definition *surround = sound_xaudio_test_flag(state->flags, 4) ? &master->surround[1] : &master->surround[0];
         mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(surround->front_surround_mix));

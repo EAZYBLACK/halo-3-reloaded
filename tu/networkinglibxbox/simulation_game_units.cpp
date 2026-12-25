@@ -151,17 +151,17 @@ struct s_simulation_unit_state_data : s_simulation_object_state_data {
     s_unit_weapon_set desired_weapon_set;
     s_simulation_unit_weapon_state_data weapons[4];
     unsigned char grenade_counts[4];
-    bool active_camo_active;
-    float active_camo_maximum;
-    float active_camo_regrowth;
+    bool active_camouflage_active;
+    float active_camouflage_maximum;
+    float active_camouflage;
     float active_camouflage_regrowth_rate;
     long parent_vehicle_gamestate_index;
     long equipment_definition_index;
     long equipment_pickup_time;
-    signed char map_editor_flags;
+    signed char map_editor_helper_flags;
     bool tracked_target;
     bool locked_target;
-    unsigned char control_context;
+    unsigned char control_context_identifier;
 };
 typedef char simulation_unit_state_size[(sizeof(s_simulation_unit_state_data) == 0x128) ? 1 : -1];
 typedef char simulation_unit_state_weapons_offset[(offsetof(s_simulation_unit_state_data, weapons) == 0xc4) ? 1 : -1];
@@ -585,7 +585,7 @@ bool c_simulation_unit_entity_definition::build_baseline_state_data(long creatio
         }
         state->equipment_definition_index = -1;
         state->equipment_pickup_time = -1;
-        state->active_camo_maximum = 1.0f;
+        state->active_camouflage_maximum = 1.0f;
         result = true;
     }
     return result;
@@ -1722,10 +1722,10 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
                 packet->write_raw_data("grenade-counts", state->grenade_counts, 32);
             helper.finish_component();
             if (helper.write_component_header(27, "active-camo-exists")) {
-                packet->write_bool("active-camo-active", state->active_camo_active);
-                simulation_game_units_write_quantized_real(packet, "active-camo-maximum", state->active_camo_maximum,
+                packet->write_bool("active-camo-active", state->active_camouflage_active);
+                simulation_game_units_write_quantized_real(packet, "active-camo-maximum", state->active_camouflage_maximum,
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
-                simulation_game_units_write_quantized_real(packet, "active-camo-regrowth", state->active_camo_regrowth,
+                simulation_game_units_write_quantized_real(packet, "active-camo-regrowth", state->active_camouflage,
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
                 simulation_game_units_write_quantized_real(packet, "active-camo-level", state->active_camouflage_regrowth_rate,
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
@@ -1740,10 +1740,10 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
             }
             helper.finish_component();
             if (helper.write_component_header(30, "map-editor-flags-exist"))
-                packet->write_integer("map-editor-flags", state->map_editor_flags, 8);
+                packet->write_integer("map-editor-flags", state->map_editor_helper_flags, 8);
             helper.finish_component();
             if (helper.write_component_header(31, "control-context-exists"))
-                packet->write_integer("control-context", state->control_context, 4);
+                packet->write_integer("control-context", state->control_context_identifier, 4);
             helper.finish_component();
             helper.finish_update(written_update_mask);
             result = true;
@@ -1864,10 +1864,10 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
         valid = valid && state->grenade_counts[3] < 128;
     }
     if (packet->read_bool("active-camo-exists")) {
-        state->active_camo_active = packet->read_bool("active-camo-active");
-        state->active_camo_maximum = dequantize_real(packet->read_integer("active-camo-maximum", 6),
+        state->active_camouflage_active = packet->read_bool("active-camo-active");
+        state->active_camouflage_maximum = dequantize_real(packet->read_integer("active-camo-maximum", 6),
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
-        state->active_camo_regrowth = dequantize_real(packet->read_integer("active-camo-regrowth", 6),
+        state->active_camouflage = dequantize_real(packet->read_integer("active-camo-regrowth", 6),
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
         state->active_camouflage_regrowth_rate = dequantize_real(packet->read_integer("active-camouflage-regrowth-rate", 6), k_simulation_game_units_quantize_minimum,
             k_simulation_game_units_quantize_maximum, 6, true);
@@ -1883,11 +1883,11 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
         *update_mask |= 1 << 29;
     }
     if (packet->read_bool("map-editor-flags-exist")) {
-        state->map_editor_flags = (signed char)packet->read_integer("map-editor-flags", 8);
+        state->map_editor_helper_flags = (signed char)packet->read_integer("map-editor-flags", 8);
         *update_mask |= 1 << 30;
     }
     if (packet->read_bool("control-context-exists")) {
-        state->control_context = (unsigned char)packet->read_integer("control-context", 4);
+        state->control_context_identifier = (unsigned char)packet->read_integer("control-context", 4);
         *update_mask |= 1 << 31;
     }
     return valid && !packet->overflowed();
@@ -1910,15 +1910,15 @@ bool c_simulation_unit_entity_definition::entity_state_lossy_compare(void *first
         first_state->weapons[weapon_index].age = 0.0f;
     }
     result = result &&
-        c_bitstream::compare_quantized_reals(first_state->active_camo_maximum, second_state->active_camo_maximum,
+        c_bitstream::compare_quantized_reals(first_state->active_camouflage_maximum, second_state->active_camouflage_maximum,
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
-    second_state->active_camo_maximum = 0.0f;
-    first_state->active_camo_maximum = 0.0f;
+    second_state->active_camouflage_maximum = 0.0f;
+    first_state->active_camouflage_maximum = 0.0f;
     result = result &&
-        c_bitstream::compare_quantized_reals(first_state->active_camo_regrowth, second_state->active_camo_regrowth,
+        c_bitstream::compare_quantized_reals(first_state->active_camouflage, second_state->active_camouflage,
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
-    second_state->active_camo_regrowth = 0.0f;
-    first_state->active_camo_regrowth = 0.0f;
+    second_state->active_camouflage = 0.0f;
+    first_state->active_camouflage = 0.0f;
     result = result &&
         c_bitstream::compare_quantized_reals(first_state->active_camouflage_regrowth_rate, second_state->active_camouflage_regrowth_rate,
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
@@ -2175,19 +2175,19 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
         float maximum = PIN(object->unit.active_camo_maximum, 0.0f, 1.0f);
         float regrowth = PIN(object->unit.active_camo_regrowth, 0.0f, 1.0f);
         float level = PIN(object->unit.active_camouflage_regrowth, 0.0f, 1.0f);
-        if (state->active_camo_active != object->unit.m_unit_flags.test(_unit_flag_active_camouflage))
+        if (state->active_camouflage_active != object->unit.m_unit_flags.test(_unit_flag_active_camouflage))
         {
-            state->active_camo_active = object->unit.m_unit_flags.test(_unit_flag_active_camouflage);
+            state->active_camouflage_active = object->unit.m_unit_flags.test(_unit_flag_active_camouflage);
             active_changed = true;
         }
-        if (state->active_camo_maximum != maximum)
+        if (state->active_camouflage_maximum != maximum)
         {
-            state->active_camo_maximum = maximum;
+            state->active_camouflage_maximum = maximum;
             maximum_changed = true;
         }
-        if (state->active_camo_regrowth != regrowth)
+        if (state->active_camouflage != regrowth)
         {
-            state->active_camo_regrowth = regrowth;
+            state->active_camouflage = regrowth;
             regrowth_changed = true;
         }
         if (state->active_camouflage_regrowth_rate != level)
@@ -2235,17 +2235,17 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
     }
     if (TEST_BIT(update_mask, 30))
     {
-        if (state->map_editor_flags != object->unit.map_editor_flags.get_unsafe())
+        if (state->map_editor_helper_flags != object->unit.map_editor_flags.get_unsafe())
         {
-            state->map_editor_flags = object->unit.map_editor_flags.get_unsafe();
+            state->map_editor_helper_flags = object->unit.map_editor_flags.get_unsafe();
             SET_BIT(result, 30, true);
         }
     }
     if (TEST_BIT(update_mask, 31))
     {
-        if (state->control_context != object->unit.control_context.get_unsafe())
+        if (state->control_context_identifier != object->unit.control_context.get_unsafe())
         {
-            state->control_context = object->unit.control_context.get_unsafe();
+            state->control_context_identifier = object->unit.control_context.get_unsafe();
             SET_BIT(result, 31, true);
         }
     }
@@ -2644,9 +2644,9 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
     if (TEST_BIT(update_mask, 27))
     {
         unit_datum *object = (unit_datum *)object_get(object_index);
-        object->unit.active_camo_maximum = state->active_camo_maximum;
-        object->unit.active_camo_regrowth = state->active_camo_regrowth;
-        if (state->active_camo_active)
+        object->unit.active_camo_maximum = state->active_camouflage_maximum;
+        object->unit.active_camo_regrowth = state->active_camouflage;
+        if (state->active_camouflage_active)
             unit_active_camouflage_enable(object_index, 4.0f, false);
         else
             unit_active_camouflage_disable(object_index, 4.0f);
@@ -2687,7 +2687,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
     if (TEST_BIT(update_mask, 30))
     {
         c_flags<e_unit_map_editor_helper_flags, unsigned char, 1> map_editor_flags;
-        map_editor_flags.set_unsafe(state->map_editor_flags);
+        map_editor_flags.set_unsafe(state->map_editor_helper_flags);
         unit_datum *object = (unit_datum *)object_get_and_verify_type(object_index, 0x2003);
         bool flags_valid = true;
         flags_valid = flags_valid && map_editor_flags.valid();
@@ -2728,7 +2728,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
     if (TEST_BIT(update_mask, 31))
     {
         unit_datum *object = (unit_datum *)object_get(object_index);
-        object->unit.control_context.m_storage = state->control_context;
+        object->unit.control_context.m_storage = state->control_context_identifier;
         if (object->unit.player_index != -1)
         {
             long input_user_index;

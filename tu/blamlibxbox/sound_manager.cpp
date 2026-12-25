@@ -2114,7 +2114,7 @@ void channel_properties_initialize_from_sound(
     if (output->output_flags & 0x10)
     {
         sound_manager_platform_source_flag_set(&properties->source.flags.m_storage, 5, true);
-        properties->source.override_speaker_gain_db = output->output_gains;
+        properties->source.override_speaker_gain_db = output->speaker_output_db;
     }
     if (properties->source.override_speaker_index != -1)
         sound_manager_platform_source_flag_set(&properties->source.flags.m_storage, 0, true);
@@ -2124,8 +2124,8 @@ void channel_properties_initialize_from_sound(
     input.inputs[2] = sound->source.scale;
     input.inputs[3] = output->rolloff_factor;
     input.local_position = output->local_position;
-    platform_sound_build_playback_submit_parameters(definition_index, sound->playback_index, &input, &properties->playback);
-    properties->playback.random_seed = sound->random_seed;
+    platform_sound_build_playback_submit_parameters(definition_index, sound->playback_designator, &input, &properties->playback);
+    properties->playback.playback_random_seed = sound->random_seed;
     const s_sound_source *source = &sound->source;
     if (sound_manager_source_test(source, 8))
         properties->playback.playback_scale = sqrtf(1.0f - output->rolloff_factor) * source->scale;
@@ -2200,19 +2200,19 @@ static __forceinline const s_sound_definition_playback_parameters *sound_manager
 static __forceinline float sound_manager_sound_source_get_inner_cone_angle(const s_sound_source *source, long sound_index)
 {
     if (sound_manager_source_test(source, 4))
-        return sound_manager_sound_source_dequantize_cone_angle(source->inner_cone_angle);
+        return sound_manager_sound_source_dequantize_cone_angle(source->quantized_override_inner_cone_angle);
     return sound_manager_sound_playback_parameters(sound_index)->inner_cone_angle;
 }
 static __forceinline float sound_manager_sound_source_get_outer_cone_angle(const s_sound_source *source, long sound_index)
 {
     if (sound_manager_source_test(source, 5))
-        return sound_manager_sound_source_dequantize_cone_angle(source->outer_cone_angle);
+        return sound_manager_sound_source_dequantize_cone_angle(source->quantized_override_outer_cone_angle);
     return sound_manager_sound_playback_parameters(sound_index)->outer_cone_angle;
 }
 static __forceinline real_decibel sound_manager_sound_source_get_outer_cone_gain_db(const s_sound_source *source, long sound_index)
 {
     if (sound_manager_source_test(source, 6))
-        return source->outer_cone_gain;
+        return source->override_outer_cone_gain_db;
     return sound_manager_sound_playback_parameters(sound_index)->outer_cone_gain_db;
 }
 
@@ -2562,7 +2562,7 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
                 sound->source.flags |= 128;
             sound->override_voice_index = (signed char)((impulse->valid_flags & (1 << 6)) ? impulse->override_voice_index : -1);
             sound->override_speaker_index = (signed char)((impulse->valid_flags & (1 << 9)) ? impulse->override_speaker_index : -1);
-            sound->playback_index = (impulse->valid_flags & (1 << 8)) ? impulse->playback_designator : -1;
+            sound->playback_designator = (impulse->valid_flags & (1 << 8)) ? impulse->playback_designator : -1;
             if (impulse->valid_flags & (1 << 4)) {
                 sound->playback_controller_index = sound_playback_controller_find_add_reference(impulse->controller_identifier);
                 if (sound->playback_controller_index != -1) {
@@ -2776,7 +2776,7 @@ static __forceinline void sound_manager_environment_clear(s_sound_environment_pa
     environment->occlusion =  0.0f;
     environment->exclusion = 0.0f;
     environment->water_depth = 0.0f;
-    environment->material_index = -1;
+    environment->raw_material_type_index = -1;
 }
 /* the datum's s_sound_source begins at tracker_flags (+0x18) */
 static __forceinline const s_sound_source *sound_manager_sound_get_source(const sound_datum *sound)
@@ -2883,7 +2883,7 @@ void channel_refresh_location(short channel_index, const s_sound_environment_par
         update.forward = *global_forward3d;
         update.up = *global_up3d;
         if (environment) {
-            const float *coefficients = listener->underwater ? sound_class->alternate : sound_class->normal;
+            const float *coefficients = listener->underwater ? sound_class->underwater_propagation : sound_class->air_propagation;
             float floor = sound_class->cortana_gravemind_occlusion_factor * sound_manager_globals_view_get()->additional_occlusion_multiplier;
             float direct = (1.0f - (1.0f - environment->occlusion) * (1.0f - environment->obstruction)) * (1.0f - floor) + floor;
             float exponent = sound_class->transmission_multiplier;
@@ -2927,7 +2927,7 @@ void channel_refresh_location(short channel_index, const s_sound_environment_par
             const s_cache_file_sound_definition *definition = TAG_GET('snd!', const s_cache_file_sound_definition, sound->definition_index);
             const sound_class_definition *sound_class = (const sound_class_definition *)sound_class_get(definition->class_index);
             s_sound_listener *listener = &sound_manager_globals_view_get()->listeners[sound->listener_index];
-            const float *coefficients = listener->underwater ? sound_class->alternate : sound_class->normal;
+            const float *coefficients = listener->underwater ? sound_class->underwater_propagation : sound_class->air_propagation;
             float attenuation = calculate_reverb_path_Q((const s_sound_environment_parameters *)environment, sound_class->transmission_multiplier,
                 sound_manager_globals_view_get()->additional_occlusion_multiplier * sound_class->cortana_gravemind_occlusion_factor);
             float transmission = coefficients[3] + (1.0f - coefficients[3]) * attenuation;
@@ -3474,8 +3474,8 @@ static void probe_audio_trace_impulse(short channel_index, const sound_datum *so
                 "dist_off=%.2f dist=%.2f/%.2f/%.2f/%.2f scale=%.2f/%.2f duck0=%.2f env_floor=%.2f doppler=%.2f stereo=%d "
                 "trans=%.2f rates=%.2f/%.2f\n",
                 (int)i, (int)c->maximum_number_per_definition, (int)c->maximum_number_per_object, (int)c->priority,
-                (unsigned)c->internal_flags, (unsigned)c->external_flags, c->normal[0], c->normal[1], c->normal[2], c->normal[3],
-                c->alternate[0], c->alternate[1], c->alternate[2], c->alternate[3], c->speaker_gain_db.value,
+                (unsigned)c->internal_flags, (unsigned)c->external_flags, c->air_propagation[0], c->air_propagation[1], c->air_propagation[2], c->air_propagation[3],
+                c->underwater_propagation[0], c->underwater_propagation[1], c->underwater_propagation[2], c->underwater_propagation[3], c->speaker_gain_db.value,
                 c->inner_silence_distance, c->attack_distance, c->minimum_distance, c->maximum_distance,
                 c->gain_lower_bound_db.value, c->gain_upper_bound_db.value, c->duckers[0].gain_db.value, c->cortana_gravemind_occlusion_factor,
                 c->doppler_factor, (int)c->stereo_playback_type, c->transmission_multiplier, c->obstruction_maximum_bend, c->occlusion_maximum_bend);
@@ -3515,8 +3515,8 @@ static void probe_audio_trace_impulse(short channel_index, const sound_datum *so
         p.reverb_gain_db.value, p.direct_path_gain_db.value, p.first_person_gain_db.value, p.output_3d_gain_db.value, p.left_stereo_mix_db.value, p.right_stereo_mix_db.value,
         p.cone_rolloff_factor, p.transmission.silence_radius, p.transmission.attack_distance, p.transmission.minimum_distance,
         p.transmission.maximum_distance, distance, (unsigned)p.flags.get_unsafe(), (int)sound->source.current_spatialization,
-        (unsigned)sound_class->external_flags, sound_class->normal[0], sound_class->normal[1], sound_class->normal[2],
-        sound_class->normal[3], sound_class->minimum_distance, sound_class->maximum_distance, p.pitch_in_cents,
+        (unsigned)sound_class->external_flags, sound_class->air_propagation[0], sound_class->air_propagation[1], sound_class->air_propagation[2],
+        sound_class->air_propagation[3], sound_class->minimum_distance, sound_class->maximum_distance, p.pitch_in_cents,
         (int)p.samples_per_second);
     port_audio_log(line);
 }

@@ -177,7 +177,7 @@ bool aim_assist_targeting_decode(c_bitstream *packet, s_aim_assist_targeting_res
                 k_simulation_encoding_lead_vector_maximum_magnitude, 8);
         result->object_index = packet->read_integer("target-object", 32);
         if (result->object_index != NONE && packet->read_bool("model-target-exists"))
-            result->model_target = packet->read_integer("model-target", 5);
+            result->model_target_index = packet->read_integer("model-target", 5);
     }
     if (packet->read_bool("target-player-exists"))
     {
@@ -358,7 +358,7 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
     bitstream->write_bool("melee-target-exists", action->action_context.melee_target_unit_index + 1 != 0);
     if (action->action_context.melee_target_unit_index != -1)
         bitstream->write_integer("melee-target-unit", action->action_context.melee_target_unit_index, 32);
-    aim_assist_targeting_encode(bitstream, &action->aim_assist);
+    aim_assist_targeting_encode(bitstream, &action->aim_assist_data);
     bitstream->write_bool("velocity-exceeds-motion-tracker-threshold", action->player_velocity_exceeds_motion_sensor_threshold);
 }
 
@@ -416,7 +416,7 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
         action->action_context.melee_target_unit_index = bitstream->read_integer("melee-target-unit", 32);
     else
         action->action_context.melee_target_unit_index = NONE;
-    aim_assist_targeting_decode(bitstream, &action->aim_assist);
+    aim_assist_targeting_decode(bitstream, &action->aim_assist_data);
     action->player_velocity_exceeds_motion_sensor_threshold = bitstream->read_bool("velocity-exceeds-motion-tracker-threshold");
     success = success && player_action_valid(action);
     return success;
@@ -425,8 +425,8 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
 // @address 0x3c4470 ?player_action_compare@@YA_NPBUplayer_action@@PAU1@@Z
 bool player_action_compare(const player_action *action1, player_action *action2)
 {
-    const s_aim_assist_targeting_result *state1 = &action1->aim_assist;
-    s_aim_assist_targeting_result *state2 = &action2->aim_assist;
+    const s_aim_assist_targeting_result *state1 = &action1->aim_assist_data;
+    s_aim_assist_targeting_result *state2 = &action2->aim_assist_data;
     bool result = true;
     result = result && c_bitstream::compare_quantized_reals(action1->desired_facing_angles.yaw, action2->desired_facing_angles.yaw,
         0.0f, 6.2831855f, 13, false, true);
@@ -623,9 +623,9 @@ bool unit_control_encode(c_bitstream *bitstream, const unit_control_data *contro
     bitstream->write_quantized_real("throttle-i", control->throttle.i, -1.0f, 1.0f, 20, true, false);
     bitstream->write_quantized_real("throttle-j", control->throttle.j, -1.0f, 1.0f, 20, true, false);
     bitstream->write_quantized_real("throttle-k", control->throttle.k, -1.0f, 1.0f, 20, true, false);
-    simulation_encoding_write_unit_vector(bitstream, &control->facing);
-    simulation_encoding_write_unit_vector(bitstream, &control->aiming);
-    simulation_encoding_write_unit_vector(bitstream, &control->looking);
+    simulation_encoding_write_unit_vector(bitstream, &control->facing_vector);
+    simulation_encoding_write_unit_vector(bitstream, &control->aiming_vector);
+    simulation_encoding_write_unit_vector(bitstream, &control->looking_vector);
     simulation_write_quantized_position(bitstream, &control->gaze_position, 16, false, 0);
     bitstream->write_raw_data("aim-assist-data", control->aim_assist_data_bytes, 288);
     return !bitstream->error_occurred();
@@ -645,9 +645,9 @@ bool unit_control_decode(c_bitstream *bitstream, unit_control_data *control)
     control->throttle.i = bitstream->read_quantized_real("throttle-i", -1.0f, 1.0f, 20, true);
     control->throttle.j = bitstream->read_quantized_real("throttle-j", -1.0f, 1.0f, 20, true);
     control->throttle.k = bitstream->read_quantized_real("throttle-k", -1.0f, 1.0f, 20, true);
-    simulation_encoding_read_unit_vector(bitstream, &control->facing);
-    simulation_encoding_read_unit_vector(bitstream, &control->aiming);
-    simulation_encoding_read_unit_vector(bitstream, &control->looking);
+    simulation_encoding_read_unit_vector(bitstream, &control->facing_vector);
+    simulation_encoding_read_unit_vector(bitstream, &control->aiming_vector);
+    simulation_encoding_read_unit_vector(bitstream, &control->looking_vector);
     ::simulation_read_quantized_position(bitstream, &control->gaze_position, 16, 0);
     bitstream->read_raw_data("aim-assist-data", control->aim_assist_data_bytes, 288);
     return !bitstream->error_occurred();

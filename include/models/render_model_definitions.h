@@ -10,7 +10,7 @@
 struct s_sky_gen_light
 {
     real_vector3d direction;
-    real_rgb_color color;
+    real_rgb_color intensity;
     float solid_angle;
 };
 

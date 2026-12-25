@@ -1413,7 +1413,7 @@ void c_online_files_deleter::update()
             c_static_string<256> url;
             url.m_string[0] = 0;
             // TU2 (12070): the URL carries the title id first
-            url.print("/gameapi/FilesDelete.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d&serverId=%s", online_url_get_title_id(), m_xuid, m_share_xuid, m_slot_index, m_name);
+            url.print("/gameapi/FilesDelete.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d&serverId=%s", online_url_get_title_id(), m_user_xuid, m_share_xuid, m_slot_index, m_name);
             c_network_http_request_description description(url.m_string, _http_request_type_get);
             m_request_cookie = c_network_http_request_queue::get(_network_http_request_queue_type_optional)
                                    ->start_request_into_buffer(_online_lsp_service_type_mass_storage, &description, m_request_buffer, sizeof(m_request_buffer));

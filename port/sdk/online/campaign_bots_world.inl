@@ -51,8 +51,8 @@ static void bot_posts_refresh(void)
             // part of the level that is loaded, and not fixed to something that moves.
             if ((short)position.cluster_index == -1)
                 continue;
-            const short bsp = position.sector.m_bsp_index;
-            if (bsp < 0 || bsp > 15 || position.sector.sector_index == 0xffff)
+            const short bsp = position.sector_ref.m_bsp_index;
+            if (bsp < 0 || bsp > 15 || position.sector_ref.sector_index == 0xffff)
                 continue;
             if ((g_active_structure_bsp_mask & (1ul << bsp)) == 0)
                 continue;
@@ -61,7 +61,7 @@ static void bot_posts_refresh(void)
             s_bot_post &post = g_posts[g_post_count++];
             ai_point_get_position(&position.position, &post.point);
             post.place.point = position.position;
-            post.place.sector = position.sector;
+            post.place.sector = position.sector_ref;
             post.place.world = post.point;
             post.flags = position.flags;
             post.zone = (short)z;

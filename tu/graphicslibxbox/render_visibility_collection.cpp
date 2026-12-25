@@ -155,20 +155,20 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
     info->shader_extern_info->bounding_sphere.w = object->bounding_radius;
     if (visibility_object_flag_test(object->flags))
     {
-        info->cinematic_clip_plane_mask = 0UL;
+        info->clip_plane_masks = 0UL;
         long group_count = cinematic_new_globals->clip_count;
         s_cinematic_clip_global *group = &cinematic_new_globals->clip[0];
         for (long group_index = 0; group_index < group_count; ++group_index)
         {
             bool found = render_visibility_collection_group_contains(group, object_index);
             if (found)
-                info->cinematic_clip_plane_mask |= 1UL << group_index;
+                info->clip_plane_masks |= 1UL << group_index;
             group++;
         }
     }
     else
     {
-        info->cinematic_clip_plane_mask = 0UL;
+        info->clip_plane_masks = 0UL;
     }
     long model_tag_index = definition->model.index;
     if (model_tag_index != -1)
@@ -326,8 +326,8 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
         real_matrix4x3 *node_matrices;
         long node_count;
         render_visibility_get_render_model(object_index, (signed char)info->level_of_detail,
-            &info->definition_index, &node_matrices, &node_count);
-        if (info->definition_index != -1)
+            &info->render_model_index, &node_matrices, &node_count);
+        if (info->render_model_index != -1)
         {
             info->shader_extern_info = (s_shader_extern_info *)render_object_get_render_state_info(object_index);
 #if !defined(_XBOX) || defined(__clang__)
@@ -341,7 +341,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
                 info->shader_extern_info->cpu_memory_pool_designator != -1 &&
                 info->shader_extern_info->render_frame_allocated == (c_render_globals::get_frame_index() & 0x3fffffff);
             bool changed;
-            success = visibility_render_objects_find_geometry(object_index, info->definition_index, view_index,
+            success = visibility_render_objects_find_geometry(object_index, info->render_model_index, view_index,
                                   &info->level_of_detail, previous_lod_argument,
                                   info->mesh_indices, (int *)&info->mesh_count, &changed);
             reuse_skinning &= !changed;
@@ -350,7 +350,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
                 reuse_skinning = false;
             if (success)
             {
-                long matrix_count = render_model_get_skinning_matrix_count(info->definition_index, info->level_of_detail, info->mesh_indices);
+                long matrix_count = render_model_get_skinning_matrix_count(info->render_model_index, info->level_of_detail, info->mesh_indices);
                 info->skinning_memory_designator = -1;
                 info->skinning_matrix_count = (unsigned char)matrix_count;
                 if (!reuse_skinning)
@@ -369,7 +369,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
                         s_model_skinning *skinning = 0;
                         if (info->skinning_memory_designator != -1 && !(info->skinning_memory_designator & (long)0x80000000))
                             skinning = (s_model_skinning *)(rasterizer_memory_get_globals()->buffer + (info->skinning_memory_designator & 0x0fffffff));
-                        render_model_build_skinning(object_index, info->definition_index, node_matrices,
+                        render_model_build_skinning(object_index, info->render_model_index, node_matrices,
                                                     info->mesh_indices, info->level_of_detail, false, matrix_count, skinning);
                     }
                     else

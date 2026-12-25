@@ -178,7 +178,7 @@ bool c_lightmap_shadows_view::object_shadow_visible(long object_index, s_oriente
     if (normalize3d(&forward) == 0.0f)
         forward = *global_up3d;
 
-    geometry->type = 1;
+    geometry->geometry_type = 1;
     geometry->field_of_view = 0.0055555557f;
     geometry->frustum_height_scale = 1.0f;
     float width = MAX(ABS(forward.i), ABS(forward.j));
@@ -404,7 +404,7 @@ extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atm
         real_linear_rgb_color scattered;
         render_lightmap_shadows_set_scaled_color(&rayleigh_color, rayleigh_phase, &parameters->beta_m_angular);
         render_lightmap_shadows_set_scaled_color(&mie_color, mie_phase, &parameters->beta_p_angular);
-        const real_rgb_color *sun_color = &parameters->sun_color;
+        const real_rgb_color *sun_color = &parameters->sun_intensity;
         render_lightmap_shadows_add_colors(&rayleigh_color, &mie_color, &rayleigh_color);
         render_lightmap_shadows_multiply_colors(&rayleigh_color, &scattering_fraction, &rayleigh_color);
         render_lightmap_shadows_multiply_colors(sun_color, &rayleigh_color, &scattered);

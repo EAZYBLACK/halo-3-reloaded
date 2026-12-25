@@ -427,9 +427,9 @@ extern "C" void main_render_submit_model_section(c_tag_resource_collector *targe
     if ((definition->flags & 0x10) == 0)
         return;
     const bitmap_data *element = &((const bitmap_data *)definition->bitmaps.address)[section_index];
-    if ((element->runtime_flags & 0x40) != 0)
+    if ((element->more_flags & 0x40) != 0)
         target->add_resource((const s_tag_resource *)
-            &((const s_bitmap_hardware_resource *)definition->interleaved_hardware_textures.address)[element->interleaved_resource_index]);
+            &((const s_bitmap_hardware_resource *)definition->interleaved_hardware_textures.address)[element->interleaved_interop_index]);
     else
         target->add_resource((const s_tag_resource *)&((const s_bitmap_hardware_resource *)definition->hardware_textures.address)[section_index]);
 }
@@ -562,22 +562,22 @@ extern "C" void main_render_update_timing_config(void)
 }
 inline bool c_pvs_cluster_iterator::valid_cluster_reference() const
 {
-    return m_structure_bsp_index < 16 && m_cluster_index < m_cluster_counts[m_structure_bsp_index];
+    return m_current_bsp_index < 16 && m_current_cluster_index < m_cluster_counts[m_current_bsp_index];
 }
 inline bool c_pvs_cluster_iterator::visible_cluster_reference() const
 {
-    return valid_cluster_reference() && m_cluster_counts[m_structure_bsp_index] > 0 &&
-        (m_cluster_bits[m_structure_bsp_index][m_cluster_index >> 5] & (1 << (m_cluster_index & 31))) != 0;
+    return valid_cluster_reference() && m_cluster_counts[m_current_bsp_index] > 0 &&
+        (m_cluster_bits[m_current_bsp_index][m_current_cluster_index >> 5] & (1 << (m_current_cluster_index & 31))) != 0;
 }
 
 __forceinline bool c_pvs_cluster_iterator::go_to_next_cluster()
 {
-    m_cluster_index++;
-    while (m_structure_bsp_index < 16 && !valid_cluster_reference()) {
-        m_cluster_index = 0;
-        m_structure_bsp_index++;
+    m_current_cluster_index++;
+    while (m_current_bsp_index < 16 && !valid_cluster_reference()) {
+        m_current_cluster_index = 0;
+        m_current_bsp_index++;
     }
-    return m_structure_bsp_index < 16 && m_cluster_index < m_cluster_counts[m_structure_bsp_index];
+    return m_current_bsp_index < 16 && m_current_cluster_index < m_cluster_counts[m_current_bsp_index];
 }
 
 bool c_pvs_cluster_iterator::next()
@@ -661,7 +661,7 @@ extern "C" void main_render_predict_cluster_models(c_tag_resource_collector *col
         ((const scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[cluster_reference.bsp_index].structure_bsp.index);
     const structure_cluster *cluster = &((const structure_cluster *)bsp->clusters.address)[cluster_reference.cluster_index];
     for (long instance_index = 0; instance_index < cluster->decorator_blocks.count; instance_index++) {
-        if (((const s_tag_reference *)bsp->decorator_sets.address)
+        if (((const s_tag_reference *)bsp->decorator_set_references.address)
             [((const s_decorator_group *)cluster->decorator_blocks.address)[instance_index].decorator_set_index].index != -1)
             main_render_set_instance_bit(instance_mask,
                 ((const s_decorator_group *)cluster->decorator_blocks.address)[instance_index].decorator_set_index);
@@ -669,7 +669,7 @@ extern "C" void main_render_predict_cluster_models(c_tag_resource_collector *col
     for (long definition_index = 0; definition_index < 48; definition_index++) {
         if (instance_mask[definition_index >> 5] & (1 << (definition_index & 31))) {
             const s_decorator_set *decorator_set = (const s_decorator_set *)tag_get('dctr',
-                ((const s_tag_reference *)bsp->decorator_sets.address)[definition_index].index);
+                ((const s_tag_reference *)bsp->decorator_set_references.address)[definition_index].index);
             main_render_submit_model_sections(collector, decorator_set->texture.index);
         }
     }
@@ -704,7 +704,7 @@ extern "C" void main_render_predict_scenario_tags(c_tag_resource_collector *coll
     const structure_cluster *cluster = &((const structure_cluster *)bsp->clusters.address)[cluster_reference.cluster_index];
     unsigned long decal_count = (unsigned short)cluster->runtime_decal_count;
     if ((long)decal_count > 0) {
-        const s_preplaced_decal *decal = (const s_preplaced_decal *)bsp->runtime_decals.address + cluster->runtime_first_decal_index;
+        const s_preplaced_decal *decal = (const s_preplaced_decal *)bsp->runtime_decals.address + cluster->first_runtime_decal_index;
         do {
             decal_count--;
             short palette_index = decal->palette_index;
@@ -1025,7 +1025,7 @@ static __forceinline bool main_render_pregame_frame_has_text(e_main_pregame_fram
 
 static __forceinline bool main_render_bink_active()
 {
-    return bink_globals.active && bink_globals.enabled;
+    return bink_globals.initialized && bink_globals.playing;
 }
 
 // TU2 (12070), guessed name. main_loop_enter draws one frame of the user interface windows over black, inside its own
@@ -1516,7 +1516,7 @@ static __forceinline s_tag_resource_control_datum *main_render_resource_get(s_da
 static __forceinline bool main_render_page_is_idle(s_main_render_resource_controller *controller, long handle)
 {
     s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(
-        controller->m_resource_page_table->m_page_table->m_pages, handle);
+        controller->m_resource_page_table->m_page_table->m_resource_page_data, handle);
     return page->m_state <= 1 && (page->m_flags & 2) == 0;
 }
 static __forceinline bool main_render_async_available(c_tag_resource_page_table *table)
@@ -1578,7 +1578,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_reso
     long page_handle = data->page_handle;
     if (page_handle != -1)
     {
-        s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_pages->data)[(unsigned short)page_handle];
+        s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_resource_page_data->data)[(unsigned short)page_handle];
         if (main_render_page_has_io(page) && page->buffer.m_size > 0 && page->m_state >= 3)
         {
             s_lruv_cache *lru = table->m_resource_page_lruv_cache.m_lruv_cache;

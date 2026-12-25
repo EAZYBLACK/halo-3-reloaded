@@ -231,7 +231,7 @@ static bool bot_search(path_state *state, const s_bot_brain *brain, long my_unit
         state->destination_valid = true;
     }
     path_state_find(state);
-    state->error = error; // its stage moves on when the bot is held up, not when there is no way
+    state->error_info = error; // its stage moves on when the bot is held up, not when there is no way
     return goal != 0 && path_node_from_hash_table(state, goal->sector) != NONE;
 }
 

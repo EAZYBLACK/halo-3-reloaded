@@ -54,23 +54,23 @@ class c_semaphore_handle : public c_synchronization_object
 {
 public:
     void *handle;
-    long thread_references[9];
+    long thread_reference_count[9];
     __forceinline c_semaphore_handle() : handle(0)
     {
         for (long thread_index = 0; thread_index < 9; ++thread_index)
-            thread_references[thread_index] = 0;
+            thread_reference_count[thread_index] = 0;
     }
 
     long get_thread_reference_count(long thread_index);
 
     __forceinline void add_thread_reference(long thread_index)
     {
-        thread_references[thread_index]++;
+        thread_reference_count[thread_index]++;
     }
     __forceinline void remove_thread_reference(long thread_index)
     {
-        thread_references[thread_index] = thread_references[thread_index] - 1 > 0
-            ? thread_references[thread_index] - 1 : 0;
+        thread_reference_count[thread_index] = thread_reference_count[thread_index] - 1 > 0
+            ? thread_reference_count[thread_index] - 1 : 0;
     }
 };
 

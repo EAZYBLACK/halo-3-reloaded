@@ -163,7 +163,7 @@ void c_gui_location_manager::update()
     if (!m_running)
         return;
     long network_location = user_interface_networking_get_current_location();
-    unsigned long time = g_user_interface_globals.milliseconds.peek();
+    unsigned long time = g_user_interface_globals.m_current_milliseconds.peek();
     if (m_location_change_throttle_time != time)
     {
         long timer = m_location_change_throttle_count;

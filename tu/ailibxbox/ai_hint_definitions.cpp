@@ -110,8 +110,8 @@ static __forceinline unsigned char ai_hint_get_vault_height(short vault_height, 
     if (!(vault_height < 0) && !(vault_height >= 2) && global_game_globals != 0 && global_game_globals->ai_globals.count() > 0) {
         s_ai_globals_definition *ai_globals = TAG_BLOCK_GET_ELEMENT(&global_game_globals->ai_globals, 0, s_ai_globals_definition);
         valid = 1;
-        *lower = ai_globals->vault_heights[vault_height].lower;
-        *upper = ai_globals->vault_heights[vault_height].upper;
+        *lower = ai_globals->vault_ranges[vault_height].lower;
+        *upper = ai_globals->vault_ranges[vault_height].upper;
     }
     return valid;
 }
@@ -555,7 +555,7 @@ enum e_action_hoist ai_hint_get_best_hoist_height(long object_index, float heigh
         {
             if ((allowed & (1 << i)) != 0)
             {
-                float midpoint = (ai_globals->hoist_heights[i].upper + ai_globals->hoist_heights[i].lower) * 0.5f;
+                float midpoint = (ai_globals->climb_ranges[i].upper + ai_globals->climb_ranges[i].lower) * 0.5f;
                 float distance = fabsf(midpoint - height);
                 if (distance < best_distance)
                 {

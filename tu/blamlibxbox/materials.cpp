@@ -29,7 +29,7 @@ static __forceinline bool global_material_is_type(c_global_material_type materia
         } else if (definition == 0) {
             break;
         } else {
-            material = definition->parent_material_type;
+            material = definition->parent_type;
             continue;
         }
     }
@@ -42,8 +42,8 @@ c_global_material_type global_material_resolve_underwater_material_proxy(c_globa
     s_global_material_definition *definition = material.get_material(global_game_globals);
     c_global_material_type result = material;
     if (definition) {
-        for (long proxy_index = 0; proxy_index < definition->underwater_proxies.count; ++proxy_index) {
-            s_global_material_underwater_proxy *proxy = TAG_BLOCK_GET_ELEMENT(&definition->underwater_proxies, proxy_index, s_global_material_underwater_proxy);
+        for (long proxy_index = 0; proxy_index < definition->underwater_proxies_block.count; ++proxy_index) {
+            s_global_material_underwater_proxy *proxy = TAG_BLOCK_GET_ELEMENT(&definition->underwater_proxies_block, proxy_index, s_global_material_underwater_proxy);
             if (global_material_is_type(underwater_material, proxy->underwater_material_type)) {
                 result = proxy->proxy_material_type;
                 break;

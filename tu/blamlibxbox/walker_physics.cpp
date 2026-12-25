@@ -162,10 +162,10 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
     s_physics_model_definition *physics_definition = (s_physics_model_definition *)tag_get('phmo', model_definition->physics_model_index);
     const s_model_node *element_a =
         (const s_model_node *)tag_block_get_element_with_size(
-            &model_definition->nodes, leg->node_a, sizeof(s_model_node));
+            &model_definition->runtime_nodes, leg->node_a, sizeof(s_model_node));
     const s_model_node *element_b =
         (const s_model_node *)tag_block_get_element_with_size(
-            &model_definition->nodes, leg->node_b, sizeof(s_model_node));
+            &model_definition->runtime_nodes, leg->node_b, sizeof(s_model_node));
     c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
     c_havok_component::s_powered_chain_link_reference reference_b = k_invalid_powered_chain_link_reference;
     c_havok_component::s_powered_chain_link_reference reference_a = k_invalid_powered_chain_link_reference;

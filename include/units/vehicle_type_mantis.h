@@ -28,12 +28,12 @@ public:
   float m_slide;
   signed char m_planted_leg_group;
   signed char m_legs_planted_ticks;
-  long m_jump_start_time;
+  long m_jump_time;
 public:
   void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *physics);
 };
 
 typedef char mantis_foot_up_offset[(offsetof(c_vehicle_type_mantis, m_last_up_vector) == 0x04) ? 1 : -1];
-typedef char mantis_jump_start_offset[(offsetof(c_vehicle_type_mantis, m_jump_start_time) == 0x2c) ? 1 : -1];
+typedef char mantis_jump_start_offset[(offsetof(c_vehicle_type_mantis, m_jump_time) == 0x2c) ? 1 : -1];
 
 #endif

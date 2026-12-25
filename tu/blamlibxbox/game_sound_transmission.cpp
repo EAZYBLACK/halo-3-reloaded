@@ -42,17 +42,17 @@ extern "C" long game_sound_transmission_get_cluster_count(const c_game_audibilit
     unsigned long scratch;
     unsigned long *p = &scratch;
     *p = 0;
-    if (map->valid == 0)
+    if (map->m_new_audibility == 0)
     {
         return 0;
     }
-    return map->valid->room_count;
+    return map->m_new_audibility->room_count;
 }
 
 static __forceinline long game_sound_transmission_index_get(const c_game_audibility *map, s_cluster_reference cluster)
 {
     long result = -1;
-    if (map->valid) result = (short)map->bsps[cluster.bsp_index].cluster_map[cluster.cluster_index];
+    if (map->m_new_audibility) result = (short)map->bsps[cluster.bsp_index].cluster_map[cluster.cluster_index];
     return result;
 }
 
@@ -217,7 +217,7 @@ extern "C" void compute_structure_obstruction(
 static __forceinline void game_sound_transmission_cluster_door_set(
     const c_game_audibility *map, s_cluster_reference cluster, c_game_sound_transmission_flags *doors)
 {
-    const scenario_zone_set_audibility *data = map->valid;
+    const scenario_zone_set_audibility *data = map->m_new_audibility;
     long cluster_index = game_sound_transmission_index_get(map, cluster);
     if (data->door_occluder_count > 0)
     {
@@ -229,7 +229,7 @@ static __forceinline void game_sound_transmission_cluster_door_set(
 static __forceinline bool game_sound_transmission_door_get(
     const c_game_audibility *map, long door_index, long *out_bsp_index, long *out_machine_index)
 {
-    const scenario_zone_set_audibility *data = map->valid;
+    const scenario_zone_set_audibility *data = map->m_new_audibility;
     *out_bsp_index = -1;
     *out_machine_index = -1;
     bool found = false;
@@ -249,7 +249,7 @@ static __forceinline bool game_sound_transmission_door_get(
 static __forceinline void game_sound_transmission_door_portal_pas(
     const c_game_audibility *map, long door_index, c_game_sound_transmission_flags *pas0, c_game_sound_transmission_flags *pas1)
 {
-    const scenario_zone_set_audibility *data = map->valid;
+    const scenario_zone_set_audibility *data = map->m_new_audibility;
     if (data)
     {
         long first_index = door_index * 2;
@@ -273,7 +273,7 @@ static __forceinline float game_sound_transmission_door_occlusion(long bsp_index
 extern "C" void game_sound_calculate_obstruction(
     const c_game_audibility *map, const s_sound_transmission_listener *listener, s_game_sound_obstruction_parameters *parameters)
 {
-    if (map->valid && game_sound_transmission_location_valid(&listener->location))
+    if (map->m_new_audibility && game_sound_transmission_location_valid(&listener->location))
     {
         float transmission[1024];
         for (long i = 0; i < 1024; i++)

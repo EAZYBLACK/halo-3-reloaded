@@ -180,7 +180,7 @@ extern "C" bool screenshot_render_engine_build_camera_view(s_screenshot_options 
 
 static __forceinline bool main_screenshot_bink_playback_in_progress()
 {
-    return bink_globals.active && bink_globals.enabled;
+    return bink_globals.initialized && bink_globals.playing;
 }
 
 // match: 0x2b59c8: precise mode is required by fenv_access(on) below (it does not compile without it)

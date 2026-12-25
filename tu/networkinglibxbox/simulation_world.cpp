@@ -688,7 +688,7 @@ extern "C" int simulation_world_handle_synchronous_playback_control(c_simulation
                 queue->m_update_queue_length++;
             }
             if (!queued)
-                g_simulation_globals.fatal_error = true;
+                g_simulation_globals.simulation_fatal_error = true;
             else
                 result = 1;
         } else {
@@ -712,8 +712,8 @@ void c_simulation_world::distributed_authority_dispatch_actor_control(unsigned l
 #if !defined(_XBOX) || defined(__clang__)
             // The receiver already decodes vertical thrust from the two motion flags.
             if (tls_game_globals()->options.game_mode == 1) {
-                if (control->throttle.k > 0.5f) motion.flags |= 1u << 4;
-                if (control->throttle.k < -0.5f) motion.flags |= 1u << 5;
+                if (control->throttle.k > 0.5f) motion.motion_flags |= 1u << 4;
+                if (control->throttle.k < -0.5f) motion.motion_flags |= 1u << 5;
             }
 #endif
             long control_index = actor->m_simulation_actor_index + 16;
@@ -1401,7 +1401,7 @@ void c_simulation_world::update()
             if (disconnect_view)
                 disconnect();
         }
-        if (!g_simulation_globals.reset_in_progress) {
+        if (!g_simulation_globals.simulation_reset_in_progress) {
             send_player_acknowledgements(false);
             bool synchronous = simulation_world_is_synchronous(this);
             if (synchronous && m_world_type != 4) {
@@ -2107,7 +2107,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                 continue;
             if (view->m_active)
             {
-                local_machine_mask |= 1 << view->m_machine_index;
+                local_machine_mask |= 1 << view->m_remote_machine_index;
             }
             else if (view->m_establishment_mode != _simulation_view_establishment_mode_active)
             {
@@ -2296,7 +2296,7 @@ extern "C" bool simulation_world_handle_synchronous_update(
 #if !defined(_XBOX) || defined(__clang__)
     // Capture the first rejection before the shared out-of-sync path loses its cause.
     const auto report_rejection = [&](const char *reason) {
-        if (world->m_out_of_sync || g_simulation_globals.fatal_error || !port_diag_enabled())
+        if (world->m_out_of_sync || g_simulation_globals.simulation_fatal_error || !port_diag_enabled())
             return;
         char text[224];
         csnzprintf(text, sizeof(text),
@@ -2347,7 +2347,7 @@ extern "C" bool simulation_world_handle_synchronous_update(
 #if !defined(_XBOX) || defined(__clang__)
             report_rejection("queue-insert");
 #endif
-            g_simulation_globals.fatal_error = true;
+            g_simulation_globals.simulation_fatal_error = true;
         }
     }
     else

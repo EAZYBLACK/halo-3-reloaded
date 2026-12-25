@@ -70,7 +70,7 @@ public: // Storage shared with simulation view initialization and teardown.
     long m_view_index;
     c_packet_record *m_packet_list;
     long m_packet_list_length;
-    c_replication_event_manager *m_manager;
+    c_replication_event_manager *m_event_manager;
     long m_events_sent;
     long m_events_pending;
     long m_events_in_transit;

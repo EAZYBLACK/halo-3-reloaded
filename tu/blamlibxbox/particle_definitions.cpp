@@ -55,13 +55,13 @@ extern "C" void particle_emitter_gpu_render_callback(const void *data, long user
 // Per-emitter body of March c_particle_definition::render_particles (the caller loops over locations/emitters).
 extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
 {
-    s_particle_location_datum *location = datum_get<s_particle_location_datum>(g_particle_location_data_array, emitter->m_location_index);
+    s_particle_location_datum *location = datum_get<s_particle_location_datum>(g_particle_location_data_array, emitter->m_parent_location_index);
     c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, location->m_parent_system_index);
     const c_particle_system_definition *definition = system->get_particle_system_definition();
     const c_particle_definition *particle = system->get_particle_definition();
-    const c_particle_emitter_definition *emitter_definition = definition->get_emitter(emitter->m_definition_index);
+    const c_particle_emitter_definition *emitter_definition = definition->get_emitter(emitter->m_definition_block_index);
     s_particle_emitter_gpu_block *gpu
-        = &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
+        = &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_emitter_gpu_index)];
     void (*callback)(const void *, long) = particle_emitter_gpu_render_callback;
     s_visibility_input *collection_input = g_visibility_globals.collection_input;
     real_point3d point;
@@ -70,7 +70,7 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     volatile s_rasterizer_tiling_state *tiling = rasterizer_tiling_get_state();
     if (!first_person && !tiling->enabled) {
         if (visibility_volume_test_sphere_planes((const __vector4 *)&collection_input->storage[160], position,
-                location->get_bounding_sphere_radius() + emitter_definition->m_bounding_sphere_radius) == 0) {
+                location->get_bounding_sphere_radius() + emitter_definition->m_bounding_radius) == 0) {
             emitter->set_rendered_last_frame(false);
             return;
         }

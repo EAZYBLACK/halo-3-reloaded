@@ -288,7 +288,7 @@ void network_send(void)
             network_session_idle(&network_life_cycle_session_storage()[i]);
         c_network_observer::monitor(network_life_cycle_observer_storage());
 #endif
-        if (!simulation_globals_get()->aborted) {
+        if (!simulation_globals_get()->simulation_aborted) {
             c_simulation_world *session = simulation_globals_get()->world;
             long mode = session->m_world_type;
             if (mode != 0 && game_in_progress() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))

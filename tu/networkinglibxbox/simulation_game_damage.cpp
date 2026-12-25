@@ -279,7 +279,7 @@ bool c_simulation_breakable_surface_group_entity_definition::entity_update_encod
     {
         if (helper.write_component_header(0, "surface-group-update-exists"))
         {
-            bitstream->write_raw_data("flags", group_state->damaged_surfaces, 32);
+            bitstream->write_raw_data("flags", group_state->group_update_flags, 32);
         }
         helper.finish_component();
         helper.finish_update(update_mask_out);
@@ -295,7 +295,7 @@ bool c_simulation_breakable_surface_group_entity_definition::entity_update_decod
     s_simulation_breakable_surface_group_state_data *group_state = (s_simulation_breakable_surface_group_state_data *)state_data;
     if (packet->read_bool("surface-group-update-exists"))
     {
-        damage_read_raw_data(packet, "flags", group_state->damaged_surfaces, 32);
+        damage_read_raw_data(packet, "flags", group_state->group_update_flags, 32);
         *update_mask |= 1;
     }
     return true;
@@ -664,7 +664,7 @@ static __forceinline void simulation_game_damage_section_response_fire_from_simu
             s_damage_section *section = &((s_damage_section *)damage_info->damage_sections.address)[damage_section_index];
             s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->responses.address)[response_index];
             damage_spawn_effect_from_marker_name(
-                response->delay_effect.index, object_index, &damage_owner, response->delay_effect_marker, TEST_BIT(response->flags, 20), false);
+                response->response_delay_effect.index, object_index, &damage_owner, response->response_delay_effect_effect_marker_name, TEST_BIT(response->response_flags, 20), false);
         }
         else
         {
@@ -710,7 +710,7 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
                             s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->responses.address)[data->response_index];
                             if (!TEST_BIT(damage_section->response_flags, data->response_index))
                             {
-                                if (data->response_type != 1 || response->delay_effect.index != -1)
+                                if (data->response_type != 1 || response->response_delay_effect.index != -1)
                                 {
                                     simulation_game_damage_section_response_fire_from_simulation_event(
                                         object_index, data->damage_section_index, data->response_index, data->response_type);
@@ -772,7 +772,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             real_point3d origin;
             s_damage_aftermath_result_data result_data;
             memset(&result_data, 0, sizeof(result_data));
-            result_data.owner.set(second_object_index, owner_player_index, team);
+            result_data.damage_owner.set(second_object_index, owner_player_index, team);
             result_data.damage_definition_index = event_data->damage_definition_index;
             if (event_data->direction_valid)
                 result_data.direction = event_data->direction;
@@ -786,7 +786,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             float shield_damage = event_data->shield_damage;
             result_data.body_damage = body_damage;
             result_data.shield_damage = shield_damage;
-            result_data.reporting_info = event_data->damage_reporting_info;
+            result_data.damage_reporting_info = event_data->damage_reporting_info;
             object_get_origin(object_index, &origin);
             if (event_data->epicenter_valid)
             {

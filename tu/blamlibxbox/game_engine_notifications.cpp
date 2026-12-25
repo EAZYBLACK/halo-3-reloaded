@@ -168,8 +168,8 @@ short game_engine_notify_shot_fired(long player_index, unsigned char flags)
         long time = game_time_get();
         for (long shot_index = 0; shot_index < 8; ++shot_index)
         {
-            long age = time - player->shots[shot_index].game_time;
-            if ((unsigned short)player->shots[shot_index].shot_id == 0xffff)
+            long age = time - player->shot_info[shot_index].game_time;
+            if ((unsigned short)player->shot_info[shot_index].shot_id == 0xffff)
             {
                 selected_shot = shot_index;
                 break;
@@ -186,9 +186,9 @@ short game_engine_notify_shot_fired(long player_index, unsigned char flags)
             }
         }
         result = notifications_next_shot_identifier();
-        player->shots[selected_shot].shot_id = result;
-        player->shots[selected_shot].damage_reporting_info = flags;
-        player->shots[selected_shot].game_time = time;
+        player->shot_info[selected_shot].shot_id = result;
+        player->shot_info[selected_shot].damage_reporting_info = flags;
+        player->shot_info[selected_shot].game_time = time;
     }
     return result;
 }
@@ -510,7 +510,7 @@ void game_engine_handle_deleted_object(long object_index)
 
     if (main_game_globals.map_change_pending == 0)
     {
-        table = (c_area_set<c_teleporter_area, 32> *)&((s_game_engine_globals *)game_engine_globals)->teleporter_slot_table;
+        table = (c_area_set<c_teleporter_area, 32> *)&((s_game_engine_globals *)game_engine_globals)->teleporter_globals;
         if (notifications_area_set_contains(table, object_index) != 0)
         {
             table->update();

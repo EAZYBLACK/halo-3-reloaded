@@ -60,15 +60,15 @@ void c_vehicle_type_mantis::update_control(long vehicle_index)
     real_vector3d throttle;
     calculate_throttle(vehicle_index, &throttle);
     m_steering = vehicle_update_control_classic(vehicle_index, &matrix.forward, &matrix.up, throttle.i, throttle.j,
-        &definition->steering_control, NULL, &definition->forward_speed, &definition->slide,
+        &definition->steering, NULL, &definition->speed, &definition->slide,
         false, false, NULL, &m_speed, &m_slide);
     if (definition->walker_physics.maximum_turn > 0.001f)
     {
         float facing_angle = m_steering;
         long direction = mantis_sign(facing_angle);
         facing_angle -= (float)fmod(fabs(facing_angle), definition->walker_physics.maximum_turn) * direction;
-        physics_variable_position_update_seek(&m_turn_control, &definition->turning_control.turn, false,
-            facing_angle, definition->turning_control.turn_rate, mantis_tick_length());
+        physics_variable_position_update_seek(&m_turn_control, &definition->turning.turn, false,
+            facing_angle, definition->turning.turn_rate, mantis_tick_length());
     }
 }
 // @address 0x38add0 ?update_movement_leg_turn_and_displacment@c_vehicle_type_mantis@@AAAXJPAMPATreal_vector3d@@@Z
@@ -96,9 +96,9 @@ void c_vehicle_type_mantis::update_movement_leg_turn_and_displacment(long vehicl
         m_forward_position *= 0.9f;
     if ((!(throttle.j < 0.0f) ? throttle.j : -throttle.j) < 0.25f)
         m_lateral_position *= 0.9f;
-    if (m_speed > 0.0f && definition->forward_speed.maximum_forward_speed > 0.001f)
+    if (m_speed > 0.0f && definition->speed.maximum_forward_speed > 0.001f)
     { m_forward_position += m_speed * tick_length / (definition->walker_physics.forward_stride * 0.5f); }
-    else if (m_speed < 0.0f && definition->forward_speed.maximum_reverse_speed > 0.001f)
+    else if (m_speed < 0.0f && definition->speed.maximum_reverse_speed > 0.001f)
     { m_forward_position += m_speed * tick_length / (definition->walker_physics.forward_stride * 0.5f); }
     if (m_slide > 0.0f && definition->slide.maximum_forward_speed > 0.001f)
     { m_lateral_position += m_slide * tick_length / (definition->walker_physics.lateral_stride * 0.5f); }
@@ -127,7 +127,7 @@ void c_vehicle_type_mantis::update_movement_leg_turn_and_displacment(long vehicl
 }
 static __forceinline long mantis_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)tls_game_time_globals()->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)tls_game_time_globals()->tick_rate + 0.5f);
 }
 static __forceinline long mantis_game_time_get()
 {
@@ -145,23 +145,23 @@ void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, 
     const long crouch_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_set_time * definition->jump_set_interpolation_fraction);
     const long leap_ticks = mantis_seconds_to_ticks_round(definition->jump_leap_time);
     const long recovery_ticks = mantis_seconds_to_ticks_round(definition->jump_recovery_time);
-    const long recovery_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_recovery_time * definition->jump_recovery_interpolate_fraction);
+    const long recovery_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_recovery_time * definition->jump_recovery_interpolation_fraction);
     bool override_displacement = false;
     *jumping = override_displacement;
     bool success = override_displacement;
     update_movement_leg_turn_and_displacment(vehicle_index, turn, movement);
     *jump_displacement = *global_zero_vector3d;
-    if (jump_requested && (m_jump_start_time == -1 || mantis_game_time_get() - m_jump_start_time >= crouch_ticks))
+    if (jump_requested && (m_jump_time == -1 || mantis_game_time_get() - m_jump_time >= crouch_ticks))
     {
-        if (m_jump_start_time != -1 && mantis_game_time_get() - m_jump_start_time == crouch_ticks)
-            ++m_jump_start_time;
-        else if (m_jump_start_time == -1 || mantis_game_time_get() - m_jump_start_time > crouch_ticks + leap_ticks + recovery_ticks)
-            m_jump_start_time = mantis_game_time_get();
+        if (m_jump_time != -1 && mantis_game_time_get() - m_jump_time == crouch_ticks)
+            ++m_jump_time;
+        else if (m_jump_time == -1 || mantis_game_time_get() - m_jump_time > crouch_ticks + leap_ticks + recovery_ticks)
+            m_jump_time = mantis_game_time_get();
     }
     real_vector3d offset;
-    if (m_jump_start_time != -1)
+    if (m_jump_time != -1)
     {
-        float frame = (float)(mantis_game_time_get() - m_jump_start_time);
+        float frame = (float)(mantis_game_time_get() - m_jump_time);
         if (frame >= 0.0f && frame <= (float)crouch_ticks)
         {
             if (frame >= 0.0f && frame <= (float)crouch_interpolate_ticks)
@@ -207,7 +207,7 @@ static __forceinline float mantis_absolute(float value)
     return value < 0.0f ? -value : value;
 }
 static __forceinline long mantis_game_seconds_to_ticks_round(float seconds)
-{ return (long)(seconds * (float)tls_game_time_globals()->ticks_per_second + 0.5f); }
+{ return (long)(seconds * (float)tls_game_time_globals()->tick_rate + 0.5f); }
 // @address 0x38a448 ?update_physics@c_vehicle_type_mantis@@QAAXJPAUs_havok_vehicle_physics_instance@@@Z
 void c_vehicle_type_mantis::update_physics(long vehicle_index, s_havok_vehicle_physics_instance *)
 {

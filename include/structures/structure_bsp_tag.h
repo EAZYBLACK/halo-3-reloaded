@@ -10,7 +10,7 @@
 #include "structures/structure_bsp_seam_types.h"
 #include "tag_files/tag_types.h"
 
-// Element of structure_bsp.widget_references: the marker a widget attaches to and the widget tag.
+// Element of structure_bsp.widget_marker_references: the marker a widget attaches to and the widget tag.
 struct s_structure_bsp_widget_reference {
     short marker;
     s_tag_reference widget;
@@ -27,18 +27,18 @@ struct s_structure_cluster_cubemap_info
 struct structure_cluster
 {
     real_rectangle3d bounds;
-    signed char scenario_sky_index;
-    signed char atmosphere_index;
-    signed char camera_fx_index;
+    signed char scenario_sky_palette_index;
+    signed char atmosphere_palette_index;
+    signed char camera_fx_palette_index;
     signed char weather_index;
-    short acoustics;
+    short acoustics_palette_index;
     short acoustics_sound_cluster_index;
-    short background_sound_index;
-    short sound_environment_index;
+    short background_sound_palette_index;
+    short sound_environment_palette_index;
     short weather_palette_index;
-    short background_sound_sound_cluster_index;
+    short ambience_sound_cluster_index;
     short reverb_sound_cluster_index;
-    short runtime_first_decal_index;
+    short first_runtime_decal_index;
     short runtime_decal_count;
     unsigned short flags;
     s_tag_block predicted_resources;
@@ -91,25 +91,25 @@ struct structure_bsp
 {
     long import_info_checksum;
     long import_version;
-    long unused;
-    c_typed_tag_block<s_structure_seam> seam_identifiers;
-    c_typed_tag_block<s_structure_seam_edge_mapping> edge_to_seam_edge;
+    long flags;
+    c_typed_tag_block<s_structure_seam> seam_mappings;
+    c_typed_tag_block<s_structure_seam_edge_mapping> structure_edge_to_seam_edge_mapping;
     s_tag_block collision_materials;
     s_tag_block leaves;
     real_rectangle3d world_bounds;
     s_tag_block structure_surfaces;
-    s_tag_block structure_surface_to_triangle_mapping;
+    s_tag_block structure_surface_to_triangle_mappings;
     s_tag_block cluster_portals;
     s_tag_block weather_palette;
     s_tag_block atmosphere_palette;
     s_tag_block camera_fx_palette;
     s_tag_block weather_polyhedra;
-    s_tag_block detail_objects;
+    s_tag_block detail_object_data;
     s_tag_block clusters;
     s_tag_block materials;
-    s_tag_block sky_owner_cluster;
+    s_tag_block structure_sky_to_owner_cluster_lookup;
     s_tag_block conveyor_surfaces;
-    s_tag_block breakable_surfaces;
+    s_tag_block breakable_surface_sets;
     s_tag_block pathfinding_data;
     s_tag_block pathfinding_edges;
     s_tag_block acoustics_palette;
@@ -127,8 +127,8 @@ struct structure_bsp
     s_tag_block leaf_map_connections;
     s_tag_block errors;
     s_tag_block instanced_geometry_instances;
-    s_tag_block decorator_sets;
-    s_render_geometry decorator_instance_buffer;
+    s_tag_block decorator_set_references;
+    s_render_geometry decorator_instance_buffers;
     s_tag_block acoustics_sound_clusters;
     s_tag_block ambience_sound_clusters;
     s_tag_block reverb_sound_clusters;
@@ -138,8 +138,8 @@ struct structure_bsp
     s_tag_block audibility;
     s_tag_block object_fake_lightprobes;
     s_render_geometry render_geometry;
-    s_tag_block widget_references;
-    s_structure_bsp_resource resource;
+    s_tag_block widget_marker_references;
+    s_structure_bsp_resource resource_interface;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
@@ -150,7 +150,7 @@ typedef char structure_cluster_cubemaps_offset[(offsetof(structure_cluster, clus
 typedef char structure_physics_size[(sizeof(s_structure_physics) == 0x40) ? 1 : -1];
 typedef char structure_bsp_size[(sizeof(structure_bsp) == 0x388) ? 1 : -1];
 typedef char structure_bsp_clusters_offset[(offsetof(structure_bsp, clusters) == 0xb4) ? 1 : -1];
-typedef char structure_bsp_resources_offset[(offsetof(structure_bsp, resource) == 0x370) ? 1 : -1];
+typedef char structure_bsp_resources_offset[(offsetof(structure_bsp, resource_interface) == 0x370) ? 1 : -1];
 typedef char structure_bsp_resource_size[(sizeof(s_structure_bsp_resource) == 0x18) ? 1 : -1];
 typedef char structure_bsp_resource_interface_offset[(offsetof(s_structure_bsp_resource, collision_resource_handle) == 0xc) ? 1 : -1];
 typedef char structure_bsp_resource_pageable_offset[(offsetof(s_structure_bsp_resource, use_tag_resource) == 0x14) ? 1 : -1];

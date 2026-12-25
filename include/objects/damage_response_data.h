@@ -16,7 +16,7 @@ struct s_damage_response_data {
     const real_vector3d *object_normal;
     float total_damage;
     float available_damage;
-    union { float shield_damage; float shield_response; };
+    float shield_damage;
     float section_damage;
     float body_damage;
     unsigned short destroyed_constraints;

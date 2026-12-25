@@ -65,7 +65,7 @@ extern "C" bool game_time_get_paused(void)
         bool campaign = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_mode == 1;
         bool paused = game_is_playback() && !game_is_film_playback_active();
         const bool allowed = campaign && !paused;
-        unsigned short flags = game_time_globals->flags;
+        unsigned short flags = game_time_globals->paused_flags;
         result = flag_test(flags, 1);
         if (flag_test(flags, 2) || flag_test(flags, 8))
             result = allowed | result;
@@ -108,8 +108,8 @@ void game_time_initialize_for_new_map()
 {
     memset(game_time_globals, 0, sizeof(game_time_globals_definition));
     // match: 0x1e6d88: preserve the original volatile TLS read during new-map initialization.
-    game_time_globals->ticks_per_second = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_tick_rate;
-    game_time_globals->tick_length = 1.0f / (float)game_time_globals->ticks_per_second;
+    game_time_globals->tick_rate = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_tick_rate;
+    game_time_globals->tick_length = 1.0f / (float)game_time_globals->tick_rate;
     game_time_globals->speed = 1.0f;
     game_time_globals->initialized = true;
 }
@@ -129,7 +129,7 @@ void game_time_set_rate_scale_direct(float rate_scale)
     const s_game_options *options = &static_cast<game_globals_storage *volatile &>(game_globals)->options;
     float scale = rate_scale > 0.01f ? rate_scale : 0.01f;
     int ticks_per_second = (int)((float)options->game_tick_rate / scale + 0.5f);
-    game_time_globals->ticks_per_second = (short)ticks_per_second;
+    game_time_globals->tick_rate = (short)ticks_per_second;
     game_time_globals->tick_length = 1.0f / (float)ticks_per_second;
     game_time_globals->speed = (float)options->game_tick_rate / (float)ticks_per_second;
 }
@@ -144,7 +144,7 @@ const long k_game_time_controller_pause_reasons[4] = { 3, 4, 5, 6 };
 static __forceinline bool game_time_pause_reason_test(long reason)
 {
     if (game_time_globals->initialized)
-        return (game_time_globals->flags >> reason) & 1;
+        return (game_time_globals->paused_flags >> reason) & 1;
     return false;
 }
 
@@ -153,10 +153,10 @@ static __forceinline void game_time_pause_flag_set(long bit, bool set)
     long mask = 1 << bit;
     unsigned short flags;
     if (set)
-        flags = mask | game_time_globals->flags;
+        flags = mask | game_time_globals->paused_flags;
     else
-        flags = game_time_globals->flags & ~mask;
-    game_time_globals->flags = flags;
+        flags = game_time_globals->paused_flags & ~mask;
+    game_time_globals->paused_flags = flags;
 }
 
 static __forceinline long game_time_pausing_allowed(game_globals_storage *game_globals)
@@ -176,7 +176,7 @@ static __forceinline long game_time_pausing_allowed(game_globals_storage *game_g
 static __forceinline bool game_time_pause_reason_mask_test(long reason)
 {
     if (game_time_globals->initialized)
-        return (game_time_globals->flags & (1 << reason)) != 0;
+        return (game_time_globals->paused_flags & (1 << reason)) != 0;
     return false;
 }
 
@@ -187,7 +187,7 @@ static __forceinline bool game_time_pause_reason_mask_test(long reason)
 // 0x1d6fe8
 static __forceinline bool game_time_user_interface_active()
 {
-    return bink_globals.active && bink_globals.enabled;
+    return bink_globals.initialized && bink_globals.playing;
 }
 
 // @address 0x1e6e40 game_time_set_paused
@@ -195,9 +195,9 @@ extern "C" void game_time_set_paused(bool set, long reason)
 {
     game_time_globals_definition *globals = game_time_globals;
     if (set)
-        globals->flags = (1 << reason) | globals->flags;
+        globals->paused_flags = (1 << reason) | globals->paused_flags;
     else
-        globals->flags = globals->flags & ~(1 << reason);
+        globals->paused_flags = globals->paused_flags & ~(1 << reason);
     game_time_update_paused_flags();
     cinematic_game_pause_handler(game_time_get_paused());
     if (game_time_get_paused()) {
@@ -212,18 +212,18 @@ extern "C" void game_time_set_paused(bool set, long reason)
 extern "C" void game_time_update_paused_flags(void)
 {
     game_time_globals_definition *globals = game_time_globals;
-    if (!globals->initialized || (globals->flags & 1))
+    if (!globals->initialized || (globals->paused_flags & 1))
         return;
     // match: 0x1e6fa0: preserve the original volatile TLS-slot read before setting the pause flags.
     game_globals_storage *game = static_cast<game_globals_storage *volatile &>(game_globals);
     // match: 0x1e6fa0: volatile pointer cast preserves memory access order
-    ((volatile game_time_globals_definition *)globals)->flags |= 1;
+    ((volatile game_time_globals_definition *)globals)->paused_flags |= 1;
 
     unsigned char can_pause = game_time_pausing_allowed(game);
     if (game_time_user_interface_active())
         can_pause = false;
 
-    if (flag_test(globals->flags, 2) && !can_pause)
+    if (flag_test(globals->paused_flags, 2) && !can_pause)
         game_time_set_paused(0, 2);
 
     const long *pause_reasons = k_game_time_controller_pause_reasons;
@@ -394,7 +394,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
                 game_ticks_limit = game_ticks_limit <= film_ticks ? game_ticks_limit : film_ticks;
         }
         else
-            game_ticks_limit = globals->ticks_per_second * 5;
+            game_ticks_limit = globals->tick_rate * 5;
 
         if (!match_remote_time && !unrestricted_time)
         {
@@ -405,7 +405,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
         }
 
         game_seconds_elapsed = world_seconds_elapsed * globals->speed;
-        game_ticks = game_seconds_elapsed * (float)globals->ticks_per_second + globals->leftover_ticks;
+        game_ticks = game_seconds_elapsed * (float)globals->tick_rate + globals->leftover_ticks;
         game_ticks_target = (long)game_ticks;
         if (match_remote_time)
         {
@@ -417,7 +417,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
             static float s_pll_smooth_buf = 0.45f;
             static float s_pll_target_buf = 0.45f;
 
-            const float raw_ticks = game_seconds_elapsed * (float)globals->ticks_per_second;
+            const float raw_ticks = game_seconds_elapsed * (float)globals->tick_rate;
             const float dt_sec = world_seconds_elapsed > 0.0f
                 ? (world_seconds_elapsed < 0.25f ? world_seconds_elapsed : 0.25f) : 0.0f;
             const float inst_buf = (float)game_ticks_limit - globals->leftover_ticks;

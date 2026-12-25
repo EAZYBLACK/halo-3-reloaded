@@ -111,7 +111,7 @@ void predicted_resources_find_material_index(long material_id, s_index_array arr
     if (total > 0) {
         s_global_material_definition *entry = (s_global_material_definition *)globals->global_materials.address;
         do {
-            if (material_id == entry->material_id) {
+            if (material_id == entry->material_name) {
                 found = (short)i;
                 break;
             }
@@ -442,9 +442,9 @@ extern "C" void predicted_resources_add_all_resources_from_object_definition(c_t
     if (object->model.index != -1)
     {
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, object->model.index);
-        for (long region_index = 0; region_index < model->regions.count; region_index++)
+        for (long region_index = 0; region_index < model->runtime_regions.count; region_index++)
         {
-            const s_model_region *region = &((s_model_region *)model->regions.address)[region_index];
+            const s_model_region *region = &((s_model_region *)model->runtime_regions.address)[region_index];
             for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
                 predicted_resources_add_resources_from_object_defintion_render_model_permutation(visitor, object_index, region_index, permutation_index);
         }

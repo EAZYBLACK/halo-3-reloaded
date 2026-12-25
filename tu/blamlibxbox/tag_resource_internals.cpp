@@ -43,7 +43,7 @@ static void tag_resource_fixup_data_references(c_basic_buffer<void> data_to_fixu
     {
         const s_tag_resource_fixup_location &fixup = fixups[index];
         uintptr_t *destination = data_to_fixup.get_as_type_from_offset<uintptr_t>(fixup.address_offset);
-        *destination = get_value_from_fixup(fixup.value, data, cache_data, optional_data);
+        *destination = get_value_from_fixup(fixup.fixup, data, cache_data, optional_data);
     }
 }
 

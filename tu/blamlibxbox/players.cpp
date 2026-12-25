@@ -441,7 +441,7 @@ static __forceinline void clear_action_context(s_player_action_context *context)
 }
 void player_action_clear(player_action *action)
 {
-    s_aim_assist_targeting_result *targeting = &action->aim_assist;
+    s_aim_assist_targeting_result *targeting = &action->aim_assist_data;
     memset(action, 0, sizeof(*action));
     action->control_context_identifier = 255;
     action->desired_weapon_set.set_identifier = NONE;
@@ -1094,7 +1094,7 @@ bool player_find_best_spawn_location(long player_index, real_point3d *location, 
             }
         }
         if (starting_location_index != NONE) {
-            player->respawn_counter++;
+            player->spawn_count++;
             scenario_player *starting_location =
                 (scenario_player *)((char *)global_scenario->players.address +
                     starting_location_index * sizeof(scenario_player));
@@ -1198,7 +1198,7 @@ long players_build_weapon_from_campaign_armaments_data(const s_campaign_armament
         long count = scenario_view->weapon_palette.count;
         long definition_index = NONE;
         for (long i = 0; i < count; i++) {
-            long candidate = ((scenario_object_palette_entry *)scenario_view->weapon_palette.address)[i].object.index;
+            long candidate = ((scenario_object_palette_entry *)scenario_view->weapon_palette.address)[i].reference.index;
             if (candidate != NONE) {
                 weapon_definition *definition = (weapon_definition *)tag_get('weap', candidate);
                 if (definition->barrel_count > 0) {
@@ -2192,7 +2192,7 @@ bool player_action_valid(player_action *action)
     valid = valid && (action->desired_grenade_index == NONE || action->desired_grenade_index >= 0 && action->desired_grenade_index < 4);
     valid = valid && (action->desired_zoom_level == NONE || action->desired_zoom_level >= 0 && action->desired_zoom_level < 4);
     valid = valid && (action->action_flags & ~0x3fffUL) == 0;
-    valid = valid && players_test_targeting_bounds(&action->aim_assist);
+    valid = valid && players_test_targeting_bounds(&action->aim_assist_data);
     return valid && players_action_context_valid(&action->action_context);
 }
 
@@ -2427,7 +2427,7 @@ static __forceinline void players_training_device_touched(long device_index, lon
 {
     long input_user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
     if (input_user_index != -1)
-        ((s_player_training_entry_data *)player_training_globals)[input_user_index].device_touched_ticks = game_time_globals->ticks_per_second;
+        ((s_player_training_entry_data *)player_training_globals)[input_user_index].device_touched_ticks = game_time_globals->tick_rate;
 }
 static __forceinline int players_user_index_out_of_range(long user_index) { if (user_index < 0) return 1; if (user_index >= 4) return 1; return 0; }
 bool player_handle_interaction_held(long player_index, const s_player_interaction *interaction)
@@ -2882,7 +2882,7 @@ void player_submit_control(long player_index, long unit_index, player_action *ac
     control.animation_seat = 138;
     control.zoom_level = action->desired_zoom_level;
     control.aiming_speed = 0;
-    memcpy(&control.aim_assist_data, &action->aim_assist, sizeof(control.aim_assist_data));
+    memcpy(&control.aim_assist_data, &action->aim_assist_data, sizeof(control.aim_assist_data));
     unsigned long unit_offset = ((unsigned long)unit_index << 4) & 0xffff0UL;
     control.control_flags |= 0x10000;
     unit_datum *unit = (unit_datum *)players_control_header_element((s_object_header *)object_header_data->data, unit_offset).datum;
@@ -4041,14 +4041,14 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
     }
     memset(player->powerup_pickup_time, 0, sizeof(player->powerup_pickup_time));
     if (new_player)
-        player->respawn_counter = 0;
+        player->spawn_count = 0;
     player->needler_kill_count = 0;
     player->headshot_kill_count = 0;
     memset(player->streak_damage_reporting_info, 0, sizeof(player->streak_damage_reporting_info));
     player->last_evicted_vehicle_index = NONE;
     player->last_evicted_vehicle_game_time = 0;
-    for (unsigned long i = 0; i < sizeof(player->shots) / sizeof(player->shots[0]); ++i)
-        player->shots[i].shot_id = NONE;
+    for (unsigned long i = 0; i < sizeof(player->shot_info) / sizeof(player->shot_info[0]); ++i)
+        player->shot_info[i].shot_id = NONE;
     player->campaign_player_slot = NONE;
     if (game_globals->options.game_mode == 1) {
         unsigned long used_slots = 0;
@@ -4515,7 +4515,7 @@ static __forceinline float players_submit_distance_squared(const real_point3d *a
 static const float k_player_tracking_target_timeout_seconds = 5.0f;
 static __forceinline long players_submit_seconds_to_ticks(float seconds)
 {
-    return (long)(seconds * (float)game_time_globals->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)game_time_globals->tick_rate + 0.5f);
 }
 static __forceinline void player_suppress_action(long player_index, long action_type)
 {
@@ -4857,9 +4857,9 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_set.weapon_indices[1]);
     if ((primary_weapon_index != NONE && weapon_is_tracking(primary_weapon_index))
         || (secondary_weapon_index != NONE && weapon_is_tracking(secondary_weapon_index))) {
-        if (action->aim_assist.object_index != NONE && !TEST_BIT(action->aim_assist.flags, 1)) {
-            player->cached_target_object_index = action->aim_assist.object_index;
-            player->cached_target_model_target_index = (short)action->aim_assist.model_index;
+        if (action->aim_assist_data.object_index != NONE && !TEST_BIT(action->aim_assist_data.flags, 1)) {
+            player->cached_target_object_index = action->aim_assist_data.object_index;
+            player->cached_target_model_target_index = (short)action->aim_assist_data.model_target_index;
             player->cached_target_untargeted_ticks = 0;
         } else if (player->cached_target_object_index != NONE) {
             player->cached_target_untargeted_ticks++;
@@ -4951,11 +4951,11 @@ void player_leave_game_internal(long player_index)
 static const float k_players_coop_respawn_delay_seconds = 3.0f;
 static __forceinline long players_update_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)game_time_globals->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)game_time_globals->tick_rate + 0.5f);
 }
 static __forceinline bool players_update_bink_playing(void)
 {
-    return bink_globals.playing;
+    return bink_globals.should_be_playing_deterministic_bink;
 }
 static __forceinline long players_update_respawn_time_seconds(long player_index)
 {
@@ -5145,7 +5145,7 @@ struct bsp3d;
 static const float players_half_second = 0.5f;
 static __forceinline long players_after_game_seconds_to_ticks_round(float seconds)
 {
-    float ticks = (float)game_time_globals->ticks_per_second * seconds;
+    float ticks = (float)game_time_globals->tick_rate * seconds;
     return (long)(ticks + players_half_second);
 }
 static __forceinline long object_get_topmost_parent(long object_index)
@@ -7056,9 +7056,9 @@ bool throw_equipment_submit(long unit_index, const action_request *request)
                 state->active = true;
                 state->released = false;
                 state->interruptible = request->throw_item.network_predicted;
-                state->duration_ticks = (long)((float)game_time_globals->ticks_per_second * duration + 0.5f);
+                state->duration_ticks = (long)((float)game_time_globals->tick_rate * duration + 0.5f);
                 if (primary_key_time >= 0.0f)
-                    state->primary_key_ticks = (long)((float)game_time_globals->ticks_per_second * primary_key_time + 0.5f);
+                    state->primary_key_ticks = (long)((float)game_time_globals->tick_rate * primary_key_time + 0.5f);
                 else
                     state->primary_key_ticks = 0;
                 if (unit->object.parent_object_index == NONE) {
@@ -7094,7 +7094,7 @@ struct s_observer;
 
 static __forceinline void players_spawn_stop_screen_effect(long user_index)
 {
-    player_effect_datum *effect = &g_player_effect_globals->effects[user_index];
+    player_effect_datum *effect = &g_player_effect_globals->player_effects[user_index];
     memset(&effect->screen_flash, 0, sizeof(effect->screen_flash));
     effect->screen_flash_time_left = 0;
     effect->flags &= ~1;
@@ -7140,7 +7140,7 @@ static __forceinline void players_spawn_set_angles(real_euler_angles2d *angles, 
 }
 static __forceinline long players_spawn_seconds_as_ticks(long seconds)
 {
-    return game_time_globals->ticks_per_second * seconds;
+    return game_time_globals->tick_rate * seconds;
 }
 // @address 0xb77d8 ?player_spawn@@YA_NJPBTreal_point3d@@PBM@Z
 bool player_spawn(long player_index, const real_point3d *position, const float *rotation)
@@ -7384,7 +7384,7 @@ extern "C" void players_coop_update_respawn(long player_index)
     player_datum *player = player_get(player_index);
     if (player->single_player_respawn_timer > 0 && !players_coop_cinematic_in_progress())
         player->single_player_respawn_timer--;
-    long ticks_per_second = game_time_globals->ticks_per_second;
+    long ticks_per_second = game_time_globals->tick_rate;
     if (player->single_player_respawn_timer == 3 * ticks_per_second || player->single_player_respawn_timer == 2 * ticks_per_second ||
         player->single_player_respawn_timer == ticks_per_second)
         unspatialized_impulse_sound_new(((s_player_information_definition

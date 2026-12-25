@@ -185,8 +185,8 @@ short ranged_turtle_get_desire(long actor_index, s_behavior_input const *input, 
     short desire = 0;
     if (properties)
     {
-        if (properties->damage_threshold > 0.0f)
-            damage_threshold = properties->damage_threshold;
+        if (properties->ranged_turtle_damage_threshold > 0.0f)
+            damage_threshold = properties->ranged_turtle_damage_threshold;
         if (properties->ranged_turtle_abort_distance > 0.0f)
             turtle_radius = properties->ranged_turtle_abort_distance;
     }
@@ -232,7 +232,7 @@ static __forceinline char *flood_ranged_prop_view_get(const prop_ref_datum *ref)
     {
         tracking_datum *view = (tracking_datum *)(tls_prop_data()->data + (ref->tracking_index & 0xffff) * sizeof(tracking_datum));
         if (view)
-            result = view->view;
+            result = (char *)&view->view;
     }
     return result;
 }
@@ -302,8 +302,8 @@ bool ranged_turtle_activate(long actor_index, c_behavior_state *state)
         float maximum = 9.0f;
         if (properties) {
             if (properties->ranged_turtle_distance > 0.0f) radius = properties->ranged_turtle_distance;
-            if (properties->turtle_time_min > 0.0f) minimum = properties->turtle_time_min;
-            if (properties->turtle_time_max > 0.0f) maximum = properties->turtle_time_max;
+            if (properties->ranged_turtle_time_min > 0.0f) minimum = properties->ranged_turtle_time_min;
+            if (properties->ranged_turtle_time_max > 0.0f) maximum = properties->ranged_turtle_time_max;
         }
         short ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), minimum, maximum));
         stimulus_register(actor_index, _behavior_stimulus_turtle, ticks, 3);

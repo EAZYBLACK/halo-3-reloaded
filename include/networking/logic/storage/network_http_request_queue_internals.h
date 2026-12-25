@@ -157,15 +157,15 @@ namespace
         __builtin_offsetof(s_network_http_request_queue, queue_type) ==
             __builtin_offsetof(c_network_http_request_queue, m_queue_type) &&
         __builtin_offsetof(s_network_http_request_queue, next_request_id) ==
-            __builtin_offsetof(c_network_http_request_queue, m_next_cookie) &&
+            __builtin_offsetof(c_network_http_request_queue, m_next_request_cookie) &&
         __builtin_offsetof(s_network_http_request_queue, request_count) ==
-            __builtin_offsetof(c_network_http_request_queue, m_request_count) &&
+            __builtin_offsetof(c_network_http_request_queue, m_file_queue_count) &&
         __builtin_offsetof(s_network_http_request_queue, items) ==
-            __builtin_offsetof(c_network_http_request_queue, m_requests) &&
+            __builtin_offsetof(c_network_http_request_queue, m_network_http_request_items) &&
         __builtin_offsetof(s_network_http_request_queue, server_id) ==
-            __builtin_offsetof(c_network_http_request_queue, m_server_token) &&
+            __builtin_offsetof(c_network_http_request_queue, m_lsp_connection_token) &&
         __builtin_offsetof(s_network_http_request_queue, server_endpoint_bytes) ==
-            __builtin_offsetof(c_network_http_request_queue, m_server_address) &&
+            __builtin_offsetof(c_network_http_request_queue, m_server_ip) &&
         __builtin_offsetof(s_network_http_request_queue, server_endpoint_bytes) + sizeof(long) ==
             __builtin_offsetof(c_network_http_request_queue, m_server_port) &&
         __builtin_offsetof(s_network_http_request_queue, http_client) ==

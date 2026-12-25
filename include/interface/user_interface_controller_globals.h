@@ -6,7 +6,7 @@
 
 struct s_user_interface_controller
 {
-    unsigned long flags;
+    unsigned long bungienet_user_flags;
     unsigned char hopper_access_flags;
     unsigned char desires_veto;
     unsigned char desires_rematch;

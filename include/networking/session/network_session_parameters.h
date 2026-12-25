@@ -366,7 +366,7 @@ public:
         c_network_session_parameter_saved_film_game_options saved_film_game_options;
         c_network_session_parameter_game_start_status game_start_status;
         c_network_session_parameter_countdown_timer countdown_timer;
-        c_generic_network_session_parameter<long> voice_repeater;
+        c_generic_network_session_parameter<long> voice_repeater_peer_index;
         c_network_session_parameter_requested_remote_join_data requested_remote_join_data;
         c_network_session_parameter_remote_join_data remote_join_data;
         c_generic_network_session_parameter<unsigned __int64> matchmaking_arbitration_nonce;
@@ -421,7 +421,7 @@ NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(saved_film, 0x30310);
 NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(saved_film_game_options, 0x30770);
 NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(game_start_status, 0x60838);
 NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(countdown_timer, 0x6087c);
-NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(voice_repeater, 0x608d8);
+NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(voice_repeater_peer_index, 0x608d8);
 NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(requested_remote_join_data, 0x60910);
 NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(remote_join_data, 0x60a10);
 NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(matchmaking_arbitration_nonce, 0x60b10);

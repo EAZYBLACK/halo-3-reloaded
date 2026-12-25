@@ -37,9 +37,9 @@ public:
     long m_view_datum_index;
     c_simulation_distributed_view *m_distributed_view;
     c_simulation_world *m_world;
-    long m_view_index;
-    s_machine_identifier m_machine_identifier;
-    long m_machine_index;
+    long m_world_view_index;
+    s_machine_identifier m_remote_machine_identifier;
+    long m_remote_machine_index;
     c_network_observer *m_observer;
     long m_observer_channel_index;
     long m_death_reason;
@@ -68,8 +68,8 @@ public:
     };
     unsigned long m_catchup_data1;
     long m_catchup_data2;
-    unsigned long m_catchup_data3;
-    long m_action_number;
+    unsigned long m_simulation_player_acknowledged_mask;
+    long m_synchronous_received_action_number;
     void attach_observer_channel(c_network_observer *observer, long observer_channel_index, const s_transport_secure_address *address);
     void detach_observer_channel();
     void send_message(e_network_message_type message_type, long size, const void *message, bool check_backlog) const;
@@ -90,9 +90,9 @@ public:
     bool is_client_view() const { return ((1 << m_view_type) & 20U) != 0; }
     bool is_dead(long *reason = 0) const { if (reason) *reason = m_death_reason; return m_death_reason != 0; }
     c_simulation_world *get_world() const { return m_world; }
-    long get_world_view_index() const { return m_view_index; }
-    long get_machine_index() const { return m_machine_index; }
-    void get_machine_identifier(s_machine_identifier *identifier) const { *identifier = m_machine_identifier; }
+    long get_world_view_index() const { return m_world_view_index; }
+    long get_machine_index() const { return m_remote_machine_index; }
+    void get_machine_identifier(s_machine_identifier *identifier) const { *identifier = m_remote_machine_identifier; }
     c_network_channel *get_channel() const { return m_channel; }
     long get_observer_channel() const { return m_observer_channel_index; }
     unsigned long get_connection_identifier() const { return m_channel_connection_identifier; }
@@ -137,7 +137,7 @@ private:
 typedef char simulation_view_size[(sizeof(void *) != 4 || sizeof(c_simulation_view) == 0xb8) ? 1 : -1];
 typedef char simulation_view_datum_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_view_datum_index) == 8) ? 1 : -1];
 typedef char simulation_view_interface_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_channel_interface) == 0x48) ? 1 : -1];
-typedef char simulation_view_machine_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_machine_identifier) == 0x18) ? 1 : -1];
+typedef char simulation_view_machine_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_remote_machine_identifier) == 0x18) ? 1 : -1];
 typedef char simulation_view_active_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_active) == 0x7c) ? 1 : -1];
 typedef char simulation_view_catchup_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_synchronous_catchup_buffer_offset) == 0x9c) ? 1 : -1];
 

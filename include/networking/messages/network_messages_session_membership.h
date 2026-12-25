@@ -65,17 +65,17 @@ struct s_network_message_delegate_leadership
 // membership-update: one peer's changes; the properties group starts at an 8-byte boundary (its bandwidth is 64-bit).
 struct s_network_message_membership_update_peer_properties
 {
-    bool name_updated;
-    unsigned short name[16];
-    unsigned short session_name[32];
+    bool peer_properties_name_updated;
+    unsigned short peer_name[16];
+    unsigned short peer_session_name[32];
     bool has_hard_drive;
-    unsigned short ready_hopper_id;
+    unsigned short ready_hopper_identifier;
     long game_start_error;
     bool peer_map_id_updated;
     long peer_map_id;
-    bool map_updated;
-    long map_status;
-    long map_progress_percentage;
+    bool peer_properties_map_updated;
+    long peer_map_status;
+    long peer_map_progress_percentage;
     bool peer_game_instance_updated;
     __int64 peer_game_instance;
     bool available_multiplayer_map_mask_updated;
@@ -84,11 +84,11 @@ struct s_network_message_membership_update_peer_properties
     in_addr peer_estimated_downstream_bandwidth_bps;
     in_addr peer_estimated_upstream_bandwidth_bps;
     bool peer_upstream_estimate_is_reliable;
-    long nat_type;
+    long peer_nat_type;
     long connectivity_badness_rating;
     long host_badness_rating;
     long client_badness_rating;
-    long language;
+    long peer_language;
     unsigned short peer_to_peer_connectivity_mask;
     unsigned short peer_to_peer_probed_mask;
     long latency_minimum_msec;
@@ -105,9 +105,9 @@ struct s_network_message_membership_update_peer
 {
     s_network_message_membership_update_peer() { properties.flags = 0; }
     long peer_index;
-    long update_type;
-    long connection_state;
-    bool info_updated;
+    long peer_update_type;
+    long peer_connection_state;
+    bool peer_info_updated;
     s_transport_secure_address address;
     unsigned __int64 party_nonce;
     unsigned __int64 join_nonce;
@@ -141,8 +141,8 @@ struct s_network_message_membership_update
     long update_number;
     long incremental_update_number;
     long baseline_checksum;
-    short peer_count;
-    short player_count;
+    short peer_update_count;
+    short player_update_count;
     s_network_message_membership_update_peer peers[16];
     s_network_message_membership_update_player players[16];
     bool player_addition_number_updated;

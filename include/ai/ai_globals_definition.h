@@ -46,9 +46,9 @@ struct s_ai_globals_definition
     char pad80[0x94 - 0x80];
     float jump_speeds[6];                   // by hint jump type
     float jump_down_heights[6];             // by hint jump type
-    real_bounds hoist_heights[3];               // step, crouch, stand
+    real_bounds climb_ranges[3];               // step, crouch, stand
     char pad_dc[0xf4 - 0xdc];
-    real_bounds vault_heights[2];               // step, crouch
+    real_bounds vault_ranges[2];               // step, crouch
     char pad_104[0x134 - 0x104];
     c_typed_tag_block<s_ai_globals_gravemind_definition> gravemind;
     char pad_140[0x170 - 0x140];
@@ -80,8 +80,8 @@ typedef char ai_globals_invincible_scariness_offset[(offsetof(s_ai_globals_defin
 typedef char ai_globals_definition_offset_dialogue_globals[(offsetof(s_ai_globals_definition, dialogue_globals) == 0x78) ? 1 : -1];
 typedef char ai_globals_definition_offset_jump_speeds[(offsetof(s_ai_globals_definition, jump_speeds) == 0x94) ? 1 : -1];
 typedef char ai_globals_definition_offset_jump_down_heights[(offsetof(s_ai_globals_definition, jump_down_heights) == 0xac) ? 1 : -1];
-typedef char ai_globals_definition_offset_hoist_heights[(offsetof(s_ai_globals_definition, hoist_heights) == 0xc4) ? 1 : -1];
-typedef char ai_globals_definition_offset_vault_heights[(offsetof(s_ai_globals_definition, vault_heights) == 0xf4) ? 1 : -1];
+typedef char ai_globals_definition_offset_climb_ranges[(offsetof(s_ai_globals_definition, climb_ranges) == 0xc4) ? 1 : -1];
+typedef char ai_globals_definition_offset_vault_ranges[(offsetof(s_ai_globals_definition, vault_ranges) == 0xf4) ? 1 : -1];
 
 typedef char ai_globals_danger_offset[(offsetof(s_ai_globals_definition, danger_broadly_facing) == 0x0c) ? 1 : -1];
 typedef char ai_globals_body_danger_offset[(offsetof(s_ai_globals_definition, danger_body_extended_damage) == 0x38) ? 1 : -1];

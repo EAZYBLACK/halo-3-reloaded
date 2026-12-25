@@ -119,7 +119,7 @@ public:
 
     void reload_assets() override
     {
-        m_core_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
+        m_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
         c_gui_screen_widget::reload_assets();
         m_name = id;
     }
@@ -293,7 +293,7 @@ public:
     void reload_assets() override
     {
         // Favourites has fixed category headings. Blam pages are in API order.
-        m_core_definition.widget_identifier = _start_menu_string_start_menu_file_share;
+        m_definition.widget_identifier = _start_menu_string_start_menu_file_share;
         c_gui_screen_widget::reload_assets();
         m_name = BLAM_FILES;
     }

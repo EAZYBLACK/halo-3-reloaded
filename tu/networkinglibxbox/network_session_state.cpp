@@ -610,7 +610,7 @@ void c_network_session::idle_host_reestablish()
         const c_simulation_world *world = g_simulation_globals.world;
         if (election_acknowledged && m_session_membership.get_peer_count() > 1 &&
             get_session_parameters()->m_parameters.session_mode.get() == _network_session_mode_in_game &&
-            g_simulation_globals.initialized && !g_simulation_globals.aborted &&
+            g_simulation_globals.initialized && !g_simulation_globals.simulation_aborted &&
             g_simulation_globals.watcher && g_simulation_globals.watcher->get_session() == this &&
             world && world->is_distributed() && world->attached_to_map() && world->get_next_update_number() > 0 &&
             !network_session_membership_all_peers_have_connectivity_information(&m_session_membership))

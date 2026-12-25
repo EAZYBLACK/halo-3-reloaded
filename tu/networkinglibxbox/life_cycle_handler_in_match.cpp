@@ -192,7 +192,7 @@ void c_life_cycle_state_handler_in_match::update()
     else
     {
         life_cycle_state_handler_update_main_menu_precaching(this);
-        bool ready = g_simulation_globals.initialized != 0 && g_simulation_globals.aborted != 0;
+        bool ready = g_simulation_globals.initialized != 0 && g_simulation_globals.simulation_aborted != 0;
         if (ready)
         {
             if (!life_cycle_state_handler_in_game_update_simulation_aborted(session, &m_handled_simulation_abort, &m_simulation_aborted_timestamp))

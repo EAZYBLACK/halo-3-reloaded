@@ -534,7 +534,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_gam
             stream->write_bool("player-has-definition", game_results_packet_player(player_identifier)->data_valid);
             if (game_results_packet_player(player_identifier)->data_valid)
             {
-                stream->write_bool("player-definition-exists", game_results_packet_player(player_identifier)->data.player_exists);
+                stream->write_bool("player-definition-exists", game_results_packet_player(player_identifier)->data.exists);
                 stream->write_integer("player-machine-index", game_results_packet_player(player_identifier)->data.machine_index + 1, 5);
                 stream->write_raw_data("player-identifier", game_results_packet_player(player_identifier)->data.identifier, 64);
                 player_configuration_client_encode(stream,
@@ -543,11 +543,11 @@ extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_gam
                 player_configuration_host_encode(
                     stream, &game_results_packet_player(player_identifier)->data.configuration.host, _player_configuration_encoding_full);
                 stream->write_integer("player-standing", game_results_packet_player(player_identifier)->data.standing + 1, 5);
-                stream->write_raw_data("player-final-score", &game_results_packet_player(player_identifier)->data.final_score, 16);
+                stream->write_raw_data("player-final-score", &game_results_packet_player(player_identifier)->data.score, 16);
             }
             else
             {
-                stream->write_bool("player-definition-exists", game_results_packet_player(player_identifier)->data.player_exists);
+                stream->write_bool("player-definition-exists", game_results_packet_player(player_identifier)->data.exists);
                 stream->write_integer("player-standing", game_results_packet_player(player_identifier)->data.standing + 1, 5);
             }
         }
@@ -561,7 +561,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_gam
             stream->write_bool("team-has-identifier", team->data_valid);
             if (team->data_valid)
             {
-                game_results_write_bytes(stream, team->identifier, 32);
+                game_results_write_bytes(stream, team->data, 32);
             }
             else
             {

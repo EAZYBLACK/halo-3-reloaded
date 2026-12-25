@@ -26,7 +26,7 @@ struct _biped_datum {
         c_flags_no_init<e_biped_flag, unsigned short, 11> m_flags;
     };
     short pathfinding_structure_index;
-    long pathfinding_time;
+    long last_pathfinding_attempt_time;
     long pathfinding_surface_index;
     c_sector_ref pathfinding_sector;
     long pathfinding_instanced_geometry_index;              // (March biped_verify_surface_reference assert)
@@ -34,22 +34,22 @@ struct _biped_datum {
     unsigned long pathfinding_bsp_reference;                // (same assert)
     real_point3d pathfinding_point;
     real_vector3d pathfinding_ground_collision_normal;
-    real_point3d ground_point;
+    real_point3d pathfinding_ground_collision_point;
     long last_falling_communication_time;
     long bump_object_index;
     signed char bump_ticks;
     signed char jump_control_ticks;
     unsigned char stun_ticks;
     signed char last_known_speed_scale;
-    float lean_input;
+    float lean;
     // Filler between the lean input and the camera offset; no in-tree reader uses these bytes.
     char camera_offset_padding[0x4b4 - 0x498];
-    real_vector3d camera_offset;
+    real_vector3d first_person_camera_offset;
     c_character_physics_component physics;
     // Filler between the physics component and the simulation interpolation block; no in-tree reader uses these bytes.
     char interpolation_padding[0x540 - 0x53c];
     // Simulation interpolation storage.
-    s_object_block_reference simulation_interpolation;
+    s_object_block_reference simulation_interpolation_storage;
     real_point3d root_offset;
     real_vector3d ground_fit_normal;
     float pivot_on_foot_scale;
@@ -78,9 +78,9 @@ struct _biped_datum {
     real_vector3d pendulum_vector;
     float gravity_scale;
     long character_definition_index;                                 // (hs_function swarm branch)
-    short squad_index;
+    short death_squad_index;
     unsigned char airborne_intentional_ticks;
-    unsigned char combat_status;
+    unsigned char ai_combat_status;
 };
 
 // Biped state extends the common object and unit state.
@@ -102,8 +102,8 @@ typedef char biped_types_offset_leap_destination_normal[(offsetof(biped_datum, b
 typedef char biped_types_offset_swarm_actor[(offsetof(biped_datum, biped.character_definition_index) == 0x6ac) ? 1 : -1];
 
 typedef char biped_types_offset_gravity_scale[(offsetof(biped_datum, biped.gravity_scale) == 0x6a8) ? 1 : -1];
-typedef char biped_types_offset_squad[(offsetof(biped_datum, biped.squad_index) == 0x6b0) ? 1 : -1];
+typedef char biped_types_offset_squad[(offsetof(biped_datum, biped.death_squad_index) == 0x6b0) ? 1 : -1];
 
-typedef char biped_types_interpolation_offset[(offsetof(biped_datum, biped.simulation_interpolation) == 0x540) ? 1 : -1];
+typedef char biped_types_interpolation_offset[(offsetof(biped_datum, biped.simulation_interpolation_storage) == 0x540) ? 1 : -1];
 
 #endif // UNITS_BIPED_TYPES_H

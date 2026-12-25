@@ -681,7 +681,7 @@ extern "C" {
 }
 static __forceinline long first_person_weapons_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)game_time_globals->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)game_time_globals->tick_rate + 0.5f);
 }
 
 
@@ -2536,7 +2536,7 @@ void first_person_weapon_update(long user_index)
                             float range = idle->first_person_idle_time.upper - minimum;
                             unsigned long *seed = get_local_random_seed_address();
                             fraction = _real_random(seed);
-                            weapon->idle_delay = (short)(long)((minimum + range * fraction) * (float)game_time_globals->ticks_per_second + 0.5f);
+                            weapon->idle_delay = (short)(long)((minimum + range * fraction) * (float)game_time_globals->tick_rate + 0.5f);
                         }
                         weapon->idle_timer++;
                         if (weapon->idle_timer > weapon->idle_delay)

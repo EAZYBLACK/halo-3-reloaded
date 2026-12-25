@@ -133,7 +133,7 @@ bool network_join_is_join_to_squad_in_progress(void)
 {
   c_network_session *session = 0;
   if (online_presence_life_cycle_globals().initialized)
-    session = online_presence_life_cycle_globals().manager.m_target_squad_session;
+    session = online_presence_life_cycle_globals().manager.m_target_session;
   return session->m_local_state != 0 && session->m_session_type == 1;
 }
 
@@ -152,7 +152,7 @@ static __forceinline c_network_session *network_join_get_group_session_for_join(
 static __forceinline c_network_session *network_join_get_target_session_for_join()
 {
   c_network_session *result = 0;
-  if (online_presence_life_cycle_globals().initialized) result = online_presence_life_cycle_globals().manager.m_target_squad_session;
+  if (online_presence_life_cycle_globals().initialized) result = online_presence_life_cycle_globals().manager.m_target_session;
   return result;
 }
 static __forceinline bool network_join_alpha_allowed()
@@ -188,16 +188,16 @@ static __forceinline void network_join_swap_squad_sessions()
 {
   if (online_presence_life_cycle_globals().initialized) {
     c_network_session *session = online_presence_life_cycle_globals().manager.m_active_squad_session;
-    online_presence_life_cycle_globals().manager.m_active_squad_session = online_presence_life_cycle_globals().manager.m_target_squad_session;
-    online_presence_life_cycle_globals().manager.m_target_squad_session = session;
+    online_presence_life_cycle_globals().manager.m_active_squad_session = online_presence_life_cycle_globals().manager.m_target_session;
+    online_presence_life_cycle_globals().manager.m_target_session = session;
   }
 }
 static __forceinline void network_join_swap_group_sessions()
 {
   if (online_presence_life_cycle_globals().initialized) {
     c_network_session *session = online_presence_life_cycle_globals().manager.m_group_session;
-    online_presence_life_cycle_globals().manager.m_group_session = online_presence_life_cycle_globals().manager.m_target_squad_session;
-    online_presence_life_cycle_globals().manager.m_target_squad_session = session;
+    online_presence_life_cycle_globals().manager.m_group_session = online_presence_life_cycle_globals().manager.m_target_session;
+    online_presence_life_cycle_globals().manager.m_target_session = session;
   }
 }
 

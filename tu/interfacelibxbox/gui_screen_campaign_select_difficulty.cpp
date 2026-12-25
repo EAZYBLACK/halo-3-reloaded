@@ -129,7 +129,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
             switch (m_mode) {
             case 0:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
-                campaign_settings.difficulty_level = difficulty;
+                campaign_settings.difficulty = difficulty;
                 campaign_settings.campaign_id = (e_campaign_id)(1);
                 campaign_settings.map_id = (e_map_id)(3005);
                 campaign_settings.valid = true;
@@ -139,7 +139,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
                 break;
             case 1:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
-                campaign_settings.difficulty_level = difficulty;
+                campaign_settings.difficulty = difficulty;
                 campaign_settings.campaign_id = (e_campaign_id)(m_campaign);
                 campaign_settings.map_id = (e_map_id)(m_map);
                 campaign_settings.valid = true;

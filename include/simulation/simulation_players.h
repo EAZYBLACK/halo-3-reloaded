@@ -19,7 +19,7 @@ struct s_player_collection_player
 
 struct s_player_collection
 {
-    unsigned long valid_mask;
+    unsigned long player_valid_mask;
     long unused;
     s_player_collection_player players[16];
 };

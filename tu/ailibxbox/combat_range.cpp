@@ -107,7 +107,7 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *minimum, floa
                         unit_definition *definition = (unit_definition *)tags[datum_index_to_absolute_index(vehicle->definition_index)].definition;
                         gunner = (((unit_seat *)definition->seats.address)[iterator.m_passenger_seat_index].flags >> 3) & 1;
                     }
-                    if (!best || (gunner && !found_gunner) || best->maximum_range > properties->maximum_range)
+                    if (!best || (gunner && !found_gunner) || best->maximum_firing_range > properties->maximum_firing_range)
                         best = properties;
                     found_gunner = found_gunner || gunner;
                 } while (iterator.next());

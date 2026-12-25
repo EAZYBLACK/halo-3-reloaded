@@ -58,7 +58,7 @@ struct s_simulation_projectile_object_impact_effect_event_data
     bool generated_from_impact;
     char extra_padding[3];
     bool detonation_timer_started;
-    long node_index;
+    long collision_node_index;
     long position_encoding_type;
 };
 

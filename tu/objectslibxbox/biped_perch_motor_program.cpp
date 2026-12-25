@@ -53,7 +53,7 @@
 
 struct c_biped_perch_state {
     c_motor_program_state motor;
-    union { bool moved; unsigned short movement_flags; };
+    union { bool moved; unsigned short m_flags; };
     signed char perch_state;
     unsigned char evicted;
     unsigned char translate_origin;
@@ -234,7 +234,7 @@ bool biped_perch_activate(long object_index)
 {
     biped_datum *unit = ((biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped));
     c_biped_perch_state *block = (c_biped_perch_state *)((char *)unit + unit->unit.motor_offset);
-    block->movement_flags = 0;
+    block->m_flags = 0;
     block->motor.generic_flags = 0;
     block->perch_state = 1;
     block->evicted = 0;

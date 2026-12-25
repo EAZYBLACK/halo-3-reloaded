@@ -153,8 +153,8 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     int des = (int)game_engine_team_index_to_team_designator((e_game_team)side);
     if (des < 0 || des >= 8 || !ge || !game_engine_in_round()) return false;
     const bool bomb = ge->game_engine_index == _game_engine_assault;
-    const long rate = game_time_globals && game_time_globals->ticks_per_second > 0 ?
-        game_time_globals->ticks_per_second : 30;
+    const long rate = game_time_globals && game_time_globals->tick_rate > 0 ?
+        game_time_globals->tick_rate : 30;
     const c_game_variant *variant = current_game_variant();
     const c_game_engine_base_variant *base = variant ? variant->get_active_variant() : nullptr;
     const c_game_engine_ctf_variant *ctf = nullptr;

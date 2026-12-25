@@ -72,7 +72,7 @@ short behavior_swarm_scatter_get_desire(long actor_index, const s_behavior_input
  character_swarm_properties *properties=::character_definition_swarm_multi_properties_get(actor_index);
  if(properties) {
   swarm_datum *swarm=datum_get<swarm_datum>(tls_swarm_data(), datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm_index);
-  if(swarm->death_count>properties->scatter_num_killed) result=3;
+  if(swarm->num_killed>properties->scatter_num_killed) result=3;
   else if(_rotl(datum_get<actor_datum>(tls_actor_data(), actor_index)->stimulus_flags,12)&1) result=3;
  }
  return result;
@@ -83,7 +83,7 @@ void behavior_swarm_scatter_deactivate(long actor_index, c_behavior_state *)
  actor_datum *actor=datum_get<actor_datum>(tls_actor_data(), actor_index);
  if(actor->swarm_index!=-1) {
   swarm_datum *swarm=datum_get<swarm_datum>(tls_swarm_data(), actor->swarm_index);
-  swarm->death_count=0;
+  swarm->num_killed=0;
  }
 }
 

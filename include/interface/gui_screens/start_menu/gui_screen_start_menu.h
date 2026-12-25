@@ -65,8 +65,8 @@ public:
         float translation, float rotation);
 
     // Small helpers kept inline in their callers.
-    __forceinline void set_target_player_id(const s_player_identifier *identifier) { m_target_player_identifier = *identifier; }
-    __forceinline void set_target_player_xuid(const unsigned __int64 *xuid) { m_target_xuid = *xuid; }
+    __forceinline void set_target_player_id(const s_player_identifier *identifier) { m_owner_player_id = *identifier; }
+    __forceinline void set_target_player_xuid(const unsigned __int64 *xuid) { m_target_player_id = *xuid; }
     __forceinline void set_service_record_identity(const s_service_record_identity *identity) { m_service_record_identity = *identity; }
     __forceinline void add_breadcrumb(const s_start_menu_breadcrumb *breadcrumb)
     {
@@ -84,8 +84,8 @@ private:
 public:
     // Units read some of these directly; Bungie's access for data members is not attested.
     s_player_identifier m_owner_player_identifier;          // pane setup()'s first argument
-    s_player_identifier m_target_player_identifier;         // March: set_target_player_id
-    unsigned __int64 m_target_xuid;                         // March: set_target_player_xuid
+    s_player_identifier m_owner_player_id;         // March: set_target_player_id
+    unsigned __int64 m_target_player_id;                         // March: set_target_player_xuid
     s_service_record_identity m_service_record_identity;    // March: set_service_record_identity
     float m_old_film_playback_speed;                      // use: saved by initialize, restored by dispose
     c_static_stack<s_start_menu_breadcrumb, 8> m_breadcrumbs;

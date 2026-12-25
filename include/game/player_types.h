@@ -111,8 +111,8 @@ struct player_datum {
     unsigned char streak_damage_reporting_info[5];
     long last_evicted_vehicle_index;
     long last_evicted_vehicle_game_time;
-    s_player_shot_info shots[8];
-    unsigned short respawn_counter;
+    s_player_shot_info shot_info[8];
+    unsigned short spawn_count;
 };
 
 typedef char player_types_input_pair_size[(sizeof(s_player_input_pair) == 8) ? 1 : -1];
@@ -134,7 +134,7 @@ typedef char player_types_host_player_name_offset[(offsetof(s_player_configurati
 typedef char player_types_size_config[(sizeof(s_player_configuration) == 0x110) ? 1 : -1];
 typedef char player_types_size_options[(sizeof(game_player_options) == 0x128) ? 1 : -1];
 typedef char player_types_respawn_target_offset[(offsetof(player_datum, dead_camera_target_player_index) == 0x2f8) ? 1 : -1];
-typedef char player_types_respawn_counter_offset[(offsetof(player_datum, respawn_counter) == 0x368) ? 1 : -1];
+typedef char player_types_spawn_count_offset[(offsetof(player_datum, spawn_count) == 0x368) ? 1 : -1];
 typedef char player_types_size_datum[(sizeof(player_datum) == 0x370) ? 1 : -1];
 typedef char player_types_size_shot[(sizeof(s_player_shot_info) == 8) ? 1 : -1];
 typedef char player_types_off_respawn_penalty[(offsetof(player_datum, respawn_penalty) == 0x27c) ? 1 : -1];
@@ -146,7 +146,7 @@ typedef char player_types_off_time_of_death[(offsetof(player_datum, time_of_deat
 typedef char player_types_off_streak_damage_reporting_info[(offsetof(player_datum, streak_damage_reporting_info) == 0x31a) ? 1 : -1];
 typedef char player_types_off_vehicle_exit[(offsetof(player_datum, last_evicted_vehicle_index) == 0x320) ? 1 : -1];
 typedef char player_types_off_vehicle_exit_time[(offsetof(player_datum, last_evicted_vehicle_game_time) == 0x324) ? 1 : -1];
-typedef char player_types_off_shots[(offsetof(player_datum, shots) == 0x328) ? 1 : -1];
+typedef char player_types_off_shot_info[(offsetof(player_datum, shot_info) == 0x328) ? 1 : -1];
 typedef char player_types_off_unit[(offsetof(player_datum, unit_index) == 0x28) ? 1 : -1];
 typedef char player_types_off_grenade_recovery[(offsetof(player_datum, grenade_suppression_timer) == 0x3e) ? 1 : -1];
 typedef char player_types_off_last_soft_ceiling_update_position[(offsetof(player_datum, last_soft_ceiling_update_position) == 0x40) ? 1 : -1];

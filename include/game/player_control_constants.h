@@ -11,7 +11,7 @@ struct s_game_globals_player_control
     float magnetism_friction;
     float magnetism_adhesion;
     float magnetism_inconsequential_target_scale;
-    char padc[0x18 - 0xc];
+    char magnetism_unused[0x18 - 0xc];
     real_point2d crosshair_location;
     float sprint_seconds_to_start;
     float sprint_seconds_to_full_speed;
@@ -29,9 +29,9 @@ struct s_game_globals_player_control
     float look_pitch_acceleration_time;
     float look_pitch_acceleration_scale;
     float look_autolevel_scale;
-    char pad60[8];
+    char look_unused[8];
     float gravity_scale;
-    char pad6c[2];
+    char control_unused[2];
     short minimum_autolevel_enabled_ticks;
     float minimum_vehicle_flipping_angle;
     s_tag_block look_function;

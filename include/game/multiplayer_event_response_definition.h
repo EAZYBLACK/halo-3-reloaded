@@ -26,7 +26,7 @@ struct s_multiplayer_event_response_definition {
     short pad1e;
     long primary_string;
     long primary_string_duration_in_seconds;
-    unsigned char spare_after_delay_seconds[4];
+    unsigned char display_string_plural_string[4];
     float announcer_sound_delay_in_seconds;
     unsigned short sound_flags;
     s_tag_reference sounds[k_language_count];

@@ -297,7 +297,7 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                         break;
                     }
                 }
-                g_chud_navpoint_companion_search_timer = tls_game_time_globals()->ticks_per_second;
+                g_chud_navpoint_companion_search_timer = tls_game_time_globals()->tick_rate;
             } else {
                 --g_chud_navpoint_companion_search_timer;
             }
@@ -546,7 +546,7 @@ void c_chud_navpoint_manager::update(long user_index)
                 icon = -1;
             if (icon != -1) {
                 entry->flash_type = icon;
-                entry->flash_timer = tls_game_time_globals()->ticks_per_second / 2;
+                entry->flash_timer = tls_game_time_globals()->tick_rate / 2;
             }
             else if (entry->flash_timer > 0 && --entry->flash_timer == 0)
                 entry->flash_type = -1;

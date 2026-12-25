@@ -61,9 +61,9 @@ struct s_sound_source
     float cylinder_height;
     float override_minimum_distance;
     float override_maximum_distance;
-    unsigned short inner_cone_angle;
-    unsigned short outer_cone_angle;
-    real_decibel outer_cone_gain;
+    unsigned short quantized_override_inner_cone_angle;
+    unsigned short quantized_override_outer_cone_angle;
+    real_decibel override_outer_cone_gain_db;
 };
 
 typedef char sound_source_size[(sizeof(s_sound_source) == 0x4c) ? 1 : -1];

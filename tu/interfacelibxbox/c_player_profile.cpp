@@ -650,7 +650,7 @@ static __forceinline bool c_player_profile_unlock_all_hidden_unlockables()
 
 static __forceinline bool c_player_profile_ui_controller_test_flag(long controller_index, long bit)
 {
-    return ((g_user_interface_controller_globals.controllers[controller_index].flags >> bit) & 1) != 0;
+    return ((g_user_interface_controller_globals.controllers[controller_index].bungienet_user_flags >> bit) & 1) != 0;
 }
 
 static __forceinline long c_player_profile_achievement_from_name(long name)
@@ -970,8 +970,8 @@ void c_player_profile_interface::propagate_settings()
     float setting30_values[3] = {0.5f, 1.0f, 1.5f};
     s_controller_look_settings settings;
     input_abstraction_get_default_preferences(&settings.preferences);
-    settings.preferences.vertical_look_sensitivity = vertical_sensitivity[m_controls.look_sensitivity];
-    settings.preferences.horizontal_look_sensitivity = horizontal_sensitivity[m_controls.look_sensitivity];
+    settings.preferences.pitch_rate = vertical_sensitivity[m_controls.look_sensitivity];
+    settings.preferences.yaw_rate = horizontal_sensitivity[m_controls.look_sensitivity];
     settings.panning = (short)m_camera.panning;
     settings.preferences.joystick_preset = (short)m_controls.joystick_preset;
     settings.flying_camera_speed = setting2c_values[m_camera.flying_movement];

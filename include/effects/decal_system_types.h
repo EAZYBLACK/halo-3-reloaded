@@ -49,9 +49,9 @@ private:
 public:
     long m_datum_header;
     c_tag_index m_definition_index;
-    long m_first_child_index;
+    long m_first_decal_index;
     unsigned long m_flags;
-    c_static_array<s_cluster_reference, 4> m_cluster_references;
+    c_static_array<s_cluster_reference, 4> m_cluster_refs;
     real_matrix4x3 m_projection;
     float m_rotation;
 public:

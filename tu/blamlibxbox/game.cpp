@@ -393,10 +393,10 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
         if (state->game_finished != 0) {
             if (g_user_interface_globals.show_game_end_scoreboard_at_game_time == 0x7fffffff) {
 #if defined(_XBOX) && !defined(__clang__)
-                g_user_interface_globals.show_game_end_scoreboard_at_game_time = (int)((float)(short)game_time_globals->ticks_per_second
+                g_user_interface_globals.show_game_end_scoreboard_at_game_time = (int)((float)(short)game_time_globals->tick_rate
                     + game_scoreboard_real_constants()[0]) + game_time_globals->time;
 #else
-                g_user_interface_globals.show_game_end_scoreboard_at_game_time = (int)((float)(short)game_time_globals->ticks_per_second
+                g_user_interface_globals.show_game_end_scoreboard_at_game_time = (int)((float)(short)game_time_globals->tick_rate
                     + 0.5f) + game_time_globals->time;
 #endif
             }
@@ -411,7 +411,7 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
 // @address 0x1ab3b0 ?game_state_prepare_for_revert@@YAXXZ
 static __forceinline long game_seconds_to_ticks_round_inline(float seconds)
 {
-    return (long)((float)game_time_globals->ticks_per_second * seconds + 0.5f);
+    return (long)((float)game_time_globals->tick_rate * seconds + 0.5f);
 }
 // @address 0x1293a0 ?game_lost@@YAX_N@Z
 void game_lost(bool lost)
@@ -2202,7 +2202,7 @@ void game_create_objects(enum e_game_create_mode game_create_mode)
             int palette_index = light->palette_index;
             if (palette_index != -1 && palette_index >= 0 && palette_index < sc->lights_palette.count)
             {
-                int datum = ((scenario_object_palette_entry *)sc->lights_palette.address)[palette_index].object.index;
+                int datum = ((scenario_object_palette_entry *)sc->lights_palette.address)[palette_index].reference.index;
                 if (datum != -1)
                 {
                     ::light_new_from_scenario(datum, index, light_mode, light);
@@ -2286,7 +2286,7 @@ void game_tick()
             game_results_update();
             for (long index = 0; index < game_cinematic_objects()->object_count; ++index)
             {
-                long object = game_cinematic_objects()->entries[index].object_index;
+                long object = game_cinematic_objects()->object[index].object_index;
                 if (object != -1 && !object_try_and_get_and_verify_type(object, ~0UL))
                     cinematic_object_destroy_internal(index);
             }

@@ -65,9 +65,9 @@ public:
     unsigned short m_header;
     long m_particle_list_head;
     long m_next_sibling_index;
-    long m_gpu_index;
-    long m_location_index;
-    long m_definition_index;
+    long m_emitter_gpu_index;
+    long m_parent_location_index;
+    long m_definition_block_index;
     s_property_values m_property_values;
     float m_particle_accumulator;
     real_matrix4x3 m_matrix;

@@ -27,8 +27,8 @@ public:
     static bool adjust_packet_size(bool unlimited, long packet_bytes_used, long *packet_size);
     struct s_link_packet
     {
-        long type;
-        bool simulate;
+        long packet_mode;
+        bool simulate_packet;
         transport_address address;
         long game_size;
         unsigned char game[1536];

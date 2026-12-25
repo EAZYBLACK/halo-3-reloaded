@@ -144,9 +144,9 @@ bool c_rasterizer_vertex_buffer::create(e_vertex_buffer_declaration declaration,
     c_rasterizer_vertex_buffer *buffer = this;
     long stride = rasterizer_vertex_get_stride_from_declaration(
         &g_rasterizer_vertex_buffer_declarations[declaration]);
-    buffer->m_declaration = (unsigned char)declaration;
-    buffer->m_vertex_count = (unsigned short)count;
-    buffer->m_vertex_stride = stride;
+    buffer->m_declaration_type = (unsigned char)declaration;
+    buffer->m_count = (unsigned short)count;
+    buffer->m_stride = stride;
     D3DVertexBuffer *created = 0;
     if (c_d3d_resource_allocator::create_d3d_vertex_buffer((unsigned char)stride * (unsigned short)count, 0, 0, 1, &created, 0) >= 0) {
         buffer->m_d3d_buffer = created;

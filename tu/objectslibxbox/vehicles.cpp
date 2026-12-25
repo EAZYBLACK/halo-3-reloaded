@@ -499,7 +499,7 @@ void vehicle_reset(long object_index)
 {
     vehicle_datum *vehicle = vehicles_get(object_index);
     vehicle->vehicle.m_flags.clear();
-    vehicle->vehicle.upside_down_ticks = 0;
+    vehicle->vehicle.upside_down_on_ground_ticks = 0;
     vehicle->vehicle.airborne_ticks = 0;
     vehicle->vehicle.upending_type = 0;
     vehicle->vehicle.upending_ticks = 0;
@@ -507,18 +507,18 @@ void vehicle_reset(long object_index)
     vehicle->unit.boost_time = 0.0f;
     vehicle->unit.boost_dead_time = 0.0f;
     vehicle->vehicle.slipping_wheels_bit_vector = 0;
-    vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_weights), sizeof(vehicle->vehicle.suspension_weights) / sizeof(long));
+    vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension), sizeof(vehicle->vehicle.suspension) / sizeof(long));
     vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_last_measurement), sizeof(vehicle->vehicle.suspension_last_measurement) / sizeof(long));
     vehicle->vehicle.bipeds_killed = 0;
     vehicle->vehicle.m_flags.set((e_vehicle_flags)_vehicle_scenario_placed_bit, true);
     object_get_center_of_mass(object_index, &vehicle->vehicle.pathfinding_point);
-    vehicle->vehicle.pathfinding_time = NONE;
+    vehicle->vehicle.last_pathfinding_attempt_time = NONE;
     vehicle->vehicle.pathfinding_structure_index = NONE;
     vehicle->vehicle.pathfinding_surface_index = NONE;
     vehicle->vehicle.pathfinding_object_index = NONE;
     vehicle->vehicle.pathfinding_sector.clear();
     vehicle->vehicle.pathfinding_bsp_reference = NONE;
-    vehicle->vehicle.animation_graph_index = NONE;
+    vehicle->vehicle.last_known_animation_graph_index = NONE;
     vehicle->vehicle.impulse_ids[0].clear();
     vehicle->vehicle.impulse_ids[1].clear();
     vehicle->vehicle.impulse_ids[2].clear();
@@ -548,10 +548,10 @@ void vehicle_find_pathfinding_location(long vehicle_index, short *bsp_index, lon
     if (((1 << vehicle_get_type(vehicle_index)) & 148) == 0)
     {
         long time = game_time_globals->time;
-        if (time > vehicle->vehicle.pathfinding_time)
+        if (time > vehicle->vehicle.last_pathfinding_attempt_time)
         {
             collision_result collision;
-            vehicle->vehicle.pathfinding_time = time;
+            vehicle->vehicle.last_pathfinding_attempt_time = time;
             real_point3d point;
             object_get_origin(vehicle_index, &point);
             point_from_line3d(&point, global_up3d, 0.4f, &point);
@@ -730,7 +730,7 @@ static __forceinline void vehicles_process_suspension_channels(c_animation_manag
         {
             if ((unsigned long)iterator.suspension_index <= 31)
             {
-                unsigned char weight = vehicle->vehicle.suspension_weights[iterator.suspension_index];
+                unsigned char weight = vehicle->vehicle.suspension[iterator.suspension_index];
 #if !defined(_XBOX) || defined(__clang__)
                 PD_EVENT(PD_WHEEL, object_index & 0xffff, iterator.suspension_index, weight, 0);
 #endif
@@ -764,9 +764,9 @@ void vehicle_process_animation_channels(long object_index, vehicles_animation_ca
         (const render_model_definition *)context.tag_instances[datum_index_to_absolute_index(model->render_model_index)].definition;
     c_animation_channel channel;
     long graph_index = vehicles_animation_graph_index(manager);
-    if (graph_index != vehicle->vehicle.animation_graph_index)
+    if (graph_index != vehicle->vehicle.last_known_animation_graph_index)
     {
-        vehicle->vehicle.animation_graph_index = graph_index;
+        vehicle->vehicle.last_known_animation_graph_index = graph_index;
         refresh = true;
         vehicle->vehicle.impulse_ids[0] = manager->find_parallel_impulse_animation_id(226, 226, 124);
         vehicle->vehicle.impulse_ids[1] = manager->find_parallel_impulse_animation_id(226, 226, 125);

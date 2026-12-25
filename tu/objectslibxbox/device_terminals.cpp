@@ -574,7 +574,7 @@ static __forceinline void device_terminals_play_reading_sound(long definition_in
 
 static __forceinline long device_terminals_update_seconds_to_ticks_round(float seconds, float half_tick)
 {
-    return (long)(seconds * (float)tls_game_time_globals()->ticks_per_second + half_tick);
+    return (long)(seconds * (float)tls_game_time_globals()->tick_rate + half_tick);
 }
 
 static __forceinline long device_terminals_update_round_ticks(const float &ticks, float half_tick)
@@ -584,7 +584,7 @@ static __forceinline long device_terminals_update_round_ticks(const float &ticks
 
 static __forceinline long device_terminals_update_half_seconds_to_ticks_round(float seconds, float half_tick)
 {
-    float ticks = (float)tls_game_time_globals()->ticks_per_second * seconds;
+    float ticks = (float)tls_game_time_globals()->tick_rate * seconds;
     return device_terminals_update_round_ticks(ticks * half_tick, half_tick);
 }
 

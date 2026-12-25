@@ -48,24 +48,24 @@ struct s_matchmaking_session_search_query
     long stage;
     long stage_round;
     unsigned short hopper_identifier;
-    long minimum_skill;
-    long maximum_skill;
+    long min_skill_level;
+    long max_skill_level;
     long party_size;
     bool mixed_skill_party;
     long nat_type;
-    long minimum_average_skill_level;
-    long maximum_average_skill_level;
-    real minimum_average_mu;
-    real maximum_average_mu;
-    long minimum_average_experience;
-    long maximum_average_experience;
+    long min_average_skill_level;
+    long max_average_skill_level;
+    real average_mu_min;
+    real average_mu_max;
+    long min_average_experience_rating;
+    long max_average_experience_rating;
     long gamer_zone;
     long gamer_region;
     long language;
     long connection_threshold_ms;
     bool session_of_quitters;
     long search_preference;
-    c_flags<e_matchmaking_session_search_query_flags, short, k_matchmaking_session_search_query_flag_count> flags;
+    c_flags<e_matchmaking_session_search_query_flags, short, k_matchmaking_session_search_query_flag_count> query_flags;
     short pad52;
     long pad54;
 };
@@ -147,8 +147,8 @@ public:
         *maximum_skill = 1;
         if (m_current_session_search_index >= 0)
         {
-            *minimum_skill = m_session_searches[m_current_session_search_index].query.minimum_skill;
-            *maximum_skill = m_session_searches[m_current_session_search_index].query.maximum_skill;
+            *minimum_skill = m_session_searches[m_current_session_search_index].query.min_skill_level;
+            *maximum_skill = m_session_searches[m_current_session_search_index].query.max_skill_level;
         }
     }
     void search_begin(const s_matchmaking_seeker_search_start_parameters *search_start_parameters,

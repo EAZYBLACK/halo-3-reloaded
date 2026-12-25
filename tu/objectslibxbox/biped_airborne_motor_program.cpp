@@ -178,12 +178,12 @@ e_motor_program biped_airborne_move(long biped_index, c_motor_request *motor_req
 
 static __forceinline long biped_airborne_game_seconds_to_ticks_round(float seconds)
 {
-    float ticks = (float)tls_game_time_globals()->ticks_per_second * seconds;
+    float ticks = (float)tls_game_time_globals()->tick_rate * seconds;
     return (long)(ticks + 0.5f);
 }
 static __forceinline float biped_airborne_game_seconds_to_ticks_real(float seconds)
 {
-    return seconds * (float)tls_game_time_globals()->ticks_per_second;
+    return seconds * (float)tls_game_time_globals()->tick_rate;
 }
 
 static __forceinline bool biped_airborne_flag_test(unsigned long flags, long bit)

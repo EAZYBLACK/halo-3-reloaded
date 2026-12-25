@@ -20,7 +20,7 @@ struct s_recruiting_session_search_status {
 };
 struct s_recruiting_session_search {
     long unused_first;
-    s_recruiting_session_search_status stats;
+    s_recruiting_session_search_status status;
     s_online_session_search_parameters online_query;
     long unused_last;
 };
@@ -43,16 +43,16 @@ class c_recruiting_seeker {
 public:
  c_flags<e_recruiting_seeker_flags, unsigned char, k_recruiting_seeker_flags_count> flags;
  long m_squad_search_flags;
- e_controller_index controller;
+ e_controller_index m_controller_index;
  long m_session_search_count,m_current_session_search_index,m_total_session_search_failures,m_total_session_searches,m_total_sessions_found,m_current_sessions_contacted_count,m_total_session_contacted_count;
- unsigned long start_time;
+ unsigned long m_search_start_time;
  long m_current_search_completed_time;
  s_recruiting_session_search m_searches[16];
  long m_game_mode,m_game_type;
  __forceinline void initialize() {
-  flags.clear(); m_squad_search_flags=0; controller=::user_interface_controller_get_first_xbox_live_signed_in_non_guest();
+  flags.clear(); m_squad_search_flags=0; m_controller_index=::user_interface_controller_get_first_xbox_live_signed_in_non_guest();
   m_session_search_count=0; m_current_session_search_index=-1; m_total_session_search_failures=0; m_total_session_searches=0; m_total_session_contacted_count=0; m_total_sessions_found=0; m_current_sessions_contacted_count=0;
-  memset(m_searches,0,sizeof(m_searches)); start_time=0; m_current_search_completed_time=0; m_game_mode=0; m_game_type=0;
+  memset(m_searches,0,sizeof(m_searches)); m_search_start_time=0; m_current_search_completed_time=0; m_game_mode=0; m_game_type=0;
  }
  bool search_begin(e_controller_index controller_index, long playlist_index, bool, c_matchmaking_quality *quality);
 private:

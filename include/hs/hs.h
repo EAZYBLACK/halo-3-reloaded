@@ -55,7 +55,7 @@ struct hs_syntax_node
     long next_node_index;
     long source_offset;
     union {
-        long value;
+        long data;
         short short_value;
         TAG_POINTER(const char) string_value;
     };
@@ -66,7 +66,7 @@ typedef char hs_syntax_node_size[(sizeof(void *) != 4 || sizeof(hs_syntax_node) 
 typedef char hs_syntax_node_type_offset[(offsetof(hs_syntax_node, type) == 4) ? 1 : -1];
 typedef char hs_syntax_node_flags_offset[(offsetof(hs_syntax_node, flags) == 6) ? 1 : -1];
 typedef char hs_syntax_node_source_offset[(offsetof(hs_syntax_node, source_offset) == 12) ? 1 : -1];
-typedef char hs_syntax_node_value_offset[(offsetof(hs_syntax_node, value) == 16) ? 1 : -1];
+typedef char hs_syntax_node_data_offset[(offsetof(hs_syntax_node, data) == 16) ? 1 : -1];
 
 struct s_data_array;
 extern s_data_array *g_hs_syntax_data;

@@ -33,9 +33,9 @@ extern "C" void cinematic_scripting_start_music(long cinematic_index, long scene
 struct real_matrix4x3;
 struct s_camera_frame
 {
-    real_point3d position;
-    real_vector3d forward;
-    real_vector3d up;
+    real_point3d camera_position;
+    real_vector3d camera_forward;
+    real_vector3d camera_up;
     int : 32;
     int : 32;
     float focal_length;

@@ -34,7 +34,7 @@ static __forceinline void *tag_resource_cache_external_access_get_permanent_reso
 }
 static __forceinline void tag_resource_cache_external_access_add_page_reference(c_tag_resource_cache_new *cache, long page_index, long handle)
 {
-    ((s_tag_resource_page_datum *)cache->m_cache_page_table.m_pages->data)[(unsigned short)page_index].io_lock_count++;
+    ((s_tag_resource_page_datum *)cache->m_cache_page_table.m_resource_page_data->data)[(unsigned short)page_index].m_control_reference_count++;
     s_tag_resource_cache_external_access_page_slot *slot =
         &((s_tag_resource_cache_external_access_page_slot *)cache->m_cache_inverse_page_table.page_resource_references->data)[(unsigned short)page_index];
     cache->m_cache_inverse_page_table.m_resource_handle_storage[slot->m_first_resource_handle_index + slot->m_used_resource_handle_count] = handle;

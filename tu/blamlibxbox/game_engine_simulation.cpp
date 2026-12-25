@@ -139,7 +139,7 @@ bool game_engine_globals_apply_simulation_update(unsigned long update_mask, long
 
 static __forceinline float game_engine_simulation_seconds_to_ticks_real(float seconds)
 {
-    return seconds * (float)tls_game_time_globals()->ticks_per_second;
+    return seconds * (float)tls_game_time_globals()->tick_rate;
 }
 
 static __forceinline s_game_globals *game_engine_simulation_get_game_globals()
@@ -157,11 +157,11 @@ static __forceinline s_multiplayer_event_response_definition *game_engine_simula
 
 static __forceinline long game_engine_simulation_ticks_per_second(void)
 {
-    return tls_game_time_globals()->ticks_per_second;
+    return tls_game_time_globals()->tick_rate;
 }
 static __forceinline long game_engine_simulation_seconds_integer_to_ticks(long seconds)
 {
-    return seconds * tls_game_time_globals()->ticks_per_second;
+    return seconds * tls_game_time_globals()->tick_rate;
 }
 static __forceinline long game_engine_simulation_get_round_time_limit_seconds(void)
 {
@@ -245,7 +245,7 @@ void game_engine_promote_to_simulation_authority(void)
         tls_game_engine_globals()->flags |= 4;
     }
 
-    c_area_set<c_teleporter_area, 32> *slot_table = (c_area_set<c_teleporter_area, 32> *)tls_game_engine_globals()->teleporter_slot_table;
+    c_area_set<c_teleporter_area, 32> *slot_table = (c_area_set<c_teleporter_area, 32> *)tls_game_engine_globals()->teleporter_globals;
     memset(slot_table, 0, sizeof(*slot_table));
     slot_table->initialize(0x440, 112, _multiplayer_team_designator_none);
     active_engine_for_gamestate()->promote_to_simulation_authority();
@@ -582,7 +582,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                 ::build_multiplayer_string(player_index, (wchar_t const *)(alternate_message.characters),
                     event_data, 256, (wchar_t *)(alternate_text));
                 if (!game_engine_simulation_player_index_out_of_range(perspective)) {
-                    long ticks = (long)((float)tls_game_time_globals()->ticks_per_second * (float)response->primary_string_duration_in_seconds + 0.5f);
+                    long ticks = (long)((float)tls_game_time_globals()->tick_rate * (float)response->primary_string_duration_in_seconds + 0.5f);
                     chud_messaging_set_text(
                         (s_chud_text_block *)&chud_persistent_user_data()[perspective].m_messaging_manager,
                         alternate_text, ticks, -1, 3);
@@ -602,7 +602,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
 
 static __forceinline long game_engine_simulation_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
+    return (long)((float)tls_game_time_globals()->tick_rate * seconds + 0.5f);
 }
 
 // @address 0x2b20c8 player_submit_event_response_sounds

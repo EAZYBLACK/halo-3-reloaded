@@ -112,13 +112,13 @@ static __forceinline void structures_cluster_marker_end()
 static __forceinline bool structures_cluster_unmarked(s_cluster_reference reference)
 {
     s_structure_globals *globals = structures_get_globals();
-    return globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
+    return globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
 }
 static __forceinline bool structures_cluster_mark(s_cluster_reference reference)
 {
     s_structure_globals *globals = structures_get_globals();
-    bool result = globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
-    globals->cluster_markers[reference.bsp_index][reference.cluster_index] = globals->cluster_marker;
+    bool result = globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
+    globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] = globals->cluster_marker;
     return result;
 }
 static __forceinline structure_bsp *structures_bsp_get(long index)
@@ -229,7 +229,7 @@ template bool c_additive_hash<512, 4096, 3307, 3>::add_element(long, long, unsig
 // @address 0x137bc0 ?structure_distance_to_portal@@YAMPBUstructure_bsp@@PBUcluster_portal@@PBTreal_point3d@@@Z
 float structure_distance_to_portal(const structure_bsp *bsp, const cluster_portal *portal, const real_point3d *point)
 {
-    const s_structure_bsp_resource *resource = &bsp->resource;
+    const s_structure_bsp_resource *resource = &bsp->resource_interface;
     const c_structure_bsp_resource_interface *resource_interface = &resource->tag_resources;
     const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
@@ -324,7 +324,7 @@ extern "C" bool sphere_intersects_cluster_portal_internal(const cluster_portal *
 
 static __forceinline const collision_bsp *structures_bsp_collision_get(const structure_bsp *bsp)
 {
-    const s_structure_bsp_resource *resource = &bsp->resource;
+    const s_structure_bsp_resource *resource = &bsp->resource_interface;
     const c_structure_bsp_resource_interface *resource_interface = &resource->tag_resources;
     const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;

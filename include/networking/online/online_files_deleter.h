@@ -8,7 +8,7 @@ class c_online_files_deleter
 {
 public:
     __forceinline c_online_files_deleter() :
-        m_xuid(0),
+        m_user_xuid(0),
         m_share_xuid(0),
         m_slot_index(NONE),
         m_request_cookie(0),
@@ -16,7 +16,7 @@ public:
     {
     }
     void update();
-    unsigned __int64 m_xuid;
+    unsigned __int64 m_user_xuid;
     unsigned __int64 m_share_xuid;
     long m_slot_index;
     char m_name[36];

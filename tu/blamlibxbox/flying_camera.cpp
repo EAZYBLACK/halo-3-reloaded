@@ -137,9 +137,9 @@ static __forceinline void flying_camera_get_input_state(e_controller_index contr
 
 static __forceinline void flying_camera_get_player_look_angular_velocity(e_controller_index controller_index, real_euler_angles2d *angular_velocity)
 {
-    angular_velocity->yaw = input_abstraction_globals.player_controller_settings[controller_index].preferences.horizontal_look_sensitivity *
+    angular_velocity->yaw = input_abstraction_globals.player_controller_settings[controller_index].preferences.yaw_rate *
         k_flying_camera_radians_per_degree;
-    angular_velocity->pitch = input_abstraction_globals.player_controller_settings[controller_index].preferences.vertical_look_sensitivity *
+    angular_velocity->pitch = input_abstraction_globals.player_controller_settings[controller_index].preferences.pitch_rate *
         k_flying_camera_radians_per_degree;
 }
 

@@ -167,12 +167,12 @@ __forceinline long c_contrail_gpu::create(long owner)
 }
 static __forceinline const c_contrail_definition *contrail_get_definition(const c_contrail *contrail)
 {
-    const c_contrail_location *location = c_contrail_location::get(contrail->location_index);
+    const c_contrail_location *location = c_contrail_location::get(contrail->m_parent_location_index);
     const char *system_data = g_contrail_system_data->data;
-    const c_contrail_system *system = (const c_contrail_system *)(system_data + (unsigned short)location->system_index * sizeof(c_contrail_system));
+    const c_contrail_system *system = (const c_contrail_system *)(system_data + (unsigned short)location->m_parent_system_index * sizeof(c_contrail_system));
     const s_contrail_system_definition *definition =
         (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
-    return &definition->contrails[contrail->definition_index];
+    return &definition->contrails[contrail->m_definition_block_index];
 }
 
 // @address 0x8e6410 k_contrail_default_used_flags
@@ -338,9 +338,9 @@ extern "C" void contrail_system_destroy(long index)
 
 static __forceinline void contrails_location_add_sibling(c_contrail_location *location, long index)
 {
-    if (location->sibling == -1) location->sibling = index;
+    if (location->m_next_sibling_index == -1) location->m_next_sibling_index = index;
     else {
-        c_contrail_location *next = c_contrail_location::get(location->sibling);
+        c_contrail_location *next = c_contrail_location::get(location->m_next_sibling_index);
         next->add_sibling(index);
     }
 }
@@ -383,7 +383,7 @@ void c_contrail_system::pulse(float delta_time, bool force)
     while (index != -1) {
         c_contrail_location *location = c_contrail_location::get(index);
         contrail_location_pulse(location, delta_time, force || !get_should_pulse(), &states);
-        index = location->sibling;
+        index = location->m_next_sibling_index;
     }
     set_flag(4, true);
 }
@@ -395,9 +395,9 @@ long c_contrail_location::create(unsigned char type, long parent, const real_mat
         g_effect_budget_limits->table->blocks[_contrail_location_budget].limits[type].budget) {
         result = datum_new(g_contrail_location_data);
         c_contrail_location *location = get(result);
-        location->sibling = -1;
-        location->system_index = parent;
-        location->contrail_index = -1;
+        location->m_next_sibling_index = -1;
+        location->m_parent_system_index = parent;
+        location->m_first_contrail_index = -1;
         location->matrix = *matrix;
         location->origin = matrix->position;
         location->velocity = *global_zero_vector3d;
@@ -408,8 +408,8 @@ long c_contrail_location::create(unsigned char type, long parent, const real_mat
         for (long i = 0; i < definition->count; ++i) {
             long index = c_contrail::create(type, result, i, seed);
             if (index != -1) {
-                if (previous) previous->sibling = index;
-                else location->contrail_index = index;
+                if (previous) previous->m_next_sibling_index = index;
+                else location->m_first_contrail_index = index;
                 previous = c_contrail::get(index);
             }
         }
@@ -424,11 +424,11 @@ long c_contrail_location::create(unsigned char type, long parent, const real_mat
 void c_contrail_location::destroy(long index)
 {
     c_contrail_location *location = get(index);
-    if (location->contrail_index != -1) {
-        c_contrail::destroy(location->contrail_index);
+    if (location->m_first_contrail_index != -1) {
+        c_contrail::destroy(location->m_first_contrail_index);
     }
-    if (location->sibling != -1) {
-        destroy(location->sibling);
+    if (location->m_next_sibling_index != -1) {
+        destroy(location->m_next_sibling_index);
     }
     ::datum_delete(g_contrail_location_data, index);
 }
@@ -436,11 +436,11 @@ void c_contrail_location::destroy(long index)
 // @address 0x2ca890 ?add_sibling@c_contrail_location@@QAAXJ@Z
 void c_contrail_location::add_sibling(long index)
 {
-    if (sibling == -1) {
-        sibling = index;
+    if (m_next_sibling_index == -1) {
+        m_next_sibling_index = index;
     } else {
         c_contrail_location *next;
-        next = get(sibling);
+        next = get(m_next_sibling_index);
         next->add_sibling(index);
     }
 }
@@ -470,18 +470,18 @@ extern "C" void contrail_location_pulse(c_contrail_location *location, float del
         states->valid_states &= ~0x800u;
         states->update_states(0x800);
     }
-    long index = location->contrail_index;
+    long index = location->m_first_contrail_index;
     while (index != -1) {
         c_contrail *contrail = c_contrail::get(index);
         contrail->pulse(delta_time, force, states);
-        index = contrail->sibling;
+        index = contrail->m_next_sibling_index;
     }
 }
 
 
 __forceinline void c_contrail::frame_advance(float delta_time)
 {
-    c_contrail_gpu *gpu = c_contrail_gpu::get(gpu_index);
+    c_contrail_gpu *gpu = c_contrail_gpu::get(m_contrail_gpu_index);
     set_should_frame_advance(gpu->get_alive());
 }
 
@@ -489,7 +489,7 @@ __forceinline void c_contrail::frame_advance(float delta_time)
 void c_contrail_location::frame_advance(float delta_time)
 {
     bool should_frame_advance = false;
-    long index = contrail_index;
+    long index = m_first_contrail_index;
     while (index != -1) {
         c_contrail *contrail = c_contrail::get(index);
         contrail->frame_advance(delta_time);
@@ -512,11 +512,11 @@ long c_contrail::create(unsigned char type, long parent, long definition_index, 
     if (g_contrail_data_array->actual_count + 1 <= g_effect_budget_limits->table->blocks[_contrail_budget].limits[type].budget) {
         index = datum_new(g_contrail_data_array);
         c_contrail *contrail = get(index);
-        contrail->location_index = parent;
-        contrail->definition_index = definition_index;
-        contrail->sibling = -1;
-        contrail->first_profile = -1;
-        contrail->gpu_index = c_contrail_gpu::create(index);
+        contrail->m_parent_location_index = parent;
+        contrail->m_definition_block_index = definition_index;
+        contrail->m_next_sibling_index = -1;
+        contrail->m_first_profile_index = -1;
+        contrail->m_contrail_gpu_index = c_contrail_gpu::create(index);
         const c_contrail_definition *definition = contrail_get_definition(contrail);
         contrail->flags = 0;
         contrail->set_should_frame_advance(false);
@@ -528,8 +528,8 @@ long c_contrail::create(unsigned char type, long parent, long definition_index, 
         contrail->previous_profile_position = *global_origin3d;
         contrail->initial0 = (bool)((definition->m_appearance_flags >> 3) & 1) ? contrail->random_seed[0] : 0.0f;
         contrail->initial1 = (bool)((definition->m_appearance_flags >> 4) & 1) ? contrail->random_seed[1] : 0.0f;
-        contrail->property0 = -1;
-        contrail->property1 = -1;
+        contrail->m_emission_rate = -1;
+        contrail->m_profile_lifespan = -1;
         g_contrail_creation_enabled[type] = true;
     } else {
         g_contrail_creation_enabled[type] = false;
@@ -541,14 +541,14 @@ long c_contrail::create(unsigned char type, long parent, long definition_index, 
 void c_contrail::destroy(long index)
 {
     c_contrail *contrail = get(index);
-    long profile_index = contrail->first_profile;
+    long profile_index = contrail->m_first_profile_index;
     while (profile_index != -1) {
         c_contrail_profile *profile = c_contrail_profile::get(profile_index);
         long next_profile_index = profile->get_next_sibling_index();
         c_contrail_profile::destroy(profile_index);
         profile_index = next_profile_index;
     }
-    long gpu_index = contrail->gpu_index;
+    long gpu_index = contrail->m_contrail_gpu_index;
     if (gpu_index != -1) {
         c_contrail_gpu *gpu = c_contrail_gpu::get(gpu_index);
         contrail_gpu_row_destroy(gpu->row_head, true);
@@ -557,7 +557,7 @@ void c_contrail::destroy(long index)
         gpu->flags = 0;
         ::datum_delete((s_data_array *)g_contrail_gpu_data, gpu_index);
     }
-    long sibling_index = contrail->sibling;
+    long sibling_index = contrail->m_next_sibling_index;
     if (sibling_index != -1) {
         destroy(sibling_index);
     }
@@ -571,14 +571,14 @@ static __forceinline c_contrail_gpu *contrails_gpu_get(long index)
 // @address 0x2cb170 ?create_profile@c_contrail@@AAAXKPAVc_contrail_states@@_NPBTreal_point3d@@M@Z
 void c_contrail::create_profile(unsigned long queue_context, c_contrail_states *states, bool temporary, const real_point3d *direction, float profile_distance)
 {
-    long profile_index = first_profile;
+    long profile_index = m_first_profile_index;
     if (profile_index == -1 || !c_contrail_profile::get(profile_index)->get_temporary())
         profile_index = c_contrail_profile::create(this);
     if (profile_index != -1) {
         c_contrail_profile *profile = c_contrail_profile::get(profile_index);
-        if (profile_index != first_profile) {
-            profile->sibling = first_profile;
-            first_profile = profile_index;
+        if (profile_index != m_first_profile_index) {
+            profile->m_next_sibling_index = m_first_profile_index;
+            m_first_profile_index = profile_index;
         }
         initialize_profile(profile, states, direction, profile_distance);
         profile->set_temporary(temporary);
@@ -587,10 +587,10 @@ void c_contrail::create_profile(unsigned long queue_context, c_contrail_states *
             previous_profile_position = profile->position;
             length = profile->cumulative_length;
         }
-        c_contrail_gpu *gpu = contrails_gpu_get(gpu_index);
+        c_contrail_gpu *gpu = contrails_gpu_get(m_contrail_gpu_index);
         gpu->queue_profile(queue_context, (c_contrail_profile const *)profile, temporary);
         c_contrail_profile::destroy(profile_index);
-        first_profile = -1;
+        m_first_profile_index = -1;
     }
 }
 
@@ -608,11 +608,11 @@ static __forceinline const c_contrail_location *contrails_profile_location_get(l
 void c_contrail::render() const
 {
     c_contrail_states states;
-    const c_contrail_location *location = contrails_profile_location_get(location_index);
+    const c_contrail_location *location = contrails_profile_location_get(m_parent_location_index);
     const char *system_data = g_contrail_system_data->data;
-    states.set_contrail_system((const c_contrail_system *)(system_data + (unsigned short)location->system_index * sizeof(c_contrail_system)));
-    if (c_contrail_location::get(location_index) != states.m_contrail_location) {
-        states.m_contrail_location = c_contrail_location::get(location_index);
+    states.set_contrail_system((const c_contrail_system *)(system_data + (unsigned short)location->m_parent_system_index * sizeof(c_contrail_system)));
+    if (c_contrail_location::get(m_parent_location_index) != states.m_contrail_location) {
+        states.m_contrail_location = c_contrail_location::get(m_parent_location_index);
         states.valid_states &= ~0x800u;
         states.update_states(0x800);
     }
@@ -621,7 +621,7 @@ void c_contrail::render() const
         states.valid_states &= ~0x600u;
         states.update_states(0x600);
     }
-    c_contrail_gpu::get(gpu_index)->render(&states);
+    c_contrail_gpu::get(m_contrail_gpu_index)->render(&states);
 }
 
 // @address 0x2cb7a8 ?create@c_contrail_profile@@SAJPBVc_contrail@@@Z
@@ -630,11 +630,11 @@ long c_contrail_profile::create(const c_contrail *contrail)
     long index = datum_new((s_data_array *)g_contrail_profile_data);
     if (index != -1) {
         c_contrail_profile *profile = get(index);
-        profile->sibling = -1;
+        profile->m_next_sibling_index = -1;
         profile->flags = 0;
         profile->age = 0.0f;
         for (long random_index = 0; random_index < 4; ++random_index) {
-            profile->random[random_index] = (unsigned short)(long)(contrail->real_internal_random_range(0.0f, 1.0f) * 65535.0f);
+            profile->m_random_seed[random_index] = (unsigned short)(long)(contrail->real_internal_random_range(0.0f, 1.0f) * 65535.0f);
         }
         g_contrail_profile_creation_enabled = true;
     } else {
@@ -778,7 +778,7 @@ void c_contrail_system::frame_advance(float delta_time)
         c_contrail_location *location = c_contrail_location::get(location_index);
         location->frame_advance(delta_time);
         should_frame_advance = should_frame_advance || (location->flags & 1) != 0;
-        location_index = location->sibling;
+        location_index = location->m_next_sibling_index;
     }
     set_flag(4, should_frame_advance);
     set_flag(8, should_frame_advance);
@@ -896,12 +896,12 @@ extern "C" void light_volume_systems_frame_advance_all(float delta_time)
 
 static __forceinline const c_contrail_definition *contrails_profile_definition_get(const c_contrail *contrail)
 {
-    const c_contrail_location *location = contrails_profile_location_get(contrail->location_index);
+    const c_contrail_location *location = contrails_profile_location_get(contrail->m_parent_location_index);
     const char *system_data = g_contrail_system_data->data;
-    const c_contrail_system *system = (const c_contrail_system *)(system_data + (unsigned short)location->system_index * sizeof(c_contrail_system));
+    const c_contrail_system *system = (const c_contrail_system *)(system_data + (unsigned short)location->m_parent_system_index * sizeof(c_contrail_system));
     const s_contrail_system_definition *definition =
         (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
-    return &definition->contrails[contrail->definition_index];
+    return &definition->contrails[contrail->m_definition_block_index];
 }
 // @rdata 0x8202496c
 static const float k_contrail_profile_epsilon = 0.0001f;
@@ -935,10 +935,10 @@ static const float k_contrails_pulse_one = 1.0f;
 // @address 0x2cb448 ?pulse@c_contrail@@QAAXM_NPAVc_contrail_states@@@Z
 void c_contrail::pulse(float delta_time, bool force, c_contrail_states *states)
 {
-    const c_contrail_location *location = contrails_profile_location_get(location_index);
+    const c_contrail_location *location = contrails_profile_location_get(m_parent_location_index);
     const char *system_data = g_contrail_system_data->data;
-    long parent_system_index = location->system_index;
-    long local_definition_index = definition_index;
+    long parent_system_index = location->m_parent_system_index;
+    long local_definition_index = m_definition_block_index;
     // direction is normalized as a vector, then passed on as the profile start point
     union {
         real_vector3d vector;
@@ -957,7 +957,7 @@ void c_contrail::pulse(float delta_time, bool force, c_contrail_states *states)
     if ((bool)((flags >> 1) & 1) && length <= k_contrail_profile_epsilon)
         return;
     float remaining_distance = length;
-    unsigned long type = c_contrail_system::get(contrails_profile_location_get(location_index)->system_index)->m_priority;
+    unsigned long type = c_contrail_system::get(contrails_profile_location_get(m_parent_location_index)->m_parent_system_index)->m_priority;
     if (this != states->contrail) {
         states->contrail = this;
         states->valid_states &= ~0x600u;
@@ -981,11 +981,11 @@ void c_contrail::pulse(float delta_time, bool force, c_contrail_states *states)
 
 __forceinline void c_contrail::submit() const
 {
-    const c_contrail_system *system = c_contrail_system::get(c_contrail_location::get(location_index)->system_index);
+    const c_contrail_system *system = c_contrail_system::get(c_contrail_location::get(m_parent_location_index)->m_parent_system_index);
     const s_contrail_system_definition *definition =
         (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
-    const c_contrail_definition *contrail_definition = &definition->contrails[definition_index];
-    render_objects_add_transparent_element(&c_contrail_location::get(location_index)->matrix.position, 0, 0.0f,
+    const c_contrail_definition *contrail_definition = &definition->contrails[m_definition_block_index];
+    render_objects_add_transparent_element(&c_contrail_location::get(m_parent_location_index)->matrix.position, 0, 0.0f,
         (e_transparent_sort_layer)contrail_definition->sort_layer, render_callback, this, -1, 0.0f);
 }
 
@@ -997,7 +997,7 @@ static __forceinline const c_contrail *contrails_contrail_get(long index)
 // @address 0x2cab40 ?submit@c_contrail_location@@QAAXXZ
 void c_contrail_location::submit()
 {
-    long index = contrail_index;
+    long index = m_first_contrail_index;
     while (index != -1)
     {
         const c_contrail *contrail = contrails_contrail_get(index);
@@ -1015,11 +1015,11 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
 {
     unsigned long state_flags = states->valid_states;
 
-    const c_contrail_location *location = datum_get<c_contrail_location>(g_contrail_location_data, location_index);
-    const c_contrail_system *system = datum_get<c_contrail_system>(g_contrail_system_data, location->system_index);
+    const c_contrail_location *location = datum_get<c_contrail_location>(g_contrail_location_data, m_parent_location_index);
+    const c_contrail_system *system = datum_get<c_contrail_system>(g_contrail_system_data, location->m_parent_system_index);
     const s_contrail_system_definition *system_definition =
         (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
-    const c_contrail_definition *definition = &system_definition->contrails[definition_index];
+    const c_contrail_definition *definition = &system_definition->contrails[m_definition_block_index];
 
     states->m_contrail_profile = profile;
     states->valid_states = state_flags & 0xfffffffeu & 0xffffffc3u;
@@ -1047,7 +1047,7 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
     } else {
         tint = &k_contrail_profile_default_tint;
     }
-    profile->color = *tint;
+    profile->m_initial_color = *tint;
 
     if ((bool)((definition->m_appearance_flags >> 2) & 1))
         profile->initial_alpha = system->m_effect_scale_a;

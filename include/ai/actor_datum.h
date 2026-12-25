@@ -436,7 +436,7 @@ struct actor_datum {
         unsigned char swarm_target_type;
         long swarm_target_index;
     };
-    c_ai_action action;
+    c_ai_action actions;
     // control:
     long flags;
     // control, path:
@@ -589,7 +589,7 @@ typedef char actor_datum_off_override_movement_direction_vector[(offsetof(actor_
 typedef char actor_firing_position_entry_size[(sizeof(actor_firing_position_data) == 6) ? 1 : -1];
 typedef char actor_datum_off_firing_positions[(offsetof(actor_datum, firing_positions) + offsetof(actor_firing_position_data, reference) == 0x5ba) ? 1 : -1];
 typedef char actor_datum_off_control[((int)&((actor_datum *)0)->aim_type == 0x5e8) ? 1 : -1];
-typedef char actor_datum_control_span[(offsetof(actor_datum, action) - offsetof(actor_datum, aim_type) == 0xa0) ? 1 : -1];
+typedef char actor_datum_control_span[(offsetof(actor_datum, actions) - offsetof(actor_datum, aim_type) == 0xa0) ? 1 : -1];
 typedef char actor_datum_off_dialogue_object[((int)&((actor_datum *)0)->current_interest_object_index == 0x454) ? 1 : -1];
 typedef char actor_datum_off_dialogue_distance[((int)&((actor_datum *)0)->current_interest_object_interest == 0x458) ? 1 : -1];
 typedef char actor_datum_off_aim_910[((int)&((actor_datum *)0)->trigger_delay_timer == 0x910) ? 1 : -1];
@@ -687,7 +687,7 @@ typedef char actor_datum_offset_danger_zone[(((int)&((actor_datum *)0)->danger_z
 typedef char actor_datum_offset_attached_vehicle_index[(((int)&((actor_datum *)0)->attached_vehicle_index) == 0x550) ? 1 : -1];
 typedef char actor_datum_offset_dynamic_firing_set_index[(((int)&((actor_datum *)0)->dynamic_firing_set_index) == 0x5ac) ? 1 : -1];
 typedef char actor_datum_offset_aim_direction[(((int)&((actor_datum *)0)->aim_direction) == 0x5ec) ? 1 : -1];
-typedef char actor_datum_offset_action[(((int)&((actor_datum *)0)->action) == 0x688) ? 1 : -1];
+typedef char actor_datum_offset_action[(((int)&((actor_datum *)0)->actions) == 0x688) ? 1 : -1];
 typedef char actor_datum_offset_path[(((int)&((actor_datum *)0)->path) == 0x72c) ? 1 : -1];
 typedef char actor_datum_offset_isolation_count[(((int)&((actor_datum *)0)->isolation_count) == 0x806) ? 1 : -1];
 typedef char actor_datum_offset_shooting_suppression_ticks[(((int)&((actor_datum *)0)->suppress_shooting_ticks) == 0x838) ? 1 : -1];

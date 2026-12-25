@@ -59,7 +59,7 @@ struct rasterizer_vertex_register_mapping {
 typedef char rasterizer_vertex_register_mapping_size_check[(sizeof(rasterizer_vertex_register_mapping) == 4) ? 1 : -1];
 
 struct rasterizer_vertex_declaration {
-    unsigned char index;
+    unsigned char declaration_index;
     rasterizer_vertex_register_mapping register_mappings[13];
 };
 typedef char rasterizer_vertex_declaration_size_check[(sizeof(rasterizer_vertex_declaration) == 53) ? 1 : -1];

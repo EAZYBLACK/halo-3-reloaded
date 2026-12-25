@@ -139,7 +139,7 @@ bool c_simulation_territories_engine_globals_definition::entity_update_encode(bo
                     packet->write_integer("territory-controller-index", territories_state_data->territory_controlling_team_designator[territory_index], 4);
                     for (long team_index = 0; team_index < 8; team_index++)
                     {
-                        packet->write_integer("territory-capture-time", territories_state_data->territory_capture_time[territory_index][team_index], 7);
+                        packet->write_integer("territory-capture-time", territories_state_data->team_timers[territory_index][team_index], 7);
                     }
                     packet->write_integer("territory-state", territories_state_data->territory_state[territory_index], 2);
                 }
@@ -205,7 +205,7 @@ bool c_simulation_territories_engine_globals_definition::entity_update_decode(bo
             }
             for (long team_index = 0; team_index < 8; ++team_index)
             {
-                state->territory_capture_time[territory_index][team_index] =
+                state->team_timers[territory_index][team_index] =
                     (unsigned char)packet->read_integer("territory-capture-time", 7);
             }
             state->territory_state[territory_index] = (char)packet->read_integer("territory-state", 2);

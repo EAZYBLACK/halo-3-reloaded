@@ -17,7 +17,7 @@ struct prop_state {
         real_vector3d aiming;
         real_point3d aiming_position;
     };
-    s_location location;
+    s_location body_location;
     union {
         real_point3d head_position;
         struct {
@@ -27,7 +27,7 @@ struct prop_state {
     };
     long vehicle_index;
     union {
-        c_sector_ref pathfinding_sector;
+        c_sector_ref pathfinding_sector_ref;
         struct {
             short bsp_index;
             unsigned short sector_index;

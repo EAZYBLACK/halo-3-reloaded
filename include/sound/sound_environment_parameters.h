@@ -8,7 +8,7 @@ struct s_sound_environment_parameters
     float exclusion;
     float occlusion;
     float water_depth;
-    short material_index;
+    short raw_material_type_index;
     short padding;
     float transmission_multiplier;
 };

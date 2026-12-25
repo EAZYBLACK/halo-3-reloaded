@@ -23,7 +23,7 @@ struct s_observer_command
     real_point3d safe_position;
     float timer;
     long collision_ignore_objects[2];
-    long ignore_object_count;
+    long collision_ignore_objects_count;
     real_point3d pill_base;
     float pill_height;
     float pill_width;

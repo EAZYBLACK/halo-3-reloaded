@@ -113,7 +113,7 @@ extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, 
     case 3:
     {
         structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
-        long geometry_index = ((structure_instanced_geometry_instance *)bsp->instanced_geometry_instances.address)[index].definition_index;
+        long geometry_index = ((structure_instanced_geometry_instance *)bsp->instanced_geometry_instances.address)[index].definition_block_index;
         long surface_index = ((unsigned long)surface_key >> 16) & 0x1fff;
         s_collision_surface *surface = TAG_BLOCK_GET_ELEMENT(
             &g_collision_bsp_cache.users[get_current_thread_index()].entries[structure_bsp_index].data[geometry_index].bsp.surfaces,
@@ -126,7 +126,7 @@ extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, 
     case 1:
     {
         structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
-        s_structure_bsp_resource *resource = &bsp->resource;
+        s_structure_bsp_resource *resource = &bsp->resource_interface;
         s_structure_bsp_resources *resources = resource->use_tag_resource
             ? resource->tag_resources.get_resources()
             : (s_structure_bsp_resources *)resource->raw_resources.address;
@@ -200,7 +200,7 @@ void c_collision_surface_shape::vertex_ids_to_vertices_impl(const unsigned short
 
 static __forceinline const collision_bsp *havok_runtime_pool_collision_bsp_get(long structure_bsp_index)
 {
-    s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource;
+    s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource_interface;
     return (resource->use_tag_resource
         ? resource->tag_resources.get_resources()
         : (s_structure_bsp_resources *)resource->raw_resources.address)->collision_bsp;
@@ -241,7 +241,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
         phys_shape *sub_shape = &instance->collision->shape;
         phys_transform transform;
         sub_shape->object_remove_ref();
-        phys_transform_from_matrix4x3(&transform, &instance->transform);
+        phys_transform_from_matrix4x3(&transform, &instance->world_transform);
         result = new (buffer) phys_transform_shape(sub_shape, transform);
     }
     else if (type == 3)
@@ -260,7 +260,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
                 ->instanced_geometry_instances.address)[index];
             havok_runtime_pool_instance_collision *collision = instance->collision;
             result = new (storage) c_collision_surface_shape(key, collision->geometry_shape.m_structure_bsp_index, collision->geometry_shape.m_bsp,
-                collision->geometry_shape.m_scale, true, !enabled, collision->geometry_shape.m_model_definition_index, surface_index, &instance->transform,
+                collision->geometry_shape.m_scale, true, !enabled, collision->geometry_shape.m_model_definition_index, surface_index, &instance->world_transform,
                 _soft_surface_sink_class_default, 0.0f);
         }
     }
@@ -397,9 +397,9 @@ extern "C" void *havok_runtime_pool_cache_allocate_entry(long type, unsigned lon
 // @address 0x2f5ab8 ??0c_runtime_pool@@QAA@XZ
 c_runtime_pool::c_runtime_pool() : m_critical_section(4000)
 {
-    m_page_start = 0;
-    m_page_end = 0;
-    m_page_next = 0;
+    m_current_page_start = 0;
+    m_current_page_end = 0;
+    m_current_page_space = 0;
     m_small_page_count = 0;
     m_large_page_count = 0;
     memset(m_chopped_count, 0, sizeof(m_chopped_count));

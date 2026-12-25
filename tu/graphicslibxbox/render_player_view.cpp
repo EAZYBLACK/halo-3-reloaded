@@ -305,7 +305,7 @@ void lights_prepare_for_window(long user_index)
     float scale = render_player_view_compute_pixel_scale() * 2.0f;
     for (long absolute_index = 0; absolute_index < light_count; absolute_index++)
     {
-        if (lights_game_globals->enabled_lights[absolute_index >> 5] & (1 << (absolute_index & 31)))
+        if (lights_game_globals->light_active_bitvector[absolute_index >> 5] & (1 << (absolute_index & 31)))
         {
             long light_index = datum_absolute_index_to_index(light_data, absolute_index);
             light_prepare_for_window(light_index, user_index, &camera, scale);
@@ -566,7 +566,7 @@ static const float render_player_view_radians_per_degree = 0.017453292f;
 // @address 0x464188 render_texture_camera_set_fov
 void render_texture_camera_set_fov(float field_of_view_degrees)
 {
-    g_render_texture_camera_globals->field_of_view_type = 0;
+    g_render_texture_camera_globals->fov_type = 0;
     float clamped = 1.0f;
     if (field_of_view_degrees > clamped) {
         clamped = 179.9f;
@@ -925,7 +925,7 @@ void c_player_view::setup_camera_fx_parameters(float value)
     this->get_starting_cluster(&cluster);
     const structure_bsp *structure = (const structure_bsp *)instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(
         ((scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[cluster.bsp_index].structure_bsp.index)].definition;
-    short palette_index = ((structure_cluster *)structure->clusters.address)[cluster.cluster_index].camera_fx_index;
+    short palette_index = ((structure_cluster *)structure->clusters.address)[cluster.cluster_index].camera_fx_palette_index;
     const structure_camera_fx_palette_entry *palette = 0;
     if (palette_index != -1)
         palette = (const structure_camera_fx_palette_entry *)((const structure_camera_fx_palette_entry *)structure->camera_fx_palette.address + palette_index);
@@ -1111,7 +1111,7 @@ void render_texture_camera_initialize_for_new_map()
     g_render_texture_camera_globals->target_type = 1;
     g_render_texture_camera_globals->orientation_type = 0;
     g_render_texture_camera_globals->projection_type = 0;
-    g_render_texture_camera_globals->field_of_view_type = 1;
+    g_render_texture_camera_globals->fov_type = 1;
     set_real_point3d(&g_render_texture_camera_globals->position, 0.0f, 0.0f, 0.0f);
     set_real_point3d(&g_render_texture_camera_globals->position_offset_point, 0.0f, 0.0f, 0.0f);
     set_real_point3d(&g_render_texture_camera_globals->target, 1.0f, 0.0f, 0.0f);
@@ -1394,7 +1394,7 @@ extern "C" bool frame_texture_get_source(long camera_type, s_frame_texture_camer
                     real_vector3d_build_axes_from_vectors(&forward, global_up3d, &camera->forward, &left, &camera->up);
                 }
 
-                switch (globals->field_of_view_type) {
+                switch (globals->fov_type) {
                 case 0:
                     camera->vertical_field_of_view = globals->fov_target_scale;
                     break;

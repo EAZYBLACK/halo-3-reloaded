@@ -52,27 +52,27 @@ public:
     };
     static e_voice_talking_state get_voice_for_player(e_controller_index controller_index, long player_index);
     struct s_player_row {
-        e_player_row_type type;
-        long player_index;
-        s_player_identifier identifier;
-        bool identifier_valid;
-        s_player_configuration configuration;
-        bool configuration_valid;
+        e_player_row_type player_row_type;
+        long session_player_index;
+        s_player_identifier player_identifier;
+        bool player_identifier_valid;
+        s_player_configuration player_configuration;
+        bool player_configuration_valid;
         long skill;
         long experience;
         long machine_index;
         long squad_join_sequence_number;
         unsigned __int64 squad_nonce;
-        long leader_team_index;
-        e_controller_index controller_index;
-        e_voice_talking_state voice;
+        long leader_team;
+        e_controller_index local_controller_index;
+        e_voice_talking_state voice_state;
         long party_bar_length;
-        bool is_squad_leader;
+        bool is_leader;
         bool show_teams;
-        long flags;
+        long special_status;
         // TU2 (12070): set when the squad's UI game mode is matchmaking (_gui_game_mode_matchmaking). Read back as the
         // "matchmaking" column (0x10073), and picks which of the player's two ranks the rank column shows.
-        bool matchmaking;
+        bool in_matchmaking;
         long party_skill;
         long party_experience;
     };

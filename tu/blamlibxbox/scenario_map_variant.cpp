@@ -233,16 +233,16 @@ static __forceinline const s_variant_object_datum *scenario_map_variant_game_opt
 void map_variant_set_placement_properties(const s_variant_multiplayer_object_properties_definition *properties, s_scenario_object_placement *placement)
 {
   placement->game_engine_placement_flags = properties->game_engine_flags.get_unsafe();
-  bool symmetric = properties->placement_flags.test(_variant_placement_symmetric_bit);
-  if (symmetric && properties->placement_flags.test(_variant_placement_asymmetric_bit))
+  bool symmetric = properties->flags.test(_variant_placement_symmetric_bit);
+  if (symmetric && properties->flags.test(_variant_placement_asymmetric_bit))
     placement->game_engine_symmetric_placement = 0;
   else
     placement->game_engine_symmetric_placement = !symmetric + 1;
-  if (properties->placement_flags.test(_map_variant_unique_spawn_bit))
+  if (properties->flags.test(_map_variant_unique_spawn_bit))
     placement->spawn_flags |= 1;
   else
     placement->spawn_flags &= ~1;
-  if (properties->placement_flags.test(_map_variant_not_initially_placed_bit))
+  if (properties->flags.test(_map_variant_not_initially_placed_bit))
     placement->spawn_flags |= 2;
   else
     placement->spawn_flags &= ~2;
@@ -251,7 +251,7 @@ void map_variant_set_placement_properties(const s_variant_multiplayer_object_pro
   placement->teleporter_channel = properties->shared_storage;
   placement->spawn_order = properties->shared_storage;
   placement->spawn_time_seconds = properties->spawn_time_in_seconds;
-  placement->override_shape = properties->boundary_shape;
+  placement->override_shape = properties->shape;
   placement->override_boundary_width_or_radius = properties->boundary_width;
   placement->override_boundary_box_length = properties->boundary_box_length;
   placement->override_boundary_positive_height = properties->boundary_positive_height;
@@ -352,7 +352,7 @@ void c_map_variant::initialize_for_scenario()
       struct scenario *palette_scenario = global_scenario; \
       scenario_object_palette_entry *entry = &((scenario_object_palette_entry *)palette_scenario->palette.address)[palette_index]; \
       s_variant_quota quota; \
-      quota.object_definition_index = entry->object.index; \
+      quota.object_definition_index = entry->reference.index; \
       quota.maximum_allowed = (unsigned char)(entry->maximum_allowed ? entry->maximum_allowed : -1); \
       quota.price_per_item = entry->price; \
       quotas[m_number_of_placeable_object_quotas++] = quota; \
@@ -555,16 +555,16 @@ void c_map_variant::apply_multiplayer_properties(struct s_variant_multiplayer_ob
   s_object_datum *object = object_get(object_index);
   if ((unsigned short)object->multiplayer_data_offset != 0xffff) {
     s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer_properties);
-    data->shape = (e_multiplayer_object_boundary_shape)properties->boundary_shape;
+    data->shape = (e_multiplayer_object_boundary_shape)properties->shape;
     data->spawn_time_seconds = properties->spawn_time_in_seconds;
     data->boundary_box_length = properties->boundary_box_length;
     data->boundary_negative_height = properties->boundary_negative_height;
     data->boundary_positive_height = properties->boundary_positive_height;
     data->boundary_width_or_radius = properties->boundary_width;
-    data->flags.set(_multiplayer_object_unique_spawn_bit, properties->placement_flags.test(_map_variant_unique_spawn_bit));
-    data->flags.set(_multiplayer_object_not_initially_placed_bit, properties->placement_flags.test(_map_variant_not_initially_placed_bit));
-    unsigned int symmetric = (properties->placement_flags.get_unsafe() >> 2) & 1;
-    unsigned int asymmetric = (properties->placement_flags.get_unsafe() >> 3) & 1;
+    data->flags.set(_multiplayer_object_unique_spawn_bit, properties->flags.test(_map_variant_unique_spawn_bit));
+    data->flags.set(_multiplayer_object_not_initially_placed_bit, properties->flags.test(_map_variant_not_initially_placed_bit));
+    unsigned int symmetric = (properties->flags.get_unsafe() >> 2) & 1;
+    unsigned int asymmetric = (properties->flags.get_unsafe() >> 3) & 1;
     if (symmetric != asymmetric) {
       if (symmetric)
         data->game_engine_symmetric_placement = _game_engine_symmetric_placement_symmetric;
@@ -599,21 +599,21 @@ void c_map_variant::setup_object_properties(s_variant_object_datum *variant_obje
     s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer_properties);
     variant_object->multiplayer_game_object_properties.initialize_to_default();
     variant_object->multiplayer_game_object_properties.game_engine_flags.set_unsafe(data->game_engine_placement_flags.get_unsafe());
-    variant_object->multiplayer_game_object_properties.boundary_shape = (e_multiplayer_object_boundary_shape)data->shape;
-    variant_object->multiplayer_game_object_properties.placement_flags.set(_map_variant_unique_spawn_bit, data->flags.test(_multiplayer_object_unique_spawn_bit));
-    variant_object->multiplayer_game_object_properties.placement_flags.set(_map_variant_not_initially_placed_bit, data->flags.test(_multiplayer_object_not_initially_placed_bit));
-    variant_object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, true);
-    variant_object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, true);
+    variant_object->multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)data->shape;
+    variant_object->multiplayer_game_object_properties.flags.set(_map_variant_unique_spawn_bit, data->flags.test(_multiplayer_object_unique_spawn_bit));
+    variant_object->multiplayer_game_object_properties.flags.set(_map_variant_not_initially_placed_bit, data->flags.test(_multiplayer_object_not_initially_placed_bit));
+    variant_object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
+    variant_object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
     if (data->game_engine_symmetric_placement == _game_engine_symmetric_placement_symmetric)
-      variant_object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, false);
+      variant_object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
     else if (data->game_engine_symmetric_placement == _game_engine_symmetric_placement_asymmetric)
-      variant_object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, false);
+      variant_object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
     variant_object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)(e_multiplayer_team_designator)data->team_designator;
     if (data->spawn_time_seconds >= 0 && data->spawn_time_seconds < 255)
       variant_object->multiplayer_game_object_properties.spawn_time_in_seconds = (unsigned char)data->spawn_time_seconds;
     else
       variant_object->multiplayer_game_object_properties.spawn_time_in_seconds = 0;
-    if (variant_object->multiplayer_game_object_properties.boundary_shape != _multiplayer_object_boundary_shape_unused) {
+    if (variant_object->multiplayer_game_object_properties.shape != _multiplayer_object_boundary_shape_unused) {
       variant_object->multiplayer_game_object_properties.boundary_box_length = (float)fabs(data->boundary_box_length);
       variant_object->multiplayer_game_object_properties.boundary_negative_height = (float)fabs(data->boundary_negative_height);
       variant_object->multiplayer_game_object_properties.boundary_positive_height = (float)fabs(data->boundary_positive_height);
@@ -731,20 +731,20 @@ bool map_variant_build_simulation_update(c_map_variant *map_variant, long chunk_
                 map_variant->m_variant_objects[variant_object_index].flags.test(_map_variant_object_suspended)))
             {
           if (states[i].game_engine_flags != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.game_engine_flags.get_unsafe() ||
-              states[i].placement_flags != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.placement_flags.get_unsafe() ||
+              states[i].placement_flags != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.flags.get_unsafe() ||
               states[i].spawn_rate != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.spawn_time_in_seconds ||
               states[i].spare_clips != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shared_storage ||
               states[i].team_designator != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.team_affiliation ||
               memcmp(states[i].boundary, &map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width, sizeof(states[i].boundary)) != 0 ||
-              states[i].boundary_shape != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_shape) {
+              states[i].boundary_shape != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shape) {
             new_mask |= (1 << (i * 4 + 2));
             states[i].game_engine_flags = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.game_engine_flags.get_unsafe();
-            states[i].placement_flags = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.placement_flags.get_unsafe();
+            states[i].placement_flags = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.flags.get_unsafe();
             states[i].spawn_rate = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.spawn_time_in_seconds;
             states[i].spare_clips = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shared_storage;
             states[i].team_designator = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.team_affiliation;
             memcpy(states[i].boundary, &map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width, sizeof(states[i].boundary));
-            states[i].boundary_shape = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_shape;
+            states[i].boundary_shape = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shape;
             states[i].flags = map_variant->m_variant_objects[variant_object_index].flags.get_unsafe();
           }
         }
@@ -1442,13 +1442,13 @@ void c_map_variant::encode(c_bitstream *packet) const
         simulation_write_quantized_position(packet, &object->position, 16, false, &m_variant_scenario_bounds);
         packet->write_axes("variant-object-axes", &object->forward, &object->up);
         packet->write_integer("variant-object-teleporter-channel", (signed char)object->multiplayer_game_object_properties.cached_object_type, 8);
-        packet->write_integer("variant-object-placement-flags", object->multiplayer_game_object_properties.placement_flags.get_unsafe(), 8);
+        packet->write_integer("variant-object-placement-flags", object->multiplayer_game_object_properties.flags.get_unsafe(), 8);
         packet->write_integer("variant-object-engine-flags", object->multiplayer_game_object_properties.game_engine_flags.get_unsafe(), 16);
         packet->write_integer("variant-object-spare-clips", object->multiplayer_game_object_properties.shared_storage, 8);
         packet->write_integer("variant-object-spawn-rate", object->multiplayer_game_object_properties.spawn_time_in_seconds, 8);
         packet->write_integer("variant-object-team", object->multiplayer_game_object_properties.team_affiliation, 8);
-        packet->write_integer("variant-object-boundary-shape", object->multiplayer_game_object_properties.boundary_shape, 8);
-        switch (object->multiplayer_game_object_properties.boundary_shape) {
+        packet->write_integer("variant-object-boundary-shape", object->multiplayer_game_object_properties.shape, 8);
+        switch (object->multiplayer_game_object_properties.shape) {
         case 1:
           packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width, 0.0f, 60.0f, 16, false, false);
           break;
@@ -1634,9 +1634,9 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
       if (properties)
         teams |= 1 << properties->team_designator;
       if (!object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
-        if (object->multiplayer_game_object_properties.placement_flags.test(_variant_placement_symmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit))
           flag_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.placement_flags.test(_variant_placement_asymmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit))
           flag_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
     }
@@ -1644,9 +1644,9 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
       if (properties)
         teams |= 1 << properties->team_designator;
       if (!object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
-        if (object->multiplayer_game_object_properties.placement_flags.test(_variant_placement_symmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit))
           bomb_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.placement_flags.test(_variant_placement_asymmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit))
           bomb_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
     }
@@ -1657,16 +1657,16 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
       signed char type = (signed char)object->multiplayer_game_object_properties.cached_object_type;
       if (type == 15 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
         teams |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.placement_flags.test(_variant_placement_symmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit))
           flag_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.placement_flags.test(_variant_placement_asymmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit))
           flag_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
       if (type == 17 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
         teams |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.placement_flags.test(_variant_placement_symmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit))
           bomb_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.placement_flags.test(_variant_placement_asymmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit))
           bomb_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
     }
@@ -1689,14 +1689,14 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           if (properties && team == properties->team_designator && (properties->game_engine_symmetric_placement == 0 || properties->game_engine_symmetric_placement == 2)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)team;
-            object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, true);
-            object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
             if (properties->game_engine_symmetric_placement == 0) {
               flag_symmetric |= team_mask;
             } else if (properties->game_engine_symmetric_placement == 2) {
-              object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, false);
+              object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
             } else {
-              object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, false);
+              object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
             }
             break;
           }
@@ -1714,13 +1714,13 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           if (properties && team == properties->team_designator && (properties->game_engine_symmetric_placement == 0 || properties->game_engine_symmetric_placement == 1)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)team;
-            object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, true);
-            object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
             if (properties->game_engine_symmetric_placement != 0) {
               if (properties->game_engine_symmetric_placement == 2)
-                object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, false);
+                object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
               else
-                object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, false);
+                object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
             }
             break;
           }
@@ -1748,14 +1748,14 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           if (properties && team == properties->team_designator && (properties->game_engine_symmetric_placement == 0 || properties->game_engine_symmetric_placement == 2)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)team;
-            object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, true);
-            object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
             if (properties->game_engine_symmetric_placement == 0) {
               bomb_symmetric |= team_mask;
             } else if (properties->game_engine_symmetric_placement == 2) {
-              object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, false);
+              object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
             } else {
-              object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, false);
+              object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
             }
             break;
           }
@@ -1775,13 +1775,13 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           if (properties && team == properties->team_designator && (properties->game_engine_symmetric_placement == 0 || properties->game_engine_symmetric_placement == 1)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)team;
-            object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, true);
-            object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
             if (properties->game_engine_symmetric_placement != 0) {
               if (properties->game_engine_symmetric_placement == 2)
-                object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_symmetric_bit, false);
+                object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
               else
-                object->multiplayer_game_object_properties.placement_flags.set(_variant_placement_asymmetric_bit, false);
+                object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
             }
             break;
           }
@@ -1889,12 +1889,12 @@ bool map_variant_apply_simulation_update(c_map_variant *map_variant, long chunk_
     }
     if (((1 << (i * 4 + 2)) & update_mask) != 0) {
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.game_engine_flags.set_unsafe(states[i].game_engine_flags);
-      map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.placement_flags.set_unsafe(states[i].placement_flags);
+      map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.flags.set_unsafe(states[i].placement_flags);
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.spawn_time_in_seconds = states[i].spawn_rate;
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shared_storage = states[i].spare_clips;
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)states[i].team_designator;
       memcpy(&map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width, states[i].boundary, sizeof(states[i].boundary));
-      map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_shape = (e_multiplayer_object_boundary_shape)states[i].boundary_shape;
+      map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)states[i].boundary_shape;
       if ((bool)(_rotl(states[i].flags, 31) & 1))
         map_variant->m_variant_objects[variant_object_index].flags.set(_variant_object_placement_edited_bit, true);
       else
@@ -2008,13 +2008,13 @@ extern "C" unsigned char map_variant_decode(c_map_variant *map_variant, c_bitstr
                 packet, &object->position, 16, &map_variant->m_variant_scenario_bounds);
             packet->read_axes("variant-object-axes", &object->forward, &object->up);
             object->multiplayer_game_object_properties.cached_object_type = (unsigned char)packet->read_integer("variant-object-teleporter-channel", 8);
-            object->multiplayer_game_object_properties.placement_flags.set_unsafe((unsigned char)packet->read_integer("variant-object-placement-flags", 8));
+            object->multiplayer_game_object_properties.flags.set_unsafe((unsigned char)packet->read_integer("variant-object-placement-flags", 8));
             object->multiplayer_game_object_properties.game_engine_flags.set_unsafe((unsigned short)packet->read_integer("variant-object-engine-flags", 16));
             object->multiplayer_game_object_properties.shared_storage = (unsigned char)packet->read_integer("variant-object-spare-clips", 8);
             object->multiplayer_game_object_properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("variant-object-spawn-rate", 8);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)packet->read_integer("variant-object-team", 8);
-            object->multiplayer_game_object_properties.boundary_shape = (e_multiplayer_object_boundary_shape)(char)packet->read_integer("variant-object-boundary-shape", 8);
-            switch (object->multiplayer_game_object_properties.boundary_shape) {
+            object->multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)(char)packet->read_integer("variant-object-boundary-shape", 8);
+            switch (object->multiplayer_game_object_properties.shape) {
             case 1:
               object->multiplayer_game_object_properties.boundary_width = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
               break;

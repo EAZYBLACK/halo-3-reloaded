@@ -750,7 +750,7 @@ void scripted_camera_get_deterministic_cinematic_camera_matrix(const s_camera_fr
             hs_cinematic_shot *shot = &((hs_cinematic_shot *)definition->shots.address)[CAMERA_PIN(state->shot_index, 0, definition->shots.count - 1)];
             frame = &shot->frames[CAMERA_PIN(state->frame, 0, shot->frame_count - 1)];
         }
-        matrix4x3_from_point_and_vectors(matrix, &frame->position, &frame->forward, &frame->up);
+        matrix4x3_from_point_and_vectors(matrix, &frame->camera_position, &frame->camera_forward, &frame->camera_up);
         ::transform_into_flag_space(matrix, state->cutscene_flag_index);
     }
 }
@@ -800,7 +800,7 @@ void scripted_camera_set_field_of_view(float field_of_view, short ticks)
 void cinematic_camera_update_texture_camera(s_camera_frame *frame)
 {
     real_matrix4x3 matrix;
-    matrix4x3_from_point_and_vectors(&matrix, &frame->position, &frame->forward, &frame->up);
+    matrix4x3_from_point_and_vectors(&matrix, &frame->camera_position, &frame->camera_forward, &frame->camera_up);
     // match: 0x2a2f08: pointer __restrict qualifier prevents alias reload
     s_camera_script_globals::s_camera_track *__restrict flag_space = &g_camera_script_globals->camera_track;
     ::transform_into_flag_space(&matrix, flag_space->cutscene_flag_index);
@@ -999,7 +999,7 @@ inline void camera_scripting_update_quaternions_interpolate(const real_quaternio
 }
 static __forceinline float camera_scripting_update_ticks_real(float seconds)
 {
-    return seconds * (float)game_time_globals->ticks_per_second;
+    return seconds * (float)game_time_globals->tick_rate;
 }
 inline real_vector3d *camera_scripting_update_subtract_vectors(const real_point3d *a, const real_point3d *b,
     real_vector3d *result)
@@ -1278,7 +1278,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                             }
                             if (track->target_name == object->name) {
                                 real_matrix4x3 matrix;
-                                matrix4x3_from_point_and_vectors(&matrix, &frame->camera.position, &frame->camera.forward, &frame->camera.up);
+                                matrix4x3_from_point_and_vectors(&matrix, &frame->camera.camera_position, &frame->camera.camera_forward, &frame->camera.camera_up);
                                 transform_into_flag_space(&matrix, track->cutscene_flag_index);
                                 command->timer = 0.0f;
                                 command->focus_distance = 0.0f;

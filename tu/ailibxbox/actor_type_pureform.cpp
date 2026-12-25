@@ -513,7 +513,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                 if (area->count > 0) {
                     for (short form = 0; form < 3; form++) {
                         if (reference->character_flags == 0 || TEST_BIT(reference->character_flags, form)) {
-                            add_points3d(&centers[form], &area->mean_point.point, &centers[form]);
+                            add_points3d(&centers[form], &area->mean_point.m_point, &centers[form]);
                             counts[form]++;
                         }
                     }
@@ -758,10 +758,10 @@ bool actor_handle_morph(long actor_index, long object_index, long character_inde
             if (form >= 0 && form < 3) {
                 s_game_globals *game_globals = global_game_globals;
                 if (game_globals && game_globals->ai_globals.count() > 0)
-                    actor->morph.morph_delay_ticks = (short)(long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second
+                    actor->morph.morph_delay_ticks = (short)(long)((float)TLS_GAME_TIME_GLOBALS->tick_rate
                         * ((s_ai_globals_definition *)game_globals->ai_globals.address)->morph_delays[form] + 0.5f);
                 else
-                    actor->morph.morph_delay_ticks = (short)(long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 3.0f + 0.5f);
+                    actor->morph.morph_delay_ticks = (short)(long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * 3.0f + 0.5f);
             } else {
                 long unit_index = datum_get<actor_datum>(actor_data, actor_index)->unit_index;
                 if (unit_index != -1)

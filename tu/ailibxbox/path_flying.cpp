@@ -195,9 +195,9 @@ bool firing_position_path_3d_available(const real_point3d *point,long unit_index
    if(signed_zone>=0 && signed_zone<(global_scenario)->ai_zones.count)
    {
     zone_definition *zone=&((zone_definition *)global_scenario->ai_zones.address)[zone_index];
-    if(definition->area>=0 && definition->area<zone->areas.count)
+    if(definition->area_index>=0 && definition->area_index<zone->areas.count)
     {
-     area_definition *area=&((area_definition *)zone->areas.address)[definition->area];
+     area_definition *area=&((area_definition *)zone->areas.address)[definition->area_index];
      c_static_flags_no_init<64> tested; tested.clear();
      for(;i<area->flight_hint_references.count;i=(short)(i+1))
      {
@@ -251,9 +251,9 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
     if (definition)
     {
       zone_definition *zone = &((zone_definition *)scenario->ai_zones.address)[zone_index];
-      if (definition->area >= 0 && definition->area < zone->areas.count)
+      if (definition->area_index >= 0 && definition->area_index < zone->areas.count)
       {
-        area_definition *area = &((area_definition *)zone->areas.address)[definition->area];
+        area_definition *area = &((area_definition *)zone->areas.address)[definition->area_index];
         c_static_flags<50> hints_visited;
         real_point3d destination;
         ai_point_get_position(&definition->position, &destination);
@@ -438,9 +438,9 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     if (destination_orders->action.m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
     {
       ai_point2 = ai_point;
-      ai_point2.point.x = ai_point2.point.x + direction.i * 1.5f;
-      ai_point2.point.y = ai_point2.point.y + direction.j * 1.5f;
-      ai_point2.point.z = ai_point2.point.z + direction.k * 1.5f;
+      ai_point2.m_point.x = ai_point2.m_point.x + direction.i * 1.5f;
+      ai_point2.m_point.y = ai_point2.m_point.y + direction.j * 1.5f;
+      ai_point2.m_point.z = ai_point2.m_point.z + direction.k * 1.5f;
       if (destination_orders->flags.test(_destination_hit_waypoint_bit))
       {
         destination_orders->flags.set(_destination_desired_facing_valid_bit, true);
@@ -485,7 +485,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
           local_cache.point_count = 0;
           cache = &local_cache;
           firing_position_definition *definition = (firing_position_definition *)firing_position_ref_get_definition(reference);
-          flight_evaluation_cache_add_area(cache, zone_index, definition->area);
+          flight_evaluation_cache_add_area(cache, zone_index, definition->area_index);
         }
         path_available = flight_hint_build_3d_path(point, ultimate_parent_index, reference, cache, result);
         if (path_available && result->steps_finish_path && result->step_count > 0)

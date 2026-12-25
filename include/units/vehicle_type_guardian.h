@@ -9,7 +9,7 @@ struct s_havok_vehicle_physics_instance;
 
 struct s_vehicle_guardian_definition
 {
-    s_vehicle_steering_control_definition steering_control;
+    s_vehicle_steering_control_definition steering;
     float maximum_forward_speed;
     float maximum_reverse_speed;
     float speed_acceleration;
@@ -19,7 +19,7 @@ struct s_vehicle_guardian_definition
     float slide_acceleration;
     float slide_deceleration;
     float torque_scale;
-    float anti_gravity_force_z_offset;
+    float anti_gravity_force_center_of_mass_z_offset;
 };
 
 typedef char vehicle_guardian_definition_size[(sizeof(s_vehicle_guardian_definition) == 0x30) ? 1 : -1];

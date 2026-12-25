@@ -36,9 +36,9 @@ public:
 public:
     long m_identifier; // March create fills offsets 4-20, never 0: datum salt (cf. c_contrail_gpu::identifier).
     long m_system_index;
-    long m_definition_index;
+    long m_emitter_def_index;
     long m_emitter_index;
-    long m_first_row_index;
+    long m_row_head;
 private:
     template<class ConstantList> void set_shader_state(const s_gpu_constant_table<ConstantList> *table, const c_particle_state_list *states) const;
     template<class ConstantList> void set_shader_render_state(const s_gpu_constant_table<ConstantList> *table, unsigned long flags) const;

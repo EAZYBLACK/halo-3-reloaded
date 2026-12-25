@@ -753,7 +753,7 @@ long squad_placement_find_vehicle(short vehicle_type, short seat_type, long firs
             &scenario_data->vehicle_palette, vehicle_type, sizeof(scenario_object_palette_entry));
         while (vehicle_index != -1) {
             vehicle_datum *vehicle = ((vehicle_datum *)object_get_and_verify_type(vehicle_index, 2));
-            if (vehicle_type_definition->object.index == vehicle->object.definition_index) {
+            if (vehicle_type_definition->reference.index == vehicle->object.definition_index) {
                 short preference = 0;
                 long selected_vehicle = -1;
                 short seat_index = ::squad_placement_find_seat(vehicle_index, seat_type, (long *)(&selected_vehicle), (short *)(&preference));
@@ -1780,7 +1780,7 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
                     for (short v = 0; v < total; v++) {
                         if ((used[v >> 5] & (unsigned long)(1 << (v & 31))) == 0) {
                             squads_test_start *spot = (squads_test_start *)&zone_info->fire_team_elements[pairs[v].fire_team_index].locations[pairs[v].location_index];
-                            float distance = ai_distance_squared3d(&spot->point, &listed_actor->position.body_position);
+                            float distance = ai_distance_squared3d(&spot->position, &listed_actor->position.body_position);
                             if (distance < best) {
                                 best = distance;
                                 best_pair = v;
@@ -1796,12 +1796,12 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
                     long object_index = listed_actor->unit_index;
                     squads_test_start *spot = (squads_test_start *)&zone_info->fire_team_elements[pairs[best_pair].fire_team_index]
                         .locations[pairs[best_pair].location_index];
-                    const c_ai_point3d *point = &spot->point;
+                    const c_ai_point3d *point = &spot->position;
                     s_object_header *header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
                     object_datum *object = (object_datum *)header->datum;
                     if ((unsigned short)point->attachment_index == 0xffff ||
-                        !ai_reference_frame_transform_point(point->attachment_index, &point->point, &scratch.point))
-                        scratch.point = point->point;
+                        !ai_reference_frame_transform_point(point->attachment_index, &point->m_point, &scratch.point))
+                        scratch.point = point->m_point;
                     if (object->parent_object_index != -1)
                         object_detach(object_index);
                     object_set_position_direct(listed_actor->unit_index, &scratch.point, 0, 0, 0, false);
@@ -1998,26 +1998,26 @@ void squad_update_status(long squad_index)
         squad->current_strength_fraction = v;
     }
     squad->flags = (short)(squad->flags & -257);
-    squad->centroid = *global_origin3d;
+    squad->mean_position = *global_origin3d;
     if (squad->current_count > 0) {
         short count = 0;
         squad_actor_iterator iterator2;
         squad_actor_iterator_new(&iterator2, squad_index, true);
         while ((actor = squad_actor_iterator_next(&iterator2)) != 0) {
-            add_points3d(&actor->position.body_position, &squad->centroid, &squad->centroid);
+            add_points3d(&actor->position.body_position, &squad->mean_position, &squad->mean_position);
             count++;
         }
         if (count > 0) {
-            scale_point3d(&squad->centroid, 1.0f / (float)count, &squad->centroid);
+            scale_point3d(&squad->mean_position, 1.0f / (float)count, &squad->mean_position);
         } else {
             squad_actor_iterator_new(&iterator2, squad_index, false);
-            squad->centroid = *global_origin3d;
+            squad->mean_position = *global_origin3d;
             while ((actor = squad_actor_iterator_next(&iterator2)) != 0) {
-                add_points3d(&actor->position.body_position, &squad->centroid, &squad->centroid);
+                add_points3d(&actor->position.body_position, &squad->mean_position, &squad->mean_position);
                 count++;
             }
             if (count > 0) {
-                scale_point3d(&squad->centroid, 1.0f / (float)count, &squad->centroid);
+                scale_point3d(&squad->mean_position, 1.0f / (float)count, &squad->mean_position);
             }
         }
     }
@@ -2059,9 +2059,9 @@ void calculate_dynamic_areas(long squad_index, s_tag_block *tag_block, float fal
             continue;
         real_point3d position;
         object_get_origin(unit_index, &position);
-        float dx = squad->centroid.x - position.x;
-        float dy = squad->centroid.y - position.y;
-        float dz = squad->centroid.z - position.z;
+        float dx = squad->mean_position.x - position.x;
+        float dy = squad->mean_position.y - position.y;
+        float dz = squad->mean_position.z - position.z;
         float distance = sqrtf(dx * dx + dy * dy + dz * dz);
         if ((squad->flags & 0x800) != 0) {
             bool active = ai_player_has_no_nearby_vehicle(i);
@@ -2151,7 +2151,7 @@ void calculate_dynamic_areas(long squad_index, s_tag_block *tag_block, float fal
                         if (definition) {
                             for (short i = 0; i < areas->num_dynamic_areas; i++) {
                                 if (areas->current_areas[i].zone_index == current.source_index &&
-                                    areas->current_areas[i].area_index == definition->area) {
+                                    areas->current_areas[i].area_index == definition->area_index) {
                                     keep = true;
                                     break;
                                 }
@@ -2174,11 +2174,11 @@ void calculate_dynamic_areas(long squad_index, s_tag_block *tag_block, float fal
 
 static __forceinline long squads_update_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)game_time_globals->ticks_per_second * seconds + 0.5f);
+    return (long)((float)game_time_globals->tick_rate * seconds + 0.5f);
 }
 static __forceinline long squads_update_half_second_to_ticks_round(void)
 {
-    float prod = (float)game_time_globals->ticks_per_second * 0.5f;
+    float prod = (float)game_time_globals->tick_rate * 0.5f;
     return (long)(prod + 0.5f);
 }
 static __forceinline void squads_update_groups_begin(s_squads_update_iterator *iterator)
@@ -2239,7 +2239,7 @@ static __forceinline void squad_groups_update_status(s_squads_update_iterator *i
 void squads_update(void)
 {
     long time = game_time_get();
-    long activation_interval = (long)((float)game_time_globals->ticks_per_second + 0.5f);
+    long activation_interval = (long)((float)game_time_globals->tick_rate + 0.5f);
     long group_interval = squads_update_seconds_to_ticks_round(2.0f);
     long squad_interval = squads_update_half_second_to_ticks_round();
     s_squads_update_iterator iterator;
@@ -2346,7 +2346,7 @@ short fire_team_create(long squad_index, short fire_team_index, short location_i
                             // match: 0x5653d8: zero-bit rotate preserves 32-bit GPR value
                             (scenario_object_palette_entry *)((char *)scenario_data->vehicle_palette.address + _rotl(vehicle_offset, 0));
                         object_placement_data placement;
-                        object_placement_data_new(&placement, vehicle_definition->object.index, -1, 0);
+                        object_placement_data_new(&placement, vehicle_definition->reference.index, -1, 0);
                         ai_point_get_position(&location->position, &placement.position);
                         vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &location->facing);
                         placement.variant_name = location->vehicle_variant_name ? location->vehicle_variant_name :

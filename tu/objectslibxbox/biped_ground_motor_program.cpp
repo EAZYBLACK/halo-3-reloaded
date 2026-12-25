@@ -606,7 +606,7 @@ bool biped_update_jumping(long object_index)
         state->jump_recovery_timer = (signed char)(count + 1);
     if (requested)
     {
-        long jump_count = (long)((float)game_time_globals->ticks_per_second * 0.3f + 0.5f);
+        long jump_count = (long)((float)game_time_globals->tick_rate * 0.3f + 0.5f);
         if (biped->unit.player_index == -1 || biped->biped.jump_control_ticks < jump_count)
         {
             if (game_time_globals->tick_length * (float)state->jump_recovery_timer > biped_ground_minimum_jump_hold_seconds)
@@ -771,7 +771,7 @@ extern "C" bool biped_ground_can_fall(int object_index)
     float multiplier = definition->physics.ground.airborne_reaction_time_scale;
     if (multiplier > 0.0f) scale = multiplier * scale;
     return !(bool)(_rotl(unit->object.physics_flags, 23) & 1) && (unit->biped.physics.m_flags & 2) != 0
-        && state->airborne_ticks >= (int)((float)game_time_globals->ticks_per_second * scale + 0.5f)
+        && state->airborne_ticks >= (int)((float)game_time_globals->tick_rate * scale + 0.5f)
         && unit->biped.physics.m_mode == c_character_physics_component::_mode_ground;
 }
 
@@ -1077,7 +1077,7 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
                             vector_from_points3d(&current_pivot, &previous_pivot, &delta);
                             real_vector3d velocity;
                             object_get_velocities(object_index, &velocity, 0);
-                            scale_vector3d(&delta, (float)game_time_globals->ticks_per_second, &delta);
+                            scale_vector3d(&delta, (float)game_time_globals->tick_rate, &delta);
                             real_vector3d local_velocity;
                             matrix4x3_inverse_transform_vector(&world, &delta, &local_velocity);
                             biped->biped.pivot_fixup.i = local_velocity.i;
@@ -1458,7 +1458,7 @@ static __forceinline float biped_ground_landing_tick_rate_real(const short &tick
 
 static __forceinline float biped_ground_landing_seconds_to_ticks_real(float seconds)
 {
-    return biped_ground_landing_tick_rate_real(game_time_globals->ticks_per_second) * seconds;
+    return biped_ground_landing_tick_rate_real(game_time_globals->tick_rate) * seconds;
 }
 
 

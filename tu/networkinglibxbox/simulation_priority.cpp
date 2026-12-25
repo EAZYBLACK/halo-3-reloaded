@@ -228,7 +228,7 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
         long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
         if (object_index != -1 && object_header_get(object_index)->object_type == _object_type_projectile)
         {
-            long owner_player_index = ((object_datum *)object_get_and_verify_type(object_index, FLAG(_object_type_projectile)))->damage_owner.player_index;
+            long owner_player_index = ((object_datum *)object_get_and_verify_type(object_index, FLAG(_object_type_projectile)))->damage_owner.damage_owner_player_index;
             if (owner_player_index != -1)
             {
                 long owner_absolute_index = owner_player_index & 0xffff;

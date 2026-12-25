@@ -88,7 +88,7 @@ typedef char visibility_input_size[(sizeof(s_visibility_input) == 200304) ? 1 : 
 
 struct s_visibility_globals
 {
-    s_visibility_input input;
+    s_visibility_input g_camera_visibility_input;
     s_visibility_input *collection_input;
     char collection_storage[12];
     bool initialized;

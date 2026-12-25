@@ -8,7 +8,7 @@
 struct s_cache_file_sound_permutation;
 
 struct s_platform_sound_playback_submit_parameters {
-    long random_seed;
+    long playback_random_seed;
     float playback_scale;
     char pad8[1048];
     long output;
@@ -28,13 +28,13 @@ struct s_sound_output_parameters
     union
     {
         struct { real_decibel lower; real_decibel upper; };
-        real_bounds range;
+        real_bounds stereo_mix;
     };
     float doppler_factor;
     float rolloff_factor;
     float cone_rolloff_factor;
     real_point3d local_position;
-    real_decibel_volumes output_gains;
+    real_decibel_volumes speaker_output_db;
 };
 
 struct s_platform_sound_effect_input_parameters
@@ -109,11 +109,11 @@ struct s_sound_channel_properties {
 typedef char sound_channel_submit_offset[(offsetof(s_sound_channel_properties, playback) == 0x78) ? 1 : -1];
 
 typedef char sound_submit_seed_offset[
-    (offsetof(s_platform_sound_playback_submit_parameters, random_seed) == 0) ? 1 : -1];
+    (offsetof(s_platform_sound_playback_submit_parameters, playback_random_seed) == 0) ? 1 : -1];
 typedef char sound_output_cone_offset[
     (offsetof(s_sound_output_parameters, cone_rolloff_factor) == 0x1c) ? 1 : -1];
 typedef char sound_output_gains_offset[
-    (offsetof(s_sound_output_parameters, output_gains) == 0x2c) ? 1 : -1];
+    (offsetof(s_sound_output_parameters, speaker_output_db) == 0x2c) ? 1 : -1];
 typedef char sound_channel_hardware_voice_offset[
     (offsetof(sound_channel_datum, hardware_voice_index) == 0xe) ? 1 : -1];
 typedef char sound_channel_reverb_gain_offset[

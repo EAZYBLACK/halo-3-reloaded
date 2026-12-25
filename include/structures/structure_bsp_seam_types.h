@@ -12,7 +12,7 @@ struct s_structure_seam_cluster_mapping
 
 struct s_structure_seam
 {
-    char identifier[16];
+    char seam_identifier[16];
     c_typed_tag_block<long> original_geometry;
     c_typed_tag_block<s_structure_seam_cluster_mapping> final_geometry;
 };

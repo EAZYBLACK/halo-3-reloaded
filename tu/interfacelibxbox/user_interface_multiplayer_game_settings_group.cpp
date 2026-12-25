@@ -22,7 +22,7 @@ const s_object_properties_tag_block_definition *get_sandbox_object_property_valu
         s_multiplayer_globals_definition *definition = (s_multiplayer_globals_definition *)tag_get(0, game_globals->multiplayer_globals.index);
         if (definition && definition->universal.count > 0 && definition->universal.address) {
             s_multiplayer_universal_globals_definition *element = (s_multiplayer_universal_globals_definition *)definition->universal.address;
-            result = tag_get(0, element->sandbox_object_properties.index);
+            result = tag_get(0, element->sandbox_object_properties_values.index);
         }
     }
     return (const s_object_properties_tag_block_definition *)result;

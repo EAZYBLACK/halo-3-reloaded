@@ -117,8 +117,8 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
             render_cache->m_cached_resource_handles[absolute_index] == cached.resource_handle &&
             render_cache->m_cached_resources[absolute_index] == cached.block &&
             render_cache->m_cached_resource_snapshots[absolute_index] == cached.resident_page && cached.block->elements == cached.elements &&
-            cached.interleaved == ((cached.bitmap->runtime_flags & 0x40) != 0) &&
-            (!cached.interleaved || (cached.bitmap->interleaved_resource_index == cached.interleaved_resource_index &&
+            cached.interleaved == ((cached.bitmap->more_flags & 0x40) != 0) &&
+            (!cached.interleaved || (cached.bitmap->interleaved_interop_index == cached.interleaved_resource_index &&
                 cached.bitmap->interleaved_texture_index == cached.interleaved_texture_index)) &&
             textures.address == cached.texture_table && resource_index < textures.count && cached.reference->handle == cached.resource_handle)
         {
@@ -136,9 +136,9 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
 #endif
 
     const bitmap_data *entry = &bitmaps[index];
-    const bool interleaved = (entry->runtime_flags & 0x40) != 0;
+    const bool interleaved = (entry->more_flags & 0x40) != 0;
     const s_tag_block &textures = interleaved ? definition->interleaved_hardware_textures : definition->hardware_textures;
-    const long resource_index = interleaved ? entry->interleaved_resource_index : index;
+    const long resource_index = interleaved ? entry->interleaved_interop_index : index;
     if (resource_index < 0 || resource_index >= textures.count)
         return false;
 
@@ -166,7 +166,7 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
     {
         cached = { cache.generation, tag_index, index, bitmaps, entry, textures.address, &reference, block, block->elements,
             render_cache->m_cached_resource_snapshots[absolute_index], handle, out_element->get_datum_ref(), true,
-            interleaved, entry->interleaved_resource_index, entry->interleaved_texture_index };
+            interleaved, entry->interleaved_interop_index, entry->interleaved_texture_index };
     }
 #else
     *(char **)out_element = elements;

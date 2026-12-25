@@ -479,7 +479,7 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
     is_valid = false;
   }
   is_valid = (unsigned char)is_valid;
-  if (squad_status_data->state == 1) {
+  if (squad_status_data->session_mode == 1) {
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_class >= 0 && squad_status_data->details.session_class < 3;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_type >= 0 && squad_status_data->details.session_type < 3;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_privacy_mode >= 0 && squad_status_data->details.session_privacy_mode < 4;
@@ -498,7 +498,7 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
         (squad_status_data->details.campaign_difficulty_level == -1
             || (squad_status_data->details.campaign_difficulty_level >= 0 && squad_status_data->details.campaign_difficulty_level < 4));
   }
-  else if (squad_status_data->state == 2) {
+  else if (squad_status_data->session_mode == 2) {
     return (unsigned char)is_valid &&
         (network_matchmaking_gather_party_properties_valid(&squad_status_data->details.gather_party_properties) !=
             0);
@@ -583,13 +583,13 @@ bool player_configuration_client_decode(
 
 void game_results_decode_player_data(c_bitstream *packet, s_game_results_player_data *player)
 {
-    player->player_exists = packet->read_bool("player-exists");
+    player->exists = packet->read_bool("player-exists");
     player->machine_index = (signed char)(packet->read_integer("machine-index", 5) - 1);
     packet->read_raw_data("data", player->identifier, 64);
     player_configuration_client_decode(packet, &player->configuration.client, _player_configuration_encoding_full);
     player_configuration_host_decode(packet, &player->configuration.host, _player_configuration_encoding_full);
     player->standing = (signed char)(packet->read_integer("standing", 5) - 1);
-    unsigned char *buffer = (unsigned char *)&player->final_score;
+    unsigned char *buffer = (unsigned char *)&player->score;
     unsigned __int64 value = bitstream_read_window_bits(packet, 16) << 48;
     unsigned long bytes = 2;
     do {
@@ -746,8 +746,8 @@ __assume(packet != 0);
     packet->write_integer("executable-type", status_data->executable_type, 3);
     packet->write_integer("executable-version", status_data->executable_version + 1, 16);
     packet->write_integer("compatible-version", status_data->compatible_version + 1, 16);
-    packet->write_integer("session-mode", status_data->state, 2);
-    if (status_data->state == 1)
+    packet->write_integer("session-mode", status_data->session_mode, 2);
+    if (status_data->session_mode == 1)
     {
         packet->write_integer("session-class", status_data->details.session_class, 2);
         packet->write_integer("session-type", status_data->details.session_type, 2);
@@ -834,7 +834,7 @@ __assume(packet != 0);
             }
         }
     }
-    else if (status_data->state == 2)
+    else if (status_data->session_mode == 2)
     {
         const s_matchmaking_gather_party_properties *gather_party = &status_data->details.gather_party_properties;
         packet->write_integer("skill-preference", gather_party->preferences.preference, 2);
@@ -863,8 +863,8 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
 { __assume(packet != 0);
     bool success = true;
     network_session_qos_status_header_decode(packet, (s_network_session_qos_status_header *)status_data);
-    status_data->state = packet->read_integer("session-mode", 2);
-    if (status_data->state == 1)
+    status_data->session_mode = packet->read_integer("session-mode", 2);
+    if (status_data->session_mode == 1)
     {
         char session_name[32] = {0};
         status_data->details.session_class = packet->read_integer("session-class", 2);
@@ -933,7 +933,7 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
             }
         }
     }
-    else if (status_data->state == 2)
+    else if (status_data->session_mode == 2)
     {
         network_matchmaking_gather_party_properties_decode(packet, &status_data->details.gather_party_properties);
     }

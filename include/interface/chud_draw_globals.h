@@ -7,11 +7,11 @@
 
 // The curvature record is also the draw/view scaling record at +0x90.
 struct s_chud_curvature_info {
-    long resolution_flags;
+    long supported_res_flags;
     float source_fov_y, source_aspect, dest_offset_z;
     long virtual_width;
     long virtual_height;
-    real_point2d origin;
+    real_point2d sensor_origin;
     float sensor_radius, blip_radius;
     real_vector2d safe_bounds_scale;
     real_vector2d pixel_bounds_inset;

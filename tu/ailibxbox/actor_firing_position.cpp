@@ -209,10 +209,10 @@ extern "C" bool consider_firing_position(long actor_index, actor_datum *actor, f
     tr30 = 1;
     firing_position_definition *definition;
     definition = firing_position_ref_get_definition(reference);
-    if (definition != 0 && (short)definition->cluster != -1) {
+    if (definition != 0 && (short)definition->cluster_index != -1) {
         if (context != 0) {
             if (context->flying == 0 && context->allow_flying == 0 &&
-                (definition->sector == NONE ||
+                (definition->sector_ref == NONE ||
                  ((definition->flags & 64) == 0 && (definition->flags & 32) == 0))) {
                 tr30 = 0;
             } else {
@@ -785,7 +785,7 @@ bool post_evaluator_flying(long actor_index, firing_position_evaluation_context 
 
 static __forceinline long actor_firing_position_seconds_to_ticks_round(float seconds)
 {
- return (long)(seconds * (float)game_time_globals->ticks_per_second + 0.5f);
+ return (long)(seconds * (float)game_time_globals->tick_rate + 0.5f);
 }
 // @address 0x57ae40
 bool post_evaluator_pursuit(long actor_index, firing_position_evaluation_context *context, firing_position *position)
@@ -1235,12 +1235,12 @@ bool firing_position_setup_current_definition(long actor_index)
  if (actor_firing_position_location_valid(&actor->position.body_location.cluster_reference)) {
   actor_find_pathfinding_location(actor_index);
   if (actor->sector_ref.valid()) {
-   definition->area = -1;
-   definition->sector = actor->sector_ref;
+   definition->area_index = -1;
+   definition->sector_ref = actor->sector_ref;
    definition->position = actor->pathfinding_point;
    definition->normal.yaw = 0.0f;
    definition->normal.pitch = 0.0f;
-   definition->cluster = location->bsp_index == definition->sector.m_bsp_index ? location->cluster_index : -1;
+   definition->cluster_index = location->bsp_index == definition->sector_ref.m_bsp_index ? location->cluster_index : -1;
    definition->yaw = 0.0f;
    definition->flags = 0;
    definition->posture_flags_signed = 0;
@@ -1316,9 +1316,9 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
  if (context->has_target) {
   character_weapon_properties *weapon = actor_weapon_properties_get(actor_index);
   if (weapon) {
-   if (context->target_current_distance > 1.5f * weapon->maximum_range) proximity_weight = 0.0f;
-   else if (context->target_current_distance > weapon->maximum_range)
-    proximity_weight *= 1.0f - (context->target_current_distance - weapon->maximum_range) / 0.5f * weapon->maximum_range;
+   if (context->target_current_distance > 1.5f * weapon->maximum_firing_range) proximity_weight = 0.0f;
+   else if (context->target_current_distance > weapon->maximum_firing_range)
+    proximity_weight *= 1.0f - (context->target_current_distance - weapon->maximum_firing_range) / 0.5f * weapon->maximum_firing_range;
   }
   proximity_weight = MAX(proximity_weight, 4.0f);
  }
@@ -1494,7 +1494,7 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
    if (position->definition->flags & 8)
     cluster = ai_scenario_find_cluster_index(&position->world_position, global_zero_vector3d);
    else if (position->definition->cluster_index != -1)
-    actor_firing_position_set_cluster(&cluster, position->definition->sector.m_bsp_index, position->definition->cluster_index);
+    actor_firing_position_set_cluster(&cluster, position->definition->sector_ref.m_bsp_index, position->definition->cluster_index);
    else
     cluster = actor_firing_position_invalid_cluster();
    position->line_of_sight = ai_test_line_of_sight(&actor->position.head_position,
@@ -1553,13 +1553,13 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
   } else {
    short cluster_index = position->definition->cluster_index;
    if (cluster_index != -1) {
-    actor_firing_position_set_cluster(&cluster, position->definition->sector.m_bsp_index, cluster_index);
-    if (!(position->definition->sector.m_bsp_index >= 0 &&
-            position->definition->sector.m_bsp_index < global_scenario->structure_bsp_references.count &&
-            actor_firing_position_bsp_active(position->definition->sector.m_bsp_index) && cluster_index >= 0 &&
+    actor_firing_position_set_cluster(&cluster, position->definition->sector_ref.m_bsp_index, cluster_index);
+    if (!(position->definition->sector_ref.m_bsp_index >= 0 &&
+            position->definition->sector_ref.m_bsp_index < global_scenario->structure_bsp_references.count &&
+            actor_firing_position_bsp_active(position->definition->sector_ref.m_bsp_index) && cluster_index >= 0 &&
             cluster_index < ((structure_bsp *)global_tag_instances[datum_index_to_absolute_index(
                 ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)
-                    [position->definition->sector.m_bsp_index].structure_bsp.index)].definition)->clusters.count))
+                    [position->definition->sector_ref.m_bsp_index].structure_bsp.index)].definition)->clusters.count))
      cluster = actor_firing_position_invalid_cluster();
    } else {
     cluster = actor_firing_position_invalid_cluster();
@@ -1894,20 +1894,20 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
    if (owner != -1) {
     tracking_datum *addr = &((tracking_datum *)tls_prop_data()->data)[datum_index_to_absolute_index(owner)];
     if (addr != 0)
-     view2 = &addr->tracking_view;
+     view2 = &addr->view;
    }
    object_datum *obj = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(ref->object_index)].datum;
    prop_find_pathfinding_location(actor_index, prop_choice);
    context->has_target = true;
    context->target_point = state->body_position;
    context->target_pathfinding_point = state->pathfinding_point;
-   context->target_pathfinding_sector_ref = state->pathfinding_sector;
+   context->target_pathfinding_sector_ref = state->pathfinding_sector_ref;
    context->target_current_distance = ref->distance;
    context->target_prop_index = prop_choice;
    context->target_head_position = state->head_position;
    context->target_ignore_object_index = -1;
-   if ((unsigned char)state->location.cluster_reference.bsp_index != 255)
-    context->target_cluster_ref = state->location.cluster_reference;
+   if ((unsigned char)state->body_location.cluster_reference.bsp_index != 255)
+    context->target_cluster_ref = state->body_location.cluster_reference;
    else
     context->target_cluster_ref.value() = -1;
    if (obj->object_identifier.get_type() == _object_type_biped && obj->parent_object_index != -1)
@@ -3092,7 +3092,7 @@ void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_context 
     unsigned short flags = positions->source_index;
     short area = -1;
     firing_position_definition *element = firing_position_ref_get_definition(positions->original_index);
-    if (element) area = element->area;
+    if (element) area = element->area_index;
     if ((short)flags != last_block || area != last_area) {
      prop_ref_datum *prop = &((prop_ref_datum *)tls_prop_ref_data()->data)[datum_index_to_absolute_index(prop_index)];
      discarded = pursuit_area_discarded(prop->prop_index, flags, area);
@@ -3233,7 +3233,7 @@ void runtime_firing_position_setup_cornering_info(long actor_index, firing_posit
       found = true;
     } else {
      path_collision_result collision;
-     if (pathfinding_test_vector(&definition->position.point, definition->sector_ref, g_sector_none, &direction,
+     if (pathfinding_test_vector(&definition->position.m_point, definition->sector_ref, g_sector_none, &direction,
          actor_firing_position_cornering_ray_length, 0, &collision) &&
          collision.collision && collision.link_index != -1 && collision.link_index != 0xffff) {
       pathfinding_data *data = pathfinding_data_get(collision.sector_ref.m_bsp_index);

@@ -526,7 +526,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             }
         }
         if (target_players >= 1 && target_players <= max_coop_players) {
-            long preferred = g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.peek();
+            long preferred = g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.peek();
             if ((unsigned long)preferred < 4 &&
                 pregame_setup_controller_in_use(controller_get((e_controller_index)preferred)) &&
                 saved_game_files_controller_can_persist(preferred))

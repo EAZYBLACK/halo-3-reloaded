@@ -299,30 +299,30 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
         float along=relative.i*forward->i+relative_j*forward->j+relative_k*forward->k;
         float vertical=relative.i*up->i+relative_j*up->j+relative_k*up->k;
         float horizontal=relative.i*left.i+relative_j*left.j+relative_k*left.k;
-        m_sheet_distance-=along;
-        if(m_sheet_distance<near_distance)
+        m_distance_to_first_sheet-=along;
+        if(m_distance_to_first_sheet<near_distance)
         {
-            float count=(float)ceil((near_distance-m_sheet_distance)/atmosphere->sheet_spacing);
-            m_sheet_distance+=count*atmosphere->sheet_spacing;
-            m_sheet_index=(m_sheet_index+(long)((double)count+0.000001))%100;
+            float count=(float)ceil((near_distance-m_distance_to_first_sheet)/atmosphere->sheet_spacing);
+            m_distance_to_first_sheet+=count*atmosphere->sheet_spacing;
+            m_starting_sheet_attribute_index=(m_starting_sheet_attribute_index+(long)((double)count+0.000001))%100;
         }
-        else if(m_sheet_distance>near_distance+atmosphere->sheet_spacing)
+        else if(m_distance_to_first_sheet>near_distance+atmosphere->sheet_spacing)
         {
-            float count=(float)floor((m_sheet_distance-near_distance)/atmosphere->sheet_spacing);
-            m_sheet_distance-=count*atmosphere->sheet_spacing;
-            m_sheet_index=(m_sheet_index-(long)((double)count+0.000001))%100;
+            float count=(float)floor((m_distance_to_first_sheet-near_distance)/atmosphere->sheet_spacing);
+            m_distance_to_first_sheet-=count*atmosphere->sheet_spacing;
+            m_starting_sheet_attribute_index=(m_starting_sheet_attribute_index-(long)((double)count+0.000001))%100;
         }
         unsigned long first_sheet;
-        if(!(m_closest_fog_z>m_sheet_distance))
+        if(!(m_closest_fog_z>m_distance_to_first_sheet))
             first_sheet=0;
         else
-            first_sheet=(unsigned long)(float)ceil((m_closest_fog_z-m_sheet_distance)/atmosphere->sheet_spacing);
+            first_sheet=(unsigned long)(float)ceil((m_closest_fog_z-m_distance_to_first_sheet)/atmosphere->sheet_spacing);
         if(!(near_distance>m_closest_fog_z)) near_distance=m_closest_fog_z;
         float fade;
-        if((first_sheet*atmosphere->sheet_spacing+m_sheet_distance-near_distance)/atmosphere->sheet_spacing>1.0f)
+        if((first_sheet*atmosphere->sheet_spacing+m_distance_to_first_sheet-near_distance)/atmosphere->sheet_spacing>1.0f)
             fade=1.0f;
         else
-            fade=(first_sheet*atmosphere->sheet_spacing+m_sheet_distance-near_distance)/atmosphere->sheet_spacing;
+            fade=(first_sheet*atmosphere->sheet_spacing+m_distance_to_first_sheet-near_distance)/atmosphere->sheet_spacing;
         float last_fade=1.0f-fade;
         real_vector4d scratch;
         patchy_fog_set_vector(32,patchy_fog_vector_set(inverse_projection._33,inverse_projection._34,inverse_projection._43,inverse_projection._44),&scratch);
@@ -354,20 +354,20 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
         patchy_fog_set_vector(40,near_opacity,&scratch);
         patchy_fog_set_vector(41,far_opacity,&scratch);
         patchy_fog_set_vector(42,
-            patchy_fog_vector_set(m_sheet_distance + 0.0f * atmosphere->sheet_spacing, m_sheet_distance + 1.0f * atmosphere->sheet_spacing,
-                m_sheet_distance + 2.0f * atmosphere->sheet_spacing, m_sheet_distance + 3.0f * atmosphere->sheet_spacing),
+            patchy_fog_vector_set(m_distance_to_first_sheet + 0.0f * atmosphere->sheet_spacing, m_distance_to_first_sheet + 1.0f * atmosphere->sheet_spacing,
+                m_distance_to_first_sheet + 2.0f * atmosphere->sheet_spacing, m_distance_to_first_sheet + 3.0f * atmosphere->sheet_spacing),
             &scratch);
         patchy_fog_set_vector(43,
-            patchy_fog_vector_set(m_sheet_distance + 4.0f * atmosphere->sheet_spacing, m_sheet_distance + 5.0f * atmosphere->sheet_spacing,
-                m_sheet_distance + 6.0f * atmosphere->sheet_spacing, m_sheet_distance + 7.0f * atmosphere->sheet_spacing),
+            patchy_fog_vector_set(m_distance_to_first_sheet + 4.0f * atmosphere->sheet_spacing, m_distance_to_first_sheet + 5.0f * atmosphere->sheet_spacing,
+                m_distance_to_first_sheet + 6.0f * atmosphere->sheet_spacing, m_distance_to_first_sheet + 7.0f * atmosphere->sheet_spacing),
             &scratch);
         XMVECTOR swapped=__vpermwi(rotation,0xb1);
         for(unsigned long sheet_index=0;sheet_index<8;sheet_index++)
         {
             unsigned long sheet=first_sheet+sheet_index;
-            unsigned long index=(m_sheet_index+sheet)%100;
+            unsigned long index=(m_starting_sheet_attribute_index+sheet)%100;
             XMVECTOR offset=patchy_fog_sheet_offset(index);
-            float depth=(m_sheet_distance+sheet*atmosphere->sheet_spacing)/atmosphere->sheet_spacing;
+            float depth=(m_distance_to_first_sheet+sheet*atmosphere->sheet_spacing)/atmosphere->sheet_spacing;
             m_lateral_offsets[index]+=horizontal/atmosphere->sheet_spacing*rotation.v[0]+vertical/atmosphere->sheet_spacing*rotation.v[2];
             m_vertical_offsets[index]+=horizontal/atmosphere->sheet_spacing*rotation.v[1]+vertical/atmosphere->sheet_spacing*rotation.v[3];
             float sheet_u=m_lateral_offsets[index]+yaw*depth*rotation.v[0]+roll*depth*rotation.v[2];

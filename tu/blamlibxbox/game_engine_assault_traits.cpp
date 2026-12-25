@@ -62,7 +62,7 @@ struct s_game_engine_assault_variant_definition
 {
     s_game_engine_base_variant_definition base;
     unsigned long flags;
-    short respawn;
+    short respawn_type;
     short game_type;
     short enemy_bomb_waypoint;
     short sudden_death_time;
@@ -71,8 +71,8 @@ struct s_game_engine_assault_variant_definition
     short bomb_arming_time;
     short bomb_disarming_time;
     short bomb_fuse_time;
-    long carrier_traits;
-    long arming_traits;
+    long carrier_player_traits;
+    long arming_player_traits;
 };
 
 static __forceinline void assault_traits_enable_teams(unsigned char *flags)
@@ -289,7 +289,7 @@ extern "C" void game_engine_assault_variant_set_from_definition(
     game_engine_base_variant_set((c_game_engine_base_variant *)variant, (const s_game_engine_base_variant_definition *)definition, _game_engine_assault);
     variant->m_miscellaneous_options.m_flags.m_storage |= 1;
     variant->set_game_type(definition->game_type);
-    variant->set_respawn(definition->respawn);
+    variant->set_respawn(definition->respawn_type);
     variant->set_enemy_bomb_waypoint(definition->enemy_bomb_waypoint);
     if ((definition->flags & 1) != 0)
         variant->m_assault_flags.m_storage |= 1;
@@ -325,8 +325,8 @@ extern "C" void game_engine_assault_variant_set_from_definition(
         variant->m_bomb_reset_time = 30;
     else
         variant->m_bomb_reset_time = bomb_reset_time;
-    variant->m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_traits), true);
-    variant->m_arming_traits.set(game_engine_settings_player_traits_get_by_name(definition->arming_traits), true);
+    variant->m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), true);
+    variant->m_arming_traits.set(game_engine_settings_player_traits_get_by_name(definition->arming_player_traits), true);
 }
 
 // @address 0x27df68 ?decode@c_game_engine_assault_variant@@UAAXPAVc_bitstream@@@Z

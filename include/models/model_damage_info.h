@@ -11,14 +11,14 @@ struct s_region_transition {
     short runtime_region_index;
 };
 struct s_instantaneous_damage_response {
-    short response_type;
+    short damage_response_type;
     unsigned short constraint_damage_type;
-    long constraint_name;
-    long flags;
-    float threshold;
-    s_tag_reference effect;
+    long constraint_name_or_group_name;
+    long response_flags;
+    float damage_threshold;
+    s_tag_reference transition_effect_generic;
     s_tag_reference transition_effect_specific;
-    s_tag_reference damage_effect;
+    s_tag_reference transition_damage_effect;
     union {
         s_region_transition region_states[2];
         struct {
@@ -30,15 +30,15 @@ struct s_instantaneous_damage_response {
             short secondary_region_runtime_index;
         };
     };
-    short destroy_instance_group;
+    short destroy_instance_group_index;
     short custom_response_behavior;
     long custom_response_label;
-    long effect_marker;
-    long damage_effect_marker;
-    float delay;
-    s_tag_reference delay_effect;
-    long delay_effect_marker;
-    long eject_seat;
+    long transition_effect_marker_name;
+    long transition_damage_effect_marker_name;
+    float response_delay_seconds;
+    s_tag_reference response_delay_effect;
+    long response_delay_effect_effect_marker_name;
+    long ejecting_seat_name;
     float skip_fraction;
     long destroyed_child_object_marker_name;
     float total_damage_threshold;
@@ -56,7 +56,7 @@ struct s_damage_section {
     short model_state;
 };
 struct s_damage_node {
-    short runtime_damage_part;
+    short damage_part;
     char pad2[16 - 2];
 };
 struct s_model_damage_info {
@@ -109,10 +109,10 @@ struct s_damage_object_section_state {
 
 typedef char instantaneous_damage_response_size[(sizeof(s_instantaneous_damage_response) == 0x88) ? 1 : -1];
 typedef char instantaneous_damage_response_instance_group_offset[
-    (offsetof(s_instantaneous_damage_response, destroy_instance_group) == 0x50) ? 1 : -1];
+    (offsetof(s_instantaneous_damage_response, destroy_instance_group_index) == 0x50) ? 1 : -1];
 typedef char instantaneous_damage_response_destroyed_marker_offset[
     (offsetof(s_instantaneous_damage_response, destroyed_child_object_marker_name) == 0x80) ? 1 : -1];
-typedef char instantaneous_damage_response_delay_effect_offset[(offsetof(s_instantaneous_damage_response, delay_effect) == 0x64) ? 1 : -1];
+typedef char instantaneous_damage_response_response_delay_effect_offset[(offsetof(s_instantaneous_damage_response, response_delay_effect) == 0x64) ? 1 : -1];
 typedef char damage_section_size[(sizeof(s_damage_section) == 0x44) ? 1 : -1];
 typedef char damage_section_recharge_time_offset[(offsetof(s_damage_section, recharge_time) == 0x34) ? 1 : -1];
 typedef char damage_section_resurrection_region_offset[(offsetof(s_damage_section, resurrection_restored_region_name) == 0x3c) ? 1 : -1];

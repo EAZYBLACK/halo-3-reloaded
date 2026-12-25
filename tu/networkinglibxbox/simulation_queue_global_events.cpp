@@ -133,10 +133,10 @@ extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queu
                 if (!simulation_queue_global_events_world_is_local(world))
                     world->send_player_acknowledgements(true);
             }
-            simulation_globals_get()->reset_in_progress = false;
+            simulation_globals_get()->simulation_reset_in_progress = false;
             break;
         case 7:
-            simulation_globals_get()->reset_in_progress = true;
+            simulation_globals_get()->simulation_reset_in_progress = true;
             break;
         case 8:
             if (tls_game_globals()->options.game_mode == 1 && game_is_cooperative())
@@ -356,7 +356,7 @@ void simulation_queue_gamestates_delete_insert(const s_simulation_queue_gamestat
         bitstream_initialize(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1, 0, false);
         for (long word_index = 0; word_index < 64; word_index++)
-            packet.write_integer("clear-data", clear_data->bits[word_index], 32);
+            packet.write_integer("clear-data", clear_data->simulation_gamestate_entities_to_clear[word_index], 32);
         packet.finish_writing(0);
         long *stream_bit_position = &packet.m_bitstream_data.current_memory_bit_position;
         long bit_position = *stream_bit_position;
@@ -378,7 +378,7 @@ static __forceinline void simulation_gamestate_entities_clear_by_flags(const s_s
 {
     for (long absolute_index = 0; absolute_index < 2048; absolute_index++)
     {
-        if ((clear_data->bits[absolute_index >> 5] & (1UL << (absolute_index & 31))) != 0)
+        if ((clear_data->simulation_gamestate_entities_to_clear[absolute_index >> 5] & (1UL << (absolute_index & 31))) != 0)
         {
             s_simulation_gamestate_entity *datum = &((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index];
             long gamestate_index = absolute_index | (datum->identifier << 16);
@@ -393,7 +393,7 @@ void simulation_queue_gamestates_delete_apply(const s_simulation_queue_element *
     s_simulation_queue_gamestate_clear_data clear_data;
     memset(&clear_data, 0, sizeof(clear_data));
     packet.begin_reading();
-    unsigned long *bits = clear_data.bits;
+    unsigned long *bits = clear_data.simulation_gamestate_entities_to_clear;
     for (long word_index = 0; word_index < 64; word_index++)
         bits[word_index] = packet.read_integer("clear-data", 32);
     if (!packet.error_occurred())
@@ -452,9 +452,9 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
             packet.write_integer("spawn-rate", action->properties.spawn_time_in_seconds, 8);
             packet.write_integer("spare-clips", action->properties.shared_storage, 8);
             packet.write_integer("team-designator", action->properties.team_affiliation, 8);
-            packet.write_integer("placement-flags", action->properties.placement_flags, 8);
+            packet.write_integer("placement-flags", action->properties.flags, 8);
             packet.write_integer("teleporter-channel", action->properties.cached_object_type, 8);
-            packet.write_integer("boundary-shape", action->properties.boundary_shape, 8);
+            packet.write_integer("boundary-shape", action->properties.shape, 8);
             packet.write_raw_data("boundary", &action->properties.boundary_width, 128);
             break;
         }
@@ -529,9 +529,9 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
         action->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn-rate", 8);
         action->properties.shared_storage = (unsigned char)packet->read_integer("spare-clips", 8);
         action->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-designator", 8);
-        action->properties.placement_flags = (unsigned char)packet->read_integer("placement-flags", 8);
+        action->properties.flags = (unsigned char)packet->read_integer("placement-flags", 8);
         action->properties.cached_object_type = (signed char)packet->read_integer("teleporter-channel", 8);
-        action->properties.boundary_shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
+        action->properties.shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
         packet->read_raw_data("boundary", &action->properties.boundary_width, 128);
         break;
     }

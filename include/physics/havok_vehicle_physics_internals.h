@@ -15,7 +15,7 @@ struct s_contact_constraint_reference;
 struct s_havok_sphere_test
 {
     s_havok_sphere_test() {}
-    union { unsigned char hit; bool hit_found; };
+    bool hit;
     float distance;
     c_global_material_type global_material_type;
     real_point3d collision_point;

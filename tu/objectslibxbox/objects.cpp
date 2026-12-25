@@ -1166,7 +1166,7 @@ bool c_object_iterator_base::object_iterator_next_internal(void)
         datum++;
     }
     m_next_absolute_index = index;
-    m_datum = value;
+    m_object = value;
     return value != 0;
 }
 void objects_handle_deleted_object(long object_index)
@@ -3431,7 +3431,7 @@ static __forceinline void objects_lights_initialize_for_new_map()
     light_globals = (lights_game_globals_definition *)lights_game_globals;
     light_globals->can_use_flashlight = true;
     light_globals->game_time_at_last_flashlight_change = 0;
-    memset(light_globals->enabled_lights, 0, sizeof(light_globals->enabled_lights));
+    memset(light_globals->light_active_bitvector, 0, sizeof(light_globals->light_active_bitvector));
 }
 static __forceinline void objects_recycling_initialize_for_new_map()
 {
@@ -5213,7 +5213,7 @@ extern "C" bool collision_test_sphere(
                 if (bsp3d_test_point((const bsp3d *)::global_bsp3d_get(index), 0, point) != -1) {
                     collision_bsp_test_sphere_result sphere;
                     const collision_bsp *bsp = objects23_collision_global_bsp_get(index);
-                    long material = objects23_collision_global_structure_bsp_get(index)->breakable_surfaces.count;
+                    long material = objects23_collision_global_structure_bsp_get(index)->breakable_surface_sets.count;
                     s_breakable_surface_set *breakable = ::breakable_surface_get_first_set(index, -1);
                     c_collision_bsp_test_sphere_flags flags;
                     flags.set(_collision_bsp_test_sphere_leaves_bit, true);
@@ -5262,7 +5262,7 @@ static __forceinline long objects_lw_model_find_permutation(long model_index, lo
     long result = -1;
     if (model_index != -1 && region_index != -1 && permutation_name != 0) {
         const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', model_index);
-        const s_model_region *region = &((const s_model_region *)model->regions.address)[region_index];
+        const s_model_region *region = &((const s_model_region *)model->runtime_regions.address)[region_index];
         for (long permutation_index = 0; permutation_index < region->permutations.count; ++permutation_index) {
             if (((const s_model_region_permutation *)region->permutations.address)[permutation_index].name == permutation_name) {
                 result = permutation_index;
@@ -5632,8 +5632,8 @@ extern "C" void widgets_initialize_for_new_structure_bsp(unsigned long mask)
     for (long structure_bsp_index = 0; structure_bsp_index < 16; structure_bsp_index++) {
         if (mask & (1 << structure_bsp_index)) {
             struct structure_bsp *structure_bsp = global_structure_bsp_get(structure_bsp_index);
-            for (long widget_index = 0; widget_index < structure_bsp->widget_references.count; widget_index++) {
-                s_structure_bsp_widget_reference *reference = &((s_structure_bsp_widget_reference *)structure_bsp->widget_references.address)[widget_index];
+            for (long widget_index = 0; widget_index < structure_bsp->widget_marker_references.count; widget_index++) {
+                s_structure_bsp_widget_reference *reference = &((s_structure_bsp_widget_reference *)structure_bsp->widget_marker_references.address)[widget_index];
                 if (reference->marker != -1) {
                     for (long type_index = 0; type_index < 4; type_index++) {
                         short type = (short)type_index;
@@ -6031,8 +6031,8 @@ void object_compute_node_matrices_non_recursive(long object_index)
 #else
                         static c_static_flags<255> render_node_flags;
 #endif
-                        if (use_render_only_node_flags && !animation_node_flags_are_empty(&model->node_mask)) {
-                            objects_build_render_only_node_flags(&render_node_flags, &model->node_mask, node_matrices_count);
+                        if (use_render_only_node_flags && !animation_node_flags_are_empty(&model->render_only_node_flags)) {
+                            objects_build_render_only_node_flags(&render_node_flags, &model->render_only_node_flags, node_matrices_count);
                             node_mask = &render_node_flags;
                         }
                         internal_object_compute_animated_node_orientations(
@@ -6992,7 +6992,7 @@ static __forceinline long objects_attachments_effect_new_looping(s_attachment_ef
     creation_data.scale_a_function_reference = parameters.primary_scale;
     creation_data.scale_b_function_reference = parameters.secondary_scale;
     creation_data.change_color_reference = parameters.change_color;
-    creation_data.damage_reporting_type = damage_reporting_type;
+    creation_data.damage_reporting_info = damage_reporting_type;
     real_point3d origin;
     s_effect_vector vectors[2];
     object_get_origin(object_index, &origin);
@@ -7255,8 +7255,8 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
         objects_flags_set(&parent->physics_flags, 19, result);
         if (hit_mask & 2) {
             unit_datum *unit = (unit_datum *)object_get(object_index);
-            long minimum_ticks = (long)((float)game_time_globals->ticks_per_second * objects_soft_ceiling_three + 0.5f);
-            long maximum_ticks = (long)((float)game_time_globals->ticks_per_second * objects_soft_ceiling_six + 0.5f);
+            long minimum_ticks = (long)((float)game_time_globals->tick_rate * objects_soft_ceiling_three + 0.5f);
+            long maximum_ticks = (long)((float)game_time_globals->tick_rate * objects_soft_ceiling_six + 0.5f);
             long elapsed = unit->unit.last_in_soft_kill_volume_time == -1 ? -1 : game_time_get() - unit->unit.last_in_soft_kill_volume_time;
             if (elapsed == -1 || elapsed > maximum_ticks)
                 unit->unit.last_in_soft_kill_volume_time = game_time_get();
@@ -7317,7 +7317,7 @@ static __forceinline bool objects_new_validate_graph(long graph_index, long mode
         valid = ((const c_model_animation_graph *)
             global_tag_instances[datum_index_to_absolute_index(graph_index)].definition)->get_node_count() ==
             ((const s_model_definition *)
-            global_tag_instances[datum_index_to_absolute_index(model_index)].definition)->nodes.count;
+            global_tag_instances[datum_index_to_absolute_index(model_index)].definition)->runtime_nodes.count;
     }
     return valid;
 }
@@ -7514,10 +7514,10 @@ long object_new(object_placement_data *data)
             long model_variant_region_count = 0;
             bool needs_orientations = false;
             if (model) {
-                if (model->nodes.count >= 1)
-                    node_count = model->nodes.count;
-                if (model->regions.count >= 1)
-                    region_count = model->regions.count;
+                if (model->runtime_nodes.count >= 1)
+                    node_count = model->runtime_nodes.count;
+                if (model->runtime_regions.count >= 1)
+                    region_count = model->runtime_regions.count;
                 if (model->damage_info.count > 0)
                     model_variant_region_count = ((s_model_damage_info *)model->damage_info.address)->damage_sections.count;
                 if (model->animation_graph.index != -1 &&

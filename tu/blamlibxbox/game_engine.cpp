@@ -303,7 +303,7 @@ static __forceinline c_candy_monitor *entry_get(long id)
     c_candy_monitor *result = 0;
     if (id != -1) {
         for (long i = 0; i < 512; i++) {
-            if (table->m_candy_monitors[i].object_index == id) {
+            if (table->m_candy_monitors[i].m_spawned_object_index == id) {
                 result = &table->m_candy_monitors[i];
                 break;
             }
@@ -2206,13 +2206,13 @@ void game_engine_initialize_for_new_map(void)
         memset(info->metadata.description, 0, sizeof(info->metadata.description));
         csstrnzcpy(info->metadata.description, options->map_variant.metadata.description, sizeof(info->metadata.description));
         info->m_built_in = 0;
-        if (thread_state_test() && options->map_variant.variant_object_count != 0)
-            game_engine_globals->runtime_map_variant.variant_object_count = options->map_variant.variant_object_count;
+        if (thread_state_test() && options->map_variant.m_number_of_variant_objects != 0)
+            game_engine_globals->runtime_map_variant.m_number_of_variant_objects = options->map_variant.m_number_of_variant_objects;
     }
     for (long i = 0; i < 64; i++)
         game_engine_globals->dead_player_records[i].player_index = -1;
-    memset(game_engine_globals->teleporter_slot_table, 0, sizeof(game_engine_globals->teleporter_slot_table));
-    ((c_area_set<c_teleporter_area, 32> *)game_engine_globals->teleporter_slot_table)->initialize(0x440, 112, _multiplayer_team_designator_none);
+    memset(game_engine_globals->teleporter_globals, 0, sizeof(game_engine_globals->teleporter_globals));
+    ((c_area_set<c_teleporter_area, 32> *)game_engine_globals->teleporter_globals)->initialize(0x440, 112, _multiplayer_team_designator_none);
     game_engine_globals->game_time_at_last_respawn = 0;
     game_engine_globals->respawn_count_current_tick = 0;
     game_engine_apply_map_fixups(&game_globals->options); // TU2
@@ -2292,7 +2292,7 @@ static __forceinline c_game_engine *game_engine_time_current_engine(long index)
 // @address 0x21ca80 ?game_engine_get_time_left_in_ticks@@YAJ_N@Z
 long game_engine_get_time_left_in_ticks(bool update_event)
 {
-    long round_time_limit_ticks = game_time_globals->ticks_per_second * current_game_variant()->round_time_limit_minutes * 60;
+    long round_time_limit_ticks = game_time_globals->tick_rate * current_game_variant()->round_time_limit_minutes * 60;
     long round_time = game_time_globals->time - game_engine_globals->round_start_time;
     if (game_time_globals->time - game_engine_globals->round_start_time < 0)
         round_time = 0;
@@ -2563,9 +2563,9 @@ extern "C" void game_engine_update_player(long player_index)
         player->recently_spawned_timer--;
     if (!thread_state_test() && player->unit_index != -1 && game_engine_in_round()) {
         game_time_globals_definition *game_time = game_time_globals;
-        if (game_time->time % game_time->ticks_per_second == 0)
+        if (game_time->time % game_time->tick_rate == 0)
             game_results_statistic_increment(player_index & 0xffff, _game_team_none, _game_results_statistic_seconds_alive, 1);
-        if (game_time->time % (game_time->ticks_per_second * 5) == 0)
+        if (game_time->time % (game_time->tick_rate * 5) == 0)
             simulation_action_object_force_update(player->unit_index, 2);
     }
     long unit_index = player->unit_index;
@@ -2598,7 +2598,7 @@ extern "C" void game_engine_update_player(long player_index)
     }
     if (player->unit_index != -1) {
         if (player->without_unit_timer != -1 && thread_state_test())
-            player->respawn_counter++;
+            player->spawn_count++;
         player->without_unit_timer = -1;
         if (player->with_unit_timer == -1) {
             player->with_unit_timer = 0;
@@ -3291,7 +3291,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
         player_index = player_mapping_globals->output_user_player_mapping[user_index];
     bool result = true;
     memset(state, 0, sizeof(*state));
-    state->game_type = game_engine_get_type();
+    state->game_engine_type = game_engine_get_type();
     if (player_index != -1 && statborg)
     {
         player_datum *player = player_get(player_index);
@@ -3307,7 +3307,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
         }
         if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16)
         {
-            usnzprintf(state->variant_name, 32, L"%s", current_game_variant()->name);
+            usnzprintf(state->variant_name_string, 32, L"%s", current_game_variant()->name);
             state->timed_game = game_engine_check_round_time_limit_seconds() != 0;
             game_engine_parse_utf_character(state->time_left_string);
             state->round_starting = game_engine_hud_round_time_get() < game_tick_rate() * 5;
@@ -3405,7 +3405,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
         const c_game_engine *engine = current_game_engine();
         if (engine)
             engine->get_hud_interface_state(player_index, state);
-        if (state->sudden_death)
+        if (state->in_sudden_death)
         {
             c_static_wchar_string<256> text;
             text.clear();
@@ -3861,8 +3861,8 @@ void game_engine_update(void)
     if (!thread_state_test() && game_engine_in_round() && TEST_BIT(game_engine_globals->flags, 0)) {
         s_game_engine_score_list score_list;
         game_engine_scoring_build_score_list(&score_list, 0, false);
-        game_engine_scoring_update_leaders_internal((s_game_engine_score_list *)game_engine_globals->leaders, &score_list);
-        memcpy(game_engine_globals->leaders, &score_list, sizeof(score_list));
+        game_engine_scoring_update_leaders_internal((s_game_engine_score_list *)game_engine_globals->round_scoring_list, &score_list);
+        memcpy(game_engine_globals->round_scoring_list, &score_list, sizeof(score_list));
         game_engine_globals->flags &= ~1;
     }
     game_engine_update_player_states();
@@ -3943,8 +3943,8 @@ extern "C" void map_variant_create_additional_objects(void *map_variant_data)
                     definition_index = map_variant->quotas[object.definition_index].object_definition_index;
                     if (!game_engine_sandbox_is_active()) {
                         create_object &=
-                            (game_engine_has_symmetric_rules() && object.multiplayer_game_object_properties.placement_flags.test(_variant_placement_symmetric_bit)) ||
-                            (game_engine_current_game_rules_asymmetric() && object.multiplayer_game_object_properties.placement_flags.test(_variant_placement_asymmetric_bit));
+                            (game_engine_has_symmetric_rules() && object.multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit)) ||
+                            (game_engine_current_game_rules_asymmetric() && object.multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit));
                         long scenario_engine = game_engine_variant_scenario_engine(game_engine_get_type());
                         create_object &= object.multiplayer_game_object_properties.game_engine_flags.test(static_cast<e_scenario_game_engine>(scenario_engine));
                         if (game_get_grenade_type_index_from_item_defintion(definition_index) != -1)
@@ -3982,7 +3982,7 @@ void game_engine_initialize_for_new_round(void)
     s_game_engine_globals *globals = game_engine_globals;
     if (current_game_engine_entry() != 0)
     {
-        memset(globals->leaders, 0, sizeof(globals->leaders));
+        memset(globals->round_scoring_list, 0, sizeof(globals->round_scoring_list));
         globals->round_timer_in_seconds = current_game_variant()->round_time_limit_minutes * 60;
         if (game_engine_globals->round_index > 0)
         {

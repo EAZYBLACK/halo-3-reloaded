@@ -1656,7 +1656,7 @@ static void game_state_move_solo_save_to_player(const game_player_options *local
     }
     for (long i = 0; i < 4; i++) {
         // Campaign scoring finds the player's score by the identifier.
-        unsigned char *scored_player = g_campaign_metagame_runtime_globals->stats[i].identifier;
+        unsigned char *scored_player = g_campaign_metagame_runtime_globals->stats[i].player_identifier;
         if (memcmp(scored_player, &saved_player.player_identifier, sizeof(s_player_identifier)) == 0)
             memcpy(scored_player, &local_player->player_identifier, sizeof(s_player_identifier));
     }

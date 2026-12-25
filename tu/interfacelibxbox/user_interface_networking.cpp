@@ -543,7 +543,7 @@ static __forceinline bool uinl_network_life_cycle_in_target_session(c_network_se
 {
     bool result = false;
     if (g_network_life_cycle_globals.initialized) {
-        c_network_session *current = g_network_life_cycle_globals.manager.m_target_squad_session;
+        c_network_session *current = g_network_life_cycle_globals.manager.m_target_session;
         if (!current->disconnected()) {
             if (session)
                 *session = current;
@@ -887,7 +887,7 @@ extern "C" void user_interface_initialize_coop_game_settings(int unused_context,
 {
     game_options options;
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
+    _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
     const long max_coop_players = saved_game_files_get_max_coop_players();
     long total_players = user_interface_squad_exists() ? user_interface_squad_get_player_count() : 1;
     long local_players = user_interface_squad_exists() ? user_interface_squad_get_local_player_count() : total_players;
@@ -904,7 +904,7 @@ extern "C" void user_interface_initialize_coop_game_settings(int unused_context,
         && network_squad_session_set_campaign_metagame_scoring(options.campaign_metagame_scoring)
         && network_squad_session_set_campaign_insertion_point(options.campaign_insertion_point)) {
         __lwsync();
-        _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, controller_index);
+        _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, controller_index);
     }
 }
 

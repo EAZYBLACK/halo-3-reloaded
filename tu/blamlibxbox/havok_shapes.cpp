@@ -216,9 +216,9 @@ unsigned int c_environment_surface_shape::getFirstKey() const
     unsigned int result = (unsigned int)-1;
     long bsp_index = m_structure_bsp_index;
     struct structure_bsp *structure_bsp = global_structure_bsp_get(bsp_index);
-    s_structure_bsp_resource *resource = &structure_bsp->resource;
+    s_structure_bsp_resource *resource = &structure_bsp->resource_interface;
     if (get_bsp_surface_count(havok_shapes25ffd0_collision_bsp_get(resource)) > 0) {
-        collision_bsp *bsp = havok_shapes25ffd0_collision_bsp_get(&structure_bsp->resource);
+        collision_bsp *bsp = havok_shapes25ffd0_collision_bsp_get(&structure_bsp->resource_interface);
         bool sink = surface_has_sink(bsp, 0);
         result = shape_key_from_values(0, sink ? 0 : 5, 1);
     }
@@ -230,7 +230,7 @@ unsigned int c_environment_surface_shape::getFirstKey() const
             do {
                 structure_instanced_geometry_instance *instance =
                     &((structure_instanced_geometry_instance *)structure_bsp->instanced_geometry_instances.address)[i];
-                structure_instanced_geometry_definition *definition = &definitions[instance->definition_index];
+                structure_instanced_geometry_definition *definition = &definitions[instance->definition_block_index];
                 if (definition->bsp.surfaces.count > 0)
                     return shape_key_from_values(i, 0, 2);
                 i++;
@@ -254,14 +254,14 @@ void c_environment_mopp_bv_tree_shape::query_sphere(const phys_sphere &sphere, p
             &((structure_instanced_geometry_instance *)global_structure_bsp_get(
                 m_environment_surface_shape->m_structure_bsp_index)->instanced_geometry_instances.address)[index];
         structure_instanced_geometry_definition *definition =
-            &havok_shapes_collision_definitions_get(m_environment_surface_shape->m_structure_bsp_index)[instance->definition_index];
+            &havok_shapes_collision_definitions_get(m_environment_surface_shape->m_structure_bsp_index)[instance->definition_block_index];
         if (definition->bsp.surfaces.count > 8192)
             continue;
-        s_collision_bsp_physics_definition *physics = instance->physics.begin();
+        s_collision_bsp_physics_definition *physics = instance->bsp_physics.begin();
         phys_transform transform;
         phys_vec4 position;
         position.m_simd_quad = sphere.get_contact_position().m_simd_quad;
-        phys_transform_from_matrix4x3(&transform, &instance->transform);
+        phys_transform_from_matrix4x3(&transform, &instance->world_transform);
         position.vec_set_transformed_inverse_pos(transform, position);
         keys.remove_at(i);
         i--;
@@ -297,13 +297,13 @@ void c_environment_mopp_bv_tree_shape::query_obb(const phys_transform &transform
             &((structure_instanced_geometry_instance *)global_structure_bsp_get(
                 m_environment_surface_shape->m_structure_bsp_index)->instanced_geometry_instances.address)[index];
         structure_instanced_geometry_definition *definition =
-            &havok_shapes_collision_definitions_get(m_environment_surface_shape->m_structure_bsp_index)[instance->definition_index];
+            &havok_shapes_collision_definitions_get(m_environment_surface_shape->m_structure_bsp_index)[instance->definition_block_index];
         if (definition->bsp.surfaces.count > 8192)
             continue;
-        s_collision_bsp_physics_definition *physics = instance->physics.begin();
+        s_collision_bsp_physics_definition *physics = instance->bsp_physics.begin();
         phys_transform instance_transform;
         phys_transform relative_transform;
-        phys_transform_from_matrix4x3(&instance_transform, &instance->transform);
+        phys_transform_from_matrix4x3(&instance_transform, &instance->world_transform);
         relative_transform.set_mul_inverse_mul(instance_transform, transform);
         keys.remove_at_and_copy(i);
         i--;
@@ -617,15 +617,15 @@ void c_environment_mopp_bv_tree_shape::query_aabb(const phys_aabb &aabb, phys_ar
                 &((structure_instanced_geometry_instance *)global_structure_bsp_get(
                 m_environment_surface_shape->m_structure_bsp_index)->instanced_geometry_instances.address)[index];
             structure_instanced_geometry_definition *definition = &havok_shapes_collision_definitions_get(
-                m_environment_surface_shape->m_structure_bsp_index)[instance->definition_index];
+                m_environment_surface_shape->m_structure_bsp_index)[instance->definition_block_index];
             if (definition->bsp.surfaces.count <= 8192) {
-                s_collision_bsp_physics_definition *physics = instance->physics.begin();
+                s_collision_bsp_physics_definition *physics = instance->bsp_physics.begin();
                 phys_transform instance_transform;
                 phys_transform box_transform;
                 phys_transform relative_transform;
                 phys_vec4 half_extents;
                 phys_vec4 size;
-                phys_transform_from_matrix4x3(&instance_transform, &instance->transform);
+                phys_transform_from_matrix4x3(&instance_transform, &instance->world_transform);
                 size.set_sub4(aabb.m_max_limit, aabb.m_min_limit);
                 half_extents.m_simd_quad = __vmulfp(size.m_simd_quad, phys_simd_scalar(0.5f).m_simd_scalar);
                 havok_shapes_identity(box_transform, zero);
@@ -746,12 +746,12 @@ unsigned int c_environment_surface_shape::getNextKey(unsigned int old_key) const
     structure_bsp *structure = global_structure_bsp_get(m_structure_bsp_index);
 
     unsigned int result = (unsigned int)-1;
-    long count = get_bsp_surface_count(havok_shapes25ffd0_collision_bsp_get(&structure->resource));
+    long count = get_bsp_surface_count(havok_shapes25ffd0_collision_bsp_get(&structure->resource_interface));
     bool found = false;
     long index, sub_index, type;
     values_from_shape_key(&index, &sub_index, &type, old_key);
     if (type == 1) {
-        collision_bsp *bsp = havok_shapes25ffd0_collision_bsp_get(&structure->resource);
+        collision_bsp *bsp = havok_shapes25ffd0_collision_bsp_get(&structure->resource_interface);
         if (surface_has_sink(bsp, index) && sub_index < 4) {
             found = true;
             result = shape_key_from_values(index, sub_index + 1, 1);
@@ -773,8 +773,8 @@ unsigned int c_environment_surface_shape::getNextKey(unsigned int old_key) const
             for (; index < instance_count - 1; ++index) {
                 const structure_instanced_geometry_instance *instance =
                     &((structure_instanced_geometry_instance *)structure->instanced_geometry_instances.address)[index + 1];
-                const structure_instanced_geometry_definition *definition = &definitions[instance->definition_index];
-                if (definition->bsp.surfaces.count != 0 && definition->mopp_codes.count != 0 && instance->physics.count() != 0 &&
+                const structure_instanced_geometry_definition *definition = &definitions[instance->definition_block_index];
+                if (definition->bsp.surfaces.count != 0 && definition->mopp_codes.count != 0 && instance->bsp_physics.count() != 0 &&
                     !(instance->flags & 2)) {
                     return shape_key_from_values(index + 1, 0, 2);
                 }

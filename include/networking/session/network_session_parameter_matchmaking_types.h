@@ -10,13 +10,13 @@ struct s_network_session_parameter_matchmaking_rematch_team_data
 {
     long host_peer_index;
     unsigned long rematch_peer_mask;
-    bool join_data_valid;
+    bool host_join_data_valid;
     s_transport_session_description host_description;
 };
 
 struct s_network_session_parameter_matchmaking_rematch_data
 {
-    unsigned long team_rematch_mask;
+    unsigned long team_valid_mask;
     s_network_session_parameter_matchmaking_rematch_team_data teams[16];
 };
 typedef char network_session_parameter_matchmaking_rematch_data_size_check[(sizeof(s_network_session_parameter_matchmaking_rematch_data) == 1156) ? 1 : -1];

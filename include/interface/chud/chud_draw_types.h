@@ -93,8 +93,8 @@ struct s_chud_widget_placement_data
     union { float f0; struct { unsigned short anchor; unsigned short anchor_flags; }; };
     float anchor_x;
     float anchor_y;
-    real_point2d offset;
-    real_vector2d scale;
+    real_point2d origin_offset;
+    real_vector2d widget_scale;
 };
 struct s_widget_geometry_vertex
 {
@@ -107,10 +107,10 @@ struct s_widget_geometry_quad_simple
 };
 struct s_widget_geometry
 {
-    real_point3d position;
-    real_vector2d scale;
-    real_point3d offset;
-    real_euler_angles3d rotation;
+    real_point3d widget_origin;
+    real_vector2d widget_scale;
+    real_point3d origin_offset;
+    real_euler_angles3d widget_orientation;
     long texture_handle;
     long texture_address_mode;
     union { struct { float x0, x1, y0, y1; }; real_rectangle2d bounds; };
@@ -223,7 +223,7 @@ private:
     float m_noise_a_theta;
     float m_noise_b_theta;
     real_point3d m_effect_origin;
-    c_chud_point_tracker m_tracker;
+    c_chud_point_tracker m_effect_tracker;
     float m_effect_blend;
     float m_cortana_distance_t;
     float m_desired_power;

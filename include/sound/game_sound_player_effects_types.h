@@ -12,7 +12,7 @@ struct s_player_effect
 
 struct s_game_sound_player_effects_globals
 {
-    s_player_effect effects[2];
+    s_player_effect sound_effects[2];
 };
 
 typedef char player_effects_globals_size[(sizeof(s_game_sound_player_effects_globals) == 40) ? 1 : -1];

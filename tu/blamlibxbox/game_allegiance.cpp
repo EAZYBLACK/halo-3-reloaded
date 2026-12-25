@@ -157,7 +157,7 @@ bool game_team_is_traitor(e_game_team team_a, e_game_team team_b)
 
 static __forceinline long game_allegiance_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
+    return (long)((float)tls_game_time_globals()->tick_rate * seconds + 0.5f);
 }
 static __forceinline void game_allegiance_copy(game_allegiance *destination, const game_allegiance *source)
 {

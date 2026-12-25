@@ -722,7 +722,7 @@ static __forceinline prop_view *clump_prop_update_view_get(const prop_ref_datum 
     prop_view *result=0;
     if(ref->tracking_index!=-1) {
         tracking_datum *datum = datum_get<tracking_datum>(TLS_PROP_DATA, ref->tracking_index);
-        if(datum) result=&datum->tracking_view;
+        if(datum) result=&datum->view;
     }
     return result;
 }
@@ -902,7 +902,7 @@ static __forceinline float clump_init_random_range(unsigned long *seed,float low
  return low+(high-low)*(1.5259022e-5f*(float)(*seed>>16));
 }
 static __forceinline long clump_init_timer(float seconds) {
- return seconds>0.0f ? (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second*seconds+0.5f) : -1;
+ return seconds>0.0f ? (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate*seconds+0.5f) : -1;
 }
 static __forceinline void clump_init_set_ai_flag(unsigned char *flags,long bit,bool value) {
  if(value) *flags |= (1<<bit); else *flags &= ~(1<<bit);
@@ -947,7 +947,7 @@ void clump_handle_deleted_object(long deleted_object_index)
     if (object_type == 11) {
         swarm_creature_state *swarm = clump_deleted_swarm_block_get(object);
         if (swarm) {
-            long swarm_index = swarm->member_swarm_index;
+            long swarm_index = swarm->swarm_index;
             is_swarm = true;
             if (swarm_index != -1) {
                 swarm_creature_iterator iterator;
@@ -1122,7 +1122,7 @@ float clump_consider_object(long object_index,long clump_index,long prop_index,t
           *)object)->creature.ai_state_storage);
       bool enemy=::game_team_is_enemy((e_game_team)((creature_datum *)object)->creature.team, (e_game_team)clump->team_index);
       if(enemy) {type=1;weight=3.0f;} else {type=2;weight=0.0f;}
-      long swarm_index=state->member_swarm_index;
+      long swarm_index=state->swarm_index;
       if(swarm_index!=-1) {
        swarm_creature_iterator iterator;
        iterator.creature_index=-1;
@@ -1203,7 +1203,7 @@ void clump_new_prop_init(long clump_index,long prop_index,short type,float weigh
     prop->actor_index=state->actor_index; prop->team_index=((creature_datum *)object)->creature.team;
     bool enemy=::game_team_is_enemy((e_game_team)clump->team_index, (e_game_team)prop->team_index); prop->enemy=enemy;
     prop->ally=!enemy; prop->player=false;
-    prop->swarm=state->member_swarm_index!=-1;
+    prop->swarm=state->swarm_index!=-1;
     break;
    }
    case 1:
@@ -2247,8 +2247,8 @@ static __forceinline void clump_absorb_mark_destination(long destination_index)
         bool single = true;
         if (object->object.type == 11) {
             swarm_creature_state *block = clump_absorb_block(object);
-            if (block && block->member_swarm_index != -1) {
-                swarm_datum *swarm = datum_get<swarm_datum>(g_swarm_data, block->member_swarm_index);
+            if (block && block->swarm_index != -1) {
+                swarm_datum *swarm = datum_get<swarm_datum>(g_swarm_data, block->swarm_index);
                 swarm_creature_iterator creatures;
                 creatures.next_creature_index = swarm->first_swarm_creature_index;
                 while (clump_absorb_creature_next(&creatures))

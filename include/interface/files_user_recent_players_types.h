@@ -6,10 +6,10 @@
 struct s_files_user_recent_players_entry
 {
     unsigned short hopper_identifier;
-    unsigned short player_identifier[4];
+    unsigned short xuid[4];
 };
 typedef char banhammer_repeated_play_entry_size_check[(sizeof(s_files_user_recent_players_entry) == 10) ? 1 : -1];
-typedef char banhammer_repeated_play_identifier_offset_check[(offsetof(s_files_user_recent_players_entry, player_identifier) == 2) ? 1 : -1];
+typedef char banhammer_repeated_play_identifier_offset_check[(offsetof(s_files_user_recent_players_entry, xuid) == 2) ? 1 : -1];
 
 // 'furp' chunk payload (major version 2). The banhammer reader bounds
 // entry_count by 384 and copies 10-byte entries from offset 4.

@@ -28,11 +28,11 @@ struct animation_thread
     unsigned short identifier;
     short pad;
     long unit_index;
-    unsigned short ticks;
+    unsigned short ticks_left;
     unsigned short flags;
     long relative_ticks;
     unsigned char *event_stream;
-    unit_control_data controler;
+    unit_control_data controller;
     animation_playback_controller animation_state;
     short version;
 };
@@ -43,7 +43,7 @@ typedef char recorded_animation_definition_events_offset[(offsetof(recorded_anim
 typedef char animation_thread_size[(sizeof(void *) != 4 || ((sizeof(animation_thread) == 160) )) ? 1 : -1];
 typedef char animation_thread_flags_offset[(offsetof(animation_thread, flags) == 10) ? 1 : -1];
 typedef char animation_thread_stream_offset[(offsetof(animation_thread, event_stream) == 16) ? 1 : -1];
-typedef char animation_thread_control_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, controler) == 20) )) ? 1 : -1];
+typedef char animation_thread_control_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, controller) == 20) )) ? 1 : -1];
 typedef char animation_thread_controller_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, animation_state) == 144) )) ? 1 : -1];
 typedef char animation_thread_codec_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, version) == 156) )) ? 1 : -1];
 

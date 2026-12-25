@@ -9,14 +9,14 @@
 // Global user-interface state, including the datasource registry.
 struct s_user_interface_globals {
     c_synchronized_long flags;
-    c_synchronized_long reload_from_persistent_storage_controler_at_next_map_load;
-    c_synchronized_long milliseconds;
+    c_synchronized_long m_reload_from_persistent_storage_controller_at_next_map_load;
+    c_synchronized_long m_current_milliseconds;
     c_synchronized_long last_event_handled_milliseconds;
     c_synchronized_long last_scenario_load_time_milliseconds; // UI clock when the current map was initialized
     long show_game_end_scoreboard_at_game_time; // game time tick until which the scoreboard stays blocked; INT_MAX when inactive
-    c_synchronized_long campaign_id; // campaign of the map being loaded; -1 when none
-    c_synchronized_long map_id; // map being loaded; -1 when none
-    c_synchronized_long campaign_difficulty; // difficulty of the selected campaign; -1 when none
+    c_synchronized_long m_selected_campaign_id; // campaign of the map being loaded; -1 when none
+    c_synchronized_long m_selected_campaign_map_id; // map being loaded; -1 when none
+    c_synchronized_long m_selected_campaign_difficulty; // difficulty of the selected campaign; -1 when none
     c_user_interface_main_menu_music music_manager;
     c_synchronized_long last_fancy_render_time;
     c_gui_tag_datasource global_datasources[32];

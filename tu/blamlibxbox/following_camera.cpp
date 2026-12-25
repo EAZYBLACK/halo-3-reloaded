@@ -96,7 +96,7 @@ void c_following_camera::set_target(long target)
     m_distance_scale = 1.0f;
     m_zoomed = 0;
     m_zoom_level = 0;
-    m_last_seat_index = -1;
+    m_seat_index = -1;
     m_prefer_tight = 0;
     m_acceleration_offset = *global_zero_vector3d;
 }
@@ -107,9 +107,9 @@ void camera_track_splut(const s_unit_camera *camera, float time, real_vector3d *
 {
     long track_index = -1;
     long index = alternate ? 1 : 0;
-    if (camera->camera_tracks.count()) {
-        long last = camera->camera_tracks.count() - 1;
-        const s_unit_camera_track *reference = &camera->camera_tracks[index > last ? last : index];
+    if (camera->unit_camera_tracks.count()) {
+        long last = camera->unit_camera_tracks.count() - 1;
+        const s_unit_camera_track *reference = &camera->unit_camera_tracks[index > last ? last : index];
         if (reference) track_index = reference->track.index;
     }
     if (track_index == -1) track_index = global_game_globals->camera.begin()->default_unit_camera_track.index;
@@ -392,14 +392,14 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     result->horizontal_field_of_view *= camera_field_of_view_setting_scale();
     result->horizontal_field_of_view = PIN(result->horizontal_field_of_view, k_following_camera_fov_min, k_following_camera_fov_max);
     result->flags |= 0x800;
-    if (camera_info.unit_index != m_last_unit_index || camera_info.seat_index != m_last_seat_index)
+    if (camera_info.unit_index != m_last_unit_index || camera_info.seat_index != m_seat_index)
     {
         float timer = result->timer;
         if (timer < 0.5f)
             timer = 0.5f;
         result->timer = timer;
     }
-    m_last_seat_index = camera_info.seat_index;
+    m_seat_index = camera_info.seat_index;
     m_last_unit_index = camera_info.unit_index;
     if (camera_info.seat_index != -1)
     {
@@ -414,7 +414,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             } while (parent != -1);
         }
         result->collision_ignore_objects[0] = ultimate;
-        result->ignore_object_count = 1;
+        result->collision_ignore_objects_count = 1;
         result->flags |= 0x20;
     }
     if (camera_info.unit_camera)
@@ -481,17 +481,17 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             generate_up_vector3d(&result->forward, &result->up);
         }
     }
-    if (camera_info.unit_index != -1 && camera_info.unit_camera && camera_info.unit_camera->camera_acceleration.count())
+    if (camera_info.unit_index != -1 && camera_info.unit_camera && camera_info.unit_camera->unit_camera_acceleration_block.count())
     {
         real_vector3d *offset_vector = &m_acceleration_offset;
 #if !defined(_XBOX) || defined(__clang__)
         real_vector3d velocity;
         following_camera_display_velocity(user_index, camera_info.unit_index, &result->focus_velocity, &velocity);
         following_camera_update_acceleration(seconds, offset_vector, &result->forward, &result->up, &velocity,
-            camera_info.unit_camera->camera_acceleration.begin());
+            camera_info.unit_camera->unit_camera_acceleration_block.begin());
 #else
         following_camera_update_acceleration(seconds, offset_vector, &result->forward, &result->up, &result->focus_velocity,
-            camera_info.unit_camera->camera_acceleration.begin());
+            camera_info.unit_camera->unit_camera_acceleration_block.begin());
 #endif
         point_from_line3d(&result->focus_position, offset_vector, 1.0f, &result->focus_position);
     }

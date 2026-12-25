@@ -215,10 +215,10 @@ struct s_tracked_background_sound {
     float portal_scale;
     float exterior_scale;
     short palette_index;
-    s_cluster_reference cluster;
+    s_cluster_reference cluster_reference;
     long background_sound_index;
     float loop_scale;
-    real_decibel gain;
+    real_decibel gain_db;
     bool use_alternate_track;
 };
 struct s_active_background_sound {
@@ -770,7 +770,7 @@ extern "C" bool update_impulse_sound_output(
   output->output_flags = 1;
   output->distance_bits = 0;
   output->gain_bits = 0xc2800000;
-  output->range = attachment->additional_gain_range;
+  output->stereo_mix = attachment->stereo_mix;
   if (attachment->extra_data_flags & 4) output->output_flags = 65;
  }
  return attachment->extra_data_flags != 0;
@@ -2436,17 +2436,17 @@ void game_looping_sound_get_source(long looping_sound_index, s_sound_source *sou
                 }
                 if (object->inner_cone_angle > 0.0f) {
                     sound_source->source_flags.set(4, true);
-                    sound_source->inner_cone_angle = sound_source_quantize_cone_angle(object->inner_cone_angle);
+                    sound_source->quantized_override_inner_cone_angle = sound_source_quantize_cone_angle(object->inner_cone_angle);
                 }
                 if (object->outer_cone_angle > 0.0f) {
                     sound_source->source_flags.set(5, true);
-                    sound_source->outer_cone_angle = sound_source_quantize_cone_angle(object->outer_cone_angle);
+                    sound_source->quantized_override_outer_cone_angle = sound_source_quantize_cone_angle(object->outer_cone_angle);
                 }
                 real_decibel zero_gain = { 0.0f };
                 bool override_gain = game_sound_looping_source_gain_less(&object->outer_cone_gain, &zero_gain);
                 if (override_gain) {
                     sound_source->source_flags.set(6, true);
-                    sound_source->outer_cone_gain = object->outer_cone_gain;
+                    sound_source->override_outer_cone_gain_db = object->outer_cone_gain;
                 }
             }
             long definition_index = game_sound_looping_source_definition_index(datum);
@@ -2931,9 +2931,9 @@ extern "C" void game_sound_update_background_sound(const s_cluster_reference &cl
                     const s_scenario_acoustics_ambience *entry = structure_bsp_get_ambience_palette_entry(bsp, palette_index);
                     sound->background_sound_index = definition_index;
                     sound->palette_index = (short)palette_index;
-                    sound->gain = gains[index];
-                    sound->cluster.bsp_index = cluster.bsp_index;
-                    sound->cluster.cluster_index = (unsigned char)cluster_indices[index];
+                    sound->gain_db = gains[index];
+                    sound->cluster_reference.bsp_index = cluster.bsp_index;
+                    sound->cluster_reference.cluster_index = (unsigned char)cluster_indices[index];
                     if (entry->scale_flags & 1) {
                         sound->interior_scale = entry->interior_scale;
                         sound->portal_scale = entry->portal_scale;
@@ -2990,11 +2990,11 @@ extern "C" void game_sound_update_background_sound(const s_cluster_reference &cl
             active.push();
             s_active_background_sound *background = active.get_top();
             background->definition_index = sound->background_sound_index;
-            background->gain_db = sound->gain;
+            background->gain_db = sound->gain_db;
             background->scale = sound->loop_scale;
             background->play_details = index == 0 && (!cinematic_in_progress() || g_game_sound_globals->environment.ambience_details_enabled);
             background->background_sound_type = index;
-            background->cluster_reference = sound->cluster;
+            background->cluster_reference = sound->cluster_reference;
             background->palette_index = sound->palette_index;
             background->max_gain_speed = game_sound_background_fade_time(bsp, background->palette_index, delta);
             background->use_alternate_track = sound->use_alternate_track;
@@ -3478,7 +3478,7 @@ void game_sound_update_listeners(float delta)
 static __forceinline void game_sound_restore_player_effects()
 {
     for (long index = 0; index < 2; index++) {
-        s_player_effect *effect = &g_game_sound_player_effects_globals->effects[index];
+        s_player_effect *effect = &g_game_sound_player_effects_globals->sound_effects[index];
         if (effect->active) {
             switch ((unsigned long)index) {
             case 0: {

@@ -36,10 +36,7 @@ struct squad_datum {
     float current_strength_fraction;
     short prebattle_living_count;
     short current_in_combat_count;
-    union {
-        real_point3d centroid;
-        real_point3d mean_position;
-    };
+    real_point3d mean_position;
     short spawn_count;
     signed char highest_combat_status;
     short remain_active_timer;

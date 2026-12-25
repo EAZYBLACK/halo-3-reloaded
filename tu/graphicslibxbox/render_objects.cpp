@@ -263,12 +263,12 @@ static __forceinline s_structure_globals *render_objects_structure_globals_get()
 static __forceinline void render_objects_cluster_mark(s_render_objects_bsp_reference reference)
 {
   s_structure_globals *globals = render_objects_structure_globals_get();
-  globals->cluster_markers[reference.bsp_index][reference.cluster_index] = globals->cluster_marker;
+  globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] = globals->cluster_marker;
 }
 static __forceinline bool render_objects_cluster_unmarked(s_render_objects_bsp_reference reference)
 {
   s_structure_globals *globals = render_objects_structure_globals_get();
-  return globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
+  return globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
 }
 static __forceinline structure_bsp *render_objects_bsp_get(long bsp_index)
 {
@@ -343,7 +343,7 @@ extern "C" void structure_compute_cluster_distances(s_render_objects_bsp_referen
   long cluster_indices[4096];
   for (long i = 0; i < count; i++) {
     s_render_objects_bsp_reference reference = references[i];
-    if (globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker) {
+    if (globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker) {
       cluster_indices[render_objects_cluster_reference_index(references[i])] = i;
       distances[i] = structure_find_closest_cluster_distance_by_seams(source, point, cluster_indices, reference);
     } else {
@@ -369,7 +369,7 @@ extern "C" void *render_objects_get_cluster_element(s_render_objects_bsp_referen
         if (element_tag != 0) {
           structure_bsp *bsp_tag =
               (structure_bsp *)tag_get(0, ((scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index);
-          signed char element_index = ((structure_cluster *)bsp_tag->clusters.address)[reference.cluster_index].atmosphere_index;
+          signed char element_index = ((structure_cluster *)bsp_tag->clusters.address)[reference.cluster_index].atmosphere_palette_index;
           if (element_index != -1) {
             unsigned short element =
                 ((structure_atmosphere_palette_entry *)bsp_tag->atmosphere_palette.address)[element_index].atmosphere_setting_index;
@@ -484,7 +484,7 @@ struct s_part;
 extern "C" void object_renderer_submit_object_instances(s_mesh_part_counter *counter, s_render_object_info *object_info, unsigned long flags)
 {
   render_model_definition *definition =
-      (render_model_definition *)tag_get(0, object_info->definition_index);
+      (render_model_definition *)tag_get(0, object_info->render_model_index);
   void *address;
   if (definition->instance_mesh_index != -1 && definition->instance_placements.count > 0 &&
       object_get_render_model_instance_bitfield_visible(object_info->object_index, &address)) {
@@ -886,9 +886,9 @@ extern "C" void atmosphere_fog_interface_accumulate_atmosphere_settings(s_cluste
     real_rgb_color color;
     real_vector3d direction;
     atmosphere_fog_interface_get_sun_parameters(cluster, setting, &color, &direction);
-    parameters->sun_color.red = color.red * weight + parameters->sun_color.red;
-    parameters->sun_color.green = color.green * weight + parameters->sun_color.green;
-    parameters->sun_color.blue = color.blue * weight + parameters->sun_color.blue;
+    parameters->sun_intensity.red = color.red * weight + parameters->sun_intensity.red;
+    parameters->sun_intensity.green = color.green * weight + parameters->sun_intensity.green;
+    parameters->sun_intensity.blue = color.blue * weight + parameters->sun_intensity.blue;
     parameters->sun_direction.i = direction.i * weight + parameters->sun_direction.i;
     parameters->sun_direction.j = direction.j * weight + parameters->sun_direction.j;
     parameters->sun_direction.k = direction.k * weight + parameters->sun_direction.k;
@@ -1025,10 +1025,10 @@ static __forceinline const s_model_skinning_matrix *render_objects_skinning_rigi
 void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *mesh_part, bool allow_redundant_state_filtering)
 {
   render_model_definition *model = (render_model_definition *)tag_get(0, 
-      mesh_part->info->definition_index);
+      mesh_part->info->render_model_index);
   s_render_geometry *geometry = &model->render_geometry;
   s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[mesh_part->mesh_index];
-  render_mesh_submit_compression((const s_compression_info *)geometry->compression_info.address);
+  render_mesh_submit_compression((const s_compression_info *)geometry->compression_infos.address);
   long matrix_count = 1;
   s_model_skinning *skinning = render_objects_get_skinning(mesh_part->info->skinning_memory_designator);
   const s_model_skinning_matrix *matrices;
@@ -1054,17 +1054,17 @@ void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *me
 extern "C" void render_object_context_mesh_part(s_context_mesh_part *part, long p1, long p2, long entry_point)
 {
   render_model_definition *definition =
-      (render_model_definition *)tag_get(0, part->info->definition_index);
+      (render_model_definition *)tag_get(0, part->info->render_model_index);
   s_render_geometry *entries = &definition->render_geometry;
   s_mesh *entry = &((s_mesh *)entries->meshes.address)[part->mesh_index];
   c_object_renderer::setup_shared_state_for_mesh_part(part, (e_entry_point)entry_point);
-  if (part->info->cinematic_clip_plane_mask != 0) {
+  if (part->info->clip_plane_masks != 0) {
     D3DXPLANE *plane = g_render_clip_planes;
     long plane_index = 0;
     unsigned long enabled_planes = 0;
     long bit = 0;
     do {
-      if ((((1 << bit) & part->info->cinematic_clip_plane_mask) != 0) && (plane_index < 6)) {
+      if ((((1 << bit) & part->info->clip_plane_masks) != 0) && (plane_index < 6)) {
         D3DDevice_SetClipPlane(g_rasterizer_device, plane_index, &plane->a);
         enabled_planes |= 1 << plane_index;
         plane_index++;
@@ -1179,7 +1179,7 @@ extern "C" void object_renderer_render_object_context(long object_index, long en
       }
       if ((part->flags & p2) != 0) {
         if ((part->flags & 8) != 0) {
-          c_object_renderer::render_object_context_instances(part, (e_entry_point)entry_point, part->subpart_bitvector, context->parameters, p2);
+          c_object_renderer::render_object_context_instances(part, (e_entry_point)entry_point, part->subpart_bitvector, context->lod_transparency, p2);
         } else {
           render_object_context_mesh_part(part, entry_point, p2, first_part == 0);
           first_part = false;
@@ -1571,7 +1571,7 @@ extern "C" void object_renderer_submit_object_mesh_parts_for_active_camo(
     s_object_render_context *context, s_render_object_info *object_info, unsigned char transparent, unsigned char lighting_flag)
 {
     const render_model_definition *geometry =
-        (const render_model_definition *)tag_get(0, object_info->definition_index);
+        (const render_model_definition *)tag_get(0, object_info->render_model_index);
     const s_render_geometry *render_geometry = &geometry->render_geometry;
     if (geometry->materials.count > 0) {
         void *lighting;
@@ -1642,7 +1642,7 @@ extern "C" void object_renderer_submit_object_mesh_parts(s_object_render_context
     bool submit_transparent, bool shield_impact, unsigned char lighting_flag)
 {
     const render_model_definition *render_model =
-        (const render_model_definition *)tag_get(0, object_info->definition_index);
+        (const render_model_definition *)tag_get(0, object_info->render_model_index);
     const s_render_geometry *render_geometry = &render_model->render_geometry;
     if (render_model->materials.count > 0) {
         const geometry_material *materials = (geometry_material *)render_model->materials.address;
@@ -1830,7 +1830,7 @@ extern "C" void object_renderer_submit_object_hierarchy_internal(long *visibilit
                 {
                     context = &g_render_object_globals->object_render_contexts[context_index];
                     context->lighting = lighting;
-                    context->parameters = context_parameters;
+                    context->lod_transparency = context_parameters;
                     context->shader_extern_info = (const s_shader_extern_info *)object_info->shader_extern_info;
                     context->mesh_parts.flag = render_objects_is_first_person_object(object_info->object_index);
                     if (sort_point == 0)
@@ -1853,7 +1853,7 @@ extern "C" void object_renderer_submit_object_hierarchy_internal(long *visibilit
             {
                 context = &g_render_object_globals->object_render_contexts[context_index];
                 context->lighting = lighting;
-                context->parameters = context_parameters;
+                context->lod_transparency = context_parameters;
                 context->shader_extern_info = (const s_shader_extern_info *)object_info->shader_extern_info;
                 context->mesh_parts.flag = render_objects_is_first_person_object(object_info->object_index);
                 object_renderer_submit_object_mesh_parts(context, object_info, flags, submit_transparent, shield_impact, lighting_flag);
@@ -1903,7 +1903,7 @@ extern "C" void object_renderer_submit_object_hierarchy(long first_object, long 
         }
         s_object_render_context *context = &g_render_object_globals->object_render_contexts[context_index];
         context->lighting = lighting;
-        context->parameters = context_parameters;
+        context->lod_transparency = context_parameters;
         context->mesh_parts.flag = render_objects_is_first_person_object(root_info->object_index);
         object_renderer_submit_object_hierarchy_recursive(&current_index, &current_count, object_flags, context, 0, submit_flags, &special_contexts);
         g_render_object_globals->currently_adding_to_context = false;
@@ -1959,7 +1959,7 @@ extern "C" void object_renderer_render_shield_impact_mesh_part(const void *user_
     if (shield)
     {
         render_model_definition *model =
-            (render_model_definition *)tag_get(0, part->info->definition_index);
+            (render_model_definition *)tag_get(0, part->info->render_model_index);
         s_render_geometry *geometry = &model->render_geometry;
         s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[part->mesh_index];
         c_object_renderer::setup_shared_state_for_mesh_part(part, _entry_point_default);
@@ -2058,14 +2058,14 @@ void c_object_renderer::render_object_context_instances(
 {
     render_model_definition *model =
         (render_model_definition *)
-            tag_get(0, context_part->info->definition_index);
+            tag_get(0, context_part->info->render_model_index);
     if (model->instance_mesh_index != -1)
     {
         s_render_geometry *geometry = &model->render_geometry;
         s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[model->instance_mesh_index];
         if (entry_point == 8)
             entry_point = _entry_point_static_sh;
-        render_mesh_submit_compression((const s_compression_info *)geometry->compression_info.address);
+        render_mesh_submit_compression((const s_compression_info *)geometry->compression_infos.address);
         render_method_submit_data(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),
             context_part->info->shader_extern_info);
         long instance_count = mesh->subparts.count < model->instance_placements.count ? mesh->subparts.count : model->instance_placements.count;
@@ -2362,7 +2362,7 @@ void c_player_view::render()
     s_weighted_atmosphere_parameters atmosphere;
     atmosphere.atmosphere_enabled = false;
     atmosphere_constants_index = -1;
-    memset(&atmosphere.sun_color, 0, sizeof(atmosphere) - offsetof(s_weighted_atmosphere_parameters, sun_color));
+    memset(&atmosphere.sun_intensity, 0, sizeof(atmosphere) - offsetof(s_weighted_atmosphere_parameters, sun_intensity));
     c_atmosphere_fog_interface::populate_atmosphere_parameters(starting_cluster, &atmosphere);
     render_objects_set_default_atmosphere_constants(&atmosphere);
     render_objects_set_atmosphere_constants();

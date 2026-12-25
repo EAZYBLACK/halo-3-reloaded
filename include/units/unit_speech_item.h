@@ -7,12 +7,12 @@
 // the dialogue/sound indices, delay and information packet at these offsets.
 struct unit_speech_item
 {
-    short vocalization;
+    short vocalization_index;
     signed char priority;
     bool permutation_valid;
     union
     {
-        unsigned short permutation;
+        unsigned short deterministic_permutation;
         // Permutation split into separate pitch-range and index bytes.
         struct
         {
@@ -22,7 +22,7 @@ struct unit_speech_item
     };
     short pad6;
     long vocalization_record_index;
-    long sound_index;
+    long sound_definition_index;
     short ai_notification_delay;
     short pause_time;
     struct s_information
@@ -42,6 +42,6 @@ struct unit_speech_item
 typedef char unit_speech_item_size[(sizeof(unit_speech_item) == 0x34) ? 1 : -1];
 typedef char unit_speech_item_ai_offset[(offsetof(unit_speech_item, ai) == 0x14) ? 1 : -1];
 
-typedef char unit_speech_item_permutation_offset[(offsetof(unit_speech_item, permutation) == 4) ? 1 : -1];
+typedef char unit_speech_item_deterministic_permutation_offset[(offsetof(unit_speech_item, deterministic_permutation) == 4) ? 1 : -1];
 
 #endif // UNITS_UNIT_SPEECH_ITEM_H

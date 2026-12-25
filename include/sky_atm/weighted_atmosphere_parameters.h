@@ -8,7 +8,7 @@
 struct s_weighted_atmosphere_parameters
 {
     bool atmosphere_enabled;
-    real_rgb_color sun_color;
+    real_rgb_color sun_intensity;
     real_vector3d sun_direction;
     float distance_bias;
     float max_fog_thickness;

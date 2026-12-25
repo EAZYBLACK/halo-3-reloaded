@@ -9,7 +9,7 @@
 
 struct s_matchmaking_quality_address {
     in_addr ina;
-    unsigned long ina_online;
+    unsigned long inaOnline;
     unsigned short wPortOnline;
     unsigned char abOnline[20];
 };

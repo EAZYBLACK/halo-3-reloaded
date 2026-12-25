@@ -231,7 +231,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                             }
                         }
                         else
-                            ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                            ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                     }
                     else
                         user_interface_offer_opportunity_to_select_storage_device(controller_index, m_name,
@@ -244,7 +244,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                     if (content_file_share_enabled() && controller_get(controller_index)->is_signed_in_to_machine())
                         saved_film_manager_start_recording_snippet();
                     else
-                        ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                        ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                     break;
                 }
             case _film_control_play:

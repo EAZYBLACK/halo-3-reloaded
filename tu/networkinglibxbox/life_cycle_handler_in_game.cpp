@@ -142,7 +142,7 @@ void c_life_cycle_state_handler_in_game::update()
     }
     else {
         life_cycle_state_handler_update_main_menu_precaching(this);
-        bool aborting = g_simulation_globals.initialized && g_simulation_globals.aborted;
+        bool aborting = g_simulation_globals.initialized && g_simulation_globals.simulation_aborted;
         if (aborting) {
             if (!life_cycle_state_handler_in_game_update_simulation_aborted(session, &m_handled_simulation_abort, &m_simulation_aborted_timestamp))
                 host_end = true;
@@ -264,7 +264,7 @@ void c_life_cycle_state_handler_in_game::update()
 extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_network_session *session, bool *error_posted, unsigned long *start_time) {
     bool result = true;
     if (!*error_posted) {
-        switch (g_simulation_globals.abort_reason) {
+        switch (g_simulation_globals.simulation_aborted_reason) {
         case 6:
             if (game_in_progress() && game_is_playback() && !game_is_film_playback_active())
                 (&g_gui_error_manager)
@@ -629,7 +629,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.campaign_active_primary_skulls = *primary_skulls;
                 options.campaign_active_secondary_skulls = *secondary_skulls;
                 options.campaign_insertion_point = *insertion_point;
-                memcpy(&options.campaign_armaments, map->campaign_players, sizeof(options.campaign_armaments));
+                memcpy(&options.campaign_armaments, map->campaign_armaments, sizeof(options.campaign_armaments));
                 options.campaign_metagame_enabled = scoring != 0;
                 s_level_insertion_datum insertion;
                 if (levels_try_and_get_campaign_insertion(options.map_id, &insertion) && options.campaign_insertion_point >= 0 &&

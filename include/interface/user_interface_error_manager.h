@@ -17,20 +17,20 @@ enum e_gui_error_category
 // retains its offset and also reads the unsigned icon byte at +6.
 struct s_gui_alert_description
 {
-    long name;
+    long error_name;
     unsigned char flags;
-    c_enum<e_gui_error_category, unsigned char, 0, k_gui_error_category_count> category;
-    unsigned char icon;
+    c_enum<e_gui_error_category, unsigned char, 0, k_gui_error_category_count> error_category;
+    unsigned char error_icon;
     unsigned char alignment;
-    long title;
-    long message;
+    long title_string;
+    long message_string;
 };
 
 typedef char gui_alert_description_size[(sizeof(s_gui_alert_description) == 0x10) ? 1 : -1];
-typedef char gui_alert_description_category_offset[(offsetof(s_gui_alert_description, category) == 5) ? 1 : -1];
-typedef char gui_alert_description_icon_offset[(offsetof(s_gui_alert_description, icon) == 6) ? 1 : -1];
-typedef char gui_alert_description_title_offset[(offsetof(s_gui_alert_description, title) == 8) ? 1 : -1];
-typedef char gui_alert_description_message_offset[(offsetof(s_gui_alert_description, message) == 12) ? 1 : -1];
+typedef char gui_alert_description_error_category_offset[(offsetof(s_gui_alert_description, error_category) == 5) ? 1 : -1];
+typedef char gui_alert_description_error_icon_offset[(offsetof(s_gui_alert_description, error_icon) == 6) ? 1 : -1];
+typedef char gui_alert_description_title_string_offset[(offsetof(s_gui_alert_description, title_string) == 8) ? 1 : -1];
+typedef char gui_alert_description_message_string_offset[(offsetof(s_gui_alert_description, message_string) == 12) ? 1 : -1];
 
 class c_gui_queued_error
 {

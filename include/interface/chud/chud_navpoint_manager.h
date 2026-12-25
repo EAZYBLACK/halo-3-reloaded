@@ -54,7 +54,7 @@ public:
         bool valid;
         long last_valid_tick;
         float scale;
-        c_chud_point_tracker tracker;
+        c_chud_point_tracker point_tracker;
         long flash_type;
         long flash_timer;
         float fade_alpha;

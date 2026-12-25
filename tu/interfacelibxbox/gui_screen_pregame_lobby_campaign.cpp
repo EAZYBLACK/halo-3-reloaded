@@ -321,7 +321,7 @@ long c_gui_screen_pregame_lobby_campaign::get_start_button_name()
 
 static __forceinline unsigned long gui_screen_pregame_lobby_campaign_milliseconds()
 {
-    unsigned long result = g_user_interface_globals.milliseconds.peek();
+    unsigned long result = g_user_interface_globals.m_current_milliseconds.peek();
     return result;
 }
 
@@ -364,12 +364,12 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
                 if (controller == _controller_index_none) {
                     m_use_saved_game_from_controller = _controller_index_none;
                     __lwsync();
-                    _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
+                    _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
                 }
             } else {
                 m_use_saved_game_from_controller = _controller_index_none;
                 __lwsync();
-                _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
+                _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
             }
         }
         m_last_player_count = player_count;
@@ -413,7 +413,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
                 }
             }
             __lwsync();
-            _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
+            _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
         }
     }
     else if (was_loading)

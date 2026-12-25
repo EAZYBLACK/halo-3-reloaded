@@ -168,7 +168,7 @@ void c_king_engine::build_simulation_baseline(long state_data_size, void *state_
 {
     s_king_engine_state_data *king_state = (s_king_engine_state_data *)state_data;
     memset(king_state, 0, sizeof(s_king_engine_state_data));
-    king_state->hill_timer = (short)(game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->ticks_per_second);
+    king_state->hill_timer = (short)(game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->tick_rate);
     build_global_baseline((s_game_engine_state_data *)king_state);
 }
 
@@ -439,7 +439,7 @@ bool c_king_engine::initialize_for_new_round() const
     s_game_engine_globals *engine;
     engine = tls_game_engine_globals();
     value = game_engine_king_variant_get_hill_move_in_seconds(g_king_variant);
-    short factor = tls_game_time_globals()->ticks_per_second;
+    short factor = tls_game_time_globals()->tick_rate;
     engine->king().hill_timer = (int)value * (int)factor;
     king_initialize_areas(&engine->king().the_hills, 0x440, 0x800, 8);
     ((c_area_set<c_area, 10> *)&king_globals_get()->the_hills)->select_area((e_area_cycle_options)g_king_variant->m_moving_hill_order);
@@ -566,7 +566,7 @@ void c_king_engine::update() const
         if (game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) != 0) {
             --king_globals_get()->hill_timer;
             if (king_globals_get()->hill_timer <= 0) {
-                king_globals_get()->hill_timer = game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->ticks_per_second;
+                king_globals_get()->hill_timer = game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->tick_rate;
                 ((c_area_set<c_area, 10> *)&tls_game_engine_globals()->king().the_hills)
                     ->select_area((e_area_cycle_options)g_king_variant->m_moving_hill_order);
                 s_game_engine_event_data event;
@@ -798,7 +798,7 @@ void king_engine_update_scoring(void)
                 count = king_globals_get()->team_ticks_outside_hill[team];
                 points = g_king_variant->m_outside_hill_points;
             }
-            if (count % tls_game_time_globals()->ticks_per_second == 0 && points != 0) {
+            if (count % tls_game_time_globals()->tick_rate == 0 && points != 0) {
                 c_player_with_unit_iterator player_iterator;
                 king_engine_player_iterator_begin(&player_iterator);
                 while (player_iterator.next()) {
@@ -849,7 +849,7 @@ void king_engine_update_scoring(void)
                     ticks = player->ticks_outside_hill;
                     points = g_king_variant->m_outside_hill_points;
                 }
-                if (ticks % tls_game_time_globals()->ticks_per_second == 0 && points != 0) {
+                if (ticks % tls_game_time_globals()->tick_rate == 0 && points != 0) {
                     long player_index = player_iterator.iterator.index;
                     game_results_insert_carry_event(player_index, _game_results_event_carry_type_king, -1);
                     game_engine_adjust_player_score(player_index, points);
@@ -863,7 +863,7 @@ void king_engine_update_scoring(void)
         while (iterator.next()) {
             player_datum *player = (player_datum *)iterator.datum;
             const short &ticks = player->ticks_on_hill;
-            if (ticks % tls_game_time_globals()->ticks_per_second == 0 && ticks != 0) {
+            if (ticks % tls_game_time_globals()->tick_rate == 0 && ticks != 0) {
                 long absolute_index = datum_index_to_absolute_index(iterator.iterator.index);
                 game_results_statistic_increment(absolute_index, king_engine_player_team(absolute_index), _game_results_statistic_king_time_in_hill, 1);
                 if (uncontested)

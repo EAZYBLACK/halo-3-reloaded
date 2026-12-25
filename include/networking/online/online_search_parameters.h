@@ -19,7 +19,7 @@ struct s_online_property
 #pragma pack(push, 4)
 struct s_online_session_search_parameters
 {
-    long query_type;
+    long query;
     long controller_index;
     long property_count;
     long padc;

@@ -710,7 +710,7 @@ static __forceinline void hs_object_set_shield_stun(long object_index, float sec
 {
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
-        long ticks = (long)((float)game_time_globals->ticks_per_second * seconds + 0.5f);
+        long ticks = (long)((float)game_time_globals->tick_rate * seconds + 0.5f);
         object->shield_stun_ticks = (short)((ticks > 0 ? ticks : 0) < 32766 ? (ticks > 0 ? ticks : 0) : 32766);
     }
 }
@@ -894,7 +894,7 @@ static __forceinline void object_scripting_clear_function_variable(long object_i
     if (object_index != -1 && name != 0 && name != -1) {
         s_object_scripting_state *globals = (s_object_scripting_state *)g_object_scripting_state;
         for (long i = 0; i < 32; ++i) {
-            if (globals->variable_owner_indexes[i] == object_index && globals->function_variables[i].function_variable_string == name)
+            if (globals->variable_owner_indexes[i] == object_index && globals->variables[i].function_variable_string == name)
                 globals->variable_owner_indexes[i] = -1;
         }
     }
@@ -1062,7 +1062,7 @@ static __forceinline void cinematic_show_letterbox_immediate(bool show)
 static __forceinline void scripted_player_effect_start(float scale, float duration)
 {
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.max_intensity = scale;
-    short ticks = (short)(long)((float)game_time_globals->ticks_per_second * duration + 0.5f);
+    short ticks = (short)(long)((float)game_time_globals->tick_rate * duration + 0.5f);
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.timer = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_time = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->global_flags =
@@ -1070,7 +1070,7 @@ static __forceinline void scripted_player_effect_start(float scale, float durati
 }
 static __forceinline void scripted_player_effect_stop(float duration)
 {
-    short ticks = (short)(long)((float)game_time_globals->ticks_per_second * duration + 0.5f);
+    short ticks = (short)(long)((float)game_time_globals->tick_rate * duration + 0.5f);
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.timer = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_time = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->global_flags |= 2;
@@ -2515,7 +2515,7 @@ static __forceinline short recorded_animation_get_time_left_for_scripting(long u
     animation_thread *thread = get_controlling_thread(unit_index, 0);
     long ticks_left = 0;
     if (thread && thread->unit_index == unit_index)
-        ticks_left = (long)((float)thread->ticks * game_time_globals->tick_length * 30.0f + 0.5f);
+        ticks_left = (long)((float)thread->ticks_left * game_time_globals->tick_length * 30.0f + 0.5f);
     return (short)ticks_left;
 }
 }
@@ -2763,7 +2763,7 @@ extern "C" void render_texture_camera_set_fov_frame_target_evaluate(short functi
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         float field_of_view = arguments[0].real_value;
-        g_render_texture_camera_globals->field_of_view_type = 1;
+        g_render_texture_camera_globals->fov_type = 1;
         g_render_texture_camera_globals->fov_target_scale = field_of_view;
         hs_return(thread_index, 0);
     }
@@ -11760,7 +11760,7 @@ void cinematic_object_destroy_evaluate(short function_index, long thread_index, 
     if (arguments) {
         const char *name = arguments[0].string_value;
         for (long index = 0; index < cinematic_new_globals->object_count; index++) {
-            if (strcmp(name, cinematic_new_globals->entries[index].name) == 0)
+            if (strcmp(name, cinematic_new_globals->object[index].name) == 0)
                 ::cinematic_object_destroy_internal(index);
         }
         hs_return(thread_index, 0);
@@ -11882,8 +11882,8 @@ static __forceinline long hs_function_cinematic_effect_scenery_get(const char *n
     s_cinematic_new_globals_definition *globals = cinematic_new_globals;
     long object_index = -1;
     for (long index = 0; index < globals->object_count && object_index == -1; index++) {
-        if (strcmp(name, globals->entries[index].name) == 0 && globals->entries[index].group_tag == 'efsc')
-            object_index = globals->entries[index].object_index;
+        if (strcmp(name, globals->object[index].name) == 0 && globals->object[index].group_tag == 'efsc')
+            object_index = globals->object[index].object_index;
     }
     return object_index;
 }
@@ -12559,8 +12559,8 @@ void scripting_sound_class_enable_ducker_evaluate(short function_index, long thr
 namespace {
 static __forceinline void scripted_game_sound_player_effects_set_global_effect_scale(long effect_index, float scale)
 {
-    if (g_game_sound_player_effects_globals->effects[1].active && g_game_sound_player_effects_globals->effects[1].definition_index == effect_index)
-        g_game_sound_player_effects_globals->effects[1].value.scale = scale;
+    if (g_game_sound_player_effects_globals->sound_effects[1].active && g_game_sound_player_effects_globals->sound_effects[1].definition_index == effect_index)
+        g_game_sound_player_effects_globals->sound_effects[1].value.scale = scale;
 }
 }
 
@@ -15896,7 +15896,7 @@ static __forceinline void hs_function_bink_play_credits(unsigned long flags)
         bink_globals.runtime.bink_playback_start = 1;
         bink_playback_start_internal(flags);
     }
-    bink_globals.playing = true;
+    bink_globals.should_be_playing_deterministic_bink = true;
 }
 }
 
@@ -16217,7 +16217,7 @@ void scripted_game_sound_player_effects_set_global_effect_evaluate(short functio
         float scale = arguments[1].real_value;
         long playback_index = game_sound_find_platform_playback_by_label(label);
         if (playback_index != -1) {
-            s_player_effect *globals = &g_game_sound_player_effects_globals->effects[1];
+            s_player_effect *globals = &g_game_sound_player_effects_globals->sound_effects[1];
             if (globals->active) {
                 long effect_index = globals->sound_effect_index;
                 if (effect_index != -1)

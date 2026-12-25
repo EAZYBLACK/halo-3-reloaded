@@ -152,7 +152,7 @@ long c_geometry_sampler::find_render_method_index_from_collision(long bsp_index,
         structure_bsp *bsp = geometry_sampling_bsp_get(bsp_index);
         const s_render_geometry *geometry = geometry_sampling_geometry_get(bsp_index);
         structure_instanced_geometry_instance *instance = &((structure_instanced_geometry_instance *)bsp->instanced_geometry_instances.address)[instance_index];
-        structure_instanced_geometry_definition *definition = &geometry_sampling_definitions_get(bsp_index)[instance->definition_index];
+        structure_instanced_geometry_definition *definition = &geometry_sampling_definitions_get(bsp_index)[instance->definition_block_index];
         if (definition->structure_surfaces.count > 0)
         {
             s_sampling_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->structure_surfaces, surface_index, s_sampling_surface);
@@ -178,7 +178,7 @@ long c_geometry_sampler::find_render_method_index_from_collision(long bsp_index,
             s_sampling_surface *surface = TAG_BLOCK_GET_ELEMENT(&bsp->structure_surfaces, surface_index, s_sampling_surface);
             for (long i = 0; result == -1 && i < surface->structure_surface_to_triangle_mapping_count; ++i)
             {
-                s_sampling_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&bsp->structure_surface_to_triangle_mapping,
+                s_sampling_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&bsp->structure_surface_to_triangle_mappings,
                     surface->first_structure_surface_to_triangle_mapping_index + i, s_sampling_surface_reference);
                 structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[reference->cluster];
                 const s_render_geometry *geometry = geometry_sampling_geometry_get(bsp_index);
@@ -657,8 +657,8 @@ extern "C" void sample_lightprobe_textures(long bsp_index, const s_scenario_ligh
                 real_argb_color first = geometry_sampling_bitmap_pixel(linear_sh_index, bitmap_index, point, i * 2);
                 real_argb_color decoded;
                 real_argb_color second = geometry_sampling_bitmap_pixel(linear_sh_index, bitmap_index, point, i * 2 + 1);
-                decoded = geometry_sampling_decode_lightprobe(&first, &second, &bsp->coefficients_map_scale[i].packed_coefficient_scale[0],
-                    &bsp->coefficients_map_scale[i].packed_coefficient_scale[1]);
+                decoded = geometry_sampling_decode_lightprobe(&first, &second, &bsp->compression_vectors[i].packed_coefficient_scale[0],
+                    &bsp->compression_vectors[i].packed_coefficient_scale[1]);
                 red[i] = decoded.red;
                 green[i] = decoded.green;
                 blue[i] = decoded.blue;
@@ -680,8 +680,8 @@ extern "C" void sample_lightprobe_textures(long bsp_index, const s_scenario_ligh
             real_argb_color decoded;
             real_argb_color first = geometry_sampling_bitmap_pixel(dominant_intensity_index, bitmap_index, point, 0);
             real_argb_color second = geometry_sampling_bitmap_pixel(dominant_intensity_index, bitmap_index, point, 1);
-            decoded = geometry_sampling_decode_lightprobe(&first, &second, &bsp->coefficients_map_scale[4].packed_coefficient_scale[0],
-                &bsp->coefficients_map_scale[4].packed_coefficient_scale[1]);
+            decoded = geometry_sampling_decode_lightprobe(&first, &second, &bsp->compression_vectors[4].packed_coefficient_scale[0],
+                &bsp->compression_vectors[4].packed_coefficient_scale[1]);
             // match: 0x2cd800: reading color here keeps the packed branch's load at 0x2b81ec and the other branch's load at 0x2b8264.
             real_rgb_color *const volatile &color_argument = color;
             dominant_color = color_argument;
@@ -805,9 +805,9 @@ extern "C" void geometry_sampler_geometry_test_triangle(const real_point3d *poin
         long i = 0;
         do
         {
-            result.linear_sh[2][i] = shade_scalar(unpacked[0][i + 1].k, unpacked[1][i + 1].k, unpacked[2][i + 1].k, u, v);
-            result.linear_sh[1][i] = shade_scalar(unpacked[0][i + 1].j, unpacked[1][i + 1].j, unpacked[2][i + 1].j, u, v);
-            result.linear_sh[0][i] = shade_scalar(unpacked[0][i + 1].i, unpacked[1][i + 1].i, unpacked[2][i + 1].i, u, v);
+            result.m_interpolated_per_vertex_lightprobe[2][i] = shade_scalar(unpacked[0][i + 1].k, unpacked[1][i + 1].k, unpacked[2][i + 1].k, u, v);
+            result.m_interpolated_per_vertex_lightprobe[1][i] = shade_scalar(unpacked[0][i + 1].j, unpacked[1][i + 1].j, unpacked[2][i + 1].j, u, v);
+            result.m_interpolated_per_vertex_lightprobe[0][i] = shade_scalar(unpacked[0][i + 1].i, unpacked[1][i + 1].i, unpacked[2][i + 1].i, u, v);
         } while (++i < 4);
     }
     if (lightmap_bsp && lightprobe_index != -1)
@@ -1114,7 +1114,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                     const structure_instanced_geometry_instance *instance =
                         &((structure_instanced_geometry_instance *)bsp->instanced_geometry_instances.address)[instance_index];
                     const structure_instanced_geometry_definition *definition =
-                        &geometry_sampling_definitions_get(structure_bsp_index)[instance->definition_index];
+                        &geometry_sampling_definitions_get(structure_bsp_index)[instance->definition_block_index];
                     const s_mesh *mesh = &((s_mesh *)render_geometry->meshes.address)[(unsigned short)definition->mesh_index];
                     long vertex_buffer_index = mesh_get_vertex_buffer_index_safe(mesh, 0);
                     if (vertex_buffer_index != -1)
@@ -1130,16 +1130,16 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                         long lightprobe_index = -1;
                         if (!ignore_lighting)
                         {
-                            switch (instance->lightmap_policy)
+                            switch (instance->lightmapping_policy)
                             {
                             case _sampling_instance_lightmap_policy_per_pixel_separate:
                             case _sampling_instance_lightmap_policy_per_pixel_shared:
-                                if (instance->lightmap_texcoords_index >= 0 &&
-                                    instance->lightmap_texcoords_index < render_geometry->per_instance_lightmap_texcoords.count)
+                                if (instance->lightmap_texcoord_block_index >= 0 &&
+                                    instance->lightmap_texcoord_block_index < render_geometry->per_instance_lightmap_texcoords.count)
                                 {
                                     const s_object_lighting_cluster *texcoords =
                                         &((s_object_lighting_cluster *)
-                                            render_geometry->per_instance_lightmap_texcoords.address)[instance->lightmap_texcoords_index];
+                                            render_geometry->per_instance_lightmap_texcoords.address)[instance->lightmap_texcoord_block_index];
                                     if (texcoords->scenario_cubemap_index != -1)
                                     {
                                         lightmap_texcoord_buffer = render_geometry_get_vertex_buffer(render_geometry, texcoords->scenario_cubemap_index);
@@ -1188,10 +1188,10 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                             const unsigned short *indices = geometry_sampling_index_buffer_read_lock(index_buffer);
                             result.m_instance_index = instance_index;
                             const s_compression_info *compression =
-                                &((s_compression_info *)render_geometry->compression_info.address)[(unsigned short)definition->compression_index];
+                                &((s_compression_info *)render_geometry->compression_infos.address)[(unsigned short)definition->compression_index];
                             collision_valid = true;
                             real_point3d instance_point;
-                            matrix4x3_inverse_transform_point(&instance->transform, point, &instance_point);
+                            matrix4x3_inverse_transform_point(&instance->world_transform, point, &instance_point);
                             bool found = false;
                             if (definition->structure_surfaces.count > 0)
                             {
@@ -1231,7 +1231,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                                     get_instance_triangle(vertices, compression, reference->triangle, indices, vertex_buffer->get_vertex_count(), &triangle);
                                     geometry_sampler_geometry_test_triangle(&instance_point, &triangle, best_u, best_v,
                                         (reference->triangle - 2) / 3, lightmap_texcoords, vertex_lightprobes,
-                                        lightprobe_vertex_count, lightprobe_vertex_stride, lightprobe_index, &instance->transform, result,
+                                        lightprobe_vertex_count, lightprobe_vertex_stride, lightprobe_index, &instance->world_transform, result,
                                             structure_bsp_index, lightmap_bsp);
                                     found = true;
                                 }
@@ -1263,7 +1263,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                     for (long i = 0; i < surface->structure_surface_to_triangle_mapping_count; i++)
                     {
                         const s_sampling_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(
-                            &bsp->structure_surface_to_triangle_mapping, surface->first_structure_surface_to_triangle_mapping_index + i, const s_sampling_surface_reference);
+                            &bsp->structure_surface_to_triangle_mappings, surface->first_structure_surface_to_triangle_mapping_index + i, const s_sampling_surface_reference);
                         const s_mesh *mesh =
                             &((s_mesh *)render_geometry->meshes.address)[((structure_cluster *)bsp->clusters.address)[reference->cluster].mesh_index];
                         long vertex_buffer_index = mesh_get_vertex_buffer_index_safe(mesh, 0);
@@ -1300,7 +1300,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                     if (best_index != -1)
                     {
                         const s_sampling_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(
-                            &bsp->structure_surface_to_triangle_mapping, surface->first_structure_surface_to_triangle_mapping_index + best_index, const s_sampling_surface_reference);
+                            &bsp->structure_surface_to_triangle_mappings, surface->first_structure_surface_to_triangle_mapping_index + best_index, const s_sampling_surface_reference);
                         const s_mesh *mesh =
                             &((s_mesh *)render_geometry->meshes.address)[((structure_cluster *)bsp->clusters.address)[reference->cluster].mesh_index];
                         c_rasterizer_vertex_buffer *vertex_buffer = render_geometry_get_vertex_buffer(
@@ -1510,7 +1510,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                             const structure_instanced_geometry_instance *instance =
                                 &((structure_instanced_geometry_instance *)
                                     geometry_sampling_bsp_get(structure_bsp_index)->instanced_geometry_instances.address)[geometry.m_instance_index];
-                            geometry_sampling_transform_vector(&instance->transform, &geometry.m_surface_normal, &sample.normal);
+                            geometry_sampling_transform_vector(&instance->world_transform, &geometry.m_surface_normal, &sample.normal);
                         }
                         else
                         {
@@ -1531,9 +1531,9 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                             {
                                 for (long i = 0; i < 4; i++)
                                 {
-                                    sample.light_probe_r[i] = geometry.linear_sh[0][i];
-                                    sample.light_probe_g[i] = geometry.linear_sh[1][i];
-                                    sample.light_probe_b[i] = geometry.linear_sh[2][i];
+                                    sample.light_probe_r[i] = geometry.m_interpolated_per_vertex_lightprobe[0][i];
+                                    sample.light_probe_g[i] = geometry.m_interpolated_per_vertex_lightprobe[1][i];
+                                    sample.light_probe_b[i] = geometry.m_interpolated_per_vertex_lightprobe[2][i];
                                 }
                                 sample.dominant_light_intensity = geometry.m_interpolated_dominant_light_intensity;
                                 find_dominant_light_direction(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b, &sample.m_dominant_light_dir);

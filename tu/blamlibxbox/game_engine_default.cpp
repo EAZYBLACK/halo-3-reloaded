@@ -291,7 +291,7 @@ static __forceinline long default_game_time_get()
 }
 static __forceinline long default_game_seconds_integer_to_ticks(long seconds)
 {
-    return seconds * tls_game_time_globals()->ticks_per_second;
+    return seconds * tls_game_time_globals()->tick_rate;
 }
 }
 
@@ -588,7 +588,7 @@ static __forceinline const c_game_variant *game_engine_default_current_variant()
 }
 static __forceinline long game_engine_default_seconds_to_ticks(float seconds)
 {
-    return (long)((float)((game_time_globals_definition *)tls_game_time_globals())->ticks_per_second * seconds + 0.5f);
+    return (long)((float)((game_time_globals_definition *)tls_game_time_globals())->tick_rate * seconds + 0.5f);
 }
 }
 
@@ -656,7 +656,7 @@ extern "C" void player_killed_player_check_for_achievements(long killer, long ob
     if ((_rotl(flags, 22) & 1) != 0)
         game_grant_achievement_to_player(killer, 37);
     if ((_rotl(flags, 29) & 1) != 0 && killer_index <= 15 && g_current_game_results.initialized &&
-        g_current_game_results.players[killer_index].player_exists &&
+        g_current_game_results.players[killer_index].exists &&
         ((stat_91 = g_current_game_results.statistics.player[killer_index].values[91] >> 1) >= 5) && (stat_91 >= 5))
         game_grant_achievement_to_player(killer, 42);
     if ((_rotl(flags, 15) & 1) != 0 && killer_player) {
@@ -676,20 +676,20 @@ extern "C" void player_killed_player_check_for_achievements(long killer, long ob
         game_grant_achievement_to_player(killer, 38);
     if (((unsigned long)flags & 1) != 0 && killer_index <= 15) {
         long medal_count_a = -1;
-        if (g_current_game_results.initialized && g_current_game_results.players[killer_index].player_exists)
+        if (g_current_game_results.initialized && g_current_game_results.players[killer_index].exists)
             medal_count_a = g_current_game_results.statistics.player[killer_index].values[94] >> 1;
         long medal_count_b = -1;
-        if (g_current_game_results.initialized && g_current_game_results.players[killer_index].player_exists)
+        if (g_current_game_results.initialized && g_current_game_results.players[killer_index].exists)
             medal_count_b = g_current_game_results.statistics.player[killer_index].values[93] >> 1;
         if (medal_count_b + medal_count_a >= 5)
             game_grant_achievement_to_player(killer, 41);
     }
     if ((_rotl(flags, 31) & 1) != 0 && killer_index <= 15) {
         long medal_count_a = -1;
-        if (g_current_game_results.initialized && g_current_game_results.players[killer_index].player_exists)
+        if (g_current_game_results.initialized && g_current_game_results.players[killer_index].exists)
             medal_count_a = g_current_game_results.statistics.player[killer_index].values[94] >> 1;
         long medal_count_b = -1;
-        if (g_current_game_results.initialized && g_current_game_results.players[killer_index].player_exists)
+        if (g_current_game_results.initialized && g_current_game_results.players[killer_index].exists)
             medal_count_b = g_current_game_results.statistics.player[killer_index].values[93] >> 1;
         if (medal_count_b + medal_count_a >= 5)
             game_grant_achievement_to_player(killer, 41);
@@ -805,7 +805,7 @@ static __forceinline bool game_engine_default_player_update_has_teams()
 const real game_engine_default_player_update_half = 0.5f;
 static __forceinline long game_engine_default_player_update_ticks(float seconds)
 {
-    return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + game_engine_default_player_update_half);
+    return (long)((float)tls_game_time_globals()->tick_rate * seconds + game_engine_default_player_update_half);
 }
 static __forceinline s_game_globals *game_engine_default_player_update_get_globals()
 {

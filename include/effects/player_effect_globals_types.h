@@ -39,12 +39,12 @@ struct s_player_effect_globals {
     unsigned long global_flags;
     long reference_time;
     float render_time_available;
-    player_effect_datum effects[4];                      // 52
+    player_effect_datum player_effects[4];                      // 52
 };
 typedef char player_effect_datum_size[(sizeof(player_effect_datum) == 164) ? 1 : -1];
 typedef char player_effect_damage_indicator_ticks_offset[(offsetof(player_effect_datum, damage_indicator_ticks) == 136) ? 1 : -1];
 typedef char player_effect_damage_direction_in_viewspace_offset[(offsetof(player_effect_datum, damage_direction_in_viewspace) == 144) ? 1 : -1];
-typedef char player_effect_globals_effects_offset[(offsetof(s_player_effect_globals, effects) == 52) ? 1 : -1];
+typedef char player_effect_globals_player_effects_offset[(offsetof(s_player_effect_globals, player_effects) == 52) ? 1 : -1];
 
 typedef char player_effect_globals_scripted_offset[(offsetof(s_player_effect_globals, scripted_effect) == 8) ? 1 : -1];
 typedef char player_effect_globals_flags_offset[(offsetof(s_player_effect_globals, global_flags) == 0x28) ? 1 : -1];

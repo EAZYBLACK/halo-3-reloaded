@@ -11,7 +11,7 @@ struct s_character_physics_definition;
 struct s_character_physics_move_input_datum
 {
     bool flags_test(long bit) const { return (flags & (1UL << bit)) != 0; }
-    const s_character_physics_definition *definition;
+    const s_character_physics_definition *character_physics_definition;
     long early_mover_object_index;
     long accepted_early_mover_object_index;
     long mode;
@@ -21,7 +21,7 @@ struct s_character_physics_move_input_datum
     real_vector3d up;
     real_vector3d aiming;
     real_vector3d throttle;
-    real_vector3d early_velocity;
+    real_vector3d early_mover_localized_velocity;
     long object_index;
     long havok_component_index;
     long last_support_havok_component_index;

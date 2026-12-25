@@ -1704,7 +1704,7 @@ void effect_random_translational_velocity(const char *name, bool deterministic, 
 // @address 0x24a8a0 ?effect_get_part_to_node@@YAXPBUeffect_part_definition@@PBUreal_matrix4x3@@PAU2@@Z
 void effect_get_part_to_node(const effect_part_definition *part, const real_matrix4x3 *node_matrix, real_matrix4x3 *part_to_node)
 {
-    matrix4x3_rotation_from_angles(part_to_node, part->relative_orientation.yaw, part->relative_orientation.pitch, 0.0f);
+    matrix4x3_rotation_from_angles(part_to_node, part->euler_angles.yaw, part->euler_angles.pitch, 0.0f);
     part_to_node->position = part->offset;
     matrix4x3_compute_product(node_matrix, part_to_node, part_to_node);
 }
@@ -1863,7 +1863,7 @@ extern "C" void event_generate_accelerations(effect_datum *effect, long event_in
                 (char const *)("..\\effects\\effects.cpp"), 0x17cf, &direction, acceleration->inner_cone_angle,
                 acceleration->outer_cone_angle, &velocity);
             effects_accelerate_normalize(&velocity);
-            float scale = (float)game_time_globals->ticks_per_second * elapsed_time;
+            float scale = (float)game_time_globals->tick_rate * elapsed_time;
             effects_accelerate_scale(&velocity, scale * acceleration->acceleration * object_definition->acceleration_scale);
             object_set_damage_owner(effect->object_index, &effect->damage_owner, false);
             object_apply_acceleration(effect->object_index, -1, &position, &velocity, 0);
@@ -2395,14 +2395,14 @@ extern "C" void effect_update_particle_query_record(c_particle_system *record)
                             const char *definition = TAG_GET('sbsp', const char, bsp->structure_bsp.index);
                             const structure_instanced_geometry_instance *instances =
                                 (const structure_instanced_geometry_instance *)((const structure_bsp *)definition)->instanced_geometry_instances.address;
-                            matrix = &instances[cluster_index].transform;
+                            matrix = &instances[cluster_index].world_transform;
                         }
                     }
                 }
                 const event_datum *event = effect_get_event(effect, record->m_event_block_index);
                 if (((_rotl(effect->flags, 20) & 1) != 0) || TEST_BIT(event->flags, 3)) {
                     if (event->counter == record->m_event_counter) {
-                        long particle_index = record->m_first_location;
+                        long particle_index = record->m_first_location_index;
                         if (particle_index != -1) {
                             do {
                                 ::c_particle_location *particle =
@@ -2499,7 +2499,7 @@ long effect_allocate(const s_effect_creation_data *creation_data)
                     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
                     datum_get<effect_datum>(::effect_data, effect_index)->definition_index = creation_data->definition_index;
                     effect->damage_owner = creation_data->damage_owner;
-                    effect->damage_reporting_info = creation_data->damage_reporting_type;
+                    effect->damage_reporting_info = creation_data->damage_reporting_info;
                     effect->looping_sound_index = -1;
                     effect->object_index = -1;
                     effect->parent_particle_index = -1;
@@ -2757,8 +2757,8 @@ extern "C" long aoe_damage_batchifier_find_or_add_batch_index(c_render_batch *ca
     for (long entry_index = 0; entry_index < cache->count; entry_index++) {
         const s_effect_damage_batch_entry *entry = &cache->entries[entry_index];
         if (entry->damage_effect_definition_index == request->definition_index &&
-            memcmp(&entry->owner, &request->owner, sizeof(s_damage_owner)) == 0 &&
-            entry->damage_reporting_info == request->reporting_info &&
+            memcmp(&entry->owner, &request->damage_owner, sizeof(s_damage_owner)) == 0 &&
+            entry->damage_reporting_info == request->damage_reporting_info &&
             !(distance_squared3d(&request->origin, &entry->position) >= 2.25f)) {
             long node_index;
             for (node_index = 0; node_index < entry->valid_cluster_count; node_index++) {
@@ -2789,8 +2789,8 @@ extern "C" void aoe_damage_batchifier_add_damage_instance_internal(
     record->radius = request->scales[0];
     if (entry->instance_count == 0) {
         entry->damage_effect_definition_index = request->definition_index;
-        entry->owner = request->owner;
-        entry->damage_reporting_info = request->reporting_info;
+        entry->owner = request->damage_owner;
+        entry->damage_reporting_info = request->damage_reporting_info;
         entry->position = request->origin;
         entry->location = request->location;
         entry->valid_cluster_count = structure_clusters_in_sphere(
@@ -3346,7 +3346,7 @@ extern "C" void effect_generate_lens_flares(long effect_index, long user_index)
                                         fraction /= event->duration;
                                         const s_lens_flare_definition *lens_definition =
                                             TAG_GET('lens', const s_lens_flare_definition, part->reference.index);
-                                        intensity *= one - transition_function_evaluate(lens_definition->falloff_function, fraction);
+                                        intensity *= one - transition_function_evaluate(lens_definition->effect_falloff_function, fraction);
                                     }
                                     const bool &first_person = location->node_designator != 0xffff && (location->node_designator & 0x8000);
                                     lens_flares_create_internal(part->reference.index, _lens_flare_attachment_type_default, effect_index,
@@ -3710,7 +3710,7 @@ extern "C" void effect_submit_contrail_systems(long user_index, long pass)
                         c_contrail_location *location =
                             c_contrail_location::get(location_index);
                         location->submit();
-                        location_index = location->sibling;
+                        location_index = location->m_next_sibling_index;
                     }
                 }
             }
@@ -4226,7 +4226,7 @@ extern "C" long effect_new_unattached_from_markers_lite(c_tag_index definition_i
     effect_creation_data_initialize_from_markers(&creation_data, definition_index, vector_count, vectors, plane, hint, deterministic);
     if (damage_owner)
         creation_data.damage_owner = *damage_owner;
-    creation_data.damage_reporting_type = damage_reporting_type;
+    creation_data.damage_reporting_info = damage_reporting_type;
     return effect_new_from_creation_data(&creation_data);
 }
 // @address 0x244db8 effect_new_unattached_from_markers_ex
@@ -4623,12 +4623,12 @@ extern "C" void aoe_damage_batchifier_flush(c_render_batch *batch)
             s_damage_data damage;
             damage_data_new(&damage, entry->damage_effect_definition_index);
             damage.scales[0] = 1.0f;
-            damage.owner = entry->owner;
+            damage.damage_owner = entry->owner;
             damage.location = entry->location;
             damage.epicenter = entry->position;
             damage.optional_batchifier = (c_aoe_damage_batchifier *)batch;
             damage.origin = entry->position;
-            damage.reporting_info = entry->damage_reporting_info;
+            damage.damage_reporting_info = entry->damage_reporting_info;
             damage.direction = global_identity4x3->up;
             damage.area_of_effect_forward = global_identity4x3->up;
             const s_damage_effect_definition *effect_definition =
@@ -4805,7 +4805,7 @@ long effect_new_from_object(class c_tag_index p0, struct s_damage_owner const *p
     {
         creation_data.damage_owner = *p1;
     }
-    creation_data.damage_reporting_type = p2;
+    creation_data.damage_reporting_info = p2;
     return effect_new_from_creation_data(&creation_data);
 }
 
@@ -4890,7 +4890,7 @@ extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_e
                 }
                 contrail_location_move_to(contrail_location, value, &part_to_world);
                 previous_location_index = current_location_index;
-                current_location_index = contrail_location->sibling;
+                current_location_index = contrail_location->m_next_sibling_index;
             }
             effect_location_index = effect_location_find_next_of_type(effect, location->next_instance_location_index, render_type);
         }
@@ -4899,8 +4899,8 @@ extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_e
             if (previous_location_index != -1) {
                 c_contrail_location *previous_location =
                     c_contrail_location::get(previous_location_index);
-                removed_location_index = previous_location->sibling;
-                previous_location->sibling = -1;
+                removed_location_index = previous_location->m_next_sibling_index;
+                previous_location->m_next_sibling_index = -1;
             } else {
                 removed_location_index = record->m_first_location_index;
                 record->m_first_location_index = -1;
@@ -4975,7 +4975,7 @@ static __forceinline bool effects_object_is_nonviolent_corpse(long object_index)
     bool nonviolent = false;
     const unit_datum *biped = (const unit_datum *)object_try_and_get_and_verify_type(object_index, _object_mask_biped);
     if (biped && biped->object.m_damage_flags.test(_object_dead_bit))
-        nonviolent = biped->unit.time_of_death != -1 && game_time_globals->ticks_per_second + biped->unit.time_of_death < game_time_globals->time;
+        nonviolent = biped->unit.time_of_death != -1 && game_time_globals->tick_rate + biped->unit.time_of_death < game_time_globals->time;
     return nonviolent;
 }
 static __forceinline bool effects_test_underwater(const real_point3d *point)
@@ -5124,7 +5124,7 @@ static __forceinline long effect_new_unattached_from_markers_lite_inline(c_tag_i
     effect_creation_data_initialize_from_markers(&creation_data, definition_index, vector_count, vectors, plane, hint, deterministic);
     if (damage_owner)
         creation_data.damage_owner = *damage_owner;
-    creation_data.damage_reporting_type = damage_reporting_type;
+    creation_data.damage_reporting_info = damage_reporting_type;
     return effect_new_from_creation_data(&creation_data);
 }
 
@@ -5176,7 +5176,7 @@ long effect_new_attached_from_marker_name(c_tag_index definition_index, const s_
     creation_data.overload_behavior_flags = region_permutation_index;
     if (damage_owner != 0)
         creation_data.damage_owner = *damage_owner;
-    creation_data.damage_reporting_type = (unsigned char)damage_reporting_type;
+    creation_data.damage_reporting_info = (unsigned char)damage_reporting_type;
     creation_data.object_index = object_index;
     creation_data.node_index = node_index;
     creation_data.input_marker_name = marker_name;
@@ -5186,7 +5186,7 @@ long effect_new_attached_from_marker_name(c_tag_index definition_index, const s_
     creation_data.impulse_field = 0;
 
     internal_object_get_markers_by_string_id(object_index, marker_name, markers, 1, false);
-    build_gravity_effect_vectors(&markers[0].world_matrix.position, vectors);
+    build_gravity_effect_vectors(&markers[0].matrix.position, vectors);
     creation_data.effect_vectors = vectors;
     creation_data.effect_vector_count = 2;
     return effect_new_from_creation_data(&creation_data);
@@ -5645,8 +5645,8 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
         {
             s_damage_data damage;
             damage_data_new(&damage, part->reference.index);
-            damage.owner = effect->damage_owner;
-            damage.reporting_info = effect->damage_reporting_info;
+            damage.damage_owner = effect->damage_owner;
+            damage.damage_reporting_info = effect->damage_reporting_info;
             damage.scales[0] = scale;
             damage.location = effect->location;
             damage.epicenter = matrix->position;
@@ -5785,7 +5785,7 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
             {
                 const event_datum *event = datum_get<event_datum>(g_event_data, event_index);
                 ai_handle_effect_creation(part->reference.index,
-                    (short)(long)((float)game_time_globals->ticks_per_second * event->duration + 0.5f), effect->object_index,
+                    (short)(long)((float)game_time_globals->tick_rate * event->duration + 0.5f), effect->object_index,
                     effects_real_node_index(node_index), part->velocity_lower_bound, part->velocity_upper_bound, &location->matrix);
             }
         }

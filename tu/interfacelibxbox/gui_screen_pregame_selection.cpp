@@ -358,7 +358,7 @@ void gui_screen_pregame_selection_handle_x_button_press_on_network_mode(
         if ((unsigned long)value >= 2) {
             long error_controller = screen->get_any_responding_controller();
             g_gui_error_manager.post_error_with_custom_message(0x20031, 0, 0, (e_controller_index)error_controller, false, true);
-            ::user_interface_play_sound(_ui_sound_error, screen->m_core_definition.sound_override_reference_index);
+            ::user_interface_play_sound(_ui_sound_error, screen->m_definition.sound_override_reference_index);
             return;
         }
         void *memory = user_interface_malloc_tracked(sizeof(c_load_screen_message), 0, 0);
@@ -424,7 +424,7 @@ void c_gui_screen_pregame_selection::begin_deletion_of_selected_item(e_controlle
                             this->m_delete_file_async_task_id = saved_game_files_delete(controller, file, &this->m_async_task_success, &this->m_async_task_signal);
                         if (this->m_delete_file_async_task_id != -1) {
                             if ((unsigned long)this->m_progress_dialog_start_time_milliseconds == 0) {
-                                unsigned long now = g_user_interface_globals.milliseconds.peek();
+                                unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
                                 this->m_progress_dialog_start_time_milliseconds = now;
                             }
                             this->m_progress_title = _string_id_pregame_selection_deleting_title;
@@ -468,7 +468,7 @@ void c_gui_screen_pregame_selection::begin_saved_game_file_save_changes(e_contro
                             }
                             if (this->m_save_file_async_task_id != 0) {
                                 if ((unsigned long)this->m_progress_dialog_start_time_milliseconds == 0) {
-                                    unsigned long now = g_user_interface_globals.milliseconds.peek();
+                                    unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
                                     this->m_progress_dialog_start_time_milliseconds = now;
                                 }
                                 this->m_progress_title = _string_id_updating_metadata_title;
@@ -552,7 +552,7 @@ void c_gui_screen_pregame_selection::begin_selected_item_text_edit(e_controller_
 
 static __forceinline unsigned long gui_screen_pregame_selection_clock_now()
 {
-    unsigned long milliseconds = g_user_interface_globals.milliseconds.peek();
+    unsigned long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
     return milliseconds;
 }
 
@@ -936,7 +936,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
             if (!((file_category == 0))) {
                 if (!((file_category == 2))) {
                     if (!((progress_ui_flags != 0))) {
-                        variant_progress_start_time = g_user_interface_globals.milliseconds.peek();
+                        variant_progress_start_time = g_user_interface_globals.m_current_milliseconds.peek();
                         screen->m_progress_dialog_start_time_milliseconds = variant_progress_start_time;
                     }
                     screen->m_progress_title = _string_id_game_variant_save_progress_title;
@@ -944,7 +944,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
                     return;
                 }
                 if (!((progress_ui_flags != 0))) {
-                    map_progress_start_time = g_user_interface_globals.milliseconds.peek();
+                    map_progress_start_time = g_user_interface_globals.m_current_milliseconds.peek();
                     screen->m_progress_dialog_start_time_milliseconds = map_progress_start_time;
                 }
                 screen->m_progress_title = _string_id_map_variant_save_progress_title;
@@ -952,7 +952,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
                 return;
             }
             if (!((progress_ui_flags != 0))) {
-                film_progress_start_time = g_user_interface_globals.milliseconds.peek();
+                film_progress_start_time = g_user_interface_globals.m_current_milliseconds.peek();
                 screen->m_progress_dialog_start_time_milliseconds = film_progress_start_time;
             }
             screen->m_progress_title = _string_id_film_save_progress_title;
@@ -962,7 +962,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
         screen->post_error_for_save_game_item_failure();
         return;
     }
-    ::user_interface_play_sound(_ui_sound_error, screen->m_core_definition.sound_override_reference_index);
+    ::user_interface_play_sound(_ui_sound_error, screen->m_definition.sound_override_reference_index);
     return;
 }
 

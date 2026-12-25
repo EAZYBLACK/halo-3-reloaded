@@ -250,7 +250,7 @@ short behavior_scarab_search_get_desire(long actor_index, const s_behavior_input
         if (second_index != -1) {
             tracking_datum *second = datum_get<tracking_datum>(TLS_PROP_DATA, second_index);
             if (second != 0) {
-                short *flags = &second->tracking_view.flags;
+                short *flags = &second->view.flags;
                 if (flags != 0) {
                     if (first->status >= 3) {
                         if ((*flags & 16) == 0) {
@@ -303,7 +303,7 @@ short scarab_target_lock_get_impulse(long actor_index, c_behavior_state *)
         if (prop_ref->tracking_index != -1) {
             tracking_datum *prop = datum_get<tracking_datum>(TLS_PROP_DATA, prop_ref->tracking_index);
             if (prop != 0) {
-                prop_view *view = &prop->tracking_view;
+                prop_view *view = &prop->view;
                 result = -1;
                 if (view != 0 && view->prop_class >= 9)
                     actor->target_flags |= 8;
@@ -372,7 +372,7 @@ bool behavior_scarab_search_pause_activate(long actor_index, c_behavior_state *s
     bool pause_flag = (actor->position.head_position.z - prop->body_position.z > 2.0f);
     game_time_globals_definition *time_globals = TLS_GAME_TIME_GLOBALS;
     pause->crouch = pause_flag;
-    pause->end_time = (long)((float)time_globals->ticks_per_second * 15.0f + 0.5f) + time_globals->time;
+    pause->end_time = (long)((float)time_globals->tick_rate * 15.0f + 0.5f) + time_globals->time;
     actor_datum *path_actor = datum_get<actor_datum>(actor_data, actor_index);
     path_actor->path.valid = 0;
     path_actor->path.ignorable_object_index = -1;
@@ -438,7 +438,7 @@ static __forceinline void actor_type_scarab_pursuit_set_point(
     // match: 0x58eea8: __restrict keeps the three point loads ahead of the stores
     c_ai_point3d *__restrict destination, const real_point3d *point, short frame_index, short bsp_index)
 {
-    destination->point = *point;
+    destination->m_point = *point;
     destination->location[0] = frame_index;
     destination->location[1] = bsp_index;
 }
@@ -450,7 +450,7 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
         {
             actor_find_pathfinding_location(actor_index);
             path_collision_result collision;
-            pathfinding_test_vector(&actor->pathfinding_point.point, actor->sector_ref, g_sector_none, &direction, prop->distance, 0, &collision);
+            pathfinding_test_vector(&actor->pathfinding_point.m_point, actor->sector_ref, g_sector_none, &direction, prop->distance, 0, &collision);
             if (!collision.collision || collision.t > k_scarab_pursuit_distance)
             {
                 real_point3d point;
@@ -568,7 +568,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
     if (actor->pathfinding_timeslice != 0) {
         if (move_to_target) {
             prop_find_pathfinding_location(actor_index, actor->target_prop_index);
-            if (prop->pathfinding_sector.valid()) {
+            if (prop->pathfinding_sector_ref.valid()) {
                 c_destination_orders orders;
                 memset(&orders.action.m_alignment, 0, sizeof(orders.action.m_alignment));
                 memset(&orders.action, 0, sizeof(orders.action));

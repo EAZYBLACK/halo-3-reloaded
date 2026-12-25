@@ -257,7 +257,7 @@ struct __declspec(align(4)) s_blf_chunk_multiplayer_matchmaking_options
     unsigned short hopper_identifier;
     unsigned short hopper_name[32];
     unsigned char hopper_ranked, hopper_team_based, xlast_index;
-    long draw_probability, trueskill_beta_performance_variation, trueskill_tau_dynamics_factor, experience_base_increment, experience_penalty_decrement;
+    long draw_probability, beta, tau, experience_base_increment, experience_penalty_decrement;
     // The wire chunk is rounded to a four-byte boundary.
 
     __forceinline s_blf_chunk_multiplayer_matchmaking_options()
@@ -323,12 +323,12 @@ typedef char lsp_multiplayer_players_chunk_size[(sizeof(s_blf_chunk_multiplayer_
 struct s_blf_chunk_multiplayer_teams
 {
     s_blf_header header;
-    s_blf_result_array<s_game_results_team_data, 16> data;
+    s_blf_result_array<s_game_results_team_data, 16> teams;
 
     __forceinline s_blf_chunk_multiplayer_teams()
     {
         header.setup('mptm', sizeof(*this), 1, 1);
-        csmemset(data.elements, 0, sizeof(data));
+        csmemset(teams.elements, 0, sizeof(teams));
     }
 };
 #pragma pack(pop)
@@ -349,12 +349,12 @@ struct s_blf_chunk_multiplayer_machines
 struct s_blf_chunk_multiplayer_player_statistics
 {
     s_blf_header header;
-    s_blf_result_array<s_game_results_player_statistics, 16> data;
+    s_blf_result_array<s_game_results_player_statistics, 16> statistics;
 
     __forceinline s_blf_chunk_multiplayer_player_statistics()
     {
         header.setup('mps1', sizeof(*this), 2, 1);
-        csmemset(data.elements, 0, sizeof(data));
+        csmemset(statistics.elements, 0, sizeof(statistics));
     }
 };
 #pragma pack(pop)
@@ -362,12 +362,12 @@ struct s_blf_chunk_multiplayer_player_statistics
 struct s_blf_chunk_multiplayer_player_vs_player_statistics
 {
     s_blf_header header;
-    s_blf_result_array<s_integer_statistic, 16 * 16 * 2> data;
+    s_blf_result_array<s_integer_statistic, 16 * 16 * 2> statistics;
 
     __forceinline s_blf_chunk_multiplayer_player_vs_player_statistics()
     {
         header.setup('mps2', sizeof(*this), 2, 1);
-        csmemset(data.elements, 0, sizeof(data));
+        csmemset(statistics.elements, 0, sizeof(statistics));
     }
 };
 #pragma pack(pop)
@@ -375,12 +375,12 @@ struct s_blf_chunk_multiplayer_player_vs_player_statistics
 struct s_blf_chunk_multiplayer_team_statistics
 {
     s_blf_header header;
-    s_blf_result_array<s_game_results_team_statistics, 16> data;
+    s_blf_result_array<s_game_results_team_statistics, 16> statistics;
 
     __forceinline s_blf_chunk_multiplayer_team_statistics()
     {
         header.setup('mps3', sizeof(*this), 2, 1);
-        csmemset(data.elements, 0, sizeof(data));
+        csmemset(statistics.elements, 0, sizeof(statistics));
     }
 };
 #pragma pack(pop)
@@ -402,12 +402,12 @@ struct s_blf_chunk_multiplayer_statistics
 struct s_blf_chunk_multiplayer_events
 {
     s_blf_header header;
-    s_blf_result_array<s_game_results_event, 1000> data;
+    s_blf_result_array<s_game_results_event, 1000> events;
 
     __forceinline s_blf_chunk_multiplayer_events()
     {
         header.setup('mpev', sizeof(*this), 2, 1);
-        csmemset(data.elements, 0, sizeof(data));
+        csmemset(events.elements, 0, sizeof(events));
     }
 };
 #pragma pack(pop)
@@ -419,7 +419,7 @@ struct s_blffile_webstats_multiplayer_game_result
     s_blf_chunk_author author;
     s_blf_chunk_multiplayer_game_description game_description;
     s_blf_chunk_multiplayer_matchmaking_options matchmaking_options;
-    s_blf_chunk_multiplayer_game_variant game_variant;
+    s_blf_chunk_multiplayer_game_variant variant;
     s_blf_chunk_multiplayer_players players;
     s_blf_chunk_multiplayer_teams teams;
     s_blf_chunk_multiplayer_machines machines;
@@ -434,15 +434,15 @@ struct s_blffile_webstats_multiplayer_game_result
 #pragma pack(pop)
 typedef char multiplayer_result_file_size_check[(sizeof(void *) != 4 || ((sizeof(s_blffile_webstats_multiplayer_game_result) == 73748))) ? 1 : -1];
 typedef char multiplayer_lsp_offset_check[(offsetof(s_blffile_webstats_multiplayer_game_result, local_game_lsp) == 62840) ? 1 : -1];
-typedef char s_blf_chunk_multiplayer_teams_data_offset_check[(offsetof(s_blf_chunk_multiplayer_teams, data) == 0x10) ? 1 : -1];
+typedef char s_blf_chunk_multiplayer_teams_teams_offset_check[(offsetof(s_blf_chunk_multiplayer_teams, teams) == 0x10) ? 1 : -1];
 typedef char s_blf_chunk_multiplayer_teams_size_check[(sizeof(s_blf_chunk_multiplayer_teams) == 0x50) ? 1 : -1];
-typedef char s_blf_chunk_multiplayer_statistics_values_data_offset_check[(offsetof(s_blf_chunk_multiplayer_player_statistics, data) == 0x10) ? 1 : -1];
+typedef char s_blf_chunk_multiplayer_statistics_values_statistics_offset_check[(offsetof(s_blf_chunk_multiplayer_player_statistics, statistics) == 0x10) ? 1 : -1];
 typedef char s_blf_chunk_multiplayer_statistics_values_size_check[(sizeof(s_blf_chunk_multiplayer_player_statistics) == 0x4190) ? 1 : -1];
-typedef char s_blf_chunk_multiplayer_team_statistics_data_offset_check[(offsetof(s_blf_chunk_multiplayer_player_vs_player_statistics, data) == 0x10) ? 1 : -1];
+typedef char s_blf_chunk_multiplayer_team_statistics_statistics_offset_check[(offsetof(s_blf_chunk_multiplayer_player_vs_player_statistics, statistics) == 0x10) ? 1 : -1];
 typedef char s_blf_chunk_multiplayer_team_statistics_size_check[(sizeof(s_blf_chunk_multiplayer_player_vs_player_statistics) == 0x410) ? 1 : -1];
-typedef char s_blf_chunk_multiplayer_objective_statistics_data_offset_check[(offsetof(s_blf_chunk_multiplayer_team_statistics, data) == 0x10) ? 1 : -1];
+typedef char s_blf_chunk_multiplayer_objective_statistics_statistics_offset_check[(offsetof(s_blf_chunk_multiplayer_team_statistics, statistics) == 0x10) ? 1 : -1];
 typedef char s_blf_chunk_multiplayer_objective_statistics_size_check[(sizeof(s_blf_chunk_multiplayer_team_statistics) == 0x670) ? 1 : -1];
-typedef char s_blf_chunk_multiplayer_events_data_offset_check[(offsetof(s_blf_chunk_multiplayer_events, data) == 0x10) ? 1 : -1];
+typedef char s_blf_chunk_multiplayer_events_events_offset_check[(offsetof(s_blf_chunk_multiplayer_events, events) == 0x10) ? 1 : -1];
 typedef char s_blf_chunk_multiplayer_events_size_check[(sizeof(s_blf_chunk_multiplayer_events) == 0x8cb0) ? 1 : -1];
 typedef char lsp_results_players_offset[(offsetof(c_game_results, players) == 0x430) ? 1 : -1];
 typedef char lsp_results_summary_offset[(offsetof(c_game_results, started) == 0x41c) ? 1 : -1];
@@ -650,8 +650,8 @@ static __forceinline void game_lsp_statistics_fill_description(s_blffile_webstat
      out->matchmaking_options.hopper_team_based=in->hopper_team_based;
      out->matchmaking_options.xlast_index=in->xlast_index;
      out->matchmaking_options.draw_probability=in->trueskill_draw_probability;
- out->matchmaking_options.trueskill_beta_performance_variation=game_lsp_statistics_float_bits(&in->trueskill_beta_performance_variation);
-     out->matchmaking_options.trueskill_tau_dynamics_factor=game_lsp_statistics_float_bits(&in->trueskill_tau_dynamics_factor);
+ out->matchmaking_options.beta=game_lsp_statistics_float_bits(&in->trueskill_beta_performance_variation);
+     out->matchmaking_options.tau=game_lsp_statistics_float_bits(&in->trueskill_tau_dynamics_factor);
      out->matchmaking_options.experience_base_increment=in->experience_base_increment;
      out->matchmaking_options.experience_penalty_decrement=in->experience_penalty_decrement;
 }
@@ -659,21 +659,21 @@ static __forceinline void game_lsp_statistics_fill_players(s_blffile_webstats_mu
 {
     for (long i = 0; i < 16; i++)
     {
-        out->players.players[i].player_exists = in->players[i].player_exists;
+        out->players.players[i].player_exists = in->players[i].exists;
         out->players.players[i].machine_index = in->players[i].machine_index;
         memcpy(out->players.players[i].identifier, in->players[i].identifier, sizeof(out->players.players[i].identifier));
         memcpy(&out->players.players[i].client_configuration, &in->players[i].configuration, sizeof(in->players[i].configuration));
         out->players.players[i].standing = in->players[i].standing;
-        out->players.players[i].final_score = in->players[i].final_score;
+        out->players.players[i].final_score = in->players[i].score;
     }
 }
 static __forceinline void game_lsp_statistics_fill_teams(s_blffile_webstats_multiplayer_game_result *out, const c_game_results *in)
 {
     for (long i = 0; i < 16; i++)
     {
-        out->teams.data.elements[i].exists = in->teams.team[i].exists;
-        out->teams.data.elements[i].score = in->teams.team[i].score;
-        out->teams.data.elements[i].standing = in->teams.team[i].standing;
+        out->teams.teams.elements[i].exists = in->teams.team[i].exists;
+        out->teams.teams.elements[i].score = in->teams.team[i].score;
+        out->teams.teams.elements[i].standing = in->teams.team[i].standing;
     }
 }
 static __forceinline void game_lsp_statistics_fill_machines(s_blffile_webstats_multiplayer_game_result *out, const c_game_results *in)
@@ -696,14 +696,14 @@ bool game_lsp_submit_multiplayer_result(const s_game_results *source) {
  csstrnzcpy(file.author.user,"",16);
  store_game(&file,results);
  game_lsp_statistics_fill_description(&file,results);
- memcpy(&file.game_variant.game_variant,&results->game_variant,sizeof(results->game_variant));
+ memcpy(&file.variant.game_variant,&results->game_variant,sizeof(results->game_variant));
  game_lsp_statistics_fill_players(&file,results);
  game_lsp_statistics_fill_teams(&file,results);
  game_lsp_statistics_fill_machines(&file,results);
- memcpy(file.statistics.player.data.elements,results->statistics.player,sizeof(file.statistics.player.data.elements));
- memcpy(file.statistics.player_vs_player.data.elements,results->statistics.player_vs_player,sizeof(file.statistics.player_vs_player.data.elements));
- memcpy(file.statistics.team.data.elements,results->statistics.team,sizeof(file.statistics.team.data.elements));
- memcpy(file.events.data.elements,results->events,sizeof(file.events.data.elements));
+ memcpy(file.statistics.player.statistics.elements,results->statistics.player,sizeof(file.statistics.player.statistics.elements));
+ memcpy(file.statistics.player_vs_player.statistics.elements,results->statistics.player_vs_player,sizeof(file.statistics.player_vs_player.statistics.elements));
+ memcpy(file.statistics.team.statistics.elements,results->statistics.team,sizeof(file.statistics.team.statistics.elements));
+ memcpy(file.events.events.elements,results->events,sizeof(file.events.events.elements));
  store_local_players(&file.local_game_lsp);
  store_local_info(&file.local_info);
  file.end_of_file.total_file_size=offsetof(s_blffile_webstats_multiplayer_game_result, end_of_file);

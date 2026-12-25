@@ -5,18 +5,18 @@
 #include "math/real_math_types.h"
 
 struct s_player_editor_request_event_data {
-    unsigned int event_type;
-    short request_player_index;
+    unsigned int type;
+    short requesting_player_absolute_index;
     long edit_object_id;
-    real_point3d player_position;
+    real_point3d player_location;
     real_vector3d player_forward, player_up;
     real_point3d placement_location;
-    real_vector3d forward, up;
+    real_vector3d placement_forward, placement_up;
     float throw_force;
     long selected_gametype;
     unsigned char minimum, maximum;
     bool player_in_edit_mode;
-    s_variant_multiplayer_object_properties_definition properties;
+    s_variant_multiplayer_object_properties_definition object_properties;
 };
 
 extern "C" int simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(int gamestate_index);

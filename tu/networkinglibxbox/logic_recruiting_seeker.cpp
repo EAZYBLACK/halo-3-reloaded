@@ -66,8 +66,8 @@ struct s_recruiting_search_name_status {
 bool c_recruiting_seeker::search_begin(e_controller_index controller_index, long playlist_index, bool, c_matchmaking_quality *quality)
 {
     initialize();
-    controller = controller_index;
-    start_time = network_time_get();
+    m_controller_index = controller_index;
+    m_search_start_time = network_time_get();
     flags.set(_recruiting_seeker_expect_local_machine_in_search_results_bit, false);
     m_squad_search_flags = playlist_index;
     if (!((c_session_tracker *)&session_tracker_globals)->allocate_storage(1, 2, quality))
@@ -162,8 +162,8 @@ void c_recruiting_seeker::update_online_session_search()
             failed = true;
         } else {
             flags.set(_recruiting_seeker_online_search_results_being_tracked_bit, true);
-            m_searches[m_current_session_search_index].stats.session_count = results.count;
-            m_searches[m_current_session_search_index].stats.completed_timestamp = network_time_get();
+            m_searches[m_current_session_search_index].status.session_count = results.count;
+            m_searches[m_current_session_search_index].status.completed_timestamp = network_time_get();
             m_current_search_completed_time = network_time_get();
             m_total_sessions_found += results.count;
             const s_transport_secure_address *local_address = logic_recruiting_seeker_transport_address_get_safe();
@@ -207,7 +207,7 @@ static __forceinline bool logic_recruiting_seeker_session_contacted(long session
 void c_recruiting_seeker::update_tracked_session_statistics()
 {
     long session_count = logic_recruiting_seeker_session_count();
-    s_recruiting_session_search_status *stats = &m_searches[m_current_session_search_index].stats;
+    s_recruiting_session_search_status *stats = &m_searches[m_current_session_search_index].status;
     m_current_sessions_contacted_count = 0;
     stats->qos_desired_count = 0;
     stats->probe_only_qos_completed_count = 0;
@@ -248,7 +248,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
     s_recruiting_session_search *current;
     if (m_current_session_search_index != -1) {
         if (flags.get_unsafe() & 8) {
-            long time = m_searches[m_current_session_search_index].stats.last_failure_time;
+            long time = m_searches[m_current_session_search_index].status.last_failure_time;
             if ((long)network_time_get() - time > g_network_configuration.failed_session_search_wait_time_ms) {
                 repeat = true;
                 advance = true;
@@ -262,7 +262,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
         advance = true;
     }
     if (advance && m_current_session_search_index == 15) {
-        long time = m_searches[15].stats.start_timestamp;
+        long time = m_searches[15].status.start_timestamp;
         if ((long)network_time_get() - time < g_network_configuration.final_session_search_query_minimum_time_ms)
             advance = false;
         else
@@ -274,7 +274,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
         ((c_session_tracker *)&session_tracker_globals)->clear();
         m_total_session_contacted_count = m_current_sessions_contacted_count + m_total_session_contacted_count;
         if (repeat) {
-            m_searches[m_current_session_search_index].stats.retry_count++;
+            m_searches[m_current_session_search_index].status.retry_count++;
         } else {
             s_recruiting_session_search *stage;
             m_current_session_search_index++;
@@ -287,7 +287,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
             mark_current_session_search_query_failed();
             return;
         }
-        m_searches[m_current_session_search_index].stats.start_timestamp = (long)network_time_get();
+        m_searches[m_current_session_search_index].status.start_timestamp = (long)network_time_get();
         flags.set_unsafe(flags.get_unsafe() | 4);
     }
 }
@@ -295,8 +295,8 @@ void c_recruiting_seeker::update_online_session_search_initiate()
 void c_recruiting_seeker::mark_current_session_search_query_failed()
 {
     m_total_session_search_failures++;
-    m_searches[m_current_session_search_index].stats.failure_count++;
-    m_searches[m_current_session_search_index].stats.last_failure_time = network_time_get();
+    m_searches[m_current_session_search_index].status.failure_count++;
+    m_searches[m_current_session_search_index].status.last_failure_time = network_time_get();
     flags.set(_recruiting_seeker_online_search_failed_bit, true);
 }
 
@@ -306,7 +306,7 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
     parameters->controller_index = query->controller_index;
     if (parameters->controller_index == -1)
         parameters->controller_index = 0;
-    parameters->query_type = 1;
+    parameters->query = 1;
     parameters->context_count = 0;
     parameters->contexts[parameters->context_count].id = 1;
     parameters->contexts[parameters->context_count].value = 3;

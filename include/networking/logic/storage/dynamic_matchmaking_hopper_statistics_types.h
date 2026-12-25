@@ -5,7 +5,7 @@
 // agree on the population table and the remaining downloaded payload.
 struct s_dynamic_matchmaking_hopper_statistics
 {
-    long total_population;
+    long total_online_population;
     struct s_hopper_population_entry
     {
         long hopper_id;

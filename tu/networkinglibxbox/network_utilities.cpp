@@ -47,10 +47,10 @@ extern "C" bool network_is_random_player_name(const wchar_t *name)
     if (globals->universal.count > 0) {
       const s_multiplayer_universal_globals_definition *universal =
           (const s_multiplayer_universal_globals_definition *)globals->universal.address;
-      if (universal->random_player_names.index != -1) {
+      if (universal->random_names.index != -1) {
         for (long index = 0; index < 83; ++index) {
           c_static_wchar_string<256> text;
-          string_list_get_normal_string(universal->random_player_names.index, string_id_number(index), &text);
+          string_list_get_normal_string(universal->random_names.index, string_id_number(index), &text);
           wchar_t player_name[16];
           ustrnzcpy_inline(player_name, text.get_string(), 16);
           if (wcscmp(player_name, name) == 0) found = true;
@@ -71,12 +71,12 @@ extern "C" bool network_get_random_player_name(wchar_t *name, long size)
     if (globals->universal.count > 0) {
       const s_multiplayer_universal_globals_definition *universal =
           (const s_multiplayer_universal_globals_definition *)globals->universal.address;
-      if (universal->random_player_names.index != -1) {
+      if (universal->random_names.index != -1) {
         c_static_wchar_string<256> text;
         unsigned long *seed = get_local_random_seed_address();
         random_seed_next(seed);
         short index = (short)((83 * (*seed >> 16)) >> 16);
-        string_list_get_normal_string(universal->random_player_names.index, string_id_number(index), &text);
+        string_list_get_normal_string(universal->random_names.index, string_id_number(index), &text);
         ustrnzcpy(name, text.get_string(), 16);
         result = true;
       }

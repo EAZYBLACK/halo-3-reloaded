@@ -353,7 +353,7 @@ bool biped_compute_function_value(long biped_index, long function_type, long unu
         }
         else
         {
-            value = (float)(double)(signed char)biped->biped.combat_status * 0.1f;
+            value = (float)(double)(signed char)biped->biped.ai_combat_status * 0.1f;
             handled = true;
         }
     }
@@ -464,7 +464,7 @@ bool biped_get_movement_ground_direction(long biped_index, real_point3d *point, 
         if ((bool)((biped->biped.flags >> 3) & 1))
         {
             scale_vector3d(&biped->biped.pathfinding_ground_collision_normal, -1.0f, vector);
-            *point = biped->biped.ground_point;
+            *point = biped->biped.pathfinding_ground_collision_point;
         }
         else
         {
@@ -494,7 +494,7 @@ bool biped_verify_surface_reference(short structure_bsp_index, long surface_inde
         }
         else
         {
-            s_structure_bsp_resource *resource = &structure_bsp->resource;
+            s_structure_bsp_resource *resource = &structure_bsp->resource_interface;
             s_structure_bsp_resources *resources = resource->use_tag_resource ?
                 resource->tag_resources.get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
             collision_bsp *collision_bsp = &resources->collision_bsp[0];
@@ -553,9 +553,9 @@ void biped_find_pathfinding_location(
         if (biped->biped.pathfinding_surface_index == NONE)
         {
             long game_time = game_time_get();
-            if (game_time > biped->biped.pathfinding_time)
+            if (game_time > biped->biped.last_pathfinding_attempt_time)
             {
-                biped->biped.pathfinding_time = game_time;
+                biped->biped.last_pathfinding_attempt_time = game_time;
                 real_point3d surface_point = biped->biped.pathfinding_point;
                 if (biped->biped.pathfinding_object_index != NONE &&
                     object_try_and_get_and_verify_type(biped->biped.pathfinding_object_index, NONE) == 0)
@@ -752,7 +752,7 @@ static __forceinline void bipeds_biped_reset_pathfinding_location(long biped_ind
     biped->biped.pathfinding_instanced_geometry_index = NONE;
     biped->biped.pathfinding_object_index = NONE;
     biped->biped.pathfinding_bsp_reference = NONE;
-    biped->biped.pathfinding_time = NONE;
+    biped->biped.last_pathfinding_attempt_time = NONE;
 }
 void biped_dispose_from_old_structure_bsp(long biped_index)
 {
@@ -862,18 +862,18 @@ static __forceinline short bipeds_position_controlling_rigid_body_index(const c_
 }
 __forceinline unsigned char *c_havok_component::get_stretched_counter(long constraint_index)
 {
-    return (unsigned char *)&m_component_constraints[constraint_index].m_header.stretched_counter;
+    return (unsigned char *)&m_constraints[constraint_index].m_header.stretched_counter;
 }
 __forceinline void c_havok_component::c_constraint::get_connected_rigid_bodies(phys_rigid_body **a, phys_rigid_body **b)
 {
-    *a = m_contact_constraint->get_rigid_body_a();
-    *b = m_contact_constraint->get_rigid_body_b();
+    *a = m_constraint->get_rigid_body_a();
+    *b = m_constraint->get_rigid_body_b();
 }
 void c_havok_component::get_constraint_rigid_bodies(long constraint_index, long *rigid_body_a_index, long *rigid_body_b_index)
 {
     phys_rigid_body *rigid_body_a = 0;
     phys_rigid_body *rigid_body_b = 0;
-    m_component_constraints[constraint_index].get_connected_rigid_bodies(&rigid_body_a, &rigid_body_b);
+    m_constraints[constraint_index].get_connected_rigid_bodies(&rigid_body_a, &rigid_body_b);
     *rigid_body_a_index = ::havok_entity_get_havok_component_rigid_body_index(rigid_body_a);
     if (::havok_entity_get_havok_component_index(rigid_body_b) != NONE)
         *rigid_body_b_index = ::havok_entity_get_havok_component_rigid_body_index(rigid_body_b);
@@ -905,7 +905,7 @@ float biped_get_physics_model_node_matrix_z_offset(long biped_index)
 void biped_compute_lean(long biped_index, real_point3d *camera_position, real_vector3d *camera_forward, real_vector3d *camera_up)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
-    float lean_input = biped->biped.lean_input;
+    float lean_input = biped->biped.lean;
     long sign;
     if (lean_input != 0.0f)
     {
@@ -1013,7 +1013,7 @@ extern "C" void biped_offset_first_person_camera(long biped_index, real_point3d 
             offset.i = dot_product2d(&delta.xy, &forward2d);
             offset.j = dot_product2d(&delta.xy, &left2d);
             offset.k = delta.k;
-            real_vector3d lean = biped->biped.camera_offset;
+            real_vector3d lean = biped->biped.first_person_camera_offset;
             if (!(lean.i > definition->fp_camera_exclusion_distance))
                 lean.i = definition->fp_camera_exclusion_distance;
             real_vector3d scaled;
@@ -1182,7 +1182,7 @@ inline void c_havok_component::get_constraint_pivots(long constraint_index, real
 void c_havok_component::get_constraint_pivots(long constraint_index, real_point3d *pivot_in_a, real_point3d *pivot_in_b)
 #endif
 {
-    c_constraint *constraint = &m_component_constraints[constraint_index];
+    c_constraint *constraint = &m_constraints[constraint_index];
     switch (constraint->get_constraint_type()) {
     case _physics_model_constraint_type_ragdoll: {
         phys_ragdoll_data *data = (phys_ragdoll_data *)constraint->get_constraint()->get_chain_data();
@@ -1499,7 +1499,7 @@ void biped_reset(long biped_index)
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     biped_definition *definition = (biped_definition *)tag_get('bipd', biped->object.definition_index);
     biped->unit.crouch_amount = 0.0f;
-    biped->biped.lean_input = 0.0f;
+    biped->biped.lean = 0.0f;
     biped->biped.flags = 0;
     biped->biped.last_falling_communication_time = NONE;
     biped->biped.bump_object_index = NONE;
@@ -1543,8 +1543,8 @@ bool biped_new(long biped_index, object_placement_data *placement, bool *out_of_
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     biped_reset(biped_index);
     biped->biped.character_definition_index = NONE;
-    biped->biped.squad_index = NONE;
-    biped->biped.combat_status = 0;
+    biped->biped.death_squad_index = NONE;
+    biped->biped.ai_combat_status = 0;
     if (game_simulation::game_is_distributed())
     {
         if (!::object_header_block_allocate(biped_index, 0x540, 40, 2))
@@ -2121,7 +2121,7 @@ static const float bipeds_bump_half = 0.5f;
 
 static __forceinline long bipeds_bump_seconds_to_ticks_round(float seconds)
 {
-    float ticks = (float)tls_game_time_globals()->ticks_per_second * seconds; return (long)(ticks + bipeds_bump_half);
+    float ticks = (float)tls_game_time_globals()->tick_rate * seconds; return (long)(ticks + bipeds_bump_half);
 }
 
 static __forceinline void bipeds_ai_handle_bump(long biped_index, long object_index, const real_vector3d *normal)
@@ -2311,12 +2311,12 @@ void biped_update_camera(long biped_index)
 
     if (TEST_BIT(biped->biped.flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 2)], 0))
     {
-        interpolate_scalar(&biped->biped.camera_offset.i, offset.i, 0.01f);
-        interpolate_scalar(&biped->biped.camera_offset.j, offset.j, 0.01f);
-        interpolate_scalar(&biped->biped.camera_offset.k, offset.k, 0.01f);
+        interpolate_scalar(&biped->biped.first_person_camera_offset.i, offset.i, 0.01f);
+        interpolate_scalar(&biped->biped.first_person_camera_offset.j, offset.j, 0.01f);
+        interpolate_scalar(&biped->biped.first_person_camera_offset.k, offset.k, 0.01f);
         return;
     }
-    real_vector3d *camera_offset = &biped->biped.camera_offset;
+    real_vector3d *camera_offset = &biped->biped.first_person_camera_offset;
     *camera_offset = offset;
     biped->biped.flags |= 0x100;
 }
@@ -2424,7 +2424,7 @@ void biped_make_footstep(long biped_index, e_effect_type effect_type, e_contact_
         if (biped->object.parent_object_index != NONE)
             return;
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->unit.model.index);
-        if (model->nodes.count <= 0)
+        if (model->runtime_nodes.count <= 0)
             return;
 
         biped_datum *foot_biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
@@ -3348,7 +3348,7 @@ bool biped_update(long biped_index)
             object_update_soft_ceiling(biped_index, &datum_get_typed<player_datum>(tls_player_data(), biped->unit.player_index)->last_soft_ceiling_update_position);
     }
     if (biped->unit.actor_index != NONE)
-        biped->biped.combat_status = (unsigned char)datum_get_typed<actor_datum>(tls_actor_data(), biped->unit.actor_index)->combat_status;
+        biped->biped.ai_combat_status = (unsigned char)datum_get_typed<actor_datum>(tls_actor_data(), biped->unit.actor_index)->combat_status;
     if (biped->object.havok_component_index != NONE)
     {
         result = bipeds_biped_update_stun(biped_index);
@@ -3369,9 +3369,9 @@ bool biped_update(long biped_index)
                         s_falling_damage_definition *damage_globals = (s_falling_damage_definition *)global_game_globals->falling_damage.address;
                         s_damage_data damage_data;
                         damage_data_new(&damage_data, damage_globals->distance_damage.index);
-                        damage_data.reporting_info = 4;
+                        damage_data.damage_reporting_info = 4;
                         damage_data.flags |= 4;
-                        damage_compute_damage_owner_from_object_index(ultimate_parent_index, &damage_data.owner);
+                        damage_compute_damage_owner_from_object_index(ultimate_parent_index, &damage_data.damage_owner);
                         object_cause_damage_simple(&damage_data, biped_index);
                     }
                 }
@@ -3387,7 +3387,7 @@ bool biped_update(long biped_index)
             {
                 vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(root_index, 2);
                 biped_vehicle_speech(biped_index, root_index);
-                if (!bipeds_game_is_predicted() && vehicle->vehicle.upside_down_ticks > 0)
+                if (!bipeds_game_is_predicted() && vehicle->vehicle.upside_down_on_ground_ticks > 0)
                 {
                     long ticks = bipeds_bump_seconds_to_ticks_round(0.55f);
                     if (biped->unit.parent_seat_index != NONE)
@@ -3398,7 +3398,7 @@ bool biped_update(long biped_index)
                         if (seat->turnover_time > 0.0f)
                             ticks = bipeds_bump_seconds_to_ticks_round(seat->turnover_time);
                     }
-                    if (vehicle->vehicle.upside_down_ticks > ticks)
+                    if (vehicle->vehicle.upside_down_on_ground_ticks > ticks)
                         action_submit_event(biped_index, 20);
                 }
                 result = true;

@@ -78,7 +78,7 @@ struct s_water_physics_model {
     c_water_static_stack<s_rigid_body, 10> rigid_bodies;
     c_global_material_type material_type;
     short pad;
-    volatile long sphere_count;
+    volatile long total_sphere_count;
     __forceinline s_water_physics_model() {}
 };
 
@@ -489,7 +489,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
         {
             c_havok_component *component = datum_get_typed<c_havok_component>(g_havok_component_data, object->havok_component_index);
             model->rigid_bodies.resize(water_physics_model_rigid_body_count(component, true));
-            model->sphere_count = 0;
+            model->total_sphere_count = 0;
             for (long rigid_body_index = 0; rigid_body_index < model->rigid_bodies.count(); rigid_body_index++)
             {
                 s_water_physics_model::s_rigid_body *water_rigid_body = model->rigid_bodies.get(rigid_body_index);
@@ -509,13 +509,13 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                     if (is_physics_model != 0)
                     {
                         c_havok_component::c_rigid_body *havok_body = &component->m_rigid_bodies.m_data[rigid_body_index];
-                        if (havok_body->m_physics_model_rigid_body_indices.m_size > 0)
+                        if (havok_body->m_rigid_body_indexes.m_size > 0)
                         {
                             s_model_definition *hlmt =
                                 (s_model_definition *)tag_get('hlmt', definition->model.index);
                             s_physics_model_definition *physics_model =
                                 (s_physics_model_definition *)tag_get('phmo', hlmt->physics_model_index);
-                            s_physics_model_rigid_body *body_data = &physics_model->rigid_bodies[havok_body->m_physics_model_rigid_body_indices.m_data[0]];
+                            s_physics_model_rigid_body *body_data = &physics_model->rigid_bodies[havok_body->m_rigid_body_indexes.m_data[0]];
                             for (long k = 0; k < 6; k++)
                                 bounds.m[0][k] += body_data->water_physics_aabb_offset.m[0][k];
                         }
@@ -542,7 +542,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                         max_extent > k_water_physics_multiple_sphere_minimum_extent)
                     {
                         water_rigid_body->spheres.resize(4);
-                        model->sphere_count += 4;
+                        model->total_sphere_count += 4;
                         for (long i = 0; i < 2; i++)
                         {
                             float sign1 = (i == 0) ? 1.0f : -1.0f;
@@ -560,7 +560,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                     else
                     {
                         water_rigid_body->spheres.resize(1);
-                        model->sphere_count += 1;
+                        model->total_sphere_count += 1;
                         s_water_physics_model::s_sphere *sphere = water_rigid_body->spheres.get(0);
                         sphere->position = center;
                         sphere->radius = max_extent;
@@ -679,7 +679,7 @@ bool water_physics_update(long object_index)
         if ((!was_static || was_in_water) && (bool)(_rotl(physics_flags, 25) & 1) && object->havok_component_index != -1)
         {
             if (was_in_water ||
-                (TLS_GAME_TIME_GLOBALS->time + TLS_GAME_TIME_GLOBALS->ticks_per_second / 5 + object_index) % (TLS_GAME_TIME_GLOBALS->ticks_per_second / 5) == 0)
+                (TLS_GAME_TIME_GLOBALS->time + TLS_GAME_TIME_GLOBALS->tick_rate / 5 + object_index) % (TLS_GAME_TIME_GLOBALS->tick_rate / 5) == 0)
                 update = true;
         }
         if (update)
@@ -814,7 +814,7 @@ bool water_physics_update(long object_index)
                                             }
                                             if (ripple_effect != -1 &&
                                                 water_physcis_model_sphere_should_create_rippple(
-                                                    &model, object_index, depth, speed, sphere_sequence, model.sphere_count) &&
+                                                    &model, object_index, depth, speed, sphere_sequence, model.total_sphere_count) &&
                                                 active_user_close_to_point_not_deterministic(
                                                     &surface_position, k_water_physics_update_ripple_radius, _adjust_for_fov_scale_none))
                                                 c_water_renderer::game_interation_event_add(ripple_effect, &surface_position,
@@ -917,12 +917,12 @@ extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(
     bool result = false;
     if (depth < k_water_ripple_depth_limits[type])
     {
-        long count = model->sphere_count;
+        long count = model->total_sphere_count;
         if (count > 0)
         {
             float factor = PIN(speed / k_water_ripple_speed_divisors[type], 0.0f, 1.0f);
             float complement = 1.0f - factor;
-            float inverse_count = 1.0f / (float)model->sphere_count;
+            float inverse_count = 1.0f / (float)model->total_sphere_count;
             float scaled_max = k_water_ripple_max_rates[type] * inverse_count;
             float scaled_min = k_water_ripple_min_rates[type] * inverse_count;
             float rate = (scaled_min * complement + scaled_max * factor) * TLS_GAME_TIME_GLOBALS->tick_length;

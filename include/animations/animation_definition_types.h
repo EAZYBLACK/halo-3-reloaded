@@ -34,7 +34,7 @@ struct s_object_overlay {
     short pad8;
     short mode;
     long object_function_reference;
-    long pad10;
+    long l_pad;
 };
 
 template <class element_type>

@@ -132,7 +132,7 @@ struct s_decal_projection_builder {
 };
 struct s_fold {
     long bsp_index;
-    long instance_index;
+    long m_instance_definition_index;
     long surface_index;
     union
     {
@@ -199,7 +199,7 @@ public:
         long ignore_instance_index)
     {
         m_cylinder = cylinder;
-        m_cluster_references = cluster_references;
+        m_cluster_refs = cluster_references;
         m_structure_bsp_index = -1;
         m_cluster_index = 0;
         m_instance_bucket_count = 0;
@@ -223,7 +223,7 @@ private:
     bool next_instance();
 
     const s_decal_cylinder *m_cylinder;
-    const s_cluster_reference *m_cluster_references;
+    const s_cluster_reference *m_cluster_refs;
     long m_structure_bsp_index;
     unsigned long m_cluster_index;
     structure_bsp *m_structure_bsp;
@@ -394,7 +394,7 @@ bool c_instanced_geometry_iterator::next_cluster()
 {
     if (m_cluster_index < 4)
     {
-        s_cluster_reference reference = m_cluster_references[m_cluster_index];
+        s_cluster_reference reference = m_cluster_refs[m_cluster_index];
         if (reference.bsp_index != -1)
         {
             m_structure_bsp_index = reference.bsp_index;
@@ -497,7 +497,7 @@ static __forceinline collision_bsp *decals_surface_query_collision_bsp(const s_d
         structure_bsp *structure = global_structure_bsp_get(query->structure_bsp_index);
         short definition_index = TAG_BLOCK_GET_ELEMENT(
             &structure->instanced_geometry_instances, query->instanced_geometry_instance_index, structure_instanced_geometry_instance)
-                                     ->definition_index;
+                                     ->definition_block_index;
         s_collision_bsp_cache_user *cache = &g_collision_bsp_cache.thread_users[get_current_thread_index()];
         structure_instanced_geometry_definition *instance
             = &((structure_instanced_geometry_definition *)cache->instanced_geometry_definitions[query->structure_bsp_index].address)[definition_index];
@@ -709,7 +709,7 @@ void c_decal_system::frame_advance_all(float dt)
         if (parent->m_flags & 1)
             continue;
         c_decal *prev = 0;
-        long child_index = parent->m_first_child_index;
+        long child_index = parent->m_first_decal_index;
         while (child_index != -1) {
             c_decal *child = (c_decal *)(g_decal_array->data + (child_index & 0xffff) * sizeof(c_decal));
             child->m_age += dt;
@@ -723,11 +723,11 @@ void c_decal_system::frame_advance_all(float dt)
                 if (prev)
                     prev->m_next_sibling_index = child->m_next_sibling_index;
                 else
-                    parent->m_first_child_index = child->m_next_sibling_index;
+                    parent->m_first_decal_index = child->m_next_sibling_index;
                 decal_destroy(current_child);
             }
         }
-        if (parent->m_first_child_index == -1)
+        if (parent->m_first_decal_index == -1)
             c_decal_system::destroy(cursor.m_iterator.index);
     }
 }
@@ -743,7 +743,7 @@ void c_decal_system::dispose_from_old_structure_bsp(unsigned long structure_mask
         cursor.m_datum = ::data_iterator_next(&cursor.m_iterator))
     {
         c_decal_system *parent = (c_decal_system *)cursor.m_datum;
-        s_cluster_reference *cluster_reference = &parent->m_cluster_references[0];
+        s_cluster_reference *cluster_reference = &parent->m_cluster_refs[0];
         if ((parent->m_flags & 1) && (((1 << cluster_reference->bsp_index) & structure_mask) != 0))
             c_decal_system::destroy(cursor.m_iterator.index);
     }
@@ -789,7 +789,7 @@ void c_decal_system::add_cluster_to_pvs(const s_cluster_reference *cluster_refer
     structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_reference->cluster_index, structure_cluster);
     for (long index = 0; index < (unsigned short)cluster->runtime_decal_count; index++) {
         s_tag_reference *palette = (s_tag_reference *)global_scenario->decal_palette.address;
-        s_preplaced_decal *decal = ((s_preplaced_decal *)structure_bsp->runtime_decals.address) + cluster->runtime_first_decal_index + index;
+        s_preplaced_decal *decal = ((s_preplaced_decal *)structure_bsp->runtime_decals.address) + cluster->first_runtime_decal_index + index;
         long definition_index = palette[decal->palette_index].index;
         if (definition_index != -1) {
             real_orientation *orientation = &decal->orientation;
@@ -820,7 +820,7 @@ extern "C" void decal_system_remove_cluster_from_pvs(const s_cluster_reference *
         cursor.m_datum = ::data_iterator_next(&cursor.m_iterator))
     {
         c_decal_system *parent = (c_decal_system *)cursor.m_datum;
-        if ((parent->m_flags & 1) && (parent->m_cluster_references[0].value() == cluster_reference->value()))
+        if ((parent->m_flags & 1) && (parent->m_cluster_refs[0].value() == cluster_reference->value()))
             c_decal_system::destroy(cursor.m_iterator.index);
     }
     g_decal_system_pvs.bit_vectors[cluster_reference->bsp_index].set(cluster_reference->cluster_index, false);
@@ -832,7 +832,7 @@ void c_decal_system::destroy(long parent_index)
     if (parent_index != -1) {
         c_decal_system *parent =
             (c_decal_system *)((g_decal_system_data)->data + (parent_index & 0xffff) * sizeof(c_decal_system));
-        long child_index = parent->m_first_child_index;
+        long child_index = parent->m_first_decal_index;
         while (child_index != -1) {
             long deleted_index = child_index;
             c_decal *child = (c_decal *)(g_decal_array->data + (child_index & 0xffff) * sizeof(c_decal));
@@ -1327,7 +1327,7 @@ void render_mesh_part_no_material(const s_render_geometry *container, long item_
         (const s_render_geometry *)container, (unsigned short)item->vertex_buffer_indices[0]);
     if (c_rasterizer::set_vertex_stream((c_rasterizer_vertex_buffer const *)(info))) {
         if (!mask) {
-            c_rasterizer::draw_indexed_primitive((c_rasterizer_index_buffer const *)(buffer), 0, info->m_vertex_count, group->index_start, group->index_count);
+            c_rasterizer::draw_indexed_primitive((c_rasterizer_index_buffer const *)(buffer), 0, info->m_count, group->index_start, group->index_count);
         } else {
             long start = -1;
             long end = -1;
@@ -1338,7 +1338,7 @@ void render_mesh_part_no_material(const s_render_geometry *container, long item_
                         start = range->index_start;
                         end = range->index_start + range->index_count - 1;
                     } else if (range->index_start != end + 1) {
-                        c_rasterizer::draw_indexed_primitive((c_rasterizer_index_buffer const *)(buffer), 0, info->m_vertex_count, start,
+                        c_rasterizer::draw_indexed_primitive((c_rasterizer_index_buffer const *)(buffer), 0, info->m_count, start,
                             end - start + 1);
                         start = range->index_start;
                         end = range->index_start + range->index_count - 1;
@@ -1348,7 +1348,7 @@ void render_mesh_part_no_material(const s_render_geometry *container, long item_
                 }
             }
             if (start != -1)
-                c_rasterizer::draw_indexed_primitive((c_rasterizer_index_buffer const *)(buffer), 0, info->m_vertex_count, start, end - start + 1);
+                c_rasterizer::draw_indexed_primitive((c_rasterizer_index_buffer const *)(buffer), 0, info->m_count, start, end - start + 1);
         }
     }
 }
@@ -1365,7 +1365,7 @@ extern "C" void decals_add_visible_system_decals(const s_decals_cluster_request 
     const c_decal_system *system = (const c_decal_system *)request;
     bool visible = false;
     for (unsigned long index = 0; index < 4; index++) {
-        const s_cluster_reference *entry = &system->m_cluster_references[index];
+        const s_cluster_reference *entry = &system->m_cluster_refs[index];
         if (entry->bsp_index != -1) {
             unsigned long word = decals_visibility_collection_words()[(entry->cluster_index >> 5) + (entry->bsp_index << 3) + 0xbf1c];
             if (word & (1 << (entry->cluster_index & 31))) {
@@ -1375,7 +1375,7 @@ extern "C" void decals_add_visible_system_decals(const s_decals_cluster_request 
         }
     }
     if (visible) {
-        for (long child_index = system->m_first_child_index; child_index != -1; ) {
+        for (long child_index = system->m_first_decal_index; child_index != -1; ) {
             const c_decal *child = (const c_decal *)(g_decal_array->data + (child_index & 0xffff) * sizeof(c_decal));
             decals_add_decal_to_render_list((const c_decal *)child);
             child_index = child->m_next_sibling_index;
@@ -1394,7 +1394,7 @@ extern "C" void decals_add_decal_to_render_list(const c_decal *decal)
             (unsigned short)decal->m_parent_system_index * sizeof(c_decal_system));
         const s_decals_system_definition *definition
             = (const s_decals_system_definition *)global_tag_instances[datum_index_to_absolute_index(recomputed->m_definition_index)].definition;
-        long visual_index = definition->decals[decal->m_definition_block_index].visual_index;
+        long visual_index = definition->decals[decal->m_definition_block_index].m_pass;
         if (datum->m_flags & 1) {
             long count = g_decal_preplaced_render_counts[visual_index];
             g_decal_preplaced_render_counts[visual_index] = count + 1;
@@ -2089,7 +2089,7 @@ bool c_collision_surface_edge_iterator::get_opposing_surface_fold(
 {
     bool result = false;
     fold->bsp_index = -1;
-    fold->instance_index = -1;
+    fold->m_instance_definition_index = -1;
     fold->surface_index = -1;
     fold->normal = k_real_math_zero_vector3d_storage;
     memcpy(&fold->point, &k_real_math_zero_vector3d_storage, sizeof(real_point3d));
@@ -2109,7 +2109,7 @@ bool c_collision_surface_edge_iterator::get_opposing_surface_fold(
                     long other_material = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface, collision_surface)->material_index;
                     if (other_material != -1 && decals_fold_material(structure, other_material)->seam_index == -1) {
                         fold->bsp_index = other_structure;
-                        fold->instance_index = -1;
+                        fold->m_instance_definition_index = -1;
                         fold->surface_index = surface;
                         break;
                     }
@@ -2117,7 +2117,7 @@ bool c_collision_surface_edge_iterator::get_opposing_surface_fold(
             }
         } else {
             fold->bsp_index = this->bsp_index;
-            fold->instance_index = this->m_instance_definition_index;
+            fold->m_instance_definition_index = this->m_instance_definition_index;
             fold->surface_index = opposite_surface;
         }
     }
@@ -2292,10 +2292,10 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
         structure_bsp *structure = global_structure_bsp_get(collision->get_structure_bsp_index());
         const structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(
             &structure->instanced_geometry_instances, collision->get_instanced_geometry_instance_index(), structure_instanced_geometry_instance);
-        batch->transform = &instance->transform;
+        batch->transform = &instance->world_transform;
         batch->offset = ((instance->flags >> 4) & 1) != 0;
-        builder.instance_index = instance->definition_index;
-        projection.scale = 1.0f / instance->transform.scale;
+        builder.instance_index = instance->definition_block_index;
+        projection.scale = 1.0f / instance->world_transform.scale;
         matrix4x3_inverse_transform_point(batch->transform, &projection.position, &projection.position);
         matrix4x3_inverse_transform_normal(batch->transform, &projection.rotation.forward, &projection.rotation.forward);
         matrix4x3_inverse_transform_normal(batch->transform, &projection.rotation.up, &projection.rotation.up);
@@ -2446,14 +2446,14 @@ bool c_decal_system::collide(const real_point3d *point, const real_vector3d *vec
     {
         collisions->add_element();
         set_center(collision->get_point());
-        m_cluster_references[0] = *collision->get_cluster_reference();
+        m_cluster_refs[0] = *collision->get_cluster_reference();
         s_decal_cylinder cylinder;
         memcpy(&cylinder.orientation, get_projection(), sizeof(real_matrix4x3));
         cylinder.radius = definition->radius_max;
         cylinder.height = definition->radius_max;
         long cluster_count = 0;
-        structure_clusters_in_sphere(m_cluster_references[0], &cylinder.orientation.position,
-            DECALS_MAX(cylinder.radius, cylinder.height / 2.0f), NUMBEROF(m_cluster_references), m_cluster_references.begin(),
+        structure_clusters_in_sphere(m_cluster_refs[0], &cylinder.orientation.position,
+            DECALS_MAX(cylinder.radius, cylinder.height / 2.0f), NUMBEROF(m_cluster_refs), m_cluster_refs.begin(),
             &cluster_count);
         const unsigned long &first_collision_only = definition->get_first_collision_only();
         if (!first_collision_only && !definition->get_no_secondary_collisions() && !definition->get_no_instance_secondary_collisions())
@@ -2479,7 +2479,7 @@ bool c_decal_system::collide(const real_point3d *point, const real_vector3d *vec
             instance_tester.offset_by(&instance_tester.vector, -0.5f);
             long ignore_instance_index = collision->get_type() == 3 ? collision->get_instanced_geometry_instance_index() : NONE;
             const structure_instanced_geometry_instance *instance;
-            for (c_instanced_geometry_iterator iterator(&cylinder, m_cluster_references.begin(), ignore_instance_index);
+            for (c_instanced_geometry_iterator iterator(&cylinder, m_cluster_refs.begin(), ignore_instance_index);
                 (instance = iterator.get_datum()) != 0; iterator.next())
             {
                 if (!collisions->full())
@@ -2539,13 +2539,13 @@ extern "C" long decal_system_create_at_index(unsigned char type, long system_ind
         system_index = datum_new(g_decal_system_data);
         c_decal_system *system = &((c_decal_system *)(g_decal_system_data)->data)[(unsigned short)system_index];
         system->m_definition_index = definition_index;
-        system->m_first_child_index = NONE;
+        system->m_first_decal_index = NONE;
         system->m_flags = 0;
         system->set_preplaced(preplaced);
         s_cluster_reference invalid_reference = invalid_cluster_reference_get();
         unsigned long remaining = 4;
         do {
-            decals_cluster_reference_initialize(&system->m_cluster_references[4 - remaining], invalid_reference, true);
+            decals_cluster_reference_initialize(&system->m_cluster_refs[4 - remaining], invalid_reference, true);
         } while (--remaining);
         system->m_projection.scale = 1.0f;
         system->set_projection_forward(forward);
@@ -2596,12 +2596,12 @@ extern "C" long decal_system_create_at_index(unsigned char type, long system_ind
                     if (last_decal)
                         last_decal->m_next_sibling_index = decal_index;
                     else
-                        system->m_first_child_index = decal_index;
+                        system->m_first_decal_index = decal_index;
                     last_decal = &((c_decal *)g_decal_array->data)[(unsigned short)decal_index];
                 }
             }
             bool built = true;
-            for (long decal_index = system->m_first_child_index; decal_index != NONE; )
+            for (long decal_index = system->m_first_decal_index; decal_index != NONE; )
             {
                 c_decal *decal = &((c_decal *)g_decal_array->data)[(unsigned short)decal_index];
                 built &= decal_build_mesh((c_decal *)decal, (unsigned char)type, &collisions);

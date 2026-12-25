@@ -23,7 +23,7 @@ struct s_atom_info
 {
     long pad0; // never read by cl_engine.obj; March 360cache_debug has no name for it
     long atom_channel;
-    unsigned char swarm_allowed;
+    unsigned char swarms_allowed;
 };
 
 struct ai_script_context;

@@ -61,12 +61,12 @@ bool c_gui_hopper_category_datasource::initialize(long name)
         do
         {
             int category_id = *category_id_cursor;
-            if (user_interface_matchmaking_get_category_name(category_id, m_categories[m_hopper_category_count].name) &&
-                user_interface_matchmaking_get_category_description(category_id, m_categories[m_hopper_category_count].description))
+            if (user_interface_matchmaking_get_category_name(category_id, m_hopper_categories[m_hopper_category_count].name) &&
+                user_interface_matchmaking_get_category_description(category_id, m_hopper_categories[m_hopper_category_count].description))
             {
-                m_categories[m_hopper_category_count].category_id = category_id;
+                m_hopper_categories[m_hopper_category_count].category_id = category_id;
                 int category_value = user_interface_matchmaking_get_category_value(category_id);
-                m_categories[m_hopper_category_count].category_image_index = category_value;
+                m_hopper_categories[m_hopper_category_count].category_image_index = category_value;
                 m_hopper_category_count++;
             }
             categories_remaining--;
@@ -88,7 +88,7 @@ bool c_gui_hopper_category_datasource::get_text_value(long element_handle, long 
         (value_name == _hopper_string_title || value_name == _hopper_string_description))
     {
         const unsigned short *field_text = value_name != _hopper_string_title ?
-            m_categories[element_handle].description : m_categories[element_handle].name;
+            m_hopper_categories[element_handle].description : m_hopper_categories[element_handle].name;
         value->set((const wchar_t *)field_text);
         succeeded = true;
     }
@@ -105,13 +105,13 @@ bool c_gui_hopper_category_datasource::get_integer_value(long element_handle, lo
         {
             if (value_name == _hopper_string_image_index)
             {
-                *value = m_categories[element_handle].category_image_index;
+                *value = m_hopper_categories[element_handle].category_image_index;
                 result = true;
             }
         }
         else
         {
-            *value = m_categories[element_handle].category_id;
+            *value = m_hopper_categories[element_handle].category_id;
             result = true;
         }
     }

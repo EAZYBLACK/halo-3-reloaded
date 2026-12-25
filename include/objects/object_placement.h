@@ -40,10 +40,7 @@ struct object_marker {
     short node_index;
     short padding;
     real_matrix4x3 node_matrix;
-    union {
-        real_matrix4x3 matrix;
-        real_matrix4x3 world_matrix;
-    };
+    real_matrix4x3 matrix;
     union {
         float radius;
         long marker_name;

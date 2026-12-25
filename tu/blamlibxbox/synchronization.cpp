@@ -237,7 +237,7 @@ static __forceinline void synchronization_release_thread_semaphores()
         long thread_index = get_current_thread_index();
         for (long semaphore_id = 0; semaphore_id < 5; ++semaphore_id) {
             long reference_index = synchronization_semaphore_uses_single_thread_reference(semaphore_id) ? 0 : thread_index;
-            while (synchronization_globals().semaphores[semaphore_id].thread_references[reference_index] != 0) {
+            while (synchronization_globals().semaphores[semaphore_id].thread_reference_count[reference_index] != 0) {
                 if (internal_semaphore_release(semaphore_id) == 0)
                     break;
             }

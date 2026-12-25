@@ -23,13 +23,13 @@ struct s_mesh
     short vertex_buffer_indices[8];
     short index_buffer_indices[2];
     unsigned char flags;
-    unsigned char node_index;
+    unsigned char rigid_node_index;
     unsigned char vertex_type;
     unsigned char transfer_vector_vertex_type;
     unsigned char index_buffer_type;
     unsigned char alignment[3];
     s_tag_block instance_buckets;
-    s_tag_block water_indices;
+    s_tag_block water_indices_start;
 };
 struct s_mesh_node_map
 {
@@ -38,6 +38,6 @@ struct s_mesh_node_map
     TAG_POINTER(void) definition;
 };
 typedef char mesh_size[(sizeof(s_mesh) == 0x4c) ? 1 : -1];
-typedef char mesh_node_offset[(offsetof(s_mesh, node_index) == 0x2d) ? 1 : -1];
+typedef char mesh_node_offset[(offsetof(s_mesh, rigid_node_index) == 0x2d) ? 1 : -1];
 typedef char mesh_vertex_type_offset[(offsetof(s_mesh, vertex_type) == 0x2e) ? 1 : -1];
 #endif

@@ -92,7 +92,7 @@ public:
  unsigned int : 32;
  bool initializing;
 
- definition_info definitions[12];
+ definition_info m_incoming_definition_infos[12];
  unsigned short active_flags[12];
  long flash_flags;
  unsigned short hidden_state_flags;
@@ -117,10 +117,10 @@ public:
  bool suppress_weapon_swap_animations;
  bool fresh_unit;
 
- game_engine_interface_state hud_state;
+ game_engine_interface_state m_game_engine_state;
  s_campaign_metagame_interface_state metagame_state;
- s_saved_film_hud_interface_state saved_film_progress;
- union { struct { long latency; long external_types_6e0[3]; }; long network_status[4]; };
+ s_saved_film_hud_interface_state m_saved_film_state;
+ union { struct { long latency; long external_types_6e0[3]; }; long m_network_quality[4]; };
 protected:
  void study_autoaim(long unit_index);
  void compute_weapon_update(long weapon_index, long slot, const s_aim_assist_targeting_result *targeting);
@@ -128,7 +128,7 @@ public:
  static bool widget_definition_should_be_impulse(long user_index, s_chud_widget_base *, s_chud_widget_collection *, long object_index, long *count);
  __forceinline s_chud_definition_weapon_state *find_weapon_state(long index) {
   s_chud_definition_weapon_state *result=0;
-  if(index != -1) for(long i=0;i<=4;i++) if(definitions[i].weapon_index == index) { result=&definitions[i].weapon; break; }
+  if(index != -1) for(long i=0;i<=4;i++) if(m_incoming_definition_infos[i].weapon_index == index) { result=&m_incoming_definition_infos[i].weapon; break; }
   return result;
  }
  bool widget_definition_should_be_active(s_chud_widget_base*,s_chud_widget_collection*,long);
@@ -157,24 +157,24 @@ public:
  __forceinline bool has_primary_weapons() const
  {
   bool result = false;
-  if (definitions[0].chud_definition_index != -1 && definitions[2].chud_definition_index != -1)
+  if (m_incoming_definition_infos[0].chud_definition_index != -1 && m_incoming_definition_infos[2].chud_definition_index != -1)
    result = true;
   return result;
  }
  __forceinline bool has_no_secondary_weapons() const
  {
   bool result = true;
-  if (definitions[3].weapon_index != -1 || definitions[4].weapon_index != -1 || definitions[6].chud_definition_index != -1)
+  if (m_incoming_definition_infos[3].weapon_index != -1 || m_incoming_definition_infos[4].weapon_index != -1 || m_incoming_definition_infos[6].chud_definition_index != -1)
    result = false;
   return result;
  }
- __forceinline float get_score(long count, long index) const { return count > index ? saved_film_progress.chapter_mark_theta[index] : -1.0f; }
+ __forceinline float get_score(long count, long index) const { return count > index ? m_saved_film_state.chapter_mark_theta[index] : -1.0f; }
  __forceinline bool contains_chud_definition_index(long definition_index)
  {
   bool result = false;
   for (long i = 0; i < 12; i++)
   {
-   if (definitions[i].chud_definition_index == definition_index)
+   if (m_incoming_definition_infos[i].chud_definition_index == definition_index)
    {
     result = true;
     break;
@@ -186,19 +186,19 @@ public:
  {
   do
    index++;
-  while (index < 12 && definitions[index].chud_definition_index == -1);
+  while (index < 12 && m_incoming_definition_infos[index].chud_definition_index == -1);
   if (index == 12)
    index = -1;
   return index;
  }
- __forceinline definition_info *get_definition_info(long index) { return &definitions[index]; }
+ __forceinline definition_info *get_definition_info(long index) { return &m_incoming_definition_infos[index]; }
 };
 typedef char chud_update_user_data_size[(sizeof(c_chud_update_user_data) == 0x6ec) ? 1 : -1];
 typedef char chud_update_user_data_initializing_offset[(offsetof(c_chud_update_user_data, initializing) == 0x10) ? 1 : -1];
 typedef char chud_update_user_data_unit_valid_offset[(offsetof(c_chud_update_user_data, unit_valid) == 0x424) ? 1 : -1];
-typedef char chud_update_user_data_hud_state_offset[(offsetof(c_chud_update_user_data, hud_state) == 0x484) ? 1 : -1];
+typedef char chud_update_user_data_m_game_engine_state_offset[(offsetof(c_chud_update_user_data, m_game_engine_state) == 0x484) ? 1 : -1];
 typedef char c_chud_update_user_data_metagame_state_offset[(offsetof(c_chud_update_user_data, metagame_state) == 0x63c) ? 1 : -1];
-typedef char c_chud_update_user_data_network_status_offset[(offsetof(c_chud_update_user_data, network_status) == 0x6dc) ? 1 : -1];
-typedef char chud_update_user_data_film_progress_offset[(offsetof(c_chud_update_user_data, saved_film_progress) == 0x698) ? 1 : -1];
+typedef char c_chud_update_user_data_m_network_quality_offset[(offsetof(c_chud_update_user_data, m_network_quality) == 0x6dc) ? 1 : -1];
+typedef char chud_update_user_data_film_progress_offset[(offsetof(c_chud_update_user_data, m_saved_film_state) == 0x698) ? 1 : -1];
 
 #endif

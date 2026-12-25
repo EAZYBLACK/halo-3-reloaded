@@ -281,7 +281,7 @@ void c_gui_screen_campaign_select_level::initialize_datasource()
         }
     }
     void *level_memory = user_interface_malloc_tracked(sizeof(c_gui_insertion_point_data), 0, 0);
-    c_gui_insertion_point_data *level_datasource = new (level_memory) c_gui_insertion_point_data(m_core_definition.string_list_tag_reference_index);
+    c_gui_insertion_point_data *level_datasource = new (level_memory) c_gui_insertion_point_data(m_definition.string_list_tag_reference_index);
     if (level_datasource != 0)
     {
         if (level_datasource->initialize(_campaign_select_level_string_insertion_point))

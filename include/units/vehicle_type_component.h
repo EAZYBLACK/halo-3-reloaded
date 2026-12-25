@@ -26,7 +26,7 @@ class c_vehicle_type_vtol;
 class c_vehicle_type_component
 {
 public:
-    unsigned char m_storage[96];
+    unsigned char m_vehicle_type_buffer[96];
     signed char m_initialization_type;
     __forceinline bool vector_is_upsides_down(long vehicle_index, const real_vector3d *up);
     bool is_e_braking(long object_index);

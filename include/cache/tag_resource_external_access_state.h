@@ -60,7 +60,7 @@ struct t_tag_resource_cache_external_access_list {
 class c_tag_resource_prediction_atom_generator;
 struct c_tag_resource_cache_precompiled_predictor {
     s_tag_resource_cache_external_access_hash_table molecule_index_table;
-    union { s_tag_resource_cache_external_access_pair precomputed_prediction_pairs[4]; c_tag_resource_cache_prediction_table precomputed_prediction_table; };
+    union { s_tag_resource_cache_external_access_pair m_precomputed_prediction_table[4]; c_tag_resource_cache_prediction_table precomputed_prediction_table; };
 };
 struct c_tag_resource_cache_dynamic_predictor : c_tag_resource_cache_precompiled_predictor {
     c_tag_index_hash_table tag_to_atom_table;

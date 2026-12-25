@@ -74,8 +74,8 @@ void c_start_menu_settings_appearance_emblem::post_initialize() {
 }
 // @address 0x4d3f88 ?update@c_start_menu_settings_appearance_emblem@@UAAXK@Z
 void c_start_menu_settings_appearance_emblem::update(unsigned long current_milliseconds) {
-    if (!m_suppress_focus && m_focused_widget) {
-        c_gui_widget *list = gui_widget_get_parent_list(m_focused_widget);
+    if (!m_suppress_focus && m_current_focused_widget) {
+        c_gui_widget *list = gui_widget_get_parent_list(m_current_focused_widget);
         if (list) {
             c_gui_data *data = ((c_gui_list_widget *)list)->get_data();
             if (data) {

@@ -602,7 +602,7 @@ bool c_gui_screen_scoreboard::select_player_in_scoreboard(e_controller_index con
                 }
             }
         } else {
-            ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+            ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
         }
     }
     return result;

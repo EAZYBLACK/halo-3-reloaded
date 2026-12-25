@@ -41,8 +41,8 @@ c_network_http_request_description::c_network_http_request_description(const cha
 // @address 0x41ccd8 ??0c_network_http_request_queue@@QAA@W4e_network_http_request_queue_type@@@Z
 c_network_http_request_queue::c_network_http_request_queue(e_network_http_request_queue_type queue_type) :
     m_queue_type(queue_type),
-    m_request_count(0),
-    m_server_token(-1)
+    m_file_queue_count(0),
+    m_lsp_connection_token(-1)
 {
 }
 
@@ -55,7 +55,7 @@ e_network_http_request_result c_network_http_request_queue::acquire_server(c_net
     const nhrq_http_description *description = item->get_description();
     service.print(k_http_request_queue_name_format, description->get_url());
     e_online_lsp_server_acquire_result acquire_result = g_online_lsp_manager.acquire_server(
-        item->get_service_type(), &m_server_token, &m_server_address, &m_server_port, service.m_string);
+        item->get_service_type(), &m_lsp_connection_token, &m_server_ip, &m_server_port, service.m_string);
     if (acquire_result == acquire_success) {
         e_http_request_type request_type = description->get_request_type();
         c_http_stream *stream = 0;
@@ -71,7 +71,7 @@ e_network_http_request_result c_network_http_request_queue::acquire_server(c_net
         stream->reset();
         stream->set_headers(description->get_headers());
         make_url(description->get_url(), url.m_string);
-        if (m_http_client.start((c_http_stream *)stream, m_server_address, m_server_port, url.m_string, false)) {
+        if (m_http_client.start((c_http_stream *)stream, m_server_ip, m_server_port, url.m_string, false)) {
             item->set_request_state(_network_http_request_state_running);
             result = _network_http_request_result_pending;
         }
@@ -85,13 +85,13 @@ e_network_http_request_result c_network_http_request_queue::acquire_server(c_net
 void c_network_http_request_queue::cancel_request(long cookie)
 {
     internal_critical_section_enter(27);
-    for (long request_index = 0; request_index < m_request_count; ++request_index) {
-        if (m_requests[request_index].get_request_cookie() == cookie) {
-            if (m_requests[request_index].get_request_state() == 1)
-                request_failed(&m_requests[request_index], false, false);
-            --m_request_count;
-            memmove(&m_requests[request_index], &m_requests[request_index + 1],
-                    (m_request_count - request_index) * sizeof(c_network_http_request_item));
+    for (long request_index = 0; request_index < m_file_queue_count; ++request_index) {
+        if (m_network_http_request_items[request_index].get_request_cookie() == cookie) {
+            if (m_network_http_request_items[request_index].get_request_state() == 1)
+                request_failed(&m_network_http_request_items[request_index], false, false);
+            --m_file_queue_count;
+            memmove(&m_network_http_request_items[request_index], &m_network_http_request_items[request_index + 1],
+                    (m_file_queue_count - request_index) * sizeof(c_network_http_request_item));
             break;
         }
     }
@@ -102,9 +102,9 @@ void c_network_http_request_queue::cancel_request(long cookie)
 // @address 0x41d680 ?request_failed@c_network_http_request_queue@@AAAXPAVc_network_http_request_item@@_N1@Z
 void c_network_http_request_queue::request_failed(c_network_http_request_item *item, bool retry, bool server_was_reached)
 {
-    if (m_server_token != -1) {
-        c_online_lsp_manager::get()->disconnect_from_server(m_server_token, !server_was_reached);
-        m_server_token = -1;
+    if (m_lsp_connection_token != -1) {
+        c_online_lsp_manager::get()->disconnect_from_server(m_lsp_connection_token, !server_was_reached);
+        m_lsp_connection_token = -1;
     }
     item->failed(retry);
     m_http_client.stop();
@@ -240,7 +240,7 @@ bool c_network_http_request_queue::run_request(char *buffer, long buffer_length,
 {
     bool result = false;
     if (m_http_client.online_files_is_connected()) {
-        c_online_lsp_manager::get()->server_connected(m_server_token);
+        c_online_lsp_manager::get()->server_connected(m_lsp_connection_token);
     }
     *bytes_read = 0;
     *request_complete = false;
@@ -250,8 +250,8 @@ bool c_network_http_request_queue::run_request(char *buffer, long buffer_length,
         {
             *bytes_read = local_length;
             if (*request_complete) {
-                c_online_lsp_manager::get()->disconnect_from_server(m_server_token, true);
-                m_server_token = -1;
+                c_online_lsp_manager::get()->disconnect_from_server(m_lsp_connection_token, true);
+                m_lsp_connection_token = -1;
             }
             result = true;
         }

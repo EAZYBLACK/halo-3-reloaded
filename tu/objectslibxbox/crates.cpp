@@ -66,7 +66,7 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
             }
         }
         if (definition->self_destruction_timer > 0)
-            crate->self_destruction_timer = tls_game_time_globals()->ticks_per_second * definition->self_destruction_timer;
+            crate->self_destruction_timer = tls_game_time_globals()->tick_rate * definition->self_destruction_timer;
     }
     s_physics_model_instance instance;
     if (physics_model_instance_new(&instance, object_index))

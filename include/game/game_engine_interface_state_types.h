@@ -8,9 +8,9 @@
 // King 0x2ea000, CTF 0x2e3ff0, Territories 0x2f0630, and Sandbox 0x271c30.
 struct game_engine_interface_state
 {
-    long game_type;
-    wchar_t variant_name[32];
-    bool sudden_death;
+    long game_engine_type;
+    wchar_t variant_name_string[32];
+    bool in_sudden_death;
     bool timed_game;
     wchar_t time_left_string[20];
     bool round_starting;
@@ -40,7 +40,7 @@ struct game_engine_interface_state
 };
 
 typedef char game_engine_interface_state_size[(sizeof(game_engine_interface_state) == 0x1b8) ? 1 : -1];
-typedef char game_engine_interface_sudden_death_offset[(offsetof(game_engine_interface_state, sudden_death) == 0x44) ? 1 : -1];
+typedef char game_engine_interface_in_sudden_death_offset[(offsetof(game_engine_interface_state, in_sudden_death) == 0x44) ? 1 : -1];
 typedef char game_engine_interface_friendly_has_possession_marker_offset[(offsetof(game_engine_interface_state, friendly_has_possession_marker) == 0x70) ? 1 : -1];
 typedef char game_engine_interface_enemy_has_possession_marker_offset[(offsetof(game_engine_interface_state, enemy_has_possession_marker) == 0x7d) ? 1 : -1];
 typedef char game_engine_interface_flag_return_offset[(offsetof(game_engine_interface_state, arming_meter_available) == 0xd6) ? 1 : -1];

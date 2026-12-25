@@ -2530,7 +2530,7 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
     }
 
     rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[16];
-    vertex_declaration->index = 16;
+    vertex_declaration->declaration_index = 16;
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];

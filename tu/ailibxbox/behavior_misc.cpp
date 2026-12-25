@@ -63,7 +63,7 @@ struct s_blind_panic_activate_state : public c_behavior_state
 
 static __forceinline long behavior_misc_seconds_to_ticks_round(float seconds)
 {
-    float ticks = (float)(int)TLS_GAME_TIME_GLOBALS->ticks_per_second * seconds;
+    float ticks = (float)(int)TLS_GAME_TIME_GLOBALS->tick_rate * seconds;
     return (long)(ticks + 0.5f);
 }
 
@@ -281,7 +281,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *state)
     if (actor->unit_index != -1)
     {
         s_blind_panic_activate_state *panic = (s_blind_panic_activate_state *)state;
-        panic->ticks = (short)(TLS_GAME_TIME_GLOBALS->ticks_per_second * 10);
+        panic->ticks = (short)(TLS_GAME_TIME_GLOBALS->tick_rate * 10);
         panic->direction = actor->facing_vector;
         panic->direction.k = 0.0f;
         if (normalize3d(&panic->direction) > 0.0f)
@@ -305,7 +305,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *state)
                         float sine = (float)sin(angle);
                         rotate_vector_about_axis(&trial, global_up3d, sine, cosine);
                         path_collision_result collision;
-                        pathfinding_test_vector(&actor->pathfinding_point.point, actor->sector_ref, g_sector_none, &trial, 5.0f, 0, &collision);
+                        pathfinding_test_vector(&actor->pathfinding_point.m_point, actor->sector_ref, g_sector_none, &trial, 5.0f, 0, &collision);
                         float score = (original.i * trial.i + (trial.k * original.k + trial.j * original.j) + 1.0f) * (collision.t * distance_scale);
                         if (score > best_score)
                         {
@@ -389,14 +389,14 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
     real_vector3d right;
     scale_vector3d(&left, -1.0f, &right);
 
-    if (smash_obstacle_test_direction(path->ignorable_object_index, &point.point, &left, sector, &distance1) && lateral > 0.0f)
+    if (smash_obstacle_test_direction(path->ignorable_object_index, &point.m_point, &left, sector, &distance1) && lateral > 0.0f)
     {
         mode = 1;
         found = true;
     }
     if (!found)
     {
-        if (smash_obstacle_test_direction(path->ignorable_object_index, &point.point, &right, sector, &distance2) && lateral < 0.0f)
+        if (smash_obstacle_test_direction(path->ignorable_object_index, &point.m_point, &right, sector, &distance2) && lateral < 0.0f)
         {
             mode = 2;
             found = true;

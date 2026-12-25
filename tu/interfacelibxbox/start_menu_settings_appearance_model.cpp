@@ -435,7 +435,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
                 }
             }
             else
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
         }
     }
     if (!handled)

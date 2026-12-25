@@ -88,7 +88,7 @@ struct s_observer
         s_observer_result_fields result;
         s_observer_camera_result camera;
     };
-    real_point3d focus_point;
+    real_point3d focus_position;
     real_vector3d focus_offset;
     s_observer_view_offset view_offset;
     float focus_distance;
@@ -128,7 +128,7 @@ typedef char observer_player_location_offset[
     (sizeof(void *) != 4 || ((offsetof(s_observer, camera_result) +
     offsetof(s_observer_result, location) == 0x118))) ? 1 : -1];
 typedef char observer_player_command_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, last_command) == 8))) ? 1 : -1];
-typedef char observer_player_focus_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, focus_point) == 0x17c))) ? 1 : -1];
+typedef char observer_player_focus_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, focus_position) == 0x17c))) ? 1 : -1];
 typedef char observer_player_focus_space_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, focus_space) == 0x1bc))) ? 1 : -1];
 typedef char observer_motion_values_size[(sizeof(s_observer_derivative) == 13 * sizeof(float)) ? 1 : -1];
 typedef char observer_player_velocity_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, velocities) == 0x1f0))) ? 1 : -1];

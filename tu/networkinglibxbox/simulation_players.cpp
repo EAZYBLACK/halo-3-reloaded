@@ -139,7 +139,7 @@ void simulation_player_collection_build(s_player_collection *collection)
         int absolute_index = (unsigned short)it.get_index();
         player_datum *player = it.get_datum();
         s_player_collection_player *entry = &collection->players[absolute_index];
-        collection->valid_mask |= 1 << absolute_index;
+        collection->player_valid_mask |= 1 << absolute_index;
         entry->identifier = player->player_identifier;
         if (player->flags & 2) {
             entry->left_game = true;
@@ -161,7 +161,7 @@ void simulation_player_collection_build(s_player_collection *collection)
 unsigned long simulation_player_collection_get_in_game_mask(const s_player_collection *collection)
 {
     unsigned long in_game_mask = 0;
-    unsigned long valid_mask = collection->valid_mask;
+    unsigned long valid_mask = collection->player_valid_mask;
     for (long player_index = 0; player_index < 16; player_index++) {
         if (valid_mask & (1 << player_index)) {
             if (!collection->players[player_index].left_game)
@@ -187,40 +187,40 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
         break;
     case 1: {
         s_player_collection_player *swap_player = &collection->players[update->swap_player_index];
-        bool player1_valid = (collection->valid_mask & (1 << update->player_index)) != 0;
-        bool player2_valid = (collection->valid_mask & (1 << update->swap_player_index)) != 0;
+        bool player1_valid = (collection->player_valid_mask & (1 << update->player_index)) != 0;
+        bool player2_valid = (collection->player_valid_mask & (1 << update->swap_player_index)) != 0;
         bool player1_left_game = player->left_game;
         bool player2_left_game = swap_player->left_game;
         long player1_left_game_time = player->left_game_time;
         long player2_left_game_time = swap_player->left_game_time;
         if (player2_valid)
-            collection->valid_mask |= 1 << update->player_index;
+            collection->player_valid_mask |= 1 << update->player_index;
         else
-            collection->valid_mask &= ~(1 << update->player_index);
+            collection->player_valid_mask &= ~(1 << update->player_index);
         player->identifier = update->swap_player_identifier;
         player->left_game = player2_left_game;
         player->left_game_time = player2_left_game_time;
         if (player1_valid)
-            collection->valid_mask |= 1 << update->swap_player_index;
+            collection->player_valid_mask |= 1 << update->swap_player_index;
         else
-            collection->valid_mask &= ~(1 << update->swap_player_index);
+            collection->player_valid_mask &= ~(1 << update->swap_player_index);
         swap_player->identifier = update->player_identifier;
         swap_player->left_game = player1_left_game;
         swap_player->left_game_time = player1_left_game_time;
         break;
     }
     case 2:
-        collection->valid_mask &= ~(1 << update->player_index);
+        collection->player_valid_mask &= ~(1 << update->player_index);
         memset(&player->identifier, 0, sizeof(player->identifier));
         player->left_game = false;
         player->left_game_time = -1;
         break;
     case 3:
-        if (collection->valid_mask & (1 << update->player_index)) {
+        if (collection->player_valid_mask & (1 << update->player_index)) {
             player->left_game = false;
             player->left_game_time = -1;
         } else {
-            collection->valid_mask |= 1 << update->player_index;
+            collection->player_valid_mask |= 1 << update->player_index;
             player->identifier = update->player_identifier;
             if (update->player_left_game) {
                 player->left_game = true;
@@ -465,7 +465,7 @@ void c_simulation_world::distributed_authority_dispatch_player_actions(unsigned 
         c_simulation_view *view;
         while (iterator_next(&iterator, &view)) {
             s_machine_identifier view_machine_identifier;
-            memcpy(&view_machine_identifier, &view->m_machine_identifier, sizeof(view_machine_identifier));
+            memcpy(&view_machine_identifier, &view->m_remote_machine_identifier, sizeof(view_machine_identifier));
             if (memcmp(&view_machine_identifier, &machine_identifier, sizeof(machine_identifier)) != 0) {
                 c_replication_control_view *control = &((c_simulation_distributed_view *)view->m_distributed_view)->m_control_view;
                 if (control != 0) {

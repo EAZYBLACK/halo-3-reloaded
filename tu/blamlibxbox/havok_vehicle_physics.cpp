@@ -251,7 +251,7 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
     BLAM_ASSUME(definition != NULL);
     // match: 0x1011d0: pre-existing object hint; removal changes the address-operand tie.
     BLAM_ASSUME(object != NULL);
-    long update_period = (long)(vehicle_update_frequency_seconds_get(object_index) * (float)time_globals->ticks_per_second + 0.5f);
+    long update_period = (long)(vehicle_update_frequency_seconds_get(object_index) * (float)time_globals->tick_rate + 0.5f);
     bool result = false;
     long update_offset = object_scheduler_update_phase_index(object_index, update_period, (float)definition->friction_points.count);
     bool update = object->vehicle.last_physics_cache_update_time == -1 || time_globals->time - object->vehicle.last_physics_cache_update_time >= update_period;
@@ -454,7 +454,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
             float offset = definition->radius;
             float height = definition->antigrav_height;
             float node_height = point->local_offset.y;
-            const float &steering_scale = physics->steering_scale;
+            const float &steering_scale = physics->steering_bank_reaction_scale;
             float steering = PIN(steering_scale * instance->steering / k_pi, -1.0f, 1.0f) * (instance->throttle.i >= 0.0f ? -1.0f : 1.0f);
             float throttle_force = -throttle * node_height;
             float steering_force = (steering != 0.0f ? steering < 0.0f ? -1 : 1 : 0) * (steering * steering) * node_height;
@@ -553,7 +553,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                             && !contact_component->get_rigid_body_is_fixed(body_index)
                             && !contact_component->get_rigid_body_is_keyframed(body_index))
                         {
-                            float maximum_acceleration = normal_velocity * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second;
+                            float maximum_acceleration = normal_velocity * (float)TLS_GAME_TIME_GLOBALS->tick_rate;
                             float body_mass = contact_component->get_rigid_body_mass(body_index);
                             float minimum_mass = instance->mass / havok_vehicle_physics_maximum_mass_scale();
                             float maximum_mass = instance->mass * havok_vehicle_physics_maximum_mass_scale();

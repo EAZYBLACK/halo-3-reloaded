@@ -125,7 +125,7 @@ bool sector_broken(short structure_bsp_index, pathfinding_data *data, pathfindin
         pathfinding_hint *node = &((pathfinding_hint *)data->hints.address)[node_index];
         if (node->type == 7)
         {
-            s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource;
+            s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource_interface;
             s_structure_bsp_resources *resources;
             if (resource->use_tag_resource)
                 resources = resource->tag_resources.get_resources();

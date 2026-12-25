@@ -189,9 +189,9 @@ extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_ind
     if (TEST_BIT(setting->m_atmosphere_flags, 1))
     {
         c_color_RGB rgb;
-        rgb.red = setting->color.red;
-        rgb.green = setting->color.green;
-        rgb.blue = setting->color.blue;
+        rgb.red = setting->m_dominant_light_color.red;
+        rgb.green = setting->m_dominant_light_color.green;
+        rgb.blue = setting->m_dominant_light_color.blue;
         c_color_xyY xyY;
         atmosphere_convert_RGB_to_xyY(rgb, xyY);
         float intensity = setting->m_dominant_light_intensity;
@@ -211,7 +211,7 @@ extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_ind
     {
         if (sky_index.index != -1)
             atmosphere_query_sky_sun_parameters(
-                (long)((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[sky_index.index].default_sky_index,
+                (long)((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[sky_index.index].default_sky_reference_index,
                 color, direction);
     }
 }
@@ -241,9 +241,9 @@ void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parame
                 !((green_scattering = parameters->beta_p.green + parameters->beta_m.green) <= k_real_epsilon) &&
                 !((blue_scattering = parameters->beta_p.blue + parameters->beta_m.blue) <= k_real_epsilon))
             {
-                constants[1].x = parameters->sun_color.red / red_scattering;
-                constants[1].y = parameters->sun_color.green / green_scattering;
-                constants[1].z = parameters->sun_color.blue / blue_scattering;
+                constants[1].x = parameters->sun_intensity.red / red_scattering;
+                constants[1].y = parameters->sun_intensity.green / green_scattering;
+                constants[1].z = parameters->sun_intensity.blue / blue_scattering;
             }
             else
             {
@@ -317,9 +317,9 @@ extern "C" void atmosphere_query_sky_sun_parameters(long index, real_linear_rgb_
         return;
 
     const s_sky_gen_light *light = TAG_BLOCK_GET_ELEMENT(lights, lights->count - 1, const s_sky_gen_light);
-    color->red = (light->color.red * light->solid_angle) * 0.2f;
-    color->green = (light->color.green * light->solid_angle) * 0.2f;
-    color->blue = (light->color.blue * light->solid_angle) * 0.2f;
+    color->red = (light->intensity.red * light->solid_angle) * 0.2f;
+    color->green = (light->intensity.green * light->solid_angle) * 0.2f;
+    color->blue = (light->intensity.blue * light->solid_angle) * 0.2f;
     *direction = light->direction;
 }
 
@@ -403,7 +403,7 @@ void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, 
             if (!new_pvs->bit_vectors[bsp_index].test(cluster_index))
                 continue;
             const structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&bsp->clusters, cluster_index, structure_cluster);
-            signed char palette = cluster->atmosphere_index;
+            signed char palette = cluster->atmosphere_palette_index;
             if (palette == -1)
                 continue;
             const structure_atmosphere_palette_entry *palette_entry =

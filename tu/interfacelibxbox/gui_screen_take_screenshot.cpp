@@ -299,7 +299,7 @@ class c_content_catalogue;
 
 static __forceinline unsigned long gui_screen_take_screenshot_milliseconds()
 {
-    unsigned long milliseconds = g_user_interface_globals.milliseconds.peek();
+    unsigned long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
     return milliseconds;
 }
 

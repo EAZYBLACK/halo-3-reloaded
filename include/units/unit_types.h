@@ -16,7 +16,7 @@ enum e_unit_map_editor_helper_flags { _unit_map_editor_detached_from_world };
 enum e_unit_control_context { _unit_control_context_0 };
 
 enum e_unit_flags {
-    _unit_flag_active_camouflage = 3,     // simulation_game_units: the unit state's active_camo_active mirrors this bit
+    _unit_flag_active_camouflage = 3,     // simulation_game_units: the unit state's active_camouflage_active mirrors this bit
     _unit_acceleration_clear_bit = 26,
     _unit_doesnt_auto_openclose = 30,
     _unit_flag_prefer_tight_camera_track = 16,

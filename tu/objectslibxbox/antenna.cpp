@@ -57,12 +57,12 @@ struct antenna_definition {
     long attachment_marker_id;
     s_tag_reference texture;
     s_tag_reference physics;
-    float spring_strength_coefficient;
+    float spring_coefficient;
     float falloff_pixels;
     float cutoff_pixels;
     float point_of_bend;
-    float starting_bend;
-    float ending_bend;
+    float render_starting_bend;
+    float render_ending_bend;
     float runtime_total_length;
     long vertex_count;
     TAG_POINTER(antenna_vertex) vertices;
@@ -339,8 +339,8 @@ extern "C" void antenna_get_hermite_vectors(const antenna_datum *datum, real_poi
     real_point3d resting_tip;
     compute_resting_tip(first, acceleration, length, &resting_tip);
     compute_tip_displacement(&resting_tip, second, displacement);
-    scale_vector3d(acceleration, definition->starting_bend, acceleration);
-    scale_vector3d(displacement, definition->ending_bend, displacement);
+    scale_vector3d(acceleration, definition->render_starting_bend, acceleration);
+    scale_vector3d(displacement, definition->render_ending_bend, displacement);
 }
 
 
@@ -396,7 +396,7 @@ void antenna_update(antenna_datum *antenna, antenna_definition *definition, floa
         for (long vertex_index = 0; vertex_index < 2; vertex_index++)
         {
             antenna_vertex_datum *vertex = &antenna->vertices[vertex_index];
-            float spring = definition->spring_strength_coefficient;
+            float spring = definition->spring_coefficient;
             vertex->sprite_index++;
             real_point3d point;
             real_vector3d direction;

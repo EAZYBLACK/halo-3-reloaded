@@ -21,7 +21,7 @@ typedef c_flags_no_init<e_online_managed_session_operation_flags, unsigned short
 struct s_online_managed_session
 {
     long session_class;
-    long platform;
+    long secure_key_platform;
     union { unsigned long flags; c_online_managed_session_flags managed_flags; };
     union { unsigned short primary_flags; unsigned short current_operations; c_online_managed_session_operation_flags current_operation_bits; };
     union { unsigned short secondary_flags; unsigned short pending_operations; c_online_managed_session_operation_flags pending_operation_bits; };

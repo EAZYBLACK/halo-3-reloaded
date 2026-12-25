@@ -10,7 +10,7 @@ struct s_render_texture_camera_globals
     long render_mode;
     long position_type, target_type, orientation_type;
     long projection_type;
-    long field_of_view_type;
+    long fov_type;
     union {
         real_point3d position;
         struct { long object_index, marker_index; };

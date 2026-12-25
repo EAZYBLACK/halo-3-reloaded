@@ -393,9 +393,9 @@ const float literal_0_66f = 0.66f;
 static __forceinline long actor_perception_salience_seconds_to_ticks_round()
 {
 #if defined(_XBOX) && !defined(__clang__)
-    return (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * ACTOR_PERCEPTION_REAL_CONSTANTS[-7082] + 0.5f);
+    return (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * ACTOR_PERCEPTION_REAL_CONSTANTS[-7082] + 0.5f);
 #else
-    return (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 5.0f + 0.5f);
+    return (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * 5.0f + 0.5f);
 #endif
 }
 static __forceinline float actor_perception_salience_dot(const real_vector3d &a, real_vector3d b) { return a.i*b.i + a.j*b.j + a.k*b.k; }
@@ -479,8 +479,8 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
             } else if (!actor_has_ranged_weapon(actor_index)) {
                 float charge_distance = two;
                 character_charge_properties *charge = character_definition_charge_multi_properties_get(actor_index);
-                if (charge && charge->melee_range > charge_distance)
-                    charge_distance = charge->melee_range;
+                if (charge && charge->melee_consider_range > charge_distance)
+                    charge_distance = charge->melee_consider_range;
                 if (state->vehicle_index != -1)
                     range_weight = zero;
                 else if (pref_unreachable(prop_ref_index))
@@ -634,14 +634,14 @@ void actor_perception_unreachable(long actor_index, long prop_ref_index, bool un
     if (view_index != -1) {
         tracking_datum *view_datum = datum_get_typed<tracking_datum>(TLS_PROP_DATA, view_index);
         if (view_datum != 0) {
-            prop_view *view = &view_datum->tracking_view;
+            prop_view *view = &view_datum->view;
             if (view != 0) {
             if (unreachable) {
-                view->unreachable_time = TLS_GAME_TIME_GLOBALS->time;
+                view->last_unreachable_time = TLS_GAME_TIME_GLOBALS->time;
                 if (!actor_has_ranged_weapon(actor_index))
                     actor_perception_unassailable(actor_index, prop_ref_index, unreachable, false);
             } else {
-                view->unreachable_time = -1;
+                view->last_unreachable_time = -1;
             }
             if (update_salience)
                 actor_compute_prop_salience(actor_index, prop_ref_index, _prop_stimulus_none);
@@ -879,7 +879,7 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
         if (definition->equipment_types[4].count != 0) {
             s_damage_owner info;
             actor_perception_dz_get_owner(prop_ref->object_index, &info);
-            if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)info.team))
+            if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)info.damage_owner_team_index))
                 return;
         }
     }
@@ -893,10 +893,10 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
         actor->danger_zone.danger_radius = radius;
         actor->danger_zone.hostility = 0;
         actor->danger_zone.pref_index = prop_ref_index;
-        if (object->damage_owner.object_index != -1) {
-            unit_datum *parent = (unit_datum *)object_try_and_get_and_verify_type(object->damage_owner.object_index, -1);
+        if (object->damage_owner.damage_owner_object_index != -1) {
+            unit_datum *parent = (unit_datum *)object_try_and_get_and_verify_type(object->damage_owner.damage_owner_object_index, -1);
             if (parent != 0 && ((1 << parent->object.object_type) & 0x1003) != 0) {
-                parent_index = object->damage_owner.object_index;
+                parent_index = object->damage_owner.damage_owner_object_index;
                 if (actor->unit_index != -1 && parent_index == actor->unit_index)
                     actor->danger_zone.hostility = 2;
                 else if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)parent->unit.team))
@@ -1616,7 +1616,7 @@ void actor_acknowledged_props_update(long actor_index)
                     if (prop_ref->tracking_index != NONE) {
                         tracking_datum *view_datum = datum_get_typed<tracking_datum>(TLS_PROP_DATA, prop_ref->tracking_index);
                         prop_state_new(&view_datum->state);
-                        prop_view_new(&view_datum->tracking_view);
+                        prop_view_new(&view_datum->view);
                         actor_prop_state_refresh(actor_index, prop_ref_index, &sense_position, &target_position, true);
                     }
                 }
@@ -1667,7 +1667,7 @@ extern "C" void actor_situation_update(long actor_index)
         if (prop_ref->tracking_index != -1) {
             tracking_datum *view_datum = datum_get_typed<tracking_datum>(TLS_PROP_DATA, prop_ref->tracking_index);
             if (view_datum)
-                view = &view_datum->tracking_view;
+                view = &view_datum->view;
         }
         prop = datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index);
         if ((prop_ref->flags.m_storage & 8) != 0)
@@ -1996,7 +1996,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
                     }
                     long mode2 = prop->player && prop->enemy ? 3 : 0;
                     s_cluster_reference state_cluster = prop_status_location_cluster_reference_get(
-                        (const s_location *)&state->location);
+                        (const s_location *)&state->body_location);
                     s_cluster_reference sense_cluster2 = prop_status_position_cluster_reference_get(sense);
                     short los2 = ai_test_line_of_sight(&sense->head_position, sense_cluster2, &state->head_position, state_cluster, mode2, false,
                         node, ignore_b2, false, alternate, hit_object2, 0);
@@ -2134,12 +2134,12 @@ static const float k_actor_prop_state_half = 0.5f;
 static const float k_actor_prop_state_unknown_distance = FLT_MAX;
 static __forceinline long actor_prop_state_game_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + k_actor_prop_state_half);
+    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->tick_rate + k_actor_prop_state_half);
 }
 // match: 0xC2378: named tick rate preserves the timeout register allocation.
 static __forceinline long actor_prop_state_unreachable_timeout_ticks(float seconds)
 {
-    const long &ticks_per_second = TLS_GAME_TIME_GLOBALS->ticks_per_second;
+    const long &ticks_per_second = TLS_GAME_TIME_GLOBALS->tick_rate;
     return (long)(seconds * (float)ticks_per_second + k_actor_prop_state_half);
 }
 static __forceinline bool actor_perception_prop_should_refresh_state(const prop_ref_datum *prop_ref)
@@ -2183,7 +2183,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
     if (prop_ref->tracking_index != NONE) {
         tracking_datum *datum = datum_get_typed<tracking_datum>(TLS_PROP_DATA, prop_ref->tracking_index);
         state = &datum->state;
-        view = &datum->tracking_view;
+        view = &datum->view;
     } else if (actor_perception_prop_allow_state_update(prop)) {
         state = &((prop_datum *)prop)->state;
     }
@@ -2205,7 +2205,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
         prop_ref->distance = normalize3d(direction);
         if (prop_ref->distance == 0.0f)
             *direction = *global_forward3d;
-        if (view->unreachable_time != NONE && view->unreachable_time + actor_prop_state_unreachable_timeout_ticks(5.0f) < time)
+        if (view->last_unreachable_time != NONE && view->last_unreachable_time + actor_prop_state_unreachable_timeout_ticks(5.0f) < time)
             actor_perception_unreachable(actor_index, prop_ref_index, false, false);
         if (prop_ref->status >= 1 && prop_ref->status <= 2)
             actor_prop_update_new_position(actor_index, prop_ref_index, true);
@@ -2423,8 +2423,8 @@ void actor_perception_update(long actor_index)
         }
         prop_view *view = prop_view_get(prop_ref);
         if (view) {
-            if (view->orphan_ticks > 0)
-                view->orphan_ticks--;
+            if (view->ticks_until_orphan > 0)
+                view->ticks_until_orphan--;
             if (prop_ref->line_of_sight >= 1) {
                 if (view->visible_ticks < SHRT_MAX)
                     view->visible_ticks++;
@@ -2509,7 +2509,7 @@ void actor_perception_update(long actor_index)
                     prop_view *orphan_view = prop_view_get(prop_ref);
                     real_point3d origin;
                     object_get_origin(prop_ref->object_index, &origin);
-                    if (!orphan_view || !orphan_view->orphan_ticks
+                    if (!orphan_view || !orphan_view->ticks_until_orphan
                         || distance_squared2d(&origin.xy, &prop_state_get(prop_ref)->body_position.xy) > 1.0f)
                         prop_orphan(actor_index, iterator.index, false);
                 }
@@ -2524,7 +2524,7 @@ void actor_perception_update(long actor_index)
                     prop_view *orphan_view = prop_view_get(prop_ref);
                     prop_ref->status = 2;
                     if (orphan_view)
-                        orphan_view->orphan_ticks = (short)game_seconds_to_ticks_round(0.33f);
+                        orphan_view->ticks_until_orphan = (short)game_seconds_to_ticks_round(0.33f);
                 } else {
                     prop_unacknowledge(actor_index, iterator.index);
                 }
@@ -2536,7 +2536,7 @@ void actor_perception_update(long actor_index)
                 if (search_view && !TEST_BIT(search_view->flags, 6)) {
                     float search_time = 1.5f;
                     character_weapon_properties *weapon = actor_weapon_properties_get(actor_index);
-                    if (weapon && weapon->bombardment_range > 0.0f)
+                    if (weapon && weapon->weapon_bombardment_range > 0.0f)
                         search_time = 10.0f;
                     if (search_view->orphan_visibility >= 2 || search_view->orphan_inspection_ticks > 0) {
                         search_view->orphan_inspection_ticks++;

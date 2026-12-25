@@ -183,7 +183,7 @@ void campaign_metagame_dispose_from_old_map(void)
 
 static __forceinline long campaign_metagame_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
+    return (long)((float)tls_game_time_globals()->tick_rate * seconds + 0.5f);
 }
 
 void campaign_metagame_award_points(long object_index, short score_delta)
@@ -676,7 +676,7 @@ s_metagame_state *campaign_metagame_try_and_get_owner_slot(s_campaign_metagame_r
     long found = -1;
     long i;
     for (i = 0; i < 4; i++) {
-        if (memcmp(&player->player_identifier, globals->stats[i].identifier, sizeof(globals->stats[i].identifier)) == 0)
+        if (memcmp(&player->player_identifier, globals->stats[i].player_identifier, sizeof(globals->stats[i].player_identifier)) == 0)
             found = i;
     }
     if (allocate) {
@@ -690,7 +690,7 @@ s_metagame_state *campaign_metagame_try_and_get_owner_slot(s_campaign_metagame_r
             while (iterator.m_datum) {
                 unsigned long flags = iterator.m_datum->flags & 2;
                 for (i = 0; i < 4; i++) {
-                    if (flags == 0 && memcmp(&iterator.m_datum->player_identifier, globals->stats[i].identifier, sizeof(globals->stats[i].identifier)) == 0)
+                    if (flags == 0 && memcmp(&iterator.m_datum->player_identifier, globals->stats[i].player_identifier, sizeof(globals->stats[i].player_identifier)) == 0)
                         used |= 1 << i;
                 }
                 iterator.m_datum = (player_datum *)::data_iterator_next(&iterator.m_iterator);
@@ -700,7 +700,7 @@ s_metagame_state *campaign_metagame_try_and_get_owner_slot(s_campaign_metagame_r
                     return 0;
                 if (((1 << i) & used) == 0) {
                     found = i;
-                    memcpy(globals->stats[i].identifier, &player->player_identifier, sizeof(globals->stats[i].identifier));
+                    memcpy(globals->stats[i].player_identifier, &player->player_identifier, sizeof(globals->stats[i].player_identifier));
                     break;
                 }
             }
@@ -1199,7 +1199,7 @@ static __forceinline float campaign_metagame_medal_multiplier(const s_campaign_m
 static __forceinline void campaign_metagame_set_points(s_metagame_state *player, float points)
 {
     player->negative_toast_amount = (long)points;
-    player->negative_toast_timer = points > 0.0f ? tls_game_time_globals()->ticks_per_second * 2 : 0;
+    player->negative_toast_timer = points > 0.0f ? tls_game_time_globals()->tick_rate * 2 : 0;
 }
 // @address 0x228bd8 campaign_metagame_process_kill
 extern "C" void campaign_metagame_process_kill(
@@ -1307,7 +1307,7 @@ extern "C" void campaign_metagame_process_kill(
                 {
                     globals->damage_stack_count = event_index + 1;
                     s_campaign_metagame_damage_event *event = &globals->damage_stack[event_index];
-                    event->definition = *definition;
+                    event->metagame_bucket = *definition;
                     event->damage_owner_player_index = player_index;
                     event->game_time = tls_game_time_globals()->time;
                     event->style_type = (signed char)medal;
@@ -1413,7 +1413,7 @@ void campaign_metagame_update()
             bool enough = count >= config->minimum_kills;
             float base = enough ? config->style_multipliers.begin()[5] : 0.0f;
             if (expired && enough) {
-                slot->multikill_display_timer = tls_game_time_globals()->ticks_per_second * 2;
+                slot->multikill_display_timer = tls_game_time_globals()->tick_rate * 2;
                 slot->style_counts[5]++;
                 if (tls_actor_globals()->ai_initialized_for_map) {
                     player_datum *record = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(iterator.get_index())];

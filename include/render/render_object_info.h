@@ -9,7 +9,7 @@ struct s_shader_extern_info;
 struct s_render_object_info
 {
     long mesh_count;
-    long definition_index;
+    long render_model_index;
     long skinning_memory_designator;
     union
     {
@@ -29,7 +29,7 @@ struct s_render_object_info
             char alignment42[2];
         };
     };
-    unsigned long cinematic_clip_plane_mask;
+    unsigned long clip_plane_masks;
     s_shader_extern_info *shader_extern_info;
     long object_index;
     unsigned long *data;

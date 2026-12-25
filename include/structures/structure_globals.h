@@ -10,7 +10,7 @@ struct s_structure_globals
     bool initialized;
     bool cluster_marker_initialized;
     long cluster_marker;
-    long cluster_markers[16][256];
+    long cluster_magic_numbers[16][256];
     bool instanced_geometry_marker_initialized;
     long instanced_geometry_marker;
     c_additive_hash<512, 4096, 3307, 3> instance_geometry_magic_numbers;

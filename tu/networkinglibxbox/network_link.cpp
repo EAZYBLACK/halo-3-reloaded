@@ -152,8 +152,8 @@ bool c_network_link::adjust_packet_size(bool unlimited, long packet_bytes_used, 
 
 inline void c_network_link::initialize_packet(s_link_packet *packet)
 {
-    packet->type = -1;
-    packet->simulate = false;
+    packet->packet_mode = -1;
+    packet->simulate_packet = false;
     memset(&packet->address, 0, sizeof(packet->address));
     packet->game_size = 0;
     packet->voice_size = 0;
@@ -165,7 +165,7 @@ void c_network_link::send_out_of_band(const c_bitstream *game_data, const transp
     s_link_packet packet;
 
     initialize_packet(&packet);
-    packet.type = 1;
+    packet.packet_mode = 1;
     packet.address = *address;
 
     const unsigned char *data = game_data->get_data(&packet.game_size);
@@ -187,8 +187,8 @@ void c_network_link::send_channel(const c_bitstream *game_data, long voice_data_
 
     initialize_packet(&packet);
     packet.address = *address;
-    packet.type = 0;
-    packet.simulate = false;
+    packet.packet_mode = 0;
+    packet.simulate_packet = false;
 
     if (success && game_data) {
         const unsigned char *data = game_data->get_data(&packet.game_size);
@@ -218,7 +218,7 @@ void c_network_link::send_channel(const c_bitstream *game_data, long voice_data_
 // match: 0x407040: helper must inline into send_packet_internal.
 __forceinline void c_network_link::encode_packet(const s_link_packet *packet, long *packet_size, unsigned char *packet_data, long packet_data_size) const
 {
-    if (network_link_packet_has_voice(packet->type)) {
+    if (network_link_packet_has_voice(packet->packet_mode)) {
         *(unsigned short *)packet_data = (unsigned short)packet->game_size;
         memcpy(packet_data + 2, packet->game, packet->game_size);
         memcpy(packet_data + 2 + packet->game_size, packet->voice, packet->voice_size);
@@ -271,7 +271,7 @@ void c_network_link::send_packet_internal(const s_link_packet *packet)
     m_upstream_bandwidth.add_event(compute_size_on_wire(packet));
 
     if (packet_size <= 1264 && packet_size > 0) {
-        send_data_immediate(packet->type, &packet->address, packet_size, packet_data);
+        send_data_immediate(packet->packet_mode, &packet->address, packet_size, packet_data);
     }
 }
 
@@ -287,7 +287,7 @@ void c_network_link::process_packet_internal(const s_link_packet *packet)
     m_packets_received.add_event(packet->game_size);
     m_downstream_bandwidth.add_event(size_on_wire);
 
-    switch (packet->type)
+    switch (packet->packet_mode)
     {
     case 0:
     {
@@ -322,7 +322,7 @@ void c_network_link::process_packet_internal(const s_link_packet *packet)
 bool c_network_link::decode_packet(long size, const unsigned char *buffer, s_link_packet *packet) const
 {
     bool success = true;
-    if (network_link_packet_has_voice(packet->type)) {
+    if (network_link_packet_has_voice(packet->packet_mode)) {
         if (size >= 2) {
             packet->game_size = *(const unsigned short *)buffer;
             packet->voice_size = size - (packet->game_size + 2);
@@ -348,7 +348,7 @@ bool c_network_link::decode_packet(long size, const unsigned char *buffer, s_lin
 long c_network_link::compute_size_on_wire(const s_link_packet *packet) const
 {
     long size = packet->game_size;
-    long transport_type = network_link_packet_has_voice(packet->type) ? _transport_type_vdp : _transport_type_udp;
+    long transport_type = network_link_packet_has_voice(packet->packet_mode) ? _transport_type_vdp : _transport_type_udp;
 
     if (size % 8 > 0)
         size += 8 - size % 8;
@@ -480,11 +480,11 @@ extern "C" void network_link_process_incoming_packets(void *unused)
             }
         }
         if (received) {
-            packet.simulate = false;
+            packet.simulate_packet = false;
             memset(&packet.address, 0, sizeof(packet.address));
             packet.game_size = 0;
             packet.voice_size = 0;
-            packet.type = channel_index;
+            packet.packet_mode = channel_index;
             packet.address = address;
             processed = s_network_link_incoming_packet_helper::decode(
                 link, size, (unsigned char const *)(buffer), &packet);

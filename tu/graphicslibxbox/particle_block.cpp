@@ -210,13 +210,13 @@ public:
     static const c_particle_model_definition *get(c_tag_index index) { return TAG_GET('pmdf', const c_particle_model_definition, index); }
     __forceinline void set_vertex_stream() const
     {
-        c_rasterizer::set_vertex_stream((const c_rasterizer_vertex_buffer *)render_geometry_get_vertex_buffer(&m_geometry,
-            (unsigned short)((const s_mesh *)m_geometry.meshes.address)->vertex_buffer_indices[0]));
-        render_mesh_submit_compression((const s_compression_info *)m_geometry.compression_info.address);
+        c_rasterizer::set_vertex_stream((const c_rasterizer_vertex_buffer *)render_geometry_get_vertex_buffer(&m_render_geometry,
+            (unsigned short)((const s_mesh *)m_render_geometry.meshes.address)->vertex_buffer_indices[0]));
+        render_mesh_submit_compression((const s_compression_info *)m_render_geometry.compression_infos.address);
     }
     __forceinline void get_gpu_variant_data(s_gpu_variant_data *variant_data) const;
 private:
-    s_render_geometry m_geometry;
+    s_render_geometry m_render_geometry;
 public:
     long m_variant_count;
     TAG_POINTER(const s_particle_model_variant) m_variants;
@@ -844,10 +844,10 @@ __forceinline c_particle_system_definition *get_system_definition(c_particle_sys
 }
 __forceinline c_particle_emitter *emitter_get(long index) {return &*((c_particle_emitter *)((s_data_array *)g_particle_emitter_data)->data + (index&0xffff));}
 __forceinline c_particle_location *get_location(c_particle_emitter *e) {
-    return &*((c_particle_location *)((s_data_array *)g_particle_location_data_array)->data + (e->m_location_index&0xffff));
+    return &*((c_particle_location *)((s_data_array *)g_particle_location_data_array)->data + (e->m_parent_location_index&0xffff));
 }
 __forceinline unsigned char get_first_person(c_particle_location *l) {return l->m_flags&1;}
-__forceinline const real_vector2d *get_uv_scroll_rate(const c_particle_emitter_definition *d) {return &d->uv;}
+__forceinline const real_vector2d *get_uv_scroll_rate(const c_particle_emitter_definition *d) {return &d->m_uv_scroll_rate;}
 __forceinline long get_particle_definition_index(c_particle_system *s) {return get_system_definition(s)->get_particle_definition_index();}
 __forceinline unsigned char get_override_near_fade(c_particle_system_definition *s) {return (s->m_flags>>11)&1;}
 __forceinline void set_struct(const s_gpu_constant_table_base *table, long index, const render_state *state)
@@ -944,7 +944,7 @@ template<> void c_particle_emitter_gpu::set_shader_render_state<c_particle_emitt
  const c_particle_system_definition *definition=get_system_definition(system);
  const c_particle_definition *particle=TAG_GET('prt3', c_particle_definition, get_particle_definition_index(system));
  c_particle_emitter *emitter=emitter_get(m_emitter_index);
- const c_particle_emitter_definition *emitter_def=definition->get_emitter(m_definition_index);
+ const c_particle_emitter_definition *emitter_def=definition->get_emitter(m_emitter_def_index);
  render_state state;
  state.flags.x=(float)particle->m_main_flags;
  state.flags2.x=(float)particle->m_appearance_flags;
@@ -1209,7 +1209,7 @@ void c_particle_emitter_gpu::set_shader_state<c_particle_emitter_gpu::s_update_v
     const effect_definition *effect = TAG_GET('effe', const effect_definition, system->m_definition_index);
     s_particle_movement_effect_event *event = &((s_particle_movement_effect_event *)effect->events.address)[system->m_event_block_index];
     c_particle_system_definition *system_def = &event->particle_systems[system->m_particle_system_definition_index];
-    const c_particle_emitter_definition *emitter_def = system_def->get_emitter(m_definition_index);
+    const c_particle_emitter_definition *emitter_def = system_def->get_emitter(m_emitter_def_index);
     for (int bit = 0; bit < 27; bit++) {
         if ((((1 << bit) & emitter_def->get_used_particle_states()) & 0xfe117b02) != 0)
             dest[bit].x = states->get_state_value(bit);
@@ -1252,8 +1252,8 @@ extern "C" void contrail_gpu_frame_advance(void *datum, float elapsed, void *sta
     particle_block_upload_vertex_shader_constant(32, 1, (const real_vector4d *)g_gpu_particle_default_constants);
     ((c_contrail_states *)(s_state *)s)
         ->set_contrail_system((const c_contrail_system *)((s_object *)c_contrail_system::get(
-            c_contrail_location::get(t->location_index)->system_index)));
-    s->set_contrail_location(c_contrail_location::get(t->location_index));
+            c_contrail_location::get(t->m_parent_location_index)->m_parent_system_index)));
+    s->set_contrail_location(c_contrail_location::get(t->m_parent_location_index));
     s->set_contrail(t);
     ((const c_contrail_gpu *)self)
         ->set_shader_functions<c_contrail_gpu::s_update_vertex_shader_constant_list>(
@@ -1298,7 +1298,7 @@ void c_particle_emitter_gpu::set_shader_update_state<c_particle_emitter_gpu::s_u
     float z_value = 0.0f;
     c_particle_system *system = system_get(m_system_index);
     c_particle_system_definition *definition = get_system_definition(system);
-    const c_particle_emitter_definition *emitter = definition->get_emitter(0) + m_definition_index;
+    const c_particle_emitter_definition *emitter = definition->get_emitter(0) + m_emitter_def_index;
     const c_particle_movement_definition *movement = emitter->get_particle_movement();
     if (!emitter->is_cpu() && movement && (movement->m_flags & 1)) {
         const c_editable_property<c_particle_state_list> *property = movement->get_property_by_index(0, 0);
@@ -1503,7 +1503,7 @@ static __forceinline const real_matrix4x3 *particle_block_get_render_matrix(c_pa
 // @address 0x476498 ?render@c_particle_emitter_gpu@@QBAXXZ
 void c_particle_emitter_gpu::render() const
 {
-    if (m_first_row_index == -1)
+    if (m_row_head == -1)
         return;
 
     c_particle_system *system = system_get(m_system_index);
@@ -1557,7 +1557,7 @@ void c_particle_emitter_gpu::render() const
     if (render_method_submit(definition_index, (const c_render_method *)render_method, (e_vertex_type)variant->vertex_type,
             _transfer_vector_vertex_none, _entry_point_default, false))
     {
-        long row_index = m_first_row_index;
+        long row_index = m_row_head;
         const s_particle_block_element *row;
         while ((row = particle_block_element_try_get(row_index)) != 0) {
             if (variant->per_particle_draw) {
@@ -1625,7 +1625,7 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
         __assume(0);
     }
     rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[17];
-    vertex_declaration->index = 17;
+    vertex_declaration->declaration_index = 17;
     entry = *build->entries;
     vertex_declaration->register_mappings[0].attribute = (signed char)entry->m_decl_usage;
     unsigned char kind = entry->kind();

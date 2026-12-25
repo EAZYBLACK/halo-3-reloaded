@@ -40,7 +40,7 @@
 const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
 {
   const c_simulation_view *view = m_view;
-  s_machine_identifier machine_identifier = view->m_machine_identifier;
+  s_machine_identifier machine_identifier = view->m_remote_machine_identifier;
   c_simulation_world *world = view->m_world;
   m_telemetry_data.provider = this;
   m_telemetry_data.number_of_players = 0;

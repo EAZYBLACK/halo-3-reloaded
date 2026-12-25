@@ -266,7 +266,7 @@ short cs_command_start(long actor_index,long script_index,cs_command *command,s_
 {
     s_atom_definition *definition = g_atom_definitions[command->atom_type];
     short result=1;
-    if(!datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm || g_atom_info[command->atom_type].swarm_allowed) {
+    if(!datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm || g_atom_info[command->atom_type].swarms_allowed) {
         if(control->status==2)
             cs_command_end(actor_index,script_index,0,control,argument);
         long *words=(long *)control;
@@ -644,8 +644,8 @@ short cs_command_update(long actor_index,long script_index,cs_command *command,s
                 control->status=result;
             }
         }
-        if(control->timer>0)
-            control->timer--;
+        if(control->pause_timer>0)
+            control->pause_timer--;
     }
     return result;
 }

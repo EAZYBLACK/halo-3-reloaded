@@ -218,7 +218,7 @@ prop_view *prop_view_get(long prop_ref_index)
     tracking_datum *tracking = datum_get<tracking_datum>(tls_prop_data(), reference->tracking_index);
     if (!tracking)
         return view;
-    view = (prop_view *)tracking->view;
+    view = &tracking->view;
     return view;
 }
 
@@ -284,9 +284,9 @@ bool pref_unreachable(long prop_ref_index)
   if (second_index != -1) {
     tracking_datum *datum = datum_get<tracking_datum>(tls_prop_data(), second_index);
     if (datum) {
-      prop_view *state = (prop_view *)datum->view;
+      prop_view *state = &datum->view;
       if (state)
-        result = state->unreachable_time != -1;
+        result = state->last_unreachable_time != -1;
     }
   }
   return result;
@@ -326,7 +326,7 @@ bool pref_unassailable(long prop_ref_index)
   if (second_index != -1) {
     tracking_datum *datum = datum_get<tracking_datum>(tls_prop_data(), second_index);
     if (datum) {
-      prop_view *state = (prop_view *)datum->view;
+      prop_view *state = &datum->view;
       if (state)
         result = state->unassailable_reset_time != -1;
     }
@@ -358,7 +358,7 @@ extern "C" void prop_view_new(prop_view *view)
     view->last_visible_time = -1;
     view->first_sighted_time = -1;
     view->awareness_of_me = 0.0f;
-    view->unreachable_time = -1;
+    view->last_unreachable_time = -1;
     view->scariness = 0.0f;
     view->unassailable_reset_time = -1;
     view->line_of_sight = 4;
@@ -403,7 +403,7 @@ static __forceinline prop_view *prop_view_from_reference(const prop_ref_datum *r
     if (reference->tracking_index != -1) {
         tracking_datum *tracking = datum_get<tracking_datum>(tls_prop_data(), reference->tracking_index);
         if (tracking)
-            view = (prop_view *)tracking->view;
+            view = &tracking->view;
     }
     return view;
 }
@@ -486,7 +486,7 @@ void prop_state_new(prop_state *state)
     state->vehicle_index = -1;
     state->preferred_target = false;
     state->pathfinding_point.set(&k_real_math_origin3d, -1, -1);
-    state->pathfinding_sector.clear();
+    state->pathfinding_sector_ref.clear();
     state->pathfinding_data_valid = false;
     state->death_time = -1;
     state->posture = 0;
@@ -531,7 +531,7 @@ void prop_ref_reset_search(long index, bool clear_prop)
     if (ref->tracking_index != -1)
     {
         tracking_datum *datum = datum_get<tracking_datum>(tls_prop_data(), ref->tracking_index);
-        if (datum) view = (prop_view *)datum->view;
+        if (datum) view = &datum->view;
     }
     if (view) props_view_reset_search(view);
     if (clear_prop)
@@ -744,7 +744,7 @@ long prop_ref_get_by_object_index(long actor_index, long object_index, bool crea
                 if (prop_ref_index != -1)
                 {
                     prop_datum *prop = props_prop_get(props_prop_ref_get(prop_ref_index)->prop_index);
-                    prop->forced_retention_time = tls_game_time_globals()->time + 60 * tls_game_time_globals()->ticks_per_second;
+                    prop->forced_retention_time = tls_game_time_globals()->time + 60 * tls_game_time_globals()->tick_rate;
                 }
             }
         }
@@ -1069,7 +1069,7 @@ done:
             tracking_datum *object = datum_get<tracking_datum>(TLS_PROP_DATA, result);
             datum_get<prop_ref_datum>(prop_ref_data, unit_index)->tracking_index = result;
             prop_state_new(&object->state);
-            prop_view_new((prop_view *)object->view);
+            prop_view_new(&object->view);
         }
     }
     return result;
@@ -1089,9 +1089,9 @@ static __forceinline long props_seconds_to_ticks(float seconds, float rounding)
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x56dac0: the float loads through the constant-pool base register the function already holds
-    return (long)((float)game_time_globals->ticks_per_second * (&k_real_zero_storage)[424] + rounding);
+    return (long)((float)game_time_globals->tick_rate * (&k_real_zero_storage)[424] + rounding);
 #else
-    return (long)((float)game_time_globals->ticks_per_second * 15.0f + rounding);
+    return (long)((float)game_time_globals->tick_rate * 15.0f + rounding);
 #endif
 }
 // @address 0x56dac0 tracking_data_cleanup
@@ -1160,7 +1160,7 @@ static __forceinline prop_view *props_position_view_get(const prop_ref_datum *re
     if (reference->tracking_index != -1) {
         tracking_datum *tracking = datum_get<tracking_datum>(tls_prop_data(), reference->tracking_index);
         if (tracking)
-            view = (prop_view *)tracking->view;
+            view = &tracking->view;
     }
     return view;
 }
@@ -1372,7 +1372,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short refresh_type
         }
         state->head_position = position_data->head_position;
         state->body_position = position_data->body_position;
-        state->location = position_data->body_location;
+        state->body_location = position_data->body_location;
         state->velocity = position_data->velocity;
 
         if (unit)
@@ -1680,7 +1680,7 @@ bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimu
                                     prop_acknowledge(actor_index, prop_ref_index, true);
                             }
                             if (view) {
-                                view->orphan_lifespan_ticks = (short)(long)((float)game_time_globals->ticks_per_second * 30.0f + 0.5f);
+                                view->orphan_lifespan_ticks = (short)(long)((float)game_time_globals->tick_rate * 30.0f + 0.5f);
                                 if (!new_acknowledge)
                                     actor_prop_update_new_position(actor_index, prop_ref_index, true);
                             }
@@ -1723,14 +1723,14 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
     object_datum *object = object_get(object_index);
     if (object_type == _object_type_projectile || object_type == _object_type_equipment)
     {
-        if (prop_ref->line_of_sight > 0 && (object->damage_owner.team == NONE ||
-            !game_team_is_friendly((e_game_team)actor->team_index, (e_game_team)object->damage_owner.team)))
+        if (prop_ref->line_of_sight > 0 && (object->damage_owner.damage_owner_team_index == NONE ||
+            !game_team_is_friendly((e_game_team)actor->team_index, (e_game_team)object->damage_owner.damage_owner_team_index)))
         {
             prop_dialogue_event_internal(actor_index, prop_ref_index, _prop_dialogue_event_sighted, NONE, 0.3f);
         }
-        long owner_object_index = object->damage_owner.object_index;
+        long owner_object_index = object->damage_owner.damage_owner_object_index;
         if (owner_object_index != NONE && object_try_and_get_and_verify_type(owner_object_index, NONE) &&
-            game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->damage_owner.team))
+            game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->damage_owner.damage_owner_team_index))
         {
             long owner_prop_ref_index = prop_ref_get_by_object_index(actor_index, owner_object_index, false, _clump_importance_ignore);
             if (owner_prop_ref_index != NONE)
@@ -1741,7 +1741,7 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
                 if (owner_prop_ref->status < 1)
                     perceive = true;
                 else if (view)
-                    perceive = view->last_perceived_time + 3 * tls_game_time_globals()->ticks_per_second < tls_game_time_globals()->time;
+                    perceive = view->last_perceived_time + 3 * tls_game_time_globals()->tick_rate < tls_game_time_globals()->time;
                 if (perceive && prop_perceive(actor_index, owner_object_index, 1, _prop_stimulus_none, 0, owner_prop_ref_index, NONE, NONE))
                 {
                     prop_state *state = prop_state_get(owner_prop_ref);
@@ -1759,11 +1759,11 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
                             root_index = index;
                             index = object_get(index)->parent_object_index;
                         }
-                        state->location = object_get(root_index)->location;
+                        state->body_location = object_get(root_index)->location;
                         c_ai_point3d ai_point;
                         collision_result collision;
                         collision.global_material_type.m_index = NONE;
-                        state->pathfinding_sector = sector_from_point(&origin, &k_real_math_identity_matrix_storage.up,
+                        state->pathfinding_sector_ref = sector_from_point(&origin, &k_real_math_identity_matrix_storage.up,
                             &ai_point, &collision, 0.5f);
                         state->pathfinding_point = ai_point;
                     }

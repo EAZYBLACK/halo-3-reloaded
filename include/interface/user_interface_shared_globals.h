@@ -27,7 +27,7 @@ struct s_main_menu_character
 
 struct s_user_interface_shared_globals
 {
-    short incremental_text_update_period;
+    short incremental_text_update_period_milliseconds;
     short incremental_text_block_character;
     float near_clip_plane_distance;
     float projection_plane_distance;
@@ -35,14 +35,14 @@ struct s_user_interface_shared_globals
     s_tag_reference ui_string_list;
     s_tag_reference ui_damage_reporting_list;
     s_tag_reference main_menu_music;
-    long fade_time;
+    long main_menu_music_fade_time;
     real_argb_color default_text_color;
-    real_argb_color shadow_color;
-    c_typed_tag_block<s_named_text_color> text_colors;
-    s_tag_block tint_color_lists;
+    real_argb_color default_text_shadow_color;
+    c_typed_tag_block<s_named_text_color> color_presets;
+    s_tag_block tint_colors;
     s_tag_reference ui_default_sounds;
-    s_tag_block alert_descriptions;
-    s_tag_block dialogs;
+    s_tag_block gui_alert_descriptions;
+    s_tag_block gui_dialog_descriptions;
     s_tag_block global_datasources;
     real_vector2d aspect_ratio_content_scale_factor[2];
     float horizontal_blur_factor;
@@ -55,19 +55,19 @@ struct s_user_interface_shared_globals
 };
 
 #define UI_SHARED_OFFSET(member, offset) typedef char ui_shared_##member##_offset[(offsetof(s_user_interface_shared_globals, member) == offset) ? 1 : -1]
-UI_SHARED_OFFSET(incremental_text_update_period, 0x0);
+UI_SHARED_OFFSET(incremental_text_update_period_milliseconds, 0x0);
 UI_SHARED_OFFSET(incremental_text_block_character, 0x2);
 UI_SHARED_OFFSET(ui_string_list, 0x10);
 UI_SHARED_OFFSET(ui_damage_reporting_list, 0x20);
 UI_SHARED_OFFSET(main_menu_music, 0x30);
-UI_SHARED_OFFSET(fade_time, 0x40);
+UI_SHARED_OFFSET(main_menu_music_fade_time, 0x40);
 UI_SHARED_OFFSET(default_text_color, 0x44);
-UI_SHARED_OFFSET(shadow_color, 0x54);
-UI_SHARED_OFFSET(text_colors, 0x64);
-UI_SHARED_OFFSET(tint_color_lists, 0x70);
+UI_SHARED_OFFSET(default_text_shadow_color, 0x54);
+UI_SHARED_OFFSET(color_presets, 0x64);
+UI_SHARED_OFFSET(tint_colors, 0x70);
 UI_SHARED_OFFSET(ui_default_sounds, 0x7c);
-UI_SHARED_OFFSET(alert_descriptions, 0x8c);
-UI_SHARED_OFFSET(dialogs, 0x98);
+UI_SHARED_OFFSET(gui_alert_descriptions, 0x8c);
+UI_SHARED_OFFSET(gui_dialog_descriptions, 0x98);
 UI_SHARED_OFFSET(global_datasources, 0xa4);
 UI_SHARED_OFFSET(aspect_ratio_content_scale_factor, 0xb0);
 UI_SHARED_OFFSET(horizontal_blur_factor, 0xc0);

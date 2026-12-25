@@ -136,12 +136,12 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                 case _object_properties_string_maximum_count:
                     break;
                 case _object_properties_string_on_map_at_start:
-                    values->get_text_value(!(properties->placement_flags.get_unsafe() & 2), _object_properties_string_name, value);
+                    values->get_text_value(!(properties->flags.get_unsafe() & 2), _object_properties_string_name, value);
                     break;
                 case _object_properties_string_symmetry:
                 {
-                    bool asymmetric = (bool)(_rotl(properties->placement_flags.get_unsafe(), 29) & 1);
-                    bool symmetric = (bool)(_rotl(properties->placement_flags.get_unsafe(), 30) & 1);
+                    bool asymmetric = (bool)(_rotl(properties->flags.get_unsafe(), 29) & 1);
+                    bool symmetric = (bool)(_rotl(properties->flags.get_unsafe(), 30) & 1);
                     long index = _game_engine_symmetric_placement_default;
                     if (symmetric != asymmetric)
                     {
@@ -157,7 +157,7 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                     values->get_text_value(properties->team_affiliation, _object_properties_string_name, value);
                     break;
                 case _object_properties_string_shape_type:
-                    values->get_text_value(map_variant_value_pair_get_value_index(property_name, (long)properties->boundary_shape),
+                    values->get_text_value(map_variant_value_pair_get_value_index(property_name, (long)properties->shape),
                         _object_properties_string_name, value);
                     break;
                 case _object_properties_string_shape_radius:
@@ -204,7 +204,7 @@ extern "C" long object_properties_find_category(s_tag_block *block, long definit
     for (short i = 0; i < block->count; ++i)
     {
         const scenario_object_palette_entry *entry = &((const scenario_object_palette_entry *)block->address)[i];
-        if (entry->object.index == definition_index)
+        if (entry->reference.index == definition_index)
         {
             return entry->category;
         }
@@ -230,7 +230,7 @@ static __forceinline void gui_screen_object_properties_menu_sandbox_get_string(l
         {
             const s_multiplayer_universal_globals_definition *universal =
                 (const s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address;
-            string_list_get_interface_string(universal->sandbox_strings.index, string_id, text);
+            string_list_get_interface_string(universal->sandbox_text.index, string_id, text);
         }
     }
 }
@@ -386,7 +386,7 @@ void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_on_map_at_start);
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_teleporter_channel);
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
-            long shape = variant_object->multiplayer_game_object_properties.boundary_shape;
+            long shape = variant_object->multiplayer_game_object_properties.shape;
             if (shape != _multiplayer_object_boundary_shape_sphere)
             {
                 if (shape != _multiplayer_object_boundary_shape_cylinder)
@@ -610,20 +610,20 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
                     break;
                 case _object_properties_string_on_map_at_start:
                 value_index = map_variant_value_pair_get_value_index(
-                    property_name, (long)(((unsigned long)~properties->placement_flags.get_unsafe() >> 1) & 1));
+                    property_name, (long)(((unsigned long)~properties->flags.get_unsafe() >> 1) & 1));
                 break;
                 case _object_properties_string_team_affiliation:
                     value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->team_affiliation);
                     break;
                 case _object_properties_string_shape_type:
-                    value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->boundary_shape);
+                    value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->shape);
                     break;
                 case _object_properties_string_symmetry:
                 {
                     long placement = _game_engine_symmetric_placement_default;
-                    if (!properties->placement_flags.test(_variant_placement_symmetric_bit))
+                    if (!properties->flags.test(_variant_placement_symmetric_bit))
                         placement = _game_engine_symmetric_placement_asymmetric;
-                    else if (!properties->placement_flags.test(_variant_placement_asymmetric_bit))
+                    else if (!properties->flags.test(_variant_placement_asymmetric_bit))
                         placement = _game_engine_symmetric_placement_symmetric;
                     value_index = map_variant_value_pair_get_value_index(property_name, placement);
                     break;
@@ -659,7 +659,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
         switch (name)
         {
         case _object_properties_string_respawn_rate:
-            if (!properties->placement_flags.test(_map_variant_not_initially_placed_bit) || map_variant_value_pair_get_integer(name, value_index) != 0)
+            if (!properties->flags.test(_map_variant_not_initially_placed_bit) || map_variant_value_pair_get_integer(name, value_index) != 0)
                 properties->spawn_time_in_seconds = (unsigned char)map_variant_value_pair_get_integer(name, value_index);
             break;
         case _object_properties_string_spare_clips:
@@ -671,23 +671,23 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
         {
             bool symmetric = map_variant_value_pair_get_integer(name, value_index) == 0;
             if ((signed char)properties->spawn_time_in_seconds == 0) symmetric = false;
-            properties->placement_flags.set(_map_variant_not_initially_placed_bit, symmetric);
+            properties->flags.set(_map_variant_not_initially_placed_bit, symmetric);
             break;
         }
         case _object_properties_string_symmetry:
             switch ((unsigned long)map_variant_value_pair_get_integer(name, value_index))
             {
             case _game_engine_symmetric_placement_default:
-            properties->placement_flags.set(_variant_placement_symmetric_bit, true);
-            properties->placement_flags.set(_variant_placement_asymmetric_bit, true);
+            properties->flags.set(_variant_placement_symmetric_bit, true);
+            properties->flags.set(_variant_placement_asymmetric_bit, true);
             break;
             case _game_engine_symmetric_placement_symmetric:
-            properties->placement_flags.set(_variant_placement_symmetric_bit, true);
-            properties->placement_flags.set(_variant_placement_asymmetric_bit, false);
+            properties->flags.set(_variant_placement_symmetric_bit, true);
+            properties->flags.set(_variant_placement_asymmetric_bit, false);
             break;
             case _game_engine_symmetric_placement_asymmetric:
-            properties->placement_flags.set(_variant_placement_symmetric_bit, false);
-            properties->placement_flags.set(_variant_placement_asymmetric_bit, true);
+            properties->flags.set(_variant_placement_symmetric_bit, false);
+            properties->flags.set(_variant_placement_asymmetric_bit, true);
             break;
             }
             break;
@@ -695,9 +695,9 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
             properties->team_affiliation = (e_variant_team_designator)map_variant_value_pair_get_integer(name, value_index);
             break;
         case _object_properties_string_shape_type:
-            properties->boundary_shape = (e_multiplayer_object_boundary_shape)map_variant_value_pair_get_integer(name, value_index);
+            properties->shape = (e_multiplayer_object_boundary_shape)map_variant_value_pair_get_integer(name, value_index);
             memset(&properties->boundary_width, 0, 4 * sizeof(float));
-            switch (properties->boundary_shape)
+            switch (properties->shape)
             {
             case _multiplayer_object_boundary_shape_sphere:
                 properties->boundary_width = 1.0f;

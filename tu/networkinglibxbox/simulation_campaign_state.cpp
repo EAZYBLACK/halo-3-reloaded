@@ -266,8 +266,8 @@ long cinematic_object_hash(long object_index)
 {
     const s_cinematic_new_globals_definition *cinematic = game_cinematic_objects();
     for (long i = 0; cinematic && i < cinematic->object_count; ++i)
-        if (cinematic->entries[i].object_index == object_index)
-            return campaign_protocol::name_hash(cinematic->entries[i].name);
+        if (cinematic->object[i].object_index == object_index)
+            return campaign_protocol::name_hash(cinematic->object[i].name);
     return 0;
 }
 
@@ -275,8 +275,8 @@ long cinematic_object_from_hash(long hash)
 {
     const s_cinematic_new_globals_definition *cinematic = game_cinematic_objects();
     for (long i = 0; cinematic && i < cinematic->object_count; ++i)
-        if (campaign_protocol::name_hash(cinematic->entries[i].name) == hash)
-            return cinematic->entries[i].object_index;
+        if (campaign_protocol::name_hash(cinematic->object[i].name) == hash)
+            return cinematic->object[i].object_index;
     return -1;
 }
 
@@ -530,8 +530,8 @@ void speak(const s_speech_message &message)
     // As unit_scream has it: this machine picks which take of the line it hears.
     unit_speech_item item = {};
     item.priority = (signed char)message.type;
-    item.vocalization = -1;
-    item.sound_index = message.sound_index;
+    item.vocalization_index = -1;
+    item.sound_definition_index = message.sound_index;
     item.vocalization_record_index = -1;
     item.pause_time = message.delay;
     item.ai.dialogue_index = -1;
@@ -1130,7 +1130,7 @@ void simulation_campaign_state_record_line(long unit_index, long sound_index, lo
 void simulation_campaign_state_send_speech(long unit_index, const unit_speech_item *speech)
 {
     c_simulation_world *world = campaign_state_world();
-    if (!world || !world->is_authority() || !campaign_state_is_host() || speech->sound_index == -1)
+    if (!world || !world->is_authority() || !campaign_state_is_host() || speech->sound_definition_index == -1)
         return;
     command unit = {};
     if (!encode_object(unit, 0, unit_index) || unit.kind(0) != campaign_protocol::_argument_entity)
@@ -1140,7 +1140,7 @@ void simulation_campaign_state_send_speech(long unit_index, const unit_speech_it
     message.header.identifier = k_speech_identifier;
     message.game_instance = tls_game_globals()->options.game_instance;
     message.entity_index = entity_from_gamestate(unit.arguments[0]);
-    message.sound_index = speech->sound_index;
+    message.sound_index = speech->sound_definition_index;
     message.type = speech->priority;
     message.delay = speech->pause_time;
     send_moment(world, &message, sizeof(message));

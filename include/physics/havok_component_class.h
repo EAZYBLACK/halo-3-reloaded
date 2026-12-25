@@ -35,12 +35,12 @@ public:
     struct s_rigid_body_construction_template {
         phys_rigid_body *rigid_body;
         char rigid_body_indexes[64];
-        long physics_model_rigid_body_index_count;
+        long rigid_body_indexes_count;
         bool plays_impact_effects, has_infinite_inertia_tensor, does_not_collide_with_environment;                        /* add_rigid_body's three bools */
         char pad4b;
     };
     struct s_body_in_phantom {                              /* 12 bytes */
-        signed char material_index;
+        signed char physics_model_material_index;
         signed char rigid_body_index;
         signed char self_rigid_body_index;
         char pad3;
@@ -52,8 +52,8 @@ public:
     public:
         // Raw storage: March 82b802d8 returns the buffer address as a contact point.
         struct s_contact_point_buffer { unsigned char buffer[68]; };
-        phys_array<s_contact_point_buffer> m_contact_points;
-        phys_inline_array<char, 4> m_physics_model_rigid_body_indices;
+        phys_array<s_contact_point_buffer> m_havok_contact_points;
+        phys_inline_array<char, 4> m_rigid_body_indexes;
         real_point3d m_pre_simulation_position;
         real_vector3d m_pre_simulation_linear_velocity;
         real_vector3d m_pre_simulation_angular_velocity;
@@ -69,12 +69,12 @@ public:
         c_rigid_body() : m_rigid_body(0) {}
         c_rigid_body(phys_rigid_body *rigid_body, const char *physics_model_rigid_body_indices, long physics_model_rigid_body_index_count,
             bool plays_impact_effects, bool infinite_inertia_tensor, bool does_not_collide_with_environment);
-        c_havok_contact_point *get_contact_point(long index) { return (c_havok_contact_point *)&m_contact_points[index]; }
-        long get_contact_point_count() const { return m_contact_points.getSize(); }
+        c_havok_contact_point *get_contact_point(long index) { return (c_havok_contact_point *)&m_havok_contact_points[index]; }
+        long get_contact_point_count() const { return m_havok_contact_points.getSize(); }
         phys_rigid_body *get_rigid_body() { return m_rigid_body; }
         phys_rigid_body *get_rigid_body() const { return m_rigid_body; }
-        long get_physics_model_rigid_body_index_count() const { return m_physics_model_rigid_body_indices.getSize(); }
-        long get_physics_model_rigid_body_index(long index) const { return m_physics_model_rigid_body_indices[index]; }
+        long get_physics_model_rigid_body_index_count() const { return m_rigid_body_indexes.getSize(); }
+        long get_physics_model_rigid_body_index(long index) const { return m_rigid_body_indexes[index]; }
         const real_point3d *get_pre_simulation_position() const { return &m_pre_simulation_position; }
         const real_vector3d *get_pre_simulation_linear_velocity() const { return &m_pre_simulation_linear_velocity; }
         const real_vector3d *get_pre_simulation_angular_velocity() const { return &m_pre_simulation_angular_velocity; }
@@ -110,8 +110,8 @@ public:
             signed char constraint_type_index;
             char stretched_counter;
         } m_header;
-        long m_impact_datum_index;                          /* NONE when built */
-        phys_constraint *m_contact_constraint;
+        long m_impact_index;                          /* NONE when built */
+        phys_constraint *m_constraint;
         // March 82b7f350: flags/type/index/padding, then impact index and constraint.
         c_constraint(phys_constraint *constraint, e_physics_model_constraint_type constraint_type, long constraint_type_index, bool flag)
         {
@@ -119,8 +119,8 @@ public:
             m_header.constraint_type = (signed char)constraint_type;
             m_header.constraint_type_index = (signed char)constraint_type_index;
             m_header.stretched_counter = 0;
-            m_impact_datum_index = -1;
-            m_contact_constraint = constraint;
+            m_impact_index = -1;
+            m_constraint = constraint;
         }
         ~c_constraint() {}
         // March 82ba48b8: checked whole-object copy.
@@ -131,12 +131,12 @@ public:
             }
             return *this;
         }
-        phys_constraint *get_constraint() { return m_contact_constraint; }
+        phys_constraint *get_constraint() { return m_constraint; }
         e_physics_model_constraint_type get_constraint_type() const { return (e_physics_model_constraint_type)m_header.constraint_type; }
         long get_constraint_type_index() const { return m_header.constraint_type_index; }
         bool is_powered() const { return (m_header.flags & 1) != 0; }
-        long get_constraint_impact_datum_index() { return m_impact_datum_index; }
-        void set_constraint_impact_datum_index(long index) { m_impact_datum_index = index; }
+        long get_constraint_impact_datum_index() { return m_impact_index; }
+        void set_constraint_impact_datum_index(long index) { m_impact_index = index; }
         void get_connected_rigid_bodies(phys_rigid_body **body_a, phys_rigid_body **body_b);
         void get_pivots(real_point3d *pivot_a, real_point3d *pivot_b);
     };
@@ -153,7 +153,7 @@ public:
     /* True padding to 0x20: March and September constructors leave 0x14..0x20 untouched. */
     long pad14, pad18, pad1c;
     c_rigid_body_inplace_array m_rigid_bodies;
-    phys_array<c_constraint> m_component_constraints;
+    phys_array<c_constraint> m_constraints;
     phys_array<s_body_in_phantom> *m_bodies_in_phantom;
     phys_simple_shape_volume *m_simple_shape_phantom;
     phys_box_volume *m_aabb_phantom;
@@ -168,7 +168,7 @@ public:
     void keyframe_powered_chain_link(s_powered_chain_link_reference reference, const real_matrix3x3 *matrix);
     const long get_object_index() const { return m_object_index; }
     long get_rigid_body_count() const { return m_rigid_bodies.getSize(); }
-    long get_constraint_count() const { return m_component_constraints.getSize(); }
+    long get_constraint_count() const { return m_constraints.getSize(); }
     long get_bodies_in_phantoms_count() const;
     const bool records_contact_points() const { return (m_flags & 1) != 0; }
     const bool is_physics_model_havok_component() const { return ((m_flags >> 8) & 1) != 0; }
@@ -227,7 +227,7 @@ public:
     bool calculate_physics_bounding_sphere(real_point3d *center, float *radius);
     bool is_connected_to_world() const { return ((m_flags >> 3) & 1) != 0; }
     const bool is_constrained_to_world_bit() const { return ((m_flags >> 7) & 1) != 0; }
-    bool is_constraint_powered(long constraint_index) const { return m_component_constraints[constraint_index].is_powered(); }
+    bool is_constraint_powered(long constraint_index) const { return m_constraints[constraint_index].is_powered(); }
     void scale_constraint_motor_power(long constraint_index, float scale);
     void clear_rigid_bodies();
     long calculate_rigid_body_index_from_node_index(long node_index);
@@ -332,16 +332,16 @@ public:
     void get_rigid_body_center_of_mass(long rigid_body_index, real_point3d *center_of_mass);
     void get_rigid_body_linear_velocity_at_point(long rigid_body_index, real_vector3d *velocity, const real_point3d *point);
 public:
-    c_constraint *get_constraint(long index) { return &m_component_constraints[index]; }
+    c_constraint *get_constraint(long index) { return &m_constraints[index]; }
     s_physics_model_constraint_reference get_physics_model_constraint_reference(long index) {
-        c_constraint *constraint = &m_component_constraints[index];
+        c_constraint *constraint = &m_constraints[index];
         s_physics_model_constraint_reference result;
         result.constraint_type = (short)constraint->get_constraint_type();
         result.constraint_type_index = (short)constraint->get_constraint_type_index();
         return result;
     }
-    long get_constraint_impact_datum_index(long index) { return m_component_constraints[index].get_constraint_impact_datum_index(); }
-    void set_constraint_impact_datum_index(long index, long value) { m_component_constraints[index].set_constraint_impact_datum_index(value); }
+    long get_constraint_impact_datum_index(long index) { return m_constraints[index].get_constraint_impact_datum_index(); }
+    void set_constraint_impact_datum_index(long index, long value) { m_constraints[index].set_constraint_impact_datum_index(value); }
     const real_vector3d *get_rigid_body_pre_simulation_linear_velocity(long index) {
         c_rigid_body &rigid_body = m_rigid_bodies[index];
         return rigid_body.get_pre_simulation_linear_velocity();
@@ -434,7 +434,7 @@ typedef char havok_component_rigid_body_size[(sizeof(void *) != 4 || ((sizeof(c_
 typedef char havok_component_constraint_size[(sizeof(void *) != 4 || ((sizeof(c_havok_component::c_constraint) == 12) )) ? 1 : -1];
 typedef char havok_component_size[(sizeof(void *) != 4 || ((sizeof(c_havok_component) == 144) )) ? 1 : -1];
 typedef char havok_component_bodies_offset[(sizeof(void *) != 4 || offsetof(c_havok_component, m_rigid_bodies) == 0x20) ? 1 : -1];
-typedef char havok_component_constraints_offset[(sizeof(void *) != 4 || offsetof(c_havok_component, m_component_constraints) == 0x74) ? 1 : -1];
+typedef char havok_component_constraints_offset[(sizeof(void *) != 4 || offsetof(c_havok_component, m_constraints) == 0x74) ? 1 : -1];
 typedef char havok_component_phantoms_offset[(sizeof(void *) != 4 || offsetof(c_havok_component, m_bodies_in_phantom) == 0x80) ? 1 : -1];
 
 #endif

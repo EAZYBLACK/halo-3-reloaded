@@ -357,7 +357,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                     const s_network_session_parameter_matchmaking_rematch_data *rematch_data
                         = group_parameters->matchmaking_rematch_data.get();
                     long team_index = get_peer_rematch_team_index(group_membership->local_peer_index());
-                    if (team_index != -1 && TEST_BIT(rematch_data->team_rematch_mask, team_index)) {
+                    if (team_index != -1 && TEST_BIT(rematch_data->team_valid_mask, team_index)) {
                         const s_network_session_parameter_matchmaking_rematch_team_data *team_data = &rematch_data->teams[team_index];
                         if (team_data->host_peer_index != group_membership->local_peer_index()) {
                             if (life_cycle_handler_post_match_flag_test(&m_flags, 2)) {
@@ -382,7 +382,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                                     first_request = true;
                                     life_cycle_handler_post_match_flag_set(&m_flags, 2, true);
                                 }
-                                if (!team_data->join_data_valid ||
+                                if (!team_data->host_join_data_valid ||
                                     memcmp(&team_data->host_description, &host_description, sizeof(host_description)) != 0) {
                                     send_request = true;
                                 }
@@ -390,9 +390,9 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                             if (send_request && (first_request || network_time_since(m_rematch_squad_host_update_timer) >= 500)) {
                                 s_network_session_parameter_matchmaking_rematch_data change_request;
                                 memset(&change_request, 0, sizeof(change_request));
-                                SET_BIT(change_request.team_rematch_mask, team_index, true);
+                                SET_BIT(change_request.team_valid_mask, team_index, true);
                                 memcpy(&change_request.teams[team_index], team_data, sizeof(*team_data));
-                                change_request.teams[team_index].join_data_valid = true;
+                                change_request.teams[team_index].host_join_data_valid = true;
                                 memcpy(&change_request.teams[team_index].host_description, &host_description, sizeof(host_description));
                                 group_parameters->matchmaking_rematch_data.request_change(&change_request);
                                 m_rematch_squad_host_update_timer = network_time_get();
@@ -423,7 +423,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                     } else {
                         const s_network_session_parameter_matchmaking_rematch_data *rematch_data
                             = group_parameters->matchmaking_rematch_data.get();
-                        if (!TEST_BIT(rematch_data->team_rematch_mask, team_index)) {
+                        if (!TEST_BIT(rematch_data->team_valid_mask, team_index)) {
                             can_rematch = false;
                         } else if (!TEST_BIT(rematch_data->teams[team_index].rematch_peer_mask,
                                        group_membership->local_peer_index())) {
@@ -442,7 +442,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                                     3);
                             }
                             can_rematch = false;
-                        } else if (!rematch_data->teams[team_index].join_data_valid) {
+                        } else if (!rematch_data->teams[team_index].host_join_data_valid) {
                             if (!life_cycle_handler_post_match_flag_test(&m_flags, 7)) {
                                 c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                                     &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
@@ -777,11 +777,11 @@ void c_life_cycle_state_handler_post_match::update_group_host()
                     team->host_peer_index = host_peer_index;
                     team->rematch_peer_mask = team_masks[team_index];
                     if (team->host_peer_index == existing_team->host_peer_index &&
-                        existing_team->join_data_valid) {
-                        team->join_data_valid = true;
+                        existing_team->host_join_data_valid) {
+                        team->host_join_data_valid = true;
                         memcpy(&team->host_description, &existing_team->host_description, sizeof(team->host_description));
                     }
-                    rematch.team_rematch_mask |= 1UL << team_index;
+                    rematch.team_valid_mask |= 1UL << team_index;
                 }
             }
         }

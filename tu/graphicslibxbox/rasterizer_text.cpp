@@ -365,7 +365,7 @@ void rasterizer_text_cache_flush(void)
     {
         for (int index = 0; index < 512; index++)
         {
-            if (g_rasterizer_text_glyph_cache.entries[index].key != 0xffffffff)
+            if (g_rasterizer_text_glyph_cache.entries[index].character_key != 0xffffffff)
                 hardware_cache_free_character(&font_cache, index);
         }
     }
@@ -409,10 +409,10 @@ void reset_hardware_character_array(void)
     for (int i = 0; i < 512; i++) {
         s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[i];
         memset(entry, 0, sizeof(*entry));
-        entry->key = 0xffffffff;
+        entry->character_key = 0xffffffff;
         entry->character_data_index = -1;
-        entry->previous = -1;
-        entry->next = -1;
+        entry->prev_character_index = -1;
+        entry->next_character_index = -1;
     }
     memset(g_rasterizer_text_glyph_cache.map, -1, sizeof(g_rasterizer_text_glyph_cache.map));
     g_rasterizer_text_glyph_cache.read_index = 0;
@@ -441,9 +441,9 @@ int rasterizer_text_find_entry(c_font_cache_base *font_cache, unsigned long key)
             {
                 s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[index];
 #ifdef HALO3_64BIT
-                if (entry->font_character_pointer != 0 && entry->key == key && rasterizer_text_entry_is_free(entry))
+                if (entry->font_character != 0 && entry->character_key == key && rasterizer_text_entry_is_free(entry))
 #else
-                if (entry->font_character != 0 && entry->key == key && rasterizer_text_entry_is_free(entry))
+                if (entry->font_character != 0 && entry->character_key == key && rasterizer_text_entry_is_free(entry))
 #endif
                 {
                     result = index;
@@ -457,9 +457,9 @@ int rasterizer_text_find_entry(c_font_cache_base *font_cache, unsigned long key)
             while (result != -1)
             {
                 s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[result];
-                if (entry->key == key)
+                if (entry->character_key == key)
                     break;
-                result = entry->next;
+                result = entry->next_character_index;
             }
         }
     }
@@ -534,9 +534,9 @@ extern "C" bool hardware_cache_load_character(c_font_cache_base *font_cache, e_f
             if (!g_font_globals.emergency_mode)
                 font_cache->character_data_touch((e_character_data_index)entry->character_data_index);
 #ifdef HALO3_64BIT
-            value_ptr = entry->font_character_pointer;
+            value_ptr = entry->font_character;
 #else
-            value = entry->font_character;
+            value = (long)entry->font_character;
 #endif
             result = true;
         }
@@ -1064,12 +1064,12 @@ static __forceinline utf32 rasterizer_text_make_utf32(long value)
 static __forceinline void rasterizer_text_hash_insert(long index)
 {
     s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[index];
-    long bucket = ((entry->key >> 16) + entry->key * 59) & 511;
+    long bucket = ((entry->character_key >> 16) + entry->character_key * 59) & 511;
     long head = ((short *)g_rasterizer_text_glyph_cache.map)[bucket];
     if (head != -1)
-        g_rasterizer_text_glyph_cache.entries[head].previous = (short)index;
-    entry->next = (short)head;
-    entry->previous = -1;
+        g_rasterizer_text_glyph_cache.entries[head].prev_character_index = (short)index;
+    entry->next_character_index = (short)head;
+    entry->prev_character_index = -1;
     ((short *)g_rasterizer_text_glyph_cache.map)[bucket] = (short)index;
 }
 
@@ -1243,7 +1243,7 @@ void port_text_bitmap_texels(long font, unsigned long character, long index, rea
 {
     const s_hardware_character &tile = g_rasterizer_text_glyph_cache.entries[index];
     const s_font_character *metrics = native_character(font, character);
-    const s_font_character *bitmap = tile.font_character_pointer;
+    const s_font_character *bitmap = tile.font_character;
     if (metrics && bitmap && metrics->bitmap_width > 0 && metrics->bitmap_height > 0)
     {
         const float sx = (float)bitmap->bitmap_width / metrics->bitmap_width;
@@ -1370,7 +1370,7 @@ extern "C" long hardware_cache_add_character(
             if (hardware_character->y0 > 0)
             {
                 flushed = true;
-                if (hardware_character->key != 0xffffffff)
+                if (hardware_character->character_key != 0xffffffff)
                     hardware_cache_free_character(font_cache, g_rasterizer_text_glyph_cache.read_index);
             }
             else
@@ -1391,7 +1391,7 @@ extern "C" long hardware_cache_add_character(
             if (hardware_character->y0 >= min_y && hardware_character->y0 < max_y)
             {
                 flushed = true;
-                if (hardware_character->key != 0xffffffff)
+                if (hardware_character->character_key != 0xffffffff)
                     hardware_cache_free_character(font_cache, g_rasterizer_text_glyph_cache.read_index);
             }
             else
@@ -1405,7 +1405,7 @@ extern "C" long hardware_cache_add_character(
     if (next_index == g_rasterizer_text_glyph_cache.read_index)
     {
         flushed = true;
-        if (g_rasterizer_text_glyph_cache.entries[g_rasterizer_text_glyph_cache.read_index].key != 0xffffffff)
+        if (g_rasterizer_text_glyph_cache.entries[g_rasterizer_text_glyph_cache.read_index].character_key != 0xffffffff)
             hardware_cache_free_character(font_cache, g_rasterizer_text_glyph_cache.read_index);
         g_rasterizer_text_glyph_cache.read_index = (g_rasterizer_text_glyph_cache.read_index + 1) & 511;
     }
@@ -1413,9 +1413,9 @@ extern "C" long hardware_cache_add_character(
     long hardware_character_index = g_rasterizer_text_glyph_cache.write_index;
     if (!g_font_globals.emergency_mode)
         font_cache->character_data_set_hardware_block_index((e_character_data_index)data_index, g_rasterizer_text_glyph_cache.write_index);
-    hardware_character->key = key;
+    hardware_character->character_key = key;
     hardware_character->character_data_index = data_index;
-    hardware_character->font_character_pointer = font_character;
+    hardware_character->font_character = font_character;
     hardware_character->x0 = (short)g_rasterizer_text_glyph_cache.x0;
     hardware_character->y0 = (short)g_rasterizer_text_glyph_cache.y0;
     rasterizer_text_hash_insert(hardware_character_index);

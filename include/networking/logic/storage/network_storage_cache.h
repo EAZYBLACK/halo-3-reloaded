@@ -36,7 +36,7 @@ struct c_network_storage_cache {
  friend class c_http_buffer_downloader;
  bool m_initialized;
  long m_next_token;
- long m_maximum_size;
+ long m_max_cache_size;
  struct s_storage {
   // match: 0x71fee8: aggregate header {false, 1, 0} + nested s_storage ctor matches static .data and 0x709ce8.
   __forceinline s_storage() : m_dirty(false), m_write_handle(-1) {}

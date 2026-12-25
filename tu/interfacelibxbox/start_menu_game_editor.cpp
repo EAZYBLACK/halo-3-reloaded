@@ -239,7 +239,7 @@ bool c_gui_gametype_category_datasource::get_text_value(long element_handle, lon
 
 static __forceinline unsigned long start_menu_game_editor_milliseconds()
 {
-    unsigned long value = g_user_interface_globals.milliseconds.peek();
+    unsigned long value = g_user_interface_globals.m_current_milliseconds.peek();
     return value;
 }
 
@@ -630,9 +630,9 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                     int player_index = player_mapping_get_player_for_user((short)controller->m_user_index);
                     if (player_index != -1) {
                         s_simulation_queue_sandbox_event_data action;
-                        action.properties.placement_flags.set_unsafe(12);
+                        action.properties.flags.set_unsafe(12);
                         action.properties.game_engine_flags.clear();
-                        action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
+                        action.properties.shape = _multiplayer_object_boundary_shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
                         action.properties.shared_storage = 0;
                         action.properties.cached_object_type = 0;
@@ -822,9 +822,9 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                                     break;
                             }
                             s_simulation_queue_sandbox_event_data action;
-                            action.properties.placement_flags.set_unsafe(12);
+                            action.properties.flags.set_unsafe(12);
                             action.properties.game_engine_flags.clear();
-                            action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
+                            action.properties.shape = _multiplayer_object_boundary_shape_unused;
                             action.properties.spawn_time_in_seconds = 0;
                             action.properties.shared_storage = 0;
                             action.properties.cached_object_type = 0;
@@ -880,9 +880,9 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                     if (player_index != -1)
                     {
                         s_simulation_queue_sandbox_event_data action;
-                        action.properties.placement_flags.set_unsafe(12);
+                        action.properties.flags.set_unsafe(12);
                         action.properties.game_engine_flags.clear();
-                        action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
+                        action.properties.shape = _multiplayer_object_boundary_shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
                         action.properties.shared_storage = 0;
                         action.properties.cached_object_type = 0;

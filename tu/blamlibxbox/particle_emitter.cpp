@@ -125,7 +125,7 @@ extern "C" unsigned short particle_emitter_release_particles(c_particle_emitter 
     emitter->m_particle_cpu_count = 0;
     emitter->m_particle_list_head = -1;
     s_particle_emitter_gpu_block *gpu =
-        &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
+        &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_emitter_gpu_index)];
     unsigned short result = gpu->particle_count;
     particle_emitter_gpu_row_destroy(gpu->row_head, true);
     gpu->row_head = -1;
@@ -275,8 +275,8 @@ extern "C" long particle_emitter_new(unsigned char type, long location_index, lo
         emitter->m_next_sibling_index = -1;
         emitter->m_particle_cpu_count = 0;
         emitter->m_particle_list_head = -1;
-        emitter->m_location_index = location_index;
-        emitter->m_definition_index = unit_index;
+        emitter->m_parent_location_index = location_index;
+        emitter->m_definition_block_index = unit_index;
         long source = ((c_particle_location *)g_particle_location_data_array->data)[datum_index_to_absolute_index(location_index)].m_parent_system_index;
         long gpu_index = datum_new(g_particle_emitter_gpu_proxy_data);
         s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(gpu_index);
@@ -285,7 +285,7 @@ extern "C" long particle_emitter_new(unsigned char type, long location_index, lo
         gpu->emitter_index = index;
         gpu->row_head = -1;
         gpu->particle_count = 0;
-        emitter->m_gpu_index = gpu_index;
+        emitter->m_emitter_gpu_index = gpu_index;
         memset(&emitter->m_property_values, 255, sizeof(emitter->m_property_values));
         g_particle_emitter_type_created[type] = true;
         result = index;
@@ -315,7 +315,7 @@ const real_point3d *c_particle_emitter::get_position_world(
     real_point3d *point, const c_particle_system *particle_system, const c_particle_system_definition *particle_system_definition) const
 {
     const real_point3d *emitter_position = &m_matrix.position;
-    long location_index = m_location_index & 0xffff;
+    long location_index = m_parent_location_index & 0xffff;
     if ((((c_particle_location *)g_particle_location_data_array->data)[location_index].m_flags & 1) != 0
         && particle_system_definition->m_coordinate_system != 0) {
         *point = *emitter_position;
@@ -558,7 +558,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
 
     if (definition->is_gpu())
     {
-        unsigned short gpu_index = (unsigned short)emitter->m_gpu_index;
+        unsigned short gpu_index = (unsigned short)emitter->m_emitter_gpu_index;
         particle->m_gpu_address = particle_block_queue_gpu_particle(
             &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[gpu_index], type, particle, scale, false);
     }
@@ -583,7 +583,7 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta,
 {
     long result = 0;
     const c_particle_location *location = particle_emitter_pulse_get_location(
-        (c_particle_location *)g_particle_location_data_array->data, emitter->m_location_index);
+        (c_particle_location *)g_particle_location_data_array->data, emitter->m_parent_location_index);
     c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->m_parent_system_index)];
     // match: 0x1537f0: rotating the tag index keeps the emitter base in the first source operand of the add at 0x14383c.
     const effect_definition *effect = (const effect_definition *)tag_get(0, _rotl(system->m_definition_index, 0));
@@ -592,7 +592,7 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta,
         [system->m_particle_system_definition_index];
     const c_particle_emitter_definition *emitters = system_definition->get_emitter(0);
     // match: 0x1537f0: rotating the definition index schedules its multiply by 752 before the two datum-array loads.
-    const c_particle_emitter_definition *definition = &emitters[_rotl(emitter->m_definition_index, 0)];
+    const c_particle_emitter_definition *definition = &emitters[_rotl(emitter->m_definition_block_index, 0)];
     emitter->m_particle_accumulator = (float)fmod((double)emitter->m_particle_accumulator, 1.0);
     bool matrix_initialized = (bool)((emitter->m_flags >> 2) & 1);
     real_point3d previous_position = emitter->m_matrix.position;
@@ -603,16 +603,16 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta,
     {
         if (!(bool)((location->m_flags >> 4) & 1))
         {
-            emitter->m_property_values.starting_count = definition->m_starting_count.evaluate(state_list);
+            emitter->m_property_values.starting_count = definition->m_emitter_starting_count.evaluate(state_list);
             const float &accumulated_count = +emitter->m_particle_accumulator;
             emitter->m_particle_accumulator = accumulated_count + emitter->m_property_values.starting_count;
         }
         emitter->m_property_values.emission_rate = definition->m_emission_rate.evaluate(state_list);
         emitter->m_particle_accumulator += emitter->m_property_values.emission_rate * delta;
-        emitter->m_property_values.max_count = definition->m_max_count.evaluate(state_list);
+        emitter->m_property_values.max_count = definition->m_emitter_max_count.evaluate(state_list);
         if (emitter->m_property_values.max_count > 0.0f)
         {
-            float available_count = emitter->m_property_values.max_count - (float)(long)particle_emitter_gpu_get(emitter->m_gpu_index)->particle_count;
+            float available_count = emitter->m_property_values.max_count - (float)(long)particle_emitter_gpu_get(emitter->m_emitter_gpu_index)->particle_count;
             float accumulated_count = emitter->m_particle_accumulator;
             if (accumulated_count > available_count)
                 accumulated_count = available_count;
@@ -688,8 +688,8 @@ static __forceinline c_particle_system *particle_emitter_frame_get_system(long i
 extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_particle_state_list *state_list, float delta)
 {
     const c_particle_location *location = particle_emitter_pulse_get_location(
-        (c_particle_location *)g_particle_location_data_array->data, emitter->m_location_index);
-    s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(emitter->m_gpu_index);
+        (c_particle_location *)g_particle_location_data_array->data, emitter->m_parent_location_index);
+    s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(emitter->m_emitter_gpu_index);
     c_particle_system *system = particle_emitter_frame_get_system(location->m_parent_system_index);
     const c_particle_system_definition *emitter_def = particle_emitter_frame_get_system_definition(system);
     bool active = particle_emitter_frame_test_flag(emitter->m_flags, 0) || !particle_emitter_frame_test_flag(emitter->m_flags, 1);
@@ -697,7 +697,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
     if (keep)
     {
         const c_particle_emitter_definition *unit_array = emitter_def->get_emitter(0);
-        const c_particle_emitter_definition *base = &unit_array[emitter->m_definition_index];
+        const c_particle_emitter_definition *base = &unit_array[emitter->m_definition_block_index];
         long movement_tag = emitter_def->get_particle_definition_index();
         const c_particle_definition *movement_def =
             movement_tag != -1 ? (const c_particle_definition *)tag_get(0, movement_tag) : 0;

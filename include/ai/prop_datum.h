@@ -67,16 +67,12 @@ struct tracking_datum {
     short identifier;                             // datum salt
     short pad2;
     prop_state state;
-    union
-    {
-        char view[0x100 - 0x74];
-        prop_view tracking_view;
-    };
+    prop_view view;
 };
 
 typedef char tracking_datum_size[(sizeof(tracking_datum) == 0x100) ? 1 : -1];
 typedef char tracking_datum_off_state[(offsetof(tracking_datum, state) == 4) ? 1 : -1];
 
-typedef char tracking_datum_off_view[(offsetof(tracking_datum, tracking_view) == 0x74) ? 1 : -1];
+typedef char tracking_datum_off_view[(offsetof(tracking_datum, view) == 0x74) ? 1 : -1];
 
 #endif // AI_PROP_DATUM_H

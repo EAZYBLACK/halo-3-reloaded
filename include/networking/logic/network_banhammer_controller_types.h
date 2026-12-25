@@ -31,8 +31,8 @@ struct s_network_banhammer_controller_data {   // 0xfd8
     wchar_t name[16];
     unsigned long ban_flags;
     unsigned long ban_message_flags;
-    unsigned long cheats;
-    unsigned long reported;
+    unsigned long cheat_flags;
+    unsigned long reported_cheat_flags;
     long repeated_play_coefficient;
     s_network_banhammer_repeated_play_list repeated_play_list;
 

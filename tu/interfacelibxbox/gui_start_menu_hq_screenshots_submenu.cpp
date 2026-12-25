@@ -122,7 +122,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         bool result = screenshots_handler_begin_screenshot_delete(m_screenshots_handler, m_screenshot_index);
         if (!result)
             break;
-        unsigned long current_time = g_user_interface_globals.milliseconds.peek();
+        unsigned long current_time = g_user_interface_globals.m_current_milliseconds.peek();
         m_progress_dialog_start_time_milliseconds = current_time;
         m_state = _hq_screenshots_options_state_doing_delete;
         break;
@@ -188,7 +188,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
                 user_interface_messaging_post((const c_message *)message);
             }
         }
-        unsigned long current_time = g_user_interface_globals.milliseconds.peek();
+        unsigned long current_time = g_user_interface_globals.m_current_milliseconds.peek();
         m_progress_dialog_start_time_milliseconds = current_time;
         m_state = _hq_screenshots_options_state_writing_changes;
         break;
@@ -244,7 +244,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
                 user_interface_messaging_post((const c_message *)message);
             }
         }
-        unsigned long current_time = g_user_interface_globals.milliseconds.peek();
+        unsigned long current_time = g_user_interface_globals.m_current_milliseconds.peek();
         m_state = _hq_screenshots_options_state_writing_changes;
         m_progress_dialog_start_time_milliseconds = current_time;
         break;

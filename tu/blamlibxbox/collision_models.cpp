@@ -130,7 +130,7 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
         return;
     } else {
         int region_value;
-        region_value = ((const s_model_definition *)model_address)->regions.count;
+        region_value = ((const s_model_definition *)model_address)->runtime_regions.count;
         int region_count;
         region_count = 16;
         if (region_value <= 16) {
@@ -142,9 +142,9 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
         if (region_count > 0) {
             ptrdiff_t region_cursor =
 #if !defined(_XBOX) || defined(__clang__)
-                (ptrdiff_t)(const void *)((const s_model_definition *)model_address)->regions.address +
+                (ptrdiff_t)(const void *)((const s_model_definition *)model_address)->runtime_regions.address +
 #else
-                (ptrdiff_t)((const s_model_definition *)model_address)->regions.address +
+                (ptrdiff_t)((const s_model_definition *)model_address)->runtime_regions.address +
 #endif
                 (ptrdiff_t)offsetof(s_model_region, collision_region_index);
             do {

@@ -428,8 +428,8 @@ bool c_simulation_object_entity_definition::object_build_baseline_state_data(
                     state_data->shield_vitality = 1.0f;
                 state_data->constraint_count = (unsigned char)damage->damage_constraint_infos.count;
             }
-            if (model->regions.count > 0)
-                state_data->region_count = (unsigned char)model->regions.count;
+            if (model->runtime_regions.count > 0)
+                state_data->region_count = (unsigned char)model->runtime_regions.count;
         }
         state_data->owner_team_index = -1;
         state_data->parent_entity_index = -1;

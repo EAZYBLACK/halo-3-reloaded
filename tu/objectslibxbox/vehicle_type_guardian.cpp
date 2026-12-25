@@ -134,7 +134,7 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     }
     instance->steering = m_steering;
     real_point3d hover_position;
-    point_from_line3d(&instance->world_center_of_mass, &instance->world_matrix.up, definition->anti_gravity_force_z_offset, &hover_position);
+    point_from_line3d(&instance->world_center_of_mass, &instance->world_matrix.up, definition->anti_gravity_force_center_of_mass_z_offset, &hover_position);
     havok_vehicle_physics_update(vehicle_index, instance, 0.0f, true, &linear_impulse, &angular_impulse, &hover_position);
     vehicle_update_antigravity_hover(instance, &m_hover);
 }

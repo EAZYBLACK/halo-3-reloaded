@@ -8,7 +8,7 @@ struct lights_game_globals_definition
     bool can_use_flashlight;
     long game_time_at_last_flashlight_change;
     bool render_lights;
-    unsigned long enabled_lights[13];
+    unsigned long light_active_bitvector[13];
 };
 
 typedef char lights_game_globals_size[(sizeof(lights_game_globals_definition) == 64) ? 1 : -1];

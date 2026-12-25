@@ -136,14 +136,14 @@ bool game_in_progress(void)
 // @address 0xa0848 ?simulation_aborted@@YA_NXZ
 bool simulation_aborted()
 {
-    return g_simulation_globals.initialized && g_simulation_globals.aborted;
+    return g_simulation_globals.initialized && g_simulation_globals.simulation_aborted;
 }
 
 // @address 0xa8008 simulation_is_pending_start
 extern "C" bool simulation_is_pending_start(void)
 {
   bool result = false;
-  if (g_simulation_globals.initialized && !g_simulation_globals.aborted && g_simulation_globals.world->m_world_type != 0)
+  if (g_simulation_globals.initialized && !g_simulation_globals.simulation_aborted && g_simulation_globals.world->m_world_type != 0)
     result = g_simulation_globals.world->m_world_state != 4;
   return result;
 }
@@ -155,7 +155,7 @@ static __forceinline bool game_step_a(void)
 }
 static __forceinline bool game_step_b(void)
 {
-  return game_step_a() && !g_simulation_globals.aborted;
+  return game_step_a() && !g_simulation_globals.simulation_aborted;
 }
 static __forceinline bool game_step_c(void)
 {
@@ -332,7 +332,7 @@ void simulation_initialize(void)
   stored_entity_count = out.entity_count;
   stored_event_count = out.event_count;
   type_collection->finish_types(stored_entity_count, stored_event_count);
-  g_simulation_globals.reset_in_progress = false;
+  g_simulation_globals.simulation_reset_in_progress = false;
   g_simulation_globals.recording_film = false;
   g_simulation_globals.initialized = true;
 }
@@ -418,7 +418,7 @@ void simulation_dispose_from_old_map()
             saved_film_manager_close();
             g_simulation_globals.recording_film = 0;
         }
-        g_simulation_globals.reset_in_progress = false;
+        g_simulation_globals.simulation_reset_in_progress = false;
     }
 }
 namespace {
@@ -464,7 +464,7 @@ void simulation_reset(void)
         return;
     }
     c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
-    g_simulation_globals.reset_in_progress = true;
+    g_simulation_globals.simulation_reset_in_progress = true;
     world->reset_world();
     long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
     bool proceed = true;
@@ -478,7 +478,7 @@ void simulation_reset(void)
         simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_reset_map_complete);
         return;
     }
-    g_simulation_globals.reset_in_progress = false;
+    g_simulation_globals.simulation_reset_in_progress = false;
 }
 
 void simulation_prepare_to_load_saved_game(long)
@@ -512,7 +512,7 @@ void simulation_stop(void)
 {
     if (g_simulation_globals.initialized) {
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
-        if (world->m_attached_to_map && !g_simulation_globals.reset_in_progress && !main_game_globals.map_reset_in_progress) {
+        if (world->m_attached_to_map && !g_simulation_globals.simulation_reset_in_progress && !main_game_globals.map_reset_in_progress) {
             world->remove_all_views();
             world->m_attached_to_map = false;
         }
@@ -589,8 +589,8 @@ void simulation_initialize_for_new_map(void)
     if (!simulation_dispose_main_game_reset_in_progress()) {
         c_simulation_distributed_world *distributed_world = 0;
         simulation_gamestate_entities_initialize_for_new_map();
-        g_simulation_globals.fatal_error = false;
-        g_simulation_globals.aborted = false;
+        g_simulation_globals.simulation_fatal_error = false;
+        g_simulation_globals.simulation_aborted = false;
         g_simulation_globals.simulation_deferred = false;
         g_simulation_globals.performed_main_save_and_exit_campaign_immediately_this_map = false;
         simulation_film_start_recording();
@@ -629,9 +629,9 @@ static __forceinline void simulation_remove_view_detach_from_world(c_simulation_
     if (view->m_view_type == 2 || view->m_view_type == 1)
         simulation_remove_view_terminate_catchup(view);
     c_simulation_world *world = view->m_world;
-    world->m_views[view->m_view_index] = 0;
+    world->m_views[view->m_world_view_index] = 0;
     world->m_view_count--;
-    view->m_view_index = -1;
+    view->m_world_view_index = -1;
     view->m_world = 0;
 }
 static __forceinline void simulation_remove_view_destroy_view(c_simulation_view *view)
@@ -684,10 +684,10 @@ void simulation_add_view_to_world(int view_type, const unsigned char *machine_id
         view->m_view_type = view_type;
         view->m_view_datum_index = view_datum_index;
         view->m_distributed_view = allocation.distributed;
-        memcpy(&view->m_machine_identifier, machine_identifier, sizeof(view->m_machine_identifier));
-        view->m_machine_index = machine_index;
+        memcpy(&view->m_remote_machine_identifier, machine_identifier, sizeof(view->m_remote_machine_identifier));
+        view->m_remote_machine_index = machine_index;
         view->m_world = 0;
-        view->m_view_index = -1;
+        view->m_world_view_index = -1;
         view->m_observer = 0;
         view->m_observer_channel_index = -1;
         view->m_death_reason = 0;
@@ -711,7 +711,7 @@ void simulation_add_view_to_world(int view_type, const unsigned char *machine_id
             view->m_synchronous_action_number = -1;
             view->m_synchronous_update_number = -1;
         } else if (view_type == 1) {
-            view->m_action_number = 0;
+            view->m_synchronous_received_action_number = 0;
         }
         c_simulation_world *world = g_simulation_globals.world;
         c_simulation_view **view_slot = world->m_views;
@@ -725,7 +725,7 @@ void simulation_add_view_to_world(int view_type, const unsigned char *machine_id
             ++view_index;
             ++view_slot;
         } while (view_index < 15);
-        view->m_view_index = view_index;
+        view->m_world_view_index = view_index;
         view->m_world = world;
     }
 }
@@ -791,8 +791,8 @@ static __forceinline void simulation_objects_detach_from_simulation()
 }
 static __forceinline void simulation_clear_errors()
 {
-  g_simulation_globals.aborted = false;
-  g_simulation_globals.fatal_error = false;
+  g_simulation_globals.simulation_aborted = false;
+  g_simulation_globals.simulation_fatal_error = false;
 }
 }
 
@@ -882,7 +882,7 @@ extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates, 
 {
   bool success = true;
   long update_count = 0;
-  long update_limit = (long)((float)game_time_globals->ticks_per_second * game_time_globals->speed * 0.25f + 0.5f);
+  long update_limit = (long)((float)game_time_globals->tick_rate * game_time_globals->speed * 0.25f + 0.5f);
   {
     long queued_updates;
     simulation_world_time_get_available((c_simulation_world *)g_simulation_globals.world, 0, &queued_updates);
@@ -922,7 +922,7 @@ extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates, 
         else if (world->update_queue_handle_server_update(&update, &metadata))
           handled = true;
         else
-          g_simulation_globals.fatal_error = true;
+          g_simulation_globals.simulation_fatal_error = true;
         if (!handled) {
           simulation_destroy_update(&update);
           success = 0;
@@ -942,9 +942,9 @@ extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates, 
 // @address 0x3b61d0 ?simulation_abort_immediate@@YAXW4e_simulation_abort_reason@@@Z
 void simulation_abort_immediate(e_simulation_abort_reason reason)
 {
-    if (simulation_world_exists(g_simulation_globals.world) && !g_simulation_globals.aborted) {
-        g_simulation_globals.aborted = true;
-        g_simulation_globals.abort_reason = reason;
+    if (simulation_world_exists(g_simulation_globals.world) && !g_simulation_globals.simulation_aborted) {
+        g_simulation_globals.simulation_aborted = true;
+        g_simulation_globals.simulation_aborted_reason = reason;
         g_simulation_globals.simulation_aborted_timestamp = network_time_get();
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
 #if !defined(_XBOX) || defined(__clang__)
@@ -1118,7 +1118,7 @@ bool simulation_format_player_netdebug_data(long index, const s_simulation_conne
     bool valid = false;
     long maximum_value = g_network_configuration.netdebug_bar_maximum_count;
     long value = maximum_value;
-    if (statistics->metrics[0] != 0 && g_simulation_globals.in_online_networked_session != 0) {
+    if (statistics->metrics[0] != 0 && g_simulation_globals.simulation_in_online_networked_session != 0) {
         valid = true;
     }
     for (unsigned long metric = 0; metric < 4; ++metric) {
@@ -1301,25 +1301,25 @@ static __forceinline void simulation_describe_status(char *buffer, long length)
 // @address 0xa6b40 ?simulation_update@@YAXXZ
 void simulation_update(void)
 {
-  if (g_simulation_globals.initialized && g_simulation_globals.aborted && game_in_progress()
+  if (g_simulation_globals.initialized && g_simulation_globals.simulation_aborted && game_in_progress()
       && tls_game_globals()->options.game_mode == 3)
     main_menu_launch_force();
   if (g_simulation_globals.initialized && g_simulation_globals.simulation_deferred)
     g_simulation_globals.simulation_deferred = saved_film_manager_has_pending_global_state_change();
-  if (g_simulation_globals.initialized && !g_simulation_globals.aborted && game_in_progress()) {
-    if (g_simulation_globals.fatal_error)
+  if (g_simulation_globals.initialized && !g_simulation_globals.simulation_aborted && game_in_progress()) {
+    if (g_simulation_globals.simulation_fatal_error)
       simulation_abort_immediate(_simulation_abort_reason_fatal_error);
-    if (!g_simulation_globals.aborted && !((c_simulation_watcher *)g_simulation_globals.watcher)->maintain_connection())
+    if (!g_simulation_globals.simulation_aborted && !((c_simulation_watcher *)g_simulation_globals.watcher)->maintain_connection())
       simulation_abort_immediate(_simulation_abort_reason_connection_lost);
-    if (!g_simulation_globals.aborted) {
+    if (!g_simulation_globals.simulation_aborted) {
       long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
       if (simulation_world_type_is_networked(world_type) && saved_film_manager_globals.playback_aborted)
         simulation_abort_immediate(_simulation_abort_reason_film_playback_error);
     }
-    if (!g_simulation_globals.aborted && !g_simulation_globals.simulation_deferred)
+    if (!g_simulation_globals.simulation_aborted && !g_simulation_globals.simulation_deferred)
       ((c_simulation_world *)g_simulation_globals.world)->update();
     simulation_update_out_of_sync();
-    if (!g_simulation_globals.aborted && !g_simulation_globals.simulation_deferred) {
+    if (!g_simulation_globals.simulation_aborted && !g_simulation_globals.simulation_deferred) {
       long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
       bool flush_queue = true;
       if (world_type == 2 || (world_type >= 4 && world_type <= 6))
@@ -1329,7 +1329,7 @@ void simulation_update(void)
           && !g_simulation_globals.world->is_out_of_sync())
         simulation_world_process_playback_events((s_world_update_queue *)g_simulation_globals.world);
     }
-    if (!g_simulation_globals.aborted && !g_simulation_globals.simulation_deferred) {
+    if (!g_simulation_globals.simulation_aborted && !g_simulation_globals.simulation_deferred) {
       long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
       if (simulation_world_type_is_networked(world_type)
           && simulation_world_type_is_client(world_type)
@@ -1348,7 +1348,7 @@ void simulation_update(void)
                 update_failed = true;
             }
           }
-          long updates_required = (long)((float)game_time_globals->ticks_per_second * game_time_globals->speed * 0.25f + 0.5f);
+          long updates_required = (long)((float)game_time_globals->tick_rate * game_time_globals->speed * 0.25f + 0.5f);
           if (updates_required > 0) {
             long update_queue_length;
             simulation_world_time_get_available((c_simulation_world *)g_simulation_globals.world, 0, &update_queue_length);
@@ -1372,11 +1372,11 @@ void simulation_update(void)
     if (simulation_is_pending_start())
       simulation_describe_status(g_simulation_globals.status_buffer, 256);
   }
-  if (g_simulation_globals.initialized && g_simulation_globals.aborted && g_simulation_globals.recording_film) {
+  if (g_simulation_globals.initialized && g_simulation_globals.simulation_aborted && g_simulation_globals.recording_film) {
     saved_film_manager_close();
     g_simulation_globals.recording_film = false;
   }
-  if (g_simulation_globals.initialized && g_simulation_globals.aborted) {
+  if (g_simulation_globals.initialized && g_simulation_globals.simulation_aborted) {
     long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
     if (world_type != 0 && simulation_world_type_is_networked(world_type) && saved_film_manager_globals.saved_film.get_mode() == 0)
       saved_film_manager_close();
@@ -1385,7 +1385,7 @@ void simulation_update(void)
     saved_film_manager_close();
     g_simulation_globals.must_close_saved_film = false;
   }
-  g_simulation_globals.in_online_networked_session = g_simulation_globals.initialized
+  g_simulation_globals.simulation_in_online_networked_session = g_simulation_globals.initialized
       && ((c_simulation_watcher *)g_simulation_globals.watcher)->in_online_networked_session();
 #if !defined(_XBOX) || defined(__clang__)
   simulation_campaign_state_update();

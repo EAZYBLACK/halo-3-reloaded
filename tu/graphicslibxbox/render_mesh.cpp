@@ -269,7 +269,7 @@ void c_decal::render() const
                 c_rasterizer::get_device()->SetRenderState(D3DRS_SRCBLENDALPHA, 14);
                 c_rasterizer::get_device()->SetRenderState(D3DRS_DESTBLENDALPHA, 7);
             }
-            c_rasterizer::get_device()->SetRenderState(D3DRS_BLENDFACTOR, (long)(definition->multiplier * 255.0f) << 24);
+            c_rasterizer::get_device()->SetRenderState(D3DRS_BLENDFACTOR, (long)(definition->m_specular_multiplier * 255.0f) << 24);
         } else {
             D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
         }

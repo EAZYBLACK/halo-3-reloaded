@@ -586,7 +586,7 @@ bool c_network_session::handle_election(const transport_address *incoming_addres
         s_online_managed_session *managed = &online_session_manager_globals.sessions[m_managed_session_index];
         if (m_managed_session_index != -1 && network_session_message_election_flag_test(managed->flags, 4))
         {
-            platform = (e_transport_platform)managed->platform;
+            platform = (e_transport_platform)managed->secure_key_platform;
             valid = true;
         }
         long election_peer = -1;
@@ -677,7 +677,7 @@ bool c_network_session::handle_election_refuse(const transport_address *transpor
 
     if (session_index != -1 && network_session_message_election_flag_test(session->flags, 4) != 0)
     {
-        platform = (e_transport_platform)session->platform;
+        platform = (e_transport_platform)session->secure_key_platform;
         valid = true;
     }
     if (valid && transport_secure_address_retrieve(transport_address, platform, &address) != 0)
@@ -819,13 +819,13 @@ bool c_network_session::handle_boot_machine(c_network_channel *network_channel, 
                     if (address_peer == local_peer)
                     {
                         user_interface_networking_notify_booted_from_session((e_network_session_type)m_session_type,
-                            (e_network_session_boot_reason)network_message_boot_machine->reason);
+                            (e_network_session_boot_reason)network_message_boot_machine->boot_reason);
                         initiate_leave_protocol(0);
                     }
                     else
                     {
                         boot_peer(address_peer,
-                            (e_network_session_boot_reason)network_message_boot_machine->reason);
+                            (e_network_session_boot_reason)network_message_boot_machine->boot_reason);
                     }
                     result = true;
                 }

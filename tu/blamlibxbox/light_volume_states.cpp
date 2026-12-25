@@ -82,7 +82,7 @@ void c_beam_states::update_states(unsigned long mask)
         if ((pending & 4) != 0)
         {
             game_time_globals_definition *globals = tls_game_time_globals();
-            m_state_values[2] = (float)(double)(globals->time % globals->ticks_per_second) * globals->tick_length;
+            m_state_values[2] = (float)(double)(globals->time % globals->tick_rate) * globals->tick_length;
         }
     }
 

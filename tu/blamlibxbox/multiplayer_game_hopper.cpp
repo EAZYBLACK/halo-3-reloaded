@@ -797,7 +797,7 @@ extern "C" void multiplayer_game_hopper_client_compute_repeated_play_adjustment_
     for (long entry_index = entry_count; entry_index-- > 0; ) {
       const s_files_user_recent_players_entry *entry = &entries[entry_index];
       if (entry->hopper_identifier == hopper_identifier) {
-        if (memcmp(&entry->player_identifier, &player_identifier, sizeof(player_identifier)) == 0)
+        if (memcmp(&entry->xuid, &player_identifier, sizeof(player_identifier)) == 0)
           ++matches;
         ++examined;
         if (examined >= recent_limit)
@@ -832,7 +832,7 @@ extern "C" void multiplayer_game_hopper_client_modify_repeated_play_list(
   }
   for (long player_index = 0; player_index < player_count; ++player_index) {
     entries[entry_count].hopper_identifier = hopper_identifier;
-    memcpy(entries[entry_count].player_identifier, &player_identifiers[player_index], sizeof(player_identifiers[player_index]));
+    memcpy(entries[entry_count].xuid, &player_identifiers[player_index], sizeof(player_identifiers[player_index]));
     ++entry_count;
   }
   history->entry_count = entry_count;

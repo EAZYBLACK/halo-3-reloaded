@@ -426,7 +426,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     }
     c_network_session *group = manager->m_group_session;
     group->leave_session();
-    c_network_session *target = manager->m_target_squad_session;
+    c_network_session *target = manager->m_target_session;
     if (target->m_local_state != 0) {
         target->m_disconnection_policy = 1;
         target->disconnect();

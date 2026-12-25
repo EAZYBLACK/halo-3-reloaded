@@ -433,7 +433,7 @@ namespace {
 static __forceinline const c_havok_contact_point *character_physics_mode_ground_get_contact(
     const c_havok_component *component, const s_havok_contact_point_reference *reference)
 {
-    return (const c_havok_contact_point *)&component->m_rigid_bodies[reference->rigid_body_index].m_contact_points[reference->contact_point_index];
+    return (const c_havok_contact_point *)&component->m_rigid_bodies[reference->rigid_body_index].m_havok_contact_points[reference->contact_point_index];
 }
 static __forceinline void character_physics_mode_ground_get_normal(const c_havok_contact_point *contact, real_vector3d *normal)
 {
@@ -507,7 +507,7 @@ void c_character_physics_mode_ground_datum::build_composite_ground_plane(const s
     long index = 0;
     if (index < count)
     {
-        unsigned long ignore_bipeds = (input->definition->flags >> 7) & 1;
+        unsigned long ignore_bipeds = (input->character_physics_definition->flags >> 7) & 1;
         do
         {
             const c_havok_contact_point *contact = character_physics_mode_ground_get_contact(component, &references[index]);
@@ -818,7 +818,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
     s_havok_contact_point_reference plane_references[3];
     long plane_count = 0;
     real_vector3d linear_velocity = *linear_velocity_input;
-    float minimum_ground_plane_k = physics_input->definition->ground.runtime_minimum_normal_k;
+    float minimum_ground_plane_k = physics_input->character_physics_definition->ground.runtime_minimum_normal_k;
     real_matrix3x3 ground_plane_matrix;
     if (snap_to_ground)
     {
@@ -836,7 +836,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
         {
             if ((physics_input->flags & (1 << 7)) != 0)
             {
-                subtract_vectors3d(&linear_velocity, &physics_input->early_velocity, &linear_velocity);
+                subtract_vectors3d(&linear_velocity, &physics_input->early_mover_localized_velocity, &linear_velocity);
             }
         }
         else
@@ -869,7 +869,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
         while (contact_point_iterator.valid())
         {
             const c_havok_contact_point *contact_point = contact_point_iterator.get_contact_point();
-            if (!character_physics_definition_test_flag(physics_input->definition, 7) ||
+            if (!character_physics_definition_test_flag(physics_input->character_physics_definition, 7) ||
                 contact_point->m_contact_point_object_index == -1 ||
                 ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) == 0)
             {
@@ -886,7 +886,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                 {
                     if (character_physics_mode_ground_verify_contact_point(
                         &physics_input->position,
-                        physics_input->definition->collision_radius,
+                        physics_input->character_physics_definition->collision_radius,
                         localized_physics_space,
                         this,
                         (physics_input->flags & (1 << 1)) != 0,
@@ -942,13 +942,13 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                 const c_havok_contact_point *contact_point = contact_point_iterator.get_contact_point();
                 if (character_physics_mode_ground_verify_contact_point(
                     &physics_input->position,
-                    physics_input->definition->collision_radius,
+                    physics_input->character_physics_definition->collision_radius,
                     localized_physics_space,
                     this,
                     (physics_input->flags & (1 << 1)) != 0,
                     contact_point))
                 {
-                    if (!character_physics_definition_test_flag(physics_input->definition, 7) ||
+                    if (!character_physics_definition_test_flag(physics_input->character_physics_definition, 7) ||
                         contact_point->m_contact_point_object_index == -1 ||
                         ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) == 0)
                     {
@@ -984,7 +984,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                 while (fallback_iterator.valid())
                 {
                     const c_havok_contact_point *contact_point = fallback_iterator.get_contact_point();
-                    if (!character_physics_definition_test_flag(physics_input->definition, 7) ||
+                    if (!character_physics_definition_test_flag(physics_input->character_physics_definition, 7) ||
                         contact_point->m_contact_point_object_index == -1 ||
                         ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) == 0)
                     {
@@ -1051,14 +1051,14 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
             ground_plane);
     }
     bool airborne_for_landing = (physics_input->flags & (1 << 1)) != 0;
-    float head_z = physics_input->position.z + physics_input->definition->collision_radius;
+    float head_z = physics_input->position.z + physics_input->character_physics_definition->collision_radius;
     c_havok_contact_point_iterator contact_point_iterator(havok_component->m_object_index, false);
     while (contact_point_iterator.valid())
     {
         const c_havok_contact_point *contact_point = contact_point_iterator.get_contact_point();
         if (character_physics_mode_ground_verify_contact_point(
             &physics_input->position,
-            physics_input->definition->collision_radius,
+            physics_input->character_physics_definition->collision_radius,
             localized_physics_space,
             this,
             (physics_input->flags & (1 << 1)) != 0,
@@ -1152,7 +1152,7 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
                     select = linear_velocity_dot > best_linear_velocity_dot;
                 else if (!best_is_ground)
                 {
-                    if (contact_normal.k >= input->definition->ground.runtime_minimum_normal_k)
+                    if (contact_normal.k >= input->character_physics_definition->ground.runtime_minimum_normal_k)
                         select = distance < best_distance;
                     else
                         select = velocity_dot >= best_velocity_dot + character_physics_mode_ground_epsilon ||

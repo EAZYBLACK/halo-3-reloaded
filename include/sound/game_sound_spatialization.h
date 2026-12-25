@@ -80,7 +80,7 @@ public:
     }
     static __forceinline short get_palette_index(const structure_cluster *cluster)
     {
-        return cluster->acoustics;
+        return cluster->acoustics_palette_index;
     }
     static __forceinline short get_sound_cluster_index(const structure_cluster *cluster)
     {

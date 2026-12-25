@@ -29,12 +29,12 @@ struct sound_class_definition
     union
     {
         struct { real_decibel gain_db; float air_direct_gain_db; float air_base_obstruction; float air_base_occlusion; };
-        float normal[4];
+        float air_propagation[4];
     };
     union
     {
         struct { real_decibel underwater_reverb_gain_db; float underwater_direct_gain_db; float underwater_base_obstruction; float underwater_base_occlusion; };
-        float alternate[4];
+        float underwater_propagation[4];
     };
     real_decibel speaker_gain_db;
     float inner_silence_distance;
@@ -50,7 +50,7 @@ struct sound_class_definition
     float transmission_multiplier;
     float obstruction_maximum_bend;
     float occlusion_maximum_bend;
-    float reserved94;
+    float xma_compression_level;
 
     __forceinline bool loop_fade_out_linear() const { return (external_flags & (1 << 10)) != 0; }
 

@@ -190,7 +190,7 @@ void visibility_collection_initialize()
 {
     visibility_globals_initialize(&g_visibility_globals);
     s_visibility_globals *globals = visibility_globals_get(&g_visibility_globals);
-    visibility_collection_set_input(visibility_globals_get(&g_visibility_globals), &globals->input);
+    visibility_collection_set_input(visibility_globals_get(&g_visibility_globals), &globals->g_camera_visibility_input);
 }
 
 // The March release map folds this empty game-system callback into the shared blr at 0x5bec98.

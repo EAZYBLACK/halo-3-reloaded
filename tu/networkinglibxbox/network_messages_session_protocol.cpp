@@ -70,9 +70,9 @@ static __forceinline void network_messages_session_protocol_search_party_prefere
 void c_network_message_join_request::encode(c_bitstream *stream, long message_storage_size, const void *message_storage)
 {
     const s_network_message_join_request *message = (const s_network_message_join_request *)message_storage;
-    stream->write_integer("protocol", message->protocol, 16);
-    stream->write_integer("minimum-network-version", (unsigned short)message->minimum_network_version, 16);
-    stream->write_integer("current-network-version", (unsigned short)message->current_network_version, 16);
+    stream->write_integer("protocol", message->protocol_version, 16);
+    stream->write_integer("minimum-network-version", (unsigned short)message->minimum_network_version_number, 16);
+    stream->write_integer("current-network-version", (unsigned short)message->current_network_version_number, 16);
     stream->write_raw_data("session-id", &message->session_id, 64);
     stream->write_raw_data("join-nonce", &message->join_nonce, 64);
     stream->write_raw_data("join-party-nonce", &message->join_party_nonce, 64);
@@ -145,9 +145,9 @@ bool c_network_message_join_request::decode(c_bitstream *stream, long message_st
 {
     s_network_message_join_request *message = (s_network_message_join_request *)message_storage;
     bool success = true;
-    message->protocol = (unsigned short)stream->read_integer("protocol", 16);
-    message->minimum_network_version = (short)stream->read_integer("minimum-network-version", 16);
-    message->current_network_version = (short)stream->read_integer("current-network-version", 16);
+    message->protocol_version = (unsigned short)stream->read_integer("protocol", 16);
+    message->minimum_network_version_number = (short)stream->read_integer("minimum-network-version", 16);
+    message->current_network_version_number = (short)stream->read_integer("current-network-version", 16);
     stream->read_raw_data("session-id", &message->session_id, 64);
     stream->read_raw_data("join-nonce", &message->join_nonce, 64);
     stream->read_raw_data("join-party-nonce", &message->join_party_nonce, 64);
@@ -410,7 +410,7 @@ void c_network_message_election_refuse::encode(c_bitstream *stream, long message
 {
     const s_network_message_election_refuse *message = (const s_network_message_election_refuse *)message_storage;
     stream->write_raw_data("session-id", &message->session_id, 64);
-    stream->write_integer("refusal-reason", message->refusal_reason, 4);
+    stream->write_integer("refusal-reason", message->refuse_reason, 4);
     stream->write_bool("alternate-host-valid", message->alternate_host_valid);
     if ((signed char)message->alternate_host_valid)
     {
@@ -424,14 +424,14 @@ bool c_network_message_election_refuse::decode(c_bitstream *stream, long message
     s_network_message_election_refuse *message = (s_network_message_election_refuse *)message_storage;
     bool success = true;
     stream->read_raw_data("session-id", &message->session_id, 64);
-    message->refusal_reason = stream->read_integer("refusal-reason", 4);
+    message->refuse_reason = stream->read_integer("refusal-reason", 4);
     message->alternate_host_valid = stream->read_bool("alternate-host-valid");
     if (message->alternate_host_valid)
     {
         read_secure_address(stream, "alternate-host-address", &message->alternate_host_address);
     }
     success = success && !stream->error_occurred();
-    success = success && message->refusal_reason > 0 && message->refusal_reason < 11;
+    success = success && message->refuse_reason > 0 && message->refuse_reason < 11;
     return success;
 }
 

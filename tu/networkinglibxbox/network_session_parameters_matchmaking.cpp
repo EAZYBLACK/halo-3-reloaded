@@ -469,18 +469,18 @@ bool c_network_session_parameter_matchmaking_rematch_data::handle_change_request
     const s_network_session_parameter_matchmaking_rematch_data *requested = (const s_network_session_parameter_matchmaking_rematch_data *)payload;
     if (change_request_data_valid(requested)) {
         for (long team_index = 0; team_index < 16; team_index++) {
-            if ((requested->team_rematch_mask & (1 << team_index)) == 0)
+            if ((requested->team_valid_mask & (1 << team_index)) == 0)
                 continue;
             s_network_session_parameter_matchmaking_rematch_data current =
                 m_data;
-            if ((current.team_rematch_mask & (1 << team_index)) == 0)
+            if ((current.team_valid_mask & (1 << team_index)) == 0)
                 break;
             const s_network_session_parameter_matchmaking_rematch_team_data *requested_team = &requested->teams[team_index];
             s_network_session_parameter_matchmaking_rematch_team_data *team = &current.teams[team_index];
             if (team->host_peer_index != requested_team->host_peer_index)
                 break;
             const s_transport_session_description *host_description = &requested_team->host_description;
-            team->join_data_valid = true;
+            team->host_join_data_valid = true;
             memcpy(&team->host_description, host_description, sizeof(team->host_description));
             result = set(&current);
             break;
@@ -493,12 +493,12 @@ bool c_network_session_parameter_matchmaking_rematch_data::handle_change_request
 bool c_network_session_parameter_matchmaking_rematch_data::change_request_data_valid(const s_network_session_parameter_matchmaking_rematch_data *rematch)
 {
     bool valid = false;
-    if (count_bits(rematch->team_rematch_mask) == 1) {
+    if (count_bits(rematch->team_valid_mask) == 1) {
         bool found = false;
         for (long team_index = 0; team_index < 16; team_index++) {
-            if (rematch->team_rematch_mask & (1 << team_index)) {
+            if (rematch->team_valid_mask & (1 << team_index)) {
                 const s_network_session_parameter_matchmaking_rematch_team_data *team = &rematch->teams[team_index];
-                if (team->join_data_valid && team->host_peer_index >= 0 && team->host_peer_index < 16 && team->rematch_peer_mask != 0)
+                if (team->host_join_data_valid && team->host_peer_index >= 0 && team->host_peer_index < 16 && team->rematch_peer_mask != 0)
                     valid = true;
                 found = true;
                 break;
@@ -514,14 +514,14 @@ bool c_network_session_parameter_matchmaking_rematch_data::change_request_data_v
 void matchmaking_rematch_encode_function(c_bitstream *stream, const void *data, long size)
 {
     const s_network_session_parameter_matchmaking_rematch_data *rematch = (const s_network_session_parameter_matchmaking_rematch_data *)data;
-    stream->write_integer("team-rematch-mask", rematch->team_rematch_mask, 16);
+    stream->write_integer("team-rematch-mask", rematch->team_valid_mask, 16);
     for (long team_index = 0; team_index < 16; team_index++) {
-        if (rematch->team_rematch_mask & (1 << team_index)) {
+        if (rematch->team_valid_mask & (1 << team_index)) {
             const s_network_session_parameter_matchmaking_rematch_team_data *team = &rematch->teams[team_index];
             stream->write_integer("host-peer-index", team->host_peer_index, 4);
             stream->write_integer("rematch-peer-mask", team->rematch_peer_mask, 16);
-            stream->write_bool("join-data-valid", team->join_data_valid);
-            if (team->join_data_valid)
+            stream->write_bool("join-data-valid", team->host_join_data_valid);
+            if (team->host_join_data_valid)
                 stream->write_raw_data("host-description", &team->host_description, 480);
         }
     }
@@ -532,14 +532,14 @@ bool matchmaking_rematch_decode_function(c_bitstream *stream, void *data, long s
 {
     bool success = true;
     s_network_session_parameter_matchmaking_rematch_data *rematch = (s_network_session_parameter_matchmaking_rematch_data *)data;
-    rematch->team_rematch_mask = stream->read_integer("team-rematch-mask", 16);
+    rematch->team_valid_mask = stream->read_integer("team-rematch-mask", 16);
     for (long team_index = 0; team_index < 16; team_index++) {
-        if (rematch->team_rematch_mask & (1 << team_index)) {
+        if (rematch->team_valid_mask & (1 << team_index)) {
             s_network_session_parameter_matchmaking_rematch_team_data *team = &rematch->teams[team_index];
             team->host_peer_index = stream->read_integer("host-peer-index", 4);
             team->rematch_peer_mask = stream->read_integer("rematch-peer-mask", 16);
-            team->join_data_valid = stream->read_bool("join-data-valid");
-            if (team->join_data_valid)
+            team->host_join_data_valid = stream->read_bool("join-data-valid");
+            if (team->host_join_data_valid)
                 stream->read_raw_data("host-description", &team->host_description, 480);
         }
     }

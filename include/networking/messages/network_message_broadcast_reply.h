@@ -7,7 +7,7 @@
 // Broadcast reply carrying the 5064-byte squad status payload.
 struct s_network_message_broadcast_reply
 {
-    unsigned short protocol;
+    unsigned short protocol_version;
     unsigned __int64 search_nonce;
     s_network_squad_status_data status;
 };

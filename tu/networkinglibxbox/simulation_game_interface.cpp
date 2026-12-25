@@ -113,22 +113,22 @@ long simulation_calculate_transmission_period(float relevance, float maximum_rel
 extern "C" void simulation_game_reconstruct_simulated_action(const s_player_motion *motion,player_action *__restrict action){
  player_action_clear(action);
  action->control_context=motion->control_context;
- action->control_context_identifier=motion->identifier;
- action->desired_facing_angles=motion->facing;
+ action->control_context_identifier=motion->control_context_identifier;
+ action->desired_facing_angles=motion->desired_facing_angles;
  action->throttle=motion->throttle;
- SET_BIT(action->control_flags,0,TEST_BIT(motion->flags,0));
- SET_BIT(action->control_flags,1,TEST_BIT(motion->flags,1));
- SET_BIT(action->control_flags,11,TEST_BIT(motion->flags,2));
- SET_BIT(action->control_flags,14,TEST_BIT(motion->flags,3));
- SET_BIT(action->map_editor_data.flags,1,TEST_BIT(motion->flags,5));
- SET_BIT(action->map_editor_data.flags,0,TEST_BIT(motion->flags,4));
+ SET_BIT(action->control_flags,0,TEST_BIT(motion->motion_flags,0));
+ SET_BIT(action->control_flags,1,TEST_BIT(motion->motion_flags,1));
+ SET_BIT(action->control_flags,11,TEST_BIT(motion->motion_flags,2));
+ SET_BIT(action->control_flags,14,TEST_BIT(motion->motion_flags,3));
+ SET_BIT(action->map_editor_data.flags,1,TEST_BIT(motion->motion_flags,5));
+ SET_BIT(action->map_editor_data.flags,0,TEST_BIT(motion->motion_flags,4));
  action->desired_weapon_set = *simulation_game_motion_weapon(motion);
- action->desired_zoom_level=motion->zoom;
- SET_BIT(action->control_flags,20,motion->fire[0]);
- SET_BIT(action->control_flags,21,motion->fire[1]);
- SET_BIT(action->control_flags,25,motion->fire[2]);
- SET_BIT(action->control_flags,26,motion->fire[3]);
- ::simulation_game_reconstruct_predicted_aim_assist(&motion->aim_assist, &action->aim_assist);
+ action->desired_zoom_level=motion->zoom_level;
+ SET_BIT(action->control_flags,20,motion->predicted_weapon_fire[0]);
+ SET_BIT(action->control_flags,21,motion->predicted_weapon_fire[1]);
+ SET_BIT(action->control_flags,25,motion->predicted_weapon_fire[2]);
+ SET_BIT(action->control_flags,26,motion->predicted_weapon_fire[3]);
+ ::simulation_game_reconstruct_predicted_aim_assist(&motion->predicted_aim_assist, &action->aim_assist_data);
  action->player_velocity_exceeds_motion_sensor_threshold = motion->player_velocity_exceeds_motion_sensor_threshold;
 }
 
@@ -143,32 +143,32 @@ extern "C" void simulation_game_reconstruct_simulated_control(const s_player_mot
     unit_control_clear(control);
     if (motion->control_context == 1)
     {
-        vector3d_from_euler_angles2d(&control->aiming, (const real_euler_angles2d *)&motion->facing);
-        control->facing = control->aiming;
-        control->looking = control->aiming;
+        vector3d_from_euler_angles2d(&control->aiming_vector, (const real_euler_angles2d *)&motion->desired_facing_angles);
+        control->facing_vector = control->aiming_vector;
+        control->looking_vector = control->aiming_vector;
         control->throttle.xy = motion->throttle;
-        if (TEST_BIT(motion->flags, 4))
+        if (TEST_BIT(motion->motion_flags, 4))
 #if defined(_XBOX) && !defined(__clang__)
             // match: 0x3ecbb8: 1.0f loads off the 0x8202251c base (lis/addi, lfs -0x320); a spelled literal drops the addi
             control->throttle.k = real_constant_pool_zero_array()[-200];
 #else
             control->throttle.k = 1.0f;
 #endif
-        else if (TEST_BIT(motion->flags, 5))
+        else if (TEST_BIT(motion->motion_flags, 5))
             control->throttle.k = -1.0f;
         else
             control->throttle.k = 0.0f;
-        SET_BIT(control->control_flags, 0, TEST_BIT(motion->flags, 0));
-        SET_BIT(control->control_flags, 1, TEST_BIT(motion->flags, 1));
-        SET_BIT(control->control_flags, 11, TEST_BIT(motion->flags, 2));
-        SET_BIT(control->control_flags, 14, TEST_BIT(motion->flags, 3));
+        SET_BIT(control->control_flags, 0, TEST_BIT(motion->motion_flags, 0));
+        SET_BIT(control->control_flags, 1, TEST_BIT(motion->motion_flags, 1));
+        SET_BIT(control->control_flags, 11, TEST_BIT(motion->motion_flags, 2));
+        SET_BIT(control->control_flags, 14, TEST_BIT(motion->motion_flags, 3));
         control->weapon_set = *simulation_game_motion_weapon(motion);
-        control->zoom_level = motion->zoom;
-        SET_BIT(control->control_flags, 20, motion->fire[0]);
-        SET_BIT(control->control_flags, 21, motion->fire[1]);
-        SET_BIT(control->control_flags, 25, motion->fire[2]);
-        SET_BIT(control->control_flags, 26, motion->fire[3]);
-        ::simulation_game_reconstruct_predicted_aim_assist(&motion->aim_assist, &control->aim_assist_data);
+        control->zoom_level = motion->zoom_level;
+        SET_BIT(control->control_flags, 20, motion->predicted_weapon_fire[0]);
+        SET_BIT(control->control_flags, 21, motion->predicted_weapon_fire[1]);
+        SET_BIT(control->control_flags, 25, motion->predicted_weapon_fire[2]);
+        SET_BIT(control->control_flags, 26, motion->predicted_weapon_fire[3]);
+        ::simulation_game_reconstruct_predicted_aim_assist(&motion->predicted_aim_assist, &control->aim_assist_data);
     }
 }
 
@@ -196,7 +196,7 @@ void simulation_game_build_predicted_aim_assist(struct s_aim_assist_targeting_re
     if (entity == -1)
         return;
     prediction->entity_index = entity;
-    prediction->model_target_index = aim_assist->model_target;
+    prediction->model_target_index = aim_assist->model_target_index;
     prediction->primary_autoaim_level = aim_assist->primary_autoaim_level;
     prediction->secondary_autoaim_level = aim_assist->secondary_autoaim_level;
     prediction->only_target_lead_vector_valid = (aim_assist->flags & 1) != 0;
@@ -213,7 +213,7 @@ void simulation_game_reconstruct_predicted_aim_assist(struct s_player_predicted_
         int id = simulation_object_get_replicated_object_from_entity(prediction->entity_index);
         if (id != -1) {
             aim_assist->object_index = id;
-            aim_assist->model_target = prediction->model_target_index;
+            aim_assist->model_target_index = prediction->model_target_index;
             aim_assist->primary_autoaim_level = prediction->primary_autoaim_level;
             aim_assist->secondary_autoaim_level = prediction->secondary_autoaim_level;
             if (prediction->only_target_lead_vector_valid)
@@ -249,14 +249,14 @@ static __forceinline long u_networkinglibxbox_simulation_game_interface_object_g
 void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_targeting_result *aim_assist_targeting, s_player_motion *player_motion)
 {
     long weapon_indices[2];
-    player_motion->aim_assist.primary_autoaim_level = 0.0f;
-    player_motion->fire[0] = 0;
-    player_motion->aim_assist.secondary_autoaim_level = 0.0f;
-    player_motion->aim_assist.entity_index = -1;
-    player_motion->aim_assist.model_target_index = -1;
-    player_motion->fire[1] = 0;
-    player_motion->fire[2] = 0;
-    player_motion->fire[3] = 0;
+    player_motion->predicted_aim_assist.primary_autoaim_level = 0.0f;
+    player_motion->predicted_weapon_fire[0] = 0;
+    player_motion->predicted_aim_assist.secondary_autoaim_level = 0.0f;
+    player_motion->predicted_aim_assist.entity_index = -1;
+    player_motion->predicted_aim_assist.model_target_index = -1;
+    player_motion->predicted_weapon_fire[1] = 0;
+    player_motion->predicted_weapon_fire[2] = 0;
+    player_motion->predicted_weapon_fire[3] = 0;
     player_motion->predicted_aim_assist_valid = 0;
     if (unit_index == -1)
         return;
@@ -302,13 +302,13 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
                     if (trigger_definition->prediction_type != 1)
                     {
                         if (trigger_definition->prediction_type == 2 && (trigger->state == 1 || trigger->state == 2))
-                            player_motion->fire[(index << 1) + trigger_index] = 1;
+                            player_motion->predicted_weapon_fire[(index << 1) + trigger_index] = 1;
                     }
                     else if ((trigger->flags & 0x20) != 0 || trigger->recent_spew_timer != 0)
                     {
                         if (trigger_definition->primary_barrel != -1 && definition->barrels[trigger_definition->primary_barrel].prediction_type == 1)
                         {
-                            player_motion->fire[(index << 1) + trigger_index] = 1;
+                            player_motion->predicted_weapon_fire[(index << 1) + trigger_index] = 1;
                             player_motion->predicted_aim_assist_valid = 1;
                         }
                     }
@@ -321,7 +321,7 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
 
     }
     if (player_motion->predicted_aim_assist_valid)
-        ::simulation_game_build_predicted_aim_assist(aim_assist_targeting, &player_motion->aim_assist);
+        ::simulation_game_build_predicted_aim_assist(aim_assist_targeting, &player_motion->predicted_aim_assist);
 }
 
 
@@ -519,40 +519,40 @@ extern "C" void simulation_game_build_motion_data_from_action(const player_actio
 {
     memset(motion, 0, sizeof(s_player_motion));
     motion->control_context = action->control_context;
-    motion->identifier = action->control_context_identifier;
-    motion->facing = action->desired_facing_angles;
+    motion->control_context_identifier = action->control_context_identifier;
+    motion->desired_facing_angles = action->desired_facing_angles;
     if (!action->map_editor_data.rotation_valid)
         motion->throttle = action->throttle;
-    SET_BIT(motion->flags, 0, TEST_BIT(action->control_flags, 0));
-    SET_BIT(motion->flags, 1, TEST_BIT(action->control_flags, 1));
-    SET_BIT(motion->flags, 2, TEST_BIT(action->control_flags, 11));
-    SET_BIT(motion->flags, 3, TEST_BIT(action->control_flags, 14));
-    SET_BIT(motion->flags, 4, TEST_BIT(action->map_editor_data.flags, 0));
-    SET_BIT(motion->flags, 5, TEST_BIT(action->map_editor_data.flags, 1));
+    SET_BIT(motion->motion_flags, 0, TEST_BIT(action->control_flags, 0));
+    SET_BIT(motion->motion_flags, 1, TEST_BIT(action->control_flags, 1));
+    SET_BIT(motion->motion_flags, 2, TEST_BIT(action->control_flags, 11));
+    SET_BIT(motion->motion_flags, 3, TEST_BIT(action->control_flags, 14));
+    SET_BIT(motion->motion_flags, 4, TEST_BIT(action->map_editor_data.flags, 0));
+    SET_BIT(motion->motion_flags, 5, TEST_BIT(action->map_editor_data.flags, 1));
     if (unit_index != -1)
     {
         unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
-        motion->zoom = unit->unit.zoom_level;
+        motion->zoom_level = unit->unit.zoom_level;
         *simulation_game_motion_weapon(motion) = unit->unit.current_weapon_set;
         motion->player_velocity_exceeds_motion_sensor_threshold = object_velocity_exceeds_threshold(unit_index);
     }
     else
     {
-        simulation_game_motion_weapon(motion)->identifier = -1;
+        simulation_game_motion_weapon(motion)->set_identifier = -1;
         simulation_game_motion_weapon(motion)->weapon_indices[0] = -1;
         simulation_game_motion_weapon(motion)->weapon_indices[1] = -1;
-        motion->zoom = -1;
+        motion->zoom_level = -1;
     }
     // match: 0x3ec5f0: pointer __restrict qualifier prevents alias reload
     const player_action *__restrict da = action;
-    if ((unsigned short)simulation_game_action_weapon(da)->identifier == (unsigned short)simulation_game_motion_weapon(motion)->identifier)
+    if ((unsigned short)simulation_game_action_weapon(da)->set_identifier == (unsigned short)simulation_game_motion_weapon(motion)->set_identifier)
         *simulation_game_motion_weapon(motion) = *simulation_game_action_weapon(action);
     if (action->desired_zoom_level != -1)
-        motion->zoom = action->desired_zoom_level;
+        motion->zoom_level = action->desired_zoom_level;
     if (simulation_game_motion_weapon(motion)->weapon_indices[0] != -1 &&
         simulation_game_motion_weapon(motion)->weapon_indices[0] == simulation_game_motion_weapon(motion)->weapon_indices[1])
         simulation_game_motion_weapon(motion)->weapon_indices[1] = -1;
-    simulation_game_build_predicted_weapon(unit_index, (const s_aim_assist_targeting_result *)&action->aim_assist, motion);
+    simulation_game_build_predicted_weapon(unit_index, (const s_aim_assist_targeting_result *)&action->aim_assist_data, motion);
 }
 
 // dev: simulation_game_build_motion_data_from_control(const unit_control_data *, long, s_player_motion *)
@@ -561,19 +561,19 @@ extern "C" void simulation_game_build_motion_data_from_control(const unit_contro
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
     memset(motion_data, 0, sizeof(s_player_motion));
     motion_data->control_context = 1;
-    motion_data->identifier = unit->unit.control_context_identifier;
-    euler_angles2d_from_vector3d((real_euler_angles2d *)&motion_data->facing, &control_data->aiming);
-    if (motion_data->facing.yaw < 0.0f)
-        motion_data->facing.yaw += 6.2831855f;
+    motion_data->control_context_identifier = unit->unit.control_context_identifier;
+    euler_angles2d_from_vector3d((real_euler_angles2d *)&motion_data->desired_facing_angles, &control_data->aiming_vector);
+    if (motion_data->desired_facing_angles.yaw < 0.0f)
+        motion_data->desired_facing_angles.yaw += 6.2831855f;
     motion_data->throttle = control_data->throttle.xy;
-    SET_BIT(motion_data->flags, 0, TEST_BIT(control_data->control_flags, 0));
-    SET_BIT(motion_data->flags, 1, TEST_BIT(control_data->control_flags, 1));
-    SET_BIT(motion_data->flags, 2, TEST_BIT(control_data->control_flags, 11));
-    SET_BIT(motion_data->flags, 3, TEST_BIT(control_data->control_flags, 14));
+    SET_BIT(motion_data->motion_flags, 0, TEST_BIT(control_data->control_flags, 0));
+    SET_BIT(motion_data->motion_flags, 1, TEST_BIT(control_data->control_flags, 1));
+    SET_BIT(motion_data->motion_flags, 2, TEST_BIT(control_data->control_flags, 11));
+    SET_BIT(motion_data->motion_flags, 3, TEST_BIT(control_data->control_flags, 14));
     *simulation_game_motion_weapon(motion_data) = unit->unit.current_weapon_set;
-    if ((unsigned short)simulation_game_control_weapon(control_data)->identifier == (unsigned short)simulation_game_motion_weapon(motion_data)->identifier)
+    if ((unsigned short)simulation_game_control_weapon(control_data)->set_identifier == (unsigned short)simulation_game_motion_weapon(motion_data)->set_identifier)
         *simulation_game_motion_weapon(motion_data) = *simulation_game_control_weapon(control_data);
-    motion_data->zoom = control_data->zoom_level;
+    motion_data->zoom_level = control_data->zoom_level;
     simulation_game_build_predicted_weapon(unit_index, (const s_aim_assist_targeting_result *)&control_data->aim_assist_data, motion_data);
 }
 

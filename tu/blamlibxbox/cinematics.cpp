@@ -572,8 +572,8 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
                         attachment->attachment_type.index, _scene_object_type_unit);
                     if (child_object_index != -1)
                     {
-                        object_attach_to_marker_with_type(cinematic_new_globals->entries[object_index].object_index, attachment->parent_marker_name,
-                            cinematic_new_globals->entries[child_object_index].object_index, attachment->attachment_marker_name);
+                        object_attach_to_marker_with_type(cinematic_new_globals->object[object_index].object_index, attachment->parent_marker_name,
+                            cinematic_new_globals->object[child_object_index].object_index, attachment->attachment_marker_name);
                     }
                 }
             }
@@ -589,8 +589,8 @@ long cinematic_object_get(const char *name)
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->entries[index].name) == 0) {
-            result = cinematic_new_globals->entries[index].object_index;
+        if (strcmp(name, cinematic_new_globals->object[index].name) == 0) {
+            result = cinematic_new_globals->object[index].object_index;
         }
     }
     return result;
@@ -625,8 +625,8 @@ long cinematic_object_get_unit(const char *name)
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->entries[index].name) == 0) {
-            long object_index = cinematic_new_globals->entries[index].object_index;
+        if (strcmp(name, cinematic_new_globals->object[index].name) == 0) {
+            long object_index = cinematic_new_globals->object[index].object_index;
             if (object_index != -1 && ((1 << object_get(object_index)->object_type) & 0x1003) != 0) {
                 result = object_index;
             }
@@ -643,8 +643,8 @@ long cinematic_object_get_scenery(const char *name)
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->entries[index].name) == 0) {
-            long object_index = cinematic_new_globals->entries[index].object_index;
+        if (strcmp(name, cinematic_new_globals->object[index].name) == 0) {
+            long object_index = cinematic_new_globals->object[index].object_index;
             if (object_index != -1) {
                 long t = object_get(object_index)->object_type;
                 if (((1 << t) & (1 << 6)) || ((1 << t) & (1 << 13))) {
@@ -660,14 +660,14 @@ long cinematic_object_get_scenery(const char *name)
 // @address 0x251a50 ?cinematic_object_destroy_internal@@YAXJ@Z
 void cinematic_object_destroy_internal(long index)
 {
-    long object_index = cinematic_new_globals->entries[index].object_index;
+    long object_index = cinematic_new_globals->object[index].object_index;
     if (object_index != -1) {
         if (object_try_and_get_and_verify_type(object_index, (unsigned long)-1) != 0) {
             object_delete_immediately(object_index);
         }
-        cinematic_new_globals->entries[index].object_index = -1;
+        cinematic_new_globals->object[index].object_index = -1;
     }
-    char *name = cinematic_new_globals->entries[index].name;
+    char *name = cinematic_new_globals->object[index].name;
     strncpy(name, "", 32);
     name[31] = 0;
 }
@@ -1527,7 +1527,7 @@ extern "C"
 
 static __forceinline long cinematic_render_seconds_to_ticks(float seconds)
 {
-    float ticks = seconds * (float)game_time_globals->ticks_per_second;
+    float ticks = seconds * (float)game_time_globals->tick_rate;
     return (long)(ticks + 0.5f);
 }
 
@@ -1564,7 +1564,7 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
         selected->precached = 1;
         selected->precached_time = game_time_globals->time;
     }
-    float tick_rate = 1.0f / ((float)game_time_globals->ticks_per_second * 0.25f);
+    float tick_rate = 1.0f / ((float)game_time_globals->tick_rate * 0.25f);
     float max_value = (float)(cinematic_render_layout_value(user_index) + 3) + 1.0f;
     float whole = (float)(cinematic_render_layout_value(user_index) + 2);
     for (long index = 0; index < 5; index++)
@@ -1601,7 +1601,7 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
             float eased = (float)pow((double)fade, 0.5) * 0.8f + 0.2f;
             float scaled = eased * entry->alpha;
             entry->alpha = scaled;
-            float ramp = (float)(elapsed - cinematic_render_seconds_to_ticks(3.5f)) / ((float)game_time_globals->ticks_per_second * 1.5f);
+            float ramp = (float)(elapsed - cinematic_render_seconds_to_ticks(3.5f)) / ((float)game_time_globals->tick_rate * 1.5f);
             ramp = PIN(ramp, 0.0f, 1.0f);
             float dimmed = (1.0f - ramp) * scaled;
             entry->alpha = dimmed;
@@ -2004,7 +2004,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
                         c_static_wchar_string<256> text;
                         c_font_cache_base cache;
                         string_list_get_normal_string(string_list_index, definition->name, &text);
-                        draw.set_font((e_font_id)definition->font);
+                        draw.set_font((e_font_id)definition->font_type);
                         if (draw.precache_wchar_string_for_font(&cache, text.get_string(), draw.m_font_id))
                         {
                             rectangle2d bounds = definition->bounds;
@@ -2111,7 +2111,7 @@ long cinematic_object_create(const char *name, long variant_name, long definitio
     {
         s_cinematic_new_globals_definition *globals = cinematic_new_globals;
         index = 0;
-        while (globals->entries[index].object_index != -1 && index < globals->object_count)
+        while (globals->object[index].object_index != -1 && index < globals->object_count)
             ++index;
         if (index >= globals->object_count)
         {
@@ -2125,13 +2125,13 @@ long cinematic_object_create(const char *name, long variant_name, long definitio
             object_placement_data_new(&placement, definition_index, -1, 0);
             placement.position = *global_origin3d;
             placement.variant_name = variant_name;
-            s_cinematics_name_entry *entry = &globals->entries[index];
+            s_cinematics_name_entry *entry = &globals->object[index];
             // match: 0x251490: value range assumption guides branch lowering
             __assume(entry != 0);
             entry->object_index = object_new(&placement);
-            csstrnzcpy(cinematic_new_globals->entries[index].name, name, 32);
-            cinematic_new_globals->entries[index].group_tag = object_type;
-            if (cinematic_new_globals->entries[index].object_index == -1)
+            csstrnzcpy(cinematic_new_globals->object[index].name, name, 32);
+            cinematic_new_globals->object[index].group_tag = object_type;
+            if (cinematic_new_globals->object[index].object_index == -1)
                 index = -1;
         }
     }

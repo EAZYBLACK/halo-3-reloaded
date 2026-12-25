@@ -639,9 +639,9 @@ static __forceinline long weapon_actions_grenade_player_index(const unit_datum *
 static __forceinline void weapon_actions_grenade_damage_owner_set(s_damage_owner *damage_owner, long object_index, long player_index, long team)
 {
     memset(damage_owner, 0, sizeof(*damage_owner));
-    damage_owner->object_index = object_index;
-    damage_owner->player_index = player_index;
-    damage_owner->team = (char)team;
+    damage_owner->damage_owner_object_index = object_index;
+    damage_owner->damage_owner_player_index = player_index;
+    damage_owner->damage_owner_team_index = (char)team;
 }
 
 // @address 0x395380 throw_move_to_hand
@@ -1256,7 +1256,7 @@ static __forceinline void weapon_actions_aim_assist_clear(s_aim_assist_targeting
 {
     memset(result, 0, sizeof(*result));
     result->object_index = -1;
-    result->model_target = -1;
+    result->model_target_index = -1;
     result->player_index = -1;
 }
 
@@ -1518,9 +1518,9 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
                     block->grenade_throw_state = 1;
                     block->throw_ticks = 0;
                     block->immediate = request->immediate;
-                    block->duration_ticks = (unsigned char)(long)((float)(double)TLS_GAME_TIME_GLOBALS->ticks_per_second * duration + 0.5f);
+                    block->duration_ticks = (unsigned char)(long)((float)(double)TLS_GAME_TIME_GLOBALS->tick_rate * duration + 0.5f);
                     if (key_time >= 0.0f)
-                        block->release_ticks = (unsigned char)(long)((float)(double)TLS_GAME_TIME_GLOBALS->ticks_per_second * key_time + 0.5f);
+                        block->release_ticks = (unsigned char)(long)((float)(double)TLS_GAME_TIME_GLOBALS->tick_rate * key_time + 0.5f);
                     else
                         block->release_ticks = 0;
                     if (unit->object.parent_object_index == -1)

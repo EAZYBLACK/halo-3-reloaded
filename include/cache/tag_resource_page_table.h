@@ -35,15 +35,15 @@ public:
  __forceinline long get_reservation() const { return m_resource_datum->m_reservation; }
  __forceinline void set_reservation(long reservation) { short &value = m_resource_datum->m_reservation; value = (short)reservation; }
  __forceinline bool is_unreferenced() const { return get_reservation() == 0 && test_flag(3); }
- __forceinline bool address_is_pinned() const { return m_resource_datum->references > 0; }
+ __forceinline bool address_is_pinned() const { return m_resource_datum->m_pin_count > 0; }
  __forceinline bool address_is_locked() const;
  __forceinline unsigned long get_page_size() const;
  __forceinline bool is_ready() const { return get_state() >= 3; }
  __forceinline long get_state() const { return m_resource_datum->m_state; }
  __forceinline void set_state(long state) { m_resource_datum->m_state = (unsigned char)state; }
  __forceinline long get_absolute_internal_index() const { return m_handle & 0xffff; }
- __forceinline void pin() { ++m_resource_datum->references; }
- __forceinline short &get_reference_count() const { return m_resource_datum->references; }
+ __forceinline void pin() { ++m_resource_datum->m_pin_count; }
+ __forceinline short &get_reference_count() const { return m_resource_datum->m_pin_count; }
  __forceinline void unpin() { --get_reference_count(); }
  __forceinline bool is_pinned() const { return get_reference_count() > 0; }
 };
@@ -131,7 +131,7 @@ public:
          c_tag_resource_page_range_allocator *range_allocator, void *client_data, void (*delete_proc)(void *, long, bool),
          bool (*locked_proc)(void *, long), void (*move_proc)(void *, long, unsigned long, unsigned long), c_allocation_base *allocator);
  };
- s_data_array *m_pages;
+ s_data_array *m_resource_page_data;
  c_tag_resource_lruv_cache m_resource_page_lruv_cache;
  s_data_array *m_async_requests;
  c_wrapped_flags m_ready_pages_flags;
@@ -171,7 +171,7 @@ private:
     c_io_result *flag_receiver);
 public:
  __forceinline c_tag_resource_page_datum get_resource_page_from_handle(long handle) {
-  s_tag_resource_page_datum *pages = (s_tag_resource_page_datum *)m_pages->data;
+  s_tag_resource_page_datum *pages = (s_tag_resource_page_datum *)m_resource_page_data->data;
   return c_tag_resource_page_datum(handle, &pages[datum_index_to_absolute_index(handle)], m_resource_location_handler, m_published_resource_interface);
  }
  void *allocate_page_storage(long handle, unsigned long *out_size);

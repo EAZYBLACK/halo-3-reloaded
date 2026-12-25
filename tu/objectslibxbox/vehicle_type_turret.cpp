@@ -39,7 +39,7 @@ void c_vehicle_auto_turret::update_auto_target(long vehicle_index)
     float rounding_half = 0.5f;
     if (m_target_time != NONE &&
         game_time_get() - m_target_time <=
-            (long)((float)tls_game_time_globals()->ticks_per_second + rounding_half))
+            (long)((float)tls_game_time_globals()->tick_rate + rounding_half))
         return;
 
     float switch_scale = 0.0f;
@@ -65,7 +65,7 @@ void c_vehicle_auto_turret::update_auto_target(long vehicle_index)
         if (m_lost_time == NONE)
             m_lost_time = game_time_get();
         if (game_time_get() - m_lost_time <
-            (long)(k_turret_target_lost_timeout_seconds * (float)tls_game_time_globals()->ticks_per_second + rounding_half)) {
+            (long)(k_turret_target_lost_timeout_seconds * (float)tls_game_time_globals()->tick_rate + rounding_half)) {
             object_datum *target = (object_datum *)object_get_and_verify_type(m_target_index, NONE);
             const real_point3d *target_position = &target->bounding_center;
             if (m_volume_index == NONE || ::scenario_trigger_volume_test_point(m_volume_index, target_position))

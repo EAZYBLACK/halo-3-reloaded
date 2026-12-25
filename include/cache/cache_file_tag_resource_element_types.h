@@ -23,7 +23,7 @@ struct s_cache_file_resource_file_location
     };
     union
     {
-        unsigned char payload[64];
+        unsigned char checksum[64];
         struct
         {
             // Same word as s_tag_resource_page_hash_pair::status: get_page_hash copies
@@ -37,7 +37,7 @@ struct s_cache_file_resource_file_location
 };
 typedef char cache_resource_element_size[(sizeof(void *) != 4 || ((sizeof(s_cache_file_resource_file_location) == 88))) ? 1 : -1];
 typedef char cache_resource_element_runtime_address_offset[(offsetof(s_cache_file_resource_file_location, runtime_address) == 16) ? 1 : -1];
-typedef char cache_resource_element_payload_offset[(sizeof(void *) != 4 || ((offsetof(s_cache_file_resource_file_location, payload) == 20))) ? 1 : -1];
+typedef char cache_resource_element_checksum_offset[(sizeof(void *) != 4 || ((offsetof(s_cache_file_resource_file_location, checksum) == 20))) ? 1 : -1];
 typedef char cache_resource_element_hash_offset[(sizeof(void *) != 4 || ((offsetof(s_cache_file_resource_file_location, hash) == 24))) ? 1 : -1];
 typedef char cache_resource_element_first_handle_offset[
     (sizeof(void *) != 4 || ((offsetof(s_cache_file_resource_file_location, resource_reference_count) == 84))) ? 1 : -1];

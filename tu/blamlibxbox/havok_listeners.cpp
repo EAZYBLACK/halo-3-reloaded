@@ -76,7 +76,7 @@ struct phys_contact_removed_event;
 
 bool c_entity_listener::is_deactivated_entity_queue_empty()
 {
-    return deactivated_entity_index + 1 >= deactivated_entities.getSize();
+    return m_deactivated_entity_current_queue_index + 1 >= m_deactivated_entity_array.getSize();
 }
 
 void c_entity_listener::clear_deactivated_entity_queue()
@@ -84,8 +84,8 @@ void c_entity_listener::clear_deactivated_entity_queue()
     while (!is_deactivated_entity_queue_empty()) {
         dequeue_deactivated_entity();
     }
-    deactivated_entity_index = -1;
-    deactivated_entities.clear();
+    m_deactivated_entity_current_queue_index = -1;
+    m_deactivated_entity_array.clear();
 }
 
 // @address 0x2719b0 ??_Gphys_entity_activation_listener@@UAAPAXI@Z

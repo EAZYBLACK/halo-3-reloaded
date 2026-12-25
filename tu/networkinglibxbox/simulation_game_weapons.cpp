@@ -705,7 +705,7 @@ void c_simulation_weapon_fire_event_definition::prepare_event_data_for_gameworld
     s_aim_assist_targeting_result *aim_target = &fire->reconstructed_aim_assist;
     memset(aim_target, 0, sizeof(*aim_target));
     aim_target->object_index = -1;
-    aim_target->model_index = -1;
+    aim_target->model_target_index = -1;
     aim_target->player_index = -1;
     ::simulation_game_reconstruct_predicted_aim_assist(&fire->predicted_aim_assist,
         aim_target);
@@ -1335,7 +1335,7 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long event_in
                 effect_creation_data_initialize(&creation_data);
                 creation_data.definition_index = effect_index;
                 creation_data.location_constraint_plane = 0;
-                creation_data.damage_reporting_type = 0;
+                creation_data.damage_reporting_info = 0;
                 creation_data.effect_vector_count = 5;
                 creation_data.effect_vectors = vectors;
                 creation_data.flags = 4;
@@ -1371,7 +1371,7 @@ static __forceinline void simulation_game_weapons_barrel_set_recovery_delay(long
 {
     weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     weapon_barrel *barrel = &weapon->barrels[barrel_index];
-    long ticks = (long)(((float)tls_game_time_globals()->ticks_per_second * 0.5f) + 0.5f);
+    long ticks = (long)(((float)tls_game_time_globals()->tick_rate * 0.5f) + 0.5f);
     if (ticks > 255)
         ticks = 255;
     barrel->predicted_recovery_timer = (unsigned char)ticks;

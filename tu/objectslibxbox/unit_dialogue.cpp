@@ -130,7 +130,7 @@ void unit_dialogue_interrupt(long unit_index)
 // @address 0x368410 ?unit_dialogue_get_speech_duration@@YAFFJPBUs_game_sound_deterministic_permutation@@@Z
 static __forceinline long unit_dialogue_seconds_to_ticks_round(float seconds)
 {
-    float ticks = (float)tls_game_time_globals()->ticks_per_second * seconds;
+    float ticks = (float)tls_game_time_globals()->tick_rate * seconds;
     return (long)(ticks + 0.5f);
 }
 short unit_dialogue_get_speech_duration(short speech_type, long sound_index, const s_game_sound_deterministic_permutation *permutation)
@@ -270,7 +270,7 @@ static inline void unit_dialogue_ai_finished(long unit_index, unit_dialogue_spee
 
 static inline long unit_dialogue_update_seconds_to_ticks_round(float seconds)
 {
-    float ticks = (float)tls_game_time_globals()->ticks_per_second * seconds;
+    float ticks = (float)tls_game_time_globals()->tick_rate * seconds;
     return (long)(ticks + k_real_half);
 }
 

@@ -490,9 +490,9 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
     real_vector3d left_lift, right_lift;
     real_point3d left_position, right_position;
     update_lift_vector(object_index, instance, &throttle, acceleration, definition->left_marker,
-        &left_lift, &left_position, &left_angles, &left_angles2, &left_velocity, &left_velocity2, &left_scale);
+        &left_lift, &left_position, &m_left_lift_angles, &m_left_render_lift_angles, &m_left_lift_velocity, &m_left_render_lift_velocity, &left_scale);
     update_lift_vector(object_index, instance, &throttle, acceleration, definition->right_marker,
-        &right_lift, &right_position, &right_angles, &right_angles2, &right_velocity, &right_velocity2, &right_scale);
+        &right_lift, &right_position, &m_right_lift_angles, &m_right_render_lift_angles, &m_right_lift_velocity, &m_right_render_lift_velocity, &right_scale);
 
     vehicle_type_vtol_apply_thrust(instance, &left_lift, &left_position,
         unit->unit.throttle_scale * 0.5f * instance->mass, &force, &torque);
@@ -508,7 +508,7 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
         float drag = *drag_coefficient * speed;
         drag *= drag;
         if (speed != 0.0f) {
-            float constant_drag = tls_game_time_globals()->ticks_per_second * speed;
+            float constant_drag = tls_game_time_globals()->tick_rate * speed;
             float maximum_drag = definition->constant_drag - drag;
             if (constant_drag > maximum_drag)
                 constant_drag = maximum_drag;

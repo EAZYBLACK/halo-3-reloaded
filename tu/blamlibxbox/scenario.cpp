@@ -234,13 +234,13 @@ bool scenario_location_deafening(const s_location *location)
         structure_cluster *cluster = (structure_cluster *)tag_block_get_element_with_size(
             &global_structure_bsp_get(location_cluster_reference(location).bsp_index)->clusters,
             location_cluster_reference(location).cluster_index, sizeof(structure_cluster));
-        if (cluster->background_sound_index != NONE &&
-            cluster->background_sound_index <
+        if (cluster->background_sound_palette_index != NONE &&
+            cluster->background_sound_palette_index <
                 global_structure_bsp_get(location_cluster_reference(location).bsp_index)->background_sound_palette.count)
         {
             structure_background_sound_palette_entry *entry = (structure_background_sound_palette_entry *)tag_block_get_element_with_size(
                 &global_structure_bsp_get(location_cluster_reference(location).bsp_index)->background_sound_palette,
-                cluster->background_sound_index, sizeof(structure_background_sound_palette_entry));
+                cluster->background_sound_palette_index, sizeof(structure_background_sound_palette_entry));
             if (entry->background_sound.index != NONE)
             {
                 looping_sound_definition *looping_sound = (looping_sound_definition *)tag_get('lsnd', entry->background_sound.index);
@@ -256,7 +256,7 @@ bool scenario_location_deafening(const s_location *location)
 struct bsp3d * global_bsp3d_get(long structure_bsp_index)
 {
     structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
-    s_structure_bsp_resource *resource = &bsp->resource;
+    s_structure_bsp_resource *resource = &bsp->resource_interface;
     if (resource->use_tag_resource)
         return (bsp3d *)((c_structure_bsp_resource_interface *)&resource->collision_resource_handle)->get_resources()->collision_bsp;
     return (bsp3d *)((s_structure_bsp_resources *)resource->raw_resources.address)->collision_bsp;

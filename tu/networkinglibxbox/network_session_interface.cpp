@@ -612,7 +612,7 @@ bool map_variant_is_valid(const s_map_variant_validation *variant_view)
           }
         }
       }
-      if (count != variant->scenario_object_count)
+      if (count != variant->m_number_of_scenario_objects)
         return false;
     }
   }
@@ -797,7 +797,7 @@ bool network_squad_session_set_coop_game_options(
       memset(&map, 0, sizeof(map));
       map.campaign_id = campaign_id;
       map.map_id = map_id;
-      memcpy(map.campaign_players, campaign_options, sizeof(map.campaign_players));
+      memcpy(map.campaign_armaments, campaign_options, sizeof(map.campaign_armaments));
       strncpy(map.scenario_path, scenario_path, sizeof(map.scenario_path));
       map.scenario_path[sizeof(map.scenario_path) - 1] = 0;
       if (((c_generic_network_session_parameter<s_network_session_parameter_map> *)&parameters->map)->request_change(&map)) {
@@ -2766,7 +2766,7 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
     game_status->network_protocol_version = 7;
     game_status->network_platform = 0;
     nsi_get_build_identifiers(&game_status->executable_type, &game_status->executable_version, &game_status->compatible_version);
-    game_status->state = 1;
+    game_status->session_mode = 1;
     game_status->details.session_class = session->session_class();
     game_status->details.session_type = session->m_session_type;
     game_status->details.session_privacy_mode = user_interface_squad_get_join_permission();
@@ -2908,7 +2908,7 @@ static __forceinline bool network_session_interface_session_in_game(const c_netw
 }
 static __forceinline bool network_session_interface_simulation_is_aborted()
 {
-  return simulation_globals_get()->initialized && simulation_globals_get()->aborted;
+  return simulation_globals_get()->initialized && simulation_globals_get()->simulation_aborted;
 }
 static __forceinline bool network_session_interface_mode_uses_main_menu_map(long mode)
 {

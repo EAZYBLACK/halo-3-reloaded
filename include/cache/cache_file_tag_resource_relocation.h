@@ -42,15 +42,15 @@ struct c_cache_file_resource_rollover_table
     __forceinline c_cache_file_resource_rollover_table() : count(0) {}
     __forceinline s_cache_file_tag_resource_relocation *begin() { return entries; }
     __forceinline s_cache_file_tag_resource_relocation *end() { return entries + count; }
-    __forceinline void reset_cursor() { cursor = 0; }
+    __forceinline void reset_cursor() { m_next_moved_entry_index = 0; }
     __forceinline void sort();
     __forceinline void sort_by_key();
     __forceinline void reset();
 
     s_cache_file_tag_resource_relocation entries[16384];
     long count;
-    c_cache_file_tag_resource_runtime_buffer window;
-    unsigned long cursor;
+    c_cache_file_tag_resource_runtime_buffer m_entry_bounds;
+    unsigned long m_next_moved_entry_index;
 };
 
 #if defined(_M_PPC) || defined(_M_PPCBE) || defined(_XBOX)

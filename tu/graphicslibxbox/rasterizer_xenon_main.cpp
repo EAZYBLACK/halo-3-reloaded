@@ -371,7 +371,7 @@ void c_rasterizer::set_DAC_LUT_curve()
     {
         g_rasterizer_lut_current = g_rasterizer_lut_desired;
         c_render_surface *surface = g_rasterizer_surface_groups[1].get_specialized_surface((c_rasterizer::e_surface)1);
-        unsigned int format = surface->description.format & 63;
+        unsigned int format = surface->description.m_texture_format & 63;
         if (format == 6)
         {
             g_rasterizer_lut_desired.compute_LUT(ramp);

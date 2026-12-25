@@ -50,7 +50,7 @@ struct bitmap_group
     s_tag_data processed_pixel_data;
     s_tag_block sequences;
     s_tag_block bitmaps;
-    s_tag_data xenon_processed_pixel_data;
+    s_tag_data xenon_pixel_data;
     s_tag_block xenon_bitmaps;
     s_tag_block hardware_textures;
     s_tag_block interleaved_hardware_textures;

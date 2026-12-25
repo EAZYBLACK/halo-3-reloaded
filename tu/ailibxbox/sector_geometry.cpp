@@ -290,10 +290,10 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
                         if (instance_index < definition->instanced_geometry_instances.count) {
                             structure_instanced_geometry_instance *instance =
                                 &((structure_instanced_geometry_instance *)definition->instanced_geometry_instances.address)[instance_index];
-                            s_structure_bsp_resources *resources = sector_geometry_surface_resources(&definition->resource);
+                            s_structure_bsp_resources *resources = sector_geometry_surface_resources(&definition->resource_interface);
                             const collision_bsp *bsp_data =
-                                &((structure_instanced_geometry_definition *)resources->instanced_geometry_definitions.address)[instance->definition_index].bsp;
-                            sector_index = sector_bsp2d_traverse(data, bsp_data, surface, &entry->bsp2d_refs, point, &instance->transform);
+                                &((structure_instanced_geometry_definition *)resources->instanced_geometry_definitions.address)[instance->definition_block_index].bsp;
+                            sector_index = sector_bsp2d_traverse(data, bsp_data, surface, &entry->bsp2d_refs, point, &instance->world_transform);
                         }
                     }
                 }
@@ -361,7 +361,7 @@ extern "C" c_sector_ref sector_from_point(
                 {
                     ai_point->set(&collision->point, NONE, (short)collision->structure_bsp_index);
                 }
-                else if (ai_reference_frame_inverse_transform_point(reference_frame, &collision->point, &ai_point->point))
+                else if (ai_reference_frame_inverse_transform_point(reference_frame, &collision->point, &ai_point->m_point))
                 {
                     ai_point->location[0] = reference_frame;
                     ai_point->location[1] = (short)collision->structure_bsp_index;
@@ -494,7 +494,7 @@ bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, 
                     long next_link;
                     if (link->sectors[1] == current_sector.sector_index)
                     {
-                        next_link = link->next_links[1];
+                        next_link = link->links[1];
                         forward = true;
                         vertex_index = link->vertices[0];
                         if (next_link == sector->first_link_index)
@@ -504,7 +504,7 @@ bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, 
                     }
                     else
                     {
-                        next_link = link->next_links[0];
+                        next_link = link->links[0];
                         forward = false;
                         vertex_index = link->vertices[1];
                         if (next_link == sector->first_link_index)

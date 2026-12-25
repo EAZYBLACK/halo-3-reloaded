@@ -7,18 +7,14 @@ struct s_font_character;
 // One hardware glyph slot; slots sharing a hash bucket form a doubly linked chain.
 struct s_hardware_character
 {
-    unsigned long key;
+    unsigned long character_key;
     long character_data_index;
     // The cached character pointer, smuggled as a long through
     // hardware_cache_load_character's out_value (precache_character
     // passes (long *)out_character for that slot).
-    union
-    {
-        unsigned long font_character;
-        const s_font_character *font_character_pointer;
-    };
-    short previous;
-    short next;
+    const s_font_character *font_character;
+    short prev_character_index;
+    short next_character_index;
     short x0;
     short y0;
 };

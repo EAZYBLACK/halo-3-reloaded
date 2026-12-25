@@ -66,19 +66,19 @@ struct looping_sound_datum                    // 0x124 bytes
     float override_minimum_distance, override_maximum_distance;
     short quantized_override_inner_cone_angle, quantized_override_outer_cone_angle;
     real_decibel override_outer_cone_gain_db;
-    looping_sound_flags8 state_flags;
+    looping_sound_flags8 loop_flags;
     signed char component_sound_count;
     unsigned char last_refresh_state;
     unsigned char flip_flop;
     long playback_controller_index;
-    long detail_times[12];
+    long details[12];
     looping_sound_track tracks[4];
 public:
-  __forceinline bool wait_until_components_finish() const { return state_flags.test(1) != 0; }
+  __forceinline bool wait_until_components_finish() const { return loop_flags.test(1) != 0; }
 public:
-  __forceinline bool can_play_details() const { return state_flags.test(2) == 0; }
+  __forceinline bool can_play_details() const { return loop_flags.test(2) == 0; }
 public:
-  __forceinline bool alternate() const { return state_flags.test(0) != 0; }
+  __forceinline bool alternate() const { return loop_flags.test(0) != 0; }
 };
 
 

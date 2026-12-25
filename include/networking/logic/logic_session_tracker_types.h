@@ -28,7 +28,7 @@ struct s_network_session_tracker_session_data {
 struct s_session_tracker_session_data {
     c_flags_no_init<e_session_tracker_session_flags,unsigned char,4> flags;
     char name[16];
-    long session_index;
+    long insertion_index;
     union {
         s_transport_secure_identifier secure_identifier;
         s_transport_session_description description;
@@ -58,7 +58,7 @@ typedef char session_tracker_qos_attempt_size[(sizeof(s_session_tracker_qos_atte
 typedef char network_tracker_qos_offset[(sizeof(void *) != 4 || ((offsetof(s_network_session_tracker_session_data, qos_data) == 0x70))) ? 1 : -1];
 typedef char network_tracker_quality_offset[(sizeof(void *) != 4 || ((offsetof(s_network_session_tracker_session_data, quality) == 0x1438))) ? 1 : -1];
 typedef char network_tracker_data_size[(sizeof(void *) != 4 || ((sizeof(s_network_session_tracker_session_data) == 0x1440))) ? 1 : -1];
-typedef char tracker_session_index_offset[(offsetof(s_session_tracker_session_data, session_index) == 0x14) ? 1 : -1];
+typedef char tracker_insertion_index_offset[(offsetof(s_session_tracker_session_data, insertion_index) == 0x14) ? 1 : -1];
 typedef char tracker_qos_index_offset[(offsetof(s_session_tracker_session_data, qos_index) == 0x60) ? 1 : -1];
 typedef char tracker_qos_data_offset[(sizeof(void *) != 4 || ((offsetof(s_session_tracker_session_data, qos_data) == 0x90))) ? 1 : -1];
 typedef char tracker_quality_valid_offset[(sizeof(void *) != 4 || ((offsetof(s_session_tracker_session_data, quality_valid) == 0x145c))) ? 1 : -1];

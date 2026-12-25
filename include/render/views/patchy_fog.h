@@ -19,8 +19,8 @@ public:
     s_patchy_fog_data m_data;
     float m_roll;
     float m_closest_fog_z;
-    float m_sheet_distance;
-    long m_sheet_index;
+    float m_distance_to_first_sheet;
+    long m_starting_sheet_attribute_index;
     float m_lateral_offsets[100];
     float m_vertical_offsets[100];
     void render_patchy_fog(const real_point3d *point, const real_vector3d *forward,

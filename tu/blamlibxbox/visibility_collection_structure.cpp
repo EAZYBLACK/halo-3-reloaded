@@ -229,7 +229,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                             visible_cluster->flags = 3;
                             visible_cluster->cluster_reference = cluster->cluster_reference;
                             visible_cluster->zone_index = 0;
-                            visible_cluster->region_cluster = region_index;
+                            visible_cluster->region_cluster_index = region_index;
                             visible_cluster->mesh_index = bsp_cluster->mesh_index;
                             visible_cluster->part_bitvector = 0;
                         }
@@ -247,9 +247,9 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                     s_visible_instance_list *list = &items.instance_list[list_index];
                                     list->cluster_reference = cluster->cluster_reference;
                                     list->zone_index = 0;
-                                    list->subpart_index = subpart_index;
-                                    list->first_instance = items.instances.count;
-                                    list->instance_count = 0;
+                                    list->instance_list_index = subpart_index;
+                                    list->first_visible_instance_list_instance_index = items.instances.count;
+                                    list->visible_instance_list_count = 0;
                                     list->mesh_index = subpart->mesh_index;
                                     unsigned short instance_index = subpart->indices[0];
                                     {
@@ -284,7 +284,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                                                 visible_instance->region_cluster_bitvector_start_index = bitvector_index;
                                                                 visible_instance->part_bitvector = 0;
                                                                 visible_instance->alpha_byte = (unsigned char)(alpha * 255.0f);
-                                                                list->instance_count++;
+                                                                list->visible_instance_list_count++;
                                                                 visibility_collection_structure_instance_mark_with_data(
                                                                     bsp_index, current_index, instance_entry_index);
                                                             }
@@ -303,7 +303,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                             }
                                         }
                                     }
-                                    if (list->instance_count == 0) {
+                                    if (list->visible_instance_list_count == 0) {
                                         items.instance_list.count--;
                                     }
                                 }
@@ -332,8 +332,8 @@ void c_visibility_collection::generate_structure_visible_subparts()
              items.instance_list.list_iterator_new(&iterator, c_visible_items::get_instance_list_starting_index());
         list; list = items.instance_list.list_iterator_next(&iterator))
     {
-        long first = list->first_instance;
-        long end = first + list->instance_count;
+        long first = list->first_visible_instance_list_instance_index;
+        long end = first + list->visible_instance_list_count;
         for (long i = first; i < end; ++i)
         {
             s_visible_instances *instance = &items.instances[i];
@@ -368,7 +368,7 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
     subpart_hits.clear();
     subpart_partial_hits.clear();
     structure_bsp *bsp = visibility_collection_structure_region_bsp_get(visible->cluster_reference.bsp_index);
-    const visibility_cluster *region_cluster = visibility_collection_structure_visibility_region_get_cluster(region, visible->region_cluster);
+    const visibility_cluster *region_cluster = visibility_collection_structure_visibility_region_get_cluster(region, visible->region_cluster_index);
     structure_cluster *cluster = (structure_cluster *)tag_block_get_element_with_size(
         &bsp->clusters, visible->cluster_reference.cluster_index, sizeof(structure_cluster));
     const s_render_geometry *geometry = g_render_structure_globals.render_geometry[visible->cluster_reference.bsp_index];
@@ -453,7 +453,7 @@ void c_visibility_collection::generate_instance_visible_parts(s_visible_instance
     structure_instanced_geometry_definition *definitions = visibility_collection_structure_collision_definitions_get(visible->structure_bsp_index);
     const s_render_geometry *geometry = g_render_structure_globals.render_geometry[visible->structure_bsp_index];
     s_mesh *mesh = (s_mesh *)tag_block_get_element_with_size(
-        &geometry->meshes, (unsigned short)definitions[instance->definition_index].mesh_index, sizeof(s_mesh));
+        &geometry->meshes, (unsigned short)definitions[instance->definition_block_index].mesh_index, sizeof(s_mesh));
     if (mesh->parts.count > 0)
     {
         visible->part_bitvector = get_part_bitvector_space(mesh->parts.count);
@@ -477,8 +477,8 @@ float c_visibility_collection::compute_instance_alpha(structure_instanced_geomet
  float alpha=1.0f;
  scenario_structure_bsp_reference *structure = (scenario_structure_bsp_reference *)tag_block_get_element_with_size(
      &global_scenario->structure_bsp_references, bsp_index, sizeof(scenario_structure_bsp_reference));
- if(structure->fade_start>0 && structure->fade_start>structure->fade_end){fade_start=structure->fade_start;fade_end=structure->fade_end;}
- if(geometry->fade_start>0 && geometry->fade_start>=geometry->fade_end){fade_start=geometry->fade_start;fade_end=geometry->fade_end;}
+ if(structure->default_instance_fade_start_pixels>0 && structure->default_instance_fade_start_pixels>structure->default_instance_fade_end_pixels){fade_start=structure->default_instance_fade_start_pixels;fade_end=structure->default_instance_fade_end_pixels;}
+ if(geometry->fade_screen_pixels_start>0 && geometry->fade_screen_pixels_start>=geometry->fade_screen_pixels_end){fade_start=geometry->fade_screen_pixels_start;fade_end=geometry->fade_screen_pixels_end;}
  if(fade_start>0 && fade_start>=fade_end){
   float scale=PIN(g_player_render_tuning.instance_fade_modifier,0.001f,1.0f);
   if(view){

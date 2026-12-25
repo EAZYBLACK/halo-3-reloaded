@@ -20,7 +20,7 @@ struct hs_thread
     short padding6;
     long sleep_until;
     long latent_sleep_until;
-    short stack_offset;
+    short stack;
     short padding12;
     long result;
     long tracking_index;
@@ -29,7 +29,7 @@ struct hs_thread
     unsigned char ai_flags;
     unsigned char ai_data;
     long ai_index;
-    char stack[0x500];
+    char stack_data[0x500];
 };
 
 typedef char hs_thread_result_offset[(((unsigned long)&((hs_thread *)0)->result) == 0x14) ? 1 : -1];

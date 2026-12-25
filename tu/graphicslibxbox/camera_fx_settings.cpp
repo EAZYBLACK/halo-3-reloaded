@@ -269,7 +269,7 @@ float half_to_real(unsigned short half)
 
 float c_exposure::get_min_historic_exposure(float seconds)
 {
-  long count = (long)((float)tls_game_time_globals()->ticks_per_second * seconds);
+  long count = (long)((float)tls_game_time_globals()->tick_rate * seconds);
   count = MIN(MAX(count, 1), 60);
   long index = next_index - count;
   if (index < 0)
@@ -344,7 +344,7 @@ extern "C" void render_animate_exposure_full(float start_a, float target_a, floa
     scripted_exposure_game_globals->g_original_exposure_stops = start_a;
     scripted_exposure_game_globals->g_target_exposure_stops = target_a;
     scripted_exposure_game_globals->g_exposure_animation_start_time = tls_game_time_globals()->time;
-    scripted_exposure_game_globals->g_exposure_animation_end_time = scripted_exposure_game_globals->g_exposure_animation_start_time + (long)ceilf((float)tls_game_time_globals()->ticks_per_second * duration_seconds);
+    scripted_exposure_game_globals->g_exposure_animation_end_time = scripted_exposure_game_globals->g_exposure_animation_start_time + (long)ceilf((float)tls_game_time_globals()->tick_rate * duration_seconds);
 }
 
 // @address 0x464590 render_exposure_set_environment_darken
@@ -440,7 +440,7 @@ void c_camera_fx_settings::set_defaults(bool)
 
 float c_exposure::get_max_historic_exposure(float seconds)
 {
-  long count = (long)((float)tls_game_time_globals()->ticks_per_second * seconds);
+  long count = (long)((float)tls_game_time_globals()->tick_rate * seconds);
   count = MIN(MAX(count, 1), 60);
   long index = next_index - count;
   if (index < 0)

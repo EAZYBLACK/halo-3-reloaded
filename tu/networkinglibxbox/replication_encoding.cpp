@@ -46,18 +46,18 @@ bool player_motion_valid(const s_player_motion *motion)
     valid = valid && motion != 0;
     valid = valid && motion->control_context >= 0 && motion->control_context < 2;
     if (motion->control_context == 1)
-        valid = valid && motion->identifier < 16;
+        valid = valid && motion->control_context_identifier < 16;
     else
-        valid = valid && motion->identifier == 255;
-    valid = valid && replication_encoding_valid_angles2d(&motion->facing);
+        valid = valid && motion->control_context_identifier == 255;
+    valid = valid && replication_encoding_valid_angles2d(&motion->desired_facing_angles);
     valid = valid && replication_encoding_valid_vector2d(&motion->throttle);
     valid = valid && fabsf(motion->throttle.i) <= 1.0f;
     valid = valid && fabsf(motion->throttle.j) <= 1.0f;
-    valid = valid && (unsigned int)(motion->flags & ~63) == 0;
+    valid = valid && (unsigned int)(motion->motion_flags & ~63) == 0;
     valid = valid && (motion->primary == -1 || (motion->primary >= 0 && motion->primary < 4));
     valid = valid && (motion->secondary == -1 || (motion->secondary >= 0 && motion->secondary < 4));
     valid = valid && (motion->primary == -1 || motion->primary != motion->secondary);
-    valid = valid && (motion->zoom == -1 || (motion->zoom >= 0 && motion->zoom < 4));
+    valid = valid && (motion->zoom_level == -1 || (motion->zoom_level >= 0 && motion->zoom_level < 4));
     return valid;
 }
 
@@ -181,25 +181,25 @@ void player_motion_encode(c_bitstream *packet, const s_player_motion *motion)
 {
     packet->write_integer("type", motion->control_context, 1);
     if (motion->control_context == 1)
-        packet->write_integer("identifier", motion->identifier, 4);
-    packet->write_quantized_real("yaw", motion->facing.yaw, 0.0f, 6.2831855f, 13, false, false);
-    packet->write_quantized_real("pitch", motion->facing.pitch, -3.1415927f, 3.1415927f, 12, false, false);
+        packet->write_integer("identifier", motion->control_context_identifier, 4);
+    packet->write_quantized_real("yaw", motion->desired_facing_angles.yaw, 0.0f, 6.2831855f, 13, false, false);
+    packet->write_quantized_real("pitch", motion->desired_facing_angles.pitch, -3.1415927f, 3.1415927f, 12, false, false);
     packet->write_quantized_real("throttle-x", motion->throttle.i, -1.0f, 1.0f, 5, true, false);
     packet->write_quantized_real("throttle-y", motion->throttle.j, -1.0f, 1.0f, 5, true, false);
-    packet->write_bool("motion-flags-exist", motion->flags != 0);
-    if (motion->flags != 0)
-        packet->write_integer("motion-flags", motion->flags, 6);
+    packet->write_bool("motion-flags-exist", motion->motion_flags != 0);
+    if (motion->motion_flags != 0)
+        packet->write_integer("motion-flags", motion->motion_flags, 6);
     packet->write_integer("weapon-set-identifier", motion->weapon_set + 1, 5);
     packet->write_integer("primary-weapon-index", motion->primary + 1, 3);
     packet->write_integer("secondary-weapon-index", motion->secondary + 1, 3);
-    packet->write_integer("zoom-level", motion->zoom + 1, 2);
-    packet->write_bool("primary-predicted-fire-primary", motion->fire[0]);
-    packet->write_bool("primary-predicted-fire-secondary", motion->fire[1]);
-    packet->write_bool("secondary-predicted-fire-primary", motion->fire[2]);
-    packet->write_bool("secondary-predicted-fire-secondary", motion->fire[3]);
+    packet->write_integer("zoom-level", motion->zoom_level + 1, 2);
+    packet->write_bool("primary-predicted-fire-primary", motion->predicted_weapon_fire[0]);
+    packet->write_bool("primary-predicted-fire-secondary", motion->predicted_weapon_fire[1]);
+    packet->write_bool("secondary-predicted-fire-primary", motion->predicted_weapon_fire[2]);
+    packet->write_bool("secondary-predicted-fire-secondary", motion->predicted_weapon_fire[3]);
     packet->write_bool("predicted-aim-assist-exists", motion->predicted_aim_assist_valid);
     if (motion->predicted_aim_assist_valid)
-        predicted_aim_assist_encode(packet, &motion->aim_assist);
+        predicted_aim_assist_encode(packet, &motion->predicted_aim_assist);
     packet->write_bool("motion-sensor-velocity-threshold-exceeded", motion->player_velocity_exceeds_motion_sensor_threshold);
 }
 
@@ -207,32 +207,32 @@ bool player_motion_decode(c_bitstream *packet, s_player_motion *motion)
 {
     bool success = true;
     memset(motion, 0, sizeof(*motion));
-    motion->identifier = 255;
-    motion->aim_assist.primary_autoaim_level = 0.0f;
-    motion->aim_assist.secondary_autoaim_level = 0.0f;
-    motion->aim_assist.entity_index = -1;
-    motion->aim_assist.model_target_index = -1;
+    motion->control_context_identifier = 255;
+    motion->predicted_aim_assist.primary_autoaim_level = 0.0f;
+    motion->predicted_aim_assist.secondary_autoaim_level = 0.0f;
+    motion->predicted_aim_assist.entity_index = -1;
+    motion->predicted_aim_assist.model_target_index = -1;
     motion->control_context = packet->read_integer("type", 1);
     if (motion->control_context == 1)
-        motion->identifier = (unsigned char)packet->read_integer("identifier", 4);
-    motion->facing.yaw = packet->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
-    motion->facing.pitch = packet->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
+        motion->control_context_identifier = (unsigned char)packet->read_integer("identifier", 4);
+    motion->desired_facing_angles.yaw = packet->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
+    motion->desired_facing_angles.pitch = packet->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
     motion->throttle.i = packet->read_quantized_real("throttle-x", -1.0f, 1.0f, 5, true);
     motion->throttle.j = packet->read_quantized_real("throttle-y", -1.0f, 1.0f, 5, true);
     if (packet->read_bool("motion-flags-exist"))
-        motion->flags = (unsigned short)packet->read_integer("motion-flags", 6);
+        motion->motion_flags = (unsigned short)packet->read_integer("motion-flags", 6);
     motion->weapon_set = (short)(packet->read_integer("weapon-set-identifier", 5) - 1);
     motion->primary = (signed char)(packet->read_integer("primary-weapon-index", 3) - 1);
     motion->secondary = (signed char)(packet->read_integer("secondary-weapon-index", 3) - 1);
-    motion->zoom = (short)(packet->read_integer("zoom-level", 2) - 1);
-    motion->fire[0] = packet->read_bool("primary-predicted-fire-primary");
-    motion->fire[1] = packet->read_bool("primary-predicted-fire-secondary");
-    motion->fire[2] = packet->read_bool("secondary-predicted-fire-primary");
-    motion->fire[3] = packet->read_bool("secondary-predicted-fire-secondary");
+    motion->zoom_level = (short)(packet->read_integer("zoom-level", 2) - 1);
+    motion->predicted_weapon_fire[0] = packet->read_bool("primary-predicted-fire-primary");
+    motion->predicted_weapon_fire[1] = packet->read_bool("primary-predicted-fire-secondary");
+    motion->predicted_weapon_fire[2] = packet->read_bool("secondary-predicted-fire-primary");
+    motion->predicted_weapon_fire[3] = packet->read_bool("secondary-predicted-fire-secondary");
     motion->predicted_aim_assist_valid = packet->read_bool("predicted-aim-assist-exists");
     if (motion->predicted_aim_assist_valid)
     {
-        bool decoded = predicted_aim_assist_decode(packet, &motion->aim_assist);
+        bool decoded = predicted_aim_assist_decode(packet, &motion->predicted_aim_assist);
         success = success && decoded;
     }
     motion->player_velocity_exceeds_motion_sensor_threshold = packet->read_bool("motion-sensor-velocity-threshold-exceeded");

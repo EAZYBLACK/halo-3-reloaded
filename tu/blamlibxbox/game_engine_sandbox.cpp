@@ -380,9 +380,9 @@ static __forceinline bool game_engine_sandbox_object_has_parent(long object_inde
 // @address 0x1e2438 map_variant_update
 extern "C" void map_variant_update(c_map_variant *variant)
 {
-  for (long index = 0; index < variant->variant_object_count; ++index) {
+  for (long index = 0; index < variant->m_number_of_variant_objects; ++index) {
     s_variant_object_datum *entry = &variant->m_variant_objects[index];
-    if (index >= variant->scenario_object_count) {
+    if (index >= variant->m_number_of_scenario_objects) {
       if (entry->reuse_timeout > 0)
         --entry->reuse_timeout;
       else
@@ -545,7 +545,7 @@ void c_sandbox_engine::player_added(long player_index) const
   if (active != 0)
     return;
   c_map_variant *players = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
-  for (int i = 0; i < players->variant_object_count; i++) {
+  for (int i = 0; i < players->m_number_of_variant_objects; i++) {
     unsigned short flags = players->m_variant_objects[i].flags.m_storage;
     unsigned char a = (flags >> 6) & 1;
     unsigned char b = (flags >> 1) & 1;
@@ -841,7 +841,7 @@ void game_engine_sandbox_compute_budget_total(c_map_variant *state)
     }
     if (total > state->m_maximum_budget)
       total = state->m_maximum_budget;
-    state->budget_spent = total;
+    state->m_spent_budget = total;
   }
 }
 
@@ -871,8 +871,8 @@ float game_engine_sandbox_get_object_radius(unsigned long object_index)
   unsigned long index = object->model.index;
   if (index != 0xffffffff) {
     s_model_definition *other = (s_model_definition *)global_tag_instances[datum_index_to_absolute_index(index)].definition;
-    if (other->object_data.count() > 0) {
-      s_model_object_data *extra = (s_model_object_data *)other->object_data.address;
+    if (other->model_object_data.count() > 0) {
+      s_model_object_data *extra = (s_model_object_data *)other->model_object_data.address;
       if (extra != 0) {
         float limit = extra->radius;
         if (result <= limit)
@@ -1073,13 +1073,13 @@ void game_engine_sandbox_update_budget_quotas(long player_index, long definition
   if (!game_engine_sandbox_game_simulation_is_4(game_globals)) {
     unsigned char current_maximum = quota->maximum_count;
     if (maximum_count > current_maximum) {
-      if ((float)(maximum_count - current_maximum) * quota->price_per_item + map_variant->budget_spent >= map_variant->m_maximum_budget)
+      if ((float)(maximum_count - current_maximum) * quota->price_per_item + map_variant->m_spent_budget >= map_variant->m_maximum_budget)
         maximum_count = current_maximum;
     }
     quota->maximum_count = PIN(maximum_count, quota->placed_on_map, quota->maximum_allowed);
     quota->minimum_count = PIN(minimum_count, 0, quota->placed_on_map);
     long variant_index = -1;
-    for (long i = 0; i < map_variant->variant_object_count; i++) {
+    for (long i = 0; i < map_variant->m_number_of_variant_objects; i++) {
       if (map_variant->m_variant_objects[i].definition_index == quota_index)
         variant_index = i;
     }
@@ -1215,8 +1215,8 @@ void game_engine_sandbox_variant_properties_change_enqueue(long player_index, lo
     // The editor action reuses the datum slot after the comparison.
     s_simulation_queue_sandbox_event_data &action = *new (&datum) s_simulation_queue_sandbox_event_data;
     action.properties.game_engine_flags = 0;
-    action.properties.placement_flags = 12;
-    action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
+    action.properties.flags = 12;
+    action.properties.shape = _multiplayer_object_boundary_shape_unused;
     action.properties.spawn_time_in_seconds = 0;
     action.properties.shared_storage = 0;
     action.properties.boundary_negative_height = k_real_zero_storage;
@@ -1262,7 +1262,7 @@ static __forceinline bool game_engine_sandbox_variant_flag_test(unsigned short f
 // @address 0x1e4028 map_variant_reset_objects
 extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
 {
-  for (long index = 0; index < map_variant->variant_object_count; index++) {
+  for (long index = 0; index < map_variant->m_number_of_variant_objects; index++) {
     s_variant_object_datum *variant_object = &map_variant->m_variant_objects[index];
     if ((variant_object->flags & 0x3ff) == 0)
       continue;
@@ -1350,14 +1350,14 @@ void c_sandbox_engine::build_simulation_update(unsigned long *flags, long state_
     }
   }
   if (*flags & 0x100) {
-    short round_time = (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.budget_spent;
+    short round_time = (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_spent_budget;
     if (data->currently_spent_budget != round_time) {
       changed |= 0x100;
       data->currently_spent_budget = round_time;
     }
   }
   if (*flags & 0x200) {
-    long value = (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.variant_object_count;
+    long value = (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_number_of_variant_objects;
     if (data->number_of_variant_objects != value) {
       changed |= 0x200;
       data->number_of_variant_objects = value;
@@ -1402,11 +1402,11 @@ bool c_sandbox_engine::apply_simulation_update(unsigned long flags, long state_d
     }
   }
   if (flags & 0x100) {
-    if (data->currently_spent_budget != (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.budget_spent)
-      ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.budget_spent = (float)data->currently_spent_budget;
+    if (data->currently_spent_budget != (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_spent_budget)
+      ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_spent_budget = (float)data->currently_spent_budget;
   }
   if (flags & 0x200)
-    ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.variant_object_count = (short)data->number_of_variant_objects;
+    ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_number_of_variant_objects = (short)data->number_of_variant_objects;
   if (flags & 0x400)
     ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.game_engine_subtype = data->game_engine_subtype;
   return result;
@@ -1431,12 +1431,12 @@ void player_drop_object(long object_index, float time)
   action.properties.game_engine_flags = 0;
   action.properties.boundary_negative_height = k_real_zero_storage;
   action.properties.boundary_positive_height = k_real_zero_storage;
-  action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
+  action.properties.shape = _multiplayer_object_boundary_shape_unused;
   action.properties.boundary_box_length = k_real_zero_storage;
   action.properties.spawn_time_in_seconds = 0;
   action.properties.boundary_width = k_real_zero_storage;
   action.properties.shared_storage = 0;
-  action.properties.placement_flags = 12;
+  action.properties.flags = 12;
   action.properties.cached_object_type = 0;
   action.properties.team_affiliation = _map_variant_team_designator_invalid;
   __int64 *p = (__int64 *)&action;
@@ -1559,7 +1559,7 @@ void c_sandbox_engine::update(void) const
         if ((unsigned short)object->map_variant_index != 0xffff) {
           s_variant_object_datum variant_object;
           globals->runtime_map_variant.get_variant_object_datum(object->map_variant_index, &variant_object);
-          if (variant_object.multiplayer_game_object_properties.boundary_shape.get() != 0) {
+          if (variant_object.multiplayer_game_object_properties.shape.get() != 0) {
             multiplayer_object_calculate_boundary_geometry(object_index, &variant_object, 0);
             multiplayer_object_submit_boundary((const vip_s_implicit_geometry_shape *)&variant_object,
                 &global_real_argb_colors[_real_argb_white], object_index);
@@ -1778,12 +1778,12 @@ void c_sandbox_engine::toggle_player_mode(long player_index) const
 static __forceinline float game_engine_sandbox_get_budget_fraction(const c_map_variant *budget, float *used, float *limit)
 {
   if (used)
-    *used = budget->budget_spent;
+    *used = budget->m_spent_budget;
   if (limit)
     *limit = budget->m_maximum_budget;
   float result;
   if (!(budget->m_maximum_budget <= 0.0001f))
-    result = budget->budget_spent / budget->m_maximum_budget;
+    result = budget->m_spent_budget / budget->m_maximum_budget;
   else
     result = 0.0f;
   return result;
@@ -1798,7 +1798,7 @@ void c_sandbox_engine::promote_to_simulation_authority(void) const
       simulation_action_game_map_variant_create_for_chunk(i);
   }
   map_variant_reset_objects(&((s_game_engine_globals *)game_engine_globals)->runtime_map_variant);
-  for (long i = 0; i < ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.variant_object_count; i++)
+  for (long i = 0; i < ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_number_of_variant_objects; i++)
     simulation_action_game_map_variant_update_internal(i, 8, 0);
   {
     c_player_in_game_iterator players;
@@ -2100,9 +2100,9 @@ bool c_sandbox_engine::handle_incoming_simulation_event(e_simulation_event_type 
   bool result = false;
   if (event_type == _simulation_event_type_player_editor_request) {
     const s_player_editor_request_event_data *data = (const s_player_editor_request_event_data *)payload;
-    long player_index = player_try_and_get_player_index_from_absolute_player_index(data->request_player_index);
+    long player_index = player_try_and_get_player_index_from_absolute_player_index(data->requesting_player_absolute_index);
     if (player_index != -1) {
-      switch (data->event_type) {
+      switch (data->type) {
       case 0:
         {
           bool editing = player_in_edit_mode(player_index);
@@ -2111,11 +2111,11 @@ bool c_sandbox_engine::handle_incoming_simulation_event(e_simulation_event_type 
           if (editing) {
             long variant_index = ((s_game_engine_globals *)game_engine_globals)->sandbox.edited_object_ids[datum_index_to_absolute_index(player_index)];
             if (variant_index != -1) {
-              const real_vector3d *velocity = &data->forward;
+              const real_vector3d *velocity = &data->placement_forward;
               if (velocity->i * velocity->i + velocity->j * velocity->j + velocity->k * velocity->k > 0.0001f) {
                 long object_index = ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_variant_objects[variant_index].object_index;
                 if (object_index != -1)
-                  sandbox_update_object_position(false, object_index, &data->placement_location, velocity, &data->up);
+                  sandbox_update_object_position(false, object_index, &data->placement_location, velocity, &data->placement_up);
               }
             }
           }
@@ -2126,7 +2126,7 @@ bool c_sandbox_engine::handle_incoming_simulation_event(e_simulation_event_type 
             real_point3d origin;
             real_vector3d up;
             real_vector3d forward;
-            position = data->player_position;
+            position = data->player_location;
             forward = data->player_forward;
             up = data->player_up;
             unit_get_camera_position(player->unit_index, &camera_position);
@@ -2150,9 +2150,9 @@ bool c_sandbox_engine::handle_incoming_simulation_event(e_simulation_event_type 
           if (variant_index != -1) {
             long object_index = ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_variant_objects[variant_index].object_index;
             if (object_index != -1) {
-              const real_vector3d *velocity = &data->forward;
+              const real_vector3d *velocity = &data->placement_forward;
               if (velocity->i * velocity->i + velocity->j * velocity->j + velocity->k * velocity->k > 0.0001f) {
-                sandbox_update_object_position(false, object_index, &data->placement_location, velocity, &data->up);
+                sandbox_update_object_position(false, object_index, &data->placement_location, velocity, &data->placement_up);
                 c_sandbox_engine::player_unlock_object(player_index, data->throw_force, false);
               }
             }
@@ -2172,7 +2172,7 @@ bool c_sandbox_engine::handle_incoming_simulation_event(e_simulation_event_type 
         break;
       case 6:
         if (player_in_edit_mode(player_index))
-          game_engine_sandbox_variant_properties_change_enqueue(player_index, data->edit_object_id, (const int *)&data->properties);
+          game_engine_sandbox_variant_properties_change_enqueue(player_index, data->edit_object_id, (const int *)&data->object_properties);
         break;
       case 7:
         if (player_in_edit_mode(player_index))
@@ -2239,7 +2239,7 @@ static void sandbox_finish_keyboard_duplicate(long player_index, bool cancel)
     return;
   long elapsed = game_time_globals->time - g_keyboard_duplicate.tick;
   if (cancel || player_index != g_keyboard_duplicate.player || player_get(player_index)->unit_index != g_keyboard_duplicate.unit ||
-      elapsed < 0 || elapsed > 3 * game_time_globals->ticks_per_second) {
+      elapsed < 0 || elapsed > 3 * game_time_globals->tick_rate) {
     g_keyboard_duplicate.pending = false;
     return;
   }
@@ -2251,7 +2251,7 @@ static void sandbox_finish_keyboard_duplicate(long player_index, bool cancel)
   long slot = copy->map_variant_index;
   c_map_variant &map = tls_game_engine_globals()->runtime_map_variant;
   object_datum *source = (object_datum *)object_try_and_get_and_verify_type(g_keyboard_duplicate.source, -1);
-  if (!source || slot < 0 || slot >= map.variant_object_count || source->map_variant_index == NONE ||
+  if (!source || slot < 0 || slot >= map.m_number_of_variant_objects || source->map_variant_index == NONE ||
       (g_keyboard_duplicate.occupied[slot / 32] & (1u << (slot % 32))))
     return;
   const s_variant_object_datum &original = map.m_variant_objects[source->map_variant_index];
@@ -2272,14 +2272,14 @@ static void sandbox_repeat_placement(long player_index, long aimed_object)
     return;
   c_map_variant &map = tls_game_engine_globals()->runtime_map_variant;
   long variant_index = object_get(aimed_object)->map_variant_index;
-  if (variant_index < 0 || variant_index >= map.variant_object_count)
+  if (variant_index < 0 || variant_index >= map.m_number_of_variant_objects)
     return;
   long quota_index = map.m_variant_objects[variant_index].definition_index;
   if (quota_index < 0 || quota_index >= map.m_number_of_placeable_object_quotas)
     return;
   const s_variant_quota &quota = map.quotas[quota_index];
   if (quota.price_per_item < 0 || quota.placed_on_map >= quota.maximum_allowed ||
-      (quota.placed_on_map >= quota.maximum_count && map.current_budget + quota.price_per_item > map.maximum_budget))
+      (quota.placed_on_map >= quota.maximum_count && map.m_spent_budget + quota.price_per_item > map.maximum_budget))
     return;
   g_keyboard_duplicate.source = map.m_variant_objects[variant_index].object_index;
   if (g_keyboard_duplicate.source == NONE)
@@ -2288,7 +2288,7 @@ static void sandbox_repeat_placement(long player_index, long aimed_object)
   g_keyboard_duplicate.unit = player_get(player_index)->unit_index;
   g_keyboard_duplicate.tick = game_time_globals->time;
   memset(g_keyboard_duplicate.occupied, 0, sizeof(g_keyboard_duplicate.occupied));
-  for (long i = 0; i < map.variant_object_count; ++i)
+  for (long i = 0; i < map.m_number_of_variant_objects; ++i)
     if (map.m_variant_objects[i].object_index != NONE)
       g_keyboard_duplicate.occupied[i / 32] |= 1u << (i % 32);
   g_keyboard_duplicate.pending = true;
@@ -2375,9 +2375,9 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
             }
 #if !defined(_XBOX) || defined(__clang__)
             if (input_abstraction_button_down_input_frames(controller_index, *rotate_button) >=
-                (long)((float)game_time_globals->ticks_per_second * 0.4f + 0.5f))
+                (long)((float)game_time_globals->tick_rate * 0.4f + 0.5f))
 #else
-            if (rotate_button->down_frames() >= (long)((float)game_time_globals->ticks_per_second * 0.4f + 0.5f))
+            if (rotate_button->down_frames() >= (long)((float)game_time_globals->tick_rate * 0.4f + 0.5f))
 #endif
             {
               moved = true;
@@ -2745,7 +2745,7 @@ void c_sandbox_engine::update_player(long player_index) const
         }
         if (valid && variant_object.definition_index != -1 && globals->runtime_map_variant.quotas[variant_object.definition_index].price_per_item < 0.0f)
           valid = false;
-        if (variant_object.multiplayer_game_object_properties.boundary_shape.get() != 0 && (object_get(object_index))->multiplayer_data_offset != -1)
+        if (variant_object.multiplayer_game_object_properties.shape.get() != 0 && (object_get(object_index))->multiplayer_data_offset != -1)
           ((s_game_engine_globals *)globals)->sandbox.last_rendered_boundary_object_index = object_index;
       } else {
         valid = false;
@@ -2775,7 +2775,7 @@ void c_sandbox_engine::update_player(long player_index) const
       s_variant_object_datum variant_object;
       s_game_engine_globals *globals = (s_game_engine_globals *)game_engine_globals;
       globals->runtime_map_variant.get_variant_object_datum(object->map_variant_index, &variant_object);
-      if (variant_object.multiplayer_game_object_properties.boundary_shape.get() != 0)
+      if (variant_object.multiplayer_game_object_properties.shape.get() != 0)
         ((s_game_engine_globals *)globals)->sandbox.last_rendered_boundary_object_index = object_index;
     }
     if (!sandbox_game_is_playback() && player->unit_index != -1) {

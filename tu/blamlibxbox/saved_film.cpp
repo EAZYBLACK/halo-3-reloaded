@@ -323,7 +323,7 @@ struct s_blf_chunk_saved_screenshot_camera
 {
     s_blf_header header;
     long dummy_data_size;
-    char camera_data[0x158];
+    char camera[0x158];
     long game_time;
     long film_tick;
 };
@@ -2348,7 +2348,7 @@ extern "C" void screenshots_uploader_start_progress_spinner(c_screenshots_upload
     if (screen != 0)
     {
         gui_widget_set_use_alternate_ambient_state((c_gui_widget *)screen, 1);
-        unsigned long current_time = g_user_interface_globals.milliseconds.value;
+        unsigned long current_time = g_user_interface_globals.m_current_milliseconds.value;
         _ReadWriteBarrier();
         __lwsync();
         uploader->m_screenshot_upload_time = current_time;
@@ -2361,7 +2361,7 @@ extern "C" void screenshots_uploader_start_progress_spinner(c_screenshots_upload
             c_load_in_progress_mini_screen_message *message =
                 new (storage) c_load_in_progress_mini_screen_message(0x100b4, uploader->m_controller_index, _console_window, 0x100ed, 0x100ee, 0, 1);
             ::user_interface_messaging_post(message);
-            unsigned long current_time = g_user_interface_globals.milliseconds.value;
+            unsigned long current_time = g_user_interface_globals.m_current_milliseconds.value;
             _ReadWriteBarrier();
         __lwsync();
             uploader->m_progress_spinner_active = 1;
@@ -2397,7 +2397,7 @@ extern "C" void screenshots_uploader_update(c_screenshots_uploader *unused)
     }
     if (uploader->m_screenshots_uploader_task == _screenshots_uploader_task_none)
     {
-        unsigned long current_time = g_user_interface_globals.milliseconds.value;
+        unsigned long current_time = g_user_interface_globals.m_current_milliseconds.value;
         _ReadWriteBarrier();
         __lwsync();
         if (current_time - uploader->m_screenshot_upload_time > 0xbb8)
@@ -2427,7 +2427,7 @@ extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_control
     header.camera.header.chunk_size = sizeof(s_blf_chunk_saved_screenshot_camera);
     header.camera.header.version_major = 2;
     header.camera.header.version_minor = 1;
-    memcpy(header.camera.camera_data, camera_data, sizeof(header.camera.camera_data));
+    memcpy(header.camera.camera, camera_data, sizeof(header.camera.camera));
     header.camera.dummy_data_size = p1;
     header.camera.game_time = game_time_get();
     header.camera.film_tick = saved_film_manager_globals.saved_film.m_current_tick;

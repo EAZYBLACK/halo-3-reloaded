@@ -4,10 +4,7 @@
 #include "math/real_math_types.h"
 
 struct s_unit_weapon_set {
-    union {
-        short set_identifier;
-        short identifier;
-    };
+    short set_identifier;
     union {
         signed char weapon_indices[2];
         unsigned char indices[2];
@@ -17,11 +14,7 @@ struct s_unit_weapon_set {
 struct s_aim_assist_targeting_result {
     long player_index;
     long object_index;
-    union {
-        long model_target;
-        long model_target_index;
-        long model_index;
-    };
+    long model_target_index;
     float primary_autoaim_level;
     float secondary_autoaim_level;
     real_vector3d target_lead_vector;
@@ -44,18 +37,9 @@ struct unit_control_data {
     real_vector3d throttle;
     float primary_trigger;
     float secondary_trigger;
-    union {
-        real_vector3d facing_vector;
-        real_vector3d facing;
-    };
-    union {
-        real_vector3d aiming_vector;
-        real_vector3d aiming;
-    };
-    union {
-        real_vector3d looking_vector;
-        real_vector3d looking;
-    };
+    real_vector3d facing_vector;
+    real_vector3d aiming_vector;
+    real_vector3d looking_vector;
     real_point3d gaze_position;
     union {
         s_aim_assist_targeting_result aim_assist_data;

@@ -295,7 +295,7 @@ bool c_lights_view::setup_shadow_camera_and_projection(light_state *state, light
     render_projection *projection = &view->rasterizer_projection;
     render_camera *camera = &view->rasterizer_camera;
     bool result = false;
-    if (geometry->field_of_view < 3.1414928f && (short)geometry->type != 0)
+    if (geometry->field_of_view < 3.1414928f && (short)geometry->geometry_type != 0)
     {
     float zoom;
     float aspect = 1.0f / geometry->intermediate.frustum.inverse_aspect;
@@ -434,7 +434,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
     render_lights_push_object_marker();
     render_submit_visibility();
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
-    bool shadows = (definition->flags & 2) != 0 && (short)geometry->type != 0;
+    bool shadows = (definition->flags & 2) != 0 && (short)geometry->geometry_type != 0;
     if (shadows) {
         c_view::begin(this);
         render_setup_window((const render_camera *)&state->rasterizer_camera, (const render_projection *)&state->rasterizer_projection);

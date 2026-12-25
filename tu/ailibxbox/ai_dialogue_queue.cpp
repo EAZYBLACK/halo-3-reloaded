@@ -145,7 +145,7 @@ float ai_dialogue_queue_unit_vocalization_weight(long unit_index, short vocaliza
         long record_index = team->first_record_index;
         long now = dialogue_queue_time_get();
         long end_time = (long)((float)now + 0.5f);
-        short extra_ticks = (short)(long)((float)tls_game_time_globals()->ticks_per_second + 0.5f);
+        short extra_ticks = (short)(long)((float)tls_game_time_globals()->tick_rate + 0.5f);
         if (dialogue->current.priority > 0 && now + dialogue->sound_timer > end_time) {
             weight = 0.5f;
         } else {
@@ -247,7 +247,7 @@ static __forceinline long dialogue_queue_time_get()
 }
 static __forceinline long dialogue_queue_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)tls_game_time_globals()->ticks_per_second + AI_REAL_CONSTANTS[0]);
+    return (long)(seconds * (float)tls_game_time_globals()->tick_rate + AI_REAL_CONSTANTS[0]);
 }
 static __forceinline bool dialogue_queue_retry(long index)
 {
@@ -355,14 +355,14 @@ void ai_dialogue_queue_update(void)
                         if (::unit_test_speech(record->speaker_unit_index, record->priority, -1, (long *)(0), (long *)(0))) {
                             unit_speech_item item;
                             memset(&item, 0, sizeof(item));
-                            item.vocalization = record->vocalization_index;
+                            item.vocalization_index = record->vocalization_index;
                             item.priority = (unsigned char)definition->priority;
-                            item.sound_index = record->sound_definition_index;
+                            item.sound_definition_index = record->sound_definition_index;
                             item.ai_notification_delay = record->notification_delay;
                             item.pause_time = record->post_delay;
                             item.vocalization_record_index = index;
                             memcpy(&item.ai, &record->ai_packet, sizeof(item.ai));
-                            memcpy(&item.permutation, &record->deterministic_permutation, sizeof(item.permutation));
+                            memcpy(&item.deterministic_permutation, &record->deterministic_permutation, sizeof(item.deterministic_permutation));
                             ::unit_speak(record->speaker_unit_index, (unit_speech_item *)&item);
 #if !defined(_XBOX) || defined(__clang__)
                             simulation_campaign_state_send_speech(record->speaker_unit_index, &item);
@@ -489,7 +489,7 @@ bool queue_add_record(team_dialogue_state *team, long index)
                 s_ai_dialogue_queue_entry *tail = vocalization_record_get(index);
                 do {
                     s_ai_dialogue_queue_entry * other = vocalization_record_get(following);
-                    long start = tail->start_time + (long)((float)tls_game_time_globals()->ticks_per_second * 0.2f + 0.5f);
+                    long start = tail->start_time + (long)((float)tls_game_time_globals()->tick_rate * 0.2f + 0.5f);
                     long *older = &other->start_time;
                     long *chosen = (*older > start) ? older : &start;
                     *older = *chosen;
@@ -515,7 +515,7 @@ bool queue_add_record(team_dialogue_state *team, long index)
 
 static __forceinline long ai_dialogue_queue_ticks(float seconds)
 {
-    return (long)(seconds * (float)tls_game_time_globals()->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)tls_game_time_globals()->tick_rate + 0.5f);
 }
 
 static __forceinline bool ai_dialogue_queue_add_record(short team, long index)

@@ -382,7 +382,7 @@ bool unit_action_vehicle_entry_submit(long object_index, const action_request *s
 
 static __forceinline long actions_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds*(float)game_time_globals->ticks_per_second+0.5f);
+    return (long)(seconds*(float)game_time_globals->tick_rate+0.5f);
 }
 static __forceinline void actions_player_ejection_finished(long index)
 {
@@ -687,7 +687,7 @@ void unit_action_morph_interrupt(long handle, e_action)
     if (index == -1) return;
     actor_datum *player = datum_get_typed<actor_datum>(actor_data, index);
     if (((1 << player->type) & 0x700000) == 0) return;
-    player->morph.morph_delay_ticks = (int)(((float)game_time_globals->ticks_per_second * 3.0f) + 0.5f);
+    player->morph.morph_delay_ticks = (int)(((float)game_time_globals->tick_rate * 3.0f) + 0.5f);
     player = datum_get_typed<actor_datum>(actor_data, object->unit.actor_index);
     player->morph.pending_form = -1;
     player->morph.pending_form_priority = -1;
@@ -941,7 +941,7 @@ extern "C" bool launch_emit_animation(long unit_index, s_action_state *state)
             if (state->emit_ai.emit_ai_ticks == -1)
             {
                 float seconds = channel->get_authored_primary_key_time();
-                if (seconds < 0.0f) state->emit_ai.emit_ai_ticks = game_time_globals->ticks_per_second;
+                if (seconds < 0.0f) state->emit_ai.emit_ai_ticks = game_time_globals->tick_rate;
                 else state->emit_ai.emit_ai_ticks = (short)actions_seconds_to_ticks_round(seconds);
             }
             success = true;
@@ -1951,7 +1951,7 @@ bool unit_action_melee_player_update(long object_index, e_action action)
         if (state->animation == 604 || state->animation == 605)
         {
             biped_datum *self = (biped_datum *)object_header_get(object_index)->datum;
-            int limit = (int)((float)game_time_globals->ticks_per_second * 0.067f + 0.5f);
+            int limit = (int)((float)game_time_globals->tick_rate * 0.067f + 0.5f);
             if (self->biped.physics.m_mode == 6)
             {
                 long target_index = self->biped.physics.get_mode_melee()->get_target_unit_index();
@@ -2500,9 +2500,9 @@ bool unit_action_smash_update(long unit_index, e_action action)
     {
         s_damage_data damage_data;
         damage_data_new(&damage_data, unit_index);
-        damage_data.reporting_info = actions_smash_damage_reporting_info_build(3, 0);
+        damage_data.damage_reporting_info = actions_smash_damage_reporting_info_build(3, 0);
         damage_data.scales[0] = 1.0f;
-        damage_compute_damage_owner_from_object_index(unit_index, &damage_data.owner);
+        damage_compute_damage_owner_from_object_index(unit_index, &damage_data.damage_owner);
         damage_data.collision_damage_object_index = unit_index;
         damage_data.definition_index = unit_definition->obstacle_smash_damage.index;
         damage_data.origin = origin;
@@ -2591,7 +2591,7 @@ bool unit_action_smash_submit(long unit_index, const action_request *request)
         if (motor_system_submit(unit_index, &motor_request) != _motor_result_failed)
         {
             c_motor_task *task = motor_task_find_by_action(unit_index, _action_smash);
-            state->smash_object_ticks = (short)(long)((float)game_time_globals->ticks_per_second * 0.8f + 0.5f);
+            state->smash_object_ticks = (short)(long)((float)game_time_globals->tick_rate * 0.8f + 0.5f);
             if (task)
             {
                 c_animation_channel *channel = motor_animation_task_get_channel(unit_index, task);
@@ -2600,7 +2600,7 @@ bool unit_action_smash_submit(long unit_index, const action_request *request)
                     float key_time = channel->get_authored_primary_key_time();
                     if (key_time >= 0.0f)
                     {
-                        state->smash_object_ticks = (short)(long)((float)game_time_globals->ticks_per_second * key_time + 0.5f);
+                        state->smash_object_ticks = (short)(long)((float)game_time_globals->tick_rate * key_time + 0.5f);
                     }
                 }
             }

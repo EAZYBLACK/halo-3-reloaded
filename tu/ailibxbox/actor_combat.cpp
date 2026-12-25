@@ -235,7 +235,7 @@ bool actor_get_weapon_bounds(long actor_index, character_weapon_properties *prop
    break;
   }
   if (distance)
-   *distance = weapon->maximum_range;
+   *distance = weapon->maximum_firing_range;
   result = true;
  }
  return result;
@@ -284,7 +284,7 @@ bool character_firing_pattern_calculate(long actor_index, float weight, characte
 
 static __forceinline long ai_seconds_to_ticks_round(float seconds)
 {
- return (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * seconds + AI_REAL_CONSTANTS[0]);
+ return (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * seconds + AI_REAL_CONSTANTS[0]);
 }
 
 static __forceinline bool actor_combat_task_group_grenade_allowed(unsigned short objective_index, short task_index)
@@ -521,7 +521,7 @@ static __forceinline bool actor_combat_uninspected_orphan(prop_ref_datum *ref)
   tracking_datum *orphan = datum_get<tracking_datum>(TLS_PROP_DATA, ref->tracking_index);
   if (orphan)
   {
-   short *flags = &orphan->tracking_view.flags;
+   short *flags = &orphan->view.flags;
    if (flags)
     result = ((unsigned long)~*flags >> 6) & 1;
    else
@@ -602,8 +602,8 @@ bool actor_start_first_burst_delay(long actor_index, character_weapon_properties
  {
   // match: 0x536ed8: pointer __restrict qualifier prevents alias reload
   character_weapon_properties *__restrict weapon = (character_weapon_properties *)properties;
-  float lower = weapon->first_delay_lower;
-  float upper = weapon->first_delay_upper;
+  float lower = weapon->first_burst_delay_lower_bound;
+  float upper = weapon->first_burst_delay_upper_bound;
   unsigned long *seed = TLS_RANDOM_SEED;
   random_seed_next(seed);
   float fraction = (float)(*seed >> 16) * 1.5259022e-05f;
@@ -853,7 +853,7 @@ static __forceinline long actor_combat_real_to_long_round(float value)
 
 static __forceinline long actor_combat_burst_seconds_to_ticks_round(float seconds)
 {
-    return actor_combat_real_to_long_round((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * seconds);
+    return actor_combat_real_to_long_round((float)TLS_GAME_TIME_GLOBALS->tick_rate * seconds);
 }
 
 static __forceinline float actor_combat_tangent(float angle)
@@ -905,7 +905,7 @@ void actor_start_burst(long actor_index, long weapon_object_index, character_wea
             actor->burst_damage_modifier *= weapon_properties->special_damage_modifier;
         actor->burst_error += weapon_properties->special_projectile_error;
     }
-    float nearby_target_distance = weapon_properties->bombardment_range;
+    float nearby_target_distance = weapon_properties->weapon_bombardment_range;
     if (nearby_target_distance > 0.0f && actor->current_fire_target_type_unsigned == 1) {
         prop_ref_datum *prop_ref = actor_combat_prop_ref_get(actor->current_fire_target_prop_index);
         find_nearby_target = prop_ref->status < 1 || prop_ref->line_of_sight == 0;
@@ -1143,7 +1143,7 @@ long actor_aim_grenade(long actor_index, const real_point3d *point, real_vector3
    prop_state *state = prop_state_get((const prop_ref_datum *)prop_ref);
    prop_find_pathfinding_location(actor_index, target_index);
    c_ai_point3d target_point = state->pathfinding_point;
-   target_point.point.z += 0.2f;
+   target_point.m_point.z += 0.2f;
    actor_combat_update_grenade_target(actor_index, &target_point);
   }
  }
@@ -1286,7 +1286,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
   if (ref_frame)
   {
    bool frame_result = false;
-   if (ai_reference_frame_inverse_transform_point(frame_index, &aim_point, &ref_frame->position))
+   if (ai_reference_frame_inverse_transform_point(frame_index, &aim_point, &ref_frame->m_point))
    {
     ref_frame->location[0] = frame_index;
     ref_frame->location[1] = scenario_structure_index_from_point(&aim_point);
@@ -1471,7 +1471,7 @@ static __forceinline bool actor_combat_update_flag_test(unsigned long flags, lon
 
 static __forceinline long actor_combat_update_seconds_to_ticks(float seconds)
 {
- return (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * seconds + 0.5f);
+ return (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * seconds + 0.5f);
 }
 
 static __forceinline const weapon_definition *actor_combat_update_weapon_definition_get(long actor_index)
@@ -1745,7 +1745,7 @@ void actor_combat_update(long actor_index)
     special = actor_combat_enable_special_fire_situation(actor_index, properties->special_fire_situation);
    if (special)
    {
-    float time = combat_real_random_range(combat_random_seed_address(), 0.0f, 1.5f) + properties->special_fire_time;
+    float time = combat_real_random_range(combat_random_seed_address(), 0.0f, 1.5f) + properties->special_fire_delay;
     float roll = (float)actor_combat_random(combat_random_seed_address()) * 1.5259022e-05f;
     actor->special_fire_delay = (short)actor_combat_update_seconds_to_ticks(time);
     special = roll < chance;
@@ -1804,7 +1804,7 @@ void actor_combat_update(long actor_index)
      actor->flags |= 0x20000;
     else
      actor->flags &= ~0x20000;
-    if (!game_test_cluster_activation(&state->location.cluster_reference))
+    if (!game_test_cluster_activation(&state->body_location.cluster_reference))
      actor->flags |= 0x100000;
     else
      actor->flags &= ~0x100000;
@@ -1839,7 +1839,7 @@ void actor_combat_update(long actor_index)
     }
    }
    actor->flags &= ~0x40000;
-   if (actor->bombard_target && !(properties->bombardment_range <= 0.0f))
+   if (actor->bombard_target && !(properties->weapon_bombardment_range <= 0.0f))
     actor->flags |= 0x80000;
    else
     actor->flags &= ~0x80000;
@@ -1903,7 +1903,7 @@ void actor_combat_update(long actor_index)
    actor->flags = flags & ~0x10000;
   if (!actor->disregard_visibility && !TEST_BIT(actor->flags, 16) && !TEST_BIT(actor->flags, 19))
    { should_fire = false; goto fire_decided; }
-  if (!ready && has_ranged_weapon && actor->current_fire_target_range >= properties->maximum_range)
+  if (!ready && has_ranged_weapon && actor->current_fire_target_range >= properties->maximum_firing_range)
    { should_fire = false; goto fire_decided; }
   if (!ready && has_ranged_weapon && actor->current_fire_target_range <= properties->minimum_firing_range)
    { should_fire = false; goto fire_decided; }
@@ -2043,7 +2043,7 @@ fire_decided:
    break;
   }
   if (!target_changed && fire_state != 1 && fire_state != 4 && fire_state != 0)
-   actor->accuracy = (accuracy[1] - accuracy[0]) / ((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * accuracy[2]) + actor->accuracy;
+   actor->accuracy = (accuracy[1] - accuracy[0]) / ((float)TLS_GAME_TIME_GLOBALS->tick_rate * accuracy[2]) + actor->accuracy;
   else
    actor->accuracy = accuracy[0];
   actor->accuracy = PIN(actor->accuracy, 0.0f, accuracy[1]);
@@ -2165,7 +2165,7 @@ fire_decided:
    }
    else
    {
-    if (actor->blocked_timer < TLS_GAME_TIME_GLOBALS->ticks_per_second * 60)
+    if (actor->blocked_timer < TLS_GAME_TIME_GLOBALS->tick_rate * 60)
      actor->blocked_timer++;
     actor->fire_state_timer++;
     if (hit_prop_ref_index != -1)
@@ -2211,7 +2211,7 @@ fire_decided:
    {
     trigger = k_actor_combat_update_one;
     primary_trigger = true;
-    short ticks = (short)actor_combat_real_to_long_round((float)TLS_GAME_TIME_GLOBALS->ticks_per_second / pattern.rate_of_fire);
+    short ticks = (short)actor_combat_real_to_long_round((float)TLS_GAME_TIME_GLOBALS->tick_rate / pattern.rate_of_fire);
     if (ticks < 2)
      ticks = 2;
     actor->trigger_delay_timer = ticks;

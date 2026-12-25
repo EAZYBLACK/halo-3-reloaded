@@ -146,7 +146,7 @@ void structure_seams_disconnect(long scenario_index, long structure_bsp_index)
 {
     structure_bsp *structure = structure_seams_connect_bsp_get(
         (scenario *)tag_get(0, global_scenario_index), structure_bsp_index);
-    for (long seam_index = 0; seam_index < structure->seam_identifiers.count(); ++seam_index) {
+    for (long seam_index = 0; seam_index < structure->seam_mappings.count(); ++seam_index) {
         s_seam_mapping &seam_mapping = g_structure_seam_globals->seam_mappings[seam_index];
         if (seam_mapping.bsp_indices[0] == structure_bsp_index ||
             seam_mapping.bsp_indices[1] == structure_bsp_index) {
@@ -256,11 +256,11 @@ extern "C" bool structure_seams_connected_edge_get(long bsp_index, long edge_ind
 {
     scenario_structure_bsp_reference *references = (scenario_structure_bsp_reference *)((scenario *)global_scenario)->structure_bsp_references.address;
     structure_bsp *bsp = structure_seams_global_bsp_get(references, bsp_index);
-    s_structure_bsp_resources *resources = structure_seams_resources_get(&bsp->resource);
+    s_structure_bsp_resources *resources = structure_seams_resources_get(&bsp->resource_interface);
     bool result = false;
     collision_edge *edge = &((collision_edge *)resources->collision_bsp->edges.address)[edge_index];
     if (edge->surface_indices[0] != -1 && edge->surface_indices[1] != -1) {
-        s_structure_seam_edge_mapping *edge_mapping = &bsp->edge_to_seam_edge[edge_index];
+        s_structure_seam_edge_mapping *edge_mapping = &bsp->structure_edge_to_seam_edge_mapping[edge_index];
         short seam_index = edge_mapping->seam_index;
         if (seam_index != -1) {
             s_seam_mapping *mapping = &g_structure_seam_globals->seam_mappings[seam_index];
@@ -271,7 +271,7 @@ extern "C" bool structure_seams_connected_edge_get(long bsp_index, long edge_ind
                 long seam_edge_index = edge_mapping->seam_edge_index;
                 *other_bsp_index = connected_bsp;
                 structure_bsp *other_bsp = structure_seams_global_bsp_get(references, connected_bsp);
-                *other_edge_index = other_bsp->seam_identifiers[seam_index].original_geometry[seam_edge_index];
+                *other_edge_index = other_bsp->seam_mappings[seam_index].original_geometry[seam_edge_index];
                 result = *other_edge_index != -1;
             }
         }
@@ -289,7 +289,7 @@ static __forceinline bool structure_seams_identifiers_are_equal(const char *firs
         --remaining;
         ++cursor;
     } while (remaining != 0);
-    return remaining != 0 && memcmp(first, second, sizeof(((s_structure_seam *)0)->identifier)) == 0;
+    return remaining != 0 && memcmp(first, second, sizeof(((s_structure_seam *)0)->seam_identifier)) == 0;
 }
 static __forceinline real_vector3d *structure_seams_vector_from_points(const real_point3d *a, const real_point3d *b, real_vector3d *result)
 {
@@ -318,8 +318,8 @@ void structure_seams_connect(long scenario_index, long structure_bsp_index)
             &global_tag_instances[datum_index_to_absolute_index(scenario_index)];
         structure_bsp *structure = structure_seams_connect_bsp_get(
             (scenario *)scenario_entry->definition, structure_bsp_index);
-        for (long seam_index = 0; seam_index < structure->seam_identifiers.count(); ++seam_index) {
-            s_structure_seam *seam = &structure->seam_identifiers[seam_index];
+        for (long seam_index = 0; seam_index < structure->seam_mappings.count(); ++seam_index) {
+            s_structure_seam *seam = &structure->seam_mappings[seam_index];
             s_seam_mapping &mapping = g_structure_seam_globals->seam_mappings[seam_index];
             for (long cluster_index = 0; cluster_index < seam->final_geometry.count(); ++cluster_index) {
                 bool matched = false;
@@ -337,9 +337,9 @@ void structure_seams_connect(long scenario_index, long structure_bsp_index)
                 if (other_bsp_index != -1) {
                     structure_bsp *other = structure_seams_connect_bsp_get(
                         (scenario *)scenario_entry->definition, other_bsp_index);
-                    if (seam_index < 0 || seam_index >= other->seam_identifiers.count() ||
-                        !structure_seams_identifiers_are_equal(other->seam_identifiers[seam_index].identifier,
-                            structure->seam_identifiers[seam_index].identifier)) {
+                    if (seam_index < 0 || seam_index >= other->seam_mappings.count() ||
+                        !structure_seams_identifiers_are_equal(other->seam_mappings[seam_index].seam_identifier,
+                            structure->seam_mappings[seam_index].seam_identifier)) {
                         mapping.bsp_indices[above] = -1;
                         break;
                     }

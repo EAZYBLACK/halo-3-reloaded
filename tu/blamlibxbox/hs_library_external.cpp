@@ -810,7 +810,7 @@ void hs_effect_new(long effect_index, short flag_index)
         if (group_tag == 0x6a707421) {
             s_damage_data damage;
             damage_data_new(&damage, effect_index);
-            damage.owner = *damage_owner_unknown();
+            damage.damage_owner = *damage_owner_unknown();
             damage.scales[0] = 1.0f;
             scenario_location_from_point(&damage.location, &flag->position);
             damage.epicenter = flag->position;
@@ -841,7 +841,7 @@ void hs_effect_new_at_ai_point(long effect_index, long point_reference)
         if (group_tag == 0x6a707421) {
             s_damage_data damage;
             damage_data_new(&damage, effect_index);
-            damage.owner = *damage_owner_unknown();
+            damage.damage_owner = *damage_owner_unknown();
             damage.scales[0] = 1.0f;
             scenario_location_from_point(&damage.location, &position);
             damage.epicenter = position;

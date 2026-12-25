@@ -17,9 +17,9 @@ struct s_tag_resource_page_datum
     unsigned short identifier;
     unsigned char m_flags;
     unsigned char m_state;
-    short references;
+    short m_pin_count;
     short m_reservation;
-    short io_lock_count;
+    short m_control_reference_count;
     union {
         struct { c_basic_buffer<void> buffer; };
         __int64 address;
@@ -29,7 +29,7 @@ struct s_tag_resource_page_datum
 
 typedef char tag_resource_page_size[(sizeof(void *) != 4 || ((sizeof(s_tag_resource_page_datum) == 0x14))) ? 1 : -1];
 typedef char tag_resource_page_m_state_offset[(offsetof(s_tag_resource_page_datum, m_state) == 3) ? 1 : -1];
-typedef char tag_resource_page_external_references_offset[(offsetof(s_tag_resource_page_datum, io_lock_count) == 8) ? 1 : -1];
+typedef char tag_resource_page_external_references_offset[(offsetof(s_tag_resource_page_datum, m_control_reference_count) == 8) ? 1 : -1];
 typedef char tag_resource_page_buffer_offset[(offsetof(s_tag_resource_page_datum, buffer) == 0xc) ? 1 : -1];
 
 #endif

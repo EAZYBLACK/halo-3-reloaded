@@ -380,7 +380,7 @@ static __forceinline prop_view *ai_damage_prop_view_get(const prop_ref_datum *re
     if (reference->tracking_index != -1) {
         tracking_datum *datum = datum_get<tracking_datum>(tracking_data, reference->tracking_index);
         if (datum)
-            view = (prop_view *)datum->view;
+            view = &datum->view;
     }
     return view;
 }
@@ -519,7 +519,7 @@ static __forceinline bool u_ai_prop_next(u_ai_prop_iterator *iterator) {
  iterator->reference=(prop_ref_datum *)::data_iterator_next(&iterator->iterator);
  return iterator->reference!=0;
 }
-static __forceinline long u_ai_seconds_to_ticks_round(float seconds) { return (long)((float)game_time_globals->ticks_per_second*seconds+0.5f); }
+static __forceinline long u_ai_seconds_to_ticks_round(float seconds) { return (long)((float)game_time_globals->tick_rate*seconds+0.5f); }
 }
 // @rdata 0x82022e18
 static const float ai_swarm_spawner_minimum_delay = 0.1f;
@@ -628,7 +628,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
         biped_datum *weapon=ai_unit_get_and_verify_type(weapon_index,4);
         character_weapon_properties *properties=character_weapon_properties_get(actor->character_index,weapon->object.definition_index);
         if(properties && ((properties->flags&4) || actor_is_giant(actor) || actor->gunner)) {
-         range=range>properties->maximum_range+5.0f?range:properties->maximum_range+5.0f;
+         range=range>properties->maximum_firing_range+5.0f?range:properties->maximum_firing_range+5.0f;
         }
        }
        if(reference->status>=1 && reference->status<=2 && distance<range) {
@@ -1560,7 +1560,7 @@ extern "C" void ai_handle_noisemaker(long object_index)
     if (ai_globals->ai_initialized_for_map) {
         biped_datum *unit = ai_unit_get_and_verify_type(object_index, 1);
         s_damage_owner owner = unit->object.damage_owner;
-        signed char team = owner.team;
+        signed char team = owner.damage_owner_team_index;
         s_equipment_definition *definition = ai_9a68_unit_definition_get(object_index);
         const s_equipment_type_motion_tracker_noise *orbit =
             (const s_equipment_type_motion_tracker_noise *)definition->equipment_types[4].address;
@@ -1844,7 +1844,7 @@ static __forceinline void ai_death_notify_clump(actor_datum *actor, long respons
                 float delay = random_real * 2.0f + 3.0f;
                 if (member->glance_priority <= 2) {
                     short &ticks = member->glance_timer;
-                    ticks = (short)(long)(delay * (float)game_time_globals->ticks_per_second + 0.5f);
+                    ticks = (short)(long)(delay * (float)game_time_globals->tick_rate + 0.5f);
                     member->glance_direction.direction_type = 7;
                     member->glance_direction.object_index = responsible;
                     member->glance_priority = 2;
@@ -1980,7 +1980,7 @@ void ai_handle_unit_effect(long unit_index, e_sound_type effect_type, e_ai_sound
     if (ai_globals->ai_initialized_for_map && unit_index != -1 && volume > 0) {
         long time = game_time_globals->time;
         unit_datum *unit = ai_effect_unit_get(unit_index);
-        if (unit->unit.last_unit_effect_type >= 1 && time <= unit->unit.game_time_at_last_unit_effect + (long)((float)game_time_globals->ticks_per_second + 0.5f))
+        if (unit->unit.last_unit_effect_type >= 1 && time <= unit->unit.game_time_at_last_unit_effect + (long)((float)game_time_globals->tick_rate + 0.5f))
             return;
         ai_sound_data sound;
         sound.volume = (short)volume;
@@ -2036,7 +2036,7 @@ void ai_handle_projectile_attach(long parent_index, long child_index)
             ai_actor_handle_projectile_attach(unit->unit.actor_index, child_index);
         if (definition->danger_radius > 0.0f) {
             s_damage_owner owner = ai_projectile_get(child_index)->damage_owner;
-            long owner_index = object_try_and_get_and_verify_type(owner.object_index, -1) ? owner.object_index : -1;
+            long owner_index = object_try_and_get_and_verify_type(owner.damage_owner_object_index, -1) ? owner.damage_owner_object_index : -1;
             c_dialogue_event event(15, parent_index, owner_index, -1, -1, 0);
             ai_dialogue_event(&event);
         }
@@ -2289,7 +2289,7 @@ extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *
     s_ai_sound_slot *slot = 0;
     unsigned short raw_index = ring->spatial_effects_first_index;
     long current_index = (short)raw_index;
-    float tick_rate = (float)game_time_globals->ticks_per_second;
+    float tick_rate = (float)game_time_globals->tick_rate;
     long notify_cutoff = time - (long)(tick_rate + 0.5f);
     float rounded_ticks = tick_rate;
     rounded_ticks += 0.5f;
@@ -2764,7 +2764,7 @@ void ai_globals_update()
                     if (u_ai_dot(&marker.matrix.forward, &up) > 0.0f)
                         resurrect_type = 1;
                 }
-                if (actor_resurrect(unit_index, (short)unit->unit.team, resurrect_type, unit->biped.squad_index) != -1)
+                if (actor_resurrect(unit_index, (short)unit->unit.team, resurrect_type, unit->biped.death_squad_index) != -1)
                     SET_BIT(ai_globals->mission_critical_units[index].flags, 0, false);
             }
         } else {

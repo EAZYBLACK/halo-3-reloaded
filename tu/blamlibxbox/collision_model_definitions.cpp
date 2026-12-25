@@ -65,7 +65,7 @@ void collision_model_unpack_bsp_instances_64(structure_bsp *bsp)
     s_tag_block &instances = bsp->instanced_geometry_instances;
     structure_instanced_geometry_instance *entries = (structure_instanced_geometry_instance *)instances.address;
     for (long index = 0; index < instances.count; ++index)
-        unpack_collision_bsp_physics_block_64(&entries[index].physics);
+        unpack_collision_bsp_physics_block_64(&entries[index].bsp_physics);
 }
 #endif
 
@@ -111,9 +111,9 @@ bool structure_bsp_fixup_havok_definitions(long handle, void *list)
         structure_instanced_geometry_instance *instance = &((structure_instanced_geometry_instance *)
             definition->instanced_geometry_instances.address)[attachment_index];
         s_structure_instanced_geometry_resource *entry = &((s_structure_instanced_geometry_resource *)
-            resources->instanced_geometry_definitions.address)[instance->definition_index];
+            resources->instanced_geometry_definitions.address)[instance->definition_block_index];
         if (instance->physics_count > 0) {
-            collision_bsp_physics_fixup((s_collision_bsp_physics_definition *)instance->physics.address, 0,
+            collision_bsp_physics_fixup((s_collision_bsp_physics_definition *)instance->bsp_physics.address, 0,
                 &entry->mopp_codes, &entry->bsp);
         }
     }

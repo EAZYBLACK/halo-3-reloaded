@@ -456,7 +456,7 @@ void c_texture_camera_view::render_setup()
     atmosphere_constants_index = -1;
     s_weighted_atmosphere_parameters parameters;
     parameters.atmosphere_enabled = false;
-    memset(&parameters.sun_color, 0, sizeof(parameters) - offsetof(s_weighted_atmosphere_parameters, sun_color));
+    memset(&parameters.sun_intensity, 0, sizeof(parameters) - offsetof(s_weighted_atmosphere_parameters, sun_intensity));
     c_atmosphere_fog_interface::populate_atmosphere_parameters(cluster, &parameters);
     memcpy(&c_atmosphere_fog_interface::m_default_parameters, &parameters, sizeof(parameters));
     atmosphere_constants_index = -2;

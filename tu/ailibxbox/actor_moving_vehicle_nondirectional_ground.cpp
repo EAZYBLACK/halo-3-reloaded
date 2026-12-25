@@ -254,7 +254,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 if (desired_flag14 && direct == 1)
                 {
                     turn_offset = actor_moving_vehicle_round_turn(actor_index, object_index, desired_flag13 == false, &origin.xy,
-                        &path->steps[path->step_index].point.point.xy, &test_dir.xy, obs_ptr);
+                        &path->steps[path->step_index].point.m_point.xy, &test_dir.xy, obs_ptr);
                 }
                 steering_control(actor_index, object_index, turn_offset, &facing_vec, &desired, &desired);
                 if (direct == 0)

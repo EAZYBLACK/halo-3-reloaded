@@ -70,7 +70,7 @@ __forceinline void c_network_message_queue::free_first_incoming_fragment()
         m_incoming_fragment_list_head = 0;
         m_incoming_fragment_list_tail = 0;
     } else {
-        m_incoming_fragment_list_head = fragment->next;
+        m_incoming_fragment_list_head = fragment->next_fragment;
     }
 #ifdef HALO3_64BIT
     m_incoming_payload_bytes -= sizeof(s_incoming_fragment_record);
@@ -219,7 +219,7 @@ void c_network_message_queue::reset_for_channel_connection() {
                     m_incoming_fragment_list_head = 0;
                     m_incoming_fragment_list_tail = 0;
                 } else {
-                    m_incoming_fragment_list_head = fragment->next;
+                    m_incoming_fragment_list_head = fragment->next_fragment;
                 }
 #ifdef HALO3_64BIT
                 m_incoming_payload_bytes -= sizeof(s_incoming_fragment_record);
@@ -251,7 +251,7 @@ bool c_network_message_queue::has_data_to_transmit(bool *urgent) const {
                 result = true;
                 break;
             }
-            fragment = fragment->next;
+            fragment = fragment->next_fragment;
         }
     }
     if (result)
@@ -277,7 +277,7 @@ void c_network_message_queue::notify_packet_retired(long identifier, bool acknow
                 else
                     fragment->flags |= 4;
             }
-            fragment = fragment->next;
+            fragment = fragment->next_fragment;
         }
     }
     while (!m_outgoing_window.empty()) {
@@ -289,12 +289,12 @@ void c_network_message_queue::notify_packet_retired(long identifier, bool acknow
             m_outgoing_fragment_list_head = 0;
             m_outgoing_fragment_list_tail = 0;
         } else {
-            m_outgoing_fragment_list_head = fragment->next;
+            m_outgoing_fragment_list_head = fragment->next_fragment;
         }
 #ifdef HALO3_64BIT
-        m_outgoing_payload_bytes -= fragment->size + offsetof(s_outgoing_fragment_record, payload);
+        m_outgoing_payload_bytes -= fragment->fragment_size_bytes + offsetof(s_outgoing_fragment_record, payload);
 #else
-        m_outgoing_payload_bytes -= fragment->size + 12;
+        m_outgoing_payload_bytes -= fragment->fragment_size_bytes + 12;
 #endif
         c_rockall_heap *heap = NETWORK_MESSAGE_QUEUE_HEAP;
         heap->get_allocation_size(fragment);
@@ -321,7 +321,7 @@ void network_message_queue_send_message_in_first_fragment(c_network_message_queu
         long byte_count = (total_bits + 7) / 8;
         g_network_connect_establish_buffer.crc = crc_checksum_buffer(-1, &g_network_connect_establish_buffer, byte_count);
         fragment->flags = 12;
-        fragment->bits = (unsigned short)total_bits;
+        fragment->fragment_size_bits = (unsigned short)total_bits;
         fragment->packet_sequence_number = -1;
         memcpy(fragment->payload, &g_network_connect_establish_buffer, byte_count);
         queue->m_first_fragment_reserved = false;
@@ -371,8 +371,8 @@ void c_network_message_queue::send_message(e_network_message_type network_messag
                         fragment->flags |= 8;
                     else
                         fragment->flags &= ~8;
-                    fragment->bits = (unsigned short)fragment_bits;
-                    fragment->size = (unsigned char)fragment_bytes;
+                    fragment->fragment_size_bits = (unsigned short)fragment_bits;
+                    fragment->fragment_size_bytes = (unsigned char)fragment_bytes;
                     fragment->packet_sequence_number = -1;
                     memcpy(fragment->payload, buffer, fragment_bytes);
 #if !defined(_XBOX) || defined(__clang__)
@@ -409,11 +409,11 @@ c_network_message_queue::s_outgoing_fragment_record *network_message_queue_alloc
     if (fragment != 0) {
         queue->m_outgoing_payload_bytes += size + 12;
 #endif
-        fragment->next = 0;
+        fragment->next_fragment = 0;
         if (queue->m_outgoing_fragment_list_head == 0)
             queue->m_outgoing_fragment_list_head = fragment;
         else
-            queue->m_outgoing_fragment_list_tail->next = fragment;
+            queue->m_outgoing_fragment_list_tail->next_fragment = fragment;
         queue->m_outgoing_fragment_list_tail = fragment;
     }
     return fragment;
@@ -435,11 +435,11 @@ static __forceinline c_network_message_queue::s_incoming_fragment_record *networ
     if (fragment != 0) {
         queue->m_incoming_payload_bytes += size + 8;
 #endif
-        fragment->next = 0;
+        fragment->next_fragment = 0;
         if (queue->m_incoming_fragment_list_head == 0)
             queue->m_incoming_fragment_list_head = fragment;
         else
-            queue->m_incoming_fragment_list_tail->next = fragment;
+            queue->m_incoming_fragment_list_tail->next_fragment = fragment;
         queue->m_incoming_fragment_list_tail = fragment;
     }
     return fragment;
@@ -466,7 +466,7 @@ bool c_network_message_queue::retrieve_message(
                 break;
             if ((fragment->flags & 2) != 0)
                 result = true;
-            fragment = fragment->next;
+            fragment = fragment->next_fragment;
         }
     }
     if (result) {
@@ -481,12 +481,12 @@ bool c_network_message_queue::retrieve_message(
             long fragment_bytes;
             if ((fragment->flags & 2) != 0) {
                 last_fragment_found = true;
-                fragment_bytes = (fragment->bits + 7) / 8;
+                fragment_bytes = (fragment->fragment_size_bits + 7) / 8;
             } else {
                 fragment_bytes = 32;
             }
             memcpy((unsigned char *)&g_network_message_receive_buffer + message_size, fragment->data, fragment_bytes);
-            fragment = fragment->next;
+            fragment = fragment->next_fragment;
             message_size += fragment_bytes;
             ++fragment_count;
         }
@@ -517,7 +517,7 @@ bool c_network_message_queue::retrieve_message(
                 m_incoming_fragment_list_head = 0;
                 m_incoming_fragment_list_tail = 0;
             } else {
-                m_incoming_fragment_list_head = first->next;
+                m_incoming_fragment_list_head = first->next_fragment;
             }
 #ifdef HALO3_64BIT
             m_incoming_payload_bytes -= sizeof(s_incoming_fragment_record);
@@ -584,7 +584,7 @@ bool c_network_message_queue::handle_fragment(
                 if (sequence_number == fragment_sequence_number)
                     break;
                 else
-                    fragment_record = fragment_record->next;
+                    fragment_record = fragment_record->next_fragment;
             }
         }
         if (fragment_record != 0) {
@@ -596,8 +596,8 @@ bool c_network_message_queue::handle_fragment(
                     fragment_record->flags |= 2;
                 else
                     fragment_record->flags &= ~2;
-                fragment_record->bits = (unsigned short)fragment_size_bits;
-                fragment_record->size = (unsigned char)fragment_size_bytes;
+                fragment_record->fragment_size_bits = (unsigned short)fragment_size_bits;
+                fragment_record->fragment_size_bytes = (unsigned char)fragment_size_bytes;
                 memcpy(fragment_record->data, fragment_data, fragment_size_bytes);
                 result = true;
             }
@@ -641,11 +641,11 @@ bool c_network_message_queue::write_to_packet(long packet_sequence_number, c_bit
                     }
                     if ((fragment->flags & 8) != 0) {
                         packet->write_bool("completes-message", true);
-                        packet->write_integer("size", fragment->bits - 1, 8);
+                        packet->write_integer("size", fragment->fragment_size_bits - 1, 8);
                     } else {
                         packet->write_bool("completes-message", false);
                     }
-                    packet->write_raw_data("payload", fragment->payload, fragment->bits);
+                    packet->write_raw_data("payload", fragment->payload, fragment->fragment_size_bits);
                     if ((packet->m_data_size_bytes << 3) - packet->m_bitstream_data.accumulator_bit_count -
                             packet->m_bitstream_data.current_memory_bit_position <
                         must_leave_space_bits + 2)
@@ -664,7 +664,7 @@ bool c_network_message_queue::write_to_packet(long packet_sequence_number, c_bit
                         fragment->packet_sequence_number = packet_sequence_number;
                     }
                 }
-                fragment = fragment->next;
+                fragment = fragment->next_fragment;
             }
         }
         packet->write_bool("bit0", false);

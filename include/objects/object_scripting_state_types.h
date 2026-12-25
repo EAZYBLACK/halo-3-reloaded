@@ -12,7 +12,7 @@ struct s_object_scripting_function_variable
     long interpolation_time;
 };
 struct s_object_scripting_state {
-    s_object_scripting_function_variable function_variables[32];
+    s_object_scripting_function_variable variables[32];
     long variable_owner_indexes[32];
     bool map_initialized;
 };

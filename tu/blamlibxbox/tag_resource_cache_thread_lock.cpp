@@ -146,7 +146,7 @@ __forceinline void c_tag_resource_cache_file_access_cache::initialize(unsigned l
         { handles_description },
         { pages_description },
         // match: 0x2c0120: building the flags description in place schedules its target store after holders[2]
-        { c_wrapped_array_allocation_description<unsigned long>(m_resource_flags, count) }
+        { c_wrapped_array_allocation_description<unsigned long>(m_resource_access_flags, count) }
     };
     // match: 0x2c0120: storing the allocator after the descriptions keeps the loop pointer based at m_resource_handles
     m_allocator = allocator;

@@ -96,7 +96,7 @@ __forceinline void aim_assist_targeting_clear(s_aim_assist_targeting_result *tar
 {
     memset(targeting, 0, sizeof(*targeting));
     targeting->object_index = NONE;
-    targeting->model_target = NONE;
+    targeting->model_target_index = NONE;
     targeting->player_index = NONE;
 }
 

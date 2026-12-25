@@ -39,9 +39,9 @@ struct s_scale_keyframe_block
 struct s_rotation_keyframe_block
 {
     long time;
-    short anchoring;
-    real_point2d origin;
-    float rotation;
+    short coordinate_system_positioning;
+    real_point2d local_rotation_origin;
+    float screenspace_rotation_degrees;
     long transition_type;
     TAG_POINTER(const c_function_definition) transition_function;
 };
@@ -49,7 +49,7 @@ struct s_rotation_keyframe_block
 struct s_texture_coordinate_keyframe_block
 {
     long time;
-    real_point2d offset;
+    real_point2d texture_uv;
     long transition_type;
     TAG_POINTER(const c_function_definition) transition_function;
 };

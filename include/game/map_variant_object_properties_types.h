@@ -31,10 +31,10 @@ struct s_variant_multiplayer_object_properties_definition {
     s_variant_multiplayer_object_properties_definition() { initialize_to_default(); }
     void initialize_to_default() {
         game_engine_flags.clear();
-        placement_flags.clear();
-        placement_flags.set(_variant_placement_asymmetric_bit, true);
-        placement_flags.set(_variant_placement_symmetric_bit, true);
-        boundary_shape = _multiplayer_object_boundary_shape_unused;
+        flags.clear();
+        flags.set(_variant_placement_asymmetric_bit, true);
+        flags.set(_variant_placement_symmetric_bit, true);
+        shape = _multiplayer_object_boundary_shape_unused;
         spawn_time_in_seconds = 0;
         boundary_negative_height = 0.0f;
         boundary_positive_height = 0.0f;
@@ -46,12 +46,12 @@ struct s_variant_multiplayer_object_properties_definition {
     }
 
     c_flags<e_scenario_game_engine, unsigned short, k_scenario_game_engine_count> game_engine_flags;
-    c_flags<e_variant_placement_flags, unsigned char, k_variant_placement_flags_count> placement_flags;
+    c_flags<e_variant_placement_flags, unsigned char, k_variant_placement_flags_count> flags;
     c_enum<e_variant_team_designator, unsigned char, 0, k_variant_team_designator_count> team_affiliation;
     unsigned char shared_storage;
     unsigned char spawn_time_in_seconds;
     char cached_object_type;                    // signed teleporter channel; known values include 14, 18, 19, 20, 23
-    c_enum<e_multiplayer_object_boundary_shape, char, 0, k_multiplayer_object_boundary_shape_count> boundary_shape;
+    c_enum<e_multiplayer_object_boundary_shape, char, 0, k_multiplayer_object_boundary_shape_count> shape;
     float boundary_width;
     float boundary_box_length;
     float boundary_positive_height;

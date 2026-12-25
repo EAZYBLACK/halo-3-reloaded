@@ -219,7 +219,7 @@ bool unit_animation_allows_playback_adjustment(long unit_index, e_animation_play
 void unit_animation_preprocess_root_node_matrix(long object_index, real_matrix4x3 *matrix)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(object_index, 8195);
-    long root_index = ((s_unit_animation *)object_header_block_get(object_get(object_index), &unit->unit.animation_storage))->root_index;
+    long root_index = ((s_unit_animation *)object_header_block_get(object_get(object_index), &unit->unit.animation_storage))->animation_relative_object_index;
     if (root_index != -1 && object_try_and_get_and_verify_type(root_index, -1) != 0)
     {
         unit_datum *root_unit = (unit_datum *)object_get_and_verify_type(root_index, 8195);
@@ -359,8 +359,8 @@ static __forceinline void unit_animation_stop_animations(long unit_index)
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(unit, &unit->unit.animation_storage);
 
     animation->reset_mixing_board();
-    unit_animation->saved_weapon_type = -1;
-    unit_animation->saved_weapon_class = -1;
+    unit_animation->cached_secondary_weapon_name = -1;
+    unit_animation->cached_primary_weapon_class = -1;
     unit_animation->flags.set(_unit_animation_showing_acceleration_bit, false);
 }
 
@@ -463,14 +463,14 @@ void unit_animation_reset(long unit_index)
     unit_animation_stop_animations(unit_index);
 
     unit_animation->flags.clear();
-    unit_animation->root_index = -1;
+    unit_animation->animation_relative_object_index = -1;
     memset(unit_animation->aim_bounds, 0, sizeof(unit_animation->aim_bounds));
     memset(unit_animation->look_bounds, 0, sizeof(unit_animation->look_bounds));
-    unit_animation->pad4 = 0;
+    unit_animation->blink_countdown = 0;
 
     unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
-    unit_animation->node_index_1 = (short)model_find_node(definition->model.index, 0x101);
-    unit_animation->node_index_2 = (short)model_find_node(definition->model.index, 0x102);
+    unit_animation->left_eye_bone_index = (short)model_find_node(definition->model.index, 0x101);
+    unit_animation->right_eye_bone_index = (short)model_find_node(definition->model.index, 0x102);
 
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
     if (animation != 0)
@@ -480,8 +480,8 @@ void unit_animation_reset(long unit_index)
         unit_animation_manager_reset_interpolators(animation);
     }
 
-    unit_animation->saved_weapon_class = -1;
-    unit_animation->saved_weapon_type = -1;
+    unit_animation->cached_primary_weapon_class = -1;
+    unit_animation->cached_secondary_weapon_name = -1;
 }
 
 // @address 0x376b50 giant_locate_auxilary_animations
@@ -658,7 +658,7 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class, long weapon_t
         weapon_class = 486;
         desired_type = 226;
     } else if (restore) {
-        weapon_class = unit_animation->saved_weapon_class;
+        weapon_class = unit_animation->cached_primary_weapon_class;
         desired_type = 226;
     }
     unsigned long playback_flags = 29;
@@ -689,10 +689,10 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class, long weapon_t
             if (!(interpolation <= zero) && !unit_animation_interpolation_discouraged(animation->m_flags))
                 object_start_interpolation(unit_index, interpolation);
             if (holster) {
-                unit_animation->saved_weapon_class = previous_class;
-                unit_animation->saved_weapon_type = weapon_type;
+                unit_animation->cached_primary_weapon_class = previous_class;
+                unit_animation->cached_secondary_weapon_name = weapon_type;
                 weapon_channel->reset();
-                result = unit_animation_update_channel(animation, weapon_channel, 486, unit_animation->saved_weapon_type);
+                result = unit_animation_update_channel(animation, weapon_channel, 486, unit_animation->cached_secondary_weapon_name);
                 if (!result) {
                     c_motor_task *task = unit_animation_motor_task_get(unit_index, 3);
                     if (task != 0 && task->valid())
@@ -701,8 +701,8 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class, long weapon_t
             } else if (restore) {
                 c_motor_task *task = unit_animation_motor_task_get(unit_index, 3);
                 weapon_channel->reset();
-                unit_animation->saved_weapon_type = -1;
-                unit_animation->saved_weapon_class = -1;
+                unit_animation->cached_secondary_weapon_name = -1;
+                unit_animation->cached_primary_weapon_class = -1;
                 if (task != 0 && task->valid())
                     motor_system_interrupted(unit_index, task, false);
             }

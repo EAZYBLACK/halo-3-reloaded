@@ -54,7 +54,7 @@ struct s_geometry_test_result {
     bool m_has_single_lightprobe;
     char pad71;
     s_geometry_sampling_real_rgb_lightprobe m_single_sh_lightprobe;
-    float linear_sh[3][4];
+    float m_interpolated_per_vertex_lightprobe[3][4];
     union {
         real_vector3d dominant_light_direction;
         real_rgb_color m_interpolated_dominant_light_intensity;

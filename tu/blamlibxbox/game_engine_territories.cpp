@@ -398,7 +398,7 @@ static __forceinline long territories_game_engine_get_round_time_limit_seconds()
 {
     return territories_current_game_variant()->get_active_variant()->get_miscellaneous_options()->get_round_time_limit_minutes() * 60;
 }
-static __forceinline long territories_game_seconds_integer_to_ticks(long seconds) { return seconds * TLS_GAME_TIME_GLOBALS->ticks_per_second; }
+static __forceinline long territories_game_seconds_integer_to_ticks(long seconds) { return seconds * TLS_GAME_TIME_GLOBALS->tick_rate; }
 static __forceinline long territories_game_engine_round_time_get() {
     return (TLS_GAME_TIME_GLOBALS->time-game_engine_globals->round_start_time)<0 ? 0 : (TLS_GAME_TIME_GLOBALS->time-game_engine_globals->round_start_time);
 }
@@ -591,7 +591,7 @@ float blink(float minimum, float maximum, float frequency)
     maximum = 0.95f;
     frequency = 4.0f;
 
-    float t = (float)TLS_GAME_TIME_GLOBALS->time * (2.0f * frequency) / (float)TLS_GAME_TIME_GLOBALS->ticks_per_second;
+    float t = (float)TLS_GAME_TIME_GLOBALS->time * (2.0f * frequency) / (float)TLS_GAME_TIME_GLOBALS->tick_rate;
     long cycle = (long)t;
     float fraction;
     if (cycle % 2)
@@ -1051,9 +1051,9 @@ void c_territories_engine::build_simulation_update(unsigned long *update_mask, l
                 state->territory_controlling_team_designator[index] = area.controlling_team_designator;
             }
             for (long team = 0; team < 8; ++team) {
-                if (state->territory_capture_time[index][team] != area.team_capture_time_in_seconds[team]) {
+                if (state->team_timers[index][team] != area.team_capture_time_in_seconds[team]) {
                     changed = true;
-                    state->territory_capture_time[index][team] = area.team_capture_time_in_seconds[team];
+                    state->team_timers[index][team] = area.team_capture_time_in_seconds[team];
                     break;
                 }
             }
@@ -1110,8 +1110,8 @@ bool c_territories_engine::apply_simulation_update(unsigned long update_mask, lo
             }
             for (long team = 0; team < 8; ++team)
             {
-                area.team_capture_time_in_seconds[team] = state->territory_capture_time[index][team];
-                area.team_capture_time[team] = (unsigned short)(TLS_GAME_TIME_GLOBALS->ticks_per_second * state->territory_capture_time[index][team] * 6);
+                area.team_capture_time_in_seconds[team] = state->team_timers[index][team];
+                area.team_capture_time[team] = (unsigned short)(TLS_GAME_TIME_GLOBALS->tick_rate * state->team_timers[index][team] * 6);
             }
             if (state->territory_state[index] >= 0 && state->territory_state[index] < 4)
                 area.state = state->territory_state[index];
@@ -1147,7 +1147,7 @@ void c_territories_engine::get_hud_interface_state(long player_index, game_engin
     }
     else if (globals->territories().sudden_death_time_left != -1)
     {
-        state->sudden_death = true;
+        state->in_sudden_death = true;
         state->timed_game = g_territories_variant->get_sudden_death_time() > 0;
     }
     if (player_index != -1 && game_engine_in_round())
@@ -1192,7 +1192,7 @@ void c_territories_engine::get_hud_interface_state(long player_index, game_engin
                 color = network_get_team_color(territories_game_engine_team_designator_to_team_index(team));
                 state->arming_meter_available = true;
                 state->arming_meter_fraction = (float)selected->team_capture_time[team]
-                    / (float)((TLS_GAME_TIME_GLOBALS->ticks_per_second * g_territories_variant->m_capture_time) * 6);
+                    / (float)((TLS_GAME_TIME_GLOBALS->tick_rate * g_territories_variant->m_capture_time) * 6);
                 float alpha;
                 if (selected->state == 2)
                     alpha = blink(0.25f, 0.95f, 4.0f);
@@ -1310,7 +1310,7 @@ void update_territory(long territory_index)
             long player_index = iterator.m_player_iterator.m_iterator.index;
             if (player_in_multiplayer_object_boundary(player_index, (const s_multiplayer_object_boundary_geometry_data *)territory))
             {
-                if (TLS_GAME_TIME_GLOBALS->time % TLS_GAME_TIME_GLOBALS->ticks_per_second == 0)
+                if (TLS_GAME_TIME_GLOBALS->time % TLS_GAME_TIME_GLOBALS->tick_rate == 0)
                     territories_update_adjust_statistic(player_index, true, _game_results_statistic_territories_time_in_territory, 1);
                 e_multiplayer_team_designator team = game_engine_team_index_to_team_designator(
                     (e_game_team)((player_datum *)iterator.m_player_iterator.m_datum)->configuration.host.team_index);
@@ -1352,7 +1352,7 @@ void update_territory(long territory_index)
                         if (game_is_authoritative())
                         {
                             territories_capture_progress_update(territory, team);
-                            if (territory->team_capture_time[team] >= TLS_GAME_TIME_GLOBALS->ticks_per_second * g_territories_variant->m_capture_time * 6)
+                            if (territory->team_capture_time[team] >= TLS_GAME_TIME_GLOBALS->tick_rate * g_territories_variant->m_capture_time * 6)
                                 capture_territory(territory_index, (e_multiplayer_team_designator)team);
                             simulation_action_game_engine_globals_update(1 << (territory_index + 6));
                         }

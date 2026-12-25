@@ -31,12 +31,12 @@ typedef char underwater_material_proxy_size[
 // Material properties and sound references for the globals tag.
 struct s_global_material_definition
 {
-    long material_id;
-    long parent_material_name;
-    c_global_material_type parent_material_type;
+    long material_name;
+    long parent_name;
+    c_global_material_type parent_type;
     unsigned short flags;
-    long armor_type_a;
-    long armor_type_b;
+    long general_armor;
+    long specific_armor;
     unsigned long physics_flags;
     float friction;
     float restitution;
@@ -61,11 +61,11 @@ struct s_global_material_definition
     };
     unsigned long sweetener_inheritance_flags;
     s_tag_reference material_effects;
-    s_tag_block underwater_proxies;
+    s_tag_block underwater_proxies_block;
 };
 
 typedef char global_material_definition_parent_material_name_offset[
-    (sizeof(void *) != 4 || offsetof(s_global_material_definition, parent_material_name) == 0x04) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(s_global_material_definition, parent_name) == 0x04) ? 1 : -1];
 typedef char global_material_definition_physics_flags_offset[
     (sizeof(void *) != 4 || offsetof(s_global_material_definition, physics_flags) == 0x14) ? 1 : -1];
 typedef char global_material_definition_density_offset[
@@ -83,16 +83,16 @@ typedef char global_material_definition_flags_offset[
     (offsetof(s_global_material_definition, flags) == 0xa) ? 1 : -1];
 
 typedef char global_material_definition_id_offset[
-    (offsetof(s_global_material_definition, material_id) == 0) ? 1 : -1];
+    (offsetof(s_global_material_definition, material_name) == 0) ? 1 : -1];
 
 typedef char global_material_definition_size[
     (sizeof(void *) != 4 || sizeof(s_global_material_definition) == 0x170) ? 1 : -1];
 typedef char global_material_definition_parent[
-    (offsetof(s_global_material_definition, parent_material_type) == 0x08) ? 1 : -1];
+    (offsetof(s_global_material_definition, parent_type) == 0x08) ? 1 : -1];
 typedef char global_material_definition_armor_type_a[
-    (offsetof(s_global_material_definition, armor_type_a) == 0x0c) ? 1 : -1];
+    (offsetof(s_global_material_definition, general_armor) == 0x0c) ? 1 : -1];
 typedef char global_material_definition_armor_type_b[
-    (offsetof(s_global_material_definition, armor_type_b) == 0x10) ? 1 : -1];
+    (offsetof(s_global_material_definition, specific_armor) == 0x10) ? 1 : -1];
 typedef char global_material_definition_friction[
     (offsetof(s_global_material_definition, friction) == 0x18) ? 1 : -1];
 typedef char global_material_definition_restitution[
@@ -110,7 +110,7 @@ typedef char global_material_definition_default_sounds[
 typedef char global_material_definition_material_effects[
     (sizeof(void *) != 4 || offsetof(s_global_material_definition, material_effects) == 0x154) ? 1 : -1];
 typedef char global_material_definition_underwater_proxies[
-    (sizeof(void *) != 4 || offsetof(s_global_material_definition, underwater_proxies) == 0x164) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(s_global_material_definition, underwater_proxies_block) == 0x164) ? 1 : -1];
 
 __forceinline s_global_material_definition *c_global_material_type::get_material(const s_game_globals *globals) const
 {

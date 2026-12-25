@@ -596,8 +596,8 @@ void c_gui_screen_matchmaking_searching::update_tips()
     }
     const s_matchmaking_tips *tips;
     long status = m_tips_downloader.get_data(&tips);
-    if (status == 2 && tips != 0 && network_blf_payload_long(tips->count) > 0) {
-        long tip_count = network_blf_payload_long(tips->count);
+    if (status == 2 && tips != 0 && network_blf_payload_long(tips->tip_count) > 0) {
+        long tip_count = network_blf_payload_long(tips->tip_count);
         long tip_index = 0;
         c_network_session *session = 0;
         if (gui_screen_matchmaking_searching_get_squad(&session)) {
@@ -900,7 +900,7 @@ bool c_gui_screen_matchmaking_searching::handle_list_item_chosen(
                 }
             }
             else {
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
             }
         }
         handled = true;

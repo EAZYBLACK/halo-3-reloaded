@@ -48,11 +48,11 @@ public:
     short parent;
     behavior_object_proc flush_actor;
     behavior_object_proc flush_prop;
-    behavior_object_proc handle_deleted_object;
-    behavior_notify_proc flush_structure;
-    behavior_firing_position_proc flush_firing_position;
-    behavior_notify_proc debug;
-    behavior_clear_state_proc clear_non_deterministic_state;
+    behavior_object_proc flush_object;
+    behavior_notify_proc flush_structure_indices;
+    behavior_firing_position_proc flush_firing_position_indices;
+    behavior_notify_proc behavior_debug;
+    behavior_clear_state_proc clear_non_deterministic_behavior_state;
     bool joint;
 
 protected:
@@ -65,8 +65,8 @@ protected:
         behavior_notify_proc debug, behavior_clear_state_proc clear_state)
         : Behavior_header(index, type, flags), get_desire(desire), next(next), activate(activate),
           deactivate(deactivate), parent(layer), flush_actor(on_delete), flush_prop(flush_prop),
-          handle_deleted_object(handle_delete), flush_structure(flush_structure), flush_firing_position(flush_positions),
-          debug(debug), clear_non_deterministic_state(clear_state), joint(false) {}
+          flush_object(handle_delete), flush_structure_indices(flush_structure), flush_firing_position_indices(flush_positions),
+          behavior_debug(debug), clear_non_deterministic_behavior_state(clear_state), joint(false) {}
 };
 
 class Primitive_behavior : public Behavior

@@ -219,7 +219,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     if (!TEST_BIT(g_human_plane_init_flags, 0))
     {
         g_human_plane_init_flags |= 1;
-        g_human_plane_drag_scale = (float)tls_game_time_globals()->ticks_per_second * 0.1f;
+        g_human_plane_drag_scale = (float)tls_game_time_globals()->tick_rate * 0.1f;
     }
     if (m_speed == 0.0f)
     {

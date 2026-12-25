@@ -53,9 +53,9 @@ struct render_model_definition;
 struct s_animation_blend_screen { long name; animation_aiming_screen_bounds bounds; };
 struct s_foot_tracking_member {
     long foot_marker_name;
-    real_bounds foot_ik_range;
+    real_bounds foot_range;
     long ankle_marker_name;
-    real_bounds ankle_ik_range;
+    real_bounds ankle_range;
     short default_setting;
     short pad26;
 };
@@ -98,7 +98,7 @@ public:
 };
 typedef char animation_resource_member_size[(sizeof(c_model_animation_tag_resource_member) == 0x30) ? 1 : -1];
 typedef char animation_resource_member_data_offset[(offsetof(c_model_animation_tag_resource_member, animation_tag_data) == 0x1c) ? 1 : -1];
-class c_model_animation_tag_resource_group { public: long member_count; long resource_handle; long definition; };
+class c_model_animation_tag_resource_group { public: long reference_count; long resource_handle; long definition; };
 struct s_animation_resource_data { s_tag_block members; };
 
 // Damage-type index to animation-name string id.

@@ -316,9 +316,9 @@ bool scenario_object_has_persistent_state(scenario *scenario_data, const s_scena
     {
         e_object_type object_type = scenario_object->object_identifier.get_type();
         scenario_object_palette_entry *palette_entry = scenario_object_get_palette_entry(scenario_data, scenario_object);
-        if (palette_entry && palette_entry->object.index != -1)
+        if (palette_entry && palette_entry->reference.index != -1)
         {
-            long definition_index = palette_entry->object.index;
+            long definition_index = palette_entry->reference.index;
             result = object_definition_has_persistent_state(object_type, definition_index);
         }
     }
@@ -800,7 +800,7 @@ extern "C" void item_multiplayer_at_rest_state_initialize(long object_index)
         if (object->scenario_datum_index != -1)
         {
             const s_scenario_object_datum *placement = scenario_object_try_and_get(global_scenario, (e_object_type)header->object_type, object->scenario_datum_index);
-            result = scenario_object_get_palette_entry(global_scenario, placement)->object.index != object->definition_index;
+            result = scenario_object_get_palette_entry(global_scenario, placement)->reference.index != object->definition_index;
         }
         else if (object->map_variant_index != -1)
         {
@@ -1079,7 +1079,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
     s_scenario_object_placement properties;
     scenario_object_palette_entry *palette_entry = object->palette_index != -1 && object->palette_index >= 0 && object->palette_index < palette->count
         ? (scenario_object_palette_entry *)tag_block_get_element_with_size(palette, object->palette_index, sizeof(scenario_object_palette_entry)) : 0;
-    long definition_index = palette_entry ? palette_entry->object.index : -1;
+    long definition_index = palette_entry ? palette_entry->reference.index : -1;
     allowed &= definition_index != -1;
     memset(&properties, 0, sizeof(properties));
     if (allowed) {

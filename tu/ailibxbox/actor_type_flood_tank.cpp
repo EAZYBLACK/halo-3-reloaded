@@ -213,7 +213,7 @@ short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavi
         short reset_ticks = (short)(actor->morph.ticks_since_getting_damaged_outside_range + 1);
         actor->morph.ticks_getting_damaged_outside_range = damage_ticks + 1;
         actor->morph.ticks_since_getting_damaged_outside_range = reset_ticks;
-        if (reset_ticks > game_seconds_to_ticks_round(morph->distance_damage_reset_seconds))
+        if (reset_ticks > game_seconds_to_ticks_round(morph->distance_damage_reset_time))
         {
             actor->morph.ticks_getting_damaged_outside_range = 0;
             actor->morph.ticks_since_getting_damaged_outside_range = 0;

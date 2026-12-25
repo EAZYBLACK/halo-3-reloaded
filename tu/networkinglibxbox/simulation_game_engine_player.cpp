@@ -383,24 +383,24 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_encode(boo
     {
         if (helper.write_component_header(0, "respawn-timer-exists"))
         {
-            packet->write_integer("respawn-timer", data->respawn_timer_ticks, 16);
+            packet->write_integer("respawn-timer", data->respawn_timer, 16);
             packet->write_raw_data("dead-location", &data->last_living_location, 96);
         }
         helper.finish_component();
         if (helper.write_component_header(1, "shield-traits-exist"))
-            data->traits.m_shield_vitality.encode(packet);
+            data->player_traits.m_shield_vitality.encode(packet);
         helper.finish_component();
         if (helper.write_component_header(2, "weapon-traits-exist"))
-            data->traits.m_weapons.encode(packet);
+            data->player_traits.m_weapons.encode(packet);
         helper.finish_component();
         if (helper.write_component_header(3, "movement-traits-exist"))
-            simulation_game_engine_player_encode_movement(&data->traits.m_movement, packet);
+            simulation_game_engine_player_encode_movement(&data->player_traits.m_movement, packet);
         helper.finish_component();
         if (helper.write_component_header(4, "appearance-traits-exist"))
-            simulation_game_engine_player_encode_appearance(&data->traits.m_appearance, packet);
+            simulation_game_engine_player_encode_appearance(&data->player_traits.m_appearance, packet);
         helper.finish_component();
         if (helper.write_component_header(5, "sensor-traits-exist"))
-            simulation_game_engine_player_encode_sensors(&data->traits.m_sensors, packet);
+            simulation_game_engine_player_encode_sensors(&data->player_traits.m_sensors, packet);
         helper.finish_component();
         if (helper.write_component_header(6, "waypoint-action-exists"))
             packet->write_integer("waypoint-action", data->waypoint_action, 3);
@@ -427,7 +427,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_encode(boo
             packet->write_integer("lives-remaining", data->lives_remaining + 1, 7);
         helper.finish_component();
         if (helper.write_component_header(10, "last-betrayer-exists"))
-            packet->write_integer("last-betrayer", data->last_betrayer + 1, 5);
+            packet->write_integer("last-betrayer", data->last_betrayer_absolute_index + 1, 5);
         helper.finish_component();
         if (helper.write_component_header(11, "respawn-timer-exists"))
             packet->write_integer("respawn-timer", data->respawn_timer_seconds, 10);
@@ -462,33 +462,33 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
     unsigned long mask = 0;
     if (packet->read_bool("respawn-timer-exists"))
     {
-        data->respawn_timer_ticks = packet->read_integer("respawn-timer", 16);
+        data->respawn_timer = packet->read_integer("respawn-timer", 16);
         packet->read_raw_data("dead-location", &data->last_living_location, 96);
         mask |= 1;
     }
     if (packet->read_bool("shield-traits-exist"))
     {
-        data->traits.m_shield_vitality.decode(packet);
+        data->player_traits.m_shield_vitality.decode(packet);
         mask |= 2;
     }
     if (packet->read_bool("weapon-traits-exist"))
     {
-        player_trait_weapons_decode(&data->traits.m_weapons, packet);
+        player_trait_weapons_decode(&data->player_traits.m_weapons, packet);
         mask |= 4;
     }
     if (packet->read_bool("movement-traits-exist"))
     {
-        data->traits.m_movement.decode(packet);
+        data->player_traits.m_movement.decode(packet);
         mask |= 8;
     }
     if (packet->read_bool("appearance-traits-exist"))
     {
-        data->traits.m_appearance.decode(packet);
+        data->player_traits.m_appearance.decode(packet);
         mask |= 16;
     }
     if (packet->read_bool("sensor-traits-exist"))
     {
-        data->traits.m_sensors.decode(packet);
+        data->player_traits.m_sensors.decode(packet);
         mask |= 32;
     }
     if (packet->read_bool("waypoint-action-exists"))
@@ -526,7 +526,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
     }
     if (packet->read_bool("last-betrayer-exists"))
     {
-        data->last_betrayer = packet->read_integer("last-betrayer", 5) - 1;
+        data->last_betrayer_absolute_index = packet->read_integer("last-betrayer", 5) - 1;
         mask |= 1024;
     }
     if (packet->read_bool("respawn-timer-exists"))
@@ -643,7 +643,7 @@ long c_simulation_player_editor_request_event_definition::minimum_required_bits(
     const s_simulation_view_telemetry_data *telemetry)
 {
     const s_player_editor_request_event_data *payload = (const s_player_editor_request_event_data *)event->get_payload_data();
-    unsigned int event_type = payload->event_type;
+    unsigned int event_type = payload->type;
     int result = 11;
 
     switch (event_type)
@@ -681,8 +681,8 @@ bool c_simulation_player_editor_request_event_definition::apply_game_event(
 {
     const s_player_editor_request_event_data *data = (const s_player_editor_request_event_data *)payload;
     bool result = false;
-    if (data->request_player_index >= 0 && data->request_player_index < 16) {
-        player_datum *player = editor_player_try_and_get_absolute(data->request_player_index);
+    if (data->requesting_player_absolute_index >= 0 && data->requesting_player_absolute_index < 16) {
+        player_datum *player = editor_player_try_and_get_absolute(data->requesting_player_absolute_index);
         if (player && player->unit_index != -1) {
             const c_game_engine *engine = current_game_engine();
             result = engine->handle_incoming_simulation_event(event_type(), payload);
@@ -710,21 +710,21 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
     long payload_size, const void *payload, c_bitstream *packet, bool encoding_is_for_debug)
 {
     const s_player_editor_request_event_data *data = (const s_player_editor_request_event_data *)payload;
-    packet->write_integer("editor-player-index", data->request_player_index, 5);
-    packet->write_integer("editor-request-type", data->event_type, 5);
-    switch (data->event_type) {
+    packet->write_integer("editor-player-index", data->requesting_player_absolute_index, 5);
+    packet->write_integer("editor-request-type", data->type, 5);
+    switch (data->type) {
     case 0:
         packet->write_bool("editor-desired-mode", data->player_in_edit_mode);
         if (!data->player_in_edit_mode) {
-            simulation_write_quantized_position(packet, &data->player_position, 16, true, 0);
+            simulation_write_quantized_position(packet, &data->player_location, 16, true, 0);
             packet->write_axes("player-placement-axes", &data->player_forward, &data->player_up);
             simulation_write_quantized_position(packet, &data->placement_location, 16, true, 0);
-            simulation_game_engine_player_write_optional_axes(packet, &data->forward, &data->up);
+            simulation_game_engine_player_write_optional_axes(packet, &data->placement_forward, &data->placement_up);
         }
         break;
     case 2:
         simulation_write_quantized_position(packet, &data->placement_location, 16, true, 0);
-        packet->write_axes("placement-axes", &data->forward, &data->up);
+        packet->write_axes("placement-axes", &data->placement_forward, &data->placement_up);
         packet->write_quantized_real("distance", data->throw_force, k_player_editor_minimum_distance, 1.0f, 8, false, false);
         break;
     case 4:
@@ -741,36 +741,36 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
             packet->write_integer("variant-index", data->edit_object_id, 32);
             s_variant_object_datum object;
             simulation_game_engine_player_runtime_map_variant()->get_variant_object_datum(data->edit_object_id, &object);
-            if (memcmp(&data->properties.boundary_width, &object.multiplayer_game_object_properties.boundary_width,
-                    sizeof(data->properties.boundary_width) + sizeof(data->properties.boundary_positive_height) +
-                    sizeof(data->properties.boundary_negative_height) + sizeof(data->properties.boundary_box_length)) != 0 ||
-                data->properties.boundary_shape != object.multiplayer_game_object_properties.boundary_shape) {
+            if (memcmp(&data->object_properties.boundary_width, &object.multiplayer_game_object_properties.boundary_width,
+                    sizeof(data->object_properties.boundary_width) + sizeof(data->object_properties.boundary_positive_height) +
+                    sizeof(data->object_properties.boundary_negative_height) + sizeof(data->object_properties.boundary_box_length)) != 0 ||
+                data->object_properties.shape != object.multiplayer_game_object_properties.shape) {
                 packet->write_bool("shape-data-exists", true);
-                packet->write_integer("shape-type", data->properties.boundary_shape, 4);
+                packet->write_integer("shape-type", data->object_properties.shape, 4);
                 const float maximum = k_player_editor_maximum_boundary;
                 const float minimum = k_player_editor_minimum_distance;
-                packet->write_quantized_real("shape-boundary-width-radius", data->properties.boundary_width, minimum, maximum, 16, true, false);
-                packet->write_quantized_real("shape-boundary-positive-height", data->properties.boundary_positive_height, minimum, maximum, 16, true, false);
-                packet->write_quantized_real("shape-boundary-negative-height", data->properties.boundary_negative_height, minimum, maximum, 16, true, false);
-                packet->write_quantized_real("shape-boundary-box-length", data->properties.boundary_box_length, minimum, maximum, 16, true, false);
+                packet->write_quantized_real("shape-boundary-width-radius", data->object_properties.boundary_width, minimum, maximum, 16, true, false);
+                packet->write_quantized_real("shape-boundary-positive-height", data->object_properties.boundary_positive_height, minimum, maximum, 16, true, false);
+                packet->write_quantized_real("shape-boundary-negative-height", data->object_properties.boundary_negative_height, minimum, maximum, 16, true, false);
+                packet->write_quantized_real("shape-boundary-box-length", data->object_properties.boundary_box_length, minimum, maximum, 16, true, false);
             } else {
                 packet->write_bool("shape-data-exists", false);
             }
-            if (data->properties.spawn_time_in_seconds != object.multiplayer_game_object_properties.spawn_time_in_seconds) {
+            if (data->object_properties.spawn_time_in_seconds != object.multiplayer_game_object_properties.spawn_time_in_seconds) {
                 packet->write_bool("spawn-time-exists", true);
-                packet->write_integer("spawn_time", data->properties.spawn_time_in_seconds, 8);
+                packet->write_integer("spawn_time", data->object_properties.spawn_time_in_seconds, 8);
             } else packet->write_bool("spawn-time-exists", false);
-            if (data->properties.shared_storage != object.multiplayer_game_object_properties.shared_storage) {
+            if (data->object_properties.shared_storage != object.multiplayer_game_object_properties.shared_storage) {
                 packet->write_bool("shared-storage-exists", true);
-                packet->write_integer("shared-storage", data->properties.shared_storage, 8);
+                packet->write_integer("shared-storage", data->object_properties.shared_storage, 8);
             } else packet->write_bool("shared-storage-exists", false);
-            if (data->properties.placement_flags != object.multiplayer_game_object_properties.placement_flags) {
+            if (data->object_properties.flags != object.multiplayer_game_object_properties.flags) {
                 packet->write_bool("flags-exist", true);
-                packet->write_integer("flags", data->properties.placement_flags, 8);
+                packet->write_integer("flags", data->object_properties.flags, 8);
             } else packet->write_bool("flags-exist", false);
-            if (data->properties.team_affiliation != object.multiplayer_game_object_properties.team_affiliation) {
+            if (data->object_properties.team_affiliation != object.multiplayer_game_object_properties.team_affiliation) {
                 packet->write_bool("team-affiliation-exists", true);
-                packet->write_integer("team-affiliation", data->properties.team_affiliation, 8);
+                packet->write_integer("team-affiliation", data->object_properties.team_affiliation, 8);
             } else packet->write_bool("team-affiliation-exists", false);
         }
         break;
@@ -788,26 +788,26 @@ bool c_simulation_player_editor_request_event_definition::event_payload_decode(
     long payload_size, void *payload, c_bitstream *packet, bool decoding_is_for_debug)
 {
     s_player_editor_request_event_data *data = (s_player_editor_request_event_data *)payload;
-    data->request_player_index = (short)packet->read_integer("editor-player-index", 5);
-    data->event_type = packet->read_integer("editor-request-type", 5);
-    switch (data->event_type) {
+    data->requesting_player_absolute_index = (short)packet->read_integer("editor-player-index", 5);
+    data->type = packet->read_integer("editor-request-type", 5);
+    switch (data->type) {
     case 0:
         data->player_in_edit_mode = packet->read_bool("editor-desired-mode");
         if (!data->player_in_edit_mode) {
-            ::simulation_read_quantized_position(packet, &data->player_position, 16, 0);
+            ::simulation_read_quantized_position(packet, &data->player_location, 16, 0);
             packet->read_axes("player-placement-axes", &data->player_forward, &data->player_up);
             ::simulation_read_quantized_position(packet, &data->placement_location, 16, 0);
             if (packet->read_bool("axes-exist"))
-                packet->read_axes("placement-axes", &data->forward, &data->up);
+                packet->read_axes("placement-axes", &data->placement_forward, &data->placement_up);
             else {
-                memset(&data->forward, 0, sizeof(data->forward));
-                memset(&data->up, 0, sizeof(data->up));
+                memset(&data->placement_forward, 0, sizeof(data->placement_forward));
+                memset(&data->placement_up, 0, sizeof(data->placement_up));
             }
         }
         break;
     case 2:
         ::simulation_read_quantized_position(packet, &data->placement_location, 16, 0);
-        packet->read_axes("placement-axes", &data->forward, &data->up);
+        packet->read_axes("placement-axes", &data->placement_forward, &data->placement_up);
         data->throw_force = packet->read_quantized_real(
             "distance", k_player_editor_minimum_distance, 1.0f, 8, false);
         break;
@@ -825,31 +825,31 @@ bool c_simulation_player_editor_request_event_definition::event_payload_decode(
             data->edit_object_id = packet->read_integer("variant-index", 32);
             s_variant_object_datum object;
             simulation_game_engine_player_runtime_map_variant()->get_variant_object_datum(data->edit_object_id, &object);
-            data->properties = object.multiplayer_game_object_properties;
+            data->object_properties = object.multiplayer_game_object_properties;
             if (packet->read_bool("shape-data-exists")) {
                 long shape = packet->read_integer("shape-type", 4);
                 // match: 0x442130: pointer __restrict qualifier prevents alias reload
-                char * __restrict shape_out = &data->properties.boundary_shape.m_storage;
+                char * __restrict shape_out = &data->object_properties.shape.m_storage;
                 const float minimum = k_player_editor_minimum_distance;
                 const float maximum = k_player_editor_maximum_boundary;
                 *shape_out = (char)shape;
-                data->properties.boundary_width = dequantize_real(packet->read_integer("shape-boundary-width-radius", 16),
+                data->object_properties.boundary_width = dequantize_real(packet->read_integer("shape-boundary-width-radius", 16),
                     minimum, maximum, 16, true);
-                data->properties.boundary_positive_height = dequantize_real(packet->read_integer("shape-boundary-positive-height", 16),
+                data->object_properties.boundary_positive_height = dequantize_real(packet->read_integer("shape-boundary-positive-height", 16),
                     minimum, maximum, 16, true);
-                data->properties.boundary_negative_height = dequantize_real(packet->read_integer("shape-boundary-negative-height", 16),
+                data->object_properties.boundary_negative_height = dequantize_real(packet->read_integer("shape-boundary-negative-height", 16),
                     minimum, maximum, 16, true);
-                data->properties.boundary_box_length = dequantize_real(packet->read_integer("shape-boundary-box-length", 16),
+                data->object_properties.boundary_box_length = dequantize_real(packet->read_integer("shape-boundary-box-length", 16),
                     minimum, maximum, 16, true);
             }
             if (packet->read_bool("spawn-time-exists"))
-                data->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn_time", 8);
+                data->object_properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn_time", 8);
             if (packet->read_bool("shared-storage-exists"))
-                data->properties.shared_storage = (unsigned char)packet->read_integer("shared-storage", 8);
+                data->object_properties.shared_storage = (unsigned char)packet->read_integer("shared-storage", 8);
             if (packet->read_bool("flags-exist"))
-                data->properties.placement_flags = (unsigned char)packet->read_integer("flags", 8);
+                data->object_properties.flags = (unsigned char)packet->read_integer("flags", 8);
             if (packet->read_bool("team-affiliation-exists"))
-                data->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-affiliation", 8);
+                data->object_properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-affiliation", 8);
         }
         break;
     case 7:

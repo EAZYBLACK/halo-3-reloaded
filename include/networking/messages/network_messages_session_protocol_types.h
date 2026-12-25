@@ -17,7 +17,7 @@ struct s_network_message_peer_reestablish {
 };
 struct s_network_message_election_refuse {
     s_transport_secure_identifier session_id;
-    long refusal_reason;
+    long refuse_reason;
     bool alternate_host_valid;
     s_transport_secure_address alternate_host_address;
 };
@@ -70,9 +70,9 @@ public:
 };
 #include "networking/session/network_session.h"
 struct s_network_message_join_request {
-    unsigned short protocol;
-    long minimum_network_version;
-    long current_network_version;
+    unsigned short protocol_version;
+    long minimum_network_version_number;
+    long current_network_version_number;
     s_transport_secure_identifier session_id;
     unsigned __int64 join_nonce;
     unsigned __int64 join_party_nonce;

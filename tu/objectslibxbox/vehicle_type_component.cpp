@@ -305,7 +305,7 @@ static __forceinline void vehicle_type_component_mantis_adjust_gravity(c_vehicle
         float dot = dot_product3d(gravity, &self->m_last_up_vector);
         scale_vector3d(&self->m_last_up_vector, dot, &parallel);
         subtract_vectors3d(gravity, &parallel, &perpendicular);
-        scale_vector3d(&perpendicular, definition->gravity_scale, &perpendicular);
+        scale_vector3d(&perpendicular, definition->not_along_up_gravity_scale, &perpendicular);
         add_vectors3d(&perpendicular, &parallel, gravity);
     }
 }
@@ -470,7 +470,7 @@ __forceinline void c_vehicle_type_vtol::update_control(long vehicle_index)
     compute_throttle(vehicle_index, &throttle);
     s_vehicle_steering_control_definition steering = { 0.17453292f, 1.2f };
     m_steering = vehicle_update_control_classic(vehicle_index, &vehicle->object.forward, &vehicle->object.up, throttle.i, throttle.j,
-        &steering, turning, 0, 0, false, false, &m_turn_position, 0, 0);
+        &steering, turning, 0, 0, false, false, &m_turn, 0, 0);
 }
 // @address 0xec198 ?update_control@c_vehicle_type_component@@QAAXJ@Z
 void c_vehicle_type_component::update_control(long object_index)
@@ -527,7 +527,7 @@ static __forceinline const float &vehicle_type_component_reset_zero() { return k
 void c_vehicle_type_component::reset(long object_index)
 {
     m_initialization_type = (signed char)vehicle_get_type(object_index);
-    memset(m_storage, 0, sizeof(m_storage));
+    memset(m_vehicle_type_buffer, 0, sizeof(m_vehicle_type_buffer));
     switch (vehicle_get_type(object_index))
     {
     case 0:
@@ -598,7 +598,7 @@ void c_vehicle_type_component::reset(long object_index)
         return;
     }
     case 6:
-        get_type_mantis()->m_jump_start_time = -1;
+        get_type_mantis()->m_jump_time = -1;
         get_type_mantis()->m_planted_leg_group = false;
         get_type_mantis()->m_last_up_vector = *global_up3d;
         return;

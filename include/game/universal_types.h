@@ -37,29 +37,29 @@ typedef char multiplayer_vehicle_set_remap_size[(sizeof(s_multiplayer_vehicle_se
 // and its final tag reference.
 struct s_multiplayer_universal_globals_definition
 {
-    s_tag_reference random_player_names;
+    s_tag_reference random_names;
     s_tag_reference team_names;
     c_typed_tag_block<real_rgb_color> team_colors;
     s_tag_block customized_characters;
     char spare_after_customized_characters[0x44 - 0x38];
     long strings_index;
     // The object-properties screen reads its sandbox string list at +0x54.
-    s_tag_reference sandbox_strings;
-    s_tag_reference sandbox_object_properties;
+    s_tag_reference sandbox_text;
+    s_tag_reference sandbox_object_properties_values;
     long weapon_selection_count;
     TAG_POINTER(s_multiplayer_weapon_selection) weapon_selections;
     TAG_POINTER(void) weapon_selection_definition;
     long vehicle_selection_count;
     TAG_POINTER(s_multiplayer_vehicle_selection) vehicle_selections;
     TAG_POINTER(void) vehicle_selection_definition;
-    s_tag_block grenade_selections;
+    s_tag_block multiplayer_grenades_selection_block;
     int weapon_set_count;
     TAG_POINTER(s_weapon_set) weapon_sets;
     TAG_POINTER(void) weapon_set_definition;
     long vehicle_set_count;
     TAG_POINTER(s_multiplayer_vehicle_set) vehicle_sets;
     TAG_POINTER(void) vehicle_set_definition;
-    s_tag_reference game_engine_settings;
+    s_tag_reference game_engine_settings_definition;
 };
 
 typedef char universal_strings_index_offset[(offsetof(s_multiplayer_universal_globals_definition, strings_index) == 0x44) ? 1 : -1];

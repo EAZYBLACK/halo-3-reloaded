@@ -135,20 +135,20 @@ public:
     __forceinline bool get_responds_to_controller_events() const { return m_responds_to_controller_events; }
     __forceinline void set_responds_to_controller_events(bool responds) { m_responds_to_controller_events = responds; }
     __forceinline void set_suppress_focus(bool suppress_focus) { m_suppress_focus = suppress_focus; }
-    __forceinline c_gui_widget *get_focused_widget() { return m_suppress_focus ? 0 : m_focused_widget; }
+    __forceinline c_gui_widget *get_focused_widget() { return m_suppress_focus ? 0 : m_current_focused_widget; }
     __forceinline long get_datasource_count() const { return m_datasource_count; }
-    __forceinline long get_initial_button_key_name() { return m_core_definition.initial_button_key_name; }
+    __forceinline long get_initial_button_key_name() { return m_definition.initial_button_key_name; }
     __forceinline bool running_in_codeless_mode() const { return m_codeless_mode; }
     __forceinline void set_initial_focus(long list_name, long element_handle)
     {
-        m_initial_focus_list_name = list_name;
-        m_initial_focus_element_handle = element_handle;
+        m_initial_focused_widget = list_name;
+        m_initial_focused_widget_element_handle = element_handle;
     }
     __forceinline void set_initial_focus_by_name(long list_name, long column_name, long column_value)
     {
-        m_initial_focus_list_name = list_name;
-        m_initial_focus_column_name = column_name;
-        m_initial_focus_column_value = column_value;
+        m_initial_focused_widget = list_name;
+        m_initial_focused_widget_column_name = column_name;
+        m_initial_focused_widget_column_value = column_value;
     }
 
 protected:
@@ -182,7 +182,7 @@ private:
         {
             m_current_display_group_widgets[group_index] = 0;
             m_previous_display_group_widgets[group_index] = 0;
-            m_display_group_types[group_index] = -1;
+            m_current_display_group_indices[group_index] = -1;
         }
     }
     __forceinline c_gui_group_widget *load_display_group_inline(
@@ -197,19 +197,19 @@ public:
     unsigned long m_creation_time_milliseconds;
     unsigned long m_disposal_time_milliseconds;
     unsigned long m_last_focus_change_time_milliseconds;
-    c_gui_widget *m_focused_widget;
+    c_gui_widget *m_current_focused_widget;
     bool m_suppress_focus;
     bool m_render_in_screenshot;
     c_gui_group_widget *m_current_display_group_widgets[k_display_group_type_count];
     c_gui_group_widget *m_previous_display_group_widgets[k_display_group_type_count];
-    long m_display_group_types[k_display_group_type_count];
+    long m_current_display_group_indices[k_display_group_type_count];
     bool m_reload_next_frame;
     bool m_responds_to_controller_events;
-    long m_initial_focus_list_name;
-    long m_initial_focus_element_handle;
-    long m_initial_focus_column_name;
-    long m_initial_focus_column_value;
-    s_runtime_screen_widget_definition m_core_definition;
+    long m_initial_focused_widget;
+    long m_initial_focused_widget_element_handle;
+    long m_initial_focused_widget_column_name;
+    long m_initial_focused_widget_column_value;
+    s_runtime_screen_widget_definition m_definition;
     c_gui_data *m_datasource[32];
     long m_datasource_count;
     c_game_tag_parser *m_game_tag_parsers[20];
@@ -220,7 +220,7 @@ public:
 
 typedef char gui_screen_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_screen_widget) == 0x1a88) )) ? 1 : -1];
 typedef char gui_screen_widget_index_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_screen_index) == 0xc8))) ? 1 : -1];
-typedef char gui_screen_widget_definition_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_core_definition) == 0x10c) )) ? 1 : -1];
+typedef char gui_screen_widget_definition_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_definition) == 0x10c) )) ? 1 : -1];
 typedef char gui_screen_widget_datasource_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_datasource) == 0x194) )) ? 1 : -1];
 typedef char gui_screen_widget_parsers_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_game_tag_parsers) == 0x218) )) ? 1 : -1];
 typedef char gui_screen_widget_render_data_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_render_data) == 0x26c) )) ? 1 : -1];

@@ -142,15 +142,15 @@ void c_life_cycle_state_handler_joining::update()
         }
         else if (active_squad_session->disconnected())
         {
-            if (manager->m_target_squad_session->disconnected())
+            if (manager->m_target_session->disconnected())
             {
                 network_life_cycle_create_local_squad(active_squad_session->session_class());
                 user_interface_networking_enter_pregame_location(m_failure_game_mode);
             }
             else
             {
-                manager->m_active_squad_session = manager->m_target_squad_session;
-                manager->m_target_squad_session = active_squad_session;
+                manager->m_active_squad_session = manager->m_target_session;
+                manager->m_target_session = active_squad_session;
             }
         }
         if (complete)

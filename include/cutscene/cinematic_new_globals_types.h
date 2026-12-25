@@ -14,12 +14,12 @@ struct s_cinematic_new_globals_definition
     long shot_index;
     long early_exit;
     long object_count;
-    s_cinematics_name_entry entries[100];
+    s_cinematics_name_entry object[100];
     long clip_count;
     s_cinematic_clip_global clip[32];
 };
 typedef char cinematic_new_globals_size[(sizeof(s_cinematic_new_globals_definition) == 0x2038) ? 1 : -1];
-typedef char cinematic_new_entries_offset[(offsetof(s_cinematic_new_globals_definition, entries) == 0x14) ? 1 : -1];
+typedef char cinematic_new_object_offset[(offsetof(s_cinematic_new_globals_definition, object) == 0x14) ? 1 : -1];
 
 // Per-thread pointer to the active cinematic state.
 extern __declspec(thread) s_cinematic_new_globals_definition *cinematic_new_globals;

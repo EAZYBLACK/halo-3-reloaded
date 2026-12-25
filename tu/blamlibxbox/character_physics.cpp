@@ -123,7 +123,7 @@ static __forceinline long character_physics_phantom_count(c_havok_component *com
 }
 static __forceinline void character_physics_phantom_info(c_havok_component *component, long index, long *object, long *body, long *material) {
     const c_havok_component::s_body_in_phantom *phantom = &(*component->m_bodies_in_phantom)[index];
-    *object = phantom->object_index; *body = phantom->rigid_body_index; *material = phantom->material_index;
+    *object = phantom->object_index; *body = phantom->rigid_body_index; *material = phantom->physics_model_material_index;
 }
 
 
@@ -319,7 +319,7 @@ void character_physics_move_input_datum_initialize(s_character_physics_move_inpu
     input->early_mover_object_index = character_physics_object_local_physics_get(object_index);
     input->mode = component->m_mode;
     input->sub_initialized = false;
-    input->definition = definition;
+    input->character_physics_definition = definition;
     input->object_index = object_index;
     input->havok_component_index = rigid_body_index;
     input->flags = 0;
@@ -332,8 +332,8 @@ void character_physics_move_input_datum_initialize(s_character_physics_move_inpu
     character_physics_flags_set(&input->flags, 6, force_ground);
     character_physics_flags_set(&input->flags, 8, ignore_climbable_surfaces);
     real_vector3d angular;
-    if (character_physics_early_mover_velocity(object_index, &input->early_velocity, &angular, true, true)) character_physics_flags_set(&input->flags, 7, true);
-    else input->early_velocity = *global_zero_vector3d;
+    if (character_physics_early_mover_velocity(object_index, &input->early_mover_localized_velocity, &angular, true, true)) character_physics_flags_set(&input->flags, 7, true);
+    else input->early_mover_localized_velocity = *global_zero_vector3d;
     input->position = *position;
     input->up = *velocity;
     input->aiming = *forward;
@@ -722,7 +722,7 @@ void c_character_physics_component::update(s_character_physics_update_output_dat
         get_mode_dead()->update(output, input);
         break;
     case 5: {
-        short tick = game_time_globals->ticks_per_second;
+        short tick = game_time_globals->tick_rate;
         m_collision_damage_immunity_counter = (int)((float)tick * 0.3f + 0.5f);
         get_mode_melee()->update(output, input);
         break;

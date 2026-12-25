@@ -139,7 +139,7 @@ static __forceinline s_multiplayer_object_properties *teleporter_entry_get_multi
 }
 static __forceinline long teleporter_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->tick_rate + 0.5f);
 }
 
 // @address 0x280610 sandbox_engine_reassign_cameras_to_players
@@ -381,7 +381,7 @@ extern "C" void teleporter_area_update(c_teleporter_area *area)
     }
     if (area->cant_send) {
         if (area->blocked_message_delay == 0) {
-            area->blocked_message_delay = TLS_GAME_TIME_GLOBALS->ticks_per_second << 2;
+            area->blocked_message_delay = TLS_GAME_TIME_GLOBALS->tick_rate << 2;
             return;
         }
         area->blocked_message_delay -= 1;
@@ -546,7 +546,7 @@ extern "C" bool teleporter_is_sender(const c_teleporter_area *entry)
 
 static __forceinline c_area_set<c_teleporter_area, 32> *teleporter_get_area_set()
 {
-    return (c_area_set<c_teleporter_area, 32> *)tls_game_engine_globals()->teleporter_slot_table;
+    return (c_area_set<c_teleporter_area, 32> *)tls_game_engine_globals()->teleporter_globals;
 }
 
 
@@ -851,7 +851,7 @@ c_teleporter_area *teleporter_try_and_get_from_object_index(long object_index)
     c_teleporter_area *result = 0;
     if (object_index != -1)
     {
-        s_teleporter_list *list = (s_teleporter_list *)tls_game_engine_globals()->teleporter_slot_table;
+        s_teleporter_list *list = (s_teleporter_list *)tls_game_engine_globals()->teleporter_globals;
         if (list->entries != list->entries + list->count)
         {
             c_teleporter_area *end = list->entries + list->count;

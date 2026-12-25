@@ -240,7 +240,7 @@ void user_interface_set_last_campaign_level(e_campaign_id campaign_id, e_map_id 
   global_preferences_get_last_game_setup(last_game_setup);
   last_game_setup->campaign_settings.campaign_id = campaign_id;
   last_game_setup->campaign_settings.map_id = map_id;
-  last_game_setup->campaign_settings.valid = static_cast<unsigned long>(last_game_setup->campaign_settings.difficulty_level) <= 3;
+  last_game_setup->campaign_settings.valid = static_cast<unsigned long>(last_game_setup->campaign_settings.difficulty) <= 3;
   global_preferences_set_last_game_setup(last_game_setup);
 }
 
@@ -458,7 +458,7 @@ static __forceinline void user_interface_controller_switch_to_offline(e_controll
 {
   s_user_interface_controller *controller = &g_user_interface_controller_globals.controllers[controller_index];
   controller->hopper_access_flags = 0;
-  controller->flags = 0;
+  controller->bungienet_user_flags = 0;
   controller->griefer = 0;
   controller->notification_pending = 0;
   controller->online_session_id_valid = 0;
@@ -471,7 +471,7 @@ extern "C" {
 
 void user_interface_controller_update(void)
 {
-  unsigned long milliseconds = g_user_interface_globals.milliseconds.value;
+  unsigned long milliseconds = g_user_interface_globals.m_current_milliseconds.value;
   __lwsync();
   if (game_in_progress_inline()) {
     s_user_interface_controller_globals *ui_globals = &g_user_interface_controller_globals;
@@ -690,7 +690,7 @@ static __forceinline unsigned long user_interface_controller_cheats(e_controller
   unsigned long result = 0;
   s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
   if (controller->flags & 1)
-    result = g_network_banhammer_globals.controller_data[index].cheats | g_network_banhammer_globals.machine_cheat_flags;
+    result = g_network_banhammer_globals.controller_data[index].cheat_flags | g_network_banhammer_globals.machine_cheat_flags;
   return result;
 }
 static __forceinline long user_interface_controller_repeated_play(e_controller_index index)
@@ -747,7 +747,7 @@ void user_interface_controller_get_player_configuration(
     // PC port: every person has the Bungie.net member mark on their nameplate (bit 0, the lobby roster's and the
     // scoreboard's first mark). Bungie's servers gave it to linked accounts; ours have none to link, so all people get
     // it, and Halo 3 Online's bots (mp_bots_profiles.inl) do not: that is how a player tells a bot apart.
-    result->client.bungienet_user = ui_controller->flags | 1;
+    result->client.bungienet_user = ui_controller->bungienet_user_flags | 1;
     // TU2 (12070): the top bit tells other players this one runs the alternate title.
     if (g_user_interface_is_alternate_title)
       result->client.bungienet_user = (long)((unsigned long)result->client.bungienet_user | 0x80000000ul);

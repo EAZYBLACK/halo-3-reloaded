@@ -173,7 +173,7 @@ extern "C" void particle_location_destroy(unsigned long location_index)
         c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);
         long next_emitter_index = emitter->m_next_sibling_index;
         particle_emitter_release_particles((c_particle_emitter *)emitter);
-        long gpu_index = emitter->m_gpu_index;
+        long gpu_index = emitter->m_emitter_gpu_index;
         if (gpu_index != -1)
         {
             s_particle_emitter_gpu_block *gpu =

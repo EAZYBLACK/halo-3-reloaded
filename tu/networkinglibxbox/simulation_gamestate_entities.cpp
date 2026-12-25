@@ -117,7 +117,7 @@ void simulation_gamestate_entities_build_clear_flags(s_simulation_queue_gamestat
         if (datum->marked_for_deletion == 0)
         {
             short absolute_index = iterator.get_absolute_index();
-            clear_data->bits[absolute_index >> 5] |= 1UL << (absolute_index & 31);
+            clear_data->simulation_gamestate_entities_to_clear[absolute_index >> 5] |= 1UL << (absolute_index & 31);
             datum->marked_for_deletion = 1;
         }
     }

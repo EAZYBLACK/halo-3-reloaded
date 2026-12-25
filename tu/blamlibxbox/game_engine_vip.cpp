@@ -470,7 +470,7 @@ static __forceinline void game_engine_vip_increment_statistic(long player_index,
 
 static __forceinline bool game_engine_vip_second_elapsed()
 {
-    return tls_game_time_globals()->time % tls_game_time_globals()->ticks_per_second == 0;
+    return tls_game_time_globals()->time % tls_game_time_globals()->tick_rate == 0;
 }
 
 // @address 0x3020a0 ?player_update@c_vip_engine@@UBAXJ@Z
@@ -623,7 +623,7 @@ void c_vip_engine::update() const
     sanity_check_vips();
     if (g_game_engine_vip_variant->get_destination_zones_enabled()) {
         long times[11] = { zero, 10, 15, 30, 60, 120, 180, 240, 300, zero, zero };
-        long movement_ticks = times[g_game_engine_vip_variant->get_zone_movement()] * tls_game_time_globals()->ticks_per_second;
+        long movement_ticks = times[g_game_engine_vip_variant->get_zone_movement()] * tls_game_time_globals()->tick_rate;
         if (movement_ticks > 0) {
             long round_time = vip_update_round_time();
             if (round_time % movement_ticks == 0)

@@ -26,8 +26,8 @@ struct s_statborg_entry
 };
 struct s_simulation_game_statborg_state_data
 {
-    s_statborg_entry players[16];
-    s_statborg_entry teams[8];
+    s_statborg_entry player_data[16];
+    s_statborg_entry team_data[8];
     bool finalized;
 };
 
@@ -179,8 +179,8 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             if (helper.write_component_header(index, "player-update-exists"))
             {
                 for (long stat = 0; stat < 11; ++stat)
-                    packet->write_integer("stat", (unsigned short)state_data->players[index].stats[stat], 16);
-                packet->write_bool("exists", state_data->players[index].total_score_is_final_score);
+                    packet->write_integer("stat", (unsigned short)state_data->player_data[index].stats[stat], 16);
+                packet->write_bool("exists", state_data->player_data[index].total_score_is_final_score);
             }
             helper.finish_component();
         }
@@ -189,8 +189,8 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             if (helper.write_component_header(index + 16, "team-update-exists"))
             {
                 for (long stat = 0; stat < 11; ++stat)
-                    packet->write_integer("stat", (unsigned short)state_data->teams[index].stats[stat], 16);
-                packet->write_bool("exists", state_data->teams[index].total_score_is_final_score);
+                    packet->write_integer("stat", (unsigned short)state_data->team_data[index].stats[stat], 16);
+                packet->write_bool("exists", state_data->team_data[index].total_score_is_final_score);
             }
             helper.finish_component();
         }
@@ -223,9 +223,9 @@ bool c_simulation_game_statborg_entity_definition::entity_update_decode(
                 unsigned long value = stream->read_integer("stat", 16);
                 if (value & 0x8000)
                     value |= 0xffff0000UL;
-                state->players[player].stats[stat] = (short)value;
+                state->player_data[player].stats[stat] = (short)value;
             }
-            state->players[player].total_score_is_final_score = stream->read_bool("exists");
+            state->player_data[player].total_score_is_final_score = stream->read_bool("exists");
             mask |= 1UL << player;
         }
     }
@@ -238,9 +238,9 @@ bool c_simulation_game_statborg_entity_definition::entity_update_decode(
                 unsigned long value = stream->read_integer("stat", 16);
                 if (value & 0x8000)
                     value |= 0xffff0000UL;
-                state->teams[team].stats[stat] = (short)value;
+                state->team_data[team].stats[stat] = (short)value;
             }
-            state->teams[team].total_score_is_final_score = stream->read_bool("exists");
+            state->team_data[team].total_score_is_final_score = stream->read_bool("exists");
             mask |= 1UL << (team + 16);
         }
     }

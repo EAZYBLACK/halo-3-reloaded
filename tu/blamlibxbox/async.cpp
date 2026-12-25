@@ -200,8 +200,8 @@ long work_list_add(s_async_queue_element *async_queue_element)
     work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(async_queue_element);
     long task_index = async_queue_element - g_async_globals.elements;
     async_queue_element->id = task_index;
-    async_queue_element->id = (pool->task_counter << 8) | task_index;
-    pool->task_counter = pool->task_counter + 1;
+    async_queue_element->id = (pool->global_id << 8) | task_index;
+    pool->global_id = pool->global_id + 1;
     long task_id = async_queue_element->id;
     internal_mutex_release(1);
     internal_semaphore_release(0);

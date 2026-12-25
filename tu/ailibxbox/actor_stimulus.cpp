@@ -350,8 +350,8 @@ void actor_stimulus_friend_body_sighted(long actor_index, long prop_ref_index)
                     prop_find_pathfinding_location(actor_index, prop_ref_index);
                     state->head_position = body_state->head_position;
                     state->body_position = body_state->body_position;
-                    state->location = body_state->location;
-                    state->pathfinding_sector = body_state->pathfinding_sector;
+                    state->body_location = body_state->body_location;
+                    state->pathfinding_sector_ref = body_state->pathfinding_sector_ref;
                     state->pathfinding_point = body_state->pathfinding_point;
                     success = true;
                 }
@@ -379,7 +379,7 @@ static __forceinline actor_stimulus_projectile_definition *actor_stimulus_projec
 
 static __forceinline long actor_stimulus_tracking_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)game_time_globals_get()->ticks_per_second * seconds + actor_stimulus_half);
+    return (long)((float)game_time_globals_get()->tick_rate * seconds + actor_stimulus_half);
 }
 
 void actor_stimulus_tracking_or_locking(long actor_index, long object_index, short flags)
@@ -415,10 +415,10 @@ void actor_stimulus_tracking_or_locking(long actor_index, long object_index, sho
             actor->danger_zone.danger_radius = actor_stimulus_one;
             actor->danger_zone.hostility = 0;
             actor->danger_zone.pref_index = NONE;
-            if (projectile->damage_owner.object_index != NONE) {
-                unit_datum *source = (unit_datum *)object_try_and_get_and_verify_type(projectile->damage_owner.object_index, NONE);
+            if (projectile->damage_owner.damage_owner_object_index != NONE) {
+                unit_datum *source = (unit_datum *)object_try_and_get_and_verify_type(projectile->damage_owner.damage_owner_object_index, NONE);
                 if (source && ((1 << source->object.type) & 0x1003)) {
-                    source_object_index = projectile->damage_owner.object_index;
+                    source_object_index = projectile->damage_owner.damage_owner_object_index;
                     if (actor->unit_index != NONE && source_object_index == actor->unit_index)
                         actor->danger_zone.hostility = 2;
                     else if (!game_team_is_enemy((e_game_team)actor->team_index, source->unit.team))
@@ -578,13 +578,13 @@ void actor_stimulus_vehicle_eviction(long actor_index, long player_index)
         actor_dialogue_event(actor_index, dialogue_event, player->unit_index, 0);
         if (action_submit_event(actor->unit_index, 13)) {
             game_time_globals_definition *time = game_time_globals_get();
-            actor->recent_vehicle_disallow_ticks = (short)(time->ticks_per_second * 15);
+            actor->recent_vehicle_disallow_ticks = (short)(time->tick_rate * 15);
             if (player_index != NONE) {
                 ai_player_state *state = ai_player_state_get(player_index);
                 if (state != 0) {
                     state->recent_vehicle_index = unit_field_10;
                     state->recent_seat_index = (short)unit_field_246;
-                    long ticks = time->ticks_per_second;
+                    long ticks = time->tick_rate;
                     state->recent_vehicle_ticks = (unsigned short)(ticks + (ticks << 2));
                 }
             }
@@ -631,7 +631,7 @@ void prop_orphan(long actor_index, long prop_ref_index, bool force)
         view->last_new_position = state->body_position;
         actor_stimulus_record_awareness(view, prop_ref->line_of_sight);
         ::prop_ref_reset_search(prop_ref_index, true);
-        view->orphan_lifespan_ticks = (short)(long)((float)game_time_globals_get()->ticks_per_second * 30.0f + 0.5f);
+        view->orphan_lifespan_ticks = (short)(long)((float)game_time_globals_get()->tick_rate * 30.0f + 0.5f);
         view->orphaned_time = game_time_get();
         view->flags &= ~1;
         view->advancing_ticks = 0;

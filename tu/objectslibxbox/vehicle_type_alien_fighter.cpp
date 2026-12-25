@@ -406,7 +406,7 @@ static __forceinline bool alien_fighter_can_select_new_trick(long vehicle_index,
 {
   const vehicle_datum *vehicle = (const vehicle_datum *)object_get_and_verify_type(vehicle_index, NONE);
   return count > (long)(alien_fighter_definition_get(vehicle->object.definition_index)->maximum_trick_frequency
-    * (float)tls_game_time_globals()->ticks_per_second + 0.5f);
+    * (float)tls_game_time_globals()->tick_rate + 0.5f);
 }
 
 static __forceinline bool alien_fighter_vehicle_is_running_trick(long vehicle_index)

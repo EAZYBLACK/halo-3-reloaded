@@ -221,7 +221,7 @@ bool biped_climb_update_turning(long object_index, s_animation_control_data *ani
 
 static __forceinline long biped_climb_game_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
+    return (long)((float)tls_game_time_globals()->tick_rate * seconds + 0.5f);
 }
 
 // @address 0x3a28b8 ?biped_climb_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z

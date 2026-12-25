@@ -511,7 +511,7 @@ void c_juggernaut_engine::update() const
 
     int stat_player_index = tls_game_engine_globals()->juggernaut().juggernaut_player_index;
     bool stat_juggernaut_exists = stat_player_index != -1 && tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0;
-    if (stat_juggernaut_exists && tls_game_time_globals()->time % tls_game_time_globals()->ticks_per_second == 0)
+    if (stat_juggernaut_exists && tls_game_time_globals()->time % tls_game_time_globals()->tick_rate == 0)
         game_results_statistic_increment((unsigned short)tls_game_engine_globals()->juggernaut().juggernaut_player_index,
             _game_team_none, _game_results_statistic_juggernaut_total_control_time, 1);
 

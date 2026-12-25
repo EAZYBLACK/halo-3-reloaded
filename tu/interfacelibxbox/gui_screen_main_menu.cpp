@@ -145,7 +145,7 @@ void c_main_menu_screen_widget::post_initialize()
             id = thread_global_preferences->primary_file.data.last_main_menu_item;
         }
         this->c_main_menu_screen_widget::set_list_elements();
-        bool active = bink_globals.active && bink_globals.enabled;
+        bool active = bink_globals.initialized && bink_globals.playing;
         this->m_bink_was_active = active;
         if (active) {
             g_window_manager.m_fade_in = 1;
@@ -353,7 +353,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
             }
         }
     } else {
-        bool playing = bink_globals.active && bink_globals.enabled;
+        bool playing = bink_globals.initialized && bink_globals.playing;
         if (!playing && !g_main_render_loading_globals.initialized) {
             bool faded_in = g_window_manager.m_fade_amount == 1.0f;
             if (faded_in)
@@ -377,7 +377,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
 
     bool waiting_for_intro = ((unsigned long)g_user_interface_globals.flags.peek() >> 3) & 1;
     if (waiting_for_intro) {
-        bool playing = bink_globals.active && bink_globals.enabled;
+        bool playing = bink_globals.initialized && bink_globals.playing;
         if (!playing)
             g_user_interface_globals.flags.set_bit(3, false);
     }
@@ -395,7 +395,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
 #if !defined(_XBOX) || defined(__clang__)
     gui_screen_main_menu_show_release_version(this); // after the screen's update, which sets its text from the disc
     // TU2's startup MOTD. Only present it while this menu owns input, after the intro and loading screen.
-    if (!waiting_for_intro && !locked_down && !(bink_globals.active && bink_globals.enabled) &&
+    if (!waiting_for_intro && !locked_down && !(bink_globals.initialized && bink_globals.playing) &&
         !g_main_render_loading_globals.initialized && !gui_screen_main_menu_input_suppressed() &&
         g_window_manager.get_topmost_screen(_console_window) == this && !transitioning_in() && !transitioning_out())
         port_guide_startup_motd_update(1);
@@ -480,7 +480,7 @@ static __forceinline s_user_interface_globals *gui_screen_main_menu_ui_clock_get
 static __forceinline void gui_screen_main_menu_set_campaign_controller(long value)
 {
     __lwsync();
-    _InterlockedExchange(&gui_screen_main_menu_ui_clock_get()->reload_from_persistent_storage_controler_at_next_map_load.value, value);
+    _InterlockedExchange(&gui_screen_main_menu_ui_clock_get()->m_reload_from_persistent_storage_controller_at_next_map_load.value, value);
 }
 static __forceinline bool gui_screen_main_menu_check_blocked()
 {
@@ -598,7 +598,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     s_gui_game_setup_storage setup;
                                     global_preferences_get_last_game_setup(&setup);
                                     setup.campaign_settings.valid = true;
-                                    setup.campaign_settings.difficulty_level = options.campaign_difficulty;
+                                    setup.campaign_settings.difficulty = options.campaign_difficulty;
                                     setup.campaign_settings.campaign_id = options.campaign_id;
                                     setup.campaign_settings.map_id = options.map_id;
                                     global_preferences_set_last_game_setup(&setup);

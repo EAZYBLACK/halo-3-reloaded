@@ -112,7 +112,7 @@ void cs_approach(long actor_index, long script_index, bool active, long target_i
 
 static __forceinline long ai_atom_scripting_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)tls_game_time_globals()->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)tls_game_time_globals()->tick_rate + 0.5f);
 }
 
 
@@ -160,8 +160,8 @@ void cs_action_internal(long actor_index, long command_index, bool active, const
         {
             long animation = k_cs_custom_animation_impulses[animation_index];
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-            ai_atom_scripting_action_clear(&actor->action);
-            ai_atom_scripting_action_setup_animation(&actor->action, direction, animation);
+            ai_atom_scripting_action_clear(&actor->actions);
+            ai_atom_scripting_action_setup_animation(&actor->actions, direction, animation);
             cs_initialize_command(command_index, _ai_atom_action, active);
         }
     }
@@ -819,7 +819,7 @@ float ai_scripting_play_sound_internal(
 #endif
         duration = playing_time * duration_scale;
     }
-    long ticks = (long)((float)tls_game_time_globals()->ticks_per_second * duration + 0.5f);
+    long ticks = (long)((float)tls_game_time_globals()->tick_rate * duration + 0.5f);
     if (script_index != -1)
     {
         cs_command *command = cs_initialize_command(script_index, _ai_atom_play_sound, blocking);

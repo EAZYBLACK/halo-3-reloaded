@@ -168,7 +168,7 @@ public:
     __forceinline void setup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *iterator);
     __forceinline void enable_optional_resources(bool enable) { m_enable_optional_resources = enable; }
     bool resource_is_locked_externally(long resource_handle);
-    c_tag_resource_cache_new *m_published_interface_owner;
+    c_tag_resource_cache_new *m_published_resource_interface;
     c_tag_resource_page_table_io_listener m_page_table_io_listener;
     c_tag_resource_page_table m_cache_page_table;
     c_tag_resource_cache_controller m_cache_controller;
@@ -210,7 +210,7 @@ typedef char external_cache_page_filter_offset[
 typedef char external_cache_demand_policy_offset[
     (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_use_fast_prediction) == 0x30a))) ? 1 : -1];
 typedef char external_cache_published_interface_owner_offset[
-    (offsetof(c_tag_resource_cache_new, m_published_interface_owner) == 0) ? 1 : -1];
+    (offsetof(c_tag_resource_cache_new, m_published_resource_interface) == 0) ? 1 : -1];
 typedef char external_cache_thread_access_lock_offset[
     (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_access_cache_thread_lock) == 0x140))) ? 1 : -1];
 typedef char external_cache_resources_changed_offset[

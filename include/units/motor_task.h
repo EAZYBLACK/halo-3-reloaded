@@ -23,7 +23,7 @@ public:
     };
     // Bytes 0x16-0x17: genuine unnamed gap (March methods never touch +22; resources pinned at +24 by March set/clear).
     short pad_16;
-    unsigned short resources;
+    unsigned short m_resource_mask;
     bool m_valid;
 
     bool program_default();
@@ -32,7 +32,7 @@ public:
         task = _motor_task_none;
         action = _action_none;
         program = _motor_program_none;
-        resources = 0;
+        m_resource_mask = 0;
         interrupted = false;
     }
 
@@ -41,7 +41,7 @@ public:
     }
 
     __forceinline bool conflicts(short resource_mask) const {
-        return (short)(resource_mask & resources) != 0;
+        return (short)(resource_mask & m_resource_mask) != 0;
     }
 
     __forceinline bool set(e_motor_task new_task, e_action new_action, e_motor_program new_program, short resource_mask) {
@@ -49,7 +49,7 @@ public:
         action = new_action;
         program = new_program;
         m_valid = true;
-        resources = resource_mask;
+        m_resource_mask = resource_mask;
         interrupted = false;
         if (!valid())
             m_valid = false;
@@ -66,7 +66,7 @@ typedef char motor_task_object_index_offset[(offsetof(c_motor_task, object_index
 typedef char motor_task_posture_exit_offset[(offsetof(c_motor_task, exit_to_standing) == 0x10) ? 1 : -1];
 typedef char motor_task_timer_unsigned_offset[(offsetof(c_motor_task, timer_unsigned) == 0x14) ? 1 : -1];
 typedef char motor_task_timer_offset[(offsetof(c_motor_task, timer) == 0x14) ? 1 : -1];
-typedef char motor_task_resources_offset[(offsetof(c_motor_task, resources) == 0x18) ? 1 : -1];
+typedef char motor_task_m_resource_mask_offset[(offsetof(c_motor_task, m_resource_mask) == 0x18) ? 1 : -1];
 typedef char motor_task_m_valid_offset[(offsetof(c_motor_task, m_valid) == 0x1a) ? 1 : -1];
 
 #endif // UNITS_MOTOR_TASK_H

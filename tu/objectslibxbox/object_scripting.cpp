@@ -133,12 +133,12 @@ bool object_scripting_get_function_variable(long object_index, long function_var
         s_object_scripting_state *state = g_object_scripting_state;
         for (unsigned long variable_index = 0; variable_index < 32; variable_index++) {
             if (state->variable_owner_indexes[variable_index] == object_index &&
-                state->function_variables[variable_index].function_variable_string == function_variable_index)
+                state->variables[variable_index].function_variable_string == function_variable_index)
             {
-                float start_value = state->function_variables[variable_index].old_value;
-                float end_value = state->function_variables[variable_index].new_value;
-                long start_time = state->function_variables[variable_index].new_value_set_time;
-                long duration = state->function_variables[variable_index].interpolation_time;
+                float start_value = state->variables[variable_index].old_value;
+                float end_value = state->variables[variable_index].new_value;
+                long start_time = state->variables[variable_index].new_value_set_time;
+                long duration = state->variables[variable_index].interpolation_time;
                 long elapsed = game_time_get() - start_time;
                 if (elapsed >= duration || duration == 0) {
                     *value = end_value;
@@ -171,8 +171,8 @@ void object_scripting_set_function_variable(long object_index, long function_nam
                 if (g_object_scripting_state->variable_owner_indexes[variable_index] == -1) {
                     working_variable_index = variable_index;
                     break;
-                } else if (g_object_scripting_state->function_variables[variable_index].new_value_set_time < oldest_time) {
-                    oldest_time = g_object_scripting_state->function_variables[variable_index].new_value_set_time;
+                } else if (g_object_scripting_state->variables[variable_index].new_value_set_time < oldest_time) {
+                    oldest_time = g_object_scripting_state->variables[variable_index].new_value_set_time;
                     oldest_index = variable_index;
                 }
             }
@@ -180,11 +180,11 @@ void object_scripting_set_function_variable(long object_index, long function_nam
         }
         object_datum *object = object_scripting_get_and_verify_type(object_index, ~0UL);
         g_object_scripting_state->variable_owner_indexes[working_variable_index] = object_index;
-        g_object_scripting_state->function_variables[working_variable_index].function_variable_string = function_name;
-        g_object_scripting_state->function_variables[working_variable_index].old_value = start_value;
-        g_object_scripting_state->function_variables[working_variable_index].new_value = value;
-        g_object_scripting_state->function_variables[working_variable_index].new_value_set_time = game_time_get();
-        g_object_scripting_state->function_variables[working_variable_index].interpolation_time =
+        g_object_scripting_state->variables[working_variable_index].function_variable_string = function_name;
+        g_object_scripting_state->variables[working_variable_index].old_value = start_value;
+        g_object_scripting_state->variables[working_variable_index].new_value = value;
+        g_object_scripting_state->variables[working_variable_index].new_value_set_time = game_time_get();
+        g_object_scripting_state->variables[working_variable_index].interpolation_time =
             game_seconds_to_ticks_round(duration_seconds > 0.0f ? duration_seconds : 0.0f);
         object->m_physics_flags.set(static_cast<e_object_physics_flags>(11), true);
     }

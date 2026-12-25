@@ -30,7 +30,7 @@ struct prop_view {
     c_ai_point3d last_visible_position;
     real_vector3d actor_to_prop;
     signed char quantized_facing;
-    long unreachable_time;
+    long last_unreachable_time;
     long unassailable_reset_time;
     float awareness_of_me;
     float scariness;
@@ -47,7 +47,7 @@ struct prop_view {
     short orphan_lifespan_ticks;
     short orphan_inspection_ticks;
     union { real_vector3d orphan_hint_vector; real_point3d orphan_hint_vector_as_point; };
-    short orphan_ticks;
+    short ticks_until_orphan;
     long orphaned_time;
     real_point3d last_new_position;
 };
@@ -56,7 +56,7 @@ typedef char pursuit_location_size[(sizeof(pursuit_location) == 0x18) ? 1 : -1];
 typedef char pursuit_location_cluster_offset[(offsetof(pursuit_location, static_cluster_ref) == 2) ? 1 : -1];
 typedef char pursuit_location_sector_offset[(offsetof(pursuit_location, sector_ref) == 4) ? 1 : -1];
 typedef char pursuit_location_position_offset[(offsetof(pursuit_location, position) == 8) ? 1 : -1];
-typedef char prop_view_unreachable_offset[(offsetof(prop_view, unreachable_time) == 0x38) ? 1 : -1];
+typedef char prop_view_unreachable_offset[(offsetof(prop_view, last_unreachable_time) == 0x38) ? 1 : -1];
 typedef char prop_view_search_stage_offset[(offsetof(prop_view, search_stage) == 0x4a) ? 1 : -1];
 typedef char prop_view_orphaned_time_offset[(offsetof(prop_view, orphaned_time) == 0x7c) ? 1 : -1];
 typedef char prop_view_point_offset[(offsetof(prop_view, last_visible_position) == 0x18) ? 1 : -1];

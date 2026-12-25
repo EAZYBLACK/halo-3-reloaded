@@ -108,14 +108,8 @@ public:
         };
     };
     short m_map_variant_version;
-    union {
-        short m_number_of_scenario_objects;
-        short scenario_object_count;
-    };
-    union {
-        short m_number_of_variant_objects;
-        short variant_object_count;
-    };
+    short m_number_of_scenario_objects;
+    short m_number_of_variant_objects;
     short m_number_of_placeable_object_quotas;
     union {
         long map_id;
@@ -130,11 +124,7 @@ public:
         float m_maximum_budget;
         float maximum_budget;
     };
-    union {
-        float m_spent_budget;
-        float budget_spent;
-        float current_budget;
-    };
+    float m_spent_budget;
     unsigned char m_showing_helpers;
     union {
         bool m_built_in;

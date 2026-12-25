@@ -65,9 +65,9 @@ struct swarm_datum {
     short member_count;
     short original_member_count;
     long first_swarm_creature_index;                      // the first creature; swarm_creature_state::next_swarm_creature_index links the rest
-    short death_count;                            // compared with character_swarm_properties::scatter_num_killed
+    short num_killed;                            // compared with character_swarm_properties::scatter_num_killed
     long last_kill_time;
-    real_point3d anchor_position;
+    real_point3d anchor;
     char anchor_valid;
     bool connected_to_spawner;
 };
@@ -76,15 +76,15 @@ struct swarm_datum {
 struct swarm_creature_state {
     short flags;
     long actor_index;
-    long member_swarm_index;
+    long swarm_index;
     long next_swarm_creature_index;
-    long prop_index;
+    long combat_target_prop_index;
     real_point3d position;
     long surface_index;
     short last_action;
     short action_ticks;
     s_atom_control obey;             // cs_helper, +0x28
-    short delay_ticks;
+    short attack_delay_ticks;
     long infection_target_pref_index;                          // the prop being infected (infect_get_impulse), NONE when free
     short infection_target_type;                         // actor_resurrect's resurrect_type when the infection completes
     bool centering;
@@ -96,27 +96,27 @@ struct swarm_creature_state {
     real_vector3d throttle;
     bool animation_request;
     char action_alignment[3];
-    long animation;
+    long animation_state_name;
     long animation_mode_name;
     short stuck_ticks;
-    real_point3d stuck_position;
+    real_point3d stuck_point;
 };
 
 typedef char swarm_creature_animation_mode_name_offset[(offsetof(swarm_creature_state, animation_mode_name) == 0xac) ? 1 : -1];
-typedef char swarm_creature_animation_offset[(offsetof(swarm_creature_state, animation) == 0xa8) ? 1 : -1];
+typedef char swarm_creature_animation_state_name_offset[(offsetof(swarm_creature_state, animation_state_name) == 0xa8) ? 1 : -1];
 
 typedef char swarm_datum_size[(sizeof(swarm_datum) == 0x34) ? 1 : -1];
 typedef char swarm_creature_state_offset_prop_ref[(offsetof(swarm_creature_state, infection_target_pref_index) == 0x50) ? 1 : -1];
 typedef char swarm_creature_state_offset_perlin[(offsetof(swarm_creature_state, perlin) == 0x64) ? 1 : -1];
 
-typedef char swarm_creature_prop_offset[(offsetof(swarm_creature_state, prop_index) == 0x10) ? 1 : -1];
+typedef char swarm_creature_prop_offset[(offsetof(swarm_creature_state, combat_target_prop_index) == 0x10) ? 1 : -1];
 typedef char swarm_creature_control_offset[(offsetof(swarm_creature_state, obey) == 0x28) ? 1 : -1];
 
 typedef char swarm_creature_state_size[(sizeof(swarm_creature_state) == 0xc0) ? 1 : -1];
 typedef char swarm_original_member_count_offset[(offsetof(swarm_datum, original_member_count) == 0x16) ? 1 : -1];
-typedef char swarm_anchor_position_offset[(offsetof(swarm_datum, anchor_position) == 0x24) ? 1 : -1];
+typedef char swarm_anchor_offset[(offsetof(swarm_datum, anchor) == 0x24) ? 1 : -1];
 typedef char swarm_anchor_valid_offset[(offsetof(swarm_datum, anchor_valid) == 0x30) ? 1 : -1];
-typedef char swarm_member_swarm_offset[(offsetof(swarm_creature_state, member_swarm_index) == 8) ? 1 : -1];
+typedef char swarm_member_swarm_offset[(offsetof(swarm_creature_state, swarm_index) == 8) ? 1 : -1];
 typedef char swarm_returning_offset[(offsetof(swarm_creature_state, centering) == 0x56) ? 1 : -1];
 
 #include "memory/data.h"

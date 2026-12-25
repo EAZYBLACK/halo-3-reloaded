@@ -146,10 +146,10 @@ void c_rasterizer::set_depth_stencil_surface(e_surface surface)
     if (g_color_surfaces[0] != _surface_none && depth_surface) {
         c_render_surface *color_surface = c_render_surfaces_interface::get_render_surface(g_color_surfaces[0]);
         result = Direct3D_CheckDepthStencilMatch(0, 1, 0x28280186,
-            color_surface->get_surface_description().resolve_format,
-            depth_surface->get_surface_description().resolve_format);
+            color_surface->get_surface_description().m_surface_format,
+            depth_surface->get_surface_description().m_surface_format);
     }
-    if (depth_surface && depth_surface->get_surface_description().resolve_format == 0x1a220197)
+    if (depth_surface && depth_surface->get_surface_description().m_surface_format == 0x1a220197)
         c_rasterizer::m_use_floating_point_z_buffer = true;
     else
         c_rasterizer::m_use_floating_point_z_buffer = false;
@@ -323,7 +323,7 @@ void c_render_surface::create_resolve_resources(const s_surface_description &des
 {
     c_render_surface *self = this;
     if (self->resource && (self->resource->words[8] & 0xfffff000)) {
-        int format = description.format;
+        int format = description.m_texture_format;
         if (description.m_surface_srgb)
             format |= 0x7e00;
         XGSetTextureHeader(description.m_texture_width, description.m_texture_height, 1, 1, format,
@@ -338,7 +338,7 @@ void c_render_surface::create_resolve_resources(const s_surface_description &des
         memset(&self->texture, 0, sizeof(self->texture));
     }
     if (self->surface) {
-        int format = description.resolve_format;
+        int format = description.m_surface_format;
         if (description.m_surface_srgb)
             format |= 0x7e00;
         if (format == 0x1a2201bf) {
@@ -346,7 +346,7 @@ void c_render_surface::create_resolve_resources(const s_surface_description &des
             parameters.base = description.m_base_EDRAM_tile_offset;
             parameters.flags = 0;
             parameters.hierarchical_z = description.m_base_hierarchical_z_EDRAM_tile_offset;
-            int resolve_format = description.format == 0x28280136 ?
+            int resolve_format = description.m_texture_format == 0x28280136 ?
                                  0x1a2001b6 : 0x1a2201bf;
             c_d3d_resource_allocator::create_render_target(description.surface_width, description.surface_height,
                           (D3DFORMAT)resolve_format, (D3DMULTISAMPLE_TYPE)description.m_multisample_type, 0, 0,
@@ -444,7 +444,7 @@ long c_render_surface::create(const s_surface_description &description, long sur
     memcpy(&this->description, source, sizeof(description));
     long result = 0;
     if (description.m_texture_width > 0 && description.m_texture_height > 0) {
-        int format = description.format;
+        int format = description.m_texture_format;
         unsigned long flags = 0;
         void *data = 0;
         if (description.texture_srgb)
@@ -475,7 +475,7 @@ long c_render_surface::create(const s_surface_description &description, long sur
         }
     }
     if ((int)description.surface_width > 0 && (int)description.surface_height > 0) {
-        int format = description.resolve_format;
+        int format = description.m_surface_format;
         if (description.m_surface_srgb)
             format |= 0x7e00;
         s_surface_parameters parameters;
@@ -672,12 +672,12 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     description->m_is_depth_stencil = group_description->m_is_depth_stencil;
     description->m_texture_width = (long)group_description->m_texture_width_param;
     description->m_texture_height = (long)group_description->m_texture_height_param;
-    description->format = group_description->format;
+    description->m_texture_format = group_description->m_texture_format;
     description->texture_srgb = group_description->texture_srgb;
     description->m_texture_exp_bias = group_description->m_texture_exp_bias;
     description->surface_width = (long)group_description->surface_width_param;
     description->surface_height = (long)group_description->surface_height_param;
-    description->resolve_format = group_description->surface_format;
+    description->m_surface_format = group_description->surface_format;
     description->m_surface_srgb = group_description->m_surface_srgb;
     description->surface_exp_bias = group_description->surface_exp_bias;
     description->m_resolve_exp_bias = group_description->m_resolve_exp_bias;
@@ -774,8 +774,8 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     if (flags & 8)
     {
         // retail's switch: every view 0x18280186, unbiased, sRGB but view 2
-        description->resolve_format = 0x18280186;
-        description->format = 0x18280186;
+        description->m_surface_format = 0x18280186;
+        description->m_texture_format = 0x18280186;
         description->surface_exp_bias = 0;
         description->m_resolve_exp_bias = 0;
         description->m_texture_exp_bias = 0;
@@ -834,12 +834,12 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
     description.m_is_depth_stencil = group->m_group_desc.m_is_depth_stencil;
     description.m_texture_width = (long)group->m_group_desc.m_texture_width_param;
     description.m_texture_height = (long)group->m_group_desc.m_texture_height_param;
-    description.format = group->m_group_desc.format;
+    description.m_texture_format = group->m_group_desc.m_texture_format;
     description.texture_srgb = group->m_group_desc.texture_srgb;
     description.m_texture_exp_bias = group->m_group_desc.m_texture_exp_bias;
     description.surface_width = (long)group->m_group_desc.surface_width_param;
     description.surface_height = (long)group->m_group_desc.surface_height_param;
-    description.resolve_format = group->m_group_desc.surface_format;
+    description.m_surface_format = group->m_group_desc.surface_format;
     description.m_surface_srgb = group->m_group_desc.m_surface_srgb;
     description.surface_exp_bias = group->m_group_desc.surface_exp_bias;
     description.m_resolve_exp_bias = group->m_group_desc.m_resolve_exp_bias;
@@ -924,8 +924,8 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
             {
             case 0:
             case 1:
-                description.resolve_format = 0x18280186;
-                description.format = 0x18280186;
+                description.m_surface_format = 0x18280186;
+                description.m_texture_format = 0x18280186;
                 description.surface_exp_bias = 0;
                 description.m_resolve_exp_bias = 0;
                 description.m_texture_exp_bias = 0;
@@ -933,8 +933,8 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
                 description.texture_srgb = 1;
                 break;
             case 2:
-                description.resolve_format = 0x18280186;
-                description.format = 0x18280186;
+                description.m_surface_format = 0x18280186;
+                description.m_texture_format = 0x18280186;
                 description.surface_exp_bias = 0;
                 description.m_resolve_exp_bias = 0;
                 description.m_texture_exp_bias = 0;
@@ -942,8 +942,8 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
                 description.texture_srgb = 0;
                 break;
             case 3:
-                description.resolve_format = 0x18280186;
-                description.format = 0x18280186;
+                description.m_surface_format = 0x18280186;
+                description.m_texture_format = 0x18280186;
                 description.surface_exp_bias = 0;
                 description.m_resolve_exp_bias = 0;
                 description.m_texture_exp_bias = 0;
@@ -984,7 +984,7 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
             unsigned int original_size = 0;
             XGSetTextureHeader(texture_desc.width, texture_desc.height, 1, 0, texture_desc.format, 0, 0, 0, 0, 0, &original_size, 0);
             unsigned int current_size = 0;
-            XGSetTextureHeader(description.m_texture_width, description.m_texture_height, 1, 0, description.format, 0, 0, 0, 0, 0, &current_size, 0);
+            XGSetTextureHeader(description.m_texture_width, description.m_texture_height, 1, 0, description.m_texture_format, 0, 0, 0, 0, 0, &current_size, 0);
             description.m_texture_alias_byte_offset = original_size - current_size;
         }
         if (surface_index > 0)

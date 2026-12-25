@@ -30,7 +30,7 @@ struct s_game_engine_territories_variant_definition
     short respawn_on_capture;
     short capture_time;
     short sudden_death_time;
-    long traits_a;
+    long defender_traits;
     long attacker_traits;
 };
 
@@ -180,7 +180,7 @@ void c_game_engine_territories_variant::set(const s_game_engine_territories_vari
         m_respawn_on_capture = _territories_respawn_on_capture_disabled;
     game_engine_vip_traits_set_movement(&m_capture_time, (short)game_engine_vip_traits_get_movement(definition->capture_time));
     game_engine_vip_traits_set_order(&sudden_death_time, (short)game_engine_vip_traits_get_order(definition->sudden_death_time));
-    m_defender_traits.set(game_engine_settings_player_traits_get_by_name(definition->traits_a), true);
+    m_defender_traits.set(game_engine_settings_player_traits_get_by_name(definition->defender_traits), true);
     m_attacker_traits.set(game_engine_settings_player_traits_get_by_name(definition->attacker_traits), true);
 }
 

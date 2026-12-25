@@ -162,7 +162,7 @@ static __forceinline c_multiplayer_candy_monitor_manager *candy_monitor_manager_
 }
 static __forceinline long candy_monitor_tick_rate()
 {
-    return tls_game_time_globals()->ticks_per_second;
+    return tls_game_time_globals()->tick_rate;
 }
 static __forceinline long candy_monitor_time_get()
 {
@@ -451,7 +451,7 @@ void c_multiplayer_candy_monitor_manager::dispose_from_old_round()
         {
             for (long i = 0; i < 512; i++)
             {
-                long object_index = m_candy_monitors[i].object_index;
+                long object_index = m_candy_monitors[i].m_spawned_object_index;
                 if (object_index != -1)
                     object_delete(object_index);
                 volatile c_candy_monitor &monitor = m_candy_monitors[i];
@@ -686,7 +686,7 @@ extern "C" int scenario_object_get_pre_remapping_active_object_count(
     scenario *scenario_data = global_scenario;
     if (scenario_data != 0) {
         long wanted_index = scenario_object_get_palette_entry(
-            scenario_data, scenario_object_try_and_get(scenario_data, object_type, placement_index))->object.index;
+            scenario_data, scenario_object_try_and_get(scenario_data, object_type, placement_index))->reference.index;
         c_object_iterator<object_datum> iterator;
         iterator.begin(1 << object_type, 0);
         if (iterator.next())
@@ -704,7 +704,7 @@ extern "C" int scenario_object_get_pre_remapping_active_object_count(
                                 + type->placement_tag_block_element_size * scenario_datum_index);
                         }
                     }
-                    long palette_index = scenario_object_get_palette_entry(scenario_data, scenario_object)->object.index;
+                    long palette_index = scenario_object_get_palette_entry(scenario_data, scenario_object)->reference.index;
                     if (palette_index == wanted_index) {
                         count = count + 1;
                     }
@@ -750,7 +750,7 @@ long object_get_respawn_time_seconds(long variant_index)
     if (map_variant->get_object_scenario_properties(variant_index, &object_type, &scenario_index)) {
         const s_scenario_multiplayer_object_properties *properties =
             (const s_scenario_multiplayer_object_properties *)scenario_multiplayer_object_properties_try_and_get(object_type, scenario_index);
-        scenario_time = properties ? properties->spawn_time : -1;
+        scenario_time = properties ? properties->spawn_time_seconds : -1;
     }
     long definition_index = candy_monitor_manager_get()->get_candy_monitor_object_definition_index((short)variant_index);
     long seconds = game_engine_candy_monitor_definition_respawn_time(definition_index);
@@ -1040,7 +1040,7 @@ static __forceinline bool game_engine_candy_monitor_object_in_use(long object_in
 // @address 0x285368 ?update@c_candy_monitor@@QAAXXZ
 void c_candy_monitor::update()
 {
-    if (object_index != -1)
+    if (m_spawned_object_index != -1)
     {
         long spawned_object_index = get_spawned_object_index();
         bool delete_object = false;
@@ -1060,7 +1060,7 @@ void c_candy_monitor::update()
             abandoned_seconds = (short)abandoned_seconds == 0x7fff ? 0x7fff : (short)abandoned_seconds + 1;
         if (abandoned)
         {
-            if ((short)abandoned_seconds >= abandonment_time)
+            if ((short)abandoned_seconds >= m_abandonment_timeout)
                 delete_object = true;
         }
         else if (game_engine_candy_monitor_object_in_use(spawned_object_index))
@@ -1068,7 +1068,7 @@ void c_candy_monitor::update()
             abandoned_seconds = 0;
         }
         if (delete_object)
-            object_delete(object_index);
+            object_delete(m_spawned_object_index);
     }
 }
 

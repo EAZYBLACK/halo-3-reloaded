@@ -84,7 +84,7 @@ static __forceinline bool equipment_state_playback_complete(const c_animation_ma
 // match: 0xfb880, 0xfaf60: named half preserves the constant base and register allocation.
 static __forceinline long equipment_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)game_time_globals->ticks_per_second + k_real_half);
+    return (long)(seconds * (float)game_time_globals->tick_rate + k_real_half);
 }
 
 // match: 0xfaf60: retain the direct game-time TLS reads; tls_game_time_globals() changes the phantom-update schedule.
@@ -200,7 +200,7 @@ void c_chud_equipment_effect_manager::noisemaker_zone_calculate_blip(long zone_i
 {
     s_noisemaker_zone *zone = &m_noisemaker_zones[zone_index];
     unsigned long seed = ((blip_index << 12) ^ blip_index) << 4 ^ zone->datum_index ^ zone->start_time;
-    float time = (float)(game_time_get() - zone->start_time) * 0.05f / (float)game_time_globals->ticks_per_second;
+    float time = (float)(game_time_get() - zone->start_time) * 0.05f / (float)game_time_globals->tick_rate;
     float angle_offset = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
     float angle_phase = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
     float radius_phase = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
@@ -413,8 +413,8 @@ void equipment_update(long equipment_index, long unit_index)
                     if (equipment->last_use_time != -1)
                     {
                         long elapsed = game_time_get() - equipment->last_use_time;
-                        long duration_ticks = (long)(invincibility->shield_recharge_time * (float)game_time_globals->ticks_per_second + half) - 1;
-                        long end_ticks = (long)(definition->duration * (float)game_time_globals->ticks_per_second + half);
+                        long duration_ticks = (long)(invincibility->shield_recharge_time * (float)game_time_globals->tick_rate + half) - 1;
+                        long end_ticks = (long)(definition->duration * (float)game_time_globals->tick_rate + half);
                         if (elapsed == 0 && invincibility->activation_effect.index != -1)
                         {
                             long tag_storage;
@@ -646,8 +646,8 @@ bool equipment_update(long equipment_index)
                                 damage.epicenter = damage.origin;
                                 damage.direction = equipment->item.object.forward;
                                 damage.area_of_effect_forward = equipment->item.object.forward;
-                                damage.reporting_info = 236;
-                                damage.owner = equipment->creator_damage_owner;
+                                damage.damage_reporting_info = 236;
+                                damage.damage_owner = equipment->creator_damage_owner;
                                 area_of_effect_cause_damage(&damage, -1, -1);
                             }
                             object_deplete_body(equipment_index, damage_owner_unknown(), 236);

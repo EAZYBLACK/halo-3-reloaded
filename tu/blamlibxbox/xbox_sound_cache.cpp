@@ -327,7 +327,7 @@ static __forceinline unsigned char xbox_sound_cache_read_permutation_chunk(const
 extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permutation_chunk *chunk, bool *out_failed)
 {
     s_sound_cache_globals *globals = &g_sound_cache_globals;
-    long size = chunk->designator & 0x3ffffff;
+    long size = chunk->chunk_size_and_flags & 0x3ffffff;
     *out_failed = false;
     if ((size & 0xfff) != 0)
         size = (size | 0xfff) + 1;
@@ -342,7 +342,7 @@ extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permut
         cache_sound->sound = chunk;
         cache_sound->software_reference_count = 0;
         cache_sound->hardware_reference_count = 0;
-        if (!xbox_sound_cache_read_permutation_chunk(instance, chunk, chunk->designator & 0x3ffffff, c_basic_buffer<void>(block_address, size),
+        if (!xbox_sound_cache_read_permutation_chunk(instance, chunk, chunk->chunk_size_and_flags & 0x3ffffff, c_basic_buffer<void>(block_address, size),
                 xbox_sound_cache_datum_marker(cache_sound)))
         {
             s_lruv_cache *lruv = globals->cache;

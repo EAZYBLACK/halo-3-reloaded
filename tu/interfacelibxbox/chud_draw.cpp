@@ -136,7 +136,7 @@ enum
 struct s_chud_keyframe_scalar
 {
     unsigned long time_offset_ms;
-    float value;
+    float data;
     static __forceinline void initialize_result(float *result) { *result = 1.0f; }
     static __forceinline void lerp(const float *a, const float *b, float fraction, float *result) { *result = *a + (*b - *a) * fraction; }
 };
@@ -144,7 +144,7 @@ struct s_chud_keyframe_scalar
 struct s_chud_keyframe_scalar_zero
 {
     unsigned long time_offset_ms;
-    float value;
+    float data;
     static __forceinline void initialize_result(float *result) { *result = 0.0f; }
     static __forceinline void lerp(const float *a, const float *b, float fraction, float *result) { *result = *a + (*b - *a) * fraction; }
 };
@@ -152,7 +152,7 @@ struct s_chud_keyframe_scalar_zero
 struct s_chud_keyframe_rotation
 {
     unsigned long time_offset_ms;
-    real_euler_angles3d value;
+    real_euler_angles3d data;
     static __forceinline void initialize_result(real_euler_angles3d *result) { result->yaw = 0.0f; result->pitch = 0.0f; result->roll = 0.0f; }
     static __forceinline void lerp(const real_euler_angles3d *a, const real_euler_angles3d *b, float fraction, real_euler_angles3d *result)
     {
@@ -164,7 +164,7 @@ struct s_chud_keyframe_rotation
 struct s_chud_keyframe_scale
 {
     unsigned long time_offset_ms;
-    real_vector2d value;
+    real_vector2d data;
     static __forceinline void initialize_result(real_vector2d *result) { result->i = 1.0f; result->j = 1.0f; }
     static __forceinline void lerp(const real_vector2d *a, const real_vector2d *b, float fraction, real_vector2d *result)
     {
@@ -176,7 +176,7 @@ struct s_chud_keyframe_scale
 struct s_chud_keyframe_texture
 {
     unsigned long time_offset_ms;
-    real_vector4d value;
+    real_vector4d data;
     static __forceinline void initialize_result(real_vector4d *result) { result->i = 1.0f; result->j = 1.0f; result->k = 0.0f; result->l = 0.0f; }
     static __forceinline void lerp(const real_vector4d *a, const real_vector4d *b, float fraction, real_vector4d *result)
     {
@@ -304,18 +304,18 @@ static __forceinline unsigned long chud_draw_get_skin_color(long skin_index, lon
 static __forceinline void chud_draw_compute_geometry_common_internal(
     s_widget_geometry *geometry, float x_scale, float y_scale, float a, float b, float c, float d)
 {
-    set_real_point3d(&geometry->position,
+    set_real_point3d(&geometry->widget_origin,
         geometry->x0 + x_scale * (geometry->x1 - geometry->x0),
         geometry->y0 + y_scale * (geometry->y1 - geometry->y0),
         0.0f);
-    geometry->scale.i = c;
-    geometry->scale.j = d;
-    geometry->offset.x = a;
-    geometry->offset.y = b;
-    geometry->offset.z = 0.0f;
-    geometry->rotation.yaw = 0.0f;
-    geometry->rotation.pitch = 0.0f;
-    geometry->rotation.roll = 0.0f;
+    geometry->widget_scale.i = c;
+    geometry->widget_scale.j = d;
+    geometry->origin_offset.x = a;
+    geometry->origin_offset.y = b;
+    geometry->origin_offset.z = 0.0f;
+    geometry->widget_orientation.yaw = 0.0f;
+    geometry->widget_orientation.pitch = 0.0f;
+    geometry->widget_orientation.roll = 0.0f;
 }
 static __forceinline bool chud_draw_game_skull_is_active_secondary(long skull)
 {
@@ -369,7 +369,7 @@ void chud_apply_widget_animation_definition_template(s_chud_animation *animation
         t_keyframe *end_keyframe = chud_draw_animation_keyframe_get<t_keyframe>(animation, index + 1);
         float fraction = (time - (float)begin_keyframe->time_offset_ms) / (float)(unsigned long)(end_keyframe->time_offset_ms - begin_keyframe->time_offset_ms);
         fraction = MIN(MAX(fraction, 0.0f), 1.0f);
-        t_keyframe::lerp(&begin_keyframe->value, &end_keyframe->value, fraction, result);
+        t_keyframe::lerp(&begin_keyframe->data, &end_keyframe->data, fraction, result);
     }
 }
 template void chud_apply_widget_animation_definition_template<float, s_chud_keyframe_scalar>(s_chud_animation *, float, float, float, float *);
@@ -851,14 +851,14 @@ void chud_apply_widget_animation_definition(float time, struct s_chud_animation_
         real_euler_angles3d rotation;
         chud_apply_widget_animation_definition_template<real_euler_angles3d, s_chud_keyframe_rotation>(
             chud_draw_animation_get(&animation_definition->rotation), time, fraction, period, &rotation);
-        geometry->rotation = rotation;
+        geometry->widget_orientation = rotation;
     }
     {
         real_vector2d scale;
         chud_apply_widget_animation_definition_template<real_vector2d, s_chud_keyframe_scale>(
             chud_draw_animation_get(&animation_definition->scale), time, fraction, period, &scale);
-        geometry->scale.i *= scale.i;
-        geometry->scale.j *= scale.j;
+        geometry->widget_scale.i *= scale.i;
+        geometry->widget_scale.j *= scale.j;
     }
     {
         union { real_point3d point; real_euler_angles3d angles; } position;
@@ -874,13 +874,13 @@ void chud_apply_widget_animation_definition(float time, struct s_chud_animation_
         position.point.x *= xscale;
         position.point.y *= yscale;
         position.point.z *= xscale > yscale ? xscale : yscale;
-        if (geometry->scale.i > 0.0001f)
-            position.point.x /= geometry->scale.i;
-        if (geometry->scale.j > 0.0001f)
-            position.point.y /= geometry->scale.j;
-        geometry->position.x += position.point.x;
-        geometry->position.y += position.point.y;
-        geometry->position.z += position.point.z;
+        if (geometry->widget_scale.i > 0.0001f)
+            position.point.x /= geometry->widget_scale.i;
+        if (geometry->widget_scale.j > 0.0001f)
+            position.point.y /= geometry->widget_scale.j;
+        geometry->widget_origin.x += position.point.x;
+        geometry->widget_origin.y += position.point.y;
+        geometry->widget_origin.z += position.point.z;
     }
     {
         float scalar;
@@ -907,7 +907,7 @@ void chud_compute_geometry_common(s_chud_widget_placement_data *placement, s_wid
     chud_draw_compute_geometry_common_internal(geometry,
         0.5f * (placement->anchor_x + 1.0f),
         0.5f * (placement->anchor_y + 1.0f),
-        placement->offset.x, placement->offset.y, placement->scale.i, placement->scale.j);
+        placement->origin_offset.x, placement->origin_offset.y, placement->widget_scale.i, placement->widget_scale.j);
 }
 
 // 0x49d7a8
@@ -993,8 +993,8 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw, s_widget
         geometry->texture_address_mode = (widget->flags & (1 << 4)) ? 0 : 3;
         if (widget->flags & (1 << 2))
         {
-            float width = g_chud_draw_globals.virtual_width / (placement->scale.i < 0.01f ? 0.01f : placement->scale.i) * 0.75f;
-            float height = g_chud_draw_globals.virtual_height / (placement->scale.j < 0.01f ? 0.01f : placement->scale.j) * 0.75f;
+            float width = g_chud_draw_globals.virtual_width / (placement->widget_scale.i < 0.01f ? 0.01f : placement->widget_scale.i) * 0.75f;
+            float height = g_chud_draw_globals.virtual_height / (placement->widget_scale.j < 0.01f ? 0.01f : placement->widget_scale.j) * 0.75f;
             x_scale = width / bitmap_info.sampled_width;
             y_scale = height / bitmap_info.sampled_height;
         }
@@ -1017,7 +1017,7 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw, s_widget
         set_real_rectangle2d(
             &texture_bounds, bitmap_info.bitmap_sampled_bounds.x0, bitmap_info.bitmap_sampled_bounds.x1 *x_scale, bitmap_info.bitmap_sampled_bounds.y0, bitmap_info.bitmap_sampled_bounds.y1 *y_scale);
         chud_widget_build_quads_from_bounds(
-            &bounds, &position_bounds, &texture_bounds, geometry, placement->scale.i, placement->scale.j, (widget->flags & (1 << 2)) != 0);
+            &bounds, &position_bounds, &texture_bounds, geometry, placement->widget_scale.i, placement->widget_scale.j, (widget->flags & (1 << 2)) != 0);
         chud_compute_geometry_common(placement, geometry);
         result = true;
     }
@@ -1349,19 +1349,19 @@ void cortana_effect_draw_quad(real_rectangle2d *rect, const real_point3d *positi
     render_data.chud_color_outputs[0].k = 0.6f;
     render_data.chud_color_outputs[0].l = 0.9f;
     chud_widget_build_quads_from_bounds(rect, rect, texture_rect, &geometry, 1.0f, 1.0f, false);
-    geometry.position.x = 0.0f;
-    geometry.position.y = 0.0f;
-    geometry.position.z = 0.0f;
-    geometry.scale.i = 1.0f;
+    geometry.widget_origin.x = 0.0f;
+    geometry.widget_origin.y = 0.0f;
+    geometry.widget_origin.z = 0.0f;
+    geometry.widget_scale.i = 1.0f;
     geometry.texture_handle = -1;
-    geometry.scale.j = 1.0f;
-    geometry.offset.x = 0.0f;
+    geometry.widget_scale.j = 1.0f;
+    geometry.origin_offset.x = 0.0f;
     geometry.texture_address_mode = 3;
-    geometry.offset.y = 0.0f;
-    geometry.offset.z = 0.0f;
-    geometry.rotation.yaw = 0.0f;
-    geometry.rotation.pitch = 0.0f;
-    geometry.rotation.roll = 0.0f;
+    geometry.origin_offset.y = 0.0f;
+    geometry.origin_offset.z = 0.0f;
+    geometry.widget_orientation.yaw = 0.0f;
+    geometry.widget_orientation.pitch = 0.0f;
+    geometry.widget_orientation.roll = 0.0f;
     if (chud_apply_render_data(&render_data, false)) {
         callback();
         chud_draw_widget_geometry(&geometry, &basis, false, false);
@@ -1428,22 +1428,22 @@ extern "C" void cortana_effect_draw_tentacle_geometry(long strip_index, long, fl
     {
     float v = dist * p3 * 0.45f;
     render_data.chud_color_outputs[0].i = 0.0f;
-    geometry->position.x = 0.0f;
-    geometry->position.y = 0.0f;
-    geometry->position.z = 0.0f;
-    geometry->offset.x = 0.0f;
-    geometry->offset.z = 0.0f;
-    geometry->rotation.yaw = 0.0f;
-    geometry->rotation.pitch = 0.0f;
+    geometry->widget_origin.x = 0.0f;
+    geometry->widget_origin.y = 0.0f;
+    geometry->widget_origin.z = 0.0f;
+    geometry->origin_offset.x = 0.0f;
+    geometry->origin_offset.z = 0.0f;
+    geometry->widget_orientation.yaw = 0.0f;
+    geometry->widget_orientation.pitch = 0.0f;
     geometry->texture_handle = -1;
     render_data.chud_color_outputs[0].j = chud_draw_strip_red;
     render_data.chud_color_outputs[0].k = chud_draw_strip_green;
     render_data.chud_color_outputs[0].l = chud_draw_strip_blue;
     geometry->texture_address_mode = 1;
-    geometry->rotation.roll = 0.0f;
-    geometry->scale.i = v;
-    geometry->scale.j = v;
-    geometry->offset.y = (float)((1.0 - p2) * -dist);
+    geometry->widget_orientation.roll = 0.0f;
+    geometry->widget_scale.i = v;
+    geometry->widget_scale.j = v;
+    geometry->origin_offset.y = (float)((1.0 - p2) * -dist);
     const bitmap_data *bitmap_entry;
     ::bitmap_group_get_xenon_hardware_format(chud_globals->cinematic_strip_resource.index, 0,
         (::c_rasterizer_texture_ref *)&geometry->texture_handle, (::bitmap_data const **)&bitmap_entry, (__int64 *)0);
@@ -1649,11 +1649,11 @@ long c_chud_motion_sensor::history_build_geometry(long history_index, float frac
 void c_chud_motion_sensor::blip_build_geometry(s_widget_geometry_quad_fancy *quad, s_motion_sensor_blip *blip, unsigned long alpha,
     float forward_x, float forward_y, real_point2d *position, float scale)
 {
-    float radius = chud_globals->blip_radius_scales[blip->size] * forward_x * forward_y;
+    float radius = chud_globals->blip_radius_scales[blip->blip_size] * forward_x * forward_y;
     s_chud_globals_definition *table = chud_globals;
 
     real_rectangle2d bounds;
-    chud_draw_blip_shape_get_bounds(table, blip->shape, &bounds);
+    chud_draw_blip_shape_get_bounds(table, blip->blip_shape, &bounds);
 
     if (blip->blip_type == 6)
     {
@@ -1723,19 +1723,19 @@ extern "C" void chud_build_geometry_from_medal(long user_index, long medal_index
     set_real_rectangle2d(&bounds, 0.0f, info.sampled_width, 0.0f, info.sampled_height);
     real_rectangle2d texture_bounds = info.bitmap_sampled_bounds;
     chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, geometry, 1.0f, 1.0f, false);
-    geometry->position.z = 0.0f;
-    geometry->scale.i = 1.0f;
-    geometry->scale.j = 0.5f;
-    geometry->offset.x = 0.0f;
-    geometry->offset.y = 0.0f;
-    geometry->offset.z = 0.0f;
-    geometry->rotation.yaw = 0.0f;
-    geometry->rotation.pitch = 0.0f;
-    geometry->rotation.roll = 0.0f;
+    geometry->widget_origin.z = 0.0f;
+    geometry->widget_scale.i = 1.0f;
+    geometry->widget_scale.j = 0.5f;
+    geometry->origin_offset.x = 0.0f;
+    geometry->origin_offset.y = 0.0f;
+    geometry->origin_offset.z = 0.0f;
+    geometry->widget_orientation.yaw = 0.0f;
+    geometry->widget_orientation.pitch = 0.0f;
+    geometry->widget_orientation.roll = 0.0f;
     geometry->texture_handle = -1;
     geometry->texture_address_mode = 3;
-    geometry->position.x = (geometry->x1 - geometry->x0) * 0.5f + geometry->x0;
-    geometry->position.y = (geometry->y1 - geometry->y0) * 0.5f + geometry->y0;
+    geometry->widget_origin.x = (geometry->x1 - geometry->x0) * 0.5f + geometry->x0;
+    geometry->widget_origin.y = (geometry->y1 - geometry->y0) * 0.5f + geometry->y0;
     if (game->options.game_mode == 1)
         ::bitmap_group_get_xenon_hardware_format(globals->metagame_medals.index, 0,
             (c_rasterizer_texture_ref *)&geometry->texture_handle, &bitmap_data, 0);
@@ -1835,14 +1835,14 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw, real_matrix4x3 *
 void chud_geometry_build_transform(s_widget_geometry *geometry, real_matrix4x3 *matrix)
 {
     real_matrix3x3 rotation;
-    matrix3x3_rotation_from_angles(&rotation, geometry->rotation.yaw, geometry->rotation.pitch, geometry->rotation.roll);
+    matrix3x3_rotation_from_angles(&rotation, geometry->widget_orientation.yaw, geometry->widget_orientation.pitch, geometry->widget_orientation.roll);
     matrix->forward = (*global_identity4x3).forward;
     matrix->left = (*global_identity4x3).left;
     matrix->up = (*global_identity4x3).up;
-    matrix->position = geometry->offset;
+    matrix->position = geometry->origin_offset;
     matrix->scale = 1.0f;
-    scale_vector3d(&matrix->forward, geometry->scale.i, &matrix->forward);
-    scale_vector3d(&matrix->left, geometry->scale.j, &matrix->left);
+    scale_vector3d(&matrix->forward, geometry->widget_scale.i, &matrix->forward);
+    scale_vector3d(&matrix->left, geometry->widget_scale.j, &matrix->left);
     matrix3x3_transform_vector(&rotation, &matrix->forward, &matrix->forward);
     matrix3x3_transform_vector(&rotation, &matrix->left, &matrix->left);
     matrix3x3_transform_vector(&rotation, &matrix->up, &matrix->up);
@@ -1949,9 +1949,9 @@ void chud_draw_widget_geometry(s_widget_geometry *widget_geometry, real_matrix4x
         }
     }
     real_vector4d position_constant;
-    position_constant.i = widget_geometry->position.x;
-    position_constant.j = widget_geometry->position.y;
-    position_constant.k = -widget_geometry->position.z;
+    position_constant.i = widget_geometry->widget_origin.x;
+    position_constant.j = widget_geometry->widget_origin.y;
+    position_constant.k = -widget_geometry->widget_origin.z;
     position_constant.l = 0.0f;
     texture_constant.i = widget_geometry->texture_bounds.x0;
     texture_constant.j = widget_geometry->texture_bounds.x1;
@@ -3323,7 +3323,7 @@ extern "C" bool chud_directional_damage_generate_damage_flash_texture(s_directio
             -200.0f, g_chud_draw_globals.virtual_height + 200.0f);
         chud_widget_build_quads_from_bounds(&bounds, &bounds, &bounds, &geometry, 1.0f, 1.0f, false);
         chud_draw_compute_geometry_common_internal(&geometry, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
-        set_real_point3d(&geometry.position, 0.0f, 0.0f, 0.0f);
+        set_real_point3d(&geometry.widget_origin, 0.0f, 0.0f, 0.0f);
         geometry.texture_handle = -1;
         for (long index = 0; index < 4; ++index)
         {
@@ -3412,12 +3412,12 @@ extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, lon
                 if (navpoint->flash_type != -1 && player_mapping_globals->active_output_user_count == 1)
                     show_arrow = true;
                 c_curved_hud_test curved_test;
-                navpoint->tracker.update(&navpoint->position_worldspace, true);
+                navpoint->point_tracker.update(&navpoint->position_worldspace, true);
                 if (show_arrow)
-                    navpoint->tracker.prepare_for_draw(0.8f);
+                    navpoint->point_tracker.prepare_for_draw(0.8f);
                 else
-                    navpoint->tracker.prepare_for_draw(0.0f);
-                float offscreen_amount = navpoint->tracker.get_offscreen_amount();
+                    navpoint->point_tracker.prepare_for_draw(0.0f);
+                float offscreen_amount = navpoint->point_tracker.get_offscreen_amount();
                 bool selected = index == manager->named_player_managed_navpoint_index;
                 bool show_distance = (float)index == manager->distanced_managed_navpoint_index;
                 s_widget_geometry geometry;
@@ -3425,7 +3425,7 @@ extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, lon
                 s_chud_render_data render_data;
                 chud_build_custom_render_data(&render_data, 10);
                 real_matrix4x3 basis;
-                chud_compute_anchor_basis_from_tracker(&navpoint->tracker, &basis, true);
+                chud_compute_anchor_basis_from_tracker(&navpoint->point_tracker, &basis, true);
                 float vertical_offset = 0.0f;
                 float scale = navpoint->scale;
                 if (navpoint->arrow_type != NONE && (offscreen_amount == 0.0f || show_arrow))
@@ -3863,8 +3863,8 @@ void c_chud_messaging_manager::draw(long user_index)
                 if (game_globals->options.game_mode == 1)
                 {
                     chud_compute_anchor_basis(user_index, 0, _chud_draw_anchor_medal, &basis);
-                    medal_geometry.offset.x += chud_globals->metagame_medal_horizontal_offset;
-                    medal_geometry.offset.y += chud_globals->metagame_medal_vertical_offset;
+                    medal_geometry.origin_offset.x += chud_globals->metagame_medal_horizontal_offset;
+                    medal_geometry.origin_offset.y += chud_globals->metagame_medal_vertical_offset;
                 }
                 else
                 {
@@ -3899,7 +3899,7 @@ static inline void chud_draw_update_damage_parameters(const s_directional_damage
     const float &alpha, s_widget_geometry *geometry, s_chud_render_data *render_data)
 {
     const float *inputs[2] = { &damage->arrow_yaw, &damage->arrow_alpha };
-    float *outputs[2] = { &geometry->rotation.yaw, &render_data->chud_scalar_output_ef.l };
+    float *outputs[2] = { &geometry->widget_orientation.yaw, &render_data->chud_scalar_output_ef.l };
     float scales[2] = { 1.0f, alpha };
     long channel = 0;
     *outputs[channel] = scales[channel] * *inputs[channel];
@@ -3972,7 +3972,7 @@ extern "C" void chud_directional_damage_draw(s_directional_damage *entries, long
         chud_draw_scale_rectangle(&bounds, (float)(1.0 / scale), &texture_bounds);
         chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, &geometry, 1.0f, 1.0f, false);
         chud_draw_compute_geometry_common_internal(&geometry, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
-        set_real_point3d(&geometry.position, 0.0f, 0.0f, 0.0f);
+        set_real_point3d(&geometry.widget_origin, 0.0f, 0.0f, 0.0f);
         geometry.texture_handle = NONE;
         long skin_bitmap = ((chud_table_row *)globals->skins)[chud_get_active_skin_index(user_index)].curvature_bitmap.index;
         const bitmap_data *bitmap;

@@ -102,7 +102,7 @@ static __forceinline c_game_variant *game_engine_spawning_get_variant(game_optio
 
 static __forceinline long game_engine_spawning_seconds_to_ticks(long seconds)
 {
-    return seconds * tls_game_time_globals()->ticks_per_second;
+    return seconds * tls_game_time_globals()->tick_rate;
 }
 
 static __forceinline void game_engine_spawning_initialize_event(long type,long index,s_game_engine_event_data *event) {
@@ -243,7 +243,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
     }
   }
   if (best != -1)
-    player->respawn_counter = player->respawn_counter + 1;
+    player->spawn_count = player->spawn_count + 1;
   return best;
 }
 

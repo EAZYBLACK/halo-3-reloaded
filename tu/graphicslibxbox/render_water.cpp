@@ -781,10 +781,10 @@ __forceinline s_water_float2 &s_water_float2::operator=(const s_water_float2 &ot
 static __forceinline void *water_vertex_buffer_write_lock(c_rasterizer_vertex_buffer *buffer)
 {
     void *result = 0;
-    if (g_rasterizer_device && buffer->m_vertex_count)
+    if (g_rasterizer_device && buffer->m_count)
     {
         if (g_restricted_address[2])
-            result = D3DVertexBuffer_Lock(buffer->m_d3d_buffer, 0, buffer->m_vertex_count * buffer->m_vertex_stride, 0);
+            result = D3DVertexBuffer_Lock(buffer->m_d3d_buffer, 0, buffer->m_count * buffer->m_stride, 0);
         else
             result = pointer_from_address(buffer->m_d3d_buffer->Format[0] & ~3u);
     }
@@ -805,7 +805,7 @@ static __forceinline void *water_ripple_buffer_write_lock(c_rasterizer_vertex_bu
 }
 static __forceinline void water_vertex_buffer_unlock(c_rasterizer_vertex_buffer *buffer)
 {
-    if (g_rasterizer_device && buffer->m_vertex_count && g_restricted_address[2])
+    if (g_rasterizer_device && buffer->m_count && g_restricted_address[2])
         D3DVertexBuffer_Unlock(buffer->m_d3d_buffer);
 }
 
@@ -1232,7 +1232,7 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
 {
     const s_mesh *mesh = &((const s_mesh *)render_geometry->meshes.address)[mesh_index];
     const s_render_part *part = &((const s_render_part *)mesh->parts.address)[part_index];
-    const unsigned short *first_indices = (const unsigned short *)mesh->water_indices.address;
+    const unsigned short *first_indices = (const unsigned short *)mesh->water_indices_start.address;
 
     if (!(part->flags[0] & 8) || materials[part->render_method_index].render_method.index == -1) {
         return;

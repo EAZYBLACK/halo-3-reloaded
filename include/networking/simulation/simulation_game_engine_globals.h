@@ -307,7 +307,7 @@ struct s_oddball_engine_state_data
 struct s_territories_engine_state_data : s_game_engine_state_data
 {
     long territory_controlling_team_designator[8];
-    unsigned char territory_capture_time[8][8];
+    unsigned char team_timers[8][8];
     char territory_state[8];
     long defending_team_index;
     long sudden_death_time_left;

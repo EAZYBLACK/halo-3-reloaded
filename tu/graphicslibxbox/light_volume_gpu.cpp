@@ -997,7 +997,7 @@ extern "C" void beam_gpu_initialize_targets(void)
     }
 
     rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[29];
-    vertex_declaration->index = 29;
+    vertex_declaration->declaration_index = 29;
     for (unsigned long i = 0; i < 4; i++) {
         s_gpu_storage_interface *entry = targets->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];

@@ -98,7 +98,7 @@ static __forceinline bool game_sound_deterministic_is_multiplayer()
 }
 static __forceinline void game_sound_deterministic_clear_flags(s_game_sound_deterministic_globals *globals)
 {
-  memset(globals->permutation_flags, 0, sizeof(globals->permutation_flags));
+  memset(globals->deterministic_permutation_flags, 0, sizeof(globals->deterministic_permutation_flags));
 }
 }
 
@@ -174,7 +174,7 @@ void game_sound_deterministic_pick_permutation(
           for (long i = 0; i < permutation_count; i++)
           {
             long flag_index = i + first_flag;
-            if (bit_vector_test(g_game_sound_deterministic_globals->permutation_flags, flag_index))
+            if (bit_vector_test(g_game_sound_deterministic_globals->deterministic_permutation_flags, flag_index))
               available |= GAME_SOUND_PERMUTATION_BIT(i);
             else
               available &= ~GAME_SOUND_PERMUTATION_BIT(i);
@@ -182,7 +182,7 @@ void game_sound_deterministic_pick_permutation(
           for (long i = 0; i < last_bits; i++)
           {
             long flag_index = i + permutation_count + first_flag;
-            if (bit_vector_test(g_game_sound_deterministic_globals->permutation_flags, flag_index))
+            if (bit_vector_test(g_game_sound_deterministic_globals->deterministic_permutation_flags, flag_index))
               last |= 1 << i;
             else
               last &= ~(1 << i);
@@ -195,17 +195,17 @@ void game_sound_deterministic_pick_permutation(
           {
             long flag_index = i + permutation_count + first_flag;
             if ((permutation->permutation_index & (1 << i)) != 0)
-              g_game_sound_deterministic_globals->permutation_flags[flag_index >> 5] |= 1 << (flag_index & 31);
+              g_game_sound_deterministic_globals->deterministic_permutation_flags[flag_index >> 5] |= 1 << (flag_index & 31);
             else
-              g_game_sound_deterministic_globals->permutation_flags[flag_index >> 5] &= ~(1 << (flag_index & 31));
+              g_game_sound_deterministic_globals->deterministic_permutation_flags[flag_index >> 5] &= ~(1 << (flag_index & 31));
           }
           for (long i = 0; i < permutation_count; i++)
           {
             long flag_index = i + first_flag;
             if ((unsigned long)(available & GAME_SOUND_PERMUTATION_BIT(i)) != 0)
-              g_game_sound_deterministic_globals->permutation_flags[flag_index >> 5] |= 1 << (flag_index & 31);
+              g_game_sound_deterministic_globals->deterministic_permutation_flags[flag_index >> 5] |= 1 << (flag_index & 31);
             else
-              g_game_sound_deterministic_globals->permutation_flags[flag_index >> 5] &= ~(1 << (flag_index & 31));
+              g_game_sound_deterministic_globals->deterministic_permutation_flags[flag_index >> 5] &= ~(1 << (flag_index & 31));
           }
         }
         else

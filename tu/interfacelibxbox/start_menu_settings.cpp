@@ -542,7 +542,7 @@ bool c_gui_start_menu_hq_screenshots::handle_list_item_chosen(
                         {
                             if (slot->m_list_item_index == -1)
                             {
-                                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                             }
                             else
                             {

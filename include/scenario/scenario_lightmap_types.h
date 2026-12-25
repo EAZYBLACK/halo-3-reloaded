@@ -23,7 +23,7 @@ struct s_scenario_lightmap_bsp_data
     unsigned short flags;
     short bsp_reference_index;
     long structure_bsp_import_checksum;
-    s_lightmap_luminance_scale coefficients_map_scale[9];
+    s_lightmap_luminance_scale compression_vectors[9];
     s_tag_reference lightprobe_textures_bitmap_group_reference;
     s_tag_reference dominant_light_intensity_bitmap_group_reference;
     s_tag_block bsp_pervertex_blocks;

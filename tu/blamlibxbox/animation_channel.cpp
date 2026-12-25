@@ -1105,7 +1105,7 @@ bool c_animation_channel::update_to_frame_position(
                         {
                             s_animation_event_data event_data;
                             event_data.event_type = 4;
-                            event_data.frame = (long)last_frame;
+                            event_data.frame_index = (long)last_frame;
                             callback(&event_data, user_data);
                         }
                     }
@@ -1116,7 +1116,7 @@ bool c_animation_channel::update_to_frame_position(
                         {
                             s_animation_event_data event_data;
                             event_data.event_type = 5;
-                            event_data.frame = (long)last_frame;
+                            event_data.frame_index = (long)last_frame;
                             callback(&event_data, user_data);
                             bool changed = animation_id != get_animation_id() || dominant_animation_id != get_dominant_animation_id() ||
                                 looping != animation_channel_looping_enabled(this);

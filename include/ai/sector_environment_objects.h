@@ -13,7 +13,7 @@ public:
     unsigned char placed;
     unsigned short placement_index;
     unsigned short ref_index;
-    unsigned short structure_bsp_index;
+    unsigned short m_structure_index;
     long object_index;
     long first_sector_index;
     long last_sector_index;
@@ -28,7 +28,7 @@ public:
 typedef char pathfinding_object_size[(sizeof(c_pathfinding_object) == 0x44) ? 1 : -1];
 typedef char pathfinding_object_index_offset[(offsetof(c_pathfinding_object, object_index) == 0x0c) ? 1 : -1];
 typedef char pathfinding_object_placed_offset[(offsetof(c_pathfinding_object, placed) == 4) ? 1 : -1];
-typedef char pathfinding_object_bsp_index_offset[(offsetof(c_pathfinding_object, structure_bsp_index) == 10) ? 1 : -1];
+typedef char pathfinding_object_bsp_index_offset[(offsetof(c_pathfinding_object, m_structure_index) == 10) ? 1 : -1];
 typedef char pathfinding_object_m_bounding_box_offset[(offsetof(c_pathfinding_object, m_bounding_box) == 28) ? 1 : -1];
 
 struct scenario;

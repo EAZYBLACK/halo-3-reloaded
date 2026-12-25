@@ -472,8 +472,8 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
     if (rank_bitmap != 0)
     {
         long rank_image = -1;
-        e_experience_rank rank = dynamic_identity->rank;
-        e_experience_grade grade = dynamic_identity->grade;
+        e_experience_rank rank = dynamic_identity->experience_rank;
+        e_experience_grade grade = dynamic_identity->experience_grade;
         if (static_cast<unsigned long>(rank) <= 13 && static_cast<unsigned long>(grade) <= 3)
             rank_image = g_experience_rank_icon_element_handles[rank][grade];
         rank_bitmap->set_sprite_frame(rank_image);
@@ -486,7 +486,7 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
     if (rank_text != 0)
     {
         c_static_wchar_string<1024> rank_string;
-        if (user_interface_get_player_rank_and_grade_string(dynamic_identity->rank, dynamic_identity->grade, true, &rank_string))
+        if (user_interface_get_player_rank_and_grade_string(dynamic_identity->experience_rank, dynamic_identity->experience_grade, true, &rank_string))
         {
             rank_text->set_visible(true);
             rank_text->set_text(rank_string.get_string());
@@ -539,8 +539,8 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
     if (data != 0 && list != 0)
     {
         s_player_profile_summary profile;
-        profile.global_rank = dynamic_identity->rank;
-        profile.global_grade = dynamic_identity->grade;
+        profile.global_rank = dynamic_identity->experience_rank;
+        profile.global_grade = dynamic_identity->experience_grade;
         profile.highest_skill = dynamic_identity->highest_skill;
         profile.games_completed = dynamic_identity->games_completed;
         profile.experience_base = dynamic_identity->experience_base;

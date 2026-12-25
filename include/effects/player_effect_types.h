@@ -18,10 +18,10 @@ struct s_damage_response_camera_shake_definition
     float periodic_weight;
 };
 struct s_damage_response_camera_impulse_definition {
-    float duration;
-    short transition;
+    float temporary_duration;
+    short temporary_transition;
     short pad6;
-    float rotation;
+    float temporary_rotation;
     float temporary_translation;
     real_bounds jitter;
 };

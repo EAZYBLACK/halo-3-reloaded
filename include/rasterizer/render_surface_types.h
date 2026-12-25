@@ -24,12 +24,12 @@ struct s_surface_description {
     unsigned char m_is_depth_stencil;
     long m_texture_width;
     long m_texture_height;
-    int format;
+    int m_texture_format;
     unsigned char texture_srgb;
     unsigned int m_texture_exp_bias;
     unsigned int surface_width;
     unsigned int surface_height;
-    int resolve_format;
+    int m_surface_format;
     unsigned char m_surface_srgb;
     unsigned int surface_exp_bias;
     unsigned int m_resolve_exp_bias;
@@ -41,7 +41,7 @@ struct s_surface_description {
 };
 
 typedef char surface_description_size[(sizeof(s_surface_description) == 0x44) ? 1 : -1];
-typedef char surface_description_resolve_format_offset[(offsetof(s_surface_description, resolve_format) == 0x20) ? 1 : -1];
+typedef char surface_description_m_surface_format_offset[(offsetof(s_surface_description, m_surface_format) == 0x20) ? 1 : -1];
 typedef char surface_description_m_resolve_exp_bias_offset[(offsetof(s_surface_description, m_resolve_exp_bias) == 0x2c) ? 1 : -1];
 typedef char surface_description_m_texture_alias_surface_offset[(offsetof(s_surface_description, m_texture_alias_surface) == 0x34) ? 1 : -1];
 
@@ -82,7 +82,7 @@ struct s_surface_group_description {
     int surface_msaa;
     float m_texture_width_param;
     float m_texture_height_param;
-    int format;
+    int m_texture_format;
     unsigned int m_texture_exp_bias;
     unsigned char texture_srgb;
     unsigned int m_resolve_exp_bias;

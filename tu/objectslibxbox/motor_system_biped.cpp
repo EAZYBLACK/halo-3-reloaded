@@ -183,7 +183,7 @@ static __forceinline bool crouch_physics_flag_test(const unsigned long *flags, i
 
 static __forceinline short crouch_game_tick_rate(void)
 {
-    return game_time_globals->ticks_per_second;
+    return game_time_globals->tick_rate;
 }
 
 bool biped_calculate_crouch_velocity_delta(long biped_index, float *velocity_delta)
@@ -757,9 +757,9 @@ void biped_falling_damage(long object_index)
                 biped->biped.flags |= 16;
                 s_damage_data damage;
                 damage_data_new(&damage, options->distance_damage.index);
-                damage.reporting_info = 4;
+                damage.damage_reporting_info = 4;
                 damage.flags |= 4;
-                damage_compute_damage_owner_from_object_index(object_index, &damage.owner_data);
+                damage_compute_damage_owner_from_object_index(object_index, &damage.damage_owner);
                 object_cause_damage(&damage, object_index, -1, -1, -1, 0);
             }
             if (game_globals->options.game_mode != 2
@@ -1440,7 +1440,7 @@ static c_havok_contact_point *motor_system_biped_pathfinding_contact_get(long co
     if (contact_index < 0)
         return 0;
     c_havok_component::c_rigid_body *body = &component->m_rigid_bodies[body_index];
-    if (contact_index >= body->m_contact_points.getSize())
+    if (contact_index >= body->m_havok_contact_points.getSize())
         return 0;
     return body->get_contact_point(contact_index);
 }
@@ -1501,9 +1501,9 @@ void biped_update_pathfinding_cache(long object_index, s_character_physics_move_
             biped->biped.pathfinding_sector.clear();
         }
     }
-    biped->biped.ground_point = contact->m_position;
+    biped->biped.pathfinding_ground_collision_point = contact->m_position;
     biped->biped.pathfinding_ground_collision_normal = contact->m_normal;
     normalize3d_with_default(&biped->biped.pathfinding_ground_collision_normal, &k_real_math_identity_matrix_storage.up);
     biped->biped.m_flags.set(_biped_pathfinding_ground_collision_valid_bit, true);
-    biped->biped.pathfinding_point = biped->biped.ground_point;
+    biped->biped.pathfinding_point = biped->biped.pathfinding_ground_collision_point;
 }

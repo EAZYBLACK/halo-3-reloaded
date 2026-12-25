@@ -1342,7 +1342,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
     if (in_vehicle) {
         campaign_ride(brain, my_unit, my_unit_index, leader_unit, ready ? enemy : 0, enemy && !ready, eye, tracker_yaw,
             marked ? &objective : 0, action, now, dt);
-        bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->desired_zoom_level, &action->aim_assist);
+        bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->desired_zoom_level, &action->aim_assist_data);
         return;
     }
     const int flank = campaign_flank(user_index, brain, now);
@@ -2190,7 +2190,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
         action->desired_grenade_index = desired_grenade;
     action->player_velocity_exceeds_motion_sensor_threshold = move_speed > 0.5f;
     // The game's aim assist, for where the bot looks, as any player has it.
-    bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->desired_zoom_level, &action->aim_assist);
+    bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->desired_zoom_level, &action->aim_assist_data);
     (void)firing_wanted;
 }
 
@@ -2210,7 +2210,7 @@ static void bot_apply_controls(const player_action &from, player_action *to)
     to->action_flags = from.action_flags;
     to->desired_weapon_set = from.desired_weapon_set;
     to->desired_grenade_index = from.desired_grenade_index;
-    to->aim_assist = from.aim_assist;
+    to->aim_assist_data = from.aim_assist_data;
     to->player_velocity_exceeds_motion_sensor_threshold = from.player_velocity_exceeds_motion_sensor_threshold;
 }
 

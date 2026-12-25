@@ -278,14 +278,14 @@ extern "C" float game_engine_calculate_cumulative_spawn_location_weight(const re
         float factor;
         if (game_engine_spawn_influencer_test_point(point, influencer, &factor))
         {
-            total += influencer->weight * factor;
+            total += influencer->raw_weight * factor;
             if (!enabled || !unbounded)
             {
                 float minimum;
                 long type = influencer->type;
                 if (type == 5 || (type > 12 && type <= 14))
                 {
-                    minimum = influencer->weight;
+                    minimum = influencer->raw_weight;
                     if (minimum > 0.0f)
                         minimum = -minimum;
                 }
@@ -293,7 +293,7 @@ extern "C" float game_engine_calculate_cumulative_spawn_location_weight(const re
                 {
                     minimum = k_real_min;
                 }
-                float maximum = influencer->weight;
+                float maximum = influencer->raw_weight;
                 if (!(type == 5 || (type > 12 && type <= 14)))
                     maximum = k_real_max;
                 total = PIN(total, minimum, maximum);
@@ -582,7 +582,7 @@ bool game_engine_build_player_spawn_influencer(
     out->inner_radius = influence->full_weight_radius;
     out->outer_radius = influence->falloff_radius;
     out->height = height;
-    out->weight = influence->weight;
+    out->raw_weight = influence->weight;
     return result;
 }
 
@@ -610,7 +610,7 @@ bool game_engine_build_netgame_goal_spawn_influencer(
     out->inner_radius = influence->full_weight_radius;
     out->outer_radius = influence->falloff_radius;
     out->height = height;
-    out->weight = influence->weight;
+    out->raw_weight = influence->weight;
     return result;
 }
 #endif
@@ -724,7 +724,7 @@ bool game_engine_build_projectile_spawn_influencer(long object_index, s_dynamic_
             influencer->shape = 1;
             influencer->inner_radius = influence->collision_cylinder_radius;
             influencer->outer_radius = distance;
-            influencer->weight = influence->weight;
+            influencer->raw_weight = influence->weight;
         }
     }
     return result;
@@ -741,13 +741,13 @@ bool game_engine_build_equipment_spawn_influencer(long index, struct s_dynamic_s
         {
             switch (p->shape)
             {
-            case 1: out->shape = 4; out->inner_radius = p->boundary_width_or_radius; out->weight = inf->weight; result = true; break;
+            case 1: out->shape = 4; out->inner_radius = p->boundary_width_or_radius; out->raw_weight = inf->weight; result = true; break;
             case 2:
             out->shape = 0;
             out->outer_radius = p->boundary_width_or_radius;
             out->inner_radius = p->boundary_width_or_radius;
             out->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
-            out->weight = inf->weight;
+            out->raw_weight = inf->weight;
             result = true;
             break;
             case 3:
@@ -755,7 +755,7 @@ bool game_engine_build_equipment_spawn_influencer(long index, struct s_dynamic_s
             out->inner_radius = p->boundary_width_or_radius;
             out->outer_radius = p->boundary_box_length;
             out->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
-            out->weight = inf->weight;
+            out->raw_weight = inf->weight;
             result = true;
             break;
             }
@@ -1476,7 +1476,7 @@ bool game_engine_build_weapon_spawn_influencer(long weapon_index, s_dynamic_spaw
                 influencer->inner_radius = influence->full_weight_range;
                 influencer->outer_radius = influence->falloff_range;
                 influencer->height = influence->falloff_cone_radius;
-                influencer->weight = influence->weight;
+                influencer->raw_weight = influence->weight;
                 result = true;
             }
         }
@@ -1535,7 +1535,7 @@ bool game_engine_build_vehicle_spawn_influencer(long object_index, s_dynamic_spa
                 influencer->inner_radius = radius;
                 influencer->outer_radius = distance;
                 influencer->shape = 1;
-                influencer->weight = influence->weight;
+                influencer->raw_weight = influence->weight;
                 result = true;
             }
         }
@@ -1550,15 +1550,15 @@ bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spaw
     if (multiplayer)
     {
         influencer->team_designator = multiplayer->team_designator;
-        influencer->weight = multiplayer->respawn_weight;
+        influencer->raw_weight = multiplayer->respawn_weight;
         const c_game_engine *engine = (const c_game_engine *)game_engine_spawn_influencer_current_engine_inline();
         if (engine->get_type() == 1)
         {
             e_game_team team = (e_game_team)game_engine_globals->team_designator_to_team_index[multiplayer->team_designator];
             if (game_engine_spawn_influencer_flag_is_away(team))
-                influencer->weight += multiplayer->flag_at_home_respawn_influencer_weight;
+                influencer->raw_weight += multiplayer->flag_at_home_respawn_influencer_weight;
             else if (game_engine_spawn_influencer_flag_is_home(team))
-                influencer->weight += multiplayer->flag_away_respawn_influencer_weight;
+                influencer->raw_weight += multiplayer->flag_away_respawn_influencer_weight;
         }
         s_multiplayer_object_boundary_geometry_data geometry;
         multiplayer_object_calculate_boundary_geometry(object_index, &geometry, 0);

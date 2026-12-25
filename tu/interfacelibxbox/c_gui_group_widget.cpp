@@ -169,12 +169,12 @@ void c_gui_button_key_widget::initialize(const s_button_key_block *button_key_bl
         get_parent()->get_authored_bounds(&authored_bounds);
         c_gui_widget::add_definition_fields(m_type, (const s_core_widget_definition *)definition,
             &m_definition, &authored_bounds, false);
-        if (definition->text_widgets.count > 0 && definition->text_widgets.address)
-            m_definition.text_blocks = definition->text_widgets;
-        if (definition->bitmap_widgets.count > 0 && definition->bitmap_widgets.address)
-            m_definition.bitmap_blocks = definition->bitmap_widgets;
-        if (definition->string_list.index != -1 && definition->string_list.index != 0)
-            m_definition.string_list_tag_reference_index = definition->string_list.index;
+        if (definition->text_blocks.count > 0 && definition->text_blocks.address)
+            m_definition.text_blocks = definition->text_blocks;
+        if (definition->bitmap_blocks.count > 0 && definition->bitmap_blocks.address)
+            m_definition.bitmap_blocks = definition->bitmap_blocks;
+        if (definition->string_list_tag_reference.index != -1 && definition->string_list_tag_reference.index != 0)
+            m_definition.string_list_tag_reference_index = definition->string_list_tag_reference.index;
     }
     if (create_children)
         create_and_add_children_from_definition();
@@ -223,29 +223,29 @@ void c_gui_list_widget::add_definition_fields(const s_list_widget_definition *de
     robust_pointer_get_repaired_value(&m_parent)->get_authored_bounds(&parent_bounds);
     c_gui_widget::add_definition_fields((e_gui_widget_type)m_type, &definition->core,
         &m_definition, &parent_bounds, use_defaults);
-    if (definition->datasource != -1 && definition->datasource != 0)
+    if (definition->datasource_name != -1 && definition->datasource_name != 0)
     {
-        m_datasource_name = m_definition.datasource_name = definition->datasource;
+        m_datasource_name = m_definition.datasource_name = definition->datasource_name;
     }
-    if (definition->skin.index != -1 && definition->skin.index != 0)
+    if (definition->gui_skin_reference.index != -1 && definition->gui_skin_reference.index != 0)
     {
-        m_definition.gui_skin_reference_index = definition->skin.index;
+        m_definition.gui_skin_reference_index = definition->gui_skin_reference.index;
     }
     if (definition->rows != 0)
     {
         m_definition.rows = definition->rows;
     }
-    if (definition->items.count > 0 && definition->items.address)
+    if (definition->list_items.count > 0 && definition->list_items.address)
     {
-        m_definition.list_items = definition->items;
+        m_definition.list_items = definition->list_items;
     }
-    if (definition->previous.index != -1 && definition->previous.index != 0)
+    if (definition->previous_indicator_bitmap_reference.index != -1 && definition->previous_indicator_bitmap_reference.index != 0)
     {
-        m_definition.previous_indicator_bitmap_reference_index = definition->previous.index;
+        m_definition.previous_indicator_bitmap_reference_index = definition->previous_indicator_bitmap_reference.index;
     }
-    if (definition->next.index != -1 && definition->next.index != 0)
+    if (definition->next_indicator_bitmap_reference.index != -1 && definition->next_indicator_bitmap_reference.index != 0)
     {
-        m_definition.next_indicator_bitmap_reference_index = definition->next.index;
+        m_definition.next_indicator_bitmap_reference_index = definition->next_indicator_bitmap_reference.index;
     }
 }
 

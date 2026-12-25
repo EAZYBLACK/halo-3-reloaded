@@ -461,7 +461,7 @@ static __forceinline bool stats_available(void)
 }
 static __forceinline bool game_results_player_exists(long player_absolute_index)
 {
-    return g_current_game_results.players[player_absolute_index].player_exists;
+    return g_current_game_results.players[player_absolute_index].exists;
 }
 __forceinline long game_results_statistic_get_direct(long player_absolute_index, e_game_team team_index, e_game_results_statistic statistic)
 {
@@ -494,7 +494,7 @@ void game_results_notify_player_indices_changed()
             player_datum *player = (player_datum *)datum_try_and_get_absolute(player_data, player_index);
             if (player) {
                 for (long old_player_index = 0; old_player_index < 16; ++old_player_index) {
-                    if (game_results->players[old_player_index].player_exists &&
+                    if (game_results->players[old_player_index].exists &&
                         memcmp(player->player_identifier.data,
                 game_results->players[old_player_index].identifier, sizeof(player->player_identifier.data)) == 0)
                     {
@@ -514,7 +514,7 @@ void game_results_notify_player_indices_changed()
             long old_player_index = old_player_indices[player_index];
             if (player) {
                 if (old_player_index == NONE) {
-                    game_results->players[player_index].player_exists = true;
+                    game_results->players[player_index].exists = true;
                     memcpy(game_results->players[player_index].identifier, player->player_identifier.data, sizeof(player->player_identifier.data));
                     game_results->players[player_index].configuration = player->configuration;
                     game_results->players[player_index].standing = NONE;
@@ -579,7 +579,7 @@ void game_results_statistic_increment(long player_absolute_index, e_game_team te
     if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
         int minimum = g_game_results_statistic_definitions[statistic].minimum_value;
         int maximum = g_game_results_statistic_definitions[statistic].maximum_value;
-        if (player_absolute_index != NONE && g_current_game_results.players[player_absolute_index].player_exists) {
+        if (player_absolute_index != NONE && g_current_game_results.players[player_absolute_index].exists) {
             s_integer_statistic *stat = &g_current_game_results.statistics.player[player_absolute_index].statistics[statistic];
             int value = stat->value + amount;
             stat->value = MIN(MAX(value, minimum), maximum);
@@ -612,9 +612,9 @@ void game_results_statistic_set(long player_absolute_index, e_game_team team_ind
 void game_results_set_final_player_score_and_standing(long player_absolute_index, long score, long standing)
 {
     if (game_results_get_game_recording() && !game_results_get_game_finalized() && player_absolute_index != NONE &&
-        g_current_game_results.players[player_absolute_index].player_exists)
+        g_current_game_results.players[player_absolute_index].exists)
     {
-        g_current_game_results.players[player_absolute_index].final_score = (short)score;
+        g_current_game_results.players[player_absolute_index].score = (short)score;
         g_current_game_results.players[player_absolute_index].standing = (signed char)standing;
     }
 }
@@ -740,7 +740,7 @@ long c_game_results::get_first_unreferenced_machine_index()
             if (player->machine_index != NONE)
                 result_player_data->machine_index = (signed char)get_machine_index(&player_machines[player->machine_index]);
         }
-        if (result_player_data->player_exists && result_player_data->machine_index != NONE)
+        if (result_player_data->exists && result_player_data->machine_index != NONE)
             referenced_machines |= 1 << result_player_data->machine_index;
     }
     for (unsigned long machine_index = 0; machine_index < 16; ++machine_index) {
@@ -885,7 +885,7 @@ unsigned char game_results_get_player_position(long player_index, real_point3d *
 
 
 typedef char game_results_player_team_offset[(offsetof(s_game_results_player_data, configuration.host.team_index) == 248) ? 1 : -1];
-typedef char game_results_player_score_offset[(offsetof(s_game_results_player_data, final_score) == 300) ? 1 : -1];
+typedef char game_results_player_score_offset[(offsetof(s_game_results_player_data, score) == 300) ? 1 : -1];
 
 
 static __forceinline long game_results_sort_statistic(
@@ -936,7 +936,7 @@ static __forceinline const unsigned char *game_results_player_machine_key(const 
 extern "C" void game_results_respond_to_single_achievement_update(long player_index, e_achievement achievement)
 {
     s_game_results_player_data *player = &g_current_game_results.players[player_index];
-    if (player->player_exists) {
+    if (player->exists) {
         if ((signed char)player->machine_index >= 0 && (unsigned char)player->machine_index < 16) {
             long index = game_options_get_game_options_player_index_from_player_identifier(player->identifier, game_results_player_machine_key(player));
             if (index >= 0 && (unsigned long)index < 16) {
@@ -1118,10 +1118,10 @@ int game_results_compare_team_score_share(const s_game_results_player_data *a, c
     int result = 0;
     float a_denominator = (float)g_game_results_sort_results->teams.team[a->configuration.host.team_index].score;
     float b_denominator = (float)g_game_results_sort_results->teams.team[b->configuration.host.team_index].score;
-    float a_ratio = a_denominator > 0.0f ? (float)a->final_score / a_denominator : 0.0f;
+    float a_ratio = a_denominator > 0.0f ? (float)a->score / a_denominator : 0.0f;
     float b_ratio = 0.0f;
     if (b_denominator > 0.0f)
-        b_ratio = (float)b->final_score / b_denominator;
+        b_ratio = (float)b->score / b_denominator;
     if (a_ratio > b_ratio)
         result = -1;
     else if (a_ratio < b_ratio)
@@ -1218,7 +1218,7 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
         return;
     if (!g_game_results_globals.recording || g_game_results_globals.recording_paused)
         return;
-    if (!g_current_game_results.players[player].player_exists)
+    if (!g_current_game_results.players[player].exists)
         return;
     unsigned short *values = &g_current_game_results.statistics.player[0].values[109];
     long value_index = player * 524 + achievement;
@@ -1283,7 +1283,7 @@ extern "C" void game_results_award_achievements_from_finalized_results(c_game_re
     unsigned long remaining = 16;
     do
     {
-        if (player->player_exists)
+        if (player->exists)
         {
             *output = player_index;
             ++count;
@@ -1369,7 +1369,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
             }
             else
             {
-                player->data.player_exists = packet->read_bool("valid");
+                player->data.exists = packet->read_bool("valid");
                 player->data.standing = (signed char)(packet->read_integer("standing", 5) - 1);
             }
         }
@@ -1383,7 +1383,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
             team->data_valid = packet->read_bool("has-identifier");
             if (team->data_valid)
             {
-                game_results_read_bytes(packet, team->identifier, 32);
+                game_results_read_bytes(packet, team->data, 32);
             }
             else
             {
@@ -1521,7 +1521,7 @@ void game_results_initialize_for_new_map()
             const game_player_options *options_player = &game_options->players[player_index];
             s_game_results_player_data *player = &game_results->players[player_index];
             bool exists = options_player->valid;
-            player->player_exists = exists;
+            player->exists = exists;
             if (exists)
             {
                 // match: 0x254eb8: aligned identifier copy requires four halfword loads.
@@ -1538,7 +1538,7 @@ void game_results_initialize_for_new_map()
             for (unsigned long player_index = 0; player_index < 16; ++player_index)
             {
                 const s_game_results_player_data *player = &game_results->players[player_index];
-                if (player->player_exists)
+                if (player->exists)
                 {
                     long team_index = ((const s_game_results_player_data *)player)->configuration.host.team_index;
                     if (team_index >= 0 && (unsigned long)team_index < 16 && !game_results->teams.team[team_index].exists)
@@ -1654,7 +1654,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
         s_game_results_player_data *player = &results->players.player[index];
         if (player_update->valid)
         {
-            player->player_exists = player_update->data.player_exists;
+            player->exists = player_update->data.exists;
             player->standing = player_update->data.standing;
             if (player_update->data_valid)
                 *player = player_update->data;
@@ -1670,7 +1670,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
             team->standing = team_update->standing;
             team->score = team_update->final_score;
             if (team_update->data_valid)
-                *team = *(const s_game_results_team_data *)team_update->identifier;
+                *team = *(const s_game_results_team_data *)team_update->data;
         }
     }
     for (long index = 0; index < 16; ++index)
@@ -1769,10 +1769,10 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         if (memcmp(player, previous_player, sizeof(s_game_results_player_data)) != 0)
         {
             player_update->valid = true;
-            player_update->data.player_exists = player->player_exists;
+            player_update->data.exists = player->exists;
             player_update->data.standing = player->standing;
             test_player = *previous_player;
-            test_player.player_exists = player->player_exists;
+            test_player.exists = player->exists;
             test_player.standing = player->standing;
             if (memcmp(&test_player, player, sizeof(s_game_results_player_data)) != 0)
             {
@@ -1800,7 +1800,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
             test_team.score = team->score;
             if (memcmp(&test_team, team, sizeof(s_game_results_team_data)) != 0)
             {
-                *(s_game_results_team_data *)team_update->identifier = *team;
+                *(s_game_results_team_data *)team_update->data = *team;
                 team_update->data_valid = true;
             }
             update_needed = true;
@@ -2059,7 +2059,7 @@ static void game_results_update_dlc_achievements()
 {
     for (long player_absolute_index = 0; player_absolute_index < 16; player_absolute_index++)
     {
-        if (!g_current_game_results.players[player_absolute_index].player_exists)
+        if (!g_current_game_results.players[player_absolute_index].exists)
             continue;
         player_datum *player = game_results_player_try_and_get(player_absolute_index);
         if (player &&
@@ -2089,7 +2089,7 @@ void game_results_update()
                 result_player_data->machine_index = NONE;
                 results->statistics.player[player_index].values[0] = (results->statistics.player[player_index].values[0] & 1) | 2;
             }
-            else if (result_player_data->player_exists && !g_game_results_player_left)
+            else if (result_player_data->exists && !g_game_results_player_left)
                 g_game_results_player_left = true;
         }
         if (game_engine_globals->flags & 1UL)

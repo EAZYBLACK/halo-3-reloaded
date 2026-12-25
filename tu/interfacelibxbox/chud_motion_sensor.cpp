@@ -466,8 +466,8 @@ bool c_chud_motion_sensor::create_custom_blip(const real_point3d *origin, s_moti
     blip->x = (-offset.i * forward_y + offset.j * forward_x) * m_oo_radar_distance;
     blip->y = (offset.i * forward_x + offset.j * forward_y) * m_oo_radar_distance;
     blip->blip_type = in_range ? 5 : 6;
-    blip->size = 0;
-    blip->shape = in_range ? 1 : 2;
+    blip->blip_size = 0;
+    blip->blip_shape = in_range ? 1 : 2;
     return result;
 }
 
@@ -604,8 +604,8 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
             new_blip->x_bits = old_blip->x_bits;
             new_blip->y_bits = old_blip->y_bits;
             new_blip->blip_type = 7;
-            new_blip->size = old_blip->size;
-            new_blip->shape = 3;
+            new_blip->blip_size = old_blip->blip_size;
+            new_blip->blip_shape = 3;
             contact->blip_count = contact->blip_count + 1;
         }
     }
@@ -674,8 +674,8 @@ bool c_chud_motion_sensor::entity_create_blip(
     blip->y = (offset.i * forward_x + offset.j * forward_y) * m_oo_radar_distance;
     blip->blip_type = entity_index != -1 ? (unsigned char)object_get_blip_type(entity->tracked_object_index) : (unsigned char)_blip_enemy;
     unsigned char size = entity_index != -1 ? (unsigned char)object_get_blip_size(entity->tracked_object_index) : (unsigned char)_blip_size_none;
-    blip->shape = 0;
-    blip->size = size;
+    blip->blip_shape = 0;
+    blip->blip_size = size;
     result = true;
     }
     }

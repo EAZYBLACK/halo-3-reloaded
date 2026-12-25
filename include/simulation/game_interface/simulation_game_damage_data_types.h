@@ -16,7 +16,7 @@ struct s_simulation_damage_section_response_data {
     long response_type;
 };
 struct s_simulation_breakable_surface_group_creation_data { unsigned short group_index; };
-struct s_simulation_breakable_surface_group_state_data { unsigned char damaged_surfaces[4]; };
+struct s_simulation_breakable_surface_group_state_data { unsigned char group_update_flags[4]; };
 
 typedef char simulation_breakable_surface_damage_size[(sizeof(s_simulation_breakable_surface_damage_event_data) == 0x18) ? 1 : -1];
 typedef char simulation_damage_section_response_size[(sizeof(s_simulation_damage_section_response_data) == 0xc) ? 1 : -1];

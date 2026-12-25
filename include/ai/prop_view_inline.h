@@ -12,7 +12,7 @@ static __forceinline prop_view *prop_view_get(const prop_ref_datum *ref)
     if (prop_index != NONE) {
         tracking_datum *prop = datum_get<tracking_datum>(tls_prop_data(), prop_index);
         if (prop)
-            result = &prop->tracking_view;
+            result = &prop->view;
     }
     return result;
 }

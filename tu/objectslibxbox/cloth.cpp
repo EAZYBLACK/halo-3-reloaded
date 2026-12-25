@@ -72,7 +72,7 @@ struct cloth_datum {
     real_point3d last_attached_object_position;
     float object_velocity;
     cloth_vertex dynamic_vertices[121];
-    c_static_flags<120> attached_flags;
+    c_static_flags<120> attached_bit_vector;
     s_cloth_attachment attachments[6];
     short attachment_count;
     short attached_links[1210];
@@ -82,7 +82,7 @@ struct cloth_datum {
 };
 typedef char cloth_layout_assert_1[(sizeof(cloth_datum) == 0x1704) ? 1 : -1];
 typedef char cloth_layout_assert_2[(offsetof(cloth_datum, dynamic_vertices) == 0x20) ? 1 : -1];
-typedef char cloth_layout_assert_3[(offsetof(cloth_datum, attached_flags) == 0xd5c) ? 1 : -1];
+typedef char cloth_layout_assert_3[(offsetof(cloth_datum, attached_bit_vector) == 0xd5c) ? 1 : -1];
 typedef char cloth_layout_assert_4[(offsetof(cloth_datum, attached_links) == 0xd86) ? 1 : -1];
 typedef char cloth_layout_assert_5[(offsetof(cloth_datum, attached_link_count) == 0x16fc) ? 1 : -1];
 typedef char cloth_layout_assert_6[(offsetof(s_cloth_definition, collision_spheres) == 0x28) ? 1 : -1];
@@ -485,7 +485,7 @@ static __forceinline float cloth_enforce_distance_squared3d(const real_point3d *
 }
 static __forceinline void cloth_enforce_attach_vertex(cloth_datum *cloth, long vertex_index)
 {
-    cloth->attached_flags.m_storage[vertex_index >> 5] |= 1 << (vertex_index & 31);
+    cloth->attached_bit_vector.m_storage[vertex_index >> 5] |= 1 << (vertex_index & 31);
 }
 // @address 0x37f350 ?cloth_enforce_attachments@@YAXJ@Z
 void __cdecl cloth_enforce_attachments(long cloth_index)
@@ -581,7 +581,7 @@ void __cdecl cloth_enforce_attachments(long cloth_index)
             short vertex_a = edge->vertex_index_a;
             short vertex_b = edge->vertex_index_b;
             if (cloth->attached_link_count < 1210 &&
-                (cloth->attached_flags.test(vertex_a) || cloth->attached_flags.test(vertex_b)))
+                (cloth->attached_bit_vector.test(vertex_a) || cloth->attached_bit_vector.test(vertex_b)))
             {
                 long edge_index = cloth->attached_link_count;
                 cloth->attached_link_count++;
@@ -630,7 +630,7 @@ long __cdecl cloth_new(long tag_index, long object_index, real_matrix4x3 *)
             if (success)
             {
                 cloth_reset_flag_to_default_positions(cloth_index);
-                setup_cloth->attached_flags.clear();
+                setup_cloth->attached_bit_vector.clear();
                 cloth_enforce_attachments(cloth_index);
                 unsigned long count = 5;
                 do
@@ -733,13 +733,13 @@ void cloth_constrain_positions_relaxation(long cloth_index)
                     dy *= scale;
                     dz *= scale;
                     if (((1 << (constraint->vertex_index_a & 31))
-                            & cloth->attached_flags.m_storage[constraint->vertex_index_a >> 5]) == 0)
+                            & cloth->attached_bit_vector.m_storage[constraint->vertex_index_a >> 5]) == 0)
                     {
                         vertex_a->position.x += dx;
                         vertex_a->position.y += dy;
                         vertex_a->position.z += dz;
                         if (((1 << (constraint->vertex_index_b & 31))
-                            & cloth->attached_flags.m_storage[constraint->vertex_index_b >> 5]) != 0)
+                            & cloth->attached_bit_vector.m_storage[constraint->vertex_index_b >> 5]) != 0)
                         {
                             vertex_a->position.x += dx;
                             vertex_a->position.y += dy;
@@ -747,13 +747,13 @@ void cloth_constrain_positions_relaxation(long cloth_index)
                         }
                     }
                     if (((1 << (constraint->vertex_index_b & 31))
-                            & cloth->attached_flags.m_storage[constraint->vertex_index_b >> 5]) == 0)
+                            & cloth->attached_bit_vector.m_storage[constraint->vertex_index_b >> 5]) == 0)
                     {
                         vertex_b->position.x -= dx;
                         vertex_b->position.y -= dy;
                         vertex_b->position.z -= dz;
                         if (((1 << (constraint->vertex_index_a & 31))
-                            & cloth->attached_flags.m_storage[constraint->vertex_index_a >> 5]) != 0)
+                            & cloth->attached_bit_vector.m_storage[constraint->vertex_index_a >> 5]) != 0)
                         {
                             vertex_b->position.x -= dx;
                             vertex_b->position.y -= dy;
@@ -907,7 +907,7 @@ void cloth_update_wind(real_point3d *point, real_vector3d *vector, bool update)
         g_cloth_wind_direction_guard |= 1;
         g_cloth_wind_direction = *global_zero_vector3d;
     }
-    float wind_time = (float)(double)game_time_globals->time * (float)(double)game_time_globals->ticks_per_second;
+    float wind_time = (float)(double)game_time_globals->time * (float)(double)game_time_globals->tick_rate;
     g_cloth_wind_time = wind_time;
     if (!g_cloth_wind_direction_valid) {
         short index = _random_range(get_local_random_seed_address(), 0, 0, 0, 0, 1026);
@@ -958,7 +958,7 @@ void __cdecl cloth_update_positions_verlet(long cloth_index)
     scale_vector3d(&wind, wind_scale, &wind);
     if (cloth->object_velocity < maximum_speed)
     {
-        float drag = -definition->weight * 9.78f * 0.328084f / (float)game_time_globals->ticks_per_second / 32.0f;
+        float drag = -definition->weight * 9.78f * 0.328084f / (float)game_time_globals->tick_rate / 32.0f;
         real_vector3d gravity;
         memcpy(&gravity, &k_real_math_origin3d, sizeof(gravity));
         float position_scale = 2.0f - definition->drag;
@@ -968,7 +968,7 @@ void __cdecl cloth_update_positions_verlet(long cloth_index)
         {
             cloth_vertex *vertex = &cloth->dynamic_vertices[vertex_index];
             real_vector3d vertex_wind = wind;
-            if (!cloth->attached_flags.test(vertex_index))
+            if (!cloth->attached_bit_vector.test(vertex_index))
             {
                 real_vector3d position;
                 memcpy(&position, &vertex->position, sizeof(position));

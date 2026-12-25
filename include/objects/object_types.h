@@ -64,16 +64,16 @@ public:
 };
 
 struct s_damage_owner {
-    long player_index;
-    long object_index;
-    char team;
+    long damage_owner_player_index;
+    long damage_owner_object_index;
+    char damage_owner_team_index;
     unsigned char reporting_info;
     __forceinline void set(long object_index, long player_index, long team)
     {
         memset(this, 0, sizeof(*this));
-        this->object_index = object_index;
-        this->player_index = player_index;
-        this->team = (char)team;
+        this->damage_owner_object_index = object_index;
+        this->damage_owner_player_index = player_index;
+        this->damage_owner_team_index = (char)team;
     }
 };
 

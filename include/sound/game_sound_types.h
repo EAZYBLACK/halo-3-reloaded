@@ -15,7 +15,7 @@ struct s_sound_attachment_data {
     union
     {
         long identifier[2];
-        real_bounds additional_gain_range;
+        real_bounds stereo_mix;
     };
     long original_weapon_owner_object_index;
 };
@@ -23,7 +23,7 @@ struct s_sound_attachment_data {
 typedef char sound_location_size[(sizeof(s_sound_location) == 0x28) ? 1 : -1];
 typedef char sound_attachment_data_size[(sizeof(s_sound_attachment_data) == 0x28) ? 1 : -1];
 typedef char sound_attachment_object_offset[(offsetof(s_sound_attachment_data, original_weapon_owner_object_index) == 0x24) ? 1 : -1];
-typedef char sound_attachment_gain_offset[(offsetof(s_sound_attachment_data, additional_gain_range) == 0x1c) ? 1 : -1];
+typedef char sound_attachment_gain_offset[(offsetof(s_sound_attachment_data, stereo_mix) == 0x1c) ? 1 : -1];
 
 // Looping sound record; UI and CHUD sounds share the flags and scale fields.
 struct game_looping_sound_datum

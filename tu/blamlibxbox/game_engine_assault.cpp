@@ -968,13 +968,13 @@ void c_assault_engine::process_player_holding_object(long player_index, long obj
                 assault_event_set_cause_player_and_team(player_index, &event_data);
                 game_engine_send_event((s_game_engine_event_data *)&event_data);
             }
-            long arming_ticks = g_assault_variant->m_bomb_arming_time * tls_game_time_globals()->ticks_per_second;
+            long arming_ticks = g_assault_variant->m_bomb_arming_time * tls_game_time_globals()->tick_rate;
             assault_shared_globals()->bomb_arming_timers[object_index]++;
             simulation_action_game_engine_globals_update(0x1000);
             if (assault_shared_globals()->bomb_arming_timers[object_index] >= arming_ticks) {
                 assault_shared_globals()->bomb_weapon_flags[object_index] |= 4;
                 assault_shared_globals()->bomb_arming_timers[object_index] = g_assault_variant->m_bomb_disarming_time *
-                    tls_game_time_globals()->ticks_per_second;
+                    tls_game_time_globals()->tick_rate;
                 s_game_engine_event_data event_data2;
                 assault_event_initialize(10, 15, &event_data2);
                 assault_event_set_cause_player_and_team(player_index, &event_data2);
@@ -1021,7 +1021,7 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
         simulation_action_object_update(weapon_index, 0x800);
         assault_shared_globals()->player_that_placed_bombs[team] = player_index;
         simulation_action_game_engine_globals_update(0x8000);
-        assault_shared_globals()->bomb_arming_timers[team] = tls_game_time_globals()->ticks_per_second * g_assault_variant->m_bomb_disarming_time;
+        assault_shared_globals()->bomb_arming_timers[team] = tls_game_time_globals()->tick_rate * g_assault_variant->m_bomb_disarming_time;
         simulation_action_game_engine_globals_update(0x1000);
         assault_shared_globals()->bomb_reset_timers[team] = -1;
         simulation_action_game_engine_globals_update(0x2000);
@@ -1037,9 +1037,9 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
         }
         s_damage_owner owner;
         memset(&owner, 0, sizeof(owner));
-        owner.object_index = -1;
-        owner.player_index = -1;
-        owner.team = -1;
+        owner.damage_owner_object_index = -1;
+        owner.damage_owner_player_index = -1;
+        owner.damage_owner_team_index = -1;
         object_set_damage_owner(weapon_index, &owner, true);
     }
 }
@@ -1078,7 +1078,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                     if (variant_value > 0)
                     {
                         assault_shared_globals()->timeout_return_second_counter[type]++;
-                        if (assault_shared_globals()->timeout_return_second_counter[type] >= tls_game_time_globals()->ticks_per_second)
+                        if (assault_shared_globals()->timeout_return_second_counter[type] >= tls_game_time_globals()->tick_rate)
                         {
                             assault_shared_globals()->bomb_reset_timers[type]++;
                             simulation_action_game_engine_globals_update(0x2000);
@@ -1103,7 +1103,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
             {
                 short fuse_time = g_assault_variant->m_bomb_fuse_time;
                 assault_shared_globals()->timeout_return_second_counter[type]++;
-                if (assault_shared_globals()->timeout_return_second_counter[type] >= tls_game_time_globals()->ticks_per_second)
+                if (assault_shared_globals()->timeout_return_second_counter[type] >= tls_game_time_globals()->tick_rate)
                 {
                     assault_shared_globals()->bomb_reset_timers[type]++;
                     simulation_action_game_engine_globals_update(0x2000);
@@ -1147,7 +1147,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                 else
                 {
                     if (assault_shared_globals()->bomb_arming_timers[type] <
-                    tls_game_time_globals()->ticks_per_second * g_assault_variant->m_bomb_disarming_time)
+                    tls_game_time_globals()->tick_rate * g_assault_variant->m_bomb_disarming_time)
                     {
                         assault_shared_globals()->bomb_arming_timers[type]++;
                         simulation_action_game_engine_globals_update(0x1000);
@@ -1358,7 +1358,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
         usnzprintf(state->arming_meter_string, 64, label.get_string());
         state->arming_meter_available = true;
         state->arming_meter_fraction = (float)assault_shared_globals()->bomb_arming_timers[bomb_index]
-            / (float)(tls_game_time_globals()->ticks_per_second * bomb_time);
+            / (float)(tls_game_time_globals()->tick_rate * bomb_time);
         real_rgb_color color = network_get_team_color((e_game_team)team_index);
         state->arming_meter_color = assault_interface_color_to_pixel32(&color);
     }
@@ -1406,13 +1406,13 @@ extern "C" void show_effect(long weapon_index, long effect_index, long sound_ind
         real_point3d origin;
         object_get_origin(weapon_index, &origin);
         damage_data_new(&damage_data, damage_index);
-        damage_data.owner_data = *assault_object_get_damage_owner(weapon_index);
+        damage_data.damage_owner = *assault_object_get_damage_owner(weapon_index);
         damage_data.scales[0] = 1.0f;
         object_get_location(weapon_index, &damage_data.location);
         damage_data.epicenter = origin;
         damage_data.origin = damage_data.epicenter;
         damage_data.direction = *global_up3d;
-        damage_data.reporting_info = 132;
+        damage_data.damage_reporting_info = 132;
         area_of_effect_cause_damage(&damage_data, -1, -1);
     }
 }

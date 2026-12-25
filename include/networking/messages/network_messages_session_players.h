@@ -9,7 +9,7 @@
 struct s_network_message_boot_machine
 {
     s_transport_secure_identifier session_id;
-    long reason;
+    long boot_reason;
     s_transport_secure_address boot_peer_address;
 };
 

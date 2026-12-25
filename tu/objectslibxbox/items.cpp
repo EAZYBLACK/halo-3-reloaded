@@ -496,8 +496,8 @@ bool item_update(long item_index)
                     real_point3d origin;
                     object_get_origin(item_index, &origin);
                     damage_data_new(&damage_data, definition->detonation_damage_effect.index);
-                    damage_data.reporting_info = 16;
-                    damage_data.owner_data = damage_owner;
+                    damage_data.damage_reporting_info = 16;
+                    damage_data.damage_owner = damage_owner;
                     damage_data.scales[0] = 1.0f;
                     object_get_location(item_index, &damage_data.location);
                     damage_data.epicenter = origin;

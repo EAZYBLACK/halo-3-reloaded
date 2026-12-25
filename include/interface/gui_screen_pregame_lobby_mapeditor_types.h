@@ -22,7 +22,7 @@ struct s_gui_game_setup_storage {
         bool valid;
         e_campaign_id campaign_id;
         e_map_id map_id;
-        long difficulty_level;
+        long difficulty;
         char remaining_campaign_settings[0x20 - 0x10];
     };
     struct s_multiplayer_settings {

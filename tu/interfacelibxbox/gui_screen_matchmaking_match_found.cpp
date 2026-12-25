@@ -379,7 +379,7 @@ void c_gui_screen_matchmaking_match_found::initialize()
 void c_gui_screen_matchmaking_match_found::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    ::user_interface_play_sound((e_user_interface_sound_effect)k_match_found_sound, m_core_definition.sound_override_reference_index);
+    ::user_interface_play_sound((e_user_interface_sound_effect)k_match_found_sound, m_definition.sound_override_reference_index);
 }
 
 // @address 0x4f4888 ?update@c_gui_screen_matchmaking_match_found@@UAAXK@Z
@@ -413,7 +413,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
     {
         long veto_count = count_bits<unsigned long>(veto->m_current_progress.ready_player_mask);
         if (veto_count > veto->m_last_local_veto_count)
-            ::user_interface_play_sound((e_user_interface_sound_effect)k_veto_added_sound, m_core_definition.sound_override_reference_index);
+            ::user_interface_play_sound((e_user_interface_sound_effect)k_veto_added_sound, m_definition.sound_override_reference_index);
         veto->m_last_local_veto_count = veto_count;
     }
     else
@@ -543,9 +543,9 @@ void c_gui_screen_matchmaking_match_found::update_timer()
         if (countdown <= get_constants_datasource_integer(60) + 1 && countdown != -1 && countdown != 0)
         {
             if (starting)
-                ::user_interface_play_sound((e_user_interface_sound_effect)((countdown == 1) + 13), m_core_definition.sound_override_reference_index);
+                ::user_interface_play_sound((e_user_interface_sound_effect)((countdown == 1) + 13), m_definition.sound_override_reference_index);
             else
-                ::user_interface_play_sound((e_user_interface_sound_effect)((countdown == 1) + 15), m_core_definition.sound_override_reference_index);
+                ::user_interface_play_sound((e_user_interface_sound_effect)((countdown == 1) + 15), m_definition.sound_override_reference_index);
         }
         if (starting)
         {
@@ -679,7 +679,7 @@ bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
       }
      }
     } else {
-     ::user_interface_play_sound(_ui_sound_error, this->m_core_definition.sound_override_reference_index);
+     ::user_interface_play_sound(_ui_sound_error, this->m_definition.sound_override_reference_index);
     }
    }
   }

@@ -5,7 +5,7 @@
 
 struct s_async_globals
 {
-    long task_counter;
+    long global_id;
     s_async_queue_element elements[25];
     s_async_queue_element *free_list;
     s_async_queue_element *work_list;

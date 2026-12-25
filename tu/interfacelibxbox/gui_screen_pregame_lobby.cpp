@@ -664,7 +664,7 @@ static __forceinline bool gui_screen_pregame_lobby_controller_has_saved_game_sta
 static __forceinline void gui_screen_pregame_lobby_set_reload_from_persistent_storage(e_controller_index controller_index)
 {
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, controller_index);
+    _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, controller_index);
 }
 
 static __forceinline long gui_screen_pregame_lobby_get_name_from_gui_game_mode(long game_mode)
@@ -757,7 +757,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                                 gui_screen_pregame_lobby_set_reload_from_persistent_storage(_controller_none);
                             }
                         } else {
-                            ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_core_definition.sound_override_reference_index);
+                            ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_definition.sound_override_reference_index);
                         }
                     } else {
                         break;
@@ -794,7 +794,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                             handled = true;
                         }
                     } else {
-                        ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_core_definition.sound_override_reference_index);
+                        ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_definition.sound_override_reference_index);
                     }
                 }
             }
@@ -1080,7 +1080,7 @@ extern "C" void gui_screen_pregame_lobby_commit_team_change(long player_index, c
     long controller_index = user_interface_session_get_controller_index(player_index);
     if ((unsigned long)controller_index <= 3) {
         long team_index = roster_list->m_temporary_team[player_index].desired_team;
-        unsigned long milliseconds = g_user_interface_globals.milliseconds.peek();
+        unsigned long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
         if (roster_list->m_temporary_team[player_index].lying_end_time >= milliseconds)
             team_index = roster_list->m_temporary_team[player_index].desired_team;
         network_session_interface_set_controller_desired_team(controller_index, team_index);
@@ -1256,7 +1256,7 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
                 for (; i < 16; i++, entry++) {
                     if (entry->temporary_team_change_active) {
                         long team_index = entry->desired_team;
-                        unsigned long now = g_user_interface_globals.milliseconds.peek();
+                        unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
                         if (entry->lying_end_time >= now)
                             team_index = entry->desired_team;
                         teams_changed = true;
@@ -1300,10 +1300,10 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
             if (countdown_timer <= get_constants_datasource_integer(_pregame_lobby_string_warn) + 1) {
                 if (network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_mode_matchmaking)
                     ::user_interface_play_sound((e_user_interface_sound_effect)((countdown_timer == 1) + 15),
-                        m_core_definition.sound_override_reference_index);
+                        m_definition.sound_override_reference_index);
                 else
                     ::user_interface_play_sound((e_user_interface_sound_effect)((countdown_timer == 1) + 13),
-                        m_core_definition.sound_override_reference_index);
+                        m_definition.sound_override_reference_index);
             }
             if (m_countdown_teams_visible && countdown_timer > max_time) {
                 stop_fade_during_countdown();
@@ -1427,7 +1427,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
             c_gui_widget *player_list = this->get_child_widget(_gui_list_widget, _pregame_lobby_string_lobby_list);
             c_gui_widget *roster_list = this->get_child_widget(_gui_list_widget, _pregame_lobby_string_roster);
             const c_gui_screen_widget *view = this;
-            c_gui_widget *focused; if (view->m_suppress_focus) focused = 0; else focused = view->m_focused_widget;
+            c_gui_widget *focused; if (view->m_suppress_focus) focused = 0; else focused = view->m_current_focused_widget;
             if (player_list != 0 && roster_list != 0 && focused != 0 && focused->m_type == _gui_list_item_widget) {
                 bool in_player_list = gui_widget_get_parent_list(focused) == player_list;
                 long handle;
@@ -1455,7 +1455,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                     if (player != -1 && ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].temporary_team_change_active) {
                         long timeout = get_constants_datasource_integer(_pregame_lobby_string_team_change_lying_time);
                         // match: 0x50bdf8: volatile pointer cast preserves memory access order
-                        unsigned long now = g_user_interface_globals.milliseconds.peek();
+                        unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
                         gui_screen_pregame_lobby_commit_team_change(player, (c_gui_roster_list_widget *)roster, now + timeout);
                         handled = true;
                     }
@@ -1528,14 +1528,14 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                             unsigned long now;
                             // match: 0x50bdf8: volatile pointer cast preserves memory access order
                             if (!((c_gui_roster_list_widget *)roster)->m_temporary_team[player].temporary_team_change_active
-                                && (now = g_user_interface_globals.milliseconds.value,
+                                && (now = g_user_interface_globals.m_current_milliseconds.value,
                                     __lwsync(),
                                     ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].lying_end_time < now))
                                 team_index = configuration->host.team_index;
                             else {
                                 team_index = ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].desired_team;
                                 // match: 0x50bdf8: volatile pointer cast preserves memory access order
-                                now = g_user_interface_globals.milliseconds.peek();
+                                now = g_user_interface_globals.m_current_milliseconds.peek();
                                 if (((c_gui_roster_list_widget *)roster)->m_temporary_team[player].lying_end_time >= now)
                                     team_index = ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].desired_team;
                             }
@@ -1546,7 +1546,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                         if (desired_team == -1) desired_team = max_teams - 1;
                         else if (desired_team == max_teams) desired_team = 0;
                         // match: 0x50bdf8: volatile pointer cast preserves memory access order
-                        unsigned long now = g_user_interface_globals.milliseconds.peek();
+                        unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
                         ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].temporary_team_change_active = true;
                         ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].desired_team = desired_team;
                         ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].set_time = now;

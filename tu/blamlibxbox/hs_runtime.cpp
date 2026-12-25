@@ -172,13 +172,13 @@ static __forceinline hs_thread *hs_runtime_script_thread_get(long thread_index)
 
 static __forceinline hs_stack_frame *hs_runtime_script_frame(hs_thread *thread, short offset)
 {
-    return (hs_stack_frame *)(thread->stack + offset);
+    return (hs_stack_frame *)(thread->stack_data + offset);
 }
 
 static __forceinline void hs_runtime_script_pop_frame(long thread_index)
 {
     hs_thread *thread = hs_runtime_script_thread_get(thread_index);
-    thread->stack_offset = hs_runtime_script_frame(thread, thread->stack_offset)->parent;
+    thread->stack = hs_runtime_script_frame(thread, thread->stack)->parent;
 }
 
 static __forceinline bool hs_runtime_script_node_is_type_21(int node_index)
@@ -262,8 +262,8 @@ long hs_thread_new(e_hs_thread_type type, long script_index, bool deterministic)
 #endif
     if (thread_index != -1) {
         hs_thread *thread = hs_runtime_thread_get(thread_index);
-        thread->stack_offset = 0;
-        hs_stack_frame *frame = (hs_stack_frame *)thread->stack;
+        thread->stack = 0;
+        hs_stack_frame *frame = (hs_stack_frame *)thread->stack_data;
         memset(frame, 0, sizeof(*frame));
         frame->parent = -1;
         frame->parameters = -1;
@@ -293,24 +293,24 @@ static __forceinline hs_thread *hs_runtime_evaluate_thread_get(long thread_index
 }
 static __forceinline hs_stack_frame *hs_runtime_evaluate_stack_frame(hs_thread *thread, short offset)
 {
-    return (hs_stack_frame *)(thread->stack + offset);
+    return (hs_stack_frame *)(thread->stack_data + offset);
 }
 static __forceinline bool hs_runtime_stack_push(long thread_index)
 {
     hs_thread *thread = hs_runtime_evaluate_thread_get(thread_index);
     bool result = false;
-    short stack_offset = thread->stack_offset + hs_runtime_evaluate_stack_frame(thread, thread->stack_offset)->size + sizeof(hs_stack_frame);
-    if (stack_offset + sizeof(hs_stack_frame) <= sizeof(thread->stack)) {
+    short stack_offset = thread->stack + hs_runtime_evaluate_stack_frame(thread, thread->stack)->size + sizeof(hs_stack_frame);
+    if (stack_offset + sizeof(hs_stack_frame) <= sizeof(thread->stack_data)) {
         hs_stack_frame *frame = hs_runtime_evaluate_stack_frame(thread, stack_offset);
         result = true;
         memset(frame, 0, sizeof(hs_stack_frame));
-        frame->parent = thread->stack_offset;
-        thread->stack_offset = stack_offset;
+        frame->parent = thread->stack;
+        thread->stack = stack_offset;
         frame->parameters = -1;
         frame->script_index = -1;
         frame->expression_index = -1;
     } else {
-        thread->stack_offset = 0;
+        thread->stack = 0;
         thread->flags |= 0x40;
     }
     return result;
@@ -327,32 +327,32 @@ bool hs_evaluate(long thread_index, long expression_index, hs_destination_pointe
         if (expression->flags & 4) {
             if (expression->flags & 0x10) {
                 hs_stack_frame *frame;
-                for (frame = hs_runtime_evaluate_stack_frame(thread, thread->stack_offset); frame;
+                for (frame = hs_runtime_evaluate_stack_frame(thread, thread->stack); frame;
                     frame = hs_runtime_evaluate_stack_frame(thread, frame->parent)) {
                     if (frame->script_index != -1) {
                         hs_script *script = &((hs_script *)global_scenario_get()->hs_scripts.address)[frame->script_index];
                         s_hs_script_parameter *parameter = (s_hs_script_parameter *)tag_block_get_element_with_size(
-                            &script->parameters, expression->value, sizeof(s_hs_script_parameter));
+                            &script->parameters, expression->data, sizeof(s_hs_script_parameter));
                         long *parameters = (long *)hs_runtime_evaluate_stack_frame(thread, frame->parameters);
-                        value = hs_cast(thread_index, parameter->type, expression->type, parameters[expression->value]);
+                        value = hs_cast(thread_index, parameter->type, expression->type, parameters[expression->data]);
                         break;
                     }
                 }
             } else {
-                long global_value = hs_global_evaluate((unsigned long)expression->value);
-                value = hs_cast(thread_index, hs_global_get_type((unsigned long)expression->value), expression->type, global_value);
+                long global_value = hs_global_evaluate((unsigned long)expression->data);
+                value = hs_cast(thread_index, hs_global_get_type((unsigned long)expression->data), expression->type, global_value);
             }
         } else {
-            value = hs_cast(thread_index, expression->script_index, expression->type, expression->value);
+            value = hs_cast(thread_index, expression->script_index, expression->type, expression->data);
         }
         long *destination = hs_destination_get_pointer((hs_thread *)thread, destination_pointer);
         if (destination)
             *destination = value;
     } else {
-        hs_runtime_evaluate_stack_frame(thread, thread->stack_offset)->child_result = destination_pointer;
+        hs_runtime_evaluate_stack_frame(thread, thread->stack)->child_result = destination_pointer;
         result = hs_runtime_stack_push(thread_index);
         thread->flags |= 1;
-        hs_runtime_evaluate_stack_frame(thread, thread->stack_offset)->expression_index = expression_index;
+        hs_runtime_evaluate_stack_frame(thread, thread->stack)->expression_index = expression_index;
     }
     if (out_value)
         *out_value = value;
@@ -403,7 +403,7 @@ void hs_evaluate_begin(short function_index, long thread_index, bool initialize)
     if (expression_index && result) {
         if (initialize) {
             *expression_index = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_script_frame(thread,
-                thread->stack_offset)->expression_index)->value)->next_node_index;
+                thread->stack)->expression_index)->data)->next_node_index;
             *result = 0;
         }
         if (*expression_index != -1) {
@@ -428,7 +428,7 @@ static __forceinline hs_thread *hs_runtime_main_thread_get(long thread_index)
 }
 static __forceinline hs_stack_frame *hs_runtime_main_frame_get(hs_thread *thread)
 {
-    return (hs_stack_frame *)(thread->stack + thread->stack_offset);
+    return (hs_stack_frame *)(thread->stack_data + thread->stack);
 }
 
 // @address 0xbb058 ?hs_thread_main@@YAXJ@Z
@@ -443,7 +443,7 @@ void hs_thread_main(long thread_index)
     if (thread->script_index != -1)
         script = &((hs_script *)scenario->hs_scripts.address)[thread->script_index];
     thread->sleep_until = 0;
-    if (thread->stack_offset == 0) {
+    if (thread->stack == 0) {
         hs_runtime_main_frame_get(thread)->size = 0;
         if (hs_stack_allocate(thread_index, 4, 2, &offset)) {
             memset(&destination, 0, sizeof(destination));
@@ -453,8 +453,8 @@ void hs_thread_main(long thread_index)
             scenario = global_scenario_get();
         }
     }
-    if (thread->stack_offset != 0) {
-        while (thread->stack_offset != 0 && thread->sleep_until >= 0 &&
+    if (thread->stack != 0) {
+        while (thread->stack != 0 && thread->sleep_until >= 0 &&
             (!game_in_progress() || thread->sleep_until <= game_time_get()) &&
             !(thread->flags & 64) && tls_hs_runtime_globals()->initialized) {
             hs_syntax_node *expression = &(
@@ -480,7 +480,7 @@ void hs_thread_main(long thread_index)
         object_list_gc();
         globals->object_lists_need_gc = false;
     }
-    if (thread->stack_offset == 0 || (thread->flags & 64)) {
+    if (thread->stack == 0 || (thread->flags & 64)) {
         bool finished = true;
         if (thread->ai_flags & 16) {
             short saved_script_index = thread->script_index;
@@ -493,7 +493,7 @@ void hs_thread_main(long thread_index)
                 short saved_script_index = thread->script_index;
                 thread->script_index = thread->cleanup_script_index;
                 thread->cleanup_script_index = saved_script_index;
-                thread->stack_offset = 0;
+                thread->stack = 0;
                 thread->flags &= ~64;
                 thread->flags |= 128;
                 thread->ai_flags |= 16;
@@ -523,7 +523,7 @@ extern "C" long *hs_destination_get_pointer(hs_thread *thread, hs_destination_po
     case _hs_destination_none:
         return 0;
     case _hs_destination_thread_stack:
-        return (long *)(thread->stack + destination.stack_offset);
+        return (long *)(thread->stack_data + destination.stack_offset);
     case _hs_destination_global:
         return &hs_runtime_global_get(destination.stack_offset)->value.long_value;
     case _hs_destination_thread_result:
@@ -558,7 +558,7 @@ void hs_evaluate_equality(short function_index, long thread_index, bool initiali
     hs_thread *thread = hs_runtime_script_thread_get(thread_index);
     short formal_parameters[2];
     formal_parameters[0] = formal_parameters[1] = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_syntax_get(
-        hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)->next_node_index)->type;
+        hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index)->type;
     long *arguments = hs_arguments_evaluate(thread_index, 2, formal_parameters, initialize);
     if (arguments)
     {
@@ -581,7 +581,7 @@ void hs_return(long thread_index, long value)
         return;
 #endif
     hs_thread *thread = hs_runtime_script_thread_get(thread_index);
-    hs_stack_frame *frame = hs_runtime_script_frame(thread, thread->stack_offset);
+    hs_stack_frame *frame = hs_runtime_script_frame(thread, thread->stack);
     hs_syntax_node *expression = hs_runtime_syntax_get(frame->expression_index);
     short actual_type;
     if ((expression->flags & 2) == 0) {
@@ -652,9 +652,9 @@ static __forceinline hs_syntax_node *hs_runtime_set_syntax_get(long index)
 void hs_evaluate_inequality(short function_index, long thread_index, bool initialize)
 {
     hs_thread *thread = hs_runtime_evaluate_thread_get(thread_index);
-    hs_stack_frame *block = (hs_stack_frame *)(thread->stack + thread->stack_offset);
+    hs_stack_frame *block = (hs_stack_frame *)(thread->stack_data + thread->stack);
     hs_syntax_node *expression = hs_runtime_set_syntax_get(block->expression_index);
-    expression = hs_runtime_set_syntax_get(expression->value);
+    expression = hs_runtime_set_syntax_get(expression->data);
     expression = hs_runtime_set_syntax_get(expression->next_node_index);
     short type = expression->type;
     short parameter_types[2];
@@ -832,7 +832,7 @@ void hs_evaluate_logical(short function_index, long thread_index, bool initializ
         bool is_and = function_index == 5;
         if (initialize) {
             *expression = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_script_frame(thread,
-                thread->stack_offset)->expression_index)->value)->next_node_index;
+                thread->stack)->expression_index)->data)->next_node_index;
             *accumulator = is_and;
         } else {
             bool operand_value = operand->boolean_value;
@@ -868,7 +868,7 @@ void hs_evaluate_object_cast_up(short function_index, long thread_index, bool in
             destination.destination_type = 1;
             destination.stack_offset = value_offset;
             hs_evaluate(thread_index, hs_runtime_syntax_get(hs_runtime_syntax_get(
-                hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)->next_node_index,
+                hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index,
                 destination, 0);
         } else if (*value != -1) {
             object_datum *object = (object_datum *)object_get_and_verify_type(*value, ~0UL);
@@ -918,7 +918,7 @@ void hs_evaluate_begin_random(short function_index, long thread_index, bool init
     if (argument_count && evaluated && result) {
         if (initialize) {
             long expression_index = hs_runtime_syntax_get(
-                hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)
+                hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)
                                         ->next_node_index;
             *argument_count = 0;
             for (; expression_index != -1; (*argument_count)++)
@@ -935,7 +935,7 @@ void hs_evaluate_begin_random(short function_index, long thread_index, bool init
                 destination.destination_type = 1;
                 destination.stack_offset = result_offset;
                 hs_evaluate(thread_index, hs_runtime_syntax_get_nth(hs_runtime_syntax_get(hs_runtime_syntax_get(
-                    hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)->next_node_index,
+                    hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index,
                     selected_argument), destination, 0);
                 evaluated[selected_argument >> 5] |= 1 << (selected_argument & 31);
                 break;
@@ -959,7 +959,7 @@ void hs_evaluate_arithmetic(short function_index, long thread_index, bool initia
         if (initialize) {
             *argument_index = 0;
             *expression_index = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_script_frame(thread,
-                thread->stack_offset)->expression_index)->value)->next_node_index;
+                thread->stack)->expression_index)->data)->next_node_index;
         } else {
             float argument_value = *value;
             if (*argument_index == 0)
@@ -996,7 +996,7 @@ void hs_evaluate_sleep_forever(short function_index, long thread_index, bool ini
 {
     hs_thread *thread = hs_runtime_script_thread_get(thread_index);
     long expression_index = hs_runtime_syntax_get(
-        hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)
+        hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)
                                 ->next_node_index;
     long sleep_thread_index = thread_index;
     if (expression_index != -1) {
@@ -1033,13 +1033,13 @@ void hs_evaluate_sleep(short function_index, long thread_index, bool initialize)
             destination.stack_offset = sleep_offset;
             hs_evaluate(thread_index,
                 hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_script_frame(thread,
-                    thread->stack_offset)->expression_index)->value)->next_node_index,
+                    thread->stack)->expression_index)->data)->next_node_index,
                 destination, 0);
             *argument_index = 0;
         } else {
             if (*argument_index == 0) {
                 long script_expression = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_syntax_get(
-                    hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)->next_node_index)->next_node_index;
+                    hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index)->next_node_index;
                 (*argument_index)++;
                 if (script_expression != -1) {
                     hs_destination_pointer destination;
@@ -1085,7 +1085,7 @@ void hs_evaluate_wake(short function_index, long thread_index, bool initialize)
 {
     hs_thread *thread = hs_runtime_script_thread_get(thread_index);
     long expression_index = hs_runtime_syntax_get(
-        hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)
+        hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)
                                 ->next_node_index;
     hs_syntax_node *script_name_node = hs_runtime_syntax_get(expression_index);
     long wake_thread_index = hs_find_thread_by_script(script_name_node->short_value);
@@ -1170,11 +1170,11 @@ void hs_evaluate_inspect(short function_index, long thread_index, bool initializ
             destination.destination_type = 1;
             destination.stack_offset = value_offset;
             hs_evaluate(thread_index, hs_runtime_syntax_get(hs_runtime_syntax_get(
-                hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)->next_node_index,
+                hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index,
                 destination, 0);
         } else {
             hs_syntax_node *expression = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_syntax_get(
-                hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)->next_node_index);
+                hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index);
             if ((thread->flags & 4) && k_hs_inspect_functions[(short)expression->type]) {
                 char buffer[1024];
                 k_hs_inspect_functions[(short)expression->type](expression->type, *value, buffer, sizeof(buffer));
@@ -1327,14 +1327,14 @@ extern "C" char *hs_stack_allocate(long thread_index, unsigned int size, __int64
 {
     hs_thread *datum = &((hs_thread *)g_hs_thread_deterministic_data->data)[datum_index_to_absolute_index(thread_index)];
     char *result = 0;
-    hs_stack_frame *block = (hs_stack_frame *)(datum->stack + datum->stack_offset);
-    int used = block->size + datum->stack_offset + 0x14;
-    char *current = datum->stack + used;
+    hs_stack_frame *block = (hs_stack_frame *)(datum->stack_data + datum->stack);
+    int used = block->size + datum->stack + 0x14;
+    char *current = datum->stack_data + used;
     unsigned int mask = (1 << alignment_bits) - 1;
     int pad = ((mask + address_from_pointer(current)) & ~mask) - address_from_pointer(current);
     unsigned int offset = pad + used;
     if (offset + size <= 0x500) {
-        result = datum->stack + offset;
+        result = datum->stack_data + offset;
         block->size = block->size + pad + size;
         if (pad > 0)
             memset(current, 0, pad);
@@ -1362,7 +1362,7 @@ extern "C" void hs_wake(long thread_index, long waking_thread_index)
         thread->sleep_until = thread->latent_sleep_until;
     }
     else {
-        hs_stack_frame *frame = hs_runtime_script_frame(thread, thread->stack_offset);
+        hs_stack_frame *frame = hs_runtime_script_frame(thread, thread->stack);
         if (frame->expression_index != -1 && hs_runtime_script_node_is_type_21(frame->expression_index)) {
             hs_runtime_script_pop_frame(thread_index);
         }
@@ -1400,9 +1400,9 @@ long *hs_arguments_evaluate(long thread_index, short formal_parameter_count, con
         if (initialize) {
             *argument_index = 0;
             hs_syntax_node *call_expression = &((hs_syntax_node *)syntax->data)[
-                datum_index_to_absolute_index(hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)];
+                datum_index_to_absolute_index(hs_runtime_script_frame(thread, thread->stack)->expression_index)];
             *expression_index = ((hs_syntax_node *)syntax->data)[
-                datum_index_to_absolute_index(call_expression->value)].next_node_index;
+                datum_index_to_absolute_index(call_expression->data)].next_node_index;
         }
         if (*argument_index < formal_parameter_count) {
             if ((short)((hs_syntax_node *)syntax->data)[datum_index_to_absolute_index(*expression_index)].type ==
@@ -1419,7 +1419,7 @@ long *hs_arguments_evaluate(long thread_index, short formal_parameter_count, con
         }
 #if !defined(_XBOX) || defined(__clang__)
         else if (formal_parameter_count > 0) {
-            const hs_syntax_node *call = hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack_offset)->expression_index);
+            const hs_syntax_node *call = hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack)->expression_index);
             if (!(call->flags & 2))
                 simulation_campaign_state_record_call(call->script_index, formal_parameter_count, actual_parameters);
         }
@@ -2254,17 +2254,17 @@ void hs_evaluate_if(short function_index, long thread_index, bool initialize)
             memset(&destination, 0, sizeof(destination));
             destination.destination_type = 1;
             long node = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_script_frame(thread,
-                thread->stack_offset)->expression_index)->value)->next_node_index;
+                thread->stack)->expression_index)->data)->next_node_index;
             destination.stack_offset = condition_offset;
             hs_evaluate(thread_index, node, destination, 0);
         } else if (*expression == -1) {
             if (*(bool *)condition) {
                 *expression = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_script_frame(thread,
-                    thread->stack_offset)->expression_index)->value)->next_node_index)->next_node_index;
+                    thread->stack)->expression_index)->data)->next_node_index)->next_node_index;
             } else {
                 *expression = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_syntax_get(
                     hs_runtime_script_frame(thread,
-                        thread->stack_offset)->expression_index)->value)->next_node_index)->next_node_index)->next_node_index;
+                        thread->stack)->expression_index)->data)->next_node_index)->next_node_index)->next_node_index;
                 if (*expression == -1) {
                     hs_return(thread_index, 0);
                     return;
@@ -2302,43 +2302,43 @@ void hs_evaluate_set(short function_index, long thread_index, bool initialize)
     char buffer[1024];
     hs_thread *thread = hs_runtime_script_thread_get(thread_index);
     long expression_index = hs_runtime_syntax_get(hs_runtime_syntax_get(
-        hs_runtime_script_frame(thread, thread->stack_offset)->expression_index)->value)->next_node_index;
+        hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index;
     hs_syntax_node *variable = hs_runtime_syntax_get(expression_index);
     long *value = (long *)hs_stack_allocate(thread_index, 4, 2, 0);
     if (value) {
-        int global_type = ((int (*)(unsigned short))hs_global_get_type)((unsigned long)variable->value);
+        int global_type = ((int (*)(unsigned short))hs_global_get_type)((unsigned long)variable->data);
         if (initialize) {
             hs_destination_pointer destination;
             memset(&destination, 0, sizeof(destination));
             destination.destination_type = 2;
-            destination.stack_offset = (unsigned long)variable->value;
+            destination.stack_offset = (unsigned long)variable->data;
             if ((short)global_type == 31) {
-                long list_index = hs_global_evaluate((unsigned long)variable->value);
+                long list_index = hs_global_evaluate((unsigned long)variable->data);
                 if (list_index != -1)
                     --(short &)hs_runtime_set_list_get(list_index)->reference_count;
             }
             hs_evaluate(thread_index, hs_runtime_syntax_get(expression_index)->next_node_index, destination, 0);
         } else {
-            hs_global_reconcile_write((unsigned long)variable->value);
+            hs_global_reconcile_write((unsigned long)variable->data);
             if ((short)global_type == 31) {
-                long list_index = hs_global_evaluate((unsigned long)variable->value);
+                long list_index = hs_global_evaluate((unsigned long)variable->data);
                 if (list_index != -1)
                     ++(short &)hs_runtime_set_list_get(list_index)->reference_count;
             }
             if (g_hs_set_inspect_override || (thread->flags & 16)) {
                 if (k_hs_inspect_functions[(short)variable->type]) {
                     k_hs_inspect_functions[(short)variable->type](variable->type,
-                        hs_runtime_set_global_get(variable->value)->value.long_value, buffer, sizeof(buffer));
+                        hs_runtime_set_global_get(variable->data)->value.long_value, buffer, sizeof(buffer));
                 } else {
                     strncpy(buffer, "[value unavailable]", sizeof(buffer));
                     buffer[sizeof(buffer) - 1] = 0;
                 }
             }
 #if !defined(_XBOX) || defined(__clang__)
-            if (variable->value & 0x8000)
-                simulation_campaign_state_record_global((short)variable->value, hs_runtime_set_global_get(variable->value)->value.long_value);
+            if (variable->data & 0x8000)
+                simulation_campaign_state_record_global((short)variable->data, hs_runtime_set_global_get(variable->data)->value.long_value);
 #endif
-            hs_return(thread_index, hs_global_evaluate((unsigned long)variable->value));
+            hs_return(thread_index, hs_global_evaluate((unsigned long)variable->data));
         }
     }
 }
@@ -2432,12 +2432,12 @@ void hs_handle_deleted_object(long object_index)
         long thread_index;
         while ((thread_index = hs_runtime_deleted_iterator_next(&threads, runtime)) != -1) {
             hs_thread *thread = hs_runtime_thread_get(thread_index);
-            for (short offset = thread->stack_offset; offset != -1; ) {
-                hs_stack_frame *frame = (hs_stack_frame *)(thread->stack + offset);
+            for (short offset = thread->stack; offset != -1; ) {
+                hs_stack_frame *frame = (hs_stack_frame *)(thread->stack_data + offset);
                 if (frame->script_index >= 0 && frame->script_index < scenario->hs_scripts.count) {
                     hs_script *script = &((hs_script *)scenario->hs_scripts.address)[frame->script_index];
                     if (script->parameters.count > 0) {
-                        long *parameters = (long *)(thread->stack + frame->parameters);
+                        long *parameters = (long *)(thread->stack_data + frame->parameters);
                         for (short i = 0; i < script->parameters.count; ++i) {
                             short type = ((s_hs_script_parameter *)script->parameters.address)[i].type;
                             if (type >= 65 && type <= 71) {
@@ -2466,7 +2466,7 @@ void hs_handle_deleted_object(long object_index)
 
 static __forceinline hs_stack_frame *hs_runtime_evaluate_frame(hs_thread *thread)
 {
-    return (hs_stack_frame *)(&thread->stack[(short)thread->stack_offset]);
+    return (hs_stack_frame *)(&thread->stack_data[(short)thread->stack]);
 }
 static __forceinline void hs_runtime_script_inspect(short type, long value, char *buffer)
 {
@@ -2496,7 +2496,7 @@ void hs_script_evaluate(short script_index, long thread_index, bool initialize)
                 if (initialize) {
                     *argument_index = 0;
                     *expression_index = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_evaluate_frame(
-                        thread)->expression_index)->value)->next_node_index;
+                        thread)->expression_index)->data)->next_node_index;
                 }
                 if (*argument_index < script->parameters.count) {
                     hs_destination_pointer destination;
@@ -2558,7 +2558,7 @@ void hs_script_evaluate(short script_index, long thread_index, bool initialize)
 static __forceinline long hs_runtime_sleep_argument(hs_thread *thread)
 {
     return hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_script_frame(thread,
-        thread->stack_offset)->expression_index)->value)->next_node_index;
+        thread->stack)->expression_index)->data)->next_node_index;
 }
 // @address 0xe4498 ?hs_evaluate_sleep_until@@YAXFJ_N@Z
 void hs_evaluate_sleep_until(short function_index, long thread_index, bool initialize)

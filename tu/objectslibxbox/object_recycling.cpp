@@ -296,7 +296,7 @@ extern "C" void object_recycling_system_add_volume(long value, long context, lon
         game_time_globals_definition *time = tls_game_time_globals();
         long *due_slot = &queue->recycling_volume_members[slot].ending_tick;
         queue->recycling_volume_members[slot].trigger_volume_index = value;
-        *due_slot = time->ticks_per_second * length + time->time;
+        *due_slot = time->tick_rate * length + time->time;
         queue->recycling_volume_members[slot].max_object_count = context;
     }
 }

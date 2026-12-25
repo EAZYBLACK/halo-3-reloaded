@@ -199,15 +199,15 @@ extern "C" void user_interface_leave_squad(unsigned char leave_reason)
 {
     unsigned char leave_data = leave_reason;
     if (network_life_cycle_globals_get()->manager.m_current_state != _life_cycle_state_leaving) {
-        network_life_cycle_globals_get()->manager.m_entry_data_size = sizeof(leave_data);
+        network_life_cycle_globals_get()->manager.m_pending_state_change_entry_data_size = sizeof(leave_data);
         network_life_cycle_globals_get()->manager.m_pending_state_change = 1;
         network_life_cycle_globals_get()->manager.m_pending_state = _life_cycle_state_leaving;
-        memset(&network_life_cycle_globals_get()->manager.m_entry_data, 0,
-            sizeof(network_life_cycle_globals_get()->manager.m_entry_data));
-        if (network_life_cycle_globals_get()->manager.m_entry_data_size > 0) {
-            (char *)memcpy((&network_life_cycle_globals_get()->manager.m_entry_data),
+        memset(&network_life_cycle_globals_get()->manager.m_pending_state_change_entry_data, 0,
+            sizeof(network_life_cycle_globals_get()->manager.m_pending_state_change_entry_data));
+        if (network_life_cycle_globals_get()->manager.m_pending_state_change_entry_data_size > 0) {
+            (char *)memcpy((&network_life_cycle_globals_get()->manager.m_pending_state_change_entry_data),
         (char *)&leave_data,
-        network_life_cycle_globals_get()->manager.m_entry_data_size);
+        network_life_cycle_globals_get()->manager.m_pending_state_change_entry_data_size);
         }
     }
     return;
@@ -349,7 +349,7 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
       long maximum_players = slot_count;
       if (maximum_players > 16)
         maximum_players = 16;
-      if (squad->details.player_count >= maximum_players || squad->state != 1 ||
+      if (squad->details.player_count >= maximum_players || squad->session_mode != 1 ||
           (squad->details.game_mode == 1 && squad->details.game_state != 2)) {
         result = false;
       } else {

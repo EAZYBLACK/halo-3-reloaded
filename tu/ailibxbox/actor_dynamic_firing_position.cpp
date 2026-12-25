@@ -197,11 +197,11 @@ bool dynamic_firing_point_initialize(long firing_set_index, short point_index, s
                 firing_point->cluster_index = cluster.cluster_index;
                 if (firing_point->cluster_index != -1) {
                     firing_set->initialized.set(point_index, true);
-                    firing_point->sector = sector;
+                    firing_point->sector_ref = sector;
                     firing_point->position = *point;
                     firing_point->flags = 0;
                     firing_point->posture_flags = 0;
-                    firing_point->area = -1;
+                    firing_point->area_index = -1;
                     if (facing) {
                         euler_angles2d_from_vector3d(&firing_point->normal, facing);
                     } else {
@@ -366,21 +366,21 @@ long dynamic_firing_set_new_automatic(long object_index)
                 float angle_sine = sin(angle);
                 rotate_vector_about_axis(&direction, global_up3d, angle_sine, angle_cosine);
                 path_collision_result collision;
-                if (!pathfinding_test_vector(&firing_set->position.position, sector, g_sector_none, &direction,
+                if (!pathfinding_test_vector(&firing_set->position.m_point, sector, g_sector_none, &direction,
                     distance, 0, &collision) &&
                     !collision.collision)
                 {
                     s_location location = object_get(object_index)->location;
                     collision_result collision_info;
                     real_point3d point;
-                    point_from_line3d(&firing_set->position.position, &direction, collision.t, &point);
+                    point_from_line3d(&firing_set->position.m_point, &direction, collision.t, &point);
                     point_from_line3d(&point, global_up3d, actor_dynamic_firing_position_point_offset, &point);
                     firing_position_definition *firing_point = &firing_set->firing_positions[firing_set->position_count];
                     real_point3d transformed_point;
                     if (!ai_reference_frame_transform_point(firing_set->position.attachment_index, &point,
                         &transformed_point))
                         transformed_point = point;
-                    firing_point->sector = sector_from_point(&transformed_point, global_up3d,
+                    firing_point->sector_ref = sector_from_point(&transformed_point, global_up3d,
                         &firing_point->position,
                         &collision_info, actor_dynamic_firing_position_point_offset);
                     firing_point->cluster_index = -1;
@@ -391,7 +391,7 @@ long dynamic_firing_set_new_automatic(long object_index)
                         && cluster_reference.cluster_index != -1)
                     {
                         firing_point->cluster_index = cluster_reference.cluster_index;
-                        firing_point->area = -1;
+                        firing_point->area_index = -1;
                         firing_point->flags |= 0x40;
                         firing_point->normal.yaw = 0.0f;
                         firing_point->normal.pitch = 1.5707964f;
@@ -497,7 +497,7 @@ template<class P, class O> static __forceinline O *firing_line_v2(const P *p, co
     short firing_frame = (frame); \
     (success) = false; \
     if (::ai_reference_frame_inverse_transform_point(firing_frame, \
-        (::real_point3d const *)((const real_point3d *)(world)), (::real_point3d *)(&(out)->position))) { \
+        (::real_point3d const *)((const real_point3d *)(world)), (::real_point3d *)(&(out)->m_point))) { \
         (out)->attachment_index = firing_frame; \
         (out)->m_bsp_index = scenario_structure_index_from_point((const real_point3d *)(world)); \
         (success) = true; \
@@ -538,7 +538,7 @@ extern "C" bool dynamic_firing_position_find_test_point(long actor_index, long s
                 bool converted;
                 firing_ai_point_from_world(set->position.attachment_index, &test_point, position, converted);
                 if (converted) {
-                    if (sector_from_point_and_sector(&set->position.position, set->sector_ref, &position->position,
+                    if (sector_from_point_and_sector(&set->position.m_point, set->sector_ref, &position->m_point,
                         sector)) {
                         result = true;
                     }

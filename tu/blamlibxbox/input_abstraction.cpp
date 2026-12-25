@@ -588,8 +588,8 @@ void input_abstraction_update(void)
                 g_camera_mouse.pitch = mouse_up;
                 g_camera_mouse_moved = true;
                 modern_look->valid = false;
-                const float horizontal = settings->preferences.horizontal_look_sensitivity;
-                const float vertical = settings->preferences.vertical_look_sensitivity;
+                const float horizontal = settings->preferences.yaw_rate;
+                const float vertical = settings->preferences.pitch_rate;
                 input->aim_instantaneously = true;
                 input->look.i = -mouse_right * (horizontal > 0.0f ? 120.0f / horizontal : 1.0f);
                 input->look.j = mouse_up * (vertical > 0.0f ? 60.0f / vertical : 1.0f);
@@ -625,8 +625,8 @@ void input_abstraction_update(void)
 }
 void input_abstraction_get_default_preferences(s_gamepad_input_preferences *preferences)
 {
-    preferences->horizontal_look_sensitivity = 120.0f;
-    preferences->vertical_look_sensitivity = 60.0f;
+    preferences->yaw_rate = 120.0f;
+    preferences->pitch_rate = 60.0f;
     memset(preferences->buttons, -1, sizeof(preferences->buttons));
     preferences->buttons[1] = 14;
     preferences->buttons[3] = 15;

@@ -26,16 +26,16 @@ public:
         void *user, c_animation_channel *channel, bool refresh);
     bool compute_function_value(long vehicle_index, long function, float *value, bool *active);
     float m_steering;
-    float m_turn_position;
+    float m_turn;
     float m_target_elevation;
     unsigned char m_lift_effect_scale_left_history[4];
     unsigned char m_lift_effect_scale_right_history[4];
-    real_euler_angles2d left_angles;
-    union { struct { float lift_i, lift_j; }; real_euler_angles2d left_angles2; };
-    real_euler_angles2d right_angles;
-    union { struct { float lower_i, lower_j; }; real_euler_angles2d right_angles2; };
-    real_vector2d left_velocity, left_velocity2;
-    real_vector2d right_velocity, right_velocity2;
+    real_euler_angles2d m_left_lift_angles;
+    union { struct { float lift_i, lift_j; }; real_euler_angles2d m_left_render_lift_angles; };
+    real_euler_angles2d m_right_lift_angles;
+    union { struct { float lower_i, lower_j; }; real_euler_angles2d m_right_render_lift_angles; };
+    real_vector2d m_left_lift_velocity, m_left_render_lift_velocity;
+    real_vector2d m_right_lift_velocity, m_right_render_lift_velocity;
     c_animation_id animation_ids[2];
     float m_gear_position;
 private:

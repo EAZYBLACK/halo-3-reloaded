@@ -431,8 +431,8 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
     if (!level.name[0])
     {
         const s_user_interface_globals *session = &g_user_interface_globals;
-        long campaign = session->campaign_id.peek();
-        long map = session->map_id.peek();
+        long campaign = session->m_selected_campaign_id.peek();
+        long map = session->m_selected_campaign_map_id.peek();
         if (campaign != -1 && map != -1)
             levels_try_and_get_by_map_id(g_level_globals.map_levels, map, (s_datum *)&level);
     }
@@ -443,7 +443,7 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
 
 void parse_map_load_percent(long, e_utf32, c_static_wchar_string<1024> *string)
 {
-    long map_id = g_user_interface_globals.map_id.peek();
+    long map_id = g_user_interface_globals.m_selected_campaign_map_id.peek();
     float progress = 0.0f;
     s_level_datum map;
     if (levels_try_and_get_by_map_id(g_level_globals.map_levels,
@@ -649,7 +649,7 @@ void parse_coop_difficulty(long user_index, e_utf32 character, c_static_wchar_st
 
 static __forceinline wchar_t user_interface_text_animated_button(wchar_t first, c_static_wchar_string<1024> *animated)
 {
-    unsigned long time = g_user_interface_globals.milliseconds.peek();
+    unsigned long time = g_user_interface_globals.m_current_milliseconds.peek();
     unsigned long phase = time % 500;
     wchar_t glyph;
     if (phase < 166)
@@ -863,7 +863,7 @@ void parse_controller_stick_string(long user_index, e_utf32 button, c_static_wch
 void parse_animating_thumbstick(long, e_utf32 character, c_static_wchar_string<1024> *string)
 {
     const s_user_interface_globals *clock = &g_user_interface_globals;
-    unsigned long time = clock->milliseconds.peek();
+    unsigned long time = clock->m_current_milliseconds.peek();
     unsigned long phase = time % 500;
     wchar_t text[2];
     if (phase < 166)

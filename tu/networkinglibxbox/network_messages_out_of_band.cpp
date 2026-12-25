@@ -76,7 +76,7 @@ bool c_network_message_broadcast_search::decode(c_bitstream *packet, long messag
 void c_network_message_broadcast_reply::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_broadcast_reply *message = (const s_network_message_broadcast_reply *)message_storage;
-    packet->write_integer("protocol", message->protocol, 16);
+    packet->write_integer("protocol", message->protocol_version, 16);
     packet->write_raw_data("search-nonce", &message->search_nonce, 64);
     squad_status_encode(packet, (const s_network_squad_status_data *)&message->status);
 }
@@ -85,7 +85,7 @@ bool c_network_message_broadcast_reply::decode(c_bitstream *packet, long message
 {
     s_network_message_broadcast_reply *message = (s_network_message_broadcast_reply *)message_storage;
     bool success = true;
-    message->protocol = (unsigned short)packet->read_integer("protocol", 16);
+    message->protocol_version = (unsigned short)packet->read_integer("protocol", 16);
     packet->read_raw_data("search-nonce", &message->search_nonce, 64);
     success = success && squad_status_decode(packet, (s_network_squad_status_data *)&message->status);
     success = success && !packet->error_occurred();

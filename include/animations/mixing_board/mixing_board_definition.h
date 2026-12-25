@@ -39,7 +39,7 @@ public:
     void (*reset_interpolators_function)(long object_index);
     void (*locate_auxilary_animations_function)(long object_index);
     c_mixing_board_component_data m_component_data[5];
-    const char *component_names[5][12];
+    const char *component_name[5][12];
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

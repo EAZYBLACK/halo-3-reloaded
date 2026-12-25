@@ -69,7 +69,7 @@ static __forceinline void update_placeable_object(c_gui_widget *child, long inde
         {
             s_variant_quota *entry = &g->runtime_map_variant.quotas[budget];
             if (entry->placed_on_map >= entry->maximum_allowed ||
-                (variant->current_budget + entry->price_per_item > variant->maximum_budget &&
+                (variant->m_spent_budget + entry->price_per_item > variant->maximum_budget &&
                     entry->maximum_count <= entry->placed_on_map))
                 child->set_enabled(false);
         }
@@ -177,9 +177,9 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
     m_dialog_name = dialog_name;
     if (globals)
     {
-        for (long dialog_index = 0; dialog_index < globals->dialogs.count; ++dialog_index)
+        for (long dialog_index = 0; dialog_index < globals->gui_dialog_descriptions.count; ++dialog_index)
         {
-            const s_gui_dialog_definition *dialog = TAG_BLOCK_GET_ELEMENT(&globals->dialogs, dialog_index, const s_gui_dialog_definition);
+            const s_gui_dialog_definition *dialog = TAG_BLOCK_GET_ELEMENT(&globals->gui_dialog_descriptions, dialog_index, const s_gui_dialog_definition);
             if (dialog->name == dialog_name)
             {
                 m_title = dialog->title;

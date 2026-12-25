@@ -63,11 +63,11 @@ private:
     unsigned char m_particle_axis;
     unsigned char m_particle_reference_axis;
 public:
-    float m_bounding_sphere_radius;
+    float m_bounding_radius;
 private:
-    float m_bounding_sphere_radius_override;
+    float m_bounding_radius_override;
 public:
-    real_vector2d uv;
+    real_vector2d m_uv_scroll_rate;
 private:
     c_editable_property<real_point3d> m_emitter_offset;
     c_editable_property<real_vector3d> m_emitter_direction;
@@ -75,8 +75,8 @@ private:
     c_editable_property<c_particle_state_list> m_emission_angle;
     c_editable_property<c_particle_state_list> m_particle_axis_angle;
 public:
-    c_editable_property_base m_starting_count;
-    c_editable_property_base m_max_count;
+    c_editable_property_base m_emitter_starting_count;
+    c_editable_property_base m_emitter_max_count;
     c_editable_property_base m_emission_rate;
 private:
     c_editable_property<c_particle_state_list> m_particle_lifespan;
@@ -92,7 +92,7 @@ private:
     c_editable_property<c_particle_state_list> m_particle_scale;
     c_editable_property<c_particle_state_list> m_particle_tint;
     c_editable_property<c_particle_state_list> m_particle_alpha;
-    c_editable_property<c_particle_state_list> m_particle_alpha_black_point;
+    c_editable_property<c_particle_state_list> m_particle_black_point;
     unsigned long m_constant_per_particle_properties;
     unsigned long m_constant_over_time_properties;
     unsigned long m_used_particle_states;
@@ -122,10 +122,10 @@ __forceinline const c_particle_emitter_definition *c_particle_system_definition:
 
 typedef char particle_emitter_definition_size[(sizeof(void *) != 4 || sizeof(c_particle_emitter_definition) == 0x2f0) ? 1 : -1];
 
-typedef char particle_emitter_starting_count_offset[(offsetof(c_particle_emitter_definition, m_starting_count) == 0xe8) ? 1 : -1];
-typedef char particle_emitter_max_count_offset[(offsetof(c_particle_emitter_definition, m_max_count) == 0x108) ? 1 : -1];
+typedef char particle_emitter_starting_count_offset[(offsetof(c_particle_emitter_definition, m_emitter_starting_count) == 0xe8) ? 1 : -1];
+typedef char particle_emitter_max_count_offset[(offsetof(c_particle_emitter_definition, m_emitter_max_count) == 0x108) ? 1 : -1];
 typedef char particle_emitter_emission_rate_offset[(offsetof(c_particle_emitter_definition, m_emission_rate) == 0x128) ? 1 : -1];
-typedef char particle_emitter_uv_offset[(offsetof(c_particle_emitter_definition, uv) == 0x10) ? 1 : -1];
+typedef char particle_emitter_m_uv_scroll_rate_offset[(offsetof(c_particle_emitter_definition, m_uv_scroll_rate) == 0x10) ? 1 : -1];
 typedef char particle_emitter_gpu_count_offset[(sizeof(void *) != 4 || offsetof(c_particle_emitter_definition, m_gpu_colors_count) == 0x2e4) ? 1 : -1];
 typedef char particle_emitter_acceleration_offset[(offsetof(c_particle_emitter_definition, m_particle_self_acceleration) == 0x188) ? 1 : -1];
 #endif // EFFECTS_PARTICLE_EMITTER_DEFINITIONS_H

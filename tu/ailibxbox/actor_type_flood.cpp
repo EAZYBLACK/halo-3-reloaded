@@ -65,7 +65,7 @@ bool behavior_flood_eject_parasite_activate(long actor_index, c_behavior_state *
     random_seed_next(seed);
     float fraction = (float)(*seed >> 16) * 1.5259022e-05f;
     float scale = fraction * 2.0f + 2.0f;
-    eject_data->ticks = (short)(long)(scale * (float)tls_game_time_globals()->ticks_per_second + 0.5f);
+    eject_data->ticks = (short)(long)(scale * (float)tls_game_time_globals()->tick_rate + 0.5f);
     return true;
 }
 

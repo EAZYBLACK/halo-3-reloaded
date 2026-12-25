@@ -109,7 +109,7 @@ void game_sound_player_effects_update(float elapsed)
     float zero = 0.0f;
     for (int index = 0; index < 2; ++index)
     {
-        s_player_effect *effect = &g_game_sound_player_effects_globals->effects[index];
+        s_player_effect *effect = &g_game_sound_player_effects_globals->sound_effects[index];
         if (effect->active)
         {
             bool stop = false;

@@ -204,8 +204,8 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
             c_gui_widget *list = 0;
             if (m_definition.value_override_list == 0x10007)
             {
-                if (!screen->m_suppress_focus && screen->m_focused_widget)
-                    list = gui_widget_get_parent_list(screen->m_focused_widget);
+                if (!screen->m_suppress_focus && screen->m_current_focused_widget)
+                    list = gui_widget_get_parent_list(screen->m_current_focused_widget);
             }
             else
             {
@@ -280,10 +280,10 @@ void c_gui_bitmap_widget::add_definition_fields(const s_bitmap_widget_definition
     s_runtime_bitmap_widget_definition *dest_definition, real_rectangle2d *positioning_bounds, bool replace)
 {
     c_gui_widget::add_definition_fields(_gui_bitmap_widget, &source_definition->core, dest_definition, positioning_bounds, replace);
-    if (source_definition->bitmap.index != -1 && source_definition->bitmap.index != 0)
-        dest_definition->bitmap_reference_index = source_definition->bitmap.index;
-    if (source_definition->shader.index != -1 && source_definition->shader.index != 0)
-        dest_definition->explicit_shader_reference_index = source_definition->shader.index;
+    if (source_definition->bitmap_reference.index != -1 && source_definition->bitmap_reference.index != 0)
+        dest_definition->bitmap_reference_index = source_definition->bitmap_reference.index;
+    if (source_definition->explicit_shader_reference.index != -1 && source_definition->explicit_shader_reference.index != 0)
+        dest_definition->explicit_shader_reference_index = source_definition->explicit_shader_reference.index;
     short blend_method = (short)source_definition->render_blend_mode;
     if (blend_method >= 0 && blend_method < 13 && blend_method != 0)
         dest_definition->render_blend_mode = blend_method;

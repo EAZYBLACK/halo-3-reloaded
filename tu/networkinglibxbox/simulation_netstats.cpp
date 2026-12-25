@@ -137,7 +137,7 @@ void record_runtime()
     const int recording = hit_evidence::port_diagnostic_epoch();
     const auto *world = (const c_simulation_world *)g_simulation_globals.world;
     if ((!recording && !port_diag_enabled()) || !g_simulation_globals.initialized || !world ||
-        g_simulation_globals.aborted || !world->is_active() || !tls_game_globals() || !game_time_globals) {
+        g_simulation_globals.simulation_aborted || !world->is_active() || !tls_game_globals() || !game_time_globals) {
         w.active = false;
         return;
     }
@@ -224,7 +224,7 @@ float point_distance(const real_point3d *a, const real_point3d *b)
 // The world of a networked game that is being played, or nothing.
 const c_simulation_world *netstats_world()
 {
-    if (!g_simulation_globals.initialized || g_simulation_globals.aborted || !g_simulation_globals.world)
+    if (!g_simulation_globals.initialized || g_simulation_globals.simulation_aborted || !g_simulation_globals.world)
         return 0;
     const c_simulation_world *world = (const c_simulation_world *)g_simulation_globals.world;
     if (world->m_world_type == 0 || world->is_local() || !world->is_active())
@@ -378,7 +378,7 @@ void netstats_start(const c_simulation_world *world, unsigned long now)
     char text[400];
     csnzprintf(text, sizeof(text), "net game: Campaign %s, %s netcode, this machine is the %s, difficulty %d, %ld ticks/s; with",
         map, g_netstats.predicted ? "predicted" : "lockstep",
-        g_netstats.authority ? "host" : "client", (int)options.campaign_difficulty, (long)game_time_globals->ticks_per_second);
+        g_netstats.authority ? "host" : "client", (int)options.campaign_difficulty, (long)game_time_globals->tick_rate);
     long others = 0;
     for (long i = 0; i < k_peer_count; ++i) {
         if (!g_netstats.peers[i].used)
@@ -629,8 +629,8 @@ void simulation_netstats_update()
     const c_simulation_world *world = netstats_world();
     if (!world) {
         // A game that stops without its map being disposed of (the connection was lost) still gets its summary.
-        if (g_netstats.active && (!g_simulation_globals.initialized || g_simulation_globals.aborted)) {
-            long reason = g_simulation_globals.aborted ? g_simulation_globals.abort_reason : -1;
+        if (g_netstats.active && (!g_simulation_globals.initialized || g_simulation_globals.simulation_aborted)) {
+            long reason = g_simulation_globals.simulation_aborted ? g_simulation_globals.simulation_aborted_reason : -1;
             netstats_end(reason == -1 ? "stopped" : reason == 0 ? "game ended" : reason == 1 ? "left the game" :
                 reason == 5 ? "error" : reason == 6 ? "connection lost" : "stopped");
         }

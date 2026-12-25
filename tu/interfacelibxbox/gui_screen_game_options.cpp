@@ -961,7 +961,7 @@ bool gui_screen_game_options_allow_user_to_transition(c_gui_screen_widget *scree
 
 static __forceinline unsigned long gui_screen_game_options_clock_now()
 {
-    unsigned long milliseconds = g_user_interface_globals.milliseconds.peek();
+    unsigned long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
     return milliseconds;
 }
 

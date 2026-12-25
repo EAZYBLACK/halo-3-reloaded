@@ -8,7 +8,7 @@
 #pragma pack(push, 1)
 struct s_metagame_state
 {
-  unsigned char identifier[8];
+  unsigned char player_identifier[8];
   long transient_subtotal;
   long subtotal;
   long style_subtotal;
@@ -50,7 +50,7 @@ struct s_campaign_metagame_damage_definition
 
 struct s_campaign_metagame_damage_event {
   union {
-    s_campaign_metagame_damage_definition definition;
+    s_campaign_metagame_damage_definition metagame_bucket;
     struct {
       unsigned char flags; signed char category; signed char kind; char reserved3;
       short score; short reserved6;
@@ -65,7 +65,7 @@ struct s_campaign_metagame_damage_event {
 
 struct s_campaign_metagame_runtime_globals
 {
-    char pad0[0x68];
+    char saved_secondary_globals[0x68];
     s_metagame_state stats[4];
     c_static_array<s_campaign_metagame_damage_event, 256> damage_stack;
     long damage_stack_count;

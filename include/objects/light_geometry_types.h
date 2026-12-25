@@ -7,7 +7,7 @@
 #include "objects/light_intermediate_geometry_types.h"
 
 struct light_geometry {
-    long type;
+    long geometry_type;
     float frustum_near_width;
     float frustum_height_scale;
     float field_of_view;

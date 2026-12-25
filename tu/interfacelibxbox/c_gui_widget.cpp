@@ -142,7 +142,7 @@ struct s_widget_animation_definition
 
 struct s_keyframe_block_base
 {
-    long time;
+    long time_offset_milliseconds;
     short anchoring;
 };
 
@@ -152,7 +152,7 @@ struct s_widget_component_animation_definition
     long keyframe_count;
     TAG_POINTER(const char) keyframes;
     long keyframes_definition;
-    c_function_definition function;
+    c_function_definition default_transition_function;
 
     __forceinline const s_keyframe_block_base *get_keyframe(long index, long keyframe_size) const
     {
@@ -198,8 +198,8 @@ __forceinline s_text_widget_definition::s_text_widget_definition() : value_overr
 inline s_bitmap_widget_definition::s_bitmap_widget_definition() :
     render_blend_mode(0), initial_sprite_sequence(0), initial_sprite_frame(0), pad52(0), value_override_list(0), value_identifier(0)
 {
-    bitmap.index = -1;
-    shader.index = -1;
+    bitmap_reference.index = -1;
+    explicit_shader_reference.index = -1;
 }
 // @address 0x4a53e0 ??0s_text_widget_block@@QAA@XZ
 // TU2 (12070): out of line (TU0 inlined it); the message-of-the-day screen builds text blocks too.
@@ -350,7 +350,7 @@ void c_gui_widget::dispose()
 {
     c_gui_screen_widget *screen = m_type == _gui_screen_widget ? (c_gui_screen_widget *)this : get_parent_screen();
     if (screen != 0) {
-    c_gui_widget *focused = screen->m_suppress_focus ? 0 : screen->m_focused_widget;
+    c_gui_widget *focused = screen->m_suppress_focus ? 0 : screen->m_current_focused_widget;
         if (focused == this) {
             for (c_gui_widget *ancestor = get_parent(); ancestor != 0; ancestor = ancestor->get_parent()) {
                 if (ancestor->can_receive_focus()) {
@@ -1038,7 +1038,7 @@ void c_gui_widget::start_animation_at_time(e_animation_state animation_state, un
 
     unsigned long time;
     if (milliseconds == -1) {
-        time = g_user_interface_globals.milliseconds.peek();
+        time = g_user_interface_globals.m_current_milliseconds.peek();
     } else {
         time = milliseconds;
     }
@@ -1314,7 +1314,7 @@ bool c_gui_widget::within_focus_chain()
     if (m_type != _gui_screen_widget)
         screen_widget = get_parent_screen();
     if (screen_widget != 0 && !((c_gui_screen_widget *)screen_widget)->m_suppress_focus) {
-        c_gui_widget *focused = ((c_gui_screen_widget *)screen_widget)->m_focused_widget;
+        c_gui_widget *focused = ((c_gui_screen_widget *)screen_widget)->m_current_focused_widget;
         if (focused != 0) {
             if (m_type != _gui_list_item_widget && gui_widget_get_parent_list_item(this) != 0)
                 result = gui_widget_leaf_node_of_widget(focused, (c_gui_widget *)gui_widget_get_parent_list_item(this));
@@ -1620,28 +1620,28 @@ extern "C" void apply_rotation_animation(c_gui_widget *widget, s_animation_trans
 {
     float progress = c_gui_widget_rotation_progress(start, function, time);
 
-    transform->rotation_angle_radians = ((end->rotation - start->rotation) * progress + start->rotation +
+    transform->rotation_angle_radians = ((end->screenspace_rotation_degrees - start->screenspace_rotation_degrees) * progress + start->screenspace_rotation_degrees +
                                     (combine ? transform->rotation_angle_radians * k_c_gui_widget_radians_to_degrees : 0.0f)) *
         k_c_gui_widget_degrees_to_radians;
     transform->sine_rotation_angle = sinf(transform->rotation_angle_radians);
     transform->cosine_rotation_angle = cosf(transform->rotation_angle_radians);
 
     real_point2d start_origin;
-    if (start->anchoring >= 0)
-        if (start->anchoring < 10)
-            if (start->anchoring != 0)
-                get_local_widget_coordinate_system_position_from_positioning(widget, start->anchoring, &start_origin);
+    if (start->coordinate_system_positioning >= 0)
+        if (start->coordinate_system_positioning < 10)
+            if (start->coordinate_system_positioning != 0)
+                get_local_widget_coordinate_system_position_from_positioning(widget, start->coordinate_system_positioning, &start_origin);
             else
-                start_origin = start->origin;
+                start_origin = start->local_rotation_origin;
         else
-            start_origin = start->origin;
+            start_origin = start->local_rotation_origin;
     else
-        start_origin = start->origin;
+        start_origin = start->local_rotation_origin;
     real_point2d end_origin;
-    if (end->anchoring >= 0 && end->anchoring < 10 && end->anchoring != 0)
-        get_local_widget_coordinate_system_position_from_positioning(widget, end->anchoring, &end_origin);
+    if (end->coordinate_system_positioning >= 0 && end->coordinate_system_positioning < 10 && end->coordinate_system_positioning != 0)
+        get_local_widget_coordinate_system_position_from_positioning(widget, end->coordinate_system_positioning, &end_origin);
     else
-        end_origin = end->origin;
+        end_origin = end->local_rotation_origin;
     transform->local_rotation_origin.x = (end_origin.x - start_origin.x) * progress + (combine ? transform->local_rotation_origin.x : 0.0f) + start_origin.x;
     transform->local_rotation_origin.y = (end_origin.y - start_origin.y) * progress + (combine ? transform->local_rotation_origin.y : 0.0f) + start_origin.y;
 }
@@ -2108,7 +2108,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                 continue;
 
             long period = c_gui_widget_get_animation_period(component, keyframe_size);
-            const c_function_definition *function = &component->function;
+            const c_function_definition *function = &component->default_transition_function;
             if (!c_gui_widget_verify_animation_period(period))
                 continue;
 
@@ -2145,7 +2145,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                         while (keyframe_indices[1] < keyframe_count - 1)
                         {
                             const s_keyframe_block_base *keyframe = component->get_keyframe(keyframe_indices[1], keyframe_size);
-                            if (animation_time <= keyframe->time)
+                            if (animation_time <= keyframe->time_offset_milliseconds)
                                 break;
                             keyframe_indices[0]++;
                             keyframe_indices[1]++;
@@ -2159,7 +2159,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                     while (keyframe_indices[1] > 0)
                     {
                         const s_keyframe_block_base *keyframe = component->get_keyframe(keyframe_indices[1], keyframe_size);
-                        long remaining = period - keyframe->time;
+                        long remaining = period - keyframe->time_offset_milliseconds;
                         if (animation_time <= remaining)
                             break;
                         keyframe_indices[0]--;
@@ -2179,9 +2179,9 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             if (keyframes[0] == NULL || keyframes[1] == NULL)
                 continue;
 
-            long keyframe_delta = (keyframes[1]->time - keyframes[0]->time) >= 0 ? (keyframes[1]->time - keyframes[0]->time)
-                                                                                 : -(keyframes[1]->time - keyframes[0]->time);
-            float progress = keyframe_delta > 0 ? fabsf((float)(animation_time - keyframes[0]->time) / (float)keyframe_delta) : 0.0f;
+            long keyframe_delta = (keyframes[1]->time_offset_milliseconds - keyframes[0]->time_offset_milliseconds) >= 0 ? (keyframes[1]->time_offset_milliseconds - keyframes[0]->time_offset_milliseconds)
+                                                                                 : -(keyframes[1]->time_offset_milliseconds - keyframes[0]->time_offset_milliseconds);
+            float progress = keyframe_delta > 0 ? fabsf((float)(animation_time - keyframes[0]->time_offset_milliseconds) / (float)keyframe_delta) : 0.0f;
 
             switch (component_index)
             {

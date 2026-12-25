@@ -571,8 +571,8 @@ bool joint_primitive_behavior_activate(long a, c_behavior_state *state)
     long index = -1;
     Joint_primitive_behavior *definition =
         (Joint_primitive_behavior *)global_behavior_info[thing->behavior_index].pointer;
-    if (definition->activate)
-        index = definition->activate(a, thing);
+    if (definition->joint_activate)
+        index = definition->joint_activate(a, thing);
     if (index == -1) {
         result = false;
     } else if (thing->initiator) {
@@ -592,7 +592,7 @@ void joint_primitive_behavior_deactivate(long a, c_behavior_state *state)
     joint_state_datum *elem = datum_get<joint_state_datum>(joint_state_data(), thing->jindex);
     if (elem) {
         void (*handler)(long, c_behavior_state *, joint_state_datum *) =
-            static_cast<Joint_primitive_behavior *>(global_behavior_info[thing->behavior_index].pointer)->deactivate;
+            static_cast<Joint_primitive_behavior *>(global_behavior_info[thing->behavior_index].pointer)->joint_deactivate;
         if (handler)
             handler(a, thing, elem);
         joint_withdraw(a, thing);
@@ -617,12 +617,12 @@ bool joint_mutex_group_activate(long a, c_behavior_state *state)
     long index = -1;
     Joint_mutex_group *definition =
         (Joint_mutex_group *)global_behavior_info[thing->behavior_index].pointer;
-    if (definition->activate)
-        index = definition->activate(a, thing);
+    if (definition->joint_activate)
+        index = definition->joint_activate(a, thing);
     if (index == -1) {
         result = false;
     } else if (thing->initiator) {
-        result = joint_post_invitation(a, thing, index, definition->joint_type, definition->minimum_participants, definition->wait_seconds, definition->select_actors);
+        result = joint_post_invitation(a, thing, index, definition->joint_type, definition->min_participants, definition->wait_seconds, definition->select_actors);
         if (!result)
             joint_mutex_group_deactivate(a, thing);
     }
@@ -637,7 +637,7 @@ void joint_mutex_group_deactivate(long a, c_behavior_state *state)
     c_joint_behavior_data *thing = (c_joint_behavior_data *)state;
     joint_state_datum *elem = datum_get<joint_state_datum>(joint_state_data(), thing->jindex);
     if (elem) {
-        void (*handler)(long, c_behavior_state *, joint_state_datum *) = ((Joint_mutex_group *)global_behavior_info[thing->behavior_index].pointer)->deactivate;
+        void (*handler)(long, c_behavior_state *, joint_state_datum *) = ((Joint_mutex_group *)global_behavior_info[thing->behavior_index].pointer)->joint_deactivate;
         if (handler)
             handler(a, thing, elem);
         joint_withdraw(a, thing);
@@ -648,7 +648,7 @@ void joint_mutex_group_deactivate(long a, c_behavior_state *state)
 void joint_mutex_group_debug(long a, c_behavior_state *state)
 {
     c_joint_behavior_data *thing = static_cast<c_joint_behavior_data *>(state);
-    void (*handler)(long, c_behavior_state *, joint_state_datum *) = ((Joint_mutex_group *)global_behavior_info[thing->behavior_index].pointer)->deactivate;
+    void (*handler)(long, c_behavior_state *, joint_state_datum *) = ((Joint_mutex_group *)global_behavior_info[thing->behavior_index].pointer)->joint_deactivate;
     if (handler)
         handler(a, thing, joint_get(thing->jindex));
 }
@@ -665,9 +665,9 @@ bool joint_behavior_get_participant_limits(short behavior_index, short *minimum_
         {
             Joint_mutex_group *group = (Joint_mutex_group *)definition;
             if (minimum_participants)
-                *minimum_participants = group->minimum_participants;
+                *minimum_participants = group->min_participants;
             if (maximum_participants)
-                *maximum_participants = group->maximum_participants;
+                *maximum_participants = group->max_participants;
             success = true;
         }
         else if ((short)definition->type == 1)
@@ -693,7 +693,7 @@ bool joint_primitive_behavior_perform(long actor, c_behavior_state *state)
     Joint_primitive_behavior *definition =
         (Joint_primitive_behavior *)global_behavior_info[data->behavior_index].pointer;
     if (actor_joint_state_update(actor, data, data->jindex, definition->min_participants, definition->max_participants)) {
-        if (definition->perform) result = definition->perform(actor, state, j);
+        if (definition->joint_perform) result = definition->joint_perform(actor, state, j);
         else result = true;
     }
     return result;
@@ -712,9 +712,9 @@ short joint_mutex_group_decide(long index, short layer, c_behavior_state *state)
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), index);
     c_joint_behavior_data *data = grow_actor_behavior_state_get(actor, layer);
     Joint_mutex_group *definition = (Joint_mutex_group *)global_behavior_info[data->behavior_index].pointer;
-    if (actor_joint_state_update(index, data, data->jindex, definition->minimum_participants, definition->maximum_participants)) {
+    if (actor_joint_state_update(index, data, data->jindex, definition->min_participants, definition->max_participants)) {
         joint_state_datum *j = joint_get(data->jindex);
-        result = definition->decide(index, layer, state, j);
+        result = definition->joint_decide(index, layer, state, j);
     }
     return result;
 }
@@ -777,22 +777,22 @@ Joint_mutex_group::Joint_mutex_group(
     definition->Behavior::activate = joint_mutex_group_activate;
     definition->Behavior::deactivate = joint_mutex_group_deactivate;
     definition->parent = -1;
-    definition->clear_non_deterministic_state = 0;
+    definition->clear_non_deterministic_behavior_state = 0;
     definition->flush_actor = 0;
     definition->flush_prop = behavior_presearch_flush_prop;
-    definition->handle_deleted_object = 0;
-    definition->flush_structure = 0;
-    definition->flush_firing_position = 0;
-    definition->debug = joint_mutex_group_debug;
+    definition->flush_object = 0;
+    definition->flush_structure_indices = 0;
+    definition->flush_firing_position_indices = 0;
+    definition->behavior_debug = joint_mutex_group_debug;
     definition->Mutex_group::decide = joint_mutex_group_decide;
     definition->num_children = 6;
     definition->children = behavior_presearch_children;
-    definition->activate = behavior_presearch_activate;
-    definition->deactivate = behavior_presearch_deactivate;
-    definition->decide = behavior_presearch_decide;
+    definition->joint_activate = behavior_presearch_activate;
+    definition->joint_deactivate = behavior_presearch_deactivate;
+    definition->joint_decide = behavior_presearch_decide;
     definition->select_actors = 0;
-    definition->minimum_participants = 1;
-    definition->maximum_participants = 10;
+    definition->min_participants = 1;
+    definition->max_participants = 10;
     definition->joint = true;
     definition->joint_type = 2;
     definition->update = 0;
@@ -824,6 +824,6 @@ void joint_primitive_behavior_debug(long actor_index, c_behavior_state *state)
 {
     c_joint_behavior_data *data = static_cast<c_joint_behavior_data *>(state);
     Joint_primitive_behavior *definition = static_cast<Joint_primitive_behavior *>(global_behavior_info[data->behavior_index].pointer);
-    if (definition->debug)
-        definition->debug(actor_index, data, joint_get(data->jindex));
+    if (definition->joint_behavior_debug)
+        definition->joint_behavior_debug(actor_index, data, joint_get(data->jindex));
 }

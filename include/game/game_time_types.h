@@ -5,8 +5,8 @@
 struct game_time_globals_definition {
     unsigned char initialized;
     char pad1;
-    unsigned short flags;
-    short ticks_per_second;
+    unsigned short paused_flags;
+    short tick_rate;
     float tick_length;
     long time;
     float speed;

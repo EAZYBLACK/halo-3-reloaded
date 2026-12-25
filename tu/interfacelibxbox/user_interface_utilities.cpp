@@ -187,8 +187,8 @@ real_argb_color *get_tint_color(int tint_type, int color_index, real_argb_color 
         return color;
     }
 #endif
-    if (definition && definition->tint_color_lists.count > 0) {
-        s_tint_color_list *list = (s_tint_color_list *)definition->tint_color_lists.address;
+    if (definition && definition->tint_colors.count > 0) {
+        s_tint_color_list *list = (s_tint_color_list *)definition->tint_colors.address;
         switch (tint_type) {
         case 0: break;
         case 1: list += 1; break;

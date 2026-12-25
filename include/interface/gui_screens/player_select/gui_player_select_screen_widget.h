@@ -181,7 +181,7 @@ public:
         short value_a;
         short value_b;
     };
-    s_medal_cell m_cells[58];
+    s_medal_cell m_medal_results[58];
     short m_medal_count;
 };
 

@@ -49,7 +49,7 @@ public:
         return 0.0f;
     }
     __forceinline long get_effect_index() const { return m_effect_index; }
-    __forceinline long get_first_location_index() const { return m_first_location; }
+    __forceinline long get_first_location_index() const { return m_first_location_index; }
     void initialize_particle(const c_particle_state_list *state_list, c_particle *particle) const;
     unsigned short internal_random() const;
     float real_internal_random_range(float lower, float upper) const;
@@ -76,8 +76,8 @@ public:
     float m_effect_scale_b;
     mutable unsigned long m_random_seed;
     float m_random_seeds[4];
-    long m_first_location;
-    long m_last_location;
+    long m_first_location_index;
+    long m_last_location_index;
     long m_next_sibling_index;
     long m_previous_sibling_index;
     long m_object_index;

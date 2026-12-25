@@ -143,13 +143,13 @@ bool recorded_animation_play_internal(long unit_index, short animation_index, un
                 {
                 thread->unit_index = unit_index;
                 thread->relative_ticks = 0;
-                thread->ticks = definition->ticks;
+                thread->ticks_left = definition->ticks;
                 thread->event_stream = (unsigned char *)tag_data_get_pointer(&definition->animation_data, 0,
                     definition->animation_data.size);
                 thread->version = definition->version - 1;
                 thread->flags &= ~1;
                 k_recorded_animation_codecs[thread->version]->initialize(
-                    &thread->animation_state, &thread->controler, &thread->event_stream, definition->unit_control_data_version);
+                    &thread->animation_state, &thread->controller, &thread->event_stream, definition->unit_control_data_version);
                 unit_set_actively_controlled(unit_index, true);
                 if (recorded_animations_unit_controllable(unit_index))
                     thread->flags |= 4;
@@ -221,8 +221,8 @@ void recorded_animations_update()
             if ((thread->flags & 1) == 0)
             {
                 bool finished;
-                unit_control_data *control = &thread->controler;
-                thread->ticks = thread->ticks - 1;
+                unit_control_data *control = &thread->controller;
+                thread->ticks_left = thread->ticks_left - 1;
                 finished = k_recorded_animation_codecs[thread->version]->apply_event_stream(
                                &thread->animation_state, control, &thread->relative_ticks, &thread->event_stream) == 0;
                 thread->relative_ticks = thread->relative_ticks + 1;

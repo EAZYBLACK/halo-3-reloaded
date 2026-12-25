@@ -481,7 +481,7 @@ void havok_proxies_update()
             s_havok_proxy_datum *proxy = datum_get<s_havok_proxy_datum>(g_havok_proxy_data, proxy_index);
             if (!active || !requires_proxy || damaged)
                 havok_proxy_release_internal(object_index, true);
-            else if (free_proxies < 2 && game_time_get() > proxy->creation_time + tls_game_time_globals()->ticks_per_second &&
+            else if (free_proxies < 2 && game_time_get() > proxy->creation_time + tls_game_time_globals()->tick_rate &&
                 !is_player_controlled_object(object_index))
                 havok_proxy_release_internal(object_index, true);
         } else if (active && requires_proxy && !damaged) {

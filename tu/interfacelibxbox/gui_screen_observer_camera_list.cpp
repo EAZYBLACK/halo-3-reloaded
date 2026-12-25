@@ -213,8 +213,8 @@ void c_observer_camera_list_screen::initialize_datasource()
                         break;
                     }
                 }
-                m_initial_focus_element_handle = camera_index;
-                m_initial_focus_list_name = _string_id_camera_list;
+                m_initial_focused_widget_element_handle = camera_index;
+                m_initial_focused_widget = _string_id_camera_list;
             }
         } else {
             observer_camera_list_track_delete(m_camera_list_datasource);

@@ -3,7 +3,7 @@
 
 struct s_animation_event_data
 {
-    long frame;
+    long frame_index;
     long event_type;
     union {
         long event_tag_index;

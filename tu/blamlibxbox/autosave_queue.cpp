@@ -96,7 +96,7 @@ struct s_blf_chunk_end_of_file_with_rsa
     s_blf_header header;
     long total_file_size;
     unsigned char authentication_type;
-    unsigned char rsa_signature[256];
+    unsigned char signature[256];
 };
 #pragma pack(pop)
 

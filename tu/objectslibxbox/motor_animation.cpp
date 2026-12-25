@@ -190,7 +190,7 @@ static __forceinline bool motor_task_valid(const c_motor_task *task)
 }
 static __forceinline bool motor_task_conflicts(const c_motor_task *task, short resources)
 {
-    return (resources & (short)task->resources) != 0;
+    return (resources & (short)task->m_resource_mask) != 0;
 }
 static __forceinline bool motor_task_program_default(const c_motor_task *task)
 {
@@ -772,7 +772,7 @@ void motor_task_interrupt(long object_index, short resource_mask, short allowed_
     for (short index = 0; index < 4; index++) {
         c_motor_task *task = (c_motor_task *)&tasks->tasks[index];
         if (task->valid()) {
-            long task_resources = (short)task->resources;
+            long task_resources = (short)task->m_resource_mask;
             if ((short)(resource_mask & task_resources) != 0) {
                 if (allowed_resources == 0 || (task_resources & ~allowed_resources) == 0)
                     motor_system_interrupted(object_index, task, true);
@@ -1213,12 +1213,12 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
             biped_datum *object = motor_enter_seat_object_get(unit_index);
             real_matrix4x3 *node_matrix = (real_matrix4x3 *)((char *)object + object->object.node_matrices.offset);
             object_marker markers;
-            internal_object_get_markers_by_string_id(vehicle_index, seat->marker_name, &markers, 1, false);
+            internal_object_get_markers_by_string_id(vehicle_index, seat->marker, &markers, 1, false);
             real_matrix4x3 inverse;
             matrix4x3_inverse(&markers.matrix, &inverse);
             real_matrix4x3 multiplied;
             matrix4x3_compute_product(&inverse, node_matrix, &multiplied);
-            object_attach_to_marker_with_type(vehicle_index, seat->marker_name, unit_index, 0);
+            object_attach_to_marker_with_type(vehicle_index, seat->marker, unit_index, 0);
             unit->unit.parent_seat_index = seat_index;
             simulation_action_object_update(unit_index, 0x8000);
             unit_update_driver_and_gunner(vehicle_index);

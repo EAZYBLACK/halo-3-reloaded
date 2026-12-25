@@ -1107,7 +1107,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                                 g_gui_error_manager.post_error_with_custom_message(0x20008, 0, name.m_string, message->get_controller(), false, true);
                         }
                         else
-                            user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                            user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                     }
                 }
                 else

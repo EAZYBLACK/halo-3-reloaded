@@ -36,8 +36,8 @@ public:
         : m_actual_predictor(tables), m_prediction_count(0), m_unique_prediction_count(0), m_active_predicted_resource_molecule(-1)
     {
         memset(m_demanded_resources, 0, sizeof(m_demanded_resources));
-        memset(m_required_resources, 0, sizeof(m_required_resources));
-        memset(m_active_bits, 0, sizeof(m_active_bits));
+        memset(m_prediction_atoms, 0, sizeof(m_prediction_atoms));
+        memset(m_prediction_molecules, 0, sizeof(m_prediction_molecules));
     }
 
     virtual long get_slot_from_lookup(long first, long second, long third);
@@ -52,8 +52,8 @@ public:
     long m_prediction_count;
     long m_unique_prediction_count;
     unsigned long m_demanded_resources[2048];
-    unsigned long m_required_resources[2048];
-    unsigned long m_active_bits[2048];
+    unsigned long m_prediction_atoms[2048];
+    unsigned long m_prediction_molecules[2048];
     long m_active_predicted_resource_molecule;
 
 private:

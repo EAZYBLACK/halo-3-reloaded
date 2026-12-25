@@ -145,7 +145,7 @@ class c_cache_file_tag_resource_runtime_listener_storage;
 // vtable 0x3bbd4: create (0x1af2b8) opens a reader over a buffer, release (0x1af3b0) drops the reader a slot handed out.
 struct c_cache_file_tag_resource_codec_service
 {
-    __forceinline c_cache_file_tag_resource_codec_service() : source_count(0), buffer(), busy(false) {}
+    __forceinline c_cache_file_tag_resource_codec_service() : source_count(0), m_decompression_scratch_buffer(), busy(false) {}
 
     void initialize(c_allocation_base *allocator, c_wrapped_array<const s_tag_persistent_identifier> codecs,
         c_cache_file_decompressor_registry *resolver, c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> sources);
@@ -155,17 +155,17 @@ struct c_cache_file_tag_resource_codec_service
 
     s_cache_file_tag_resource_slot_source *sources[127];
     long source_count;
-    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> cursor_sources;
-    s_cache_file_tag_resource_cursor_storage cursor;
-    s_cache_file_tag_resource_stream_storage stream;
-    c_basic_buffer<void> buffer;
+    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> m_sublocation_tables;
+    s_cache_file_tag_resource_cursor_storage m_streaming_sublocation_decompressor;
+    s_cache_file_tag_resource_stream_storage m_uncompressed_decompressor;
+    c_basic_buffer<void> m_decompression_scratch_buffer;
     bool busy;
 };
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, source_count) == 0x200, resource_state_source_count_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, cursor_sources) == 0x204, resource_state_cursor_sources_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, cursor) == 0x20c, resource_state_cursor_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, stream) == 0x228, resource_state_stream_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, buffer) == 0x23c, resource_state_buffer_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_sublocation_tables) == 0x204, resource_state_cursor_sources_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_streaming_sublocation_decompressor) == 0x20c, resource_state_cursor_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_uncompressed_decompressor) == 0x228, resource_state_stream_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_decompression_scratch_buffer) == 0x23c, resource_state_buffer_offset);
 struct s_cache_file_tag_resource_page_request
 {
     __forceinline s_cache_file_tag_resource_page_request() : task_id(-1) {}

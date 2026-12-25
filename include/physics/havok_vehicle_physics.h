@@ -71,7 +71,7 @@ struct s_havok_vehicle_physics_definition
     float ground_plane_minimum_k1;
     float maximum_normal_force_friction_contribution;
     float anti_gravity_bank_lift;
-    float steering_scale;
+    float steering_bank_reaction_scale;
     float gravity_scale;
     float radius;
     float maximum_update_distance;
@@ -79,7 +79,7 @@ struct s_havok_vehicle_physics_definition
     float maximum_remote_update_period;
     s_tag_block anti_gravity_points;
     s_tag_block friction_points;
-    s_tag_block shapes;
+    s_tag_block phantom_shapes_block;
     signed char player_training_vehicle_type;
     signed char vehicle_size;
     signed char complex_suspension_sample_count;
@@ -137,7 +137,7 @@ struct s_friction_vehicle_physics_point_datum
     c_global_material_type ground_global_material_type;
     char padc6[1];
     bool disabled;
-    char padc8[0xec - 0xc8];
+    char ground_friction[0xec - 0xc8];
 };
 
 struct s_havok_vehicle_physics_instance
@@ -195,7 +195,7 @@ typedef char havok_vehicle_friction_material_offset[
 typedef char havok_vehicle_friction_surface_material_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, disabled) == 0xc7) ? 1 : -1];
 typedef char havok_vehicle_friction_reserved_tail_offset[
-    (offsetof(s_friction_vehicle_physics_point_datum, padc8) == 0xc8) ? 1 : -1];
+    (offsetof(s_friction_vehicle_physics_point_datum, ground_friction) == 0xc8) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_local_physics_object_offset[
     (offsetof(s_anti_gravity_vehicle_physics_point_datum, local_physics_object_index) == 0x80) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_node_position_offset[

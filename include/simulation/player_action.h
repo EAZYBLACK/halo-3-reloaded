@@ -23,7 +23,7 @@ struct player_action
     short desired_grenade_index;
     short desired_zoom_level;
     s_player_action_context action_context;
-    s_aim_assist_targeting_result aim_assist;
+    s_aim_assist_targeting_result aim_assist_data;
     bool player_velocity_exceeds_motion_sensor_threshold;
 };
 
@@ -31,7 +31,7 @@ typedef char player_action_size[(sizeof(player_action) == 0x74) ? 1 : -1];
 typedef char player_action_flags_offset[(offsetof(player_action, action_flags) == 0x34) ? 1 : -1];
 typedef char player_action_desired_zoom_level_offset[(offsetof(player_action, desired_zoom_level) == 0x3c) ? 1 : -1];
 typedef char player_action_context_offset[(offsetof(player_action, action_context) == 0x40) ? 1 : -1];
-typedef char player_action_aim_assist_offset[(offsetof(player_action, aim_assist) == 0x4c) ? 1 : -1];
+typedef char player_action_aim_assist_data_offset[(offsetof(player_action, aim_assist_data) == 0x4c) ? 1 : -1];
 typedef char player_action_velocity_offset[(offsetof(player_action, player_velocity_exceeds_motion_sensor_threshold) == 0x70) ? 1 : -1];
 
 typedef char player_action_target_offset[(offsetof(player_action, target) == 0x14) ? 1 : -1];

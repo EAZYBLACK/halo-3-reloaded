@@ -162,7 +162,7 @@ static void bot_control_discover_pads(long now_tick)
     s_game_engine_globals *ge = game_engine_globals;
     if (ge) {
         const c_map_variant *mv = &ge->runtime_map_variant;
-        int n_obj = mv->variant_object_count;
+        int n_obj = mv->m_number_of_variant_objects;
         if (n_obj > 640) n_obj = 640;
         int n_q = mv->m_number_of_placeable_object_quotas;
         if (n_q > 256) n_q = 256;

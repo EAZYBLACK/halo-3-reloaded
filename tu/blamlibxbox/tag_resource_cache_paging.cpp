@@ -327,7 +327,7 @@ extern "C" unsigned char tag_resource_page_table_all_pending_pages_processed(c_t
             while (iterator.next())
             {
                 s_tag_resource_paging_async_request *request = iterator.get_datum();
-                s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(table->m_pages, request->page_handle);
+                s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(table->m_resource_page_data, request->page_handle);
                 unsigned char page_unreferenced = page_is_unreferenced(page);
                 if (page_unreferenced != 0)
                     has_unreferenced = 1;
@@ -347,7 +347,7 @@ extern "C" void tag_resource_page_table_advance_to_next_unread_allocated_pending
         {
             if (cursor->m_pending_state.next())
             {
-                s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(cursor->m_pages, cursor->m_pending_state.get_index());
+                s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(cursor->m_resource_page_data, cursor->m_pending_state.get_index());
                 if (cursor->m_include_unreferenced || !page_is_unreferenced(page))
                 {
                     if (page->m_state < 2)
@@ -375,7 +375,7 @@ extern "C" int tag_resource_page_table_prefetching_is_idle(c_tag_resource_page_t
         while (iterator.next())
         {
             s_tag_resource_paging_async_request *request = iterator.get_datum();
-            s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(table->m_pages, request->page_handle);
+            s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(table->m_resource_page_data, request->page_handle);
             unsigned char page_unreferenced = page_is_unreferenced(page);
             if (page_unreferenced != 0)
                 still_idle = 0;
@@ -418,11 +418,11 @@ void c_tag_resource_page_table::cancel_async_and_block_until_async_done(c_tag_re
 extern "C" void tag_resource_page_table_flush_all_unnecessary_pages(c_tag_resource_page_table *table)
 {
     c_data_iterator<s_tag_resource_page_datum> iterator;
-    iterator.begin(table->m_pages);
+    iterator.begin(table->m_resource_page_data);
     while (iterator.next())
     {
         unsigned int handle = iterator.get_index();
-        s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_pages->data)[(unsigned short)handle];
+        s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_resource_page_data->data)[(unsigned short)handle];
         if (!page_is_reading(page) && page->m_reservation != 2 && !page_is_unreferenced(page))
             tag_resource_page_table_flush_page_data(table, handle);
     }
@@ -442,7 +442,7 @@ extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_page
 {
     unsigned int total_size = 0;
     c_data_iterator<s_tag_resource_page_datum> iterator;
-    iterator.begin(table->m_pages);
+    iterator.begin(table->m_resource_page_data);
     if (minimum_size != 0)
     {
         do
@@ -451,7 +451,7 @@ extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_page
                 break;
             unsigned int handle = iterator.get_index();
             c_tag_resource_cache_file_location_handler *allocator = table->m_resource_location_handler;
-            s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_pages->data)[(unsigned short)handle];
+            s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_resource_page_data->data)[(unsigned short)handle];
             if (!page_is_unavailable(page) && (page->m_flags & 1) != 0)
             {
                 tag_resource_page_table_flush_page_data(table, handle);
@@ -488,8 +488,8 @@ extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_tab
 extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_resource_page_table *table, long handle)
 {
     long index = handle & 0xffff;
-    s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_pages->data)[index];
-    if (((s_tag_resource_page_datum *)table->m_pages->data)[index].m_flags & 8)
+    s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index];
+    if (((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_flags & 8)
     {
         page->m_flags &= ~8;
     }
@@ -498,8 +498,8 @@ extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_re
         lruv_block_delete(table->m_resource_page_lruv_cache.m_lruv_cache, handle, false);
         page->m_flags &= ~1;
     }
-    long old_state = ((s_tag_resource_page_datum *)table->m_pages->data)[index].m_state;
-    ((s_tag_resource_page_datum *)table->m_pages->data)[index].m_state = 0;
+    long old_state = ((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_state;
+    ((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_state = 0;
     if (old_state > 0)
     {
         if (old_state >= 4)
@@ -606,7 +606,7 @@ extern "C" bool tag_resource_page_is_hash_valid(c_tag_resource_page_datum *query
     {
         if (query->m_resource_datum->m_reservation == 0)
         {
-            bool locked = query->m_resource_datum->io_lock_count > 0;
+            bool locked = query->m_resource_datum->m_control_reference_count > 0;
             if (!locked)
                 result = true;
         }
@@ -1018,7 +1018,7 @@ void c_tag_resource_page_table::initialize_for_new_map(unsigned long maximum_pag
     m_resource_location_handler = page_allocator;
     m_published_resource_interface = published_interface;
     s_allocation_description_holder descriptions[] = {
-        { c_data_array_allocation_description(m_pages, "tag resource cache page state", maximum_page_count, sizeof(s_tag_resource_page_datum), 2) },
+        { c_data_array_allocation_description(m_resource_page_data, "tag resource cache page state", maximum_page_count, sizeof(s_tag_resource_page_datum), 2) },
         { c_data_array_allocation_description(m_async_requests, "tag resource async requests", 1, sizeof(s_tag_resource_paging_async_request), 2) },
         { c_wrapped_flags_allocation_description(m_ready_pages_flags, maximum_page_count) },
         { c_wrapped_flags_allocation_description(m_pinned_pages_flags, maximum_page_count) }
@@ -1029,7 +1029,7 @@ void c_tag_resource_page_table::initialize_for_new_map(unsigned long maximum_pag
     allocate_list_contiguous(allocator, *list, "tag resource cache page table", &m_tracking_allocation_base, 0);
     m_ready_pages_flags.clear();
     m_pinned_pages_flags.clear();
-    data_make_valid(m_pages);
+    data_make_valid(m_resource_page_data);
     data_make_valid(m_async_requests);
     m_async_requests_idle = true;
     m_page_table_control_interface.m_page_table = this;
@@ -1046,7 +1046,7 @@ extern "C" void tag_resource_page_table_get_necessary_resource_space(
     unsigned long necessary_size = 0;
     unsigned long reading_size = 0;
     c_data_iterator<s_tag_resource_page_datum> iterator;
-    iterator.begin(table->m_pages);
+    iterator.begin(table->m_resource_page_data);
     while (iterator.next())
     {
         c_tag_resource_page_datum page = table->get_resource_page_from_handle(iterator.get_index());
@@ -1073,7 +1073,7 @@ extern "C" float tag_resource_page_table_prefetch_paging_progress(c_tag_resource
         while (iterator.next())
         {
             s_tag_resource_paging_async_read *request = iterator.get_datum();
-            if (page_is_unreferenced(datum_get<s_tag_resource_page_datum>(table->m_pages, request->page_handle)))
+            if (page_is_unreferenced(datum_get<s_tag_resource_page_datum>(table->m_resource_page_data, request->page_handle)))
                 loaded_bytes += request->peek_bytes_read();
         }
         progress = (float)loaded_bytes / (float)table->m_required_bytes;
@@ -1153,7 +1153,7 @@ extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_
     table->m_required_bytes = 0;
     table->m_loaded_bytes = 0;
     c_data_iterator<s_tag_resource_page_datum> iterator;
-    iterator.begin(table->m_pages);
+    iterator.begin(table->m_resource_page_data);
     while (iterator.next())
     {
         c_tag_resource_page_datum page = table->get_resource_page_from_handle(iterator.get_index());
@@ -1179,7 +1179,7 @@ class c_tag_resource_cache_new;
 extern "C" void tag_resource_page_table_flush_optional_pages(c_tag_resource_page_table *table)
 {
     c_data_iterator<s_tag_resource_page_datum> iterator;
-    iterator.begin(table->m_pages);
+    iterator.begin(table->m_resource_page_data);
     while (iterator.next())
     {
         long handle = iterator.get_index();
@@ -1749,7 +1749,7 @@ void c_tag_resource_page_table::demand_page(long page_handle, c_tag_resource_pag
 {
     if (page_handle != -1)
     {
-        s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(m_pages, page_handle);
+        s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(m_resource_page_data, page_handle);
         if ((page_is_reading(page) || page->m_reservation == 2 || page_is_unreferenced(page)) &&
             tag_resource_cache_paging_async_requests_available(this))
         {
@@ -1814,7 +1814,7 @@ void c_tag_resource_page_table::update_async_requests(c_tag_resource_page_table_
         s_tag_resource_paging_async_request *request = iterator.get_datum();
         long status = request->get_io_status();
         long handle = request->page_handle;
-        c_tag_resource_page_datum page(handle, &((s_tag_resource_page_datum *)m_pages->data)[(unsigned short)handle], m_resource_location_handler, m_published_resource_interface);
+        c_tag_resource_page_datum page(handle, &((s_tag_resource_page_datum *)m_resource_page_data->data)[(unsigned short)handle], m_resource_location_handler, m_published_resource_interface);
         if (status == 1)
         {
             tag_resource_page_table_mark_valid_page_internal(this, handle, true, listener);
@@ -1844,7 +1844,7 @@ extern "C" bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag
 {
     bool result = true;
     c_data_iterator<s_tag_resource_page_datum> iterator;
-    iterator.begin(table->m_pages);
+    iterator.begin(table->m_resource_page_data);
     c_tag_resource_page_table_io_wrapper<&c_tag_resource_page_table::request_page_async> io_wrapper(table);
     while (iterator.next())
     {
@@ -2035,7 +2035,7 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
     {
         c_synchronous_resource_io io(this, m_cache_file_reader, m_resource_location_handler);
         c_data_iterator<s_tag_resource_page_datum> iterator;
-        iterator.begin(m_pages);
+        iterator.begin(m_resource_page_data);
         while (iterator.next())
         {
             long handle = iterator.get_index();

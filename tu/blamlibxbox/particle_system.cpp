@@ -196,8 +196,8 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
             system->m_priority = definition->get_type();
             system->m_next_sibling_index = -1;
             system->m_previous_sibling_index = -1;
-            system->m_first_location = -1;
-            system->m_last_location = -1;
+            system->m_first_location_index = -1;
+            system->m_last_location_index = -1;
             system->m_particle_system_definition_index = (unsigned short)sub_index;
             system->m_event_block_index = (unsigned char)def_index;
             system->m_event_counter = location_index;
@@ -389,7 +389,7 @@ long c_particle_system::frame_advance(float delta)
 {
     c_particle_state_list list;
     list.set_particle_system(this);
-    long location_index = m_first_location;
+    long location_index = m_first_location_index;
     long particle_count = 0;
     if (location_index != -1) {
         do {
@@ -409,7 +409,7 @@ extern "C" long particle_system_pulse(c_particle_system *system, float delta)
     c_particle_state_list list;
     list.set_particle_system(system);
     long count = 0;
-    long location_index = system->m_first_location;
+    long location_index = system->m_first_location_index;
     if (location_index != -1) {
         do {
             s_particle_location_datum *location = datum_get<s_particle_location_datum>(g_particle_location_data_array, location_index);
@@ -447,15 +447,15 @@ long c_particle_system::add_particle_location()
             (long)(_real_random_range(&m_random_seed, 0.0f, 1.0f) * 65535.0f));
     if (location_index != -1) {
         s_particle_location_datum *location = particle_system_location_get(location_index);
-        location->add_to_list(&m_first_location, &m_last_location);
+        location->add_to_list(&m_first_location_index, &m_last_location_index);
     }
     return location_index;
 }
 void c_particle_system::release_particles()
 {
-    long location_index = m_first_location;
-    m_first_location = -1;
-    m_last_location = -1;
+    long location_index = m_first_location_index;
+    m_first_location_index = -1;
+    m_last_location_index = -1;
     if (location_index != -1) {
         long next_index;
         do {
@@ -528,7 +528,7 @@ extern "C" void particle_system_render(c_particle_system *system, long user_inde
     if (should_render) {
         if (definition->get_bit13())
             effect_set_camera_info((const s_effect_camera_source *)definition);
-        long location_index = system->m_first_location;
+        long location_index = system->m_first_location_index;
         if (location_index != -1) {
             do {
                 s_particle_location_datum *location = particle_system_location_get(location_index);
@@ -612,7 +612,7 @@ void c_particle_system::initialize_for_new_structure_bsp()
         c_particle_system *particle_system = iterator.get_datum();
         if (!global_structure_bsp_is_active(particle_system->m_location.cluster_reference.bsp_index)) {
             s_location location;
-            long first_location = particle_system->m_first_location;
+            long first_location = particle_system->m_first_location_index;
             if (first_location != -1) {
                 s_particle_location_datum *particle_location = particle_system_location_get(first_location);
                 scenario_location_from_point(&location, &particle_location->m_matrix.position);
@@ -629,11 +629,11 @@ void c_particle_system::remove_further_particle_locations(long location_index)
     if (location_index != -1) {
         next_index = particle_system_location_get(location_index)->m_next_sibling_index;
         particle_system_location_get(location_index)->m_next_sibling_index = -1;
-        this->m_last_location = location_index;
+        this->m_last_location_index = location_index;
     } else {
-        next_index = this->m_first_location;
-        this->m_first_location = -1;
-        this->m_last_location = -1;
+        next_index = this->m_first_location_index;
+        this->m_first_location_index = -1;
+        this->m_last_location_index = -1;
     }
     while (next_index != -1) {
         long next = datum_get<s_particle_location_datum>(g_particle_location_data_array, next_index)->m_next_sibling_index;

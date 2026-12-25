@@ -105,10 +105,10 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         long controller_index = controller_index_from_user_index(user_index);
         if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)
         {
-            float h_sens = input_abstraction_globals.player_controller_settings[controller_index].preferences.horizontal_look_sensitivity;
+            float h_sens = input_abstraction_globals.player_controller_settings[controller_index].preferences.yaw_rate;
             float h_scale = h_sens * 0.017453292f;
             s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
-            float v_sens = input_abstraction_globals.player_controller_settings[controller_index].preferences.vertical_look_sensitivity;
+            float v_sens = input_abstraction_globals.player_controller_settings[controller_index].preferences.pitch_rate;
             float v_scale = v_sens * 0.017453292f;
             float scale = (float)pow((double)camera_globals->flying_camera_maximum_boost_speed, (double)input_state->abstract_gamepad_buttons[0].down_amount());
             if (m_orientation_enabled)
@@ -198,7 +198,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
             } while (object_index != -1);
         }
         observer_command->collision_ignore_objects[0] = ignore_index;
-        observer_command->ignore_object_count = 1;
+        observer_command->collision_ignore_objects_count = 1;
         observer_command->flags |= 0x20;
         long center_index = -1;
         if (m_target_object_index != -1)

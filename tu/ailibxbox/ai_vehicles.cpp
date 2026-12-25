@@ -777,7 +777,7 @@ void ai_vehicle_handle_allegiance_change(long actor_index)
             actor->attached_seat_unit_index = -1;
             actor->attachment_recent_ticks = 0;
             actor->attachment_failure_ticks = 0;
-            float attach_ticks = (float)tls_game_time_globals()->ticks_per_second * 0.5f;
+            float attach_ticks = (float)tls_game_time_globals()->tick_rate * 0.5f;
             actor->attachment_pending_ticks = (short)(long)(attach_ticks + 0.5f);
         }
     }
@@ -1010,7 +1010,7 @@ bool actor_handle_seat_attach(long actor_index, long vehicle_index, short seat_i
             actor->recent_seat_index = -1;
             actor->recent_vehicle_index = -1;
             actor->recent_vehicle_exit_ticks = -1;
-            actor->disallow_vehicle_exit_ticks = (short)(long)((float)tls_game_time_globals()->ticks_per_second * 10.0f + 0.5f);
+            actor->disallow_vehicle_exit_ticks = (short)(long)((float)tls_game_time_globals()->tick_rate * 10.0f + 0.5f);
             if (is_driver) {
                 unit_seat_source seats[64];
                 short seat_count = unit_get_all_seats(root_vehicle_index, seats, 64);

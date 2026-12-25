@@ -497,7 +497,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
                 }
             }
         }
-        melee_update_scale(&displacement, (float)TLS_GAME_TIME_GLOBALS->ticks_per_second, &physics_output->new_velocity);
+        melee_update_scale(&displacement, (float)TLS_GAME_TIME_GLOBALS->tick_rate, &physics_output->new_velocity);
     }
     m_counter++;
     if (m_melee_ticks_until_attack > 0)

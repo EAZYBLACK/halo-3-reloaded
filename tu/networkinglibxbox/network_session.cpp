@@ -786,7 +786,7 @@ bool c_network_session::leader_request_boot_machine(const s_transport_secure_add
                 memset(&message, 0, sizeof(message));
                 managed_session_get_id(m_managed_session_index, &message.session_id);
                 message.boot_peer_address = *address;
-                message.reason = _network_session_boot_from_ui;
+                message.boot_reason = _network_session_boot_from_ui;
                 send_message_to_peer(_session_message_reliable, m_session_membership.m_shared_network_membership.host_peer_index,
                     _network_message_type_boot_machine, sizeof(message), &message);
                 result = true;
@@ -958,7 +958,7 @@ void c_network_session::initiate_leave_protocol(bool force)
             s_network_message_election_refuse message;
             memset(&message, 0, sizeof(message));
             managed_session_get_id(m_managed_session_index, &message.session_id);
-            message.refusal_reason = (long)_network_session_state_election;
+            message.refuse_reason = (long)_network_session_state_election;
             send_message_to_all_peers(_session_message_fastest, _network_message_type_election_refuse, sizeof(message), &message);
             return;
         }
@@ -1465,7 +1465,7 @@ bool c_network_session::join_remote_session(c_flags<e_session_creation_flags, un
         long player_mapping[16] = { 0 };
         long player_count = 0;
         join_request.joining_peer_count = membership->m_shared_network_membership.peer_count;
-        join_request.join_party_nonce = membership->get_peer(membership->m_shared_network_membership.host_peer_index)->party_nonce;
+        join_request.party_nonce = membership->get_peer(membership->m_shared_network_membership.host_peer_index)->party_nonce;
         long peer_count = 0;
         for (long player_index = (membership)->get_first_player(); player_index != -1;
             player_index = (membership)->get_next_player(player_index))
@@ -1503,7 +1503,7 @@ bool c_network_session::join_remote_session(c_flags<e_session_creation_flags, un
     else
     {
         join_request.joining_peer_count = 1;
-        join_request.join_party_nonce = transport_secure_nonce_generate();
+        join_request.party_nonce = transport_secure_nonce_generate();
 #if !defined(_XBOX) || defined(__clang__)
         join_request.joining_peers[0].network_version = port_local_peer_network_version();
 #else
@@ -1781,7 +1781,7 @@ void c_network_session::join_accept(const s_network_session_join_request *join_r
             result = _network_join_refuse_reason_session_full;
         } else {
             if (membership->add_peer(peer_index, _network_session_peer_state_reserved, request_peer->network_version, &request_peer->address,
-                    join_request->join_party_nonce, join_request->join_nonce))
+                    join_request->party_nonce, join_request->join_nonce))
 #ifdef HALO3_64BIT
                 m_observer->observer_channel_initiate_connection(observer_owner(), membership->get_observer_channel_index(peer_index));
 #else
@@ -2105,7 +2105,7 @@ void c_network_session::check_to_send_host_reestablish(void)
                     const s_online_managed_session *managed_session =
                         &online_session_manager_globals.sessions[managed_session_index];
                     message.new_session = managed_session->previous_description;
-                    message.secure_key_platform = managed_session->platform;
+                    message.secure_key_platform = managed_session->secure_key_platform;
                     if (m_session_membership.get_observer_channel_index(peer_index) != -1)
                         m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_type_host_reestablish,
                             sizeof(message), &message);

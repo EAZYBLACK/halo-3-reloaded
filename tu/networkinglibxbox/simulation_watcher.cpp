@@ -330,10 +330,10 @@ void c_simulation_watcher::handle_new_gamestate(unsigned long flags)
 // @address 0x3ee070 ?handle_player_creation@c_simulation_watcher@@QAAXXZ
 void c_simulation_watcher::handle_player_creation()
 {
-    simulation_player_collection_clear(&m_players);
-    simulation_player_collection_build((s_player_collection *)&m_players);
+    simulation_player_collection_clear(&m_player_collection);
+    simulation_player_collection_build((s_player_collection *)&m_player_collection);
     watcher_players_get_machines(&m_player_machines.valid_mask, m_player_machines.identifiers);
-    m_last_player_update = -1;
+    m_player_last_local_membership_update_number = -1;
     m_changes_pending_acknowledgement = true;
     if (m_world->is_authority())
         m_world->deactivate_all_players();
@@ -398,7 +398,7 @@ void c_simulation_watcher::handle_player_leave_game(long player_index)
             {
                 const c_network_session_membership *membership = m_session->get_session_membership();
                 long observer_channel_index = -1;
-                long session_player_index = membership->get_player_from_identifier(&m_players.players[player_index].identifier);
+                long session_player_index = membership->get_player_from_identifier(&m_player_collection.players[player_index].identifier);
                 if (session_player_index != NONE)
                 {
                     long peer_index = membership->m_shared_network_membership.players[session_player_index].peer_index;
@@ -444,7 +444,7 @@ bool c_simulation_watcher::need_to_generate_updates(void) const
             {
                 const c_network_session_membership *membership = m_session->get_session_membership();
                 const s_network_session_peer *host = membership->get_host_peer();
-                if (m_last_player_update !=
+                if (m_player_last_local_membership_update_number !=
                     m_session->get_local_session_membership_update_number())
                     need_updates = true;
             }
@@ -463,13 +463,13 @@ bool c_simulation_watcher::get_pending_acknowledgement(
     {
         *type = m_machine_valid_mask;
         memcpy(machine, m_machine_identifiers, sizeof(m_machine_identifiers));
-        *p4 = m_players.valid_mask;
-        *p5 = simulation_player_collection_get_in_game_mask(&m_players);
-        memset(player, 0, sizeof(*player) * NUMBEROF(m_players.players));
+        *p4 = m_player_collection.player_valid_mask;
+        *p5 = simulation_player_collection_get_in_game_mask(&m_player_collection);
+        memset(player, 0, sizeof(*player) * NUMBEROF(m_player_collection.players));
         for (long player_index = 0; player_index < 16; player_index++)
         {
-            if (m_players.valid_mask & (1 << player_index))
-                player[player_index] = m_players.players[player_index].identifier;
+            if (m_player_collection.player_valid_mask & (1 << player_index))
+                player[player_index] = m_player_collection.players[player_index].identifier;
         }
         m_changes_pending_acknowledgement = false;
         result = true;
@@ -512,8 +512,8 @@ extern "C" void simulation_watcher_boot_machines(c_simulation_watcher *watcher, 
 bool c_simulation_watcher::get_player_is_in_game(long index, const s_player_identifier *identifier) const
 {
   bool result = false;
-  if (m_players.valid_mask & (1 << index)) {
-    const s_player_collection_player *slot = &m_players.players[index];
+  if (m_player_collection.player_valid_mask & (1 << index)) {
+    const s_player_collection_player *slot = &m_player_collection.players[index];
     if (memcmp(identifier->data, slot->identifier.data, sizeof(*identifier)) == 0 && slot->left_game == 0)
       result = true;
   }
@@ -548,9 +548,9 @@ void c_simulation_watcher::player_update_find_swap_location(struct s_player_coll
 {
     long matching_player_absolute_index = -1;
     *swap_player_index = -1;
-    *remove_existing_player = (collection->valid_mask & (1 << add_player_index)) != 0;
+    *remove_existing_player = (collection->player_valid_mask & (1 << add_player_index)) != 0;
     for (long player_index = 0; player_index < 16; ++player_index) {
-        if (collection->valid_mask & (1 << player_index)) {
+        if (collection->player_valid_mask & (1 << player_index)) {
             const s_player_collection_player *player = &collection->players[player_index];
             if (player->left_game && memcmp(&player->identifier, add_player_identifier, sizeof(player->identifier)) == 0)
                 matching_player_absolute_index = player_index;
@@ -561,10 +561,10 @@ void c_simulation_watcher::player_update_find_swap_location(struct s_player_coll
     } else if (matching_player_absolute_index != -1) {
         *swap_player_index = matching_player_absolute_index;
         *remove_existing_player = false;
-    } else if ((collection->valid_mask & (1 << add_player_index)) && collection->players[add_player_index].left_game) {
+    } else if ((collection->player_valid_mask & (1 << add_player_index)) && collection->players[add_player_index].left_game) {
         long swap_player_left_game_time = 0x7fffffff;
         for (long player_index = 0; player_index < 16; ++player_index) {
-            if (!(collection->valid_mask & (1 << player_index))) {
+            if (!(collection->player_valid_mask & (1 << player_index))) {
                 *swap_player_index = player_index;
                 *remove_existing_player = false;
                 break;
@@ -789,8 +789,8 @@ void c_simulation_watcher::apply_machines_to_players()
 {
     for (long player_index = 0; player_index < 16; player_index++)
     {
-        s_player_collection_player *player = &m_players.players[player_index];
-        if ((m_players.valid_mask & (1 << player_index)) && !player->left_game)
+        s_player_collection_player *player = &m_player_collection.players[player_index];
+        if ((m_player_collection.player_valid_mask & (1 << player_index)) && !player->left_game)
         {
             bool player_machine_exists = false;
             for (long machine_index = 0; machine_index < 16; machine_index++)
@@ -808,14 +808,14 @@ void c_simulation_watcher::apply_machines_to_players()
                 update.update_type = 0;
                 update.player_index = player_index;
                 update.player_identifier = player->identifier;
-                simulation_player_collection_apply_update(&m_players, &update);
+                simulation_player_collection_apply_update(&m_player_collection, &update);
                 handle_player_leave_game(player_index);
             }
         }
     }
     m_player_machines.valid_mask = m_machine_valid_mask;
     memcpy(m_player_machines.identifiers, m_machine_identifiers, sizeof(m_machine_identifiers));
-    m_last_player_update = -1;
+    m_player_last_local_membership_update_number = -1;
 }
 
 static __forceinline bool watcher_update_peer_valid(const c_static_flags<16> &valid, long index)
@@ -863,13 +863,13 @@ bool c_simulation_watcher::update_machines(const s_transport_secure_address *add
             m_world->iterator_begin(&iterator, ~0ul);
             c_simulation_view *view;
             while (m_world->iterator_next(&iterator, &view)) {
-                s_machine_identifier view_identifier = view->m_machine_identifier;
-                long current_view_index = view->m_machine_index;
+                s_machine_identifier view_identifier = view->m_remote_machine_identifier;
+                long current_view_index = view->m_remote_machine_index;
                 long index = watcher_find_machine(identifiers, valid.m_storage[0], &view_identifier);
                 if (index == -1)
                     simulation_remove_view_from_world(view);
                 else if (index != current_view_index)
-                    view->m_machine_index = index;
+                    view->m_remote_machine_index = index;
             }
         }
         if (success && m_world->is_authority()) {
@@ -992,7 +992,7 @@ static __forceinline void simulation_player_update_generate_swap(
 {
     player_update->update_type = 1;
     player_update->player_index = player_index;
-    if (TEST_BIT(players->valid_mask, player_index))
+    if (TEST_BIT(players->player_valid_mask, player_index))
     {
         const s_player_collection_player *collection_player = &players->players[player_index];
         player_update->player_identifier = collection_player->identifier;
@@ -1002,7 +1002,7 @@ static __forceinline void simulation_player_update_generate_swap(
         memset(&player_update->player_identifier, 0, sizeof(player_update->player_identifier));
     }
     player_update->swap_player_index = swap_player_index;
-    if (TEST_BIT(players->valid_mask, swap_player_index))
+    if (TEST_BIT(players->player_valid_mask, swap_player_index))
     {
         const s_player_collection_player *swap_player = &players->players[swap_player_index];
         player_update->swap_player_identifier = swap_player->identifier;
@@ -1089,7 +1089,7 @@ void c_simulation_watcher::generate_player_updates(
         m_session->get_session_parameters()->m_parameters.session_mode.get() == 3)
     {
         const c_network_session_membership *membership = m_session->get_session_membership();
-        if (m_last_player_update != m_session->get_local_session_membership_update_number())
+        if (m_player_last_local_membership_update_number != m_session->get_local_session_membership_update_number())
         {
             s_machine_identifier peer_machine_identifiers[16];
             for (long peer_index = 0; peer_index < 16; peer_index++)
@@ -1099,15 +1099,15 @@ void c_simulation_watcher::generate_player_updates(
             }
             for (long player_index = 0; player_index < 16; player_index++)
             {
-                const s_player_collection_player *collection_player = &m_players.players[player_index];
-                if (TEST_BIT(m_players.valid_mask, player_index) && !collection_player->left_game)
+                const s_player_collection_player *collection_player = &m_player_collection.players[player_index];
+                if (TEST_BIT(m_player_collection.player_valid_mask, player_index) && !collection_player->left_game)
                 {
                     if (player_update_must_leave_game(player_index, collection_player, membership->get_peer_valid_flags(),
                             peer_machine_identifiers, membership->get_player_valid_flags(), membership->get_players()))
                     {
                         simulation_player_update *update = player_update_allocate(player_update_count, maximum_player_update_count,
                             player_updates);
-                        simulation_player_update_generate_left_game(update, &m_players, player_index, &collection_player->identifier);
+                        simulation_player_update_generate_left_game(update, &m_player_collection, player_index, &collection_player->identifier);
                         handle_player_leave_game(player_index);
                     }
                 }
@@ -1117,8 +1117,8 @@ void c_simulation_watcher::generate_player_updates(
                 if (membership->is_player_valid(player_index))
                 {
                     const s_network_session_player *network_player = membership->get_player(player_index);
-                    const s_player_collection_player *collection_player = &m_players.players[player_index];
-                    if (!TEST_BIT(m_players.valid_mask, player_index) || collection_player->left_game)
+                    const s_player_collection_player *collection_player = &m_player_collection.players[player_index];
+                    if (!TEST_BIT(m_player_collection.player_valid_mask, player_index) || collection_player->left_game)
                     {
                         bool add_player = true;
                         const s_machine_identifier *machine_identifier = &peer_machine_identifiers[network_player->peer_index];
@@ -1130,9 +1130,9 @@ void c_simulation_watcher::generate_player_updates(
                         {
                             for (long test_player_index = 0; test_player_index < 16; test_player_index++)
                             {
-                                if (TEST_BIT(m_players.valid_mask, test_player_index))
+                                if (TEST_BIT(m_player_collection.player_valid_mask, test_player_index))
                                 {
-                                    const s_player_collection_player *test_player = &m_players.players[test_player_index];
+                                    const s_player_collection_player *test_player = &m_player_collection.players[test_player_index];
                                     if (!test_player->left_game &&
                                         memcmp(&test_player->machine_identifier, machine_identifier,
                                             sizeof(test_player->machine_identifier)) == 0 &&
@@ -1150,23 +1150,23 @@ void c_simulation_watcher::generate_player_updates(
                             long swap_player_index;
                             bool remove_existing_player;
                             player_update_find_swap_location(
-                                &m_players, player_index, &network_player->player_identifier, &swap_player_index, &remove_existing_player);
+                                &m_player_collection, player_index, &network_player->player_identifier, &swap_player_index, &remove_existing_player);
                             if (swap_player_index != NONE && swap_player_index != player_index)
                             {
                                 simulation_player_update *update = player_update_allocate(player_update_count,
                                     maximum_player_update_count, player_updates);
-                                simulation_player_update_generate_swap(update, &m_players, player_index, swap_player_index);
+                                simulation_player_update_generate_swap(update, &m_player_collection, player_index, swap_player_index);
                             }
                             if (remove_existing_player)
                             {
                                 simulation_player_update *update = player_update_allocate(player_update_count,
                                     maximum_player_update_count, player_updates);
-                                simulation_player_update_generate_remove(update, &m_players, player_index);
+                                simulation_player_update_generate_remove(update, &m_player_collection, player_index);
                             }
                             simulation_player_update *update = player_update_allocate(player_update_count, maximum_player_update_count,
                                 player_updates);
                             bool joined_in_progress = !m_game_revert_occurred;
-                            simulation_player_update_generate_add(update, &m_players, player_index, &network_player->player_identifier,
+                            simulation_player_update_generate_add(update, &m_player_collection, player_index, &network_player->player_identifier,
                                 machine_identifier, network_player->peer_user_index, network_player->controller_index,
                                 &network_player->player_data, joined_in_progress);
                         }
@@ -1177,11 +1177,11 @@ void c_simulation_watcher::generate_player_updates(
                         simulation_player_update *update = player_update_allocate(player_update_count, maximum_player_update_count,
                             player_updates);
                         simulation_player_update_generate_configuration(
-                            update, &m_players, player_index, &network_player->player_identifier, &network_player->player_data);
+                            update, &m_player_collection, player_index, &network_player->player_identifier, &network_player->player_data);
                     }
                 }
             }
-            m_last_player_update = m_session->get_local_session_membership_update_number();
+            m_player_last_local_membership_update_number = m_session->get_local_session_membership_update_number();
             m_changes_pending_acknowledgement = *player_update_count > previous_update_count;
             m_game_revert_occurred = false;
         }

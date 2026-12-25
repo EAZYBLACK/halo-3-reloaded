@@ -12,7 +12,7 @@ struct s_effect_creation_data {
     c_tag_index definition_index;
     long object_index;
     s_damage_owner damage_owner;
-    unsigned char damage_reporting_type;
+    unsigned char damage_reporting_info;
     long parent_particle_index;
     short node_index;
     short explicit_marker_index;

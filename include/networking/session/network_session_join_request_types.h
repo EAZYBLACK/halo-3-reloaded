@@ -28,12 +28,12 @@ struct s_network_session_join_request_player                // 0x40
 struct s_network_session_join_request_payload               // 0xdc (March type name: join_remote_session's argument)
 {
     long payload_type;                                      // "payload-type"
-    char payload_data[0xdc - 4];                            // the payload_type's data (raw until typed)
+    char group_payload[0xdc - 4];                            // the payload_type's data (raw until typed)
 };
 struct s_network_session_join_request
 {
     unsigned __int64 join_nonce;                            // "join-nonce"
-    unsigned __int64 join_party_nonce;                      // "join-party-nonce"
+    unsigned __int64 party_nonce;                      // "join-party-nonce"
     long joining_peer_count;                                // March assert
     s_network_session_join_request_peer joining_peers[16];
     long joining_player_count;                              // "joining-player-count"

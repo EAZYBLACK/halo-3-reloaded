@@ -90,7 +90,7 @@ s_material_effect_material *material_effect_find_material_internal(
                 break;
             }
         }
-        current_material_type = global_material->parent_material_type;
+        current_material_type = global_material->parent_type;
     }
     return result;
 }
@@ -133,7 +133,7 @@ s_material_effect_material *global_material_material_effect_find_material_recurs
         s_global_material_definition *material = current_material_type.get_material(global_game_globals);
         if (material->material_effects.index != NONE)
             result = material_effect_find_material(material->material_effects.index, effect_type, search, target_material_type);
-        current_material_type = material->parent_material_type;
+        current_material_type = material->parent_type;
     }
     return result;
 }
@@ -168,7 +168,7 @@ static int probe_mfx_enabled()
                 char text[600];
                 long n = 0;
                 n += strlen(csnzprintf(text, sizeof(text), "game: matg %ld id=%08lx parent=%d flags=%x foot=%d snd=", i,
-                    (unsigned long)m->material_id, (int)m->parent_material_type.m_index, (unsigned)m->flags, (int)(m->material_effects.index & 0xffff)));
+                    (unsigned long)m->material_name, (int)m->parent_type.m_index, (unsigned)m->flags, (int)(m->material_effects.index & 0xffff)));
                 for (long s = 0; s < 17; s++)
                     n += strlen(csnzprintf(text + n, sizeof(text) - n, "%d%s", m->sounds[s].index == NONE ? -1 : (int)(m->sounds[s].index & 0xffff), s < 16 ? "," : ""));
                 csnzprintf(text + n, sizeof(text) - n, " inherit=%lx\n", (unsigned long)m->sweetener_inheritance_flags);

@@ -43,7 +43,7 @@ private:
     unsigned char m_control_point_data[36];
     real_vector4d m_keys;
     struct { float x, y, z; } m_inverse_ranges;
-    real_vector4d m_coefficients;
+    real_vector4d m_y_delta_vector;
 };
 
 class c_multi_part_function_compact
@@ -68,7 +68,7 @@ private:
     {
         return (const s_function_part *)((const char *)part + get_size_of_part((c_function_definition::e_function_type)part->type));
     }
-    long m_part_count;
+    long m_function_count;
     s_function_part m_parts[1];
 };
 

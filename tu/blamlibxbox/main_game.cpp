@@ -153,7 +153,7 @@ static __forceinline const game_options *main_game_options_get()
 
 static __forceinline void main_game_user_interface_enter_game_shell()
 {
-    long milliseconds = g_user_interface_globals.milliseconds.peek();
+    long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
     __lwsync();
     _InterlockedExchange(&g_user_interface_globals.last_event_handled_milliseconds.value, milliseconds);
 }
@@ -884,7 +884,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
         main_game_globals.game_loaded_status = 6;
     }
     if (main_kick_startup_masking_sequence(1) != 0) {
-        bool playing_bink = bink_globals.active != 0 && bink_globals.enabled != 0;
+        bool playing_bink = bink_globals.initialized != 0 && bink_globals.playing != 0;
         if (!playing_bink) {
             if (g_main_game_previous_game_mode == 1 && options->game_mode == 1)
                 loading_basic_progress_enable(path);
@@ -965,7 +965,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
         main_halt_and_display_errors();
     input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
     input_update();
-    bink_globals.ready = 1;
+    bink_globals.map_load_complete = 1;
     if (bink_playback_is_playing()) {
         do {
             input_update();
@@ -1044,16 +1044,16 @@ bool main_game_change_immediate(const game_options *options)
 #if !defined(_XBOX) || defined(__clang__)
                         // Preparing a checkpoint can re-enter main_game_change_immediate.
                         // Consume the Resume request once, before changing maps.
-                        long controller_index = _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
+                        long controller_index = _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
 #else
-                        long controller_index = g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.peek();
+                        long controller_index = g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.peek();
 #endif
                         if (controller_index != -1)
                         {
                             game_state_try_and_load_from_persistent_storage((e_controller_index)controller_index);
 #if defined(_XBOX) && !defined(__clang__)
                             __lwsync();
-                            _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
+                            _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
 #endif
                         }
                     }

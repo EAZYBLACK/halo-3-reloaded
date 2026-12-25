@@ -22,7 +22,7 @@ public:
     s_vehicle_engine engine;
     c_animation_id ground_speed_animation_id;
     c_animation_id turn_animation_id;
-    char spare_before_turn_angle[0x28 - 0x1c];
+    char m_last_relative_angular_velocity[0x28 - 0x1c];
     float wheel;
     float wheel_speed;
     float turn;

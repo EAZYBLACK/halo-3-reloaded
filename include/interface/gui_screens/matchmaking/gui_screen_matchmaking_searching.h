@@ -36,7 +36,7 @@ enum e_parse_xml_stat
 
 struct s_matchmaking_tips
 {
-    long count;
+    long tip_count;
     unsigned char tips[40][256];
 };
 

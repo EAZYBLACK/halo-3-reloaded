@@ -251,7 +251,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long
                     if (velocity.i * velocity.i + (velocity.k * velocity.k + velocity.j * velocity.j) <
                         g_camera_globals.dead_camera_minimum_falling_velocity * g_camera_globals.dead_camera_minimum_falling_velocity)
                         active = (float)(game_time_globals->time - last_active_time) >=
-                            (float)game_time_globals->ticks_per_second * g_camera_globals.dead_camera_time_in_seconds;
+                            (float)game_time_globals->tick_rate * g_camera_globals.dead_camera_time_in_seconds;
                 }
                 if (!active && tls_game_globals()->options.game_mode != 1)
                 {

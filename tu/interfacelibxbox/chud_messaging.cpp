@@ -134,12 +134,12 @@ extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const w
 
 static __forceinline long chud_messaging_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)game_time_globals->ticks_per_second * seconds + 0.5f);
+    return (long)((float)game_time_globals->tick_rate * seconds + 0.5f);
 }
 
 static __forceinline float chud_messaging_seconds_to_ticks_real(float seconds)
 {
-    return (float)game_time_globals->ticks_per_second * seconds;
+    return (float)game_time_globals->tick_rate * seconds;
 }
 
 // @address 0xa8a68 pow
@@ -168,7 +168,7 @@ void c_chud_messaging_manager::update_medals(long)
     }
     float maximum = (float)(long)(((game_globals->options.game_mode - 1) != 0) + 3);
     float limit = maximum + 1.0f;
-    float step = 1.0f / ((float)game_time_globals->ticks_per_second * 0.25f);
+    float step = 1.0f / ((float)game_time_globals->tick_rate * 0.25f);
     for (i = 0; i < 4; ++i)
     {
         s_chud_medal_message *medal = &medals[i];

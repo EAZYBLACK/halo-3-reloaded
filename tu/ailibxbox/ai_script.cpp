@@ -1027,8 +1027,8 @@ extern "C" void ai_scripting_flood_disperse(int ai_index, int objective_index)
 {
     float rounding = 0.5f;
     float minimum_delay = k_ai_script_swarm_minimum_delay;
-    short thirty_ticks = (short)(int)((float)game_time_globals->ticks_per_second * 30.0f + rounding);
-    long fifteen_ticks = (long)((float)game_time_globals->ticks_per_second * 15.0f + rounding);
+    short thirty_ticks = (short)(int)((float)game_time_globals->tick_rate * 30.0f + rounding);
+    long fifteen_ticks = (long)((float)game_time_globals->tick_rate * 15.0f + rounding);
     if (fifteen_ticks == NONE)
         ai_globals->infection_allowed_time = NONE;
     else
@@ -1066,7 +1066,7 @@ extern "C" void ai_scripting_flood_disperse(int ai_index, int objective_index)
             unit_datum *creature;
             while ((creature = script_swarm_next(&creatures)) != 0) {
                 ((creature_datum *)creature)->creature.lifetime_ticks =
-                    (short)(int)(ai_script_swarm_random_delay(TLS_RANDOM_SEED, minimum_delay) * (float)game_time_globals->ticks_per_second +
+                    (short)(int)(ai_script_swarm_random_delay(TLS_RANDOM_SEED, minimum_delay) * (float)game_time_globals->tick_rate +
                         rounding);
             }
         }
@@ -1129,7 +1129,7 @@ void ai_scripting_set_blind(long ai_index, bool blind) {
 
 static __forceinline long ai_script_see_game_seconds_to_ticks_round(float seconds, float rounding)
 {
-    return (long)(seconds * (float)game_time_globals->ticks_per_second + rounding);
+    return (long)(seconds * (float)game_time_globals->tick_rate + rounding);
 }
 
 // @address 0x5217c8 ?ai_magically_see@@YAXJJ@Z
@@ -1349,10 +1349,10 @@ extern "C" void ai_scripting_migrate_infantry(long ai_index, long squad_index)
             ai_index_squad_iterator squad_iterator;
             ::ai_index_squad_iterator_new(ai_index, &squad_iterator);
             if (ai_index_squad_iterator_next(&squad_iterator) != 0) {
-                short squad_index_cached = unit->biped.squad_index;
+                short squad_index_cached = unit->biped.death_squad_index;
                 do {
                     if (squad_index_cached == squad_iterator.squad_index) {
-                        unit->biped.squad_index = (short)squad_index;
+                        unit->biped.death_squad_index = (short)squad_index;
                         count++;
                         break;
                     }
@@ -1403,10 +1403,10 @@ void ai_scripting_migrate_internal(long ai_index, long squad_index, bool, bool)
         ai_index_squad_iterator iterator;
         ::ai_index_squad_iterator_new(ai_index, &iterator);
         if (ai_index_squad_iterator_next(&iterator) != 0) {
-            short squad_index_cached = unit->biped.squad_index;
+            short squad_index_cached = unit->biped.death_squad_index;
             do {
                 if (squad_index_cached == iterator.squad_index) {
-                    unit->biped.squad_index = (short)squad_index;
+                    unit->biped.death_squad_index = (short)squad_index;
                     count++;
                     break;
                 }
@@ -2133,7 +2133,7 @@ short ai_play_line_at_player(long p0, long p1)
                 prop_ref_datum *best_ref = datum_get<prop_ref_datum>(prop_ref_data, best_index);
                 actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
                 if (actor->glance_priority <= 2) {
-                    short ticks = game_time_globals->ticks_per_second;
+                    short ticks = game_time_globals->tick_rate;
                     long ticks_value = (long)((float)ticks * 2.0f + rounding);
                     actor->glance_timer = (short)ticks_value;
                     ai_play_line_direction_to_object(&actor->glance_direction, best_ref->object_index);
@@ -2417,7 +2417,7 @@ extern "C" void squads_test_activation()
             else
                 squad->ticks_outside_of_pvs += (short)ticks;
             if (!active) {
-                if (squad->ticks_outside_of_pvs < 20 * game_time_globals->ticks_per_second && ::squad_valid_task(squad)) {
+                if (squad->ticks_outside_of_pvs < 20 * game_time_globals->tick_rate && ::squad_valid_task(squad)) {
                     squad_area_iterator area_iterator;
                     squad_area_iterator_new(&area_iterator, (short)iterator.index, 7, 3, false, _pureform_none);
                     while (squad_area_iterator_next(&area_iterator) != NONE && !active) {

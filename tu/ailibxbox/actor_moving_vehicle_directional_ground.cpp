@@ -210,7 +210,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
         }
         float pathfinding_radius = properties->ai_pathfinding_radius;
         actor_find_pathfinding_location(actor_index);
-        const real_point3d *point = &actor->pathfinding_point.point;
+        const real_point3d *point = &actor->pathfinding_point.m_point;
         real_vector3d local_right_vector;
         ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.location[0], right, &local_right_vector);
         const real_vector3d *local_right = &local_right_vector;
@@ -617,7 +617,7 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                 float round_angle = 0.0f;
                 if (next_step_valid && state->angle > 0.0f && !state->rev)
                     round_angle = actor_moving_vehicle_round_turn(actor_index, vehicle_index, !last_step,
-                        &position.xy, &path->steps[path->step_index].point.point.xy,
+                        &position.xy, &path->steps[path->step_index].point.m_point.xy,
                         &next_direction.xy, obstacle_list);
                 float angle = state->left ? state->angle : -state->angle;
                 float scale = 0.0f;

@@ -241,13 +241,13 @@ void c_life_cycle_state_handler::reset_session_state()
         return;
     if (context->is_host())
         context->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
-    holder->m_entry_data_size = 0;
+    holder->m_pending_state_change_entry_data_size = 0;
     holder->m_pending_state_change = true;
     holder->m_pending_state = _life_cycle_state_pre_game;
     for (int i = 0; i < 4; i++)
-        ((long *)holder->m_entry_data)[i] = 0;
-    if (holder->m_entry_data_size > 0)
-        memcpy(holder->m_entry_data, 0, holder->m_entry_data_size);
+        ((long *)holder->m_pending_state_change_entry_data)[i] = 0;
+    if (holder->m_pending_state_change_entry_data_size > 0)
+        memcpy(holder->m_pending_state_change_entry_data, 0, holder->m_pending_state_change_entry_data_size);
 }
 
 // 0x94818
@@ -752,7 +752,7 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     globals->manager.m_observer=g_network_observer;
     globals->manager.m_session_manager=g_network_session_manager;
     globals->manager.m_active_squad_session=g_network_sessions;
-    globals->manager.m_target_squad_session=(c_network_session *)squad;
+    globals->manager.m_target_session=(c_network_session *)squad;
     globals->manager.m_group_session=(c_network_session *)group;
     globals->manager.m_pending_state_change=false;
     globals->manager.m_cached_identifier_valid=false;

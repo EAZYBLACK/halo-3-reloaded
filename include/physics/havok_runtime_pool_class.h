@@ -94,26 +94,26 @@ private:
             int row_index = row;
             int row_size = m_row_sizes[row_index];
             int chopped_size = row_size;
-            if (row_size + m_page_next > m_page_end)
+            if (row_size + m_current_page_space > m_current_page_end)
             {
                 if (get_total_page_count() < k_runtime_pool_page_count)
                 {
                     char *page = m_pages[m_small_page_count++];
-                    m_page_start = page;
-                    m_page_next = m_page_start;
-                    m_page_end = m_page_next + k_runtime_pool_small_page_limit;
+                    m_current_page_start = page;
+                    m_current_page_space = m_current_page_start;
+                    m_current_page_end = m_current_page_space + k_runtime_pool_small_page_limit;
                     m_page_count++;
                 }
                 else
                     return 0;
             }
-            char *block = m_page_next;
-            m_page_next = row_size + m_page_next;
+            char *block = m_current_page_space;
+            m_current_page_space = row_size + m_current_page_space;
             int allocations_in_use = m_allocations_in_use[row_index].allocations_in_use;
-            while ((chopped_size < 512 || (chopped_size & 0xff) != 0) && row_size + m_page_next < m_page_end)
+            while ((chopped_size < 512 || (chopped_size & 0xff) != 0) && row_size + m_current_page_space < m_current_page_end)
             {
-                putOnFreeList(record_chopped_allocation(m_page_next, row_index, false), row_index);
-                m_page_next = row_size + m_page_next;
+                putOnFreeList(record_chopped_allocation(m_current_page_space, row_index, false), row_index);
+                m_current_page_space = row_size + m_current_page_space;
                 chopped_size += row_size;
             }
             m_allocations_in_use[row_index].allocations_in_use = allocations_in_use;
@@ -149,9 +149,9 @@ public:
         return (char *)block >= m_pages[0] && (char *)block <= m_pages[0] + sizeof(m_pages);
     }
 
-    char *m_page_start;
-    char *m_page_end;
-    char *m_page_next;
+    char *m_current_page_start;
+    char *m_current_page_end;
+    char *m_current_page_space;
     void *m_free_lists[k_runtime_pool_row_count];
     int m_row_sizes[k_runtime_pool_row_count];
     signed char m_small_rows[513];

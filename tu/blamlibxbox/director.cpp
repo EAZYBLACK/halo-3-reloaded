@@ -938,7 +938,7 @@ extern "C" {
 
 static __forceinline s_cinematics_name_entry *cinematic_new_object_entry(long index)
 {
-    return &cinematic_new_globals->entries[index];
+    return &cinematic_new_globals->object[index];
 }
 
 // @address 0x251e70 ?cinematic_object_create_cinematic_anchor@@YAXPBDJ@Z

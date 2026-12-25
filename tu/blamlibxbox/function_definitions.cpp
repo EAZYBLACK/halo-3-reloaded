@@ -98,7 +98,7 @@ __forceinline long c_multi_part_function_compact::get_size_in_bytes() const
 {
     long size = 4;
     const s_function_part *part = m_parts;
-    for (byte index = 0; index < m_part_count; ++index)
+    for (byte index = 0; index < m_function_count; ++index)
     {
         size += get_size_of_part((c_function_definition::e_function_type)part->type);
         part = increment_function_part_pointer(part);
@@ -240,7 +240,7 @@ inline float c_multi_part_function_compact::evaluate(float value) const
     bool found = false;
     float result = 0.0f;
     const s_function_part *part = m_parts;
-    for (long index = 0; index < m_part_count && !found; ++index)
+    for (long index = 0; index < m_function_count && !found; ++index)
     {
         switch (part->type)
         {
@@ -418,7 +418,7 @@ inline float c_linear_key_function::evaluate(float value) const
     weights.z = MIN(MAX(weights.z, 0.0f), 1.0f);
     weights.w = (value - m_keys.z) * m_inverse_ranges.z;
     weights.w = MIN(MAX(weights.w, 0.0f), 1.0f);
-    return dot_product4d(&weights, &m_coefficients);
+    return dot_product4d(&weights, &m_y_delta_vector);
 }
 
 // @address 0x2bc558 ?increment_multi_part_function_pointer@c_multi_part_function_iterator@@SAPAVc_multi_part_function_compact@@PAV2@E@Z

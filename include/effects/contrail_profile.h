@@ -20,26 +20,26 @@ public:
     __forceinline float get_lifespan() const { return lifespan; }
     __forceinline const real_point3d *get_position() const { return &position; }
     __forceinline const real_vector3d *get_velocity() const { return &velocity; }
-    __forceinline const unsigned short *get_random_seed_ref() const { return random; }
+    __forceinline const unsigned short *get_random_seed_ref() const { return m_random_seed; }
     __forceinline float get_cumulative_length() const { return cumulative_length; }
-    __forceinline const real_argb_color *get_color() const { return &color; }
+    __forceinline const real_argb_color *get_color() const { return &m_initial_color; }
     __forceinline float get_scale() const { return initial_alpha; }
     long identifier;
-    long sibling;
+    long m_next_sibling_index;
     unsigned long flags;
     float age;
     float lifespan;
-    unsigned short random[4];
+    unsigned short m_random_seed[4];
     real_point3d position;
     real_vector3d velocity;
     float cumulative_length;
-    real_argb_color color;
+    real_argb_color m_initial_color;
     float initial_alpha;
     __forceinline bool get_temporary() const { return (flags & 1) != 0; }
     __forceinline void set_temporary(bool temporary) { if (temporary) flags |= 1; else flags &= ~1u; }
     static long create(const class c_contrail *contrail);
     static __forceinline c_contrail_profile *get(long index) { return datum_get<c_contrail_profile>(g_contrail_profile_data, index); }
-    __forceinline long get_next_sibling_index() const { return sibling; }
+    __forceinline long get_next_sibling_index() const { return m_next_sibling_index; }
     static __forceinline void destroy(long index) { ::datum_delete(g_contrail_profile_data, index); }
     static void dispose_from_map();
 };

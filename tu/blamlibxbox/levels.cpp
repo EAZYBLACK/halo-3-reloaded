@@ -624,7 +624,7 @@ extern "C" void levels_update(void)
         busy = handle != -1 && g_level_globals.enumeration_complete.peek() == 0;
         if (!busy)
         {
-            blocked = bink_globals.active != 0 && bink_globals.enabled != 0;
+            blocked = bink_globals.initialized != 0 && bink_globals.playing != 0;
             if (!blocked)
             {
                 task.enumerate_levels.stage = 0;

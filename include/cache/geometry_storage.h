@@ -17,13 +17,13 @@ class c_tag_resource_cache_thread_lock_lock_freeish;
 struct s_resource_access_cookie;
 class c_tag_resource_thread_access {
 public:
-    long m_acquired_access_storage[9];
-    c_tag_resource_cache_file_access_cache *m_access_cache_storage[9];
+    long m_per_thread_acquired_access_cache_storage[9];
+    c_tag_resource_cache_file_access_cache *m_per_thread_access_cache_storage[9];
     long m_acquired_access_count;
     long *m_per_thread_acquired_access_cache;
     long m_access_cache_count;
     c_tag_resource_cache_file_access_cache **m_per_thread_access_cache;
-    c_read_write_lock m_access_lock;
+    c_read_write_lock m_resource_access_state_read_write_lock;
     c_tag_resource_cache_thread_lock_lock_freeish *m_resource_thread_access_lock;
 private:
     friend class c_cache_file_tag_resource_runtime_manager;
@@ -112,12 +112,12 @@ struct s_cache_file_resource_runtime_active_zone_state
 {
         __forceinline void reset()
         {
-            for (long index = 0; index < NUMBEROF(m_state_words); index++)
-                m_state_words[index] = 0;
+            for (long index = 0; index < NUMBEROF(m_zone_state); index++)
+                m_zone_state[index] = 0;
             prefetching_shared_file_index = NONE;
         }
 
-        union { long m_state_words[8]; s_scenario_zone_state zone_state; };
+        union { long m_zone_state[8]; s_scenario_zone_state zone_state; };
         long prefetching_shared_file_index;
 };
 struct s_cache_file_tag_resource_zone_names

@@ -211,8 +211,8 @@ struct c_keyframe_codec
   unsigned long channel_info = header->rotation_channels[node];
   long count = channel_info & 0xfff;
   unsigned long first = channel_info >> 12;
-  t_key *times = animation_compute_orientations_keyframe_times(header, header->rotation_times_offset, first, (t_key *)0);
-  __int64 *values = (__int64 *)((char *)header + (first * 8 + header->rotation_values_offset));
+  t_key *times = animation_compute_orientations_keyframe_times(header, header->rotation_key_time_offset, first, (t_key *)0);
+  __int64 *values = (__int64 *)((char *)header + (first * 8 + header->rotation_key_payload_offset));
   long lo = find_key(times, count, frame0);
   t_key *key_time = &times[lo];
   __int64 *key = &values[lo];
@@ -259,9 +259,9 @@ struct c_keyframe_codec
   unsigned long channel_info = *(unsigned long *)((char *)header + header->translation_channels_offset + node * 4);
   long count = channel_info & 0xfff;
   unsigned long first = channel_info >> 12;
-  t_key *times = animation_compute_orientations_keyframe_times(header, header->translation_times_offset, first, (t_key *)0);
+  t_key *times = animation_compute_orientations_keyframe_times(header, header->translation_key_time_offset, first, (t_key *)0);
   const c_raw_translation_value *values = (const c_raw_translation_value *)((const char *)header +
-   (first * 12 + header->translation_values_offset));
+   (first * 12 + header->translation_key_payload_offset));
   long lo = find_key(times, count, frame0);
   t_key *key_time = &times[lo];
   const c_raw_translation_value *key = &values[lo];
@@ -285,7 +285,7 @@ struct c_keyframe_codec
   long count = channel_info & 0xfff;
   unsigned long first = channel_info >> 12;
   t_key *times = animation_compute_orientations_scale_times<t_key>(header, first);
-  real *values = (real *)((char *)header + (first * 4 + header->scale_values_offset));
+  real *values = (real *)((char *)header + (first * 4 + header->scale_key_payload_offset));
   long lo = find_key(times, count, frame0);
   t_key *key_time = &times[lo];
   real *key = &values[lo];
@@ -325,8 +325,8 @@ struct c_interpolated_keyframe_codec : c_keyframe_codec<t_key, true>
   unsigned long channel_info = *(unsigned long *)((char *)header + header->scale_channels_offset + node * 4);
   long count = channel_info & 0xfff;
   unsigned long first = channel_info >> 12;
-  t_key *times = animation_compute_orientations_keyframe_times(header, header->scale_times_offset, first, (t_key *)0);
-  real *values = (real *)((char *)header + (first * 4 + header->scale_values_offset));
+  t_key *times = animation_compute_orientations_keyframe_times(header, header->scale_key_time_offset, first, (t_key *)0);
+  real *values = (real *)((char *)header + (first * 4 + header->scale_key_payload_offset));
   long lo = find_key(times, count, frame0);
   t_key *key_time = &times[lo];
   real *key = &values[lo];
@@ -1348,7 +1348,7 @@ static __forceinline unsigned short *animation_compute_orientations_keyframe_tim
 template <typename t_key>
 static __forceinline t_key *animation_compute_orientations_scale_times(const s_keyframe_codec_header *header, unsigned long first)
 {
- return (t_key *)((char *)header + header->scale_times_offset) + first;
+ return (t_key *)((char *)header + header->scale_key_time_offset) + first;
 }
 
 

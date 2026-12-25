@@ -219,7 +219,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
   if (count_bits<unsigned long>(m_current_progress.rematch_party_player_mask) >
       count_bits<unsigned long>(m_last_seen_party_up_mask))
   {
-   ::user_interface_play_sound(_ui_sound_party_up, m_core_definition.sound_override_reference_index);
+   ::user_interface_play_sound(_ui_sound_party_up, m_definition.sound_override_reference_index);
    m_last_seen_party_up_mask = m_current_progress.rematch_party_player_mask;
   }
  }
@@ -379,7 +379,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_time, unsig
  {
   long sound_threshold = get_constants_datasource_integer(60);
   if (seconds <= sound_threshold && seconds > 0)
-   ::user_interface_play_sound((e_user_interface_sound_effect)(seconds == 1 ? 16 : 15), m_core_definition.sound_override_reference_index);
+   ::user_interface_play_sound((e_user_interface_sound_effect)(seconds == 1 ? 16 : 15), m_definition.sound_override_reference_index);
  }
  if (timer)
  {
@@ -450,7 +450,7 @@ bool c_gui_screen_postgame_lobby::handle_list_item_chosen(
       }
      }
     } else {
-     ::user_interface_play_sound(_ui_sound_error, this->m_core_definition.sound_override_reference_index);
+     ::user_interface_play_sound(_ui_sound_error, this->m_definition.sound_override_reference_index);
     }
    }
   }

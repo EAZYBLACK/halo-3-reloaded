@@ -55,11 +55,11 @@ enum e_session_game_start_status;
 
 enum e_session_game_start_error;
 
-typedef char gui_roster_configuration_offset[(offsetof(c_gui_roster_data::s_player_row, configuration) == 0x18) ? 1 : -1];
+typedef char gui_roster_player_configuration_offset[(offsetof(c_gui_roster_data::s_player_row, player_configuration) == 0x18) ? 1 : -1];
 
 typedef char gui_roster_team_offset[(offsetof(c_gui_roster_data::s_player_row, skill) == 0x12c) ? 1 : -1];
 
-typedef char gui_roster_flags_offset[(offsetof(c_gui_roster_data::s_player_row, flags) == 0x15c) ? 1 : -1];
+typedef char gui_roster_special_status_offset[(offsetof(c_gui_roster_data::s_player_row, special_status) == 0x15c) ? 1 : -1];
 typedef char gui_roster_party_skill_offset[(offsetof(c_gui_roster_data::s_player_row, party_skill) == 0x164) ? 1 : -1];
 
 typedef char gui_roster_row_size[(sizeof(c_gui_roster_data::s_player_row) == 0x170) ? 1 : -1];
@@ -100,27 +100,27 @@ c_gui_roster_data::s_player_row *c_gui_roster_data::add_player_internal(
     if (space_available) {
         s_player_row *row = &m_players[m_player_count];
         memset(row, 0, sizeof(*row));
-        row->type = row_type;
-        row->player_index = player_index;
+        row->player_row_type = row_type;
+        row->session_player_index = player_index;
         row->skill = 0;
         row->experience = 0;
         if (identifier) {
-            row->identifier = *identifier;
-            row->identifier_valid = true;
+            row->player_identifier = *identifier;
+            row->player_identifier_valid = true;
         }
         if (configuration) {
-            row->configuration = *configuration;
-            row->configuration_valid = true;
+            row->player_configuration = *configuration;
+            row->player_configuration_valid = true;
             if (use_team_overrides) {
                 row->skill = configuration->host.hopper_stats_valid ? configuration->host.hopper_skill_display : -1;
                 row->experience = configuration->host.global_stats_valid ? configuration->host.global_experience : -1;
             }
         }
-        row->controller_index = controller;
-        row->voice = voice;
+        row->local_controller_index = controller;
+        row->voice_state = voice;
         row->party_bar_length = 0;
-        row->flags = flags;
-        row->matchmaking = matchmaking;
+        row->special_status = flags;
+        row->in_matchmaking = matchmaking;
         ++m_player_count;
         result = row;
     }
@@ -172,8 +172,8 @@ bool c_gui_roster_data::get_player_identifier(long element_handle, s_player_iden
     bool result = false;
     if (element_handle >= 0 && element_handle < m_player_count) {
         s_player_row *row = &m_players[element_handle];
-        if (row->identifier_valid) {
-            *identifier = row->identifier;
+        if (row->player_identifier_valid) {
+            *identifier = row->player_identifier;
             result = true;
         }
     }
@@ -185,8 +185,8 @@ bool c_gui_roster_data::get_player_configuration_value(long element_handle, s_pl
     bool result = false;
     if (element_handle >= 0 && element_handle < m_player_count) {
         s_player_row *row = &m_players[element_handle];
-        if (row->configuration_valid) {
-            *configuration = row->configuration;
+        if (row->player_configuration_valid) {
+            *configuration = row->player_configuration;
             result = true;
         }
     }
@@ -218,31 +218,31 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
         s_player_row *row = &m_players[element_handle];
         switch (value_name) {
         case _roster_data_column_player_index:
-            *value = row->player_index;
+            *value = row->session_player_index;
             result = true;
             break;
         case _roster_data_column_team_index:
-            *value = row->configuration.host.team_index;
+            *value = row->player_configuration.host.team_index;
             result = true;
             break;
         case _roster_data_column_controller:
-            *value = row->controller_index;
+            *value = row->local_controller_index;
             result = true;
             break;
         case _roster_data_column_base_color:
-            *value = row->configuration.client.appearance.change_colors[0];
+            *value = row->player_configuration.client.appearance.change_colors[0];
             result = true;
             break;
         case _roster_data_column_voice:
-            *value = row->voice;
+            *value = row->voice_state;
             result = true;
             break;
         case _roster_data_column_type:
-            *value = row->type;
+            *value = row->player_row_type;
             result = true;
             break;
         case _roster_data_column_disabled:
-            *value = row->flags;
+            *value = row->special_status;
             result = true;
             break;
         case _roster_data_column_rank: {
@@ -254,11 +254,11 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             long computed_difference = 0;
             long computed_rank = 0;
             long computed_grade = 0;
-            multiplayer_game_hopper_compute_player_experience_rank_and_grade(&row->configuration, &global_experience, &global_rank,
+            multiplayer_game_hopper_compute_player_experience_rank_and_grade(&row->player_configuration, &global_experience, &global_rank,
                 &global_grade, &computed_difference, &computed_rank, &computed_grade);
             long rank = global_rank;
             long grade = global_grade;
-            if (row->matchmaking) {
+            if (row->in_matchmaking) {
                 rank = computed_rank;
                 grade = computed_grade;
             }
@@ -267,7 +267,7 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             break;
         }
         case _roster_data_column_matchmaking:
-            *value = row->matchmaking ? 1 : 0;
+            *value = row->in_matchmaking ? 1 : 0;
             result = true;
             break;
         case _roster_data_column_skill:
@@ -279,7 +279,7 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             result = true;
             break;
         case _roster_data_column_bungienet_user:
-            *value = row->configuration.client.bungienet_user;
+            *value = row->player_configuration.client.bungienet_user;
             result = true;
             break;
         }
@@ -311,25 +311,25 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
         if (value_name <= _roster_data_column_looking_for_player) {
             if (value_name != _roster_data_column_looking_for_player) {
                 if (value_name != _roster_data_column_press_a_to_join) {
-                    if (value_name == _roster_data_column_name && row->type == _player_row_player) {
-                        value->set(row->configuration.host.name);
+                    if (value_name == _roster_data_column_name && row->player_row_type == _player_row_player) {
+                        value->set(row->player_configuration.host.name);
                         result = true;
                     }
                 }
-                else if (row->type == 3) {
+                else if (row->player_row_type == 3) {
                     gui_roster_data_global_string_get(_roster_data_column_press_a_to_join, value);
                     result = true;
                 }
             }
-            else if (row->type == 2) {
+            else if (row->player_row_type == 2) {
                 gui_roster_data_global_string_get(_roster_data_column_looking_for_player, value);
                 result = true;
             }
         }
         else {
             if ((unsigned long)(value_name - _roster_data_column_player_found) != 0) {
-                if ((unsigned long)(value_name - _roster_data_column_player_found) == 8 && row->type == _player_row_player) {
-                unsigned char model_choice = row->configuration.client.appearance.player_model_choice;
+                if ((unsigned long)(value_name - _roster_data_column_player_found) == 8 && row->player_row_type == _player_row_player) {
+                unsigned char model_choice = row->player_configuration.client.appearance.player_model_choice;
                 c_static_wchar_string<1024> rank_name;
                 if (model_choice == 1)
                     result = gui_roster_data_global_string_get(198, &rank_name);
@@ -337,13 +337,13 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
                     result = gui_roster_data_global_string_get(197, &rank_name);
                 if (result) {
                     c_static_wchar_string<256> service_tag;
-                    service_tag.set(row->configuration.client.appearance.service_tag);
+                    service_tag.set(row->player_configuration.client.appearance.service_tag);
                     value->print(L"%s - %s", rank_name.m_string, service_tag.m_string);
                     result = true;
                 }
                 }
             }
-            else if (row->type == 1) {
+            else if (row->player_row_type == 1) {
                 gui_roster_data_global_string_get(_roster_data_column_player_found, value);
                 result = true;
             }
@@ -361,15 +361,15 @@ static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, in
     if (ok) {
         s = &roster->m_players[n];
         memset(s, 0, sizeof(*s));
-        s->type = (c_gui_roster_data::e_player_row_type)type;
-        s->player_index = -1;
+        s->player_row_type = (c_gui_roster_data::e_player_row_type)type;
+        s->session_player_index = -1;
         s->skill = 0;
         s->experience = 0;
-        s->controller_index = _controller_none;
-        s->voice = c_gui_roster_data::_voice_not_talking;
+        s->local_controller_index = _controller_none;
+        s->voice_state = c_gui_roster_data::_voice_not_talking;
         s->party_bar_length = 0;
-        s->flags = 0;
-        s->matchmaking = false;
+        s->special_status = 0;
+        s->in_matchmaking = false;
         roster->m_player_count = roster->m_player_count + 1;
     }
 }
@@ -430,13 +430,13 @@ void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster)
         if (leader != 0)
         {
             match = 0;
-            if (current->type == 0 && leader->type == 0)
+            if (current->player_row_type == 0 && leader->player_row_type == 0)
             {
                 same_id = (current->squad_nonce == leader->squad_nonce) ? 1 : 0;
                 match = (int)same_id;
                 if (current->show_teams)
                 {
-                    match = (current->configuration.host.team_index == leader->configuration.host.team_index) & match;
+                    match = (current->player_configuration.host.team_index == leader->player_configuration.host.team_index) & match;
                 }
             }
             if ((unsigned char)match != 0)
@@ -464,7 +464,7 @@ extern "C" void gui_roster_data_update_row_session_data(c_gui_roster_data::s_pla
     int session_sequence_number;
     int leader_team_index;
     squad_leader_index = ::user_interface_squad_get_leader_player_index();
-    row_player_index = row->player_index;
+    row_player_index = row->session_player_index;
     saved_leader_index = squad_leader_index;
     session_peer_index = -1;
     truncated_row_index = (unsigned short)row_player_index;
@@ -489,8 +489,8 @@ extern "C" void gui_roster_data_update_row_session_data(c_gui_roster_data::s_pla
         }
     }
     row->squad_join_sequence_number = session_sequence_number;
-    row->is_squad_leader = false;
-    row->leader_team_index = -1;
+    row->is_leader = false;
+    row->leader_team = -1;
     if (saved_leader_index != -1)
     {
         leader_player_configuration = ::user_interface_squad_get_player_data(saved_leader_index);
@@ -498,8 +498,8 @@ extern "C" void gui_roster_data_update_row_session_data(c_gui_roster_data::s_pla
             leader_team_index = leader_player_configuration->host.team_index;
         else
             leader_team_index = -1;
-        row->leader_team_index = leader_team_index;
-        row->is_squad_leader = (saved_leader_index - row_player_index) == 0;
+        row->leader_team = leader_team_index;
+        row->is_leader = (saved_leader_index - row_player_index) == 0;
     }
     row->show_teams = ::user_interface_networking_should_show_teams();
 }
@@ -526,15 +526,15 @@ void gui_squad_roster_data_update_press_a_to_join_slots(c_gui_roster_data *roste
 
         c_gui_roster_data::s_player_row *row = &roster->m_players[roster->m_player_count];
         memset(row, 0, sizeof(*row));
-        row->type = c_gui_roster_data::_player_row_joinable_controller;
-        row->player_index = -1;
+        row->player_row_type = c_gui_roster_data::_player_row_joinable_controller;
+        row->session_player_index = -1;
         row->skill = 0;
         row->experience = 0;
-        row->controller_index = (e_controller_index)controller_index;
-        row->voice = c_gui_roster_data::_voice_not_talking;
+        row->local_controller_index = (e_controller_index)controller_index;
+        row->voice_state = c_gui_roster_data::_voice_not_talking;
         row->party_bar_length = 0;
-        row->flags = 0;
-        row->matchmaking = false;
+        row->special_status = 0;
+        row->in_matchmaking = false;
         ++roster->m_player_count;
     }
 }
@@ -577,20 +577,20 @@ extern "C" {
 long gui_roster_data_compare_squad_rows(const c_gui_roster_data::s_player_row *a, const c_gui_roster_data::s_player_row *b)
 {
     long result = 0;
-    bool equal = gui_roster_data_compare_long(a->type, b->type, &result);
-    if (equal && a->type != 0)
+    bool equal = gui_roster_data_compare_long(a->player_row_type, b->player_row_type, &result);
+    if (equal && a->player_row_type != 0)
     {
         result = 0;
         equal = false;
     }
     if (equal)
     {
-        if (a->is_squad_leader && !b->is_squad_leader)
+        if (a->is_leader && !b->is_leader)
         {
             result = -1;
             equal = false;
         }
-        else if (b->is_squad_leader)
+        else if (b->is_leader)
         {
             result = 1;
             equal = false;
@@ -600,26 +600,26 @@ long gui_roster_data_compare_squad_rows(const c_gui_roster_data::s_player_row *a
     {
         if (equal)
         {
-            if (a->configuration.host.team_index == a->leader_team_index && b->configuration.host.team_index != b->leader_team_index)
+            if (a->player_configuration.host.team_index == a->leader_team && b->player_configuration.host.team_index != b->leader_team)
             {
                 result = -1;
                 equal = false;
             }
-            else if (a->configuration.host.team_index != a->leader_team_index && b->configuration.host.team_index == b->leader_team_index)
+            else if (a->player_configuration.host.team_index != a->leader_team && b->player_configuration.host.team_index == b->leader_team)
             {
                 result = 1;
                 equal = false;
             }
         }
         if (equal)
-            equal = gui_roster_data_compare_long(a->configuration.host.team_index, b->configuration.host.team_index, &result);
+            equal = gui_roster_data_compare_long(a->player_configuration.host.team_index, b->player_configuration.host.team_index, &result);
     }
     if (equal)
         equal = gui_roster_data_compare_long(a->squad_join_sequence_number, b->squad_join_sequence_number, &result);
     if (equal)
         equal = gui_roster_data_compare_long_descending(a->machine_index, b->machine_index, &result);
     if (equal)
-        return wcsncmp(a->configuration.host.player_name, b->configuration.host.player_name, 16);
+        return wcsncmp(a->player_configuration.host.player_name, b->player_configuration.host.player_name, 16);
     return result;
 }
 }
@@ -630,14 +630,14 @@ long gui_roster_data_compare_group_rows(const c_gui_roster_data::s_player_row *a
 {
     long result = 0;
     bool equal = true;
-    gui_roster_data_compare_long(a->type, b->type, &result);
-    if (a->type != 0)
+    gui_roster_data_compare_long(a->player_row_type, b->player_row_type, &result);
+    if (a->player_row_type != 0)
     {
         result = 0;
         equal = false;
     }
     if (a->show_teams && equal)
-        equal = gui_roster_data_compare_long(a->configuration.host.team_index, b->configuration.host.team_index, &result);
+        equal = gui_roster_data_compare_long(a->player_configuration.host.team_index, b->player_configuration.host.team_index, &result);
     if (equal)
     {
         equal = gui_roster_data_compare_long(a->party_skill, b->party_skill, &result);
@@ -661,7 +661,7 @@ long gui_roster_data_compare_group_rows(const c_gui_roster_data::s_player_row *a
     if (equal)
         equal = gui_roster_data_compare_long((long)a->squad_nonce, (long)b->squad_nonce, &result);
     if (equal)
-        return wcsncmp(a->configuration.host.player_name, b->configuration.host.player_name, 16);
+        return wcsncmp(a->player_configuration.host.player_name, b->player_configuration.host.player_name, 16);
     return result;
 }
 }
@@ -717,10 +717,10 @@ c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player
 static __forceinline bool gui_roster_data_rows_match(const c_gui_roster_data::s_player_row *row, const c_gui_roster_data::s_player_row *other)
 {
     bool match = false;
-    if (other->type == 0 && row->type == 0) {
+    if (other->player_row_type == 0 && row->player_row_type == 0) {
         match = other->squad_nonce == row->squad_nonce;
         if (other->show_teams)
-            match = match & (other->configuration.host.team_index == row->configuration.host.team_index);
+            match = match & (other->player_configuration.host.team_index == row->player_configuration.host.team_index);
     }
     return match;
 }
@@ -730,7 +730,7 @@ extern "C" void gui_roster_data_compute_team_maxima(c_gui_roster_data *roster)
 {
     for (long index = 0; index < roster->m_player_count; ++index) {
         c_gui_roster_data::s_player_row *row = &roster->m_players[index];
-        c_gui_roster_data::e_player_row_type row_type = row->type;
+        c_gui_roster_data::e_player_row_type row_type = row->player_row_type;
         roster->m_players[index].party_skill = 0;
         if (row_type == 0) {
             for (long other_index = 0; other_index < roster->m_player_count; ++other_index) {
@@ -858,7 +858,7 @@ void c_gui_squad_roster_data::update()
                 }
                 else
                 {
-                    row->squad_nonce = user_interface_session_is_silver_or_gold_live(row->player_index);
+                    row->squad_nonce = user_interface_session_is_silver_or_gold_live(row->session_player_index);
                     row->show_teams = user_interface_networking_should_show_teams();
                 }
             }

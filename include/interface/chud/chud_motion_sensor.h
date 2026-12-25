@@ -17,7 +17,7 @@ class c_chud_motion_sensor {
     e_blip_type object_get_blip_type(long object_index);
     struct s_motion_sensor_tracked_entity { long tracked_object_index; float squared_distance; long ping_timer; };
     struct s_motion_sensor_blip { union { float x; long x_bits; }; union { float y; long y_bits; }; long : 32;
-        unsigned char blip_type; unsigned char size; unsigned char shape; };
+        unsigned char blip_type; unsigned char blip_size; unsigned char blip_shape; };
     s_motion_sensor_tracked_entity m_tracked_entities[20];
     struct s_motion_sensor_history { int blip_count; s_motion_sensor_blip blips[16]; };
     s_motion_sensor_history m_histories[10];

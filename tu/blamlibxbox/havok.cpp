@@ -767,7 +767,7 @@ s_havok_runtime_pool_cache g_havok_runtime_pool_cache;
 }
 __forceinline bool c_entity_listener::is_deactivated_entity_queue_empty()
 {
-    return deactivated_entity_index + 1 >= deactivated_entities.getSize();
+    return m_deactivated_entity_current_queue_index + 1 >= m_deactivated_entity_array.getSize();
 }
 __forceinline c_entity_listener *c_entity_listener::get_global_entity_listener()
 {
@@ -1051,7 +1051,7 @@ __forceinline long c_havok_component::calculate_heap_memory_usage(long *contact_
     long *phantom_memory)
 {
     *contact_point_memory = 0;
-    *constraint_memory = m_component_constraints.get_sector_capacity() * sizeof(c_constraint);
+    *constraint_memory = m_constraints.get_sector_capacity() * sizeof(c_constraint);
     const phys_array<s_body_in_phantom> *bodies_in_phantom = m_bodies_in_phantom;
     *phantom_memory = (bodies_in_phantom == 0 ? 0 : bodies_in_phantom->get_sector_capacity()) * sizeof(s_body_in_phantom);
     *rigid_body_memory = m_rigid_bodies.get_sector_capacity() * sizeof(c_rigid_body);
@@ -1684,8 +1684,8 @@ void havok_notify_object_changed_region_permutation(long object_index, long unus
         size -= 16;
     long region_count = size / 10;
     char *permutations = base + region_count * 8;
-    for (long region_index = 0; region_index < model->regions.count; ++region_index) {
-        s_model_region *region = (s_model_region *)model->regions.address + region_index;
+    for (long region_index = 0; region_index < model->runtime_regions.count; ++region_index) {
+        s_model_region *region = (s_model_region *)model->runtime_regions.address + region_index;
         if (old_permutations[region_index] == permutations[region_index])
             continue;
         if (old_permutations[region_index] == -1 || permutations[region_index] == -1) {
@@ -1809,8 +1809,8 @@ extern "C" void havok_batch_add_entities()
             if (connected && object->havok_component_index != -1)
             {
                 c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
-                for (long constraint_index = 0; constraint_index < component->m_component_constraints.getSize(); constraint_index++)
-                    havok_world_add_constraint(component->m_component_constraints.m_data[constraint_index].m_contact_constraint);
+                for (long constraint_index = 0; constraint_index < component->m_constraints.getSize(); constraint_index++)
+                    havok_world_add_constraint(component->m_constraints.m_data[constraint_index].m_constraint);
             }
         }
     }
@@ -2085,12 +2085,12 @@ void havok_post_process_simulating_entities(void)
     while (true)
     {
         c_entity_listener *listener = c_entity_listener::get_global_entity_listener();
-        long next_index = listener->deactivated_entity_index + 1;
-        bool empty = next_index >= listener->deactivated_entities.getSize();
+        long next_index = listener->m_deactivated_entity_current_queue_index + 1;
+        bool empty = next_index >= listener->m_deactivated_entity_array.getSize();
         if (empty)
             break;
-        listener->deactivated_entity_index = next_index;
-        phys_entity *entity = listener->deactivated_entities.m_data[next_index];
+        listener->m_deactivated_entity_current_queue_index = next_index;
+        phys_entity *entity = listener->m_deactivated_entity_array.m_data[next_index];
         ((phys_world_object *)entity)->object_remove_ref();
         if ((bool)entity->is_body_active())
             continue;
@@ -2109,7 +2109,7 @@ void havok_update(void)
         phys_bool *use_aabb_caching_flag = &use_aabb_caching;
         new (use_aabb_caching_flag) phys_bool(false);
         phys_bvh_agent::set_use_aabb_caching(*use_aabb_caching_flag);
-        c_entity_listener::get_global_entity_listener()->queue_deactivated_entities = true;
+        c_entity_listener::get_global_entity_listener()->m_deactivated_entity_queue_active = true;
         havok_memory_garbage_collect_locked();
         havok_shapes_lock_environment_null_shapes();
         g_havok_monitor_globals.inside_simulation_step = true;
@@ -2137,7 +2137,7 @@ void havok_update(void)
         havok_simulation_island_cleanup_resources();
         havok_cleanup_large_simulation_islands();
         havok_memory_garbage_collect_locked();
-        c_entity_listener::get_global_entity_listener()->queue_deactivated_entities = false;
+        c_entity_listener::get_global_entity_listener()->m_deactivated_entity_queue_active = false;
     }
 }
 
@@ -2219,7 +2219,7 @@ static __forceinline c_havok_contact_point *havok_impact_get_contact_point(const
     return (c_havok_contact_point *)&((c_havok_component *)(((s_data_array *)g_havok_component_data)->data +
         DATUM_INDEX_TO_ABSOLUTE_INDEX(
             ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.object_index)].datum->havok_component) * sizeof(c_havok_component)))
-        ->m_rigid_bodies.m_data[iterator.rigid_body_index].m_contact_points[iterator.contact_point_index];
+        ->m_rigid_bodies.m_data[iterator.rigid_body_index].m_havok_contact_points[iterator.contact_point_index];
 }
 
 /* The unreferenced-delete and impulse-effect thresholds share the same value
@@ -2232,7 +2232,7 @@ static float k_impact_managing_effect_score_scale = 1.5f;
 
 static __forceinline long havok_impact_game_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)game_time_globals->ticks_per_second * seconds + 0.5f);
+    return (long)((float)game_time_globals->tick_rate * seconds + 0.5f);
 }
 static __forceinline float havok_impact_game_ticks_to_seconds(float ticks)
 {

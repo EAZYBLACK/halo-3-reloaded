@@ -84,7 +84,7 @@ bool behavior_bugger_group_uncover_activate(long actor_index,c_behavior_state *b
 short behavior_bugger_group_uncover_next(long actor_index,c_behavior_state *behavior_state,c_behavior_state *other_state) {
  c_bugger_group_uncover_data *state=(c_bugger_group_uncover_data*)behavior_state;
  state->timer=(short)(state->timer+1);
- if(state->timer<=(int)(tls_game_time_globals()->ticks_per_second*1.5f+0.5f)) return -2;
+ if(state->timer<=(int)(tls_game_time_globals()->tick_rate*1.5f+0.5f)) return -2;
  return -3;
 }
 

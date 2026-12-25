@@ -643,7 +643,7 @@ void observer_update_command(long observer_index)
                     memcpy(&matrix, &k_real_math_identity_matrix_storage, sizeof(matrix));
                 if (previous_using_matrix)
                     matrix4x3_compute_product(&matrix, &observer->focus_space, &matrix);
-                observer_update_matrix4x3_transform_point(&matrix, &observer->focus_point, &observer->focus_point);
+                observer_update_matrix4x3_transform_point(&matrix, &observer->focus_position, &observer->focus_position);
                 matrix4x3_transform_vector(&matrix, &observer->forward, &observer->forward);
                 matrix4x3_transform_vector(&matrix, &observer->up, &observer->up);
                 matrix4x3_transform_vector(&matrix, &observer->velocities.linear, &observer->velocities.linear);
@@ -1537,7 +1537,7 @@ extern "C" void observer_update_positions(long user_index)
     s_observer_globals *globals = observer_globals_get();
     s_observer *observer = (s_observer *)observer_get(user_index);
     float deltas[13];
-    float *positions = observer->focus_point.n;
+    float *positions = observer->focus_position.n;
     float *delta = deltas;
     float *velocities = observer->velocities.all;
     float *targets = observer->last_command.focus_position.n;
@@ -1595,7 +1595,7 @@ extern "C" void observer_update_positions(long user_index)
         f += k_observer_parameter_motion_counts[parameter];
         times++;
     }
-    positions = &observer->focus_point.n[10];
+    positions = &observer->focus_position.n[10];
     for (parameter = 5; parameter < 6; parameter++) {
         real_vector3d *forward = (real_vector3d *)positions;
         real_vector3d *up = (real_vector3d *)positions + 1;
@@ -1624,7 +1624,7 @@ static __forceinline void observer_validate_axes(real_vector3d *forward, real_ve
 extern "C" void observer_compute_result(long user_index, float *effect)
 {
     s_observer *observer = (s_observer *)observer_get(user_index);
-    real_point3d focus_position = observer->focus_point;
+    real_point3d focus_position = observer->focus_position;
     float focus_distance = PIN(observer->focus_distance, 0.0f, k_observer_focus_distance_maximum);
     observer_validate_axes(&observer->forward, &observer->up);
     observer->horizontal_field_of_view = PIN(observer->horizontal_field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum);
@@ -1713,11 +1713,11 @@ extern "C" void observer_perform_collision(long user_index, float *effect, float
         if (TEST_BIT(command->flags, 5)) {
             current->collision_ignore_object_a = NONE;
             current->collision_ignore_object_b = NONE;
-            if (command->ignore_object_count > 0) {
+            if (command->collision_ignore_objects_count > 0) {
                 first_ignore_object_index = command->collision_ignore_objects[0];
                 current->collision_ignore_object_a = first_ignore_object_index;
             }
-            if (command->ignore_object_count > 1) {
+            if (command->collision_ignore_objects_count > 1) {
                 second_ignore_object_index = command->collision_ignore_objects[1];
                 current->collision_ignore_object_b = second_ignore_object_index;
             }
@@ -1759,7 +1759,7 @@ void observer_update(float elapsed)
                 s_observer *observer = &block->observers[user_index];
                 float *timer = observer->last_command.parameter_timers;
                 if ((observer->pending_command->flags & 0x80) == 0) {
-                    observer_find_displacement(observer->focus_point.n, observer->last_command.focus_position.n, observer->displacements.all);
+                    observer_find_displacement(observer->focus_position.n, observer->last_command.focus_position.n, observer->displacements.all);
                     observer_update_polynomial(user_index);
                     observer_update_accelerations(user_index);
                     observer_update_velocities(user_index);
@@ -1876,7 +1876,7 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long defin
 
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char observer_result_offset[(offsetof(s_observer, result) == 0x10c) ? 1 : -1];
-typedef char observer_focus_point_offset[(offsetof(s_observer, focus_point) == 380) ? 1 : -1];
+typedef char observer_focus_point_offset[(offsetof(s_observer, focus_position) == 380) ? 1 : -1];
 typedef char observer_saved_matrix_offset[(offsetof(s_observer, focus_space) == 444) ? 1 : -1];
 typedef char observer_clear_result_offset[(offsetof(s_observer, result) == 0x10c) ? 1 : -1];
 typedef char observer_parameter_times_offset[(offsetof(s_observer, last_command) + offsetof(s_observer_command, parameter_timers)

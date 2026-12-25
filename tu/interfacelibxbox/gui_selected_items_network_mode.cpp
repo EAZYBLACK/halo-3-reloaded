@@ -47,7 +47,7 @@ enum
 #include <new>
 typedef char network_mode_item_metadata_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_metadata) == 0x18))) ? 1 : -1];
 typedef char network_mode_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_network_mode_selected_item) == 0x198))) ? 1 : -1];
-typedef char network_mode_category_names_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_network_mode_category_datasource, m_mode_names) == 0x10c) )) ? 1 : -1];
+typedef char network_mode_category_names_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_network_mode_category_datasource, m_network_mode_text) == 0x10c) )) ? 1 : -1];
 typedef char network_mode_category_items_offset[
     (sizeof(void *) != 4 || offsetof(c_gui_network_mode_category_datasource, m_selected_items) == 0x230) ? 1 : -1];
 typedef char network_mode_subitem_items_offset[
@@ -119,7 +119,7 @@ void c_gui_network_mode_category_datasource::add_category(
     c_static_wchar_string<1024> description;
     if (m_screen->get_string_by_string_id(name_handle, &name) && m_screen->get_string_by_string_id(description_handle, &description))
     {
-        ustrnzcpy(m_mode_names[m_network_mode_count], name.m_string, 48);
+        ustrnzcpy(m_network_mode_text[m_network_mode_count], name.m_string, 48);
         c_gui_network_mode_selected_item item(L" ", description.m_string, network_mode, k_network_mode_choice_count,
             (c_gui_selected_item::e_special_item_type)(special ? 2 : -1));
         m_selected_items[m_network_mode_count] = item;
@@ -163,7 +163,7 @@ void c_gui_network_mode_subitem_selectable_item_datasource::add_subitem(
         m_screen->get_string_by_string_id(name_handle, &name) &&
         m_screen->get_string_by_string_id(description_handle, &description))
     {
-        ustrnzcpy(m_mode_names[m_subitem_count], name.m_string, 48);
+        ustrnzcpy(m_network_mode_text[m_subitem_count], name.m_string, 48);
         long index = m_subitem_count++;
         c_gui_network_mode_selected_item item(name.m_string, description.m_string, network_mode, choice, c_gui_selected_item::_special_item_type_none);
         m_selected_items[index] = item;
@@ -211,7 +211,7 @@ bool c_gui_network_mode_subitem_selectable_item_datasource::get_text_value(long 
         switch (value_name)
         {
         case _string_id_title:
-            value->set(m_mode_names[element_handle]);
+            value->set(m_network_mode_text[element_handle]);
             found = true;
             break;
         case _string_id_description:
@@ -258,7 +258,7 @@ bool c_gui_network_mode_category_datasource::get_text_value(long element_handle,
         switch (value_name)
         {
         case _string_id_title:
-            value->set(m_mode_names[element_handle]);
+            value->set(m_network_mode_text[element_handle]);
             found = true;
             break;
         case _string_id_description:

@@ -249,8 +249,8 @@ void calculate_model_region_and_permutation_from_physics_model_region_and_permut
     object_get_region_information(object_index, &region_count, &permutations);
     *model_region = -1;
     *model_permutation = -1;
-    for (long region_index = 0; region_index < model->regions.count; region_index++) {
-        s_model_region *region = &((s_model_region *)model->regions.address)[region_index];
+    for (long region_index = 0; region_index < model->runtime_regions.count; region_index++) {
+        s_model_region *region = &((s_model_region *)model->runtime_regions.address)[region_index];
         if (region->physics_region_index == physics_region) {
             *model_region = region_index;
             if (region_index >= 0 && region_index < region_count && permutations[region_index] != -1) {
@@ -1309,7 +1309,7 @@ void havok_object_keyframed_rigid_bodies_to_node_transforms(long object_index, b
                         component->set_rigid_body_transform_internal(body_index, &reset_transform);
                     } else {
                         const real_matrix4x3 *matrix = instance.get_node_matrix(physics_body->node_index);
-                        float ticks_per_second = (float)tls_game_time_globals()->ticks_per_second;
+                        float ticks_per_second = (float)tls_game_time_globals()->tick_rate;
                         phys_transform_from_matrix4x3(&hard_transform, matrix);
                         orientation.set(hard_transform.m_rotation);
                         ::phys_keyframe_util::apply_hard_keyframe((*&hard_transform.m_translation),
@@ -1413,7 +1413,7 @@ static __forceinline real_point3d *havok_utilities_sphere_point_from_line(
 static __forceinline void havok_utilities_initialize_sphere_tests(long count, s_havok_sphere_test *tests)
 {
     for (long i = 0; i < count; i++) {
-        tests[i].hit_found = false;
+        tests[i].hit = false;
         tests[i].distance = FLT_MAX;
         tests[i].object_index = -1;
         tests[i].rigid_body_index = -1;
@@ -1456,7 +1456,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                     valid = false;
             }
             if (valid) {
-                test->hit_found = entry->hit;
+                test->hit = entry->hit;
                 test->distance = havok_utilities_plane3d_distance_to_point(&entry->plane, &query->marker_position);
                 test->object_index = entry->object_index;
                 test->rigid_body_index = entry->rigid_body_index;
@@ -1497,7 +1497,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                             &distance, &flags, &velocity, &position,
                             &normal, &material_type, &hit_component_index, &rigid_body_index, &unknown, &surface_index) &&
                         normal.k > m_minimum_normal_k) {
-                        m_tests[index].hit_found = true;
+                        m_tests[index].hit = true;
                         m_tests[index].collision_point = position;
                         m_tests[index].collision_normal = normal;
                         m_tests[index].global_material_type = material_type;
@@ -1537,9 +1537,9 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                 const s_havok_sphere_query *query = &queries[i];
                 s_vehicle_physics_cache *entry = &cache[i];
                 const s_havok_sphere_test &test = tests[i];
-                entry->hit = test.hit_found;
+                entry->hit = test.hit;
                 entry->origin = query->marker_position;
-                if (test.hit_found) {
+                if (test.hit) {
                     havok_utilities_plane3d_from_point_and_normal(&entry->plane, &test.collision_point, &test.collision_normal);
                     entry->object_index = tests[i].object_index;
                     entry->rigid_body_index = test.rigid_body_index;
@@ -1723,7 +1723,7 @@ static __forceinline c_global_material_type havok_utilities_collision_calculate_
         const structure_instanced_geometry_instance *instance =
             &((const structure_instanced_geometry_instance *)havok_utilitiestructure_bsp_get(structure_bsp_index)
                     ->instanced_geometry_instances.address)[instance_index];
-        bsp = &havok_utilities_instanced_geometry_definitions_get(structure_bsp_index)[instance->definition_index].bsp;
+        bsp = &havok_utilities_instanced_geometry_definitions_get(structure_bsp_index)[instance->definition_block_index].bsp;
     } else {
         bsp = havok_utilities_collision_bsp_get(structure_bsp_index);
     }
@@ -1817,11 +1817,11 @@ extern "C" bool calculate_havok_surface_collision(bool ignore_surface_side, bool
                             &((const structure_instanced_geometry_instance *)havok_utilitiestructure_bsp_get(structure_bsp_index)
                                     ->instanced_geometry_instances.address)[index];
                         const structure_instanced_geometry_definition *definition =
-                            &havok_utilities_instanced_geometry_definitions_get(structure_bsp_index)[instance->definition_index];
+                            &havok_utilities_instanced_geometry_definitions_get(structure_bsp_index)[instance->definition_block_index];
                         const collision_surface *surface = &((const collision_surface *)definition->bsp.surfaces.address)[surface_index];
                         *out_surface_flags = surface->flags;
                         havok_utilities_bsp3d_get_plane_from_designator(&definition->bsp, surface->plane_designator, &plane);
-                        matrix4x3_transform_plane(&instance->transform, &plane, &plane);
+                        matrix4x3_transform_plane(&instance->world_transform, &plane, &plane);
                         if (ignore_surface_side || havok_utilities_plane3d_distance_to_point(&plane, &origin) > 0.0f)
                             *out_normal = plane.n;
                         else

@@ -326,7 +326,7 @@ long actor_get_look_interest_time(long actor_index, long object_index)
         scale = 1.5f;
     if (actor->combat_status >= 3)
         scale *= 0.5f;
-    return (long)((float)tls_game_time_globals()->ticks_per_second * scale + 0.5f);
+    return (long)((float)tls_game_time_globals()->tick_rate * scale + 0.5f);
 }
 
 namespace {

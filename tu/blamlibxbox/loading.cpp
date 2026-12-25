@@ -82,7 +82,7 @@ char *get_next_scenario_path(char *path,long path_size)
 }
 static __forceinline bool loading_bink_playing()
 {
-    return bink_globals.active && bink_globals.enabled;
+    return bink_globals.initialized && bink_globals.playing;
 }
 static __forceinline long loading_cached_level(const char *path)
 {

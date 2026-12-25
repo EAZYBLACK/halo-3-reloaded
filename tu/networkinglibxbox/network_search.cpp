@@ -185,7 +185,7 @@ extern "C" bool network_search_begin(long controller)
 static __forceinline void network_search_recruiting_search_end()
 {
   s_network_recruiting_search_globals &g = g_recruiting_search_globals;
-  long start = g.seeker.start_time;
+  long start = g.seeker.m_search_start_time;
   long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
   g.matchmaking_quality.m_search_time = (now - start) / 1000;
   // match: 0x419ad0: direct flag-byte access preserves the elapsed-time/flag-test schedule.

@@ -379,7 +379,7 @@ short stealth_stalk_relevant(long actor_index)
         int datum_index = datum_get<prop_ref_datum>(tls_prop_ref_data(), entry_index)->tracking_index;
         if (datum_index != -1) {
             tracking_datum *datum = datum_get<tracking_datum>(tls_prop_data(), datum_index);
-            prop_view *view = datum ? &datum->tracking_view : 0;
+            prop_view *view = datum ? &datum->view : 0;
             if (view)
                 result = 3;
         }
@@ -430,7 +430,7 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *state, c_b
             long offset = (ref->tracking_index << 8) & 0xffff00;
             tracking_datum *datum = (tracking_datum *)((char *)tls_prop_data()->data + offset);
             if (datum)
-                view = &datum->tracking_view;
+                view = &datum->view;
         }
         bool charge = false;
         result = -2;
@@ -700,7 +700,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
                 stalk->stalk_timer = 0;
         }
     }
-    if (stalk->stalk_timer > (long)((float)tls_game_time_globals()->ticks_per_second * k_stalk_thwart_seconds + 0.5f) &&
+    if (stalk->stalk_timer > (long)((float)tls_game_time_globals()->tick_rate * k_stalk_thwart_seconds + 0.5f) &&
         properties && !motor_animation_busy(actor->unit_index)) {
         e_pureform form = _pureform_tank;
         if (prop_ref->distance > properties->stealth_damage_morph_distance_threshold)

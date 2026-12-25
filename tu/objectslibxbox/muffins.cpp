@@ -217,7 +217,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
     {
         muffins_render_state *state = &((muffins_render_state *)tls_object_render_state_data()->data)[(unsigned short)state_index];
         render_model_definition *model = TAG_GET('mode', render_model_definition, definition->render_model.index);
-        render_mesh_submit_compression((const s_compression_info *)model->render_geometry.compression_info.address);
+        render_mesh_submit_compression((const s_compression_info *)model->render_geometry.compression_infos.address);
         unsigned long active_mask = g_active_structure_bsp_mask;
         render_method_submit_data(31 - _CountLeadingZeros(-active_mask & active_mask), &state->render_info);
         if (entry_point >= 5)

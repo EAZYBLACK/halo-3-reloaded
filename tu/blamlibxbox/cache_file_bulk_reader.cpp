@@ -118,7 +118,7 @@ void c_asynchronous_io_arena::pump_io_completions(bool block_on_completion_port)
         c_asynchronous_io_marker *marker;
 #if !defined(_XBOX) || defined(__clang__)
         port_cache_completion completion;
-        int result = port_cache_io_next(this, completion_port, block_on_completion_port, &completion);
+        int result = port_cache_io_next(this, m_io_completion_port, block_on_completion_port, &completion);
         if (!result) return;
         marker = (c_asynchronous_io_marker *)completion.marker;
         file_index = (int)completion.slot;
@@ -133,7 +133,7 @@ void c_asynchronous_io_arena::pump_io_completions(bool block_on_completion_port)
             file_index = (int)completion_key;
         }
 #else
-        ok = GetQueuedCompletionStatus(completion_port, (unsigned long *)&bytes_transferred, (unsigned long *)&file_index,
+        ok = GetQueuedCompletionStatus(m_io_completion_port, (unsigned long *)&bytes_transferred, (unsigned long *)&file_index,
             (struct _OVERLAPPED **)&marker, timeout);
 #endif
         if (!ok) {
@@ -165,7 +165,7 @@ void cache_file_bulk_reader_complete_request(s_cache_file_tag_resource_page_requ
     slot = request->active_decompressor_identifier;
     source = request->active_decompressor;
     if (slot == -1) {
-        state->stream.object = 0;
+        state->m_uncompressed_decompressor.object = 0;
     } else if ((slot & (int)0x80000000) == 0) {
         slot_source = state->sources[slot];
 #if defined(_XBOX) && !defined(__clang__)
@@ -175,7 +175,7 @@ void cache_file_bulk_reader_complete_request(s_cache_file_tag_resource_page_requ
         slot_source->handle(source, 0, 0);
 #endif
     } else {
-        state->cursor.object = 0;
+        state->m_streaming_sublocation_decompressor.object = 0;
     }
     marker = request->marker;
     success = (request->success != 0);
@@ -296,8 +296,8 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
                 const s_cache_file_zone_manifest *bits =
                     get_gestalt()->dvd_always_streaming_zone_manifests.begin();
                 long absolute_index = index & 0xffff;
-                bool loaded = bit_vector_test(bits->required_resources.begin(), absolute_index) ||
-                    bit_vector_test(bits->streamed_resources.begin(), absolute_index);
+                bool loaded = bit_vector_test(bits->required_resources_bitvector.begin(), absolute_index) ||
+                    bit_vector_test(bits->streamed_resources_bitvector.begin(), absolute_index);
                 if (!m_streaming_enabled || high_priority || loaded)
                 {
                     long sel = entry->location_index;
@@ -602,10 +602,10 @@ void asynchronous_io_arena_dispose(void)
         g_asynchronous_io_arena.close_file(file_index);
     }
 #if !defined(_XBOX) || defined(__clang__)
-    port_cache_io_close(g_asynchronous_io_arena.completion_port);
-    g_asynchronous_io_arena.completion_port = NULL;
+    port_cache_io_close(g_asynchronous_io_arena.m_io_completion_port);
+    g_asynchronous_io_arena.m_io_completion_port = NULL;
 #else
-    CloseHandle(g_asynchronous_io_arena.completion_port);
+    CloseHandle(g_asynchronous_io_arena.m_io_completion_port);
 #endif
 }
 
@@ -617,7 +617,7 @@ __attribute__((constructor)) static void asynchronous_io_arena_initialize(void)
 {
     g_asynchronous_io_arena.outstanding_io_requests = 0;
     g_asynchronous_io_arena.valid_files.fill(32, 0);
-    g_asynchronous_io_arena.completion_port = port_cache_io_open();
+    g_asynchronous_io_arena.m_io_completion_port = port_cache_io_open();
     atexit(asynchronous_io_arena_dispose);
 }
 #endif

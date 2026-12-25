@@ -346,8 +346,8 @@ void c_simulation_projectile_entity_definition::build_object_creation_data(long 
     projectile_datum *projectile = simulation_game_projectiles_build_datum(object_index);
     memset(data, 0, sizeof(*data));
     object_build_creation_data(object_index, &data->object_creation);
-    if (projectile->object.damage_owner.player_index != -1)
-        data->owner_player_absolute_index = datum_index_to_absolute_index(projectile->object.damage_owner.player_index);
+    if (projectile->object.damage_owner.damage_owner_player_index != -1)
+        data->owner_player_absolute_index = datum_index_to_absolute_index(projectile->object.damage_owner.damage_owner_player_index);
     else
         data->owner_player_absolute_index = -1;
     data->target_entity_index = -1;
@@ -1027,7 +1027,7 @@ void c_simulation_projectile_object_impact_effect_event_definition::event_payloa
         packet, &event_data->collision_point, (e_simulation_node_space_encoding_type)event_data->position_encoding_type, 12);
     packet->write_unit_vector("collision-plane-normal", &event_data->collision_plane_normal);
     packet->write_integer("material-index", event_data->material_index + 1, 8);
-    packet->write_integer("collision_node_index", event_data->node_index, 8);
+    packet->write_integer("collision_node_index", event_data->collision_node_index, 8);
     packet->write_bool("detonation-timer-started", event_data->detonation_timer_started);
     packet->write_bool("generated-from-impact", event_data->generated_from_impact);
 }
@@ -1051,7 +1051,7 @@ bool c_simulation_projectile_object_impact_effect_event_definition::event_payloa
     simulation_read_quantized_node_space_position(packet, &event_data->collision_point, event_data->position_encoding_type, 12);
     packet->read_unit_vector("collision-plane-normal", &event_data->collision_plane_normal);
     event_data->material_index = packet->read_integer("material-index", 8) - 1;
-    event_data->node_index = packet->read_integer("collision_node_index", 8);
+    event_data->collision_node_index = packet->read_integer("collision_node_index", 8);
     event_data->detonation_timer_started = packet->read_bool("detonation-timer-started");
     event_data->generated_from_impact = packet->read_bool("generated-from-impact");
     return true;
@@ -1078,12 +1078,12 @@ bool c_simulation_projectile_object_impact_effect_event_definition::apply_game_e
     return true;
   long node_count = 0;
   real_matrix4x3 *matrices = simulation_game_projectiles_object_node_matrices(object_index, &node_count);
-  if (event_data->node_index < 0 || event_data->node_index >= node_count)
+  if (event_data->collision_node_index < 0 || event_data->collision_node_index >= node_count)
     return true;
   real_point3d position;
-  matrix4x3_transform_point(&matrices[event_data->node_index], &event_data->collision_point, &position);
+  matrix4x3_transform_point(&matrices[event_data->collision_node_index], &event_data->collision_point, &position);
   projectile_impact_detonation_effect(event_data->projectile_definition_index, event_data->material_effect_scale, event_data->material_effect_error, &event_data->impact_direction_normal,
-      &position, &event_data->collision_plane_normal, material, true, object_index, event_data->node_index, event_data->detonation_timer_started, event_data->generated_from_impact);
+      &position, &event_data->collision_plane_normal, material, true, object_index, event_data->collision_node_index, event_data->detonation_timer_started, event_data->generated_from_impact);
   return true;
 }
 

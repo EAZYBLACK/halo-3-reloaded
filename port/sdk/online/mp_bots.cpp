@@ -8738,8 +8738,8 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
             event.kind = 3;
             event.pos = my_pos;
             event.amount = rec_unit_byte(lost * 0.5f);
-            if (my_unit->object.damage_owner.player_index != NONE)
-                event.a = (signed char)(my_unit->object.damage_owner.player_index & 0xF);
+            if (my_unit->object.damage_owner.damage_owner_player_index != NONE)
+                event.a = (signed char)(my_unit->object.damage_owner.damage_owner_player_index & 0xF);
             rec_put(&event, sizeof(event));
         }
         g_rec.last_shield = shield;
@@ -9004,7 +9004,7 @@ static void bot_aim_assist(long player_index, const player_datum *me, const real
     out->primary_autoaim_level = target.primary_autoaim_level;
     out->secondary_autoaim_level = target.secondary_autoaim_level;
     out->object_index = target.object_index;
-    out->model_target = target.model_target_index;
+    out->model_target_index = target.model_target_index;
     out->player_index = aimed->unit.player_index;
 }
 
@@ -9048,8 +9048,8 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
             // note who did it. The body the game leaves behind still says.)
             if (me->dead_unit_index != NONE) {
                 unit_datum *body = (unit_datum *)object_try_and_get_unsafe_and_verify_type(me->dead_unit_index, _object_mask_unit);
-                if (body && body->object.damage_owner.player_index != NONE) {
-                    long owner_abs = body->object.damage_owner.player_index & 0xFFFF;
+                if (body && body->object.damage_owner.damage_owner_player_index != NONE) {
+                    long owner_abs = body->object.damage_owner.damage_owner_player_index & 0xFFFF;
                     player_datum *by = (owner_abs < 16) ? (player_datum *)datum_try_and_get_absolute(players, owner_abs) : 0;
                     if (by && by != me && (!game_engine_has_teams() ||
                         by->configuration.host.team_index != me->configuration.host.team_index))
@@ -9365,8 +9365,8 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     if (took_damage) {
         brain.last_damage_tick = now_tick;
         long attacker_abs = NONE;
-        if (my_unit->object.damage_owner.player_index != NONE) {
-            long owner_abs = my_unit->object.damage_owner.player_index & 0xFFFF;
+        if (my_unit->object.damage_owner.damage_owner_player_index != NONE) {
+            long owner_abs = my_unit->object.damage_owner.damage_owner_player_index & 0xFFFF;
             player_datum *attacker = (player_datum *)datum_try_and_get_absolute(players, owner_abs);
             // (A teammate's stray shot or grenade is an accident: nothing to turn on, run from or hunt down.)
             if (attacker && attacker != me && (!game_engine_has_teams() ||
@@ -15763,7 +15763,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
         facing.yaw = brain.yaw;
         facing.pitch = brain.pitch;
         bot_aim_assist(my_player_index, me, &facing, (short)my_unit->unit.zoom_level, best_enemy_unit_index,
-            &action->aim_assist);
+            &action->aim_assist_data);
     }
 
     // ---- 7. Simulation log (and the playtest log): where this bot is and what it is doing, once a second ----
@@ -15786,7 +15786,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
                 best_enemy_unit ? (long)(best_enemy_dist * 100.0f) : -1L,
                 !best_enemy_unit ? 0 : (best_enemy_dist <= wep_use.full ? 1 : (best_enemy_dist <= wep_use.reach ? 2 : 3)),
                 primary_def_index != NONE ? (primary_def_index & 0xFFFF) : -1L, (long)(brain.pitch * 100.0f),
-                action->aim_assist.object_index != NONE ? (long)(action->aim_assist.primary_autoaim_level * 100.0f) : -1L,
+                action->aim_assist_data.object_index != NONE ? (long)(action->aim_assist_data.primary_autoaim_level * 100.0f) : -1L,
                 task.kind * 10 + task.weight, task.kind != _bot_task_none ? (long)(task_dist * 100.0f) : -1L, focus);
             bot_tele_out(line);
             // ... and what it was making for and why: the objective's place, where it was going this second (nav),

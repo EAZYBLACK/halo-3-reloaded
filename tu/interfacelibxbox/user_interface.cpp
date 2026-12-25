@@ -175,11 +175,11 @@ void user_interface_update(float elapsed_seconds)
     __lwsync();
 #if !defined(_XBOX) || defined(__clang__)
     g_user_interface_pass_console_frames = port_d3d_vertical_blank_rate() <= 60 ? 1.0f : elapsed_seconds * 60.0f;
-    _InterlockedExchangeAdd(&clock->milliseconds.value, user_interface_elapsed_milliseconds(elapsed_seconds));
+    _InterlockedExchangeAdd(&clock->m_current_milliseconds.value, user_interface_elapsed_milliseconds(elapsed_seconds));
 #else
-    _InterlockedExchangeAdd(&clock->milliseconds.value, (long)(elapsed_seconds * 1000.0f));
+    _InterlockedExchangeAdd(&clock->m_current_milliseconds.value, (long)(elapsed_seconds * 1000.0f));
 #endif
-    unsigned long milliseconds = clock->milliseconds.peek();
+    unsigned long milliseconds = clock->m_current_milliseconds.peek();
     long player_count = tls_player_mapping_globals()->active_output_user_count;
     bool player_count_changed = clock->active_user_count != player_count;
     clock->active_user_count = player_count;
@@ -216,7 +216,7 @@ void user_interface_update(float elapsed_seconds)
         user_interface_session_string_verify_update();
         if (user_interface_online_dialog_active())
         {
-            long now = clock->milliseconds.peek();
+            long now = clock->m_current_milliseconds.peek();
             __lwsync();
             _InterlockedExchange(&clock->last_event_handled_milliseconds.value, now);
         }
@@ -328,7 +328,7 @@ void c_user_interface_main_menu_music::update()
   int value = m_game_shell_music_state;
   if (!g_user_interface_main_menu_music_active)
     value = 0;
-  bool flags_set = bink_globals.active && bink_globals.enabled;
+  bool flags_set = bink_globals.initialized && bink_globals.playing;
   if (flags_set)
     value = 0;
   if (g_user_interface_globals.user_interface_shutdown_start_time != -1)
@@ -350,7 +350,7 @@ void c_user_interface_main_menu_music::change_state_update()
 {
   if (m_music_state == m_next_music_state)
     return;
-  int now = g_user_interface_globals.milliseconds.peek();
+  int now = g_user_interface_globals.m_current_milliseconds.peek();
   if (m_last_music_state_set_time != 0)
   {
     int delay = user_interface_main_menu_music_get_delay();
@@ -508,7 +508,7 @@ extern "C" bool attract_mode_should_start(void)
             copy_idle = false;
         if (copy_idle) {
             if (!user_interface_squad_exists()) {
-                bool bink_busy = bink_globals.active && bink_globals.enabled;
+                bool bink_busy = bink_globals.initialized && bink_globals.playing;
                 if (!bink_busy) {
                     if (!g_message_globals.flag) {
                         const s_user_interface_shared_globals *shared = ::user_interface_shared_tag_globals_try_and_get();
@@ -520,7 +520,7 @@ extern "C" bool attract_mode_should_start(void)
                         s_user_interface_globals *clock
                             = &g_user_interface_globals;
                         long timeout_ms = timeout_seconds * 1000;
-                        unsigned long milliseconds = clock->milliseconds.peek();
+                        unsigned long milliseconds = clock->m_current_milliseconds.peek();
                         unsigned long last_input = clock->last_event_handled_milliseconds.peek();
                         unsigned long last = MAX(g_bink_last_activity_time, last_input);
                         unsigned long elapsed = milliseconds - last;
@@ -528,7 +528,7 @@ extern "C" bool attract_mode_should_start(void)
                         long fade = 0;
                         const s_user_interface_shared_globals *shared2 = ::user_interface_shared_tag_globals_try_and_get();
                         if (shared2 != 0)
-                            fade = shared2->fade_time;
+                            fade = shared2->main_menu_music_fade_time;
                         if (render_is_load_recently_complete())
                             fade = 3000;
                         if (elapsed < (unsigned long)(timeout_ms - fade) || !open)
@@ -683,7 +683,7 @@ void user_interface_initialize_for_new_map(void)
     g_window_manager.m_fade_in = zero;
     g_window_manager.m_fade_out_and_quit_campaign = zero;
     // match: 0x485938: volatile pointer cast preserves memory access order
-    clock_value = g_user_interface_globals.milliseconds.peek();
+    clock_value = g_user_interface_globals.m_current_milliseconds.peek();
     __lwsync();
     // match: 0x485938: volatile pointer cast preserves memory access order
     _InterlockedExchange(&g_user_interface_globals.last_scenario_load_time_milliseconds.value, clock_value);
@@ -723,14 +723,14 @@ void user_interface_initialize(void)
     __lwsync();
     _InterlockedExchange(&g_user_interface_globals.flags.value, 0);
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
+    _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
     user_interface_controller_initialize();
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.campaign_id.value, -1);
+    _InterlockedExchange(&g_user_interface_globals.m_selected_campaign_id.value, -1);
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.map_id.value, -1);
+    _InterlockedExchange(&g_user_interface_globals.m_selected_campaign_map_id.value, -1);
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.campaign_difficulty.value, -1);
+    _InterlockedExchange(&g_user_interface_globals.m_selected_campaign_difficulty.value, -1);
     __lwsync();
     _InterlockedExchange(&g_user_interface_globals.last_fancy_render_time.value, 0);
     g_user_interface_globals.user_interface_shutdown_start_time = -1;
@@ -806,7 +806,7 @@ struct s_memory_pool;
 void user_interface_dispose(void)
 {
   if (network_life_cycle_globals_get()->initialized != 0) {
-    c_network_session *session = network_life_cycle_globals_get()->manager.m_target_squad_session;
+    c_network_session *session = network_life_cycle_globals_get()->manager.m_target_session;
     if (session != 0 && !session->disconnected()) {
       session->m_disconnection_policy = 1;
       session->disconnect();

@@ -38,10 +38,10 @@ struct path_state
     path_debug_storage *debug;
     c_path_destination destination;
     bool destination_valid;
-    path_error_info error;
+    path_error_info error_info;
     short closest_node_index;
     float closest_distance, closest_cost_estimate;
-    c_ai_point3d best_point;
+    c_ai_point3d closest_point;
     bool force_destructible;
     char padb1;
     short node_count;
@@ -50,14 +50,14 @@ struct path_state
     path_heap_element heap[2049];
     unsigned short hash_table[8192];
     special_movement movement;
-    s_hint_penalty_cache cache;
+    s_hint_penalty_cache penalty_cache;
     flight_evaluation_cache flight_cache;
 };
 
 typedef char path_node_size[(sizeof(path_node) == 0x44) ? 1 : -1];
 typedef char path_node_entry_point_offset[(offsetof(path_node, entry_point) == 0x18) ? 1 : -1];
 typedef char path_state_size[(sizeof(void *) != 4 || ((sizeof(path_state) == 0x281dc))) ? 1 : -1];
-typedef char path_state_error_offset[(sizeof(void *) != 4 || ((offsetof(path_state, error) == 0x78))) ? 1 : -1];
+typedef char path_state_error_info_offset[(sizeof(void *) != 4 || ((offsetof(path_state, error_info) == 0x78))) ? 1 : -1];
 typedef char path_state_nodes_offset[(sizeof(void *) != 4 || ((offsetof(path_state, node_list) == 0xb4))) ? 1 : -1];
 typedef char path_state_cache_offset[(sizeof(void *) != 4 || ((offsetof(path_state, flight_cache) == 0x280ea))) ? 1 : -1];
 

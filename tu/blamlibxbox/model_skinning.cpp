@@ -148,8 +148,8 @@ void render_model_build_skinning(long object_index, long render_model_index, con
                     base_node_matrix_count++;
                 }
             } else {
-                bool rigid = mesh->node_index != 0xff;
-                skinning->regions[region_index].first_matrix_index = rigid ? mesh->node_index : 0;
+                bool rigid = mesh->rigid_node_index != 0xff;
+                skinning->regions[region_index].first_matrix_index = rigid ? mesh->rigid_node_index : 0;
                 skinning->regions[region_index].matrix_count = rigid ? 1 : render_model->nodes.count;
             }
         } else {
@@ -228,16 +228,16 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
                             long matrix_count = object->node_matrices.size / sizeof(real_matrix4x3);
                             long orientation_count = object->node_orientations.size / sizeof(real_orientation);
                             real_orientation *orientations = (real_orientation *)object_header_block_get(object, &object->node_orientations);
-                            flags256 node_mask = model->node_mask;
+                            flags256 node_mask = model->render_only_node_flags;
                             if (adjust) {
-                                flags256 reverse_mask = model->node_mask;
+                                flags256 reverse_mask = model->render_only_node_flags;
                                 reverse_mask.and_with(&render_node_mask);
                                 object_reverse_compute_node_orientations_from_matrices(object_index, reverse_mask.m_storage);
                                 node_mask.or_with(&render_node_mask);
                             }
                             if (animate)
                                 internal_object_compute_animated_node_orientations(object_index, blend_ratio,
-                                    (const render_model_definition *)render_model, manager, (const c_static_flags<255> *)&model->node_mask,
+                                    (const render_model_definition *)render_model, manager, (const c_static_flags<255> *)&model->render_only_node_flags,
                                     matrix_count, orientations, false);
                             if (adjust && manager->m_graph_tag_index != -1)
                                 manager->get_mixing_board_render_time_node_orientations(render_model, blend_ratio,

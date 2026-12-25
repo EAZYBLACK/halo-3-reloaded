@@ -72,7 +72,7 @@ struct cs_command
 struct s_atom_control
 {
     short atom_type;
-    short timer;
+    short pause_timer;
     short status;
     short simple_control_flags;
     union

@@ -225,7 +225,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::dispose()
     if (deleter->m_request_cookie != 0) {
         g_network_http_request_queues[_network_http_request_queue_type_optional].cancel_request(deleter->m_request_cookie);
         deleter->m_request_cookie = 0;
-        deleter->m_xuid = 0;
+        deleter->m_user_xuid = 0;
         deleter->m_share_xuid = 0;
         deleter->m_slot_index = -1;
         deleter->m_request_result = 3;
@@ -259,7 +259,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
             c_online_files_deleter *deleter = &m_deleter;
             deleter->m_slot_index = size;
             deleter->m_share_xuid = file;
-            deleter->m_xuid = owner;
+            deleter->m_user_xuid = owner;
             char *name = deleter->m_name;
             strncpy(name, m_file_share_slot.server_identifier, 33);
             name[32] = 0;

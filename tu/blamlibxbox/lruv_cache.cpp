@@ -442,22 +442,22 @@ extern "C" void hardware_cache_free_character(c_font_cache_base *glyph_font_cach
     s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[hardware_block_index];
     if (!g_font_globals.emergency_mode)
         glyph_font_cache->character_data_set_hardware_block_index((e_character_data_index)entry->character_data_index, -1);
-    unsigned long entry_key = entry->key;
-    short previous_entry_index = entry->previous;
-    unsigned short next_entry_index = entry->next;
+    unsigned long entry_key = entry->character_key;
+    short previous_entry_index = entry->prev_character_index;
+    unsigned short next_entry_index = entry->next_character_index;
     if (previous_entry_index != -1)
-        g_rasterizer_text_glyph_cache.entries[previous_entry_index].next = next_entry_index;
+        g_rasterizer_text_glyph_cache.entries[previous_entry_index].next_character_index = next_entry_index;
     else
         ((unsigned short *)g_rasterizer_text_glyph_cache.map)[((entry_key >> 16) + entry_key * 59) & 0x1ff] = next_entry_index;
-    short successor_entry_index = entry->next;
+    short successor_entry_index = entry->next_character_index;
     if (successor_entry_index != -1)
-        g_rasterizer_text_glyph_cache.entries[successor_entry_index].previous = entry->previous;
-    entry->previous = -1;
-    entry->next = -1;
-    entry->key = 0xffffffff;
+        g_rasterizer_text_glyph_cache.entries[successor_entry_index].prev_character_index = entry->prev_character_index;
+    entry->prev_character_index = -1;
+    entry->next_character_index = -1;
+    entry->character_key = 0xffffffff;
     entry->character_data_index = -1;
 #ifdef HALO3_64BIT
-    entry->font_character_pointer = 0;
+    entry->font_character = 0;
 #else
     entry->font_character = 0;
 #endif

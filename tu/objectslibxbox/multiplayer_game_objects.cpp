@@ -130,24 +130,24 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
         shape = multiplayer_game_objects_enum_in_range(placement->override_shape) &&
             placement->override_shape != _multiplayer_object_boundary_shape_unused
             ? placement->override_shape : shape;
-        remapping = placement->remapping_policy;
+        remapping = placement->remapping;
         teleporter_channel = placement->teleporter_channel;
         game_engine_symmetric_placement = placement->game_engine_symmetric_placement;
-        const bool &placement_flags_valid = multiplayer_game_objects_flags_valid(placement->game_engine_flags);
-        if (placement_flags_valid && !placement->game_engine_flags.is_empty())
-            game_engine_placement_flags = placement->game_engine_flags;
+        const bool &placement_flags_valid = multiplayer_game_objects_flags_valid(placement->game_engine_placement_flags);
+        if (placement_flags_valid && !placement->game_engine_placement_flags.is_empty())
+            game_engine_placement_flags = placement->game_engine_placement_flags;
         team_designator = placement->team_designator;
         spawn_order = placement->spawn_order;
         quota_minimum = placement->quota_minimum;
         quota_maximum = placement->quota_maximum;
-        if (placement->spawn_time > 0)
-            spawn_time_seconds = placement->spawn_time;
+        if (placement->spawn_time_seconds > 0)
+            spawn_time_seconds = placement->spawn_time_seconds;
         if (placement->abandoned_time_seconds != 0)
             abandoned_time_seconds = placement->abandoned_time_seconds;
         if (fabsf(placement->override_boundary_width_or_radius) > 0.001f)
             boundary_width_or_radius = placement->override_boundary_width_or_radius;
-        if (fabsf(placement->box_length) > 0.001f)
-            boundary_box_length = placement->box_length;
+        if (fabsf(placement->override_boundary_box_length) > 0.001f)
+            boundary_box_length = placement->override_boundary_box_length;
         if (fabsf(placement->override_boundary_positive_height) > 0.001f)
             boundary_positive_height = placement->override_boundary_positive_height;
         if (fabsf(placement->override_boundary_negative_height) > 0.001f)

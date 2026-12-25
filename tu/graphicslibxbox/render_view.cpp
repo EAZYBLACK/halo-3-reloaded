@@ -282,7 +282,7 @@ void c_ui_view::render()
         window_bounds.x1 = 640;
         window_bounds.y1 = 480;
     }
-    user_interface_render(-1, -1, 4, &window_bounds, m_render_target, m_is_screenshot);
+    user_interface_render(-1, -1, 4, &window_bounds, m_render_surface, m_is_screenshot);
 }
 
 // @address 0x464cf0 ?initialize_for_new_map@s_render_game_state@@SAXXZ
@@ -305,8 +305,8 @@ __forceinline c_patchy_fog::c_patchy_fog()
     {
         m_roll = 0.0f;
         m_closest_fog_z = 0.0f;
-        m_sheet_distance = 0.0f;
-        m_sheet_index = 0;
+        m_distance_to_first_sheet = 0.0f;
+        m_starting_sheet_attribute_index = 0;
         memset(m_lateral_offsets, 0, sizeof(m_lateral_offsets));
         memset(m_vertical_offsets, 0, sizeof(m_vertical_offsets));
         m_data.position = *global_origin3d;
@@ -341,13 +341,13 @@ static __forceinline void render_view_set_viewport_and_scissor(rectangle2d viewp
 extern "C" void ui_view_setup_camera(c_ui_view *view, long, long surface)
 {
     render_camera *camera = &view->rasterizer_camera;
-    view->m_render_target = surface;
+    view->m_render_surface = surface;
     render_view_compute_fullscreen_bounds(camera);
     render_camera_build(camera, 0);
     g_antialiasing_mode = 0;
     render_view_set_viewport_and_scissor(view->rasterizer_camera.render_pixel_bounds, view->rasterizer_camera.render_pixel_bounds);
-    if (c_rasterizer::get_render_target(0) != view->m_render_target) {
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)view->m_render_target);
+    if (c_rasterizer::get_render_target(0) != view->m_render_surface) {
+        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)view->m_render_surface);
         c_rasterizer::clear(15, 0, 0.0f, 0);
     }
 }

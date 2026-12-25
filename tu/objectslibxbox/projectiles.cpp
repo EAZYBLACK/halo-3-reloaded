@@ -239,7 +239,7 @@ long projectile_count_attached_to_object_for_supercombine_recursive(long object_
 
     while (child_index != -1) {
         s_projectile_object_datum *child = projectile_object_get_datum(child_index);
-        if (child->definition_index == definition_index && child->damage_owner.player_index != -1) {
+        if (child->definition_index == definition_index && child->damage_owner.damage_owner_player_index != -1) {
             bool hidden = (child->flags >> 6) & 1;
             if (!hidden) {
                 count++;
@@ -304,9 +304,9 @@ struct s_projectile_material_response_definition const *projectile_definition_fi
         for(long i=0;i<count;i++) {
             s_projectile_material_response_definition *response = (s_projectile_material_response_definition *)projectile_tag_block_element(
                 &definition->responses, i, 64);
-            if(response->material==current) {result=response; break;}
+            if(response->material_type==current) {result=response; break;}
         }
-        current=global_material->parent_material_type;
+        current=global_material->parent_type;
     }
     if(!result) result=&default_projectile_material_response;
     return result;
@@ -587,9 +587,9 @@ void projectile_check_for_supercombine(long index)
           if (projectile_supercombine_game_is_predicted()) {
             s_damage_owner owner;
             projectile_supercombine_damage_owner_get(index, &owner);
-            if (owner.player_index != -1) {
-              void *player = datum_try_and_get(player_data, owner.player_index);
-              if (player && player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(owner.player_index)] != -1)
+            if (owner.damage_owner_player_index != -1) {
+              void *player = datum_try_and_get(player_data, owner.damage_owner_player_index);
+              if (player && player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(owner.damage_owner_player_index)] != -1)
                 projectile_supercombine_request(index);
             }
           } else {
@@ -1235,7 +1235,7 @@ bool projectile_create_water_effects(long projectile_index, const real_point3d *
                 creation_data.effect_vector_count = 7;
                 creation_data.effect_vectors = effect_vectors;
                 creation_data.collision = 0;
-                creation_data.damage_reporting_type = (unsigned char)_rotl(definition->damage_reporting_type, 2);
+                creation_data.damage_reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
                 creation_data.definition_index = effect_definition_index;
                 projectile_effect_damage_owner_get(projectile_index, &creation_data.damage_owner);
                 creation_data.m_flags.set(_effect_creation_deterministic_bit, false);
@@ -1720,7 +1720,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
     s_collision_test_flags shot_flags = k_projectiles_collision_test_flags;
     if (game_globals->options.game_mode == 2 && projectile->parent == NONE &&
         hit_registration::can_check_entry(definition->reporting_type, projectile->odometer,
-            projectile->flags.test(_projectile_collided_once_anywhere_bit), projectile->damage_owner.player_index != NONE,
+            projectile->flags.test(_projectile_collided_once_anywhere_bit), projectile->damage_owner.damage_owner_player_index != NONE,
             definition->collision_radius, definition->air_gravity_scale))
         shot_flags.object_flags |= hit_registration::continuing_round;
     bool collided = collision_test_vector_from_points(shot_flags, true, &projectile->relative_position, point,
@@ -1768,7 +1768,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
     {
         result = true;
     }
-    else if (definition->collision_radius < k_projectiles_arc_epsilon || projectile->damage_owner.player_index == -1)
+    else if (definition->collision_radius < k_projectiles_arc_epsilon || projectile->damage_owner.damage_owner_player_index == -1)
     {
         result = false;
     }
@@ -1932,7 +1932,7 @@ void projectile_apply_detonation_damage(long projectile_index, const real_point3
             real_point3d origin = *point;
             s_damage_data damage;
             projectile_damage_data_new(damage_data_new, &damage, damage_effect_index);
-            damage.reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
+            damage.damage_reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
             projectile_effect_damage_owner_get(projectile_index, &damage.damage_owner);
             damage.scales[0] = damage_scale;
             if (location)
@@ -2153,7 +2153,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                     damage_data_new(&damage, definition->impact_damage.index);
                     damage.flags |= 8;
                     damage.scales[0] = damage_scale;
-                    damage.reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
+                    damage.damage_reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
                     damage.shot_id = projectile->shot_id;
                     projectile_effect_damage_owner_get(projectile_index, &damage.damage_owner);
                     damage.epicenter = *point;
@@ -2189,8 +2189,8 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                             after ? after->shield_vitality : -1.0f, health, after ? after->body_vitality : -1.0f);
                     }
 #endif
-                    if (projectile_global_get_material(damage.material_type))
-                        material = damage.material_type;
+                    if (projectile_global_get_material(damage.global_material_type))
+                        material = damage.global_material_type;
                     shield_vitality = damage.material_effect_scale;
                     g_projectile_last_damaged_parent = ultimate_parent_index;
                 }
@@ -2198,7 +2198,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                 long object_index = collision->object_index;
                 if (object_index != -1) {
                     s_projectile_object_datum *object = projectile_object_get_datum(object_index);
-                    if (!projectile_flag_test(object->damage_flags, 2) && projectile->damage_owner.object_index != object_index) {
+                    if (!projectile_flag_test(object->damage_flags, 2) && projectile->damage_owner.damage_owner_object_index != object_index) {
                         if (object->shield_vitality > 0.0f) {
                             const _object_definition *object_definition =
                                 (const _object_definition *)tag_get(0, object->definition_index);
@@ -2235,19 +2235,19 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
     if (response->angle_noise > 0.0f)
         response_angle += _real_random_range(TLS_RANDOM_SEED, -response->angle_noise, response->angle_noise);
 
-    bool potential = response->chance > 0.0f;
+    bool potential = response->possible_response_chance_fraction > 0.0f;
     if (response->incidence_angle.upper != 0.0f)
         potential = potential && response_angle >= response->incidence_angle.lower && response_angle <= response->incidence_angle.upper;
     if (response->velocity.upper != 0.0f)
         potential = potential && speed >= response->velocity.lower && speed <= response->velocity.upper;
     long create_impact_effect = true;
-    if (TEST_BIT(response->potential_flags, 1))
+    if (TEST_BIT(response->possible_response_flags, 1))
         potential = potential
             && (collision->type != 4
             || !(FLAG(projectiles_collision_type(projectiles_collision_ultimate_parent(collision->object_index))) & 3));
-    if (TEST_BIT(response->potential_flags, 0))
+    if (TEST_BIT(response->possible_response_flags, 0))
         potential = potential && collision->type == 4 && (FLAG(projectiles_collision_type(projectiles_collision_ultimate_parent(collision->object_index))) & 3);
-    if (TEST_BIT(response->potential_flags, 2)) {
+    if (TEST_BIT(response->possible_response_flags, 2)) {
         bool player = false;
         long object_index = collision->object_index;
         short difficulty = projectiles_collision_game_get()->options.game_mode == 1 ? projectiles_collision_game_get()->options.campaign_difficulty : 1;
@@ -2260,10 +2260,10 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         }
         potential = potential && !player;
     }
-    if (response->chance < 1.0f)
-        potential = potential && projectiles_random_real() < response->chance;
+    if (response->possible_response_chance_fraction < 1.0f)
+        potential = potential && projectiles_random_real() < response->possible_response_chance_fraction;
 
-    short response_type = potential ? response->possible_response : response->response;
+    short response_type = potential ? response->possible_response : response->default_response;
     if (collision->type == 4 && projectiles_collision_game_get()->options.game_mode == 2 && projectile_flag_test(definition->targeting_flags, 19)) {
         long object_index = collision->object_index;
         long parent_index = projectile_object_get_datum(object_index)->parent;
@@ -2302,8 +2302,8 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
             damage.origin = *point;
             damage.direction = *velocity;
             normalize3d(&damage.direction);
-            damage.reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
-            damage.material_type = collision->global_material_type;
+            damage.damage_reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
+            damage.global_material_type = collision->global_material_type;
             damage.material_response = projectile_definition_find_material_response(definition, collision->global_material_type);
             damage.scales[0] = damage_scale;
             damage.location = collision->location;
@@ -2323,7 +2323,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
             projectile_calculate_maximum_damage_distance(projectile_index);
             point_from_line3d(position, &collision->plane.n, -projectiles_ballistic_minimum_time, position);
         } else if (collision->type == 4) {
-            scale_vector3d(velocity, 1.0f - response->initial_friction, velocity);
+            scale_vector3d(velocity, 1.0f - response->penetration_initial_friction, velocity);
             projectile->secondary_ignore_object_index = collision->object_index;
         } else if (definition->detonation_maximum_time != 0.0f) {
             response_type = 3;
@@ -2342,7 +2342,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         projectiles_collision_components(relative_velocity, &collision->plane, &normal_component, &perpendicular_component);
         projectiles_collision_reflect(normal_component.i, normal_component.j, normal_component.k,
             perpendicular_component.i, perpendicular_component.j, perpendicular_component.k,
-            1.0f - response->perpendicular_friction, 1.0f - response->parallel_friction, &perpendicular_component);
+            1.0f - response->reflection_perpendicular_friction, 1.0f - response->reflection_parallel_friction, &perpendicular_component);
         real_vector3d difference;
         subtract_vectors3d(&perpendicular_component, relative_velocity, &difference);
         add_vectors3d(velocity, &difference, velocity);
@@ -2412,7 +2412,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         creation_data.effect_vector_count = 7;
         creation_data.effect_vectors = effect_vectors;
         creation_data.collision = collision;
-        creation_data.damage_reporting_type = (unsigned char)_rotl(definition->damage_reporting_type, 2);
+        creation_data.damage_reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
         if (projectiles_collision_authoritative() || TEST_BIT(projectile_object_get_datum(projectile_index)->simulation_flags, 1) ||
             (projectile_supercombine_game_is_predicted() && (authoritative || (!impact && !attached)))) {
             if (response_velocity > projectiles_collision_minimum_effect_velocity()) {
@@ -2620,7 +2620,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
                 s_damage_data damage;
                 projectile_damage_data_new(damage_data_new, &damage, damage_effect_index);
                 damage.scales[0] = damage_scale;
-                damage.reporting_info = (unsigned char)(_rotl(definition->damage_reporting_type, 2) | 2);
+                damage.damage_reporting_info = (unsigned char)(_rotl(definition->damage_reporting_type, 2) | 2);
                 damage.flags |= 0x1008;
                 object_get_orientation(projectile_index, &damage.direction, 0);
                 object_get_origin(projectile_index, &damage.origin);
@@ -3018,7 +3018,7 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
             if (!flyby_sound_created && definition->flyby_sound.index != -1) {
                 for (long user_index = players_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index)) {
                     if (projectile_flyby_sound_try_new(
-                            user_index, projectile->damage_owner.player_index, definition->flyby_sound.index, &projectile->relative_position, &travel,
+                            user_index, projectile->damage_owner.damage_owner_player_index, definition->flyby_sound.index, &projectile->relative_position, &travel,
                                 &collision.location))
                         flyby_sound_created = true;
                 }

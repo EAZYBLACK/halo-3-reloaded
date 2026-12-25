@@ -42,7 +42,7 @@ typedef char joint_vehicle_flip_size[(sizeof(joint_vehicle_flip_data) == 0x18) ?
 
 struct joint_state_datum {
     union { long header; struct { short identifier; short datum_padding; }; };
-    union { participant_entry members[10]; participant_entry participants[10]; };
+    participant_entry participants[10];
     short behavior_index;
     short num_members;
     // PC port: stores 0..3; bool folds status==3 into 1 under Clang !range !{0, 2}.
@@ -87,7 +87,7 @@ struct joint_state_datum {
 };
 
 typedef char joint_state_datum_size[(sizeof(joint_state_datum) == 204) ? 1 : -1];
-typedef char joint_state_members_offset[(offsetof(joint_state_datum, members) == 4) ? 1 : -1];
+typedef char joint_state_participants_offset[(offsetof(joint_state_datum, participants) == 4) ? 1 : -1];
 typedef char joint_state_count_offset[(offsetof(joint_state_datum, num_members) == 0x7e) ? 1 : -1];
 typedef char joint_state_payload_offset[(offsetof(joint_state_datum, formation_started) == 0x90) ? 1 : -1];
 

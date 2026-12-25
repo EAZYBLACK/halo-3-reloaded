@@ -610,7 +610,7 @@ extern "C" void build_relative_player_scores_from_game_results(
      ++tie_count;
      for(long player_index=0;player_index<16U;++player_index) {
       const s_game_results_player_data *player=&results->players[player_index];
-      if(player->player_exists
+      if(player->exists
       && player->configuration.host.team_index==team_index)
        scores[player_index]=current_team_relative_score;
      }
@@ -624,7 +624,7 @@ extern "C" void build_relative_player_scores_from_game_results(
    long tie_count=0;
    for(long player_index=0;player_index<16U;++player_index) {
     const s_game_results_player_data *player=&results->players[player_index];
-    if(player->player_exists
+    if(player->exists
       && player->standing==relative_place) {
      scores[player_index]=current_player_relative_score;
      ++tie_count;
@@ -645,7 +645,7 @@ extern "C" void network_leaderboard_write_stats(long session,const c_game_result
  build_relative_player_scores_from_game_results(results,&game,relative,16);
  for (unsigned long i=0;i<16;i++) {
   const s_game_results_player_data *player=&results->players[i];
-  if (player->player_exists)
+  if (player->exists)
    network_leaderboard_build_leaderboard_player_game_results_from_game_results(i,&game,results,relative[i],&players[i]);
  }
  network_leaderboard_write_stats_internal(session,&game,players,true);
@@ -690,7 +690,7 @@ void network_leaderboard_build_leaderboard_game_results_from_game_results(const 
    if(game->teams.team[team_index].exists) out->team_count++;
  } else {
   for(unsigned long player_index=0;player_index<16;player_index++)
-   if(game->players[player_index].player_exists) out->player_count++;
+   if(game->players[player_index].exists) out->player_count++;
  }
  if(out->matchmade) {
   out->ranked=game->hopper_ranked;
@@ -1332,7 +1332,7 @@ static __forceinline bool network_leaderboard_join_to_squad_in_progress()
 {
   c_network_session *session = 0;
   if (network_life_cycle_globals_get()->initialized)
-    session = network_life_cycle_globals_get()->manager.m_target_squad_session;
+    session = network_life_cycle_globals_get()->manager.m_target_session;
   return !session->disconnected()
       && session->session_type() == 1;
 }

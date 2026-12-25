@@ -610,7 +610,7 @@ void unit_get_camera_position(long unit_index, real_point3d *position)
             {
                 unit_seat *seat = &definition->seats[gunner->unit.parent_seat_index];
                 object_marker marker;
-                internal_object_get_markers_by_string_id(unit_index, seat->marker_name, &marker, 1, false);
+                internal_object_get_markers_by_string_id(unit_index, seat->marker, &marker, 1, false);
                 *position = marker.matrix.position;
                 found = true;
             }
@@ -1399,7 +1399,7 @@ bool unit_update_control(long unit_index)
             unsigned long control_flags = unit->unit.control_flags;
             unit->unit.control_flags = forced_flags | control_flags;
             if (unit->unit.persistent_control_flags & 0x40000) {
-                long pulse_ticks = (long)((float)game_time_globals->ticks_per_second * 0.25f + 0.5f);
+                long pulse_ticks = (long)((float)game_time_globals->tick_rate * 0.25f + 0.5f);
                 if (unit->unit.persistent_control_ticks % pulse_ticks == 0)
                     unit->unit.control_flags |= 0x40000;
                 else
@@ -2108,7 +2108,7 @@ static __forceinline void units_player_notify_equipment_pickup(long player_index
 {
     long user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
     if (user_index != NONE)
-        ((s_player_training_entry_data *)player_training_globals)[user_index].equipment_pickup_ticks = (signed char)game_time_globals->ticks_per_second;
+        ((s_player_training_entry_data *)player_training_globals)[user_index].equipment_pickup_ticks = (signed char)game_time_globals->tick_rate;
 }
 void unit_add_equipment_to_inventory(long unit_index, long equipment_index)
 {
@@ -2765,7 +2765,7 @@ bool unit_get_acceleration_origin_and_data(long unit_index, real_matrix4x3 *matr
             unit_seat *seat = units_seat_element_get(parent_definition, unit->unit.parent_seat_index);
             object_marker marker;
             int parent_index_value = unit->object.parent_object_index;
-            int marker_name_value = seat->marker_name;
+            int marker_name_value = seat->marker;
             if (internal_object_get_markers_by_string_id((unit->object.parent_object_index), marker_name_value, &marker, 1, false) != 0)
             {
                 *matrix = marker.matrix;
@@ -3423,7 +3423,7 @@ bool unit_placement_try_to_put_unit_in_seat_using_marker_name(long unit_index, l
     for (short index = 0; seat_index == NONE && index < seat_count; index++)
     {
         unit_seat_source *source = &sources[index];
-        if (source->seat->marker_name == marker_name)
+        if (source->seat->marker == marker_name)
         {
             seat_index = source->seat_index;
             seat_parent_index = source->unit_index;
@@ -4186,7 +4186,7 @@ long unit_get_best_seat_entrance_animation(long actor_unit_index, long unit_inde
     bool flag = !FLAG_TEST(seat->flags, 5);
     object_marker marker;
     long best = NONE;
-    if (internal_object_get_markers_by_string_id(unit_index, seat->marker_name, &marker, 1, false) != 0)
+    if (internal_object_get_markers_by_string_id(unit_index, seat->marker, &marker, 1, false) != 0)
     {
         if (start)
             *start = marker.matrix.position;
@@ -4289,7 +4289,7 @@ static __forceinline void units_player_notify_grenade_pickup(long player_index)
 {
     long user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
     if (user_index != NONE)
-        ((s_player_training_entry_data *)player_training_globals)[user_index].grenade_pickup_ticks = (signed char)game_time_globals->ticks_per_second;
+        ((s_player_training_entry_data *)player_training_globals)[user_index].grenade_pickup_ticks = (signed char)game_time_globals->tick_rate;
 }
 bool unit_add_grenade_to_inventory(long unit_index, long equipment_index)
 {
@@ -4735,8 +4735,8 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
                 object_get_origin(unit_index, &origin);
                 damage_data_new(&damage_data, item->detonation_damage_effect.index);
                 damage_data.scales[0] = 1.0f;
-                damage_data.owner = owner;
-                damage_data.reporting_info = 16;
+                damage_data.damage_owner = owner;
+                damage_data.damage_reporting_info = 16;
                 object_get_location(unit_index, &damage_data.location);
                 damage_data.epicenter = origin;
                 damage_data.origin = origin;
@@ -4775,7 +4775,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     float health = unit->object.body_damage + unit->object.shield_damage;
     if (health > 0.0f) {
         unit->unit.delayed_damage_category = definition->damage.category;
-        long timer_ticks = (long)((float)game_time_globals->ticks_per_second * 1.5f + 0.5f);
+        long timer_ticks = (long)((float)game_time_globals->tick_rate * 1.5f + 0.5f);
         unit->unit.damage_timer = (short)timer_ticks;
         if (unit->unit.damage > health)
             health = unit->unit.damage;
@@ -4817,7 +4817,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     }
     if (result->owner_player_index != NONE || result->damage_owner_object_index != NONE)
         unit_record_damage(unit_index, total_damage, definition->damage.category, killed, result->owner_player_index,
-            (e_game_team)result->owner_team, result->damage_owner_object_index, result->reporting_info);
+            (e_game_team)result->owner_team, result->damage_owner_object_index, result->damage_reporting_info);
     if (!((result->flags >> 5) & 1) && ((result->flags & 1) || result->body_damage > 0.0f || result->shield_damage > 0.0f))
         unit_make_damage_sound(unit_index, result->damage_definition_index, killed, ((result->flags >> 6) & 1) != 0,
             unit->object.current_body_damage, unit->object.current_shield_damage);
@@ -4828,7 +4828,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     if (unit->unit.actor_index != NONE || unit->unit.player_index != NONE
         || (try_object != NULL && ((unit_datum *)try_object)->unit.actor_index != NONE)) {
         short material = definition->damage.category;
-        switch ((result->reporting_info >> 2) - _damage_reporting_type_banshee) {
+        switch ((result->damage_reporting_info >> 2) - _damage_reporting_type_banshee) {
         case _damage_reporting_type_banshee - _damage_reporting_type_banshee:
         case _damage_reporting_type_ghost - _damage_reporting_type_banshee:
         case _damage_reporting_type_mongoose - _damage_reporting_type_banshee:
@@ -4838,7 +4838,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         case _damage_reporting_type_wraith - _damage_reporting_type_banshee:
         case _damage_reporting_type_wraith_antiinfantry - _damage_reporting_type_banshee:
         case _damage_reporting_type_tank - _damage_reporting_type_banshee:
-            if ((result->reporting_info & 3) == 3)
+            if ((result->damage_reporting_info & 3) == 3)
                 material = 9;
             break;
         default:
@@ -4940,7 +4940,7 @@ void unit_perform_detach_and_damage(long unit_index, long object_index)
     {
         s_damage_data damage_data;
         damage_data_new(&damage_data, definition->detachment_damage.index);
-        damage_compute_damage_owner_from_object_index(unit_index, &damage_data.owner);
+        damage_compute_damage_owner_from_object_index(unit_index, &damage_data.damage_owner);
         object_cause_damage_simple(&damage_data, object_index);
     }
 }
@@ -4952,7 +4952,7 @@ void unit_cause_player_melee_damage(
     unit_datum *unit = unit_get(unit_index);
     s_damage_data damage_data;
     damage_data_new(&damage_data, damage_effect_index);
-    damage_data.reporting_info = damage_target->damage_reporting_info;
+    damage_data.damage_reporting_info = damage_target->damage_reporting_info;
     damage_data.damage_creating_object_index = unit_index;
     if (damage_target->disable_death)
         damage_data.flags |= 0x8000;
@@ -4961,13 +4961,13 @@ void unit_cause_player_melee_damage(
     damage_data.flags |= 0x30000;
     damage_data.flags |= 1;
     damage_data.location = unit->object.location;
-    damage_data.owner = *damage_owner;
+    damage_data.damage_owner = *damage_owner;
     damage_data.origin = damage_target->impact_point;
     damage_data.epicenter = unit->object.bounding_center;
     damage_data.direction = unit->unit.aiming_vector;
     damage_data.aoe_force_direction = unit->unit.aiming_vector;
     damage_data.scales[0] = damage_target->scale;
-    damage_data.material_type = damage_target->global_material_type;
+    damage_data.global_material_type = damage_target->global_material_type;
     damage_data.secret_melee_material_index = damage_target->object_material_index;
     if (damage_target->object_index != NONE)
     {
@@ -6672,7 +6672,7 @@ extern "C" void biped_fix_position_to_pill(long object_index, real_point3d *poin
 static const float k_unit_died_camouflage_duration = 4.0f;
 static __forceinline long unit_died_seconds_to_ticks(long seconds)
 {
-    return game_time_globals->ticks_per_second * seconds;
+    return game_time_globals->tick_rate * seconds;
 }
 
 // @address 0x33cc48 ?unit_died@@YAXJJPBTreal_vector3d@@_N1@Z
@@ -7522,8 +7522,8 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
         if (unit->unit.actor_index != NONE)
         {
             character_weapon_properties *properties = actor_weapon_properties_get(unit->unit.actor_index);
-            if (properties && properties->melee_damage != NONE)
-                damage_definition_index = properties->melee_damage;
+            if (properties && properties->melee_damage.index != NONE)
+                damage_definition_index = properties->melee_damage.index;
         }
         if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
         {
@@ -7583,19 +7583,19 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
     s_damage_data damage;
     damage_data_new(&damage, damage_definition_index);
     object_get_location(unit_index, &damage.location);
-    damage.reporting_info = 12;
-    damage_compute_damage_owner_from_object_index(unit_index, &damage.owner);
+    damage.damage_reporting_info = 12;
+    damage_compute_damage_owner_from_object_index(unit_index, &damage.damage_owner);
     damage.origin = position;
     damage.epicenter = unit->object.bounding_center;
     damage.damage_creating_object_index = unit_index;
     damage.area_of_effect_forward = forward;
-    damage.damage_identifier = (attack_time & 0xffff) | (unit_index & 0xffff0000);
+    damage.melee_damage_unique_identifier = (attack_time & 0xffff) | (unit_index & 0xffff0000);
     damage.flags |= 0x10000;
     long object_index = area_of_effect_cause_damage(&damage, NONE, unit_index);
     if (object_index != NONE)
-        damage.material_type = object_get_default_material(object_index);
-    if (units_melee_get_material(damage.material_type))
-        unit_melee_effects(unit_index, damage_definition_index, NONE, _sweetener_size_small, damage.material_type, &forward,
+        damage.global_material_type = object_get_default_material(object_index);
+    if (units_melee_get_material(damage.global_material_type))
+        unit_melee_effects(unit_index, damage_definition_index, NONE, _sweetener_size_small, damage.global_material_type, &forward,
             &position, &backward);
 }
 

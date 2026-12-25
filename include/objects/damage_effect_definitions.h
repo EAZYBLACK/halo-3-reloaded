@@ -33,7 +33,7 @@ struct s_damage_effect_definition
 {
     real_bounds radius;
     float cutoff_scale;
-    unsigned long effect_flags;
+    unsigned long flags;
     damage_definition damage;
     float ai_stun_radius;
     real_bounds ai_stun_bounds;

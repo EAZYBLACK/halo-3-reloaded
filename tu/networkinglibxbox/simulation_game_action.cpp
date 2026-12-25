@@ -1236,7 +1236,7 @@ void simulation_action_damage_aftermath(long object_index, const s_damage_afterm
             event_data.shield_damage = F6098_PIN(result->shield_damage, 0.0f, 3.0f);
             event_data.body_part = (short)result->body_part;
             event_data.node_index = result->node_index;
-            event_data.damage_reporting_info = result->reporting_info;
+            event_data.damage_reporting_info = result->damage_reporting_info;
             event_data.special_death_type = result->special_death_type;
             simulation_event_generate(_simulation_event_type_damage_aftermath, 2, object_indices, -1, sizeof(event_data), &event_data,
                 g_network_configuration.simulation_events[_simulation_event_type_damage_aftermath].cancel_timer_milliseconds);
@@ -1293,7 +1293,7 @@ void simulation_action_unit_exit_vehicle(long unit_index)
 void simulation_request_player_event(const s_player_editor_request_event_data *event_data)
 {
     player_datum *player =
-        (&((player_datum *)player_data->data)[datum_index_to_absolute_index(simulation_game_action_player_index(event_data->request_player_index))]);
+        (&((player_datum *)player_data->data)[datum_index_to_absolute_index(simulation_game_action_player_index(event_data->requesting_player_absolute_index))]);
     bool valid = true;
     if (player->unit_index == -1)
     {
@@ -1448,10 +1448,10 @@ extern "C" unsigned char simulation_object_get_interpolation_data(long object_in
         if (header->object_type == 0)
         {
             biped_datum *object = (biped_datum *)header->datum;
-            if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation.size > 0)
+            if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation_storage.size > 0)
             {
                 result = 1;
-                *out = *(s_simulation_object_interpolation_data *)((char *)object + object->biped.simulation_interpolation.offset);
+                *out = *(s_simulation_object_interpolation_data *)((char *)object + object->biped.simulation_interpolation_storage.offset);
             }
         }
     }
@@ -1500,8 +1500,8 @@ extern "C" void simulation_object_set_interpolation_data(long object_index,
         ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type == 0)
     {
         biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, 1);
-        if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation.size > 0)
-            *(s_simulation_object_interpolation_data *)((char *)object + object->biped.simulation_interpolation.offset) =
+        if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation_storage.size > 0)
+            *(s_simulation_object_interpolation_data *)((char *)object + object->biped.simulation_interpolation_storage.offset) =
                 *interpolation_data;
     }
 }
@@ -1991,8 +1991,8 @@ void simulation_request_player_editor(long player_index, enum e_player_editor_re
     if (!valid)
         return;
     s_player_editor_request_event_data event_data;
-    event_data.event_type = 1;
-    event_data.request_player_index = (short)player_index;
+    event_data.type = 1;
+    event_data.requesting_player_absolute_index = (short)player_index;
     event_data.player_in_edit_mode = true;
     event_data.edit_object_id = target_index;
     if (simulation_game_action_world_is_distributed(simulation_game_action_get_world()))
@@ -2296,7 +2296,7 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
                 event_data.impact_direction_normal = *direction;
                 event_data.collision_plane_normal = collision->plane.n;
                 event_data.material_index = (long)(short)collision->global_material_type.m_index;
-                event_data.node_index = (long)(short)collision->node_index;
+                event_data.collision_node_index = (long)(short)collision->node_index;
                 event_data.generated_from_impact = from_impact;
                 event_data.detonation_timer_started = impact;
                 event_data.position_encoding_type = simulation_get_node_space_encoding_type(collision->object_index);

@@ -146,15 +146,15 @@ struct s_multiplayer_object_properties_definition
 struct s_scenario_multiplayer_object_properties
 {
     e_game_engine_symmetric_placement game_engine_symmetric_placement;
-    c_flags<e_scenario_game_engine, unsigned short, 10> game_engine_flags;
+    c_flags<e_scenario_game_engine, unsigned short, 10> game_engine_placement_flags;
     c_enum<e_multiplayer_team_designator, unsigned short, 0, 9> team_designator;
     signed char spawn_order;
     unsigned char quota_minimum;
     signed char quota_maximum;
     c_flags<e_multiplayer_object_placement_spawn_flags, char, 2> spawn_flags;
-    short spawn_time;
+    short spawn_time_seconds;
     unsigned short abandoned_time_seconds;
-    c_enum<e_multiplayer_object_remapping_policy, char, 0, 3> remapping_policy;
+    c_enum<e_multiplayer_object_remapping_policy, char, 0, 3> remapping;
     c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> override_shape;
     c_enum<e_teleporter_channel, unsigned char, 0, 26> teleporter_channel;
     char spare_before_parent_name_index[3];
@@ -162,7 +162,7 @@ struct s_scenario_multiplayer_object_properties
     long parent_marker_name;
     long child_marker_name;
     float override_boundary_width_or_radius;
-    float box_length;
+    float override_boundary_box_length;
     float override_boundary_positive_height;
     float override_boundary_negative_height;
     float respawn_weight;

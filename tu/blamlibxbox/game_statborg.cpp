@@ -119,7 +119,7 @@ void c_game_statborg::stats_promote_to_authority() {
   if(current_game_engine_entry()) engine_type=current_game_engine()->get_type();
   for(long player_index=0;player_index<16;player_index++) {
    const s_game_results_player_data *player=&results->players[player_index];
-   if(player->player_exists && !(m_stats_valid_mask & (1 << player_index))) {
+   if(player->exists && !(m_stats_valid_mask & (1 << player_index))) {
     const s_game_results_player_statistics *statistics=&results->statistics.player[player_index];
     unsigned long mapping_index=0;
     for(const s_statborg_mapping *mapping=k_statborg_stat_mappings;mapping_index<14;mapping_index++,mapping++) {

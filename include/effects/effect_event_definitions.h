@@ -51,7 +51,7 @@ struct effect_part_definition {
     float radius_modifier_lower_bound;
     float radius_modifier_upper_bound;
     real_point3d offset;
-    struct { float yaw, pitch; } relative_orientation;
+    struct { float yaw, pitch; } euler_angles;
     unsigned long a_scales;
     unsigned long b_scales;
 };

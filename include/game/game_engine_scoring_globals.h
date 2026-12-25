@@ -48,7 +48,7 @@ struct s_statborg_team {
  signed char round_locked;
 };
 struct s_game_statborg_team_stats {
- short values[11];
+ short stats[11];
  short killing_spree;
  short multikill_count;
  long last_kill_time;
@@ -170,7 +170,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
     short current_state;                       /* (== 1 in game_engine_in_round) */
     short round_index;
     long round_start_time;
-    char leaders[124];                      /* stored score list for game_engine_scoring_update_leaders */
+    char round_scoring_list[124];                      /* stored score list for game_engine_scoring_update_leaders */
     union
     {
         struct { s_sandbox_globals sandbox; };
@@ -228,7 +228,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
     long game_engine_index;
     long multiplayer_weapon_count;
     s_multiplayer_weapon_tracker multiplayer_weapons[8];
-    char teleporter_slot_table[0xe10];                /* teleporter slot table for 0x205fc8 */
+    char teleporter_globals[0xe10];                /* teleporter slot table for 0x205fc8 */
     long game_engine_event_identifier;
     s_game_engine_queued_event game_engine_event_queue[64];
     long game_time_at_last_respawn;

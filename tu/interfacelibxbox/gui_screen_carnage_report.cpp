@@ -107,7 +107,7 @@ class c_gui_button_key_widget;
 
 #include "game/game_results_types.h"
 typedef char carnage_player_data_size[(sizeof(s_game_results_player_data) == 0x130) ? 1 : -1];
-typedef char carnage_player_score_offset[(offsetof(s_game_results_player_data, final_score) == 0x12c) ? 1 : -1];
+typedef char carnage_player_score_offset[(offsetof(s_game_results_player_data, score) == 0x12c) ? 1 : -1];
 
 #include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"
 
@@ -451,7 +451,7 @@ extern "C" bool parse_xml_most_valuable_player(void *context, wchar_t *buffer, l
     c_gui_screen_carnage_report *screen = (c_gui_screen_carnage_report *)context;
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
-    if (results && screen->m_mvp_index != -1 && results->players[screen->m_mvp_index].player_exists) {
+    if (results && screen->m_mvp_index != -1 && results->players[screen->m_mvp_index].exists) {
         ustrnzcpy(buffer, results->players[screen->m_mvp_index].configuration.host.player_name, buffer_length);
         result = true;
     }
@@ -525,7 +525,7 @@ void c_gui_game_results_data::update()
     player_count = 0;
     if (results) {
         for (unsigned long player_index = 0; player_index < 16; ++player_index) {
-            if (results->players[player_index].player_exists) {
+            if (results->players[player_index].exists) {
                 m_element_handle_to_game_results_player_index_mapping[player_count] = player_index;
                 ++player_count;
             }
@@ -743,7 +743,7 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
                 if (value_name != _carnage_report_string_fieldstats_averagelife) {
                     if (value_name <= _carnage_report_string_results_score) {
                         if (value_name == _carnage_report_string_results_score) {
-                            game_engine_get_score_string(player->final_score, &text);
+                            game_engine_get_score_string(player->score, &text);
                             value->set(text.m_string);
                             return true;
                         } else if (value_name != _string_id_name) {
@@ -800,7 +800,7 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
                 case 2:
                     switch (results->game_variant.get_game_engine_index() - 4) {
                     case 0:
-                        game_engine_get_score_string(player->final_score, &text);
+                        game_engine_get_score_string(player->score, &text);
                         value->set(text.m_string);
                         return true;
                     case 2:
@@ -824,7 +824,7 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
                     case 4:
                     case 5:
                     case 8:
-                        game_engine_get_score_string(player->final_score, &text);
+                        game_engine_get_score_string(player->score, &text);
                         value->set(text.m_string);
                         return true;
                     case 2:
@@ -1005,7 +1005,7 @@ bool c_gui_top_medals_data::initialize(long name)
     s_medal_record medal_records[16 * 58];
     if (results) {
         for (short player_index = 0; player_index < 16; ++player_index) {
-            if (results->players[player_index].player_exists) {
+            if (results->players[player_index].exists) {
                 const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
                 for (short medal_index = 0; medal_index < 58; ++medal_index) {
                     if (statistics->medals[medal_index].value > 0) {
@@ -1178,7 +1178,7 @@ bool c_gui_top_medals_data::get_text_value(long element_index, long value_name, 
         const s_medal_record *record = &m_medal_records[element_index];
         switch (value_name) {
         case _scoreboard_column_name:
-            if (results->players[record->m_player_index].player_exists)
+            if (results->players[record->m_player_index].exists)
                 value->set(results->players[record->m_player_index].configuration.host.player_name);
             break;
         case _carnage_report_string_player_medal:
@@ -1242,7 +1242,7 @@ bool c_gui_campaign_metagame_data::get_integer_value(long element_index, long va
         if ((unsigned long)player_index <= 3) {
             const s_metagame_state *player = &metagame->stats[player_index];
             const s_campaign_metagame_player_slot *slot = &slots->stats[player_index];
-            int datum_index = player_find_by_identifier(player->identifier);
+            int datum_index = player_find_by_identifier(player->player_identifier);
             if (datum_index != -1) {
                 switch (value_name) {
                 case _scoreboard_column_controller:
@@ -1296,7 +1296,7 @@ bool c_gui_campaign_metagame_data::get_text_value(long element_index, long value
     if (globals && element_index >= 0 && element_index < player_count) {
         long player_index = element_to_player[element_index];
         if ((unsigned long)player_index <= 3) {
-            int index = player_find_by_identifier(globals->stats[player_index].identifier);
+            int index = player_find_by_identifier(globals->stats[player_index].player_identifier);
             if (index != -1 && value_name == _string_id_name) {
                 s_data_array *players = tls_player_data();
                 player_datum *player = &((player_datum *)players->data)[datum_index_to_absolute_index(index)];
@@ -1444,7 +1444,7 @@ bool c_gui_campaign_metagame_data::initialize(long name)
         short match_count = 0;
         short index = 0;
         do {
-            if (player_find_by_identifier(metagame->stats[index].identifier) != -1) {
+            if (player_find_by_identifier(metagame->stats[index].player_identifier) != -1) {
                 short slot = match_count;
                 match_count = (short)(slot + 1);
                 element_to_player[slot] = index;
@@ -1530,7 +1530,7 @@ extern "C" short gui_game_results_data_get_mvp_index(c_gui_game_results_data *da
                 long count = 0;
                 if (!data->mvp_sorted) {
                     for (unsigned long player = 0; player < 16; ++player) {
-                        if (results->players[player].player_exists)
+                        if (results->players[player].exists)
                             data->m_element_handle_to_mvp_player_index_mapping[count++] = player;
                     }
                     g_game_results_sort_results = results;
@@ -1622,7 +1622,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
                             if (options) {
                                 for (short index = 0; index < 16; ++index) {
                                     const game_player_options *candidate = &options->players[index];
-                                    if (!memcmp(&player->identifier, &candidate->player_identifier, sizeof(s_player_identifier))) {
+                                    if (!memcmp(&player->player_identifier, &candidate->player_identifier, sizeof(s_player_identifier))) {
                                         online_guide_show_gamer_card_ui(message->get_controller(), candidate->configuration_data.client.xuid);
                                         handled = true;
                                         break;
@@ -1677,7 +1677,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
                 }
             }
         } else {
-            ::user_interface_play_sound(_ui_sound_error, this->m_core_definition.sound_override_reference_index);
+            ::user_interface_play_sound(_ui_sound_error, this->m_definition.sound_override_reference_index);
         }
     }
     if ((unsigned char)handled == 0)
@@ -1759,7 +1759,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
             long current_player_index = m_mvp_index;
             long target_player_index = results_data != 0 ? gui_game_results_data_get_mvp_index(results_data, -1) : -1;
             if (model_widget != 0 && results != 0 && target_player_index != -1 && target_player_index != current_player_index &&
-                results->players[target_player_index].player_exists)
+                results->players[target_player_index].exists)
             {
                 if (results->teams_enabled)
                     model_widget->set_player_appearance(

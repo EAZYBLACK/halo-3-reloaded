@@ -126,8 +126,8 @@ public:
 
 struct s_gamepad_input_preferences
 {
-    float horizontal_look_sensitivity;
-    float vertical_look_sensitivity;
+    float yaw_rate;
+    float pitch_rate;
     unsigned char buttons[k_input_action_count];
     short joystick_preset;
     bool invert_look;

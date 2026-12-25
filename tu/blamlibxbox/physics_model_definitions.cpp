@@ -479,7 +479,7 @@ static __forceinline c_global_material_type physics_model_definitions_material_i
     c_global_material_type material;
     material.m_index = -1;
     for (long i = 0; i < global_game_globals->global_materials.count(); i++) {
-        if (name == global_game_globals->global_materials[i].material_id) {
+        if (name == global_game_globals->global_materials[i].material_name) {
             material.m_index = (short)i;
             break;
         }

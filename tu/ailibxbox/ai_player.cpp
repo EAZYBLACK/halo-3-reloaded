@@ -122,9 +122,9 @@ bool ai_player_has_no_nearby_vehicle(short index)
     result = state->needs_vehicle;
     if (TLS_GAME_TIME_GLOBALS->time - state->needs_vehicle_time <
 #if defined(_XBOX) && !defined(__clang__)
-        (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * AI_REAL_CONSTANTS[1321] + AI_REAL_CONSTANTS[0]))
+        (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * AI_REAL_CONSTANTS[1321] + AI_REAL_CONSTANTS[0]))
 #else
-        (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 5.0f + AI_REAL_CONSTANTS[0]))
+        (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * 5.0f + AI_REAL_CONSTANTS[0]))
 #endif
       result = !result;
   }
@@ -155,7 +155,7 @@ template<> void *ai_player_allocation_manager::allocate(unsigned int size, const
 
 static __forceinline bool ai_player_recent_change(const ai_player_state *state)
 {
-  return state->ticks_since_player_threatening < (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 0.1f + 0.5f);
+  return state->ticks_since_player_threatening < (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * 0.1f + 0.5f);
 }
 
 // @address 0x5154c8 actor_player_is_attacking
@@ -182,7 +182,7 @@ static const float k_vehicle_boarding_maximum_decay_seconds = 4.0f;
 
 static __forceinline long ai_player_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->tick_rate + 0.5f);
 }
 
 static __forceinline short ai_player_state_get_index(long id)
@@ -341,20 +341,20 @@ void actor_player_looking_update(long actor_index)
         if ((actor->player_looking_index) >= 0 && (actor->player_looking_index) < 4 &&
             actor->combat_status < 8) {
             ai_player_state *state = &TLS_AI_PLAYERS[(actor->player_looking_index)];
-            long triple = 3 * TLS_GAME_TIME_GLOBALS->ticks_per_second;
+            long triple = 3 * TLS_GAME_TIME_GLOBALS->tick_rate;
             unsigned short reset = state->ticks_since_shooting;
             if (reset > triple) {
                 long tag_index = actor->character_index;
                 short wait_a = (short)triple;
-                short wait_b = (short)(((TLS_GAME_TIME_GLOBALS->ticks_per_second) << 4) -
-                    (TLS_GAME_TIME_GLOBALS->ticks_per_second));
+                short wait_b = (short)(((TLS_GAME_TIME_GLOBALS->tick_rate) << 4) -
+                    (TLS_GAME_TIME_GLOBALS->tick_rate));
                 if (tag_index != -1) {
                     do {
                         character_definition *definition = (character_definition *)tag_get(0, tag_index);
                         if (definition->vocalization.count > 0) {
                             float *timings = (float *)definition->vocalization.address;
                             if (timings != 0) {
-                                float rate_f = (float)TLS_GAME_TIME_GLOBALS->ticks_per_second;
+                                float rate_f = (float)TLS_GAME_TIME_GLOBALS->tick_rate;
                                 wait_a = (short)(int)(timings[1] * rate_f + AI_REAL_CONSTANTS[0]);
                                 wait_b = (short)(int)(timings[2] * rate_f + AI_REAL_CONSTANTS[0]);
                             }
@@ -556,7 +556,7 @@ extern "C" void ai_player_state_update()
                 ai_player_vehicle_type_supported(unit->object.parent_object_index))
             {
                 if (vehicle->vehicle.on_ground_ticks &&
-                    state->last_vehicle_airborne_ticks > (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 0.75f + 0.5f) && up.k > 0.5f)
+                    state->last_vehicle_airborne_ticks > (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * 0.75f + 0.5f) && up.k > 0.5f)
                 {
                     c_dialogue_event event(46, player->unit_index, -1, -1, -1, 0);
                     ai_dialogue_event(&event);

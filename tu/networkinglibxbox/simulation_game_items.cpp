@@ -265,7 +265,7 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long obj
     if ((update_mask & 0x20000) != 0) {
         inventory_index = -1;
         if (((1 << object->object_type) & 8) != 0) {
-            equipment_index = ((equipment_datum *)object)->creator_damage_owner.player_index;
+            equipment_index = ((equipment_datum *)object)->creator_damage_owner.damage_owner_player_index;
             if (equipment_index != -1)
                 inventory_index = (short)equipment_index;
         }
@@ -310,9 +310,9 @@ void c_simulation_item_entity_definition::apply_object_update(long object_index,
                     if (entry->identifier != 0) {
                     long team = entry->configuration.host.team_index;
                     memset(&owner, 0, sizeof(owner));
-                    owner.team = (char)team;
-                    owner.player_index = datum_absolute_index_to_index(tls_player_data(), player_index);
-                    owner.object_index = entry->unit_index;
+                    owner.damage_owner_team_index = (char)team;
+                    owner.damage_owner_player_index = datum_absolute_index_to_index(tls_player_data(), player_index);
+                    owner.damage_owner_object_index = entry->unit_index;
                     }
                 }
             }

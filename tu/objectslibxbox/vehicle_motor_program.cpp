@@ -121,7 +121,7 @@ static __forceinline s_vehicle_motor_state *vehicle_motor_program_state_get(vehi
 
 static __forceinline long vehicle_motor_program_seconds_to_ticks(float seconds)
 {
-    return (long)(seconds * game_time_globals->ticks_per_second + 0.5f);
+    return (long)(seconds * game_time_globals->tick_rate + 0.5f);
 }
 
 // 0x38ed88
@@ -488,7 +488,7 @@ bool update_suspension(long object_index, bool update)
         object_region_information *regions = vehicle_motor_program_suspension_regions(object_index);
         while (animation->find_next_vehicle_suspension(&iterator)) {
             long index = iterator.suspension_index;
-            unsigned char old_byte = vehicle->vehicle.smoothed_suspension[index];
+            unsigned char old_byte = vehicle->vehicle.suspension[index];
             float old_value = old_byte == 255 ? 1.0f : (float)old_byte * (1.0f / 255.0f);
             object_marker marker;
             long marker_name = iterator.marker_name;
@@ -531,9 +531,9 @@ bool update_suspension(long object_index, bool update)
                 if (update)
                     value = (value + old_value) * 0.5f;
                 long new_byte = quantize_real_to_byte_lower_bound(0.0f, 1.0f, value);
-                if ((long)vehicle->vehicle.smoothed_suspension[index] != (long)new_byte) {
+                if ((long)vehicle->vehicle.suspension[index] != (long)new_byte) {
                     changed = true;
-                    vehicle->vehicle.smoothed_suspension[index] = (long)new_byte;
+                    vehicle->vehicle.suspension[index] = (long)new_byte;
                 }
             }
         }
@@ -555,7 +555,7 @@ bool update_suspension(long object_index, bool update)
 
 /* 0x38f7c0: pushes the vehicle along its up vector while its parent rises (impulse at 0x764) */
 typedef char dp20_layout_5[(offsetof(vehicle_datum, unit.motor_state) == 0x164) ? 1 : -1];
-typedef char dp20_layout_6[(offsetof(vehicle_datum, vehicle.upside_down_ticks) == 0x44a) ? 1 : -1];
+typedef char dp20_layout_6[(offsetof(vehicle_datum, vehicle.upside_down_on_ground_ticks) == 0x44a) ? 1 : -1];
 typedef char dp20_layout_7[(offsetof(s_vehicle_close_object, animation.offset) == 0x150) ? 1 : -1];
 typedef char dp20_layout_8[(offsetof(vehicle_datum, object.forward) == 0x60) ? 1 : -1];
 typedef char dp20_layout_9[(offsetof(vehicle_datum, vehicle.suspension_last_measurement) == 0x4bc) ? 1 : -1];
@@ -903,12 +903,12 @@ void compute_airborne_ticks(long vehicle_index, s_havok_vehicle_physics_instance
 
     if (grounded && (*((c_vehicle_type_component *)vehicle->vehicle.type_state)).vector_is_upsides_down(vehicle_index, &vehicle->object.up))
     {
-        if (vehicle->vehicle.upside_down_ticks < 255)
-            vehicle->vehicle.upside_down_ticks++;
+        if (vehicle->vehicle.upside_down_on_ground_ticks < 255)
+            vehicle->vehicle.upside_down_on_ground_ticks++;
     }
     else
     {
-        vehicle->vehicle.upside_down_ticks = 0;
+        vehicle->vehicle.upside_down_on_ground_ticks = 0;
     }
 }
 
@@ -1070,7 +1070,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
                             if ((FLAG(passenger->object_type) & 1) && !bit_test(passenger->damage_flags, 8)) {
                                 s_damage_data damage;
                                 damage_data_new(&damage, globals->distance_damage.index);
-                                damage.reporting_info = 4;
+                                damage.damage_reporting_info = 4;
                                 damage.flags |= 4;
                                 damage_compute_damage_owner_from_object_index(passenger_index, &damage.damage_owner);
                                 object_cause_damage(&damage, passenger_index, NONE, NONE, NONE, NULL);

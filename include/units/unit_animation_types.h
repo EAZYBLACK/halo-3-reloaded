@@ -23,23 +23,23 @@ struct unit_aiming_screen_bounds { real_bounds yaw; real_bounds pitch; };
 struct s_unit_animation {
     c_flags_no_init<e_unit_animation_flags, unsigned short, 9> flags;
     short pad2;
-    long pad4;
+    long blink_countdown;
     union { float aim_bounds[4]; unit_aiming_screen_bounds primary_aiming_screen_bounds; };
     union { float look_bounds[4]; unit_aiming_screen_bounds secondary_aiming_screen_bounds; };
-    long pad40;
-    long root_index;
-    long pad48;
-    short node_index_1;
-    short node_index_2;
-    long saved_weapon_class; // Weapon class saved while holstered.
-    long saved_weapon_type; // Weapon type used by the holstered weapon channel.
+    long external_animation_graph_index;
+    long animation_relative_object_index;
+    long forced_animation_mode_name;
+    short left_eye_bone_index;
+    short right_eye_bone_index;
+    long cached_primary_weapon_class; // Weapon class saved while holstered.
+    long cached_secondary_weapon_name; // Weapon type used by the holstered weapon channel.
 };
 
-typedef char unit_animation_saved_weapon_class_offset[(offsetof(s_unit_animation, saved_weapon_class) == 0x38) ? 1 : -1];
-typedef char unit_animation_saved_weapon_type_offset[(offsetof(s_unit_animation, saved_weapon_type) == 0x3c) ? 1 : -1];
+typedef char unit_animation_cached_primary_weapon_class_offset[(offsetof(s_unit_animation, cached_primary_weapon_class) == 0x38) ? 1 : -1];
+typedef char unit_animation_cached_secondary_weapon_name_offset[(offsetof(s_unit_animation, cached_secondary_weapon_name) == 0x3c) ? 1 : -1];
 
 typedef char unit_animation_size[(sizeof(s_unit_animation) == 0x40) ? 1 : -1];
-typedef char unit_animation_root_offset[(offsetof(s_unit_animation, root_index) == 0x2c) ? 1 : -1];
+typedef char unit_animation_root_offset[(offsetof(s_unit_animation, animation_relative_object_index) == 0x2c) ? 1 : -1];
 typedef char unit_animation_aim_bounds_offset[(offsetof(s_unit_animation, aim_bounds) == 8) ? 1 : -1];
 typedef char unit_animation_look_bounds_offset[(offsetof(s_unit_animation, look_bounds) == 24) ? 1 : -1];
 

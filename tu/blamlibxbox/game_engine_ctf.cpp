@@ -180,7 +180,7 @@ struct s_ctf_unit_index { long value; };
 struct s_ctf_shared_globals
 {
     UNIT_PAD(0, 0x1640);
-    long sudden_death_timer;
+    long sudden_death_ticks;
     long grace_period_ticks;
     word helper_flags;
 };
@@ -524,7 +524,7 @@ void c_ctf_engine::process_player_holding_object(long player_index, long identif
             game_engine_ctf_set_event_cause_player_and_team(player_index, &event);
             event.effect_team_index = player->configuration.host.team_index;
             game_engine_send_event(&event);
-            short ticks = tls_game_time_globals()->ticks_per_second;
+            short ticks = tls_game_time_globals()->tick_rate;
             ctf_globals_get()->failure_event_timer[player->configuration.host.team_index] = ticks * 5;
         }
     }
@@ -559,12 +559,12 @@ extern "C" void get_shared_hud_interface_state(long player_index, game_engine_in
     bool sudden_death = (ctf_globals_get()->helper_flags & 2) != 0;
     if (sudden_death && (ctf_globals_get()->helper_flags & 4) == 0)
     {
-        state->sudden_death = true;
+        state->in_sudden_death = true;
         if (static_cast<const c_ctf_engine *>(current_game_engine())->get_sudden_death_time() < 0)
             state->timed_game = false;
         else if ((ctf_globals_get()->helper_flags & 4) != 0)
         {
-            state->sudden_death = false;
+            state->in_sudden_death = false;
             state->timed_game = true;
         }
     }
@@ -623,7 +623,7 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
             usnzprintf(state->arming_meter_string, 64, text.get_string());
             state->arming_meter_available = true;
             state->arming_meter_fraction = (float)ctf_array_element(ctf_globals_get()->touch_return_timer, (short)team) /
-                (float)(tls_game_time_globals()->ticks_per_second * ((short)ctf_variant->m_touch_return_time));
+                (float)(tls_game_time_globals()->tick_rate * ((short)ctf_variant->m_touch_return_time));
             real_rgb_color color = network_get_team_color((e_game_team)team);
             state->arming_meter_color = game_engine_ctf_color_to_pixel32(&color);
         }
@@ -651,7 +651,7 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
 bool c_ctf_engine::update_object(const s_multiplayer_weapon_tracker *tracker) const
 // match: 0x2f9bf0: value range assumption guides branch lowering
 { __assume(this != 0);
-    long touch_return_ticks = ((short)ctf_variant->m_touch_return_time) * tls_game_time_globals()->ticks_per_second;
+    long touch_return_ticks = ((short)ctf_variant->m_touch_return_time) * tls_game_time_globals()->tick_rate;
     long reset_timeout = ctf_variant->m_flag_reset_time;
     s_ctf_object_datum *weapon = ctf_object_get(tracker->weapon_index);
     long identifier = weapon->multiplayer_weapon_identifier;
@@ -686,7 +686,7 @@ bool c_ctf_engine::update_object(const s_multiplayer_weapon_tracker *tracker) co
                 }
                 if (!carried && reset_timeout > 0) {
                     ++ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier);
-                    if (ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier) >= tls_game_time_globals()->ticks_per_second) {
+                    if (ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier) >= tls_game_time_globals()->tick_rate) {
                         if (ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier) < 255)
                             ++ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier);
                         simulation_action_game_engine_globals_update(512);
@@ -1711,7 +1711,7 @@ static __forceinline s_ctf_shared_globals *get_shared_globals() { return (s_ctf_
 long c_ctf_engine::get_time_left_in_ticks(long time, bool advance, bool sudden_death) const
 {
     long time_left = time;
-    if (sudden_death && (get_shared_globals()->sudden_death_timer != 0 || time == 1) && get_sudden_death_time() != 0)
+    if (sudden_death && (get_shared_globals()->sudden_death_ticks != 0 || time == 1) && get_sudden_death_time() != 0)
     {
         bool contested = false;
         c_player_in_game_iterator iterator;
@@ -1774,7 +1774,7 @@ long c_ctf_engine::get_time_left_in_ticks(long time, bool advance, bool sudden_d
             if (get_sudden_death_time() < 0)
             {
                 time_left = game_tick_rate() * 5;
-                get_shared_globals()->sudden_death_timer = time_left;
+                get_shared_globals()->sudden_death_ticks = time_left;
                 SET_BIT(get_shared_globals()->helper_flags, 1, true);
                 SET_BIT(get_shared_globals()->helper_flags, 2, false);
                 simulation_action_game_engine_globals_update(0x800);
@@ -1786,25 +1786,25 @@ long c_ctf_engine::get_time_left_in_ticks(long time, bool advance, bool sudden_d
                 simulation_action_game_engine_globals_update(0x800);
                 if (active)
                 {
-                    if (get_shared_globals()->sudden_death_timer > 0)
+                    if (get_shared_globals()->sudden_death_ticks > 0)
                     {
                         if (advance)
-                            get_shared_globals()->sudden_death_timer--;
+                            get_shared_globals()->sudden_death_ticks--;
                     }
                     else
                     {
                         SET_BIT(get_shared_globals()->helper_flags, 1, false);
                         simulation_action_game_engine_globals_update(0x800);
                     }
-                    time_left = get_shared_globals()->sudden_death_timer;
+                    time_left = get_shared_globals()->sudden_death_ticks;
                 }
                 else if (time != 0)
                 {
                     SET_BIT(get_shared_globals()->helper_flags, 1, true);
                     simulation_action_game_engine_globals_update(0x800);
-                    get_shared_globals()->sudden_death_timer =
+                    get_shared_globals()->sudden_death_ticks =
                         static_cast<const c_ctf_engine *>(current_game_engine())->get_sudden_death_time() * game_tick_rate();
-                    time_left = get_shared_globals()->sudden_death_timer;
+                    time_left = get_shared_globals()->sudden_death_ticks;
                 }
             }
         }

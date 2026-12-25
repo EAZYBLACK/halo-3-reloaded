@@ -85,7 +85,7 @@ public:
         for (__int64 *element = m_cached_resource_snapshots.begin(), *last = m_cached_resource_snapshots.get_element(m_cached_resource_snapshots.count());
             element != last; element++)
             *element = -1;
-        for (unsigned long *element = m_resource_flags.begin(), *last = m_resource_flags.get_element(m_resource_flags.count());
+        for (unsigned long *element = m_resource_access_flags.begin(), *last = m_resource_access_flags.get_element(m_resource_access_flags.count());
             element != last; element++)
             *element = 0;
     }
@@ -95,11 +95,11 @@ public:
         m_cached_resource_handles.begin()[index] = handle;
         m_cached_resource_snapshots.begin()[index] = page;
     }
-    __forceinline void set_resource_flag(long handle, long flag) { m_resource_flags.begin()[(unsigned short)handle] |= 1 << flag; }
+    __forceinline void set_resource_flag(long handle, long flag) { m_resource_access_flags.begin()[(unsigned short)handle] |= 1 << flag; }
     c_wrapped_array<__int64> m_cached_resource_snapshots;
     c_wrapped_array<void *> m_cached_resources;
     c_wrapped_array<long> m_cached_resource_handles;
-    c_wrapped_array<unsigned long> m_resource_flags;
+    c_wrapped_array<unsigned long> m_resource_access_flags;
     c_allocation_base *m_allocator;
     void *m_allocation_base;
 };
@@ -192,8 +192,8 @@ public:
             m_dpc_event.m_dpc_event_plus_flag.set(0);
         }
     };
-    __forceinline c_tag_resource_cache_thread_lock_lock_freeish() : m_published_cache(NULL), m_reference_count(0) {}
-    c_synchronized_access_cache *m_published_cache;
+    __forceinline c_tag_resource_cache_thread_lock_lock_freeish() : m_active_access_cache(NULL), m_reference_count(0) {}
+    c_synchronized_access_cache *m_active_access_cache;
     // Keep the event queues on separate 32-byte cache-line boundaries.
     __declspec(align(32)) t_event_queue<s_access_cache_available_event, 3> m_available_caches;
     __declspec(align(32)) t_event_queue<s_access_cache_available_event, 3> m_on_release_events;
@@ -232,9 +232,9 @@ public:
     {
         __lwsync();
 #if defined(__clang__)
-        return __atomic_exchange_n(&m_published_cache, cache, __ATOMIC_SEQ_CST);
+        return __atomic_exchange_n(&m_active_access_cache, cache, __ATOMIC_SEQ_CST);
 #else
-        return (c_synchronized_access_cache *)_InterlockedExchange((long *)&m_published_cache, (long)cache);
+        return (c_synchronized_access_cache *)_InterlockedExchange((long *)&m_active_access_cache, (long)cache);
 #endif
     }
     __forceinline void release_access_cache_internal(c_synchronized_access_cache *cache)

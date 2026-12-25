@@ -176,11 +176,11 @@ static const float k_actor_ground_default_deceleration_distance = 1.2f;
 
 static __forceinline long actor_ground_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + k_actor_ground_half);
+    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->tick_rate + k_actor_ground_half);
 }
 static __forceinline long actor_ground_game_seconds_integer_to_ticks(long seconds)
 {
-    return seconds * TLS_GAME_TIME_GLOBALS->ticks_per_second;
+    return seconds * TLS_GAME_TIME_GLOBALS->tick_rate;
 }
 
 static __forceinline actor_datum *actor_ground_clump_iterator_next(clump_actor_iterator *iterator)
@@ -240,7 +240,7 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
             if (obstacle_list.disc_count > 0) {
                 obstacle_flags.clear();
                 actor_find_pathfinding_location(actor_index);
-                if (actor_test_ignorable_obstacles(actor_index, &obstacle_list, 2, true, &actor->pathfinding_point.point, g_sector_none,
+                if (actor_test_ignorable_obstacles(actor_index, &obstacle_list, 2, true, &actor->pathfinding_point.m_point, g_sector_none,
                         avoidance_direction, movement->pathfinding_radius, path_distance, &object_index, &obstacle_flags.m_storage) &&
                     obstacle_flags.test(7))
                 {
@@ -617,7 +617,7 @@ e_movement_result actor_move_calculate_ground_movement(
                 if (actor->sector_ref.valid()) {
                     float angle = retreat_props->zig_zag_angle;
                     real_vector3d rotated_vector = movement_vector;
-                    short period_ticks = (short)(long)(retreat_props->zig_zag_period * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + 0.5f);
+                    short period_ticks = (short)(long)(retreat_props->zig_zag_period * (float)TLS_GAME_TIME_GLOBALS->tick_rate + 0.5f);
                     if (distance < 1.6f) {
                         angle = (distance - 0.8f) * angle * 1.25f;
                     }
@@ -634,7 +634,7 @@ e_movement_result actor_move_calculate_ground_movement(
                     ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.reference_frame(), &rotated_vector, &transformed_vector);
                     path_collision_result collision_result;
                     pathfinding_test_vector(
-                        &actor->pathfinding_point.point, actor->sector_ref, g_sector_none, &transformed_vector, 0.5f, 0, &collision_result);
+                        &actor->pathfinding_point.m_point, actor->sector_ref, g_sector_none, &transformed_vector, 0.5f, 0, &collision_result);
                     if (!collision_result.collision) {
                         movement_vector = rotated_vector;
                         actor->zig_zag_ticks++;

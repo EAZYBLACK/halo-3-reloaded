@@ -85,13 +85,13 @@ void c_online_rich_presence_manager::update()
             long game_mode = ((long)::network_life_cycle_squad_session_get_ui_game_mode());
             for (long user = 0; user < k_number_of_controllers; ++user) {
                 switch (game_mode) {
-                case _gui_game_mode_campaign: m_contexts[user].game_mode = 0; break;
-                case _gui_game_mode_matchmaking: m_contexts[user].game_mode = 1; break;
-                case _gui_game_mode_multiplayer: m_contexts[user].game_mode = 2; break;
-                case _gui_game_mode_mapeditor: m_contexts[user].game_mode = 3; break;
-                case _gui_game_mode_theater: m_contexts[user].game_mode = 4; break;
+                case _gui_game_mode_campaign: m_desired_context_values[user].game_mode = 0; break;
+                case _gui_game_mode_matchmaking: m_desired_context_values[user].game_mode = 1; break;
+                case _gui_game_mode_multiplayer: m_desired_context_values[user].game_mode = 2; break;
+                case _gui_game_mode_mapeditor: m_desired_context_values[user].game_mode = 3; break;
+                case _gui_game_mode_theater: m_desired_context_values[user].game_mode = 4; break;
                 }
-                m_contexts[user].state = 1;
+                m_desired_context_values[user].state = 1;
             }
             break;
         }
@@ -118,10 +118,10 @@ void c_online_rich_presence_manager::update()
                     ::user_interface_matchmaking_get_hopper_information(hopper, &information) &&
                     information.presence_hopper_identifier != 0)
                 {
-                    m_contexts[user].hopper = information.presence_hopper_identifier;
-                    m_contexts[user].state = 2;
+                    m_desired_context_values[user].hopper = information.presence_hopper_identifier;
+                    m_desired_context_values[user].state = 2;
                 } else {
-                    m_contexts[user].state = 10;
+                    m_desired_context_values[user].state = 10;
                 }
             }
             break;
@@ -129,16 +129,16 @@ void c_online_rich_presence_manager::update()
         }
     } else {
         for (long user = 0; user < k_number_of_controllers; ++user)
-            m_contexts[user].state = 0;
+            m_desired_context_values[user].state = 0;
     }
     for (long user = 0; user < k_number_of_controllers; ++user) {
         if (online_rich_presence_user_is_guest(controller_get(static_cast<e_controller_index>(user))->m_user_index))
-            m_contexts[user].state = 11;
+            m_desired_context_values[user].state = 11;
     }
     if (GetTickCount() > m_last_change_time + 1000) {
         bool changed = false;
         long user = 0;
-        s_presence_contexts *current = m_contexts;
+        s_presence_contexts *current = m_desired_context_values;
         for (; user < k_number_of_controllers; ++user, ++current)
         {
             c_controller_interface *controller = controller_get(static_cast<e_controller_index>(user));
@@ -168,7 +168,7 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
 {
     long game_mode = ((long)::network_life_cycle_squad_session_get_ui_game_mode());
     for (long user = 0; user < k_number_of_controllers; ++user) {
-        s_presence_contexts *context = &m_contexts[user];
+        s_presence_contexts *context = &m_desired_context_values[user];
         switch (game_mode) {
         case _gui_game_mode_campaign:
             if (online_rich_presence_set_difficulty(context)) {

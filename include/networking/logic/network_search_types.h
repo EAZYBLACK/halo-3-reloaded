@@ -63,7 +63,7 @@ struct s_network_squad_status_data {
   long executable_type;
   long executable_version;
   long compatible_version;
-  long state;
+  long session_mode;
   long header_extension;
   s_network_squad_status_data_game_details details;
 };

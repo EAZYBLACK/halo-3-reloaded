@@ -41,8 +41,8 @@ enum
 
 struct s_cluster_working_portals
 {
-    unsigned long cluster_bits[16][8];
-    short first_portals[16][256];
+    unsigned long first_working_portal_indices_flags[16][8];
+    short first_working_portal_indices[16][256];
     short next_working_portal_indices[256];
 
     long get_first(s_cluster_reference cluster_reference);
@@ -113,7 +113,7 @@ struct s_transformed_portal_cache
     const visibility_projection *projection;
     real_plane3d clip_plane;
     c_static_flags_no_init<512> transformed_portal_flags[16];
-    short portal_indices[16][512];
+    short transformed_portal_indices[16][512];
     s_transformed_portal_stack actual_transformed_portals;
     __declspec(align(16)) s_vertex_allocator point_stack;
 
@@ -171,10 +171,10 @@ struct s_static_index_queue
 
 long s_cluster_working_portals::get_first(s_cluster_reference cluster_reference)
 {
-    if (!bit_vector_test(cluster_bits[cluster_reference.bsp_index], cluster_reference.cluster_index)) {
+    if (!bit_vector_test(first_working_portal_indices_flags[cluster_reference.bsp_index], cluster_reference.cluster_index)) {
         return -1;
     }
-    return first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index];
+    return first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index];
 }
 
 long s_cluster_working_portals::get_next(s_cluster_reference cluster_reference, long portal_index)
@@ -217,14 +217,14 @@ s_transformed_portal_cache::s_transformed_portal_cache(const visibility_projecti
 
 void s_cluster_working_portals::insert(s_cluster_reference cluster_reference, long portal_index)
 {
-    if (!bit_vector_test(cluster_bits[cluster_reference.bsp_index], cluster_reference.cluster_index)) {
+    if (!bit_vector_test(first_working_portal_indices_flags[cluster_reference.bsp_index], cluster_reference.cluster_index)) {
         next_working_portal_indices[portal_index] = -1;
-        first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)portal_index;
-        bit_vector_set(cluster_bits[cluster_reference.bsp_index], cluster_reference.cluster_index);
+        first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)portal_index;
+        bit_vector_set(first_working_portal_indices_flags[cluster_reference.bsp_index], cluster_reference.cluster_index);
     }
     else {
-        next_working_portal_indices[portal_index] = first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index];
-        first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)portal_index;
+        next_working_portal_indices[portal_index] = first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index];
+        first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)portal_index;
     }
 }
 
@@ -358,8 +358,8 @@ extern "C" void build_working_portal_stack_build_region(s_cluster_working_portal
     {
         s_cluster_reference cluster_reference = stack->m_elements[portal_index].cluster_reference;
         long first_portal_index;
-        if (bit_vector_test(table->cluster_bits[cluster_reference.bsp_index], cluster_reference.cluster_index))
-            first_portal_index = table->first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index];
+        if (bit_vector_test(table->first_working_portal_indices_flags[cluster_reference.bsp_index], cluster_reference.cluster_index))
+            first_portal_index = table->first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index];
         else
             first_portal_index = -1;
         if (portal_index == first_portal_index)
@@ -547,7 +547,7 @@ static const float vpt_maximum_depth = 3.402823466e+38f;
 
 static __forceinline const real_plane3d *vpt_structure_bsp_get_plane(const structure_bsp *bsp, long plane_index)
 {
-    const s_structure_bsp_resource *resource = &bsp->resource;
+    const s_structure_bsp_resource *resource = &bsp->resource_interface;
     const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource->tag_resources.get_resources()
         : (s_structure_bsp_resources *)resource->raw_resources.address;
@@ -686,12 +686,12 @@ s_transformed_portal *s_transformed_portal_cache::transform_portal(s_portal_refe
             transformed_portal->hull.point_count = 0;
         }
         transformed_portal_flags[portal_reference.bsp_index].set(portal_reference.portal_index, true);
-        portal_indices[portal_reference.bsp_index][portal_reference.portal_index] = (short)transformed_portal_index;
+        transformed_portal_indices[portal_reference.bsp_index][portal_reference.portal_index] = (short)transformed_portal_index;
     }
     }
     else
     {
-        transformed_portal = &actual_transformed_portals.portals[portal_indices[portal_reference.bsp_index][portal_reference.portal_index]];
+        transformed_portal = &actual_transformed_portals.portals[transformed_portal_indices[portal_reference.bsp_index][portal_reference.portal_index]];
     }
     return transformed_portal;
 }
@@ -923,7 +923,7 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
 __forceinline s_cluster_working_portals::s_cluster_working_portals()
 {
     for (long bsp_index = vpt_active_structure_bsp_first_index_get(); bsp_index != -1; bsp_index = vpt_active_structure_bsp_next_index_get(bsp_index))
-        memset(cluster_bits[bsp_index], 0, ((vpt_structure_bsp_get(bsp_index)->clusters.count + 31) >> 5) * sizeof(unsigned long));
+        memset(first_working_portal_indices_flags[bsp_index], 0, ((vpt_structure_bsp_get(bsp_index)->clusters.count + 31) >> 5) * sizeof(unsigned long));
 }
 
 static __forceinline bool vpt_cluster_reference_valid(const s_cluster_reference *reference)

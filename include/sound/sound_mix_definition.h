@@ -15,11 +15,11 @@ struct s_sound_center_mix_definition {
 };
 
 struct s_sound_global_mix_configuration {
-    real_decibel mono_attenuation;
+    real_decibel mono_unspatialized_attenuation_db;
     real_decibel stereo_to_3d_attenuation_db;
     real_decibel surround_to_stereo_attenuation_db;
     s_sound_center_mix_definition center[2];
-    real_decibel stereo_attenuation;
+    real_decibel stereo_unspatialized_attenuation_db;
     float game_fade_delay;
     float game_fade_out_time;
     float game_fade_in_time;

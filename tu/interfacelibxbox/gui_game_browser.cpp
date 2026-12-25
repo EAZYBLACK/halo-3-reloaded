@@ -957,10 +957,10 @@ bool c_gui_game_browser::handle_list_item_chosen(
                                         &details->session_key);
                                     transition_out_with_transition_type(0, _screen_transition_normal);
                                 } else {
-                                    ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                                    ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                                 }
                             } else {
-                                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                             }
                         }
                     }
@@ -978,7 +978,7 @@ bool c_gui_game_browser::handle_list_item_chosen(
 void c_gui_game_browser::show_list_item_details(e_controller_index controller)
 {
     if (this->m_suppress_focus == 0) {
-        c_gui_widget *focused = this->m_focused_widget;
+        c_gui_widget *focused = this->m_current_focused_widget;
         if (focused != 0) {
             c_gui_widget *list = gui_widget_get_parent_list(focused);
             if (focused->m_type != _gui_list_item_widget)

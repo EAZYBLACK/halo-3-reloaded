@@ -369,7 +369,7 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point, c
         if (!ai_hint_find_pill_entry_point(actor_index, 479, 84, 476, 12, &tmp_a, &tmp_vector, &tmp_b, 0, &tmp_vector, 0))
             break;
         tmp_out = this->m_point;
-        if (!ai_reference_frame_inverse_transform_point(this->m_point.location[0], &tmp_b, &tmp_out.point))
+        if (!ai_reference_frame_inverse_transform_point(this->m_point.location[0], &tmp_b, &tmp_out.m_point))
             break;
         tmp_sector.m_bsp_index = -1;
         tmp_sector.sector_index = 0xffff;
@@ -382,7 +382,7 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point, c
         if (!ai_hint_find_pill_entry_point(actor_index, 476, 687, 476, 12, &tmp_b, global_up3d, &tmp_a, 0, &tmp_vector, 0))
             break;
         tmp_out = this->m_point;
-        if (!ai_reference_frame_inverse_transform_point(this->m_point.location[0], &tmp_a, &tmp_out.point))
+        if (!ai_reference_frame_inverse_transform_point(this->m_point.location[0], &tmp_a, &tmp_out.m_point))
             break;
         tmp_sector = *sector;
         result = true;
@@ -477,7 +477,7 @@ extern "C" bool ai_posture_allow_automatic_exit(unsigned short actor_index)
 {
     bool result = true;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    long ticks = (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 1.5f + 0.5f);
+    long ticks = (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * 1.5f + 0.5f);
     if (TLS_GAME_TIME_GLOBALS->time - actor->spawn_time < ticks)
         result = false;
     else
@@ -613,7 +613,7 @@ extern "C" void actor_berserk(long actor_index, bool berserk, bool latch)
     if (charge)
     {
         if (berserk)
-            actor->berserk_ticks = (short)(int)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * charge->berserk_cooldown_time + 0.5f);
+            actor->berserk_ticks = (short)(int)((float)TLS_GAME_TIME_GLOBALS->tick_rate * charge->berserk_cooldown_time + 0.5f);
         if (actor->unit_index != -1)
         {
             long object_index = -1;
@@ -680,7 +680,7 @@ extern "C" void actor_berserk(long actor_index, bool berserk, bool latch)
 
 static __forceinline long ai_actions_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * seconds + 0.5f);
+    return (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * seconds + 0.5f);
 }
 // @address 0x568e00 ?execute@c_ai_action@@QAA?AW4e_ai_action_result@@J@Z
 e_ai_action_result c_ai_action::execute(long actor_index)
@@ -917,8 +917,8 @@ bool process_pending_ground_actions(long actor_index)
         if (!result && mover_get_motor_program(actor->unit_index) == 0)
         {
 
-            if (actor->action.m_ai_action != 0 && actor->action.execute(actor_index) != _ai_action_in_progress)
-                ai_actions_action_clear(&actor->action);
+            if (actor->actions.m_ai_action != 0 && actor->actions.execute(actor_index) != _ai_action_in_progress)
+                ai_actions_action_clear(&actor->actions);
         }
     }
     return result;

@@ -307,7 +307,7 @@ static void user_interface_matchmaking_cache_hopper_populations(const s_dynamic_
   }
 #if !defined(_XBOX) || defined(__clang__)
   g_sample_hopper_populations = matchmaking_sample_population(
-      network_blf_payload_long(hopper_statistics->total_population), g_cached_hopper_populations);
+      network_blf_payload_long(hopper_statistics->total_online_population), g_cached_hopper_populations);
   g_cached_hopper_populations_valid = !g_sample_hopper_populations;
 #else
   g_cached_hopper_populations_valid = true;
@@ -378,7 +378,7 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
     if ((!hopper_statistics && !g_sample_hopper_populations) || hopper == 0xffff)
       return;
     long new_total = g_sample_hopper_populations ? port_live_halo3_population() :
-        network_blf_payload_long(hopper_statistics->total_population);
+        network_blf_payload_long(hopper_statistics->total_online_population);
     long new_hopper = -1;
     user_interface_matchmaking_get_cached_hopper_population(hopper, &new_hopper);
     if (*last_hopper == hopper && statistics->total_online_population == new_total && statistics->current_hopper_population == new_hopper)
@@ -388,7 +388,7 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
 #else
     if (hopper_statistics == 0 || hopper == 0xffff || *last_hopper == hopper)
       return;
-    statistics->total_online_population = network_blf_payload_long(hopper_statistics->total_population);
+    statistics->total_online_population = network_blf_payload_long(hopper_statistics->total_online_population);
     statistics->current_hopper_population = -1;
     long index = 0;
     const s_dynamic_matchmaking_hopper_statistics::s_hopper_population_entry *entry = hopper_statistics->hoppers;

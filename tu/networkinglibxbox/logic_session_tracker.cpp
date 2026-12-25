@@ -286,7 +286,7 @@ bool c_session_tracker::add_session(const char *name, const s_transport_session_
         memset(tracked_session, 0, sizeof(*tracked_session));
         csstrnzcpy(tracked_session->name, name, sizeof(tracked_session->name));
         tracked_session->description = *description;
-        tracked_session->session_index = m_session_count;
+        tracked_session->insertion_index = m_session_count;
         tracked_session->qos_index = -1;
         tracked_session->qos_target_index = -1;
         tracked_session->flags.set(_session_tracker_session_unsuitable_bit,
@@ -434,7 +434,7 @@ void c_matchmaking_quality::set_matchmaking_quality_address_from_secure_address(
 {
     const s_xnaddr_secure_address *xnaddr = (const s_xnaddr_secure_address *)secure_address;
     matchmaking_quality_address_out->ina = xnaddr->ina;
-    matchmaking_quality_address_out->ina_online = xnaddr->ina_online;
+    matchmaking_quality_address_out->inaOnline = xnaddr->ina_online;
     matchmaking_quality_address_out->wPortOnline = xnaddr->port_online;
     memcpy(matchmaking_quality_address_out->abOnline, xnaddr->ab_online, sizeof(matchmaking_quality_address_out->abOnline));
 }
@@ -494,7 +494,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                                 if (network_build_is_compatible(
                                         status_data.executable_type, status_data.executable_version,
                                         status_data.compatible_version)) {
-                                    if (m_expected_qos_data_type == status_data.state) {
+                                    if (m_expected_qos_data_type == status_data.session_mode) {
                                         if (m_matchmaking_quality != 0
                                             && qos_attempt->qos_type == _transport_qos_type_default
                                             && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_refresh_bit))) {

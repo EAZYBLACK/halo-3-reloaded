@@ -581,17 +581,17 @@ void voice_interface_set_voice_repeater(void) {
                         (game_in_progress() && tls_game_globals()->options.game_mode == 1)))
                         repeater_peer_index = local_peer_index;
                     if (!((c_generic_network_session_parameter<e_campaign_difficulty_level> *)
-                            &parameters->m_parameters.voice_repeater)->get_allowed()
+                            &parameters->m_parameters.voice_repeater_peer_index)->get_allowed()
                         || *((c_generic_network_session_parameter<e_campaign_difficulty_level> *)
-                            &parameters->m_parameters.voice_repeater)->get() != repeater_peer_index)
+                            &parameters->m_parameters.voice_repeater_peer_index)->get() != repeater_peer_index)
                         ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)
-                            &parameters->m_parameters.voice_repeater)->set(
+                            &parameters->m_parameters.voice_repeater_peer_index)->set(
                                 (const e_campaign_difficulty_level *)&repeater_peer_index);
                     g_voice_interface_globals.repeater_peer_index = repeater_peer_index;
-                } else if (((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&parameters->m_parameters.voice_repeater)->get_allowed()) {
+                } else if (((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&parameters->m_parameters.voice_repeater_peer_index)->get_allowed()) {
                     g_voice_interface_globals.repeater_peer_index =
                         *((c_generic_network_session_parameter<e_campaign_difficulty_level> *)
-                            &parameters->m_parameters.voice_repeater)->get();
+                            &parameters->m_parameters.voice_repeater_peer_index)->get();
                 }
             }
         }

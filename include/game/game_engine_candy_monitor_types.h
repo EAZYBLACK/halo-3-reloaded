@@ -12,34 +12,34 @@ static __forceinline void *candy_csmemset(void *buffer, int value, unsigned long
 
 class c_candy_monitor {
 public:
-    long object_index;
+    long m_spawned_object_index;
     unsigned short abandoned_seconds;
     unsigned char m_disturbed_from_initial_placement;
     unsigned char abandoned;
     unsigned char timers[2];
-    short abandonment_time;
-    __forceinline long get_spawned_object_index() const { return object_index; }
+    short m_abandonment_timeout;
+    __forceinline long get_spawned_object_index() const { return m_spawned_object_index; }
     __forceinline bool disturbed_from_initial_placement() const { return m_disturbed_from_initial_placement != 0; }
     void update();
     __forceinline void initialize(long index) {
-        object_index = index;
+        m_spawned_object_index = index;
         abandoned_seconds = 0;
         m_disturbed_from_initial_placement = 0;
         abandoned = 0;
         candy_csmemset(timers, 0, sizeof(timers));
         if (index != -1)
-            abandonment_time = (short)scenario_object_get_abandonment_time_seconds(index);
+            m_abandonment_timeout = (short)scenario_object_get_abandonment_time_seconds(index);
         else
-            abandonment_time = 10;
+            m_abandonment_timeout = 10;
     }
     __forceinline void initialize(long index) volatile {
-        object_index = index;
+        m_spawned_object_index = index;
         abandoned_seconds = 0;
         m_disturbed_from_initial_placement = 0;
         abandoned = 0;
         timers[0] = 0;
         timers[1] = 0;
-        abandonment_time = 10;
+        m_abandonment_timeout = 10;
     }
 };
 class c_candy_spawner {

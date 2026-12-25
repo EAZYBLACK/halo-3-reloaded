@@ -349,7 +349,7 @@ extern "C" long lens_flares_create_internal(long definition_index, e_lens_flare_
             render_lens_flares_scale_rgb_color(&actual_color, 1.0f / max_color, &actual_color);
             intensity *= max_color;
         }
-        if (type == _lens_flare_attachment_type_default && !(definition->occlusion_flags & 128))
+        if (type == _lens_flare_attachment_type_default && !(definition->flags & 128))
             render_lens_flares_scale_rgb_color(&actual_color, 1.0f - scale, &actual_color);
         flare->color = render_lens_flares_rgb_color_to_pixel32(&actual_color);
         flare->position = *position;
@@ -393,7 +393,7 @@ extern "C" void lens_flares_submit_occlusions(long user_index, int query_type)
         lens_flare_entry * flare = &globals->entries[index];
         if (frame - flare->frame == 0) {
             s_lens_flare_definition *definition = (s_lens_flare_definition *)tag_get('lens', flare->tag_index);
-            if (!(definition->occlusion_flags & 2)) {
+            if (!(definition->flags & 2)) {
                 if (!query_type)
                     rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, 1, index, user_index, lens_flare_render_occlusion);
                 else
@@ -434,7 +434,7 @@ void lens_flares_render(long user_index)
         bool current = globals->frame - flare->frame == 0;
         s_lens_flare_definition *definition = (s_lens_flare_definition *)tag_get('lens', flare->tag_index);
         float ratio = 1.0f;
-        if ((definition->occlusion_flags & 2) == 0) {
+        if ((definition->flags & 2) == 0) {
             rasterizer_occlusions_get_result(k_occlusion_query_type_lens_flare, index, user_index, &occlusion[0], &occlusion[1]);
             ratio = (float)occlusion[0] / (float)flare->age;
             ratio = PIN(ratio, 0.0f, 1.0f);
@@ -512,15 +512,15 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
     negate_vector3d(&flare_offset, &parameters->flare_to_eye);
     normalize3d(&parameters->flare_to_eye);
 
-    if (definition->far_fade_begin != definition->far_fade_end)
+    if (definition->far_fade_begin_distance != definition->far_fade_end_distance)
     {
-        float distance_factor = (incident_distance - definition->far_fade_end) / (definition->far_fade_begin - definition->far_fade_end);
+        float distance_factor = (incident_distance - definition->far_fade_end_distance) / (definition->far_fade_begin_distance - definition->far_fade_end_distance);
         incident_intensity *= PIN(distance_factor, 0.0f, 1.0f);
     }
 
-    if (definition->near_fade_begin != definition->near_fade_end && incident_distance < definition->near_fade_end)
+    if (definition->near_fade_begin_distance != definition->near_fade_end_distance && incident_distance < definition->near_fade_end_distance)
     {
-        float distance_factor = (incident_distance - definition->near_fade_begin) / (definition->near_fade_end - definition->near_fade_begin);
+        float distance_factor = (incident_distance - definition->near_fade_begin_distance) / (definition->near_fade_end_distance - definition->near_fade_begin_distance);
         incident_intensity *= PIN(distance_factor, 0.0f, 1.0f);
     }
 
@@ -548,16 +548,16 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
         current_time += (float)((seed >> 8) & 0xff);
     }
 
-    if (definition->time_brightness.count > 0)
+    if (definition->time_brightness_animation.count > 0)
     {
-        const c_function_definition *function = (const c_function_definition *)tag_block_get_range_with_size(&definition->time_brightness, 0, 1,
+        const c_function_definition *function = (const c_function_definition *)tag_block_get_range_with_size(&definition->time_brightness_animation, 0, 1,
             sizeof(c_function_definition));
         incident_intensity *= function->evaluate_scalar(current_time, 0.0f);
     }
 
-    if (definition->age_brightness.count > 0)
+    if (definition->age_brightness_animation.count > 0)
     {
-        const c_function_definition *function = (const c_function_definition *)tag_block_get_range_with_size(&definition->age_brightness, 0, 1,
+        const c_function_definition *function = (const c_function_definition *)tag_block_get_range_with_size(&definition->age_brightness_animation, 0, 1,
             sizeof(c_function_definition));
         incident_intensity *= function->evaluate_scalar(flare->scale, 0.0f);
     }
@@ -565,14 +565,14 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
     if (incident_intensity > 0.0f)
     {
         float corona_rotation = lens_flares_evaluate_corona_rotation_function(
-            definition->rotation_function, definition->rotation_function_scale, &flare->position, &flare->direction);
+            definition->corona_rotation_function, definition->corona_rotation_function_scale, &flare->position, &flare->direction);
         float horizon_angle = (float)atan2((double)dot_product3d(&flare_offset, &projection->view_to_world.forward),
             (double)dot_product3d(&flare_offset, &projection->view_to_world.left));
 
-        if (definition->time_color.count > 0)
+        if (definition->time_color_animation.count > 0)
         {
             const s_lens_flare_color_function *color_function =
-                (const s_lens_flare_color_function *)tag_block_get_range_with_size(&definition->time_color, 0, 1, sizeof(s_lens_flare_color_function));
+                (const s_lens_flare_color_function *)tag_block_get_range_with_size(&definition->time_color_animation, 0, 1, sizeof(s_lens_flare_color_function));
             const c_function_definition *function = &color_function->function;
             real_rgb_color color;
             float scalar = function->evaluate_scalar(current_time, 0.0f);
@@ -586,10 +586,10 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
             modulation_color.blue *= color.blue;
         }
 
-        if (definition->age_color.count > 0)
+        if (definition->age_color_animation.count > 0)
         {
             const s_lens_flare_color_function *color_function =
-                (const s_lens_flare_color_function *)tag_block_get_range_with_size(&definition->age_color, 0, 1, sizeof(s_lens_flare_color_function));
+                (const s_lens_flare_color_function *)tag_block_get_range_with_size(&definition->age_color_animation, 0, 1, sizeof(s_lens_flare_color_function));
             const c_function_definition *function = &color_function->function;
             real_rgb_color color;
             float scalar = function->evaluate_scalar(flare->scale, 0.0f);
@@ -603,16 +603,16 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
             modulation_color.blue *= color.blue;
         }
 
-        if (definition->time_rotation.count > 0)
+        if (definition->time_rotation_animation.count > 0)
         {
-            const c_function_definition *function = (const c_function_definition *)tag_block_get_range_with_size(&definition->time_rotation, 0,
+            const c_function_definition *function = (const c_function_definition *)tag_block_get_range_with_size(&definition->time_rotation_animation, 0,
                 1, sizeof(c_function_definition));
             corona_rotation += function->evaluate_scalar(current_time, 0.0f) * k_pi;
         }
 
-        if (definition->age_rotation.count > 0)
+        if (definition->age_rotation_animation.count > 0)
         {
-            const c_function_definition *function = (const c_function_definition *)tag_block_get_range_with_size(&definition->age_rotation, 0, 1,
+            const c_function_definition *function = (const c_function_definition *)tag_block_get_range_with_size(&definition->age_rotation_animation, 0, 1,
                 sizeof(c_function_definition));
             corona_rotation += function->evaluate_scalar(flare->scale, 0.0f) * k_pi;
         }
@@ -771,10 +771,10 @@ extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index,
     {
         const s_lens_flare_reflection *reflection = (const s_lens_flare_reflection *)definition->reflections.address;
         bool matches_user = user_index == -1 || user_index == flare->element_key2;
-        bool visible = (!(definition->occlusion_flags & 4) && !(definition->occlusion_flags & 8)) ||
-            ((definition->occlusion_flags & 4) && (flare->flags & 1)) ||
-            ((definition->occlusion_flags & 8) && !(flare->flags & 1));
-        occlusion_factor = transition_function_evaluate(definition->falloff_function, occlusion_factor);
+        bool visible = (!(definition->flags & 4) && !(definition->flags & 8)) ||
+            ((definition->flags & 4) && (flare->flags & 1)) ||
+            ((definition->flags & 8) && !(flare->flags & 1));
+        occlusion_factor = transition_function_evaluate(definition->effect_falloff_function, occlusion_factor);
         if (matches_user && visible && occlusion_factor > 0.0001f)
         {
             real_vector2d aspect_ratio;

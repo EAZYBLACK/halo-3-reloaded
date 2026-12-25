@@ -152,7 +152,7 @@ void c_life_cycle_state_manager::update()
     if (m_pending_state_change)
     {
         m_pending_state_change = false;
-        set_current_state(m_pending_state, m_entry_data_size, m_entry_data_size > 0 ? m_entry_data : 0);
+        set_current_state(m_pending_state, m_pending_state_change_entry_data_size, m_pending_state_change_entry_data_size > 0 ? m_pending_state_change_entry_data : 0);
     }
     if (!m_pending_state_change)
         update_handle_session_states();

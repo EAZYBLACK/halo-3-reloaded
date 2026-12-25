@@ -418,7 +418,7 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *block, long da
     c_gui_screen_widget *screen = this->get_parent_screen();
     c_gui_widget *focused = 0;
     if (!screen->m_suppress_focus)
-        focused = screen->m_focused_widget;
+        focused = screen->m_current_focused_widget;
     c_gui_list_widget *submenu = (c_gui_list_widget *)gui_widget_create_and_add_child_list_widget(focused, block);
     if (submenu) {
         void *data;
@@ -567,17 +567,17 @@ void c_gui_group_widget::add_definition_fields(const s_group_widget_definition *
     ((c_gui_widget *)robust_pointer_get_repaired_value(&((c_gui_widget *)self)->m_parent))->get_authored_bounds(&parent_bounds);
     c_gui_widget::add_definition_fields((e_gui_widget_type)((c_gui_widget *)self)->type, (const s_core_widget_definition *)definition,
         (s_runtime_core_widget_definition *)&self->m_definition, &parent_bounds, require_nonzero_bounds);
-    if (definition->list_widgets.count > 0 && definition->list_widgets.address != 0) {
-        self->m_definition.list_blocks = definition->list_widgets;
+    if (definition->list_blocks.count > 0 && definition->list_blocks.address != 0) {
+        self->m_definition.list_blocks = definition->list_blocks;
     }
-    if (definition->text_widgets.count > 0 && definition->text_widgets.address != 0) {
-        self->m_definition.text_blocks = definition->text_widgets;
+    if (definition->text_blocks.count > 0 && definition->text_blocks.address != 0) {
+        self->m_definition.text_blocks = definition->text_blocks;
     }
-    if (definition->bitmap_widgets.count > 0 && definition->bitmap_widgets.address != 0) {
-        self->m_definition.bitmap_blocks = definition->bitmap_widgets;
+    if (definition->bitmap_blocks.count > 0 && definition->bitmap_blocks.address != 0) {
+        self->m_definition.bitmap_blocks = definition->bitmap_blocks;
     }
-    if (definition->model_widgets.count > 0 && definition->model_widgets.address != 0) {
-        self->m_definition.model_blocks = definition->model_widgets;
+    if (definition->model_blocks.count > 0 && definition->model_blocks.address != 0) {
+        self->m_definition.model_blocks = definition->model_blocks;
     }
 }
 
@@ -660,7 +660,7 @@ static __forceinline c_gui_widget *list_tab_focused_widget(c_gui_screen_widget *
 {
     c_gui_widget *result = 0;
     if (!screen->m_suppress_focus)
-        result = screen->m_focused_widget;
+        result = screen->m_current_focused_widget;
     return result;
 }
 static __forceinline bool list_tab_scrolls_horizontally(c_gui_list_widget *list)

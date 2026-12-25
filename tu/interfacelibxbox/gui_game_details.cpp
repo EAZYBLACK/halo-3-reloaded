@@ -1084,7 +1084,7 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
                         &details->session_key);
                     transition_out_with_transition_type(0, _screen_transition_normal);
                 } else {
-                    ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                    ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                 }
                 handled = 1;
                 break;

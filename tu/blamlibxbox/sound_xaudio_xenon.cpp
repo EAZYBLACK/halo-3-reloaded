@@ -126,7 +126,7 @@ typedef void (*t_waves_library_set_memory_procedures)(void *(*allocate)(int size
 
 __forceinline void update_voice_status(s_platform_sound_status *sound_status)
 {
-    sound_status->voice = sound_status->source;
+    sound_status->voice = sound_status->available_sources;
 }
 
 c_xenon_audio_source_manager g_xaudio_source_manager;

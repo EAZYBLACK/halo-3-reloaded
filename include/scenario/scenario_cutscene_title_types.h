@@ -10,7 +10,7 @@ struct s_scenario_cutscene_title
     rectangle2d bounds;
     short justification;
     short vertical_justification;
-    short font;
+    short font_type;
     short pad12;
     unsigned long foreground_color;
     unsigned long shadow_color;

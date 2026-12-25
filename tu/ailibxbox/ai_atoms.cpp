@@ -96,12 +96,12 @@ static __forceinline void ai_atoms_action_request_clear(action_request *request)
 
 static __forceinline long ai_atoms_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->tick_rate + 0.5f);
 }
 
 static __forceinline long ai_atoms_seconds_to_ticks(long seconds)
 {
-    return seconds * TLS_GAME_TIME_GLOBALS->ticks_per_second;
+    return seconds * TLS_GAME_TIME_GLOBALS->tick_rate;
 }
 
 
@@ -143,7 +143,7 @@ void cs_approach_reset(long script_index)
 // @address 0x57eed8 ?pause_start@@YA_NJJPAUcs_command@@PAUs_atom_control@@J@Z
 bool pause_start(long actor_index, long atom_index, cs_command *command, s_atom_control *control, long command_index)
 {
-    control->timer = (short)command->parameter1;
+    control->pause_timer = (short)command->parameter1;
     return true;
 }
 
@@ -151,7 +151,7 @@ bool pause_start(long actor_index, long atom_index, cs_command *command, s_atom_
 short pause_update(long actor_index, long atom_index, cs_command *command, s_atom_control *control, long command_index)
 {
     long result;
-    if (control->timer <= 0)
+    if (control->pause_timer <= 0)
         result = 0;
     else
         result = 2;
@@ -307,7 +307,7 @@ short grenade_update(long actor_index, long unit_index, cs_command *command, s_a
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
     if (script->grenade_throw_started)
     {
-        control->timer = (short)((actor->grenade_request_ticks > 0 || action_executing(actor->unit_index, _action_grenade))
+        control->pause_timer = (short)((actor->grenade_request_ticks > 0 || action_executing(actor->unit_index, _action_grenade))
             ? ai_atoms_seconds_to_ticks(1) : 0);
     }
     else if (!motor_animation_busy(unit_index))
@@ -315,7 +315,7 @@ short grenade_update(long actor_index, long unit_index, cs_command *command, s_a
         if (::actor_combat_plan_grenade_trajectory(actor_index, script->grenade_throw_trajectory_type, &script->grenade_target, -1, -1, 2))
             script->grenade_throw_started = true;
     }
-    return control->timer != 0 ? 2 : 0;
+    return control->pause_timer != 0 ? 2 : 0;
 }
 
 // @address 0x580388 ?actor_is_using_equipment@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
@@ -335,7 +335,7 @@ bool jump_targeted_start(long actor_index, long script, cs_command *cmd, s_atom_
         atom->jump_delay_ticks = 0;
         atom->directmovement_vector.i = cmd->parameter1;
         atom->directmovement_vector.j = cmd->parameter2;
-        atom->timer = (short)ai_atoms_seconds_to_ticks_round(2.0f);
+        atom->pause_timer = (short)ai_atoms_seconds_to_ticks_round(2.0f);
         result = true;
     }
     return result;
@@ -418,7 +418,7 @@ short action_atom_update(long actor_index, long unit_index, cs_command *command,
 {
     short result = 0;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->action.m_ai_action != 0 && actor->action.m_ai_action == 5)
+    if (actor->actions.m_ai_action != 0 && actor->actions.m_ai_action == 5)
         result = 2;
     else if (actor->unit_index != -1 && motor_animation_busy(actor->unit_index))
         result = 2;
@@ -431,10 +431,10 @@ bool vocalize_atom_start(long actor_index, long unit_index, cs_command *command,
     unit_speech_item speech;
     memset(&speech, 0, sizeof(speech));
     speech.priority = 14;
-    speech.vocalization = command->atom_modifier;
+    speech.vocalization_index = command->atom_modifier;
     speech.ai_notification_delay = 0;
     speech.pause_time = 0;
-    speech.sound_index = -1;
+    speech.sound_definition_index = -1;
     speech.vocalization_record_index = -1;
     speech.ai.dialogue_index = -1;
     speech.ai.listener_object_index = -1;
@@ -578,7 +578,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
                     bool valid = false;
                     if (unit_get_best_seat_entrance_animation(actor->unit_index, seat_object->object.parent_object_index,
                         seat_object->unit.parent_seat_index,
-                            &point.point, &origin) == -1)
+                            &point.m_point, &origin) == -1)
                         object_get_origin(script->approach_object_index, &origin);
                     if (vehicle_find_destination(actor_index, seat_object->object.parent_object_index, &origin, &point, &sector, &valid, false))
                     {
@@ -598,7 +598,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
                     unit_get_head_position(script->approach_object_index, &origin);
                 else
                     object_get_center_of_mass(script->approach_object_index, &origin);
-                ai_reference_frame_inverse_transform_point(point.attachment_index, &origin, &point.point);
+                ai_reference_frame_inverse_transform_point(point.attachment_index, &origin, &point.m_point);
             }
             target_object = script->approach_object_index;
         }
@@ -889,7 +889,7 @@ bool move_atom_start(long actor_index, long unit_index, cs_command *command, s_a
         {
             bool failed = false;
             if (command->atom_type == _ai_atom_go_to_and_face)
-                control->timer = 0;
+                control->pause_timer = 0;
             if (cs_movement_perform(actor_index, command, command_index, &failed))
             {
                 control->simple_control_flags |= 1;
@@ -994,8 +994,8 @@ short jump_update(long actor_index, long unit_index, cs_command *command, s_atom
         bool airborne = unit_index == actor->unit_index ? actor->in_midair : true;
         long started = flags & 0x40;
         if (started && airborne)
-            control->timer = 0;
-        if (control->timer == 0)
+            control->pause_timer = 0;
+        if (control->pause_timer == 0)
             result = 0;
         else
         {
@@ -1024,7 +1024,7 @@ short jump_update(long actor_index, long unit_index, cs_command *command, s_atom
                 control->simple_control_flags = flags;
                 if (!(flags & 0x80))
                 {
-                    float tick_rate = (float)TLS_GAME_TIME_GLOBALS->ticks_per_second;
+                    float tick_rate = (float)TLS_GAME_TIME_GLOBALS->tick_rate;
                     float ticks = ai_atoms_jump_delay * tick_rate;
                     control->jump_delay_ticks = (short)(long)(ticks + 0.5f);
                 }
@@ -1168,8 +1168,8 @@ bool jump_start(long actor_index, long unit_index, cs_command *command, s_atom_c
         bool airborne = unit_index == actor->unit_index ? (actor->flags & 1) != 0 : ai_atoms_jump_object_airborne(unit_index);
         control->jump_delay_ticks = airborne
             ? 0
-            : (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * ai_atoms_jump_constant(&ai_atoms_jump_delay_fraction) + 0.5f);
-        control->timer = (short)(long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 2.0f + 0.5f);
+            : (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * ai_atoms_jump_constant(&ai_atoms_jump_delay_fraction) + 0.5f);
+        control->pause_timer = (short)(long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * 2.0f + 0.5f);
         float cosine = ai_atoms_jump_cosine(ai_atoms_degrees_to_radians * command->parameter1);
         control->directmovement_vector.i = ai_atoms_jump_scale(cosine, command->parameter2);
         float sine = ai_atoms_jump_sine(ai_atoms_degrees_to_radians * command->parameter1);

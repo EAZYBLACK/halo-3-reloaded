@@ -1185,7 +1185,7 @@ bool giant_handle_motor_update(long giant_index, bool update_node_matrices)
     if (flag_test(giant->giant_flags, 6L))
     {
         giant->static_physics_timer = (unsigned char)MIN(giant->static_physics_timer + 1, 254);
-        float rebuild_time = (float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 0.7f + 0.5f;
+        float rebuild_time = (float)TLS_GAME_TIME_GLOBALS->tick_rate * 0.7f + 0.5f;
         long rebuild_tick = (long)rebuild_time;
         if (giant->static_physics_timer == rebuild_tick)
         {

@@ -78,7 +78,7 @@ private:
     void add_category(long name_handle, long description_handle, e_network_mode_category network_mode, e_network_mode_choice choice, bool special);
 
 public:
-    wchar_t m_mode_names[3][48];
+    wchar_t m_network_mode_text[3][48];
     c_static_array<c_gui_network_mode_selected_item, 3> m_selected_items;
     long m_network_mode_count;
     c_gui_screen_widget *m_screen;
@@ -102,7 +102,7 @@ private:
     void add_subitem(long name_handle, long description_handle, e_network_mode_category network_mode, e_network_mode_choice choice);
 
 public:
-    wchar_t m_mode_names[3][48];
+    wchar_t m_network_mode_text[3][48];
     c_static_array<c_gui_network_mode_selected_item, 3> m_selected_items;
     long m_subitem_count;
     c_gui_screen_widget *m_screen;

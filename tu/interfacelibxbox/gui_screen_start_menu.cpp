@@ -330,7 +330,7 @@ void c_start_menu_screen_widget::load_pane_direct(long name, e_screen_transition
         e_controller_index controller = get_any_responding_controller();
         e_window_index window = get_render_window();
         new (message) c_load_start_menu_pane_screen_message(name, controller, window, owner,
-            &m_owner_player_identifier, &m_target_player_identifier, &m_target_xuid,
+            &m_owner_player_identifier, &m_owner_player_id, &m_target_player_id,
             &m_service_record_identity, translation, rotation);
         if (old_pane)
             static_cast<c_gui_screen_widget *>(old_pane)->transition_out_with_transition_type(0, transition);
@@ -355,7 +355,7 @@ static __forceinline bool game_time_get_paused_inline()
 {
     bool result;
     if (tls_game_time_globals()->initialized)
-        result = (tls_game_time_globals()->flags & 4) != 0;
+        result = (tls_game_time_globals()->paused_flags & 4) != 0;
     else
         result = false;
     return result;
@@ -517,17 +517,17 @@ void c_start_menu_screen_widget::initialize()
     bool target_missing = state->m_owner_player_identifier.is_empty();
     if (target_missing)
         transition_out_with_transition_type(0, _screen_transition_normal);
-    bool secondary_missing = state->m_target_player_identifier.is_empty();
+    bool secondary_missing = state->m_owner_player_id.is_empty();
     if (secondary_missing)
         ((const c_controller_interface *)controller)
-            ->get_player_identifier(&state->m_target_player_identifier);
-    if (state->m_target_xuid == 0)
+            ->get_player_identifier(&state->m_owner_player_id);
+    if (state->m_target_player_id == 0)
     {
         unsigned __int64 id = 0;
         short slot = controller->m_user_index;
         if (slot >= 0 && slot < 4)
             id = g_network_session_interface_local_users[slot].xuid;
-        state->m_target_xuid = id;
+        state->m_target_player_id = id;
     }
     if (game_is_playback())
     {
@@ -570,7 +570,7 @@ void c_start_menu_screen_widget::dispose()
         saved_film_manager_set_playback_game_speed(m_old_film_playback_speed);
     unsigned char paused;
     if (tls_game_time_globals()->initialized)
-        paused = (tls_game_time_globals()->flags >> 2) & 1;
+        paused = (tls_game_time_globals()->paused_flags >> 2) & 1;
     else
         paused = 0;
     if (paused != 0)
@@ -585,8 +585,8 @@ c_start_menu_screen_widget::c_start_menu_screen_widget(long name)
 {
     m_breadcrumb_to_load.reset();
     memset(&m_owner_player_identifier, 0, sizeof(m_owner_player_identifier));
-    memset(&m_target_player_identifier, 0, sizeof(m_target_player_identifier));
-    m_target_xuid = 0;
+    memset(&m_owner_player_id, 0, sizeof(m_owner_player_id));
+    m_target_player_id = 0;
 }
 
 // 0x4989e8

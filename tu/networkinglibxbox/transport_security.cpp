@@ -46,17 +46,17 @@ bool transport_secure_address_resolve(void)
     unsigned long address_status = XNetGetTitleXnAddr(&xnaddr);
     if (address_status != XNET_GET_XNADDR_PENDING && address_status != XNET_GET_XNADDR_NONE)
     {
-        g_transport_security_globals.address_resolved = true;
+        g_transport_security_globals.local_address_valid = true;
         if (address_status & (XNET_GET_XNADDR_DHCP | XNET_GET_XNADDR_PPPOE | XNET_GET_XNADDR_STATIC))
             transport_address_ipv4_build(&g_transport_security_globals.address, xnaddr.ina, 0);
     }
     else
     {
-        g_transport_security_globals.address_resolved = false;
+        g_transport_security_globals.local_address_valid = false;
         memset(&g_transport_security_globals.address, 0, sizeof(transport_address));
     }
     memcpy(&g_transport_security_globals.secure_address, &xnaddr, sizeof(XNADDR));
-    return g_transport_security_globals.address_resolved;
+    return g_transport_security_globals.local_address_valid;
 }
 
 
@@ -107,7 +107,7 @@ bool transport_secure_key_create(s_transport_session_description *description, e
 
 void transport_secure_address_reset_for_new_networking_mode(void *)
 {
-    g_transport_security_globals.address_resolved = false;
+    g_transport_security_globals.local_address_valid = false;
 }
 
 bool transport_secure_address_get(s_transport_secure_address *address)
@@ -116,7 +116,7 @@ bool transport_secure_address_get(s_transport_secure_address *address)
     {
         memcpy(address, &g_transport_security_globals.secure_address, sizeof(s_transport_secure_address));
     }
-    return g_transport_security_globals.address_resolved;
+    return g_transport_security_globals.local_address_valid;
 }
 
 bool transport_secure_address_decode(const s_transport_session_description *description, const s_transport_secure_address *secure_address,
@@ -347,7 +347,7 @@ extern "C" void get_system_ip_addresses(c_static_string<16> *insecure_address, c
     if (transport_secure_address_get(&local_secure_address))
     {
         transport_address address = g_transport_security_globals.address;
-        if (g_transport_security_globals.address_resolved)
+        if (g_transport_security_globals.local_address_valid)
         {
             char secure_address_string[128];
             secure_address_string[0] = 0;

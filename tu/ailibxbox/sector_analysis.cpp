@@ -105,9 +105,9 @@ bool runtime_cornering_get_info(pathfinding_data *data, long link_index, const c
                 if (length > 0.0f)
                 {
                     real_vector3d relative;
-                    relative.i = ai_point->point.x - start_x;
-                    relative.j = ai_point->point.y - start_y;
-                    relative.k = ai_point->point.z - start_z;
+                    relative.i = ai_point->m_point.x - start_x;
+                    relative.j = ai_point->m_point.y - start_y;
+                    relative.k = ai_point->m_point.z - start_z;
                     distance = dot_product3d(&relative, &edge);
                     float pinned_distance;
                     if (distance > 0.0f)
@@ -241,7 +241,7 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
         {
             ai_reference_frame_inverse_transform_vector(position->position.reference_frame(), &forward, &forward);
             path_collision_result collision;
-            pathfinding_test_vector(position->position.get_point(), position->sector, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
+            pathfinding_test_vector(position->position.get_point(), position->sector_ref, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
             real_point3d corner;
             if (position->posture_flags & 4)
             {

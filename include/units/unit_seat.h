@@ -17,7 +17,7 @@ struct unit_seat_acceleration {
 struct unit_seat {
     unsigned long flags;
     long label;
-    long marker_name;
+    long marker;
     long entry_marker;
     long boarding_grenade_marker;
     long boarding_grenade_string_id;

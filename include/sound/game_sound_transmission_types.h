@@ -47,7 +47,7 @@ struct s_game_sound_obstruction_parameters
     __forceinline s_game_sound_transmission_source *get_top() { return &sources[count - 1]; }
 };
 
-struct c_game_audibility { const scenario_zone_set_audibility *valid; long cluster_count; game_sound_transmission_slot bsps[16]; };
+struct c_game_audibility { const scenario_zone_set_audibility *m_new_audibility; long cluster_count; game_sound_transmission_slot bsps[16]; };
 
 
 

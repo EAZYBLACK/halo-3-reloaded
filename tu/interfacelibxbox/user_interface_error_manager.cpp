@@ -74,11 +74,11 @@ bool gui_queued_error_match(const c_gui_queued_error *error, e_controller_index 
 void c_gui_queued_error::set(s_gui_alert_description *description, const wchar_t *custom_title, const wchar_t *custom_message,
     e_controller_index controller_index, long posted_time, bool requires_resolution, bool final_flag)
 {
-    this->error_name = description->name;
-    this->m_error_category = description->category;
-    this->m_error_icon = description->icon;
-    this->m_title_string = description->title;
-    this->m_message_string = description->message;
+    this->error_name = description->error_name;
+    this->m_error_category = description->error_category;
+    this->m_error_icon = description->error_icon;
+    this->m_title_string = description->title_string;
+    this->m_message_string = description->message_string;
     this->controller_index = controller_index;
     this->m_allow_auto_dismissal = (description->flags & 1) != 0;
     this->uses_spinner = (description->flags & 2) != 0;
@@ -111,10 +111,10 @@ void c_gui_error_manager::initialize_for_new_map()
         {
             if (m_error_queue[index].is_valid())
             {
-                for (long description_index = 0; description_index < shared_globals->alert_descriptions.count; description_index++)
+                for (long description_index = 0; description_index < shared_globals->gui_alert_descriptions.count; description_index++)
                 {
-                    s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->alert_descriptions.address)[description_index];
-                    if (description->name == m_error_queue[index].get_error_name())
+                    s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->gui_alert_descriptions.address)[description_index];
+                    if (description->error_name == m_error_queue[index].get_error_name())
                     {
                         m_error_queue[index].set(description, m_error_queue[index].get_custom_title(), m_error_queue[index].get_custom_message(),
                             m_error_queue[index].get_controller_index(), m_error_queue[index].get_posted_time(), m_error_queue[index].get_requires_resolution(),
@@ -146,7 +146,7 @@ void c_gui_error_manager::post_error_with_custom_message(long error_name, const 
             if (requires_resolution && m_error_queue[index].get_resolved())
             {
                 m_error_queue[index].set_resolved(false);
-                m_error_queue[index].set_posted_time(g_user_interface_globals.milliseconds.peek());
+                m_error_queue[index].set_posted_time(g_user_interface_globals.m_current_milliseconds.peek());
             }
             break;
         }
@@ -160,12 +160,12 @@ void c_gui_error_manager::post_error_with_custom_message(long error_name, const 
                 const s_user_interface_shared_globals *shared_globals = user_interface_error_manager_shared_tag_globals_try_and_get();
                 if (shared_globals)
                 {
-                    for (long description_index = 0; description_index < shared_globals->alert_descriptions.count; description_index++)
+                    for (long description_index = 0; description_index < shared_globals->gui_alert_descriptions.count; description_index++)
                     {
-                        s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->alert_descriptions.address)[description_index];
-                        if (description->name == error_name)
+                        s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->gui_alert_descriptions.address)[description_index];
+                        if (description->error_name == error_name)
                         {
-                            m_error_queue[index].set(description, 0, custom_message, controller_index, g_user_interface_globals.milliseconds.peek(),
+                            m_error_queue[index].set(description, 0, custom_message, controller_index, g_user_interface_globals.m_current_milliseconds.peek(),
                                 requires_resolution, final_flag);
                             break;
                         }

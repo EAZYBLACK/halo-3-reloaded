@@ -81,9 +81,9 @@ struct s_visible_instance_list
         struct { signed char bsp_index; unsigned char cluster_index; };
     };
     unsigned short zone_index;
-    short subpart_index;
-    unsigned short first_instance;
-    unsigned short instance_count;
+    short instance_list_index;
+    unsigned short first_visible_instance_list_instance_index;
+    unsigned short visible_instance_list_count;
     unsigned short mesh_index;
 };
 struct s_visible_instances
@@ -101,7 +101,7 @@ struct s_visible_clusters
     short flags;
     s_cluster_reference cluster_reference;
     short zone_index;
-    unsigned short region_cluster;
+    unsigned short region_cluster_index;
     unsigned short mesh_index;
     unsigned long *part_bitvector;
 };

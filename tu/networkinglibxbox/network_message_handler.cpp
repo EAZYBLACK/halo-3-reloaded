@@ -224,7 +224,7 @@ void c_network_message_handler::handle_broadcast_search(const transport_address 
         {
             s_network_message_broadcast_reply reply;
             memset(&reply, 0, sizeof(reply));
-            reply.protocol = 7;
+            reply.protocol_version = 7;
             reply.search_nonce = message->search_nonce;
             reply.status = status;
             m_message_gateway->send_message_broadcast(_network_message_type_broadcast_reply, sizeof(reply), &reply);
@@ -342,7 +342,7 @@ void c_network_message_handler::handle_election(const transport_address *address
         s_network_message_election_refuse reply;
         memset(&reply, 0, sizeof(reply));
         reply.session_id = message->session_id;
-        reply.refusal_reason = reason;
+        reply.refuse_reason = reason;
         reply.alternate_host_valid = has_alternate;
         if (has_alternate) reply.alternate_host_address = alternate;
         m_message_gateway->send_message_directed(address, _network_message_type_election_refuse, sizeof(reply), &reply);
@@ -363,9 +363,9 @@ static __forceinline const void *network_message_offset_pointer(const void *mess
 
 __forceinline bool c_network_session::handle_join_request(const transport_address *address, const s_network_message_join_request *message)
 {
-    if (message->current_network_version < k_network_compatible_version)
+    if (message->current_network_version_number < k_network_compatible_version)
         acknowledge_join_request(address, _network_join_refuse_reason_peer_version_too_low);
-    else if (message->minimum_network_version > 12070)
+    else if (message->minimum_network_version_number > 12070)
         acknowledge_join_request(address, _network_join_refuse_reason_host_version_too_low);
     else
         network_join_add_join_to_queue(this, address, (const s_network_session_join_request *)&message->join_nonce);
@@ -396,7 +396,7 @@ void c_network_message_handler::handle_out_of_band_message(
     case _network_message_type_broadcast_reply:
     {
         const s_network_message_broadcast_reply *message = (const s_network_message_broadcast_reply *)message_storage;
-        if (message->protocol == 7)
+        if (message->protocol_version == 7)
         {
             unsigned __int64 search_nonce;
             if (network_broadcast_search_active(&search_nonce) && transport_secure_nonce_compare(message->search_nonce, search_nonce))
@@ -410,7 +410,7 @@ void c_network_message_handler::handle_out_of_band_message(
     case _network_message_type_join_request:
     {
         const s_network_message_join_request *message = (const s_network_message_join_request *)message_storage;
-        if (message->protocol == 7)
+        if (message->protocol_version == 7)
         {
             c_network_session *session = m_session_manager->get_session(&message->session_id);
             if (session && session->is_host())

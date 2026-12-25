@@ -660,7 +660,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
         ai_reference_frame_inverse_transform_point(reference_frame, &start, &start);
         project_point3d(&start, projection, projection_sign, &start);
         real_point3d goal;
-        project_point3d(&point->point.point, projection, projection_sign, &goal);
+        project_point3d(&point->point.m_point, projection, projection_sign, &goal);
         c_sector_ref goal_sector = point->sector_ref;
         if (sector_point || direct)
         {
@@ -746,7 +746,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 partial_obstacle = path->blocking_obstacle_index;
                 if (point_index > 0)
                 {
-                    project_point3d(&points[point_index - 1].point.point, projection, projection_sign, &start);
+                    project_point3d(&points[point_index - 1].point.m_point, projection, projection_sign, &start);
                     start_sector = points[point_index - 1].sector_ref;
                 }
                 found = path_find(state, path, state->input.ignore_broken_surfaces, obstacle_list, radius, &start, start_sector, &goal, goal_sector,
@@ -760,7 +760,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 path_step steps[64];
                 if (path->goal_found_exactly)
                 {
-                    inverse_project_point3d(&goal, projection, projection_sign, &previous_point.point);
+                    inverse_project_point3d(&goal, projection, projection_sign, &previous_point.m_point);
                     previous_point.location[0] = reference_frame;
                     previous_sector = goal_sector;
                 }
@@ -771,7 +771,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                     last_point.x = last->point.x;
                     last_point.y = last->point.y;
                     last_point.z = goal.z;
-                    inverse_project_point3d(&last_point, projection, projection_sign, &previous_point.point);
+                    inverse_project_point3d(&last_point, projection, projection_sign, &previous_point.m_point);
                     previous_point.location[0] = reference_frame;
                     previous_sector = last->sector;
                 }
@@ -884,17 +884,17 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                     c_sector_ref from_sector;
                     if (index == 0)
                     {
-                        from = &state->input.start_point.point;
+                        from = &state->input.start_point.m_point;
                         from_sector = state->input.start_sector_ref;
                     }
                     else
                     {
                         const path_step *previous = &output_points[index - 1];
-                        from = &previous->point.point;
+                        from = &previous->point.m_point;
                         from_sector = previous->sector_ref;
                     }
                     real_vector3d direction;
-                    vector_from_points3d(from, &output->point.point, &direction);
+                    vector_from_points3d(from, &output->point.m_point, &direction);
                     float distance = normalize2d_inline(&direction.xy);
                     direction.k = 0.0f;
                     if (final_segment && index == *output_count - 1)

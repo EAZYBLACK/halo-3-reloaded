@@ -41,27 +41,27 @@ typedef char character_movement_walk_distance_offset[(offsetof(character_movemen
 struct character_charge_properties
 {
     long flags;
-    float melee_range;
+    float melee_consider_range;
     float melee_chance;
     float melee_attack_range;
     float melee_abort_range;
     float melee_attack_timer;
-    float melee_delay;
+    float melee_attack_delay_timer;
     float melee_leap_range_lower_bound;
     float melee_leap_range_upper_bound;
-    float leap_chance;
+    float melee_leap_chance;
     float melee_leap_ideal_velocity;
     float melee_leap_max_velocity;
     float melee_leap_ballistic;
     float melee_leap_delay_timer;
-    float abandoned_chance;
+    float leader_abandoned_berserk_chance;
     float shield_depleted_berserk_chance_lower_bound;
     float shield_depleted_berserk_chance_upper_bound;
     float shield_depleted_berserk_min_range;
     float shield_depleted_berserk_max_range;
     s_tag_reference berserk_weapon;
     float berserk_cooldown_time;
-    float kamikaze_chance;
+    float broken_kamikaze_chance;
     float perimeter_range;
     float perimeter_range_close;
     float perimeter_damage_timeout;
@@ -84,12 +84,12 @@ typedef char character_movement_obstacle_leap_offset[(offsetof(character_movemen
 typedef char character_movement_jump_height_offset[(offsetof(character_movement_properties, jump_height) == 0x1a) ? 1 : -1];
 typedef char character_movement_hoist_offset[(offsetof(character_movement_properties, movement_hint_flags) == 0x1c) ? 1 : -1];
 typedef char character_charge_melee_leap_ideal_velocity_offset[(offsetof(character_charge_properties, melee_leap_ideal_velocity) == 0x28) ? 1 : -1];
-typedef char character_charge_melee_range_offset[(offsetof(character_charge_properties, melee_range) == 4) ? 1 : -1];
+typedef char character_charge_melee_consider_range_offset[(offsetof(character_charge_properties, melee_consider_range) == 4) ? 1 : -1];
 typedef char character_charge_perimeter_range_offset[(offsetof(character_charge_properties, perimeter_range) == 0x64) ? 1 : -1];
 typedef char character_charge_max_kamikazes_offset[(offsetof(s_character_charge_entry, max_kamikazes) == 0) ? 1 : -1];
 
 typedef char character_charge_melee_attack_timer_offset[(offsetof(character_charge_properties, melee_attack_timer) == 0x14) ? 1 : -1];
 
-typedef char character_charge_kamikaze_offset[(offsetof(character_charge_properties, kamikaze_chance) == 0x60) ? 1 : -1];
+typedef char character_charge_kamikaze_offset[(offsetof(character_charge_properties, broken_kamikaze_chance) == 0x60) ? 1 : -1];
 
 #endif // AI_CHARACTER_PROPERTIES_TYPES_H

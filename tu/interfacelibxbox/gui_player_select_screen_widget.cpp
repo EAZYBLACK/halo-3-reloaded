@@ -442,11 +442,11 @@ bool c_player_select_medals_datasource::get_integer_value(long index, long prope
     if (index >= 0 && index < m_medal_count) {
         if (property != _player_select_string_image) {
             if (property == _player_select_string_count) {
-                *out_value = m_cells[index].value_b;
+                *out_value = m_medal_results[index].value_b;
                 result = true;
             }
         } else {
-            *out_value = m_cells[index].value_a;
+            *out_value = m_medal_results[index].value_a;
             result = true;
         }
     }
@@ -507,7 +507,7 @@ short player_index_from_identifier(class c_game_results const * results, struct 
     for (short i = 0; i < 16; i++)
     {
         const s_game_results_player_data *p = &results->players[i];
-        if (p->player_exists && player_identifier_compare(identifier, (const s_player_identifier *)&p->identifier))
+        if (p->exists && player_identifier_compare(identifier, (const s_player_identifier *)&p->identifier))
         {
             result = i;
             break;
@@ -558,14 +558,14 @@ extern "C" void player_select_medals_datasource_set_player(c_player_select_medal
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
             for (short medal_index = 0; medal_index < 58; ++medal_index)
             {
-                datasource->m_cells[medal_index].value_a = medal_index;
-                datasource->m_cells[medal_index].value_b = statistics->medals[medal_index].value;
+                datasource->m_medal_results[medal_index].value_a = medal_index;
+                datasource->m_medal_results[medal_index].value_b = statistics->medals[medal_index].value;
             }
-            templated_sort<long>::qsort((long *)datasource->m_cells, 58,
+            templated_sort<long>::qsort((long *)datasource->m_medal_results, 58,
                 (templated_sort<long>::t_compare)medal_compare, 0);
             for (short medal_index = 0; medal_index < 58; ++medal_index)
             {
-                if (datasource->m_cells[medal_index].value_b <= 0)
+                if (datasource->m_medal_results[medal_index].value_b <= 0)
                     break;
                 ++datasource->m_medal_count;
             }
@@ -579,14 +579,14 @@ bool c_player_select_medals_datasource::get_string_id_value(long index, long pro
     if (index >= 0 && index < m_medal_count) {
         if (property != _player_select_string_medal_name) {
             if (property == _player_select_string_medal_description) {
-                short value = m_cells[index].value_a;
+                short value = m_medal_results[index].value_a;
                 if (value >= 0 && value < 58) {
                     *out_value = k_medal_description_string_ids[value];
                     result = true;
                 }
             }
         } else {
-            short value = m_cells[index].value_a;
+            short value = m_medal_results[index].value_a;
             if (value >= 0 && value < 58) {
                 *out_value = k_medal_name_string_ids[value];
                 result = true;
@@ -1710,8 +1710,8 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
     {
         if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
         {
-            c_gui_list_item_widget *child = !m_suppress_focus && m_focused_widget
-                && m_focused_widget->type == 5 ? static_cast<c_gui_list_item_widget *>(m_focused_widget) : 0;
+            c_gui_list_item_widget *child = !m_suppress_focus && m_current_focused_widget
+                && m_current_focused_widget->type == 5 ? static_cast<c_gui_list_item_widget *>(m_current_focused_widget) : 0;
             short element = (short)list_item_widget->get_element_handle();
             if (element >= 0 && element < 3)
                 network_squad_session_set_campaign_metagame_scoring(element);
@@ -1744,7 +1744,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
             }
             else
             {
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
             }
         }
     }
@@ -1769,7 +1769,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
             }
             else
             {
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
             }
         }
     }
@@ -2009,10 +2009,10 @@ extern "C" void gui_player_select_screen_widget_set_per_hopper_experience(c_gui_
     c_gui_text_widget *experience_text = (c_gui_text_widget *)text_widget;
     experience_text->set_text(text);
     experience_text->definition.value_identifier = 0;
-    experience_text->definition.color.alpha = 1.0f;
-    experience_text->definition.color.rgb.red = 216.0f / 255.0f;
-    experience_text->definition.color.rgb.green = 216.0f / 255.0f;
-    experience_text->definition.color.rgb.blue = 216.0f / 255.0f;
+    experience_text->definition.text_color.alpha = 1.0f;
+    experience_text->definition.text_color.rgb.red = 216.0f / 255.0f;
+    experience_text->definition.text_color.rgb.green = 216.0f / 255.0f;
+    experience_text->definition.text_color.rgb.blue = 216.0f / 255.0f;
     real_vector2d scaling = interface_get_authoring_aspect_conversion_scaling(interface_get_closest_authored_ui_aspect_ratio());
     real_rectangle2d bounds;
     bounds.x0 = scaling.i * -101.0f;
@@ -2087,7 +2087,7 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
         {
             for (short opponent_index = 0; opponent_index < 16; ++opponent_index)
             {
-                if (opponent_index != player_index && results->players[opponent_index].player_exists)
+                if (opponent_index != player_index && results->players[opponent_index].exists)
                 {
                     short count = results->statistics.player_vs_player[player_index][opponent_index][0].value;
                     if (count > best_count)
@@ -2133,7 +2133,7 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
         {
             for (short opponent_index = 0; opponent_index < 16; ++opponent_index)
             {
-                if (opponent_index != player_index && results->players[opponent_index].player_exists)
+                if (opponent_index != player_index && results->players[opponent_index].exists)
                 {
                     short count = results->statistics.player_vs_player[player_index][opponent_index][1].value;
                     if (count > best_count)
@@ -2396,7 +2396,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                             index = 15;
                         else if (index >= 16)
                             index = 0;
-                        if (results->players[index].player_exists)
+                        if (results->players[index].exists)
                         {
                             new_identifier = (const s_player_identifier *)&results->players[index].identifier;
                             new_configuration = (const s_player_configuration *)&results->players[index].configuration;
@@ -2462,7 +2462,7 @@ bool c_gui_player_select_screen_widget::handle_dialog_result(const c_dialog_resu
                     && !user_interface_squad_is_local_player(boot_target_index))
                     boot_result = network_squad_session_boot_player(boot_target_index, 4);
                 if ((unsigned char)boot_result == 0)
-                    user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
+                    user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
             }
         }
         transition_out_with_transition_type(0, _screen_transition_normal);

@@ -822,7 +822,7 @@ e_motor_result biped_force_heavy_submit(long object_index, const c_motor_request
 
 static __forceinline bool motor_tasks_common_task_conflicts(const c_motor_task *task, short resource_mask)
 {
-    return (resource_mask & task->resources) != 0;
+    return (resource_mask & task->m_resource_mask) != 0;
 }
 
 static __forceinline void motor_tasks_common_reset_interpolation(long object_index)

@@ -455,7 +455,7 @@ void __tls_set_g_particle_emitter_gpu_proxy_allocator(void *object)
 
 static __forceinline long impacts_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
+    return (long)((float)tls_game_time_globals()->tick_rate * seconds + 0.5f);
 }
 
 // @address 0x25b260 ?queue_collision@c_impact@@QAAXM@Z
@@ -800,7 +800,7 @@ void impacts_create_orphaned_impacts(void)
 {
     c_object_iterator<object_datum> iterator;
     long count = 0;
-    iterator.m_datum = 0;
+    iterator.m_object = 0;
     iterator.m_signature = 0x86868686;
     iterator.m_type_flags = 0x1cdf;
     iterator.m_header_flags = 0;

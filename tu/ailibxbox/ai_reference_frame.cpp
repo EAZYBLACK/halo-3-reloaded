@@ -173,7 +173,7 @@ static __forceinline float ai_reference_frame_distance_squared(const real_point3
 float ai_distance_squared3d(const c_ai_point3d *point, const real_point3d *other)
 {
     if (point->reference_frame() == -1)
-        return ai_reference_frame_distance_squared(&point->point, other);
+        return ai_reference_frame_distance_squared(&point->m_point, other);
     real_point3d position;
     ai_point_get_position(point, &position);
     return ai_reference_frame_distance_squared(&position, other);
@@ -182,7 +182,7 @@ float ai_distance_squared3d(const c_ai_point3d *point, const real_point3d *other
 void ai_vector_from_points3d(const real_point3d *a, const c_ai_point3d *b, real_vector3d *result)
 {
     if (b->location[0] == -1) {
-        ai_reference_frame_vector_from_points(a, &b->point, result);
+        ai_reference_frame_vector_from_points(a, &b->m_point, result);
         return;
     }
     real_point3d position;
@@ -193,7 +193,7 @@ void ai_vector_from_points3d(const real_point3d *a, const c_ai_point3d *b, real_
 void ai_vector_from_points3d(const c_ai_point3d *a, const c_ai_point3d *b, real_vector3d *result)
 {
     if (a->location[0] == b->location[0]) {
-        ai_reference_frame_vector_from_points(&a->point, &b->point, result);
+        ai_reference_frame_vector_from_points(&a->m_point, &b->m_point, result);
         if (a->location[0] != -1)
             ai_reference_frame_transform_vector(a->location[0], result, result);
         return;
@@ -208,10 +208,10 @@ void ai_vector_from_points3d(const c_ai_point3d *a, const c_ai_point3d *b, real_
 real_point3d *ai_point_get_position(const c_ai_point3d *point, real_point3d *result)
 {
     if (point->reference_frame() != -1) {
-        if (!ai_reference_frame_transform_point(point->location[0], &point->point, result))
-            *result = point->point;
+        if (!ai_reference_frame_transform_point(point->location[0], &point->m_point, result))
+            *result = point->m_point;
     } else {
-        *result = point->point;
+        *result = point->m_point;
     }
     return result;
 }
@@ -220,7 +220,7 @@ real_point3d *ai_point_get_position(const c_ai_point3d *point, real_point3d *res
 float ai_distance_squared3d(const c_ai_point3d *a, const c_ai_point3d *b)
 {
     if (a->location[0] == b->location[0])
-        return ai_reference_frame_distance_squared(&a->point, &b->point);
+        return ai_reference_frame_distance_squared(&a->m_point, &b->m_point);
     real_point3d pa;
     real_point3d pb;
     ai_point_get_position(a, &pa);
@@ -310,7 +310,7 @@ bool ai_reference_frame_inverse_transform_vector(short index, const real_vector3
 extern "C" bool ai_point3d_new(const real_point3d *point, long object_index, long node_index, c_ai_point3d *result)
 {
     if (object_index == -1) {
-        result->point = *point;
+        result->m_point = *point;
         result->location[0] = -1;
     } else {
         short frame_index = -1;
@@ -319,12 +319,12 @@ extern "C" bool ai_point3d_new(const real_point3d *point, long object_index, lon
             ::collision_model_instance_new(&instance, object_index))
             frame_index = ai_reference_frame_get_by_node_index(object_index, node_index & 255);
         if (frame_index == -1) {
-            result->point = *point;
+            result->m_point = *point;
             result->location[0] = -1;
-        } else if (ai_reference_frame_inverse_transform_point(frame_index, point, &result->point)) {
+        } else if (ai_reference_frame_inverse_transform_point(frame_index, point, &result->m_point)) {
             result->location[0] = frame_index;
         } else {
-            result->point = *point;
+            result->m_point = *point;
             result->location[0] = -1;
         }
     }

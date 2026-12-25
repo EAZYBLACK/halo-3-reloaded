@@ -63,8 +63,8 @@ long model_find_region_by_name(long model_index, long name)
     long result = -1;
     if (model_index != -1 && name != 0) {
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
-        for (long region_index = 0; region_index < model->regions.count; region_index++) {
-            s_model_region *region = (s_model_region *)tag_block_get_element_with_size(&model->regions, region_index, sizeof(s_model_region));
+        for (long region_index = 0; region_index < model->runtime_regions.count; region_index++) {
+            s_model_region *region = (s_model_region *)tag_block_get_element_with_size(&model->runtime_regions, region_index, sizeof(s_model_region));
             if (region->name == name) {
                 result = region_index;
                 break;
@@ -77,7 +77,7 @@ long model_find_region_by_name(long model_index, long name)
 void model_instance_group_choose_instances(const s_model_definition *model, long group_index, unsigned long *instances)
 {
     const c_model_instance_group *group = (const c_model_instance_group *)tag_block_get_element_with_size(
-        &model->groups, group_index, sizeof(c_model_instance_group));
+        &model->instance_groups, group_index, sizeof(c_model_instance_group));
     float random = _real_random_range(get_local_random_seed_address(), 0.0f, group->total_probability);
     bool choose_all = group->choice == 1;
     for (long member_index = 0; member_index < group->member_list.count; ++member_index) {
@@ -103,7 +103,7 @@ void model_instance_group_choose_instances(const s_model_definition *model, long
 void model_instance_group_calculate_all_possible_instances(long model_index, long group_index, unsigned long *instances)
 {
     s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
-    c_model_instance_group *group = (c_model_instance_group *)tag_block_get_element_with_size(&model->groups, group_index, sizeof(c_model_instance_group));
+    c_model_instance_group *group = (c_model_instance_group *)tag_block_get_element_with_size(&model->instance_groups, group_index, sizeof(c_model_instance_group));
     for (long member_index = 0; member_index < group->member_list.count; ++member_index) {
         s_model_instance_group_member *member = (s_model_instance_group_member *)tag_block_get_element_with_size(
             &group->member_list, member_index, sizeof(s_model_instance_group_member));
@@ -143,15 +143,15 @@ void model_select_initial_permutation(long model_index, long variant_index, char
 {
     s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
     long region_index;
-    for (region_index = 0; region_index < model->regions.count; ++region_index) {
+    for (region_index = 0; region_index < model->runtime_regions.count; ++region_index) {
         region_permutation_indices[region_index] = -1;
         region_information[region_index].variant_permutation_index = -1;
         region_information[region_index].region_state = 0;
         region_information[region_index].region_state_properties = 0;
         region_information[region_index].looping_effect_index = -1;
     }
-    for (region_index = 0; region_index < model->regions.count; ++region_index) {
-        s_model_region *region = (s_model_region *)tag_block_get_element_with_size(&model->regions, region_index, sizeof(s_model_region));
+    for (region_index = 0; region_index < model->runtime_regions.count; ++region_index) {
+        s_model_region *region = (s_model_region *)tag_block_get_element_with_size(&model->runtime_regions, region_index, sizeof(s_model_region));
         long possibility_count = 0;
         s_model_permutation_possibility possibilities[32];
         if (variant_index != -1) {
@@ -216,7 +216,7 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
 {
     s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
     bool result = false;
-    for (long region_index = 0; region_index < model->regions.count; region_index++) {
+    for (long region_index = 0; region_index < model->runtime_regions.count; region_index++) {
         object_region_information *region = &region_information[region_index];
         long state = model_state == -1 ? region->region_state : model_state;
         long properties = region->region_state_properties;
@@ -270,8 +270,8 @@ long model_find_region_by_physics_region_index(long model_index, long physics_re
 {
     s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
     long result = -1;
-    for (long region_index = 0; region_index < model->regions.count; region_index++) {
-        s_model_region *region = (s_model_region *)tag_block_get_element_with_size(&model->regions, region_index, sizeof(s_model_region));
+    for (long region_index = 0; region_index < model->runtime_regions.count; region_index++) {
+        s_model_region *region = (s_model_region *)tag_block_get_element_with_size(&model->runtime_regions, region_index, sizeof(s_model_region));
         if (region->physics_region_index == physics_region_index) {
             result = region_index;
             break;
@@ -285,8 +285,8 @@ long model_find_node(long model_index, long name)
     long result = -1;
     if (model_index != -1) {
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
-        for (long node_index = 0; node_index < model->nodes.count; node_index++) {
-            s_model_node *node = (s_model_node *)tag_block_get_element_with_size(&model->nodes, node_index, sizeof(s_model_node));
+        for (long node_index = 0; node_index < model->runtime_nodes.count; node_index++) {
+            s_model_node *node = (s_model_node *)tag_block_get_element_with_size(&model->runtime_nodes, node_index, sizeof(s_model_node));
             if (node->name == name) {
                 result = node_index;
                 break;

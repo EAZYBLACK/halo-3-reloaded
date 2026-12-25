@@ -690,7 +690,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     case 1:
     case 3:
         show_icons = true;
-        terminal->m_prescreen_delay_ticks = (short)(long)((float)tls_game_time_globals()->ticks_per_second + k_gui_screen_terminals_rounding_bias);
+        terminal->m_prescreen_delay_ticks = (short)(long)((float)tls_game_time_globals()->tick_rate + k_gui_screen_terminals_rounding_bias);
         // fall through
     case 0:
         show_text = false;

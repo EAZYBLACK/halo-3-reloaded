@@ -73,7 +73,7 @@ void c_replication_event_manager_view::reset()
         } while (packet);
     }
 
-    c_replication_outgoing_event *event = m_manager->m_outgoing_event_list;
+    c_replication_outgoing_event *event = m_event_manager->m_outgoing_event_list;
     if (event)
     {
         do
@@ -83,7 +83,7 @@ void c_replication_event_manager_view::reset()
             if ((event->m_outgoing_mask & bit) != 0)
             {
                 unsigned long mask = event->m_outgoing_mask & ~bit;
-                c_replication_event_manager *manager = m_manager;
+                c_replication_event_manager *manager = m_event_manager;
                 event->m_outgoing_mask = mask;
                 if (mask == 0)
                 {
@@ -115,7 +115,7 @@ long c_replication_event_manager_view::build_outgoing_requests(const void *data,
 {
     long request_count = 0;
     long view_bit = 1 << m_view_index;
-    c_replication_outgoing_event *event = m_manager->m_outgoing_event_list;
+    c_replication_outgoing_event *event = m_event_manager->m_outgoing_event_list;
     if (event != 0)
     {
         s_replication_outgoing_request *request = requests;
@@ -129,12 +129,12 @@ long c_replication_event_manager_view::build_outgoing_requests(const void *data,
                 if (event->m_cancel_timer_milliseconds != -1 && network_time_since(event->m_timestamp) >= event->m_cancel_timer_milliseconds)
                 {
                     m_events_pending = m_events_pending - 1;
-                    m_manager->retire_outgoing_event(m_view_index, event, false);
+                    m_event_manager->retire_outgoing_event(m_view_index, event, false);
                 }
                 else
                 {
                     float priority;
-                    c_replication_event_manager *manager = m_manager;
+                    c_replication_event_manager *manager = m_event_manager;
                     long size_in_bits = manager->m_client->calculate_requirements(event, data, &priority);
                     if (size_in_bits != -1)
                     {
@@ -215,7 +215,7 @@ void c_replication_event_manager_view::write_to_packet(
             }
             if (event->m_payload_data_size > 0)
             {
-                m_manager->m_client->c_simulation_event_handler::write_outgoing_event(
+                m_event_manager->m_client->c_simulation_event_handler::write_outgoing_event(
                     event->m_type, event->m_payload_data_size, event->m_payload_data, stream);
             }
             if (stream->get_space_left_in_bits() >= reserved_bits)
@@ -288,7 +288,7 @@ e_network_read_result c_replication_event_manager_view::read_from_packet(
                 }
             }
 
-            result = m_manager->m_client->c_simulation_event_handler::read_incoming_event(
+            result = m_event_manager->m_client->c_simulation_event_handler::read_incoming_event(
                 event_type, entity_reference_indices, 1, &block_count, blocks, packet);
             if (result == 0)
             {
@@ -324,7 +324,7 @@ __forceinline void c_replication_event_manager::process_incoming_event(long even
 void c_replication_event_manager_view::process_incoming_request(s_replication_incoming_request *request)
 {
     const long *entity_references = request->entity_references;
-    m_manager->process_incoming_event(request->request_type, entity_references, request->block_count, request->blocks);
+    m_event_manager->process_incoming_event(request->request_type, entity_references, request->block_count, request->blocks);
 }
 
 void c_replication_event_manager_view::notify_packet_acknowledged(long packet_index)
@@ -367,7 +367,7 @@ void c_replication_event_manager_view::mark_packet_delivered(long packet_index, 
             }
             else
             {
-                c_replication_event_manager *manager = m_manager;
+                c_replication_event_manager *manager = m_event_manager;
                 m_events_sent++;
                 unsigned long outgoing_mask = event->m_outgoing_mask & ~(1 << m_view_index);
                 event->m_outgoing_mask = outgoing_mask;

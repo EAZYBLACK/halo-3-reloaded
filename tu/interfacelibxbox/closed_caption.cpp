@@ -89,7 +89,7 @@ static __forceinline void closed_caption_get_bounds(rectangle2d *bounds) {
 void closed_caption_render()
 {
     if (!(g_closed_caption_globals.flags & 1)) return;
-    unsigned long now = g_user_interface_globals.milliseconds.peek();
+    unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
     c_rasterizer_draw_string rasterizer_draw;
     c_draw_string &draw = rasterizer_draw;
     c_font_cache_base cache;

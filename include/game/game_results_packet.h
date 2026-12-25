@@ -19,7 +19,7 @@ struct s_game_results_team_data_update
     bool data_valid;
     union
     {
-        unsigned char identifier[4];
+        unsigned char data[4];
         struct
         {
             bool flag;

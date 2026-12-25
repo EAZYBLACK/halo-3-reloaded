@@ -101,7 +101,7 @@ public:
     __forceinline c_network_http_request_item() :
         m_request_state(0),
         m_queue(0),
-        m_description(),
+        m_request_description(),
         m_fill_buffer_length(0),
         m_fill_buffer_progress(0),
         m_retries_remaining(0)
@@ -110,7 +110,7 @@ public:
     __forceinline long get_request_cookie() const { return m_request_cookie; }
     __forceinline long get_request_state() const { return m_request_state; }
     __forceinline void set_request_state(e_network_http_request_state state) { m_request_state = state; }
-    __forceinline const nhrq_http_description *get_description() const { return &m_description; }
+    __forceinline const nhrq_http_description *get_description() const { return &m_request_description; }
     __forceinline e_online_lsp_service_type get_service_type() const { return m_service_type; }
     __forceinline void failed(bool retry) {
         m_retries_remaining = retry ? m_retries_remaining - 1 : 0;
@@ -119,7 +119,7 @@ private:
     long m_request_cookie;
     long m_request_state;
     c_network_http_request_queue *m_queue;
-    nhrq_http_description m_description;
+    nhrq_http_description m_request_description;
     long m_client_usage_type;
     e_online_lsp_service_type m_service_type;
     char *m_fill_buffer;
@@ -149,11 +149,11 @@ private:
     e_network_http_request_result acquire_server(c_network_http_request_item *item);
     void request_failed(c_network_http_request_item *item, bool retry, bool server_was_reached);
     long m_queue_type;
-    long m_next_cookie;
-    long m_request_count;
-    c_network_http_request_item m_requests[32];
-    long m_server_token;
-    long m_server_address;
+    long m_next_request_cookie;
+    long m_file_queue_count;
+    c_network_http_request_item m_network_http_request_items[32];
+    long m_lsp_connection_token;
+    long m_server_ip;
     unsigned short m_server_port;
     c_http_client m_http_client;
     c_http_get_stream m_get_stream;

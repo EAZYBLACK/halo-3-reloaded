@@ -333,7 +333,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
     if (g_havok_memory_globals.initialized)
     {
         {
-            s_2nd_overflow_pool_memory_usage *out = &usage->second_overflow;
+            s_2nd_overflow_pool_memory_usage *out = &usage->second_overflow_pool_memory_usage;
             c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool);
             if (memory)
             {
@@ -374,21 +374,21 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
                 memset(out, 0, sizeof(*out));
         }
         {
-            s_runtime_pool_memory_usage *out = &usage->runtime;
+            s_runtime_pool_memory_usage *out = &usage->runtime_pool_memory_usage;
             phys_memory *memory = g_havok_memory_globals.runtime_pool;
             c_runtime_pool *runtime_memory = static_cast<c_runtime_pool *>(memory);
             out->runtime_memory = k_runtime_pool_size;
             out->total_pages = k_runtime_pool_page_count;
             out->pages_in_use = runtime_memory->m_small_page_count + runtime_memory->m_large_page_count;
             out->page_size = k_runtime_pool_page_size;
-            out->current_page_free_bytes = (int)(runtime_memory->m_page_end - runtime_memory->m_page_next) + 1;
+            out->current_page_free_bytes = (int)(runtime_memory->m_current_page_end - runtime_memory->m_current_page_space) + 1;
             out->memory_usage_fraction = havok_memory_runtime_pool_memory_fraction(memory);
             out->debug_memory_size = 0;
             out->bucket_count = 16;
             memset(out->records, 0, sizeof(out->records));
         }
         {
-            s_startup_pool_memory_usage *out = &usage->startup;
+            s_startup_pool_memory_usage *out = &usage->startup_pool_memory_usage;
             c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.startup_pool);
             out->memory_total = k_startup_pool_size;
             int count = memory->m_current_allocation_count;

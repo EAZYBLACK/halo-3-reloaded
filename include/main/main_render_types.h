@@ -54,17 +54,17 @@ public:
 class c_pvs_cluster_iterator {
     unsigned long *m_cluster_bits[16];
     long m_cluster_counts[16];
-    long m_structure_bsp_index;
-    long m_cluster_index;
+    long m_current_bsp_index;
+    long m_current_cluster_index;
     bool valid_cluster_reference() const;
     bool visible_cluster_reference() const;
     __forceinline bool go_to_next_cluster();
 public:
     bool next();
-    __forceinline long get_structure_bsp_index() const { return m_structure_bsp_index; }
-    __forceinline long get_cluster_index() const { return m_cluster_index; }
+    __forceinline long get_structure_bsp_index() const { return m_current_bsp_index; }
+    __forceinline long get_cluster_index() const { return m_current_cluster_index; }
     __forceinline long get_cluster_count(long structure_bsp_index) const { return m_cluster_counts[structure_bsp_index]; }
-    __forceinline void reset() { m_structure_bsp_index = 0; m_cluster_index = -1; }
+    __forceinline void reset() { m_current_bsp_index = 0; m_current_cluster_index = -1; }
 };
 
 typedef char main_render_camera_iterator_size[(sizeof(void *) != 4 || ((sizeof(c_player_render_camera_iterator) == 0x14))) ? 1 : -1];

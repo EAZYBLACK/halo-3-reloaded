@@ -45,7 +45,7 @@ struct s_rumble_entry_data
 };
 struct player_rumble_datum
 {
-    s_rumble_entry_data entries[8];
+    s_rumble_entry_data impulse[8];
     float scales[8];
     real_point2d target;
 };
@@ -168,17 +168,17 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
     position.x = datum->target.x;
     position.y = datum->target.y;
     for (long i = 0; i < 8; i++) {
-        if (datum->entries[i].damage_response_index == -1)
+        if (datum->impulse[i].damage_response_index == -1)
             continue;
-        if (datum->entries[i].class_index == -1)
+        if (datum->impulse[i].class_index == -1)
             continue;
         float scale = datum->scales[i];
         s_damage_response_definition *definition =
-            (s_damage_response_definition *)tag_get('drdf', datum->entries[i].damage_response_index);
-        if (datum->entries[i].class_index < 0
-            || datum->entries[i].class_index >= definition->classes.count())
+            (s_damage_response_definition *)tag_get('drdf', datum->impulse[i].damage_response_index);
+        if (datum->impulse[i].class_index < 0
+            || datum->impulse[i].class_index >= definition->classes.count())
             continue;
-        s_damage_response_class_definition *element = &definition->classes[datum->entries[i].class_index];
+        s_damage_response_class_definition *element = &definition->classes[datum->impulse[i].class_index];
         s_damage_response_rumble_frequency *tracks = element->rumble;
         float *accumulator = &position.x;
         for (long j = 0; j < 2; j++) {
@@ -187,7 +187,7 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
                                       PIN(scale / tracks[j].time_period_in_seconds,
                                                  0.0f, 1.0f),
                                       1.0f)
-                                  * datum->entries[i].rumble_scale;
+                                  * datum->impulse[i].rumble_scale;
             }
         }
     }

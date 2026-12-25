@@ -46,16 +46,16 @@ public:
     {
         m_pending_state_change = true;
         m_pending_state = state;
-        m_entry_data_size = entry_data_size;
-        memset(m_entry_data, 0, sizeof(m_entry_data));
-        if (m_entry_data_size > 0)
-            memcpy(m_entry_data, entry_data, m_entry_data_size);
+        m_pending_state_change_entry_data_size = entry_data_size;
+        memset(m_pending_state_change_entry_data, 0, sizeof(m_pending_state_change_entry_data));
+        if (m_pending_state_change_entry_data_size > 0)
+            memcpy(m_pending_state_change_entry_data, entry_data, m_pending_state_change_entry_data_size);
     }
 
     __forceinline c_life_cycle_state_handler *get_current_state_handler() const { return m_handlers[get_current_state()]; }
     __forceinline e_life_cycle_state get_current_state() const { return m_current_state; }
     __forceinline c_network_session *get_active_squad_session() const { return m_active_squad_session; }
-    __forceinline c_network_session *get_target_session() const { return m_target_squad_session; }
+    __forceinline c_network_session *get_target_session() const { return m_target_session; }
     __forceinline c_network_session *get_group_session() const { return m_group_session; }
     __forceinline c_network_observer *get_observer() const { return m_observer; }
 
@@ -69,13 +69,13 @@ public:
     c_static_array<c_life_cycle_state_handler *, k_life_cycle_state_count> m_handlers;
     c_network_session_manager *m_session_manager;
     c_network_session *m_active_squad_session;
-    c_network_session *m_target_squad_session;
+    c_network_session *m_target_session;
     c_network_session *m_group_session;
     c_network_observer *m_observer;
     bool m_pending_state_change;
     e_life_cycle_state m_pending_state;
-    long m_entry_data_size;
-    char m_entry_data[k_maximum_state_change_entry_data_size];
+    long m_pending_state_change_entry_data_size;
+    char m_pending_state_change_entry_data[k_maximum_state_change_entry_data_size];
     __forceinline c_matchmaking_quality *get_matchmaking_quality() { return &m_matchmaking_quality; }
     __declspec(align(8)) c_matchmaking_quality m_matchmaking_quality;
     bool m_game_exhausted;
@@ -147,9 +147,9 @@ protected:
 #pragma pack(pop)
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char life_cycle_manager_target_session_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_target_squad_session) == 0x54)) ? 1 : -1];
+typedef char life_cycle_manager_target_session_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_target_session) == 0x54)) ? 1 : -1];
 typedef char life_cycle_manager_observer_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_observer) == 0x5c)) ? 1 : -1];
-typedef char life_cycle_manager_entry_data_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_entry_data) == 0x6c)) ? 1 : -1];
+typedef char life_cycle_manager_entry_data_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_pending_state_change_entry_data) == 0x6c)) ? 1 : -1];
 typedef char life_cycle_manager_quality_offset[
     (sizeof(void *) != 4 || offsetof(c_life_cycle_state_manager, m_matchmaking_quality) == 0x80) ? 1 : -1];
 typedef char life_cycle_manager_game_exhausted_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_game_exhausted) == 0x98f4)) ? 1 : -1];

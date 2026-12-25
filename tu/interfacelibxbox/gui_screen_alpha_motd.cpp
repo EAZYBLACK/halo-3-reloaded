@@ -30,7 +30,7 @@
 void c_gui_screen_alpha_legal::start_timeout()
 {
     m_allow_dismissal_milliseconds = GetTickCount() + 2000;
-    m_bink_was_active = bink_globals.active && bink_globals.enabled;
+    m_bink_was_active = bink_globals.initialized && bink_globals.playing;
     if (m_bink_was_active) {
         g_window_manager.m_fade_in = true;
         g_window_manager.m_fade_amount = 1.0f;
@@ -43,7 +43,7 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
     long now = GetTickCount();
     c_gui_screen_widget::update(current_milliseconds);
     long zero = 0;
-    unsigned long motion_active = bink_globals.active != 0 && bink_globals.enabled != 0;
+    unsigned long motion_active = bink_globals.initialized != 0 && bink_globals.playing != 0;
     if ((unsigned char)motion_active != 0) {
         m_allow_dismissal_milliseconds = now + 2000;
         m_bink_was_active = 1;

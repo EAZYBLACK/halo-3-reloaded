@@ -12,7 +12,7 @@ struct character_morph_properties
     s_tag_reference morph_reference[3];
     union
     {
-        s_tag_reference morph_muffins;
+        s_tag_reference morph_muffins_reference;
         struct
         {
             unsigned long morph_muffins_group_tag;
@@ -25,14 +25,14 @@ struct character_morph_properties
     float distance_damage_radius_outer;
     float distance_damage_radius_inner;
     float distance_damage_time;
-    float distance_damage_reset_seconds;
+    float distance_damage_reset_time;
     float throttle_control_distance_outer;
     float throttle_control_distance_inner;
     float tank_protect_damage;
     float tank_protect_time;
     union
     {
-        s_tag_reference spew_infection_character;
+        s_tag_reference spew_spawn_character;
         struct
         {
             unsigned long spew_infection_character_group_tag;
@@ -51,17 +51,17 @@ struct character_morph_properties
     float stalk_range_hard_max;
     float stalk_charge_chance;
     float ranged_proximity_distance;
-    float damage_threshold;
-    float turtle_time_min;
-    float turtle_time_max;
+    float ranged_turtle_damage_threshold;
+    float ranged_turtle_time_min;
+    float ranged_turtle_time_max;
     float ranged_turtle_distance;
     float ranged_turtle_abort_distance;
     float group_morph_distance;
 };
 
 typedef char character_morph_properties_size[(sizeof(character_morph_properties) == 0xe4) ? 1 : -1];
-typedef char character_morph_muffins_offset[(offsetof(character_morph_properties, morph_muffins) == 0x30) ? 1 : -1];
-typedef char character_morph_infection_offset[(offsetof(character_morph_properties, spew_infection_character) == 0x90) ? 1 : -1];
+typedef char character_morph_muffins_reference_offset[(offsetof(character_morph_properties, morph_muffins_reference) == 0x30) ? 1 : -1];
+typedef char character_morph_infection_offset[(offsetof(character_morph_properties, spew_spawn_character) == 0x90) ? 1 : -1];
 typedef char character_morph_spew_frequency_offset[(offsetof(character_morph_properties, spew_frequency) == 0xa8) ? 1 : -1];
 typedef char character_morph_stalk_charge_offset[(offsetof(character_morph_properties, stalk_charge_chance) == 0xc4) ? 1 : -1];
 typedef char character_morph_time_offset[(offsetof(character_morph_properties, morph_time) == 0x3c) ? 1 : -1];

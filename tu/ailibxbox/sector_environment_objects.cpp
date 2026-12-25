@@ -31,7 +31,7 @@ static __forceinline void pathfinding_object_initialize(c_pathfinding_object *ob
     float upper = sector_neg_max;
     object->type = type;
     object->placement_index = index;
-    object->structure_bsp_index = structure_bsp_index;
+    object->m_structure_index = structure_bsp_index;
     object->object_index = -1;
     object->first_sector_index = -1;
     object->last_sector_index = -1;

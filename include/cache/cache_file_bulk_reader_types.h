@@ -14,7 +14,7 @@ struct s_indirect_cache_file_read_request;
 
 class c_asynchronous_io_arena {
 public:
-    void *completion_port;
+    void *m_io_completion_port;
     c_static_flags_no_init<32> valid_files;
     s_async_io_file files[32];
     unsigned int outstanding_io_requests;

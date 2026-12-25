@@ -236,9 +236,9 @@ void aim_assist_targeting_encode(c_bitstream *bitstream, const s_aim_assist_targ
         bitstream->write_integer("target-object", aim_assist->object_index, 32);
         if (aim_assist->object_index != -1)
         {
-            bitstream->write_bool("model-target-exists", aim_assist->model_target != -1);
-            if (aim_assist->model_target != -1)
-                bitstream->write_integer("model-target", aim_assist->model_target, 5);
+            bitstream->write_bool("model-target-exists", aim_assist->model_target_index != -1);
+            if (aim_assist->model_target_index != -1)
+                bitstream->write_integer("model-target", aim_assist->model_target_index, 5);
         }
     }
     else
@@ -820,7 +820,7 @@ extern "C" bool aim_assist_retrieve_targeting_info(const s_aim_assist_targeting_
         (targeting_result->flags & 2) == 0)
     {
         *object_index = targeting_result->object_index;
-        *model_target_index = targeting_result->model_target;
+        *model_target_index = targeting_result->model_target_index;
         if (*model_target_index == -1)
         {
             result = true;
@@ -1132,7 +1132,7 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
         {
             real_point3d target_point;
             real_point3d led_target_point;
-            aim_assist_get_target_position(targeting->object_index, targeting->model_target, &target_point);
+            aim_assist_get_target_position(targeting->object_index, targeting->model_target_index, &target_point);
             point_from_line3d(&target_point, &targeting->target_lead_vector, 1.0f, &led_target_point);
             vector_from_points3d(&camera_position, &led_target_point, &camera_forward);
             normalize3d(&camera_forward);
@@ -1356,7 +1356,7 @@ extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_fl
             if (out_aim_assist_targeting->primary_autoaim_level > 0.0f || out_aim_assist_targeting->secondary_autoaim_level > 0.0f || target.friendly_target)
             {
                 out_aim_assist_targeting->object_index = target.object_index;
-                out_aim_assist_targeting->model_target = target.model_target_index;
+                out_aim_assist_targeting->model_target_index = target.model_target_index;
             }
             if (out_aim_assist_targeting->object_index != -1)
             {
@@ -1370,7 +1370,7 @@ extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_fl
                 {
                     real_point3d target_position;
                     aim_assist_get_target_position(out_aim_assist_targeting->object_index,
-    out_aim_assist_targeting->model_target, &target_position);
+    out_aim_assist_targeting->model_target_index, &target_position);
                     real_vector3d normal;
                     vector_from_points3d(&target_position, &aim_point, &normal);
                     normalize3d(&normal);

@@ -148,13 +148,13 @@ struct s_chud_animation_definition
     s_tag_block scalar;
     s_tag_block scalar_zero;
     s_tag_block texture;
-    unsigned long period_msec;
+    unsigned long runtime_period_msec;
 
-    unsigned long get_period_msec() { return period_msec; }
+    unsigned long get_period_msec() { return runtime_period_msec; }
 };
 
 typedef char chud_animation_definition_size[(sizeof(s_chud_animation_definition) == 0x5c) ? 1 : -1];
-typedef char chud_animation_definition_period_offset[(offsetof(s_chud_animation_definition, period_msec) == 0x58) ? 1 : -1];
+typedef char chud_animation_definition_period_offset[(offsetof(s_chud_animation_definition, runtime_period_msec) == 0x58) ? 1 : -1];
 
 // Functions defined in tu/interfacelibxbox/chud_definitions.cpp that other units call.
 

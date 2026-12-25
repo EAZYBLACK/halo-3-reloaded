@@ -17,10 +17,10 @@ struct s_cache_file_zone_resource_usage
 
 struct s_cache_file_zone_manifest
 {
-    c_typed_tag_block<unsigned long> required_resources;
+    c_typed_tag_block<unsigned long> required_resources_bitvector;
     c_typed_tag_block<unsigned long> unused_resources;
-    c_typed_tag_block<unsigned long> optional_resources;
-    c_typed_tag_block<unsigned long> streamed_resources;
+    c_typed_tag_block<unsigned long> optional_resources_bitvector;
+    c_typed_tag_block<unsigned long> streamed_resources_bitvector;
     s_cache_file_zone_resource_usage overall_usage;
     string_id name;
     c_typed_tag_block<s_cache_file_zone_resource_usage> resource_usage;
@@ -110,10 +110,10 @@ struct s_cache_file_tag_parentage
 };
 struct s_cache_file_resource_gestalt
 {
-    short map_type;
-    unsigned short flags;
-    s_tag_block resource_types;
-    s_tag_block interop_types;
+    short internal_scenario_type;
+    unsigned short internal_scenario_flags;
+    s_tag_block resource_definitions;
+    s_tag_block interop_definitions;
     s_cache_file_resource_layout_table layout_table;
     s_tag_block resources;
     s_tag_block designer_zone_manifests;
@@ -156,8 +156,8 @@ struct s_cache_file_resource_gestalt
 };
 
 STATIC_ASSERT(sizeof(s_cache_file_zone_resource_usage) == 0x14, zone_resource_usage_size);
-STATIC_ASSERT(offsetof(s_cache_file_zone_manifest, required_resources) == 0, zone_required_resources_offset);
-STATIC_ASSERT(offsetof(s_cache_file_zone_manifest, streamed_resources) == 0x24, zone_streamed_resources_offset);
+STATIC_ASSERT(offsetof(s_cache_file_zone_manifest, required_resources_bitvector) == 0, zone_required_resources_offset);
+STATIC_ASSERT(offsetof(s_cache_file_zone_manifest, streamed_resources_bitvector) == 0x24, zone_streamed_resources_offset);
 STATIC_ASSERT(offsetof(s_cache_file_zone_manifest, overall_usage) == 0x30, zone_overall_usage_offset);
 STATIC_ASSERT(offsetof(s_cache_file_zone_manifest, visitation_hierarchy) == 0x6c, zone_visitation_hierarchy_offset);
 STATIC_ASSERT(sizeof(s_cache_file_zone_manifest) == 0x78, zone_manifest_size);

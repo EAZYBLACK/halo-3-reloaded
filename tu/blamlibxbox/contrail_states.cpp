@@ -92,7 +92,7 @@ void light_volume_states_update_states(c_light_volume_states *states, unsigned l
       game_time_globals_definition *game_time = tls_game_time_globals();
       float seconds = game_time->tick_length;
       long ticks = game_time->time;
-      short rate = game_time->ticks_per_second;
+      short rate = game_time->tick_rate;
       states->m_state_values[c_light_volume_states::_game_time] = (float)(ticks % rate) * seconds;
     }
   }
@@ -120,10 +120,10 @@ void c_contrail_states::update_states(unsigned long update_mask)
         if (pending_update & 61) {
             contrail_profile = m_contrail_profile;
             m_state_values[0] = contrail_profile->age;
-            { int first_random_seed = contrail_profile->random[0]; m_state_values[2] = (float)first_random_seed; }
-            { int second_random_seed = contrail_profile->random[1]; m_state_values[3] = (float)second_random_seed; }
-            { int third_random_seed = contrail_profile->random[2]; m_state_values[4] = (float)third_random_seed; }
-            { int fourth_random_seed = contrail_profile->random[3]; m_state_values[5] = (float)fourth_random_seed; }
+            { int first_random_seed = contrail_profile->m_random_seed[0]; m_state_values[2] = (float)first_random_seed; }
+            { int second_random_seed = contrail_profile->m_random_seed[1]; m_state_values[3] = (float)second_random_seed; }
+            { int third_random_seed = contrail_profile->m_random_seed[2]; m_state_values[4] = (float)third_random_seed; }
+            { int fourth_random_seed = contrail_profile->m_random_seed[3]; m_state_values[5] = (float)fourth_random_seed; }
         }
         if (pending_update & 0x600) {
             definition = contrail;
@@ -146,7 +146,7 @@ void c_contrail_states::update_states(unsigned long update_mask)
         }
         if (pending_update & 64) {
             time_globals = tls_game_time_globals();
-            tick_rate = time_globals->ticks_per_second;
+            tick_rate = time_globals->tick_rate;
             tick_seconds = time_globals->tick_length;
             tick_count = time_globals->time;
             valid_states = previous_flags | pending_update;

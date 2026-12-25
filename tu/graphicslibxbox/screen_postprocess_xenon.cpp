@@ -61,7 +61,7 @@ struct s_screen_effect_settings {
     float contrast_enhance;
     float gamma_enhance;
     float gamma_reduce;
-    real_rgb_color filter;
+    real_rgb_color color_filter;
     real_rgb_color color_floor;
 };
 
@@ -884,7 +884,7 @@ extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_ra
             4, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         screen_postprocess_xenon_composite_sampler_mode(4, 2);
         c_render_surface *depth = screen_postprocess_xenon_get_render_surface(3);
-        if (depth->description.resolve_format == 0x1a220197) {
+        if (depth->description.m_surface_format == 0x1a220197) {
             depth_parameters.j = (far_depth - near_depth) / (far_depth * near_depth);
             depth_parameters.i = 1.0f / far_depth;
         } else {
@@ -955,7 +955,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     c_rasterizer::end_high_quality_blend();
     hue_saturation_control_set_hue_saturaton_and_color_filters(g_hue_saturation_control_in_gamestate, color->hue_right - color->hue_left,
-        color->saturate - color->desaturate, color->contrast_enhance, &color->filter, &color->color_floor);
+        color->saturate - color->desaturate, color->contrast_enhance, &color->color_filter, &color->color_floor);
     float exposure_scale = PIN(color->gamma_enhance + 1.0f - color->gamma_reduce, 0.01f, 10.0f);
     real_vector4d exposure_constant;
     exposure_constant.i = exposure_constant.j = exposure_constant.k = exposure_constant.l = exposure_scale;
