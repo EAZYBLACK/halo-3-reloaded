@@ -439,7 +439,7 @@ class c_animation_data;
 class c_model_animation;
 
 __forceinline const animation_graph_node *c_model_animation_graph::get_node(long node_index) const { return &((const
-    animation_graph_node *)m_nodes.address)[node_index]; }
+    animation_graph_node *)m_node_list.address)[node_index]; }
 
 
 static __forceinline void animation_compute_orientations_flags_set(flags256 *flags, long index, bool value)

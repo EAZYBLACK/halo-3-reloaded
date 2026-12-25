@@ -854,7 +854,7 @@ void network_banhammer_update_controllers()
         {
             if (((s_controller_flags *)&g_network_banhammer_globals.controller_data[controller_index].flags)->test(_network_banhammer_controller_user_file_refreshing_bit))
             {
-                if (network_banhammer2_network_time_since(controller_data->user_file_refresh_time) >= configuration->user_file_request_timeout_msec * 1000)
+                if (network_banhammer2_network_time_since(controller_data->user_file_refresh_time) >= configuration->user_file_refresh_threshold_seconds * 1000)
                 {
                     if (network_life_cycle_can_download_files())
                         controller_flags->set(_network_banhammer_controller_user_file_ready_bit, false);
@@ -862,7 +862,7 @@ void network_banhammer_update_controllers()
             }
             else
             {
-                if (network_banhammer2_network_time_since(controller_data->user_file_download_time) >= configuration->user_file_timeout_msec * 1000)
+                if (network_banhammer2_network_time_since(controller_data->user_file_download_time) >= configuration->user_file_refresh_seconds * 1000)
                 {
                     if (network_life_cycle_can_download_files())
                     {
@@ -1155,10 +1155,10 @@ void network_banhammer_update_machine(void)
  s_network_configuration *configuration=&g_network_configuration;
  if (globals->flags & 4) {
   if (globals->flags & 8) {
-   if (network_banhammer8_time_since(globals->machine_file_refresh_time) >= configuration->machine_file_refresh_seconds * 1000 &&
+   if (network_banhammer8_time_since(globals->machine_file_refresh_time) >= configuration->machine_file_refresh_threshold_seconds * 1000 &&
        network_life_cycle_can_download_files())
        globals->flags &= ~4;
-  } else if (network_banhammer8_time_since(globals->machine_file_download_time) >= configuration->machine_file_timeout_seconds*1000 &&
+  } else if (network_banhammer8_time_since(globals->machine_file_download_time) >= configuration->machine_file_refresh_seconds*1000 &&
              network_life_cycle_can_download_files()) {
    globals->machine_downloader.reset(); globals->machine_file_refresh_time=network_time_get(); globals->flags |= 8;
   }

@@ -254,7 +254,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
         group_session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_post_game);
     }
 
-    if (end_match_write_stats_network_time_since(m_start_time) > g_network_configuration.end_game_write_stats_timeout_seconds * 1000)
+    if (end_match_write_stats_network_time_since(m_start_time) > g_network_configuration.end_match_write_stats_boot_threshold_seconds * 1000)
     {
         if (!m_flags.test(_end_match_write_stats_completed_bit))
         {

@@ -419,7 +419,7 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
 
 bool get_alpha_is_locked_down(void)
 {
-    return g_user_interface_is_alpha != 0 && (g_network_configuration.alpha_locked_down == 0 || g_eula_accepted == 0);
+    return g_user_interface_is_alpha != 0 && (g_network_configuration.alpha_ui_level == 0 || g_eula_accepted == 0);
 }
 
 
@@ -584,13 +584,13 @@ extern "C" void user_interface_get_projection_plane_distances(float *first, floa
 // @address 0x485fc0 get_alpha_is_external_beta
 extern "C" bool get_alpha_is_external_beta(void)
 {
-  long mode = g_network_configuration.alpha_locked_down;
+  long mode = g_network_configuration.alpha_ui_level;
   return g_user_interface_is_alpha && (mode == 0 || mode == 3 || !g_eula_accepted);
 }
 
 bool get_alpha_is_internal_beta(void)
 {
-  long mode = g_network_configuration.alpha_locked_down;
+  long mode = g_network_configuration.alpha_ui_level;
   return g_user_interface_is_alpha && (mode == 0 || mode == 3 || mode == 2 || !g_eula_accepted);
 }
 
@@ -600,7 +600,7 @@ inline bool get_is_alpha_version() { return g_user_interface_is_alpha; }
 extern "C" bool get_alpha_custom_games_disabled(void)
 {
   bool result = false;
-  if (get_is_alpha_version() && get_alpha_is_internal_beta() && g_network_configuration.custom_games_disabled)
+  if (get_is_alpha_version() && get_alpha_is_internal_beta() && g_network_configuration.disable_custom_games)
     result = true;
   else if (!get_alpha_is_internal())
     result = true;

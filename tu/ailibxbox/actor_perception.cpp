@@ -240,7 +240,7 @@ short actor_visibility_at_point(long actor_index, actor_position_data *position,
                 {
                     real_plane3d plane;
                     float t;
-                    plane3d_from_point_and_normal(&plane, &position->head_position, &actor->up_vector);
+                    plane3d_from_point_and_normal(&plane, &position->head_position, &actor->looking_up_vector);
                     if (actor_perception_vector_plane_intersection(point, &line, &plane, &t))
                     {
                         t = PIN(t, 0.0f, 1.0f);
@@ -264,7 +264,7 @@ short actor_visibility_at_point(long actor_index, actor_position_data *position,
                     float central_distance;
                     if (!actor->swarm && use_frustum)
                     {
-                        actor_visibility_test_frustum(actor_index, &vector, &actor->looking_vector, &actor->left_vector, &actor->up_vector,
+                        actor_visibility_test_frustum(actor_index, &vector, &actor->looking_vector, &actor->looking_left_vector, &actor->looking_up_vector,
                             maximum_distance, scale, &peripheral_distance, &central_distance);
                         if (actor->root_vehicle_index != -1)
                         {
@@ -587,7 +587,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
                 unit_get_child_actor(actor->root_vehicle_index, &occupant_index, false);
                 if (occupant_index != -1) {
                     unit_datum *occupant = (unit_datum *)headers[datum_index_to_absolute_index(occupant_index)].datum;
-                    if (!game_team_is_enemy((e_game_team)actor->team, (e_game_team)occupant->unit.team)) {
+                    if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)occupant->unit.team)) {
                         if (view)
                             direction = view->actor_to_prop;
                         else {
@@ -722,9 +722,9 @@ short actor_audibility_at_point(long actor_index, actor_position_data *position,
         float hearing_distance = properties->hearing_distance;
         if (!(dot_product3d(&actor_position->body_facing, &delta) >= 0.0f))
             hearing_distance *= 0.8f;
-        if (actor->behavior_mode == 3)
+        if (actor->state_mode == 3)
             hearing_distance *= 0.7f;
-        else if (actor->behavior_mode == 1)
+        else if (actor->state_mode == 1)
             hearing_distance *= 0.4f;
         if (sound_type == 4) {
             hearing_distance *= 0.2f;
@@ -879,7 +879,7 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
         if (definition->equipment_types[4].count != 0) {
             s_damage_owner info;
             actor_perception_dz_get_owner(prop_ref->object_index, &info);
-            if (!game_team_is_enemy((e_game_team)(short)actor->team, (e_game_team)info.team))
+            if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)info.team))
                 return;
         }
     }
@@ -899,7 +899,7 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
                 parent_index = object->damage_owner.object_index;
                 if (actor->unit_index != -1 && parent_index == actor->unit_index)
                     actor->danger_zone.hostility = 2;
-                else if (!game_team_is_enemy((e_game_team)(short)actor->team, (e_game_team)parent->unit.team))
+                else if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)parent->unit.team))
                     actor->danger_zone.hostility = 1;
             }
         }
@@ -984,7 +984,7 @@ bool actor_perception_assess_vehicle_danger(long actor_index, long prop_ref_inde
             actor->danger_zone.prop_ref_index = prop_ref_index;
             if (actor->danger_zone.owner_unit_index != -1) {
                 unit_datum *driver = (unit_datum *)(*datum_get_typed<object_header_datum>(object_header_data, actor->danger_zone.owner_unit_index)).datum;
-                if (!game_team_is_enemy((e_game_team)(short)actor->team, (e_game_team)driver->unit.team)) actor->danger_zone.hostility = 1;
+                if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)driver->unit.team)) actor->danger_zone.hostility = 1;
             }
             actor_stimulus_switched_danger_zone(actor_index, reference->object_index);
             result = true;
@@ -1169,11 +1169,11 @@ void calculate_scariness(long actor_index, const prop_ref_datum *prop_ref, const
     float scariness;
     if (owner_prop->actor_index != -1) {
       actor_datum *owner = datum_get_typed<actor_datum>(actor_data, owner_prop->actor_index);
-      scariness = owner->inherent_scariness;
+      scariness = owner->scariness;
     } else {
       scariness = actor_get_inherent_scariness(prop_ref->object_index);
     }
-    float delta = scariness - actor->inherent_scariness;
+    float delta = scariness - actor->scariness;
     if (delta < 0.0f)
       delta = 0.0f;
     view->scariness = delta;
@@ -1740,7 +1740,7 @@ void actor_combat_status_update(long actor_index)
         bool forced = false;
         if (actor->combat_status > 3)
         {
-            actor->combat_status_time = 0;
+            actor->combat_status_timer = 0;
             actor->combat_status = 3;
         }
         if (actor->squad_index != -1 && actor->combat_status > 0)
@@ -1749,7 +1749,7 @@ void actor_combat_status_update(long actor_index)
             if (squad_valid_task(squad))
             {
                 s_task *task = &((s_task *)((s_objective *)global_scenario->ai_objectives.address)[squad->objective_index].tasks.address)[squad->task_index];
-                long movement = objective_task_get_movement(actor->team, task);
+                long movement = objective_task_get_movement(actor->team_index, task);
                 if (status < k_movement_combat_status_table[k_movement_combat_status_index[movement]])
                 {
                     status = k_movement_combat_status_table[k_movement_combat_status_index[movement]];
@@ -1766,7 +1766,7 @@ void actor_combat_status_update(long actor_index)
         short current_status = actor->combat_status;
         if (status < current_status)
         {
-            short ticks = (short)actor->combat_status_time;
+            short ticks = (short)actor->combat_status_timer;
             status = current_status;
             switch (current_status)
             {
@@ -1781,10 +1781,10 @@ void actor_combat_status_update(long actor_index)
             }
         }
         else
-            actor->combat_status_time = 0;
+            actor->combat_status_timer = 0;
     }
     else
-        actor->combat_status_time = 0;
+        actor->combat_status_timer = 0;
 
     if (actor->command_index != -1)
     {
@@ -1792,18 +1792,18 @@ void actor_combat_status_update(long actor_index)
         if (script->forced_combat_status > status)
         {
             status = script->forced_combat_status;
-            actor->combat_status_time = 0;
+            actor->combat_status_timer = 0;
         }
     }
     if (actor->combat_status != status)
     {
         if (status >= 3 && actor->combat_status < 2)
             stimulus_register(actor_index, _stimulus_surprise_combat_started, 2, 3);
-        actor->combat_status_time = 0;
+        actor->combat_status_timer = 0;
         actor->combat_status = status;
     }
     else
-        actor->combat_status_time++;
+        actor->combat_status_timer++;
     if (actor->combat_status >= 7)
         actor->had_visible_enemy = true;
 }

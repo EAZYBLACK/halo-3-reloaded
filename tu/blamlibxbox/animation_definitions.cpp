@@ -963,7 +963,7 @@ void c_model_animation_graph::internal_node_matrices_from_orientations(long star
         }
         if (count > 0)
         {
-            const animation_graph_node *node = &((animation_graph_node *)m_nodes.address)[start_index];
+            const animation_graph_node *node = &((animation_graph_node *)m_node_list.address)[start_index];
             for (long node_index = 0; node_index < count; ++node_index)
             {
                 long parent_node_index = node[node_index].parent_node_index;
@@ -987,7 +987,7 @@ void c_model_animation_graph::node_matrices_from_orientations_with_gun_hand_swap
     long max_node_index = max_index + 1;
     internal_node_matrices_from_orientations(0, max_node_index, matrices_loc, orientations, base_matrices);
     const real_matrix4x3 *base = base_matrices;
-    animation_graph_node *node = &((animation_graph_node *)m_nodes.address)[weapon_root_index];
+    animation_graph_node *node = &((animation_graph_node *)m_node_list.address)[weapon_root_index];
     long parent_index = node->parent_node_index;
     if (weapon_root_index != 0 && parent_index != -1)
         base = &matrices_loc[parent_index];
@@ -1023,5 +1023,5 @@ void c_model_animation_graph::node_matrices_from_orientations_with_gun_hand_swap
         temp.up.i = -0.0f;
     }
     matrix4x3_compute_product(&result, &temp, weapon_matrix);
-    internal_node_matrices_from_orientations(weapon_root_index + 1, m_nodes.count - weapon_root_index - 1, matrices_loc, orientations, base_matrices);
+    internal_node_matrices_from_orientations(weapon_root_index + 1, m_node_list.count - weapon_root_index - 1, matrices_loc, orientations, base_matrices);
 }

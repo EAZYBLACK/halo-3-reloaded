@@ -1634,7 +1634,7 @@ void managed_session_process_pending_operations(long index)
         }
     }
     else if (managed_session_test_flags(session->managed_flags, _online_managed_session_retry_pending_bit) &&
-        network_time_since(session->modification_time) >= g_network_configuration.managed_session_retry_interval)
+        network_time_since(session->modification_time) >= g_network_configuration.session_recreate_timeout_msec)
     {
         session->managed_flags.set(_online_managed_session_retry_pending_bit, false);
         session->modification_time = 0;

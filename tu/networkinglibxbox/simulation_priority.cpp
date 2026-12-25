@@ -55,7 +55,7 @@ enum
 
 static __forceinline const s_simulation_entity_update_configuration *network_configuration_get_entity_update_configuration(long entity_type)
 {
-    return &g_network_configuration.records[entity_type].update;
+    return &g_network_configuration.simulation_entities[entity_type].update;
 }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -121,7 +121,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
     long entity_type = entity->entity_type;
     const s_simulation_entity_update_configuration *configuration = network_configuration_get_entity_update_configuration(entity_type);
     if (simulation_entity_is_equipment(entity))
-        configuration = &g_network_configuration.records[k_simulation_entity_type_count].update;
+        configuration = &g_network_configuration.simulation_entities[k_simulation_entity_type_count].update;
 
     if (configuration->constant_priority > 0.0f)
         return configuration->constant_priority;
@@ -199,9 +199,9 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
         *relevance_out = -1.0f;
 
     long entity_type = entity->entity_type;
-    const s_simulation_entity_creation_configuration *configuration = &g_network_configuration.records[entity_type].creation;
+    const s_simulation_entity_creation_configuration *configuration = &g_network_configuration.simulation_entities[entity_type].creation;
     if (simulation_entity_is_equipment(entity))
-        configuration = &g_network_configuration.records[k_simulation_entity_type_count].creation;
+        configuration = &g_network_configuration.simulation_entities[k_simulation_entity_type_count].creation;
 
     float priority = configuration->constant_priority;
     if (priority <= 0.0f)

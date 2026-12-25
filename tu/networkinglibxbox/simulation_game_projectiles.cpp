@@ -1020,12 +1020,12 @@ void c_simulation_projectile_object_impact_effect_event_definition::event_payloa
     float minimum = 0.0f;
 #endif
     packet->write_quantized_real("material-effect-scale", event_data->material_effect_scale, minimum, maximum, 7, true, false);
-    packet->write_quantized_real("material-effect-error", event_data->error, minimum, maximum, 7, true, false);
+    packet->write_quantized_real("material-effect-error", event_data->material_effect_error, minimum, maximum, 7, true, false);
     packet->write_unit_vector("impact-direction-normal", &event_data->impact_direction_normal);
     packet->write_integer("position-encoding-type", event_data->position_encoding_type, 1);
     simulation_write_quantized_node_space_position(
         packet, &event_data->collision_point, (e_simulation_node_space_encoding_type)event_data->position_encoding_type, 12);
-    packet->write_unit_vector("collision-plane-normal", &event_data->normal);
+    packet->write_unit_vector("collision-plane-normal", &event_data->collision_plane_normal);
     packet->write_integer("material-index", event_data->material_index + 1, 8);
     packet->write_integer("collision_node_index", event_data->node_index, 8);
     packet->write_bool("detonation-timer-started", event_data->detonation_timer_started);
@@ -1045,11 +1045,11 @@ bool c_simulation_projectile_object_impact_effect_event_definition::event_payloa
     float maximum = 1.0f;
 #endif
     event_data->material_effect_scale = packet->read_quantized_real("material-effect-scale", minimum, maximum, 7, true);
-    event_data->error = packet->read_quantized_real("material-effect-error", minimum, maximum, 7, true);
+    event_data->material_effect_error = packet->read_quantized_real("material-effect-error", minimum, maximum, 7, true);
     packet->read_unit_vector("impact-direction-normal", &event_data->impact_direction_normal);
     event_data->position_encoding_type = packet->read_integer("position-encoding-type", 1);
     simulation_read_quantized_node_space_position(packet, &event_data->collision_point, event_data->position_encoding_type, 12);
-    packet->read_unit_vector("collision-plane-normal", &event_data->normal);
+    packet->read_unit_vector("collision-plane-normal", &event_data->collision_plane_normal);
     event_data->material_index = packet->read_integer("material-index", 8) - 1;
     event_data->node_index = packet->read_integer("collision_node_index", 8);
     event_data->detonation_timer_started = packet->read_bool("detonation-timer-started");
@@ -1071,7 +1071,7 @@ bool c_simulation_projectile_object_impact_effect_event_definition::apply_game_e
     return true;
   if (event_data->material_effect_scale < 0.0f || event_data->material_effect_scale > 1.0f)
     return true;
-  if (event_data->error < 0.0f || event_data->error > 1.0f)
+  if (event_data->material_effect_error < 0.0f || event_data->material_effect_error > 1.0f)
     return true;
   c_global_material_type material = simulation_game_projectiles_material_from_index(event_data->material_index);
   if (event_data->material_index != -1 && material.m_index == -1)
@@ -1082,8 +1082,8 @@ bool c_simulation_projectile_object_impact_effect_event_definition::apply_game_e
     return true;
   real_point3d position;
   matrix4x3_transform_point(&matrices[event_data->node_index], &event_data->collision_point, &position);
-  projectile_impact_detonation_effect(event_data->projectile_definition_index, event_data->material_effect_scale, event_data->error, &event_data->impact_direction_normal,
-      &position, &event_data->normal, material, true, object_index, event_data->node_index, event_data->detonation_timer_started, event_data->generated_from_impact);
+  projectile_impact_detonation_effect(event_data->projectile_definition_index, event_data->material_effect_scale, event_data->material_effect_error, &event_data->impact_direction_normal,
+      &position, &event_data->collision_plane_normal, material, true, object_index, event_data->node_index, event_data->detonation_timer_started, event_data->generated_from_impact);
   return true;
 }
 
@@ -1134,7 +1134,7 @@ bool c_simulation_projectile_supercombine_request_event_definition::apply_game_e
             if (attached_count > 0 && projectile_index != -1)
             {
                 float ratio = (float)attached_count / (float)definition->super_detonation_projectile_count;
-                if (ratio > g_network_configuration.projectile_supercombine_minimum_fraction)
+                if (ratio > g_network_configuration.simulation_event_projectile_supercombine_request_fraction)
                 {
                     projectile_datum *projectile = ((projectile_datum *)object_get_and_verify_type(projectile_index, 32));
                     simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, 16, true);

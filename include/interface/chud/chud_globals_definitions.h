@@ -72,7 +72,10 @@ struct s_chud_globals_definition
     float metagame_sb_other_height;
     s_tag_reference directional_damage_microtexture;
     float directional_damage_microtexture_scale;
-    float blip_radius[6];
+    float blip_radius_scales[3];
+    float max_age_size;
+    float size_power;
+    float alpha_power;
     s_tag_reference blip_texture_reference;
     s_tag_reference grunt_birthday_party_effect;
     s_tag_reference cinematic_strip_resource;
@@ -93,7 +96,7 @@ typedef char chud_table_row_size[(sizeof(chud_table_row) == 0x208) ? 1 : -1];
 typedef char chud_globals_definition_size[(sizeof(s_chud_globals_definition) == 0xf0) ? 1 : -1];
 
 typedef char chud_globals_emblem_offset[(offsetof(s_chud_globals_definition, metagame_emblems) + offsetof(s_tag_reference, index) == 0x48) ? 1 : -1];
-typedef char chud_globals_blip_radius_offset[(offsetof(s_chud_globals_definition, blip_radius) == 0x98) ? 1 : -1];
+typedef char chud_globals_blip_radius_offset[(offsetof(s_chud_globals_definition, blip_radius_scales) == 0x98) ? 1 : -1];
 typedef char chud_globals_blip_shape_offset[(offsetof(s_chud_globals_definition, blip_texture_reference) + offsetof(s_tag_reference, index) == 0xbc) ? 1 : -1];
 typedef char chud_row_navpoint_arrow_offset[(offsetof(chud_table_row, navpoint_arrow_bitmap) + offsetof(s_tag_reference, index) == 0x108) ? 1 : -1];
 typedef char chud_row_navpoint_offset[(offsetof(chud_table_row, navpoint_bitmap) + offsetof(s_tag_reference, index) == 0x118) ? 1 : -1];

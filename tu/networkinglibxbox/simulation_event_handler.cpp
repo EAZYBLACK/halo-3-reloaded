@@ -217,7 +217,7 @@ void c_simulation_event_handler::send_event(e_simulation_event_type event_type, 
 
 static __forceinline const s_simulation_event_relevance_entry *simulation_event_relevance_entry(long type)
 {
-    return &g_network_configuration.event_relevance[type];
+    return &g_network_configuration.simulation_events[type];
 }
 
 // @address 0x45d120 ?simulation_calculate_event_priority@@YAMPAVc_simulation_event_definition@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z

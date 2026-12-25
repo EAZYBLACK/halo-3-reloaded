@@ -152,7 +152,7 @@ void c_king_engine::apply_game_engine_traits_for_player(long player_index, c_pla
 {
     long absolute_index = datum_index_to_absolute_index(player_index);
     player_datum *players = (player_datum *)player_data->data;
-    if (players[absolute_index].hill_traits_flag == 0)
+    if (players[absolute_index].ticks_on_hill == 0)
         return;
     player_traits->set(&g_king_variant->m_inside_hill_traits, false);
 }
@@ -480,18 +480,18 @@ void c_king_engine::player_update(long player_index) const
             }
         }
         if (in_hill) {
-            if (player->ticks_in_hill < 32767)
-                ++player->ticks_in_hill;
+            if (player->ticks_on_hill < 32767)
+                ++player->ticks_on_hill;
             player->ticks_outside_hill = 0;
         } else {
-            player->ticks_in_hill = 0;
+            player->ticks_on_hill = 0;
             if (player->ticks_outside_hill < 32767)
                 ++player->ticks_outside_hill;
         }
     } else {
-        player->ticks_in_hill = 0;
+        player->ticks_on_hill = 0;
         player->ticks_outside_hill = 0;
-        player->hill_counter = 0;
+        player->ticks_on_hill_contested = 0;
     }
 }
 
@@ -553,7 +553,7 @@ void c_king_engine::update() const
         king_engine_player_iterator_begin(&iterator);
         if (iterator.next()) {
             do {
-                if (((player_datum *)iterator.datum)->hill_traits_flag != 0)
+                if (((player_datum *)iterator.datum)->ticks_on_hill != 0)
                     players_in_hill |= (unsigned short)(1 << (unsigned short)iterator.iterator.index);
             } while (iterator.next());
         }
@@ -641,7 +641,7 @@ void king_engine_handle_hill_messages(long old_players_in_hill, long new_players
         king_engine_player_iterator_begin(&iterator);
         while (iterator.next()) {
             player_datum *player = (player_datum *)iterator.datum;
-            if (player->hill_traits_flag != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16
+            if (player->ticks_on_hill != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16
                 && (new_teams & (1 << player->configuration.host.team_index)) != 0) {
                 player_index = iterator.iterator.index;
                 break;
@@ -660,7 +660,7 @@ void king_engine_handle_hill_messages(long old_players_in_hill, long new_players
         king_engine_player_iterator_begin(&iterator);
         while (iterator.next()) {
             player_datum *player = (player_datum *)iterator.datum;
-            if (player->hill_traits_flag != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16) {
+            if (player->ticks_on_hill != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16) {
                 s_game_engine_event_data event;
                 king_engine_initialize_event(6, ((game_engine_has_teams() ? -1 : 0) & 4) + 2, &event);
                 king_engine_set_event_cause_player_and_team(iterator.iterator.index, &event);
@@ -729,16 +729,16 @@ void c_king_engine::player_killed_player(
     short kill_points = g_king_variant->m_kill_points;
     game_engine_player_killed_player((void *)this, killer, assistant, victim, betrayal, flags, damage);
     if (killer != -1) {
-        if (king_engine_player_get_rfret(victim).v->ticks_in_hill > 0 && !betrayal && killer != victim)
+        if (king_engine_player_get_rfret(victim).v->ticks_on_hill > 0 && !betrayal && killer != victim)
             king_engine_adjust_statistic(killer, 28);
-        if (!betrayal && killer != victim && king_engine_player_get_rfret(killer).v->ticks_in_hill > 0)
+        if (!betrayal && killer != victim && king_engine_player_get_rfret(killer).v->ticks_on_hill > 0)
             king_engine_adjust_statistic(killer, 27);
         if (killer != victim && kill_points != 0) {
             game_results_insert_carry_event(killer, _game_results_event_carry_type_king, -1);
             game_engine_adjust_player_score(killer, kill_points);
         }
         long absolute_index = datum_index_to_absolute_index(killer);
-        if (!betrayal && killer != victim && king_engine_player_get_rfret(killer).v->ticks_in_hill > 0) {
+        if (!betrayal && killer != victim && king_engine_player_get_rfret(killer).v->ticks_on_hill > 0) {
             king_engine_adjust_statistic(killer, 27);
             ++king_globals_get()->hill_kills[absolute_index];
             if (king_globals_get()->hill_kills[absolute_index] == 5) {
@@ -767,7 +767,7 @@ void king_engine_update_scoring(void)
         king_engine_player_iterator_begin(&iterator);
         while (iterator.next()) {
             player_datum *player = (player_datum *)iterator.datum;
-            if (player->ticks_in_hill != 0) {
+            if (player->ticks_on_hill != 0) {
                 players_in_hill |= 1 << (unsigned char)iterator.iterator.index;
                 if (has_teams && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 8)
                     teams_in_hill |= 1 << player->configuration.host.team_index;
@@ -803,7 +803,7 @@ void king_engine_update_scoring(void)
                 king_engine_player_iterator_begin(&player_iterator);
                 while (player_iterator.next()) {
                     player_datum *player = (player_datum *)player_iterator.datum;
-                    short *ticks = team_in_hill ? &player->ticks_in_hill : &player->ticks_outside_hill;
+                    short *ticks = team_in_hill ? &player->ticks_on_hill : &player->ticks_outside_hill;
                     if (player->configuration.host.team_index == team && *ticks != 0) {
                         bool best = true;
                         long player_index = player_iterator.iterator.index;
@@ -812,7 +812,7 @@ void king_engine_update_scoring(void)
                             king_engine_player_iterator_begin(&other);
                             while (other.next()) {
                                 player_datum *other_player = (player_datum *)other.datum;
-                                short other_ticks = team_in_hill ? other_player->ticks_in_hill : other_player->ticks_outside_hill;
+                                short other_ticks = team_in_hill ? other_player->ticks_on_hill : other_player->ticks_outside_hill;
                                 if (other.datum != player_iterator.datum && other_player->configuration.host.team_index == player->configuration.host.team_index
                                     && other_ticks != 0
                                     && (other_ticks > *ticks || (other_ticks == *ticks && (short)player_index < (short)other.iterator.index))) {
@@ -837,11 +837,11 @@ void king_engine_update_scoring(void)
         king_engine_player_iterator_begin(&player_iterator);
         while (player_iterator.next()) {
             player_datum *player = (player_datum *)player_iterator.datum;
-            if (player->ticks_in_hill != 0 || player->ticks_outside_hill != 0) {
+            if (player->ticks_on_hill != 0 || player->ticks_outside_hill != 0) {
                 short ticks;
                 short points;
-                if (player->ticks_in_hill != 0) {
-                    ticks = player->ticks_in_hill;
+                if (player->ticks_on_hill != 0) {
+                    ticks = player->ticks_on_hill;
                     points = g_king_variant->m_inside_hill_points;
                     if (uncontested)
                         points += g_king_variant->m_uncontested_hill_bonus;
@@ -862,7 +862,7 @@ void king_engine_update_scoring(void)
         king_engine_player_iterator_begin(&iterator);
         while (iterator.next()) {
             player_datum *player = (player_datum *)iterator.datum;
-            const short &ticks = player->ticks_in_hill;
+            const short &ticks = player->ticks_on_hill;
             if (ticks % tls_game_time_globals()->ticks_per_second == 0 && ticks != 0) {
                 long absolute_index = datum_index_to_absolute_index(iterator.iterator.index);
                 game_results_statistic_increment(absolute_index, king_engine_player_team(absolute_index), _game_results_statistic_king_time_in_hill, 1);

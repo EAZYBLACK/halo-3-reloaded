@@ -251,9 +251,9 @@ bool pathfind_to_tank(long index, bool * finished)
     }
     if (actor_type_flood_stalker_path_check_finished(index))
         *finished = true;
-    else if (actor_type_flood_stalker_path_check_executing(index) && a->pathfinding_sector_ref.valid())
+    else if (actor_type_flood_stalker_path_check_executing(index) && a->sector_ref.valid())
     {
-        pathfinding_sector *s = pathfinding_sector_get(a->pathfinding_sector_ref);
+        pathfinding_sector *s = pathfinding_sector_get(a->sector_ref);
         if (s && (s->flags & 16))
         {
             actor_path *p = &a->path;
@@ -306,7 +306,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
     character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
-    if (properties && actor->body_damage > properties->stealth_damage_morph_damage_threshold)
+    if (properties && actor->recent_body_damage > properties->stealth_damage_morph_damage_threshold)
     {
         bool player_present = false;
         prop_ref_datum *player_pref = 0;
@@ -689,7 +689,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
     }
     if (!style_vector_test(166))
         return true;
-    if (!actor_type_flood_stalker_path_executing(actor_index) && actor->pathfinding_sector_ref.valid())
+    if (!actor_type_flood_stalker_path_executing(actor_index) && actor->sector_ref.valid())
         stalk->stalk_timer++;
     else {
         short timer = stalk->stalk_timer;

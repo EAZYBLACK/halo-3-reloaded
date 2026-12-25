@@ -4702,7 +4702,7 @@ static __forceinline void ai_scripting_set_weapon_up(long ai_index, bool weapon_
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0)
-            actor->weapon_up = weapon_up;
+            actor->force_weapon_up = weapon_up;
     }
 }
 static __forceinline void ai_scripting_suppress_combat(long ai_index, bool suppress)
@@ -13805,7 +13805,7 @@ static __forceinline long game_engine_active_player_count_by_team(long team_inde
             player_index = hs_function_player_data_next_index(player_data, player_index))
         {
             player_datum *player = datum_get<player_datum>(player_data, player_index);
-            if (player->configuration.host.team_index == team_index && (player->unit_index != -1 || player->lives > 0))
+            if (player->configuration.host.team_index == team_index && (player->unit_index != -1 || player->remaining_lives > 0))
                 count++;
         }
     }
@@ -14687,7 +14687,7 @@ extern "C" void ai_scripting_erase_inactive_evaluate(short function_index, long 
         actor_datum *actor = ai_index_actor_iterator_next(&iterator);
         while (actor) {
             if (actor->active)
-                actor->erase_time = erase_time;
+                actor->inactive_erase_time = erase_time;
             else
                 actor_erase(iterator.actor_index, false);
             actor = ai_index_actor_iterator_next(&iterator);
@@ -16333,10 +16333,10 @@ void ai_scripting_braindead_evaluate(short function_index, long thread_index, bo
                     long actor_index = iterator.actor_index;
                     actor_datum *actor = &((actor_datum *)actor_data->data)[(unsigned short)actor_index];
                     if (braindead) {
-                        actor->behavior_mode = 0;
+                        actor->state_mode = 0;
                         actor_freeze(actor_index);
-                    } else if (actor->behavior_mode == 0) {
-                        actor->behavior_mode = 3;
+                    } else if (actor->state_mode == 0) {
+                        actor->state_mode = 3;
                     }
                 } while (ai_index_actor_iterator_next(&iterator));
             }
@@ -16419,9 +16419,9 @@ extern "C" void cinematic_lighting_rebuild_all_evaluate(short function_index, lo
     for (long index = 0; index < globals->sh_light_count; ++index) {
         s_sh_light_state *entry = &globals->object_sh_entries[index];
         entry->sampled_lighting_scale = 1.0f;
-        memset(entry->sh0, 0, sizeof(entry->sh0));
-        memset(entry->sh1, 0, sizeof(entry->sh1));
-        memset(entry->sh2, 0, sizeof(entry->sh2));
+        memset(entry->sh_r, 0, sizeof(entry->sh_r));
+        memset(entry->sh_g, 0, sizeof(entry->sh_g));
+        memset(entry->sh_b, 0, sizeof(entry->sh_b));
         apply_cinematic_sh_lighting(entry, entry->cinematic_lighting_tag_index, &entry->camera_matrix);
     }
     hs_return(thread_index, 0);

@@ -743,7 +743,7 @@ void giant_adjust_node_matrices(long giant_index, long node_index, real_matrix4x
                 {
                     if (internal_object_get_markers_by_string_id(giant_index, member->foot_marker_name, &foot_marker, 1, false))
                     {
-                        const animation_graph_node *node = &((const animation_graph_node *)graph->m_nodes.address)[foot_marker.node_index];
+                        const animation_graph_node *node = &((const animation_graph_node *)graph->m_node_list.address)[foot_marker.node_index];
                         if (node->parent_node_index != -1)
                         {
                             long foot_node_index = foot_marker.node_index;
@@ -803,7 +803,7 @@ bool giant_ik_foot_chain(long giant_index, real_point3d *target_point, float wei
     object_marker marker;
     if (internal_object_get_markers_by_string_id(giant_index, marker_name, &marker, 1, false) != 0)
     {
-        const animation_graph_node *node = &((const animation_graph_node *)graph->m_nodes.address)[marker.node_index];
+        const animation_graph_node *node = &((const animation_graph_node *)graph->m_node_list.address)[marker.node_index];
         if (node->parent_node_index != -1)
         {
             long joint_index = marker.node_index;

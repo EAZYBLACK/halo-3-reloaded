@@ -168,9 +168,9 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
   for(unsigned int i=0;i<128;i++) {
    if(cache->m_storage.entries[i].state==1 || cache->m_storage.entries[i].state==3) {
     (*count)++;
-    memcpy(out,&cache->m_storage.entries[i].key,
-        sizeof(cache->m_storage.entries[i].key) + sizeof(cache->m_storage.entries[i].hash)
-            + sizeof(cache->m_storage.entries[i].buffer_size) + sizeof(cache->m_storage.entries[i].file_name));
+    memcpy(out,&cache->m_storage.entries[i].cache_key,
+        sizeof(cache->m_storage.entries[i].cache_key) + sizeof(cache->m_storage.entries[i].hash)
+            + sizeof(cache->m_storage.entries[i].file_size) + sizeof(cache->m_storage.entries[i].file_name));
     out+=148;
    }
   }
@@ -182,22 +182,22 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
  }
  for(unsigned int i=0;i<128;i++) {
   s_network_storage_cache_entry *entry=&cache->m_storage.entries[i];
-  if(entry->state==2 && network_storage_cache_synchronized_get(&entry->async_done)) {
-   if(network_storage_cache_synchronized_get(&entry->async_success)) {
-    bool ok=text_group_verify_digest(entry->buffer,entry->buffer_size,true,&entry->hash,0);
-    entry->buffer=0;
+  if(entry->state==2 && network_storage_cache_synchronized_get(&entry->io_done)) {
+   if(network_storage_cache_synchronized_get(&entry->io_success)) {
+    bool ok=text_group_verify_digest(entry->read_buffer,entry->file_size,true,&entry->hash,0);
+    entry->read_buffer=0;
     entry->state=ok!=0;
    } else {
     entry->state=0;
-    entry->buffer=0;
+    entry->read_buffer=0;
    }
-   entry->async_task_id=-1;
-  } else if(entry->state==3 && network_storage_cache_synchronized_get(&entry->async_done)) {
-   entry->async_task_id=-1;
-   entry->state=network_storage_cache_synchronized_get(&entry->async_success)!=0;
-  } else if(entry->state==4 && network_storage_cache_synchronized_get(&entry->async_done)) {
+   entry->task_id=-1;
+  } else if(entry->state==3 && network_storage_cache_synchronized_get(&entry->io_done)) {
+   entry->task_id=-1;
+   entry->state=network_storage_cache_synchronized_get(&entry->io_success)!=0;
+  } else if(entry->state==4 && network_storage_cache_synchronized_get(&entry->io_done)) {
    entry->state=0;
-   entry->async_task_id=-1;
+   entry->task_id=-1;
   }
  }
 }
@@ -220,7 +220,7 @@ bool c_network_storage_cache::add_buffer(
     }
    }
    if(index!=-1) {
-    strcpy_s(m_storage.entries[index].key.value,80,key->value);
+    strcpy_s(m_storage.entries[index].cache_key.value,80,key->value);
     result=network_storage_cache_generate_file_name(m_storage.entries[index].file_name,key);
    }
   }
@@ -229,20 +229,20 @@ bool c_network_storage_cache::add_buffer(
    sprintf_s(path,"%s\\%s","cache1:\\webcache",m_storage.entries[index].file_name);
    m_storage.entries[index].hash=*hash;
    result=false;
-   m_storage.entries[index].buffer_size=buffer_size;
+   m_storage.entries[index].file_size=buffer_size;
    GetSystemTimeAsFileTime(&m_storage.entries[index].file_time);
-   m_storage.entries[index].request_cookie=m_next_token;
+   m_storage.entries[index].memory_token=m_next_token;
    m_next_token++;
-   m_storage.entries[index].async_task_id=async_write_buffer_to_file(path, buffer, buffer_size, 1, 9,
-       (void *)5, &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
+   m_storage.entries[index].task_id=async_write_buffer_to_file(path, buffer, buffer_size, 1, 9,
+       (void *)5, &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
    m_storage.entries[index].state=3;
-   if(m_storage.entries[index].async_task_id!=-1) {
-    if(cookie) *cookie=m_storage.entries[index].request_cookie;
+   if(m_storage.entries[index].task_id!=-1) {
+    if(cookie) *cookie=m_storage.entries[index].memory_token;
     result=true;
     m_storage.m_dirty=true;
    }
   }
-  if(!result && index!=-1) remove(&m_storage.entries[index].key);
+  if(!result && index!=-1) remove(&m_storage.entries[index].cache_key);
  }
  return result;
 }
@@ -263,20 +263,20 @@ bool c_network_storage_cache::begin_get_buffer(const s_network_storage_cache_key
     if (m_initialized)
     {
         long index = contains_internal(cache_key, hash);
-        if (index != -1 && buffer_size >= m_storage.entries[index].buffer_size)
+        if (index != -1 && buffer_size >= m_storage.entries[index].file_size)
         {
             char path[260];
             sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[index].file_name);
             cancel_io_internal(index);
-            m_storage.entries[index].request_cookie = m_next_token;
+            m_storage.entries[index].memory_token = m_next_token;
             m_next_token++;
             if (request_cookie_out)
-                *request_cookie_out = m_storage.entries[index].request_cookie;
-            m_storage.entries[index].async_task_id = async_read_entire_file(path, buffer, buffer_size, (unsigned long *)file_size_out,
-                _async_category_online_files, _async_priority_important_non_blocking, &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
-            if (m_storage.entries[index].async_task_id != -1)
+                *request_cookie_out = m_storage.entries[index].memory_token;
+            m_storage.entries[index].task_id = async_read_entire_file(path, buffer, buffer_size, (unsigned long *)file_size_out,
+                _async_category_online_files, _async_priority_important_non_blocking, &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
+            if (m_storage.entries[index].task_id != -1)
             {
-                m_storage.entries[index].buffer = buffer;
+                m_storage.entries[index].read_buffer = buffer;
                 result = true;
                 m_storage.entries[index].state = 2;
                 GetSystemTimeAsFileTime(&m_storage.entries[index].file_time);
@@ -324,7 +324,7 @@ void c_network_storage_cache::cancel_io_by_cookie(long request_cookie)
         long index = -1;
         for (unsigned int i = 0; i < 128; i++)
         {
-            if (m_storage.entries[i].request_cookie == request_cookie)
+            if (m_storage.entries[i].memory_token == request_cookie)
             {
                 index = i;
                 break;
@@ -354,9 +354,9 @@ bool c_network_storage_cache::remove(const s_network_storage_cache_key *key)
             *(char *)&file = 0;
             memset((char *)&file + 1, 0, sizeof(file) - 1);
             file_reference_create_from_path(&file, path, false);
-            m_storage.entries[index].async_task_id = network_storage_cache_async_delete_file(path, false, _async_priority_important_non_blocking,
-        &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
-            if (m_storage.entries[index].async_task_id != -1)
+            m_storage.entries[index].task_id = network_storage_cache_async_delete_file(path, false, _async_priority_important_non_blocking,
+        &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
+            if (m_storage.entries[index].task_id != -1)
                 m_storage.entries[index].state = 4;
             result = true;
             m_storage.m_dirty = result;
@@ -369,7 +369,7 @@ long c_network_storage_cache::contains_internal(const s_network_storage_cache_ke
  long result=-1;
  c_static_string<80> key_string(key->value);
  for(unsigned int i=0;i<128;i++) {
-  if(m_storage.entries[i].state==1 && key_string.is_equal(m_storage.entries[i].key.value)) {
+  if(m_storage.entries[i].state==1 && key_string.is_equal(m_storage.entries[i].cache_key.value)) {
    if(!hash || memcmp(&m_storage.entries[i].hash,hash,sizeof(*hash))==0) result=i;
   }
  }
@@ -378,13 +378,13 @@ long c_network_storage_cache::contains_internal(const s_network_storage_cache_ke
 // @address 0x41bda0 ?cancel_io_internal@c_network_storage_cache@@AAAXJ@Z
 void c_network_storage_cache::cancel_io_internal(long task_index)
 {
-    if (m_storage.entries[task_index].async_task_id != -1)
+    if (m_storage.entries[task_index].task_id != -1)
     {
-        internal_async_yield_until_done(&m_storage.entries[task_index].async_done, simple_yield_function, true, false, 0, 0);
-        m_storage.entries[task_index].async_task_id = -1;
+        internal_async_yield_until_done(&m_storage.entries[task_index].io_done, simple_yield_function, true, false, 0, 0);
+        m_storage.entries[task_index].task_id = -1;
         if (m_storage.entries[task_index].state == 2)
         {
-            m_storage.entries[task_index].load_size = 0;
+            m_storage.entries[task_index].read_buffer = NULL;
         }
     }
     m_storage.entries[task_index].state = 0;
@@ -415,7 +415,7 @@ bool c_network_storage_cache::resize_cache(long requested_size)
         long i = 0;
         do {
             if (m_storage.entries[i].state)
-                total_size += m_storage.entries[i].buffer_size;
+                total_size += m_storage.entries[i].file_size;
         } while ((unsigned long)++i < 128);
         if (total_size > m_maximum_size) {
             long oldest_index = -1;
@@ -505,12 +505,12 @@ bool c_network_storage_cache::read_cache_entries()
                     for (long i = 0; i < count; i++)
                     {
                         m_storage.entries[i].state = 0;
-                        if (!file_read(&file, 148, true, &m_storage.entries[i].key))
+                        if (!file_read(&file, 148, true, &m_storage.entries[i].cache_key))
                         {
                             result = false;
                             break;
                         }
-                        m_storage.entries[i].key.value[79] = 0;
+                        m_storage.entries[i].cache_key.value[79] = 0;
                         m_storage.entries[i].file_name[40] = 0;
                         if (!network_storage_cache_cache_entries_filename_valid(m_storage.entries[i].file_name))
                         {
@@ -582,7 +582,7 @@ bool c_network_storage_cache::initialize(long maximum_size)
 {
     c_network_storage_cache_add_buffer_scope_lock lock;
     for (long i = 0; i < 128; i++) {
-        m_storage.entries[i].async_task_id = -1;
+        m_storage.entries[i].task_id = -1;
         m_storage.entries[i].state = 0;
     }
     bool result = g_utility_drive_mounted;

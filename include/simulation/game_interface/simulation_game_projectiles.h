@@ -50,10 +50,10 @@ struct s_simulation_projectile_object_impact_effect_event_data
 {
     long projectile_definition_index;
     float material_effect_scale;
-    float error;
+    float material_effect_error;
     real_vector3d impact_direction_normal;
     real_point3d collision_point;
-    real_vector3d normal;
+    real_vector3d collision_plane_normal;
     long material_index;
     bool generated_from_impact;
     char extra_padding[3];

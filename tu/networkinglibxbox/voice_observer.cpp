@@ -134,7 +134,7 @@ extern "C" bool voice_observer_get_player_push_to_talk_mask(void *observer, long
     if (g_voice_observer.m_initialized) {
         unsigned long last_time = g_voice_observer.m_player_push_to_talk_start_time[player_index];
         allowed = last_time != 0 &&
-            (float)(long)(network_time_get() - last_time) < g_network_configuration.push_to_talk_timeout * 1000.0f;
+            (float)(long)(network_time_get() - last_time) < g_network_configuration.maximum_push_to_talk_time_seconds * 1000.0f;
     }
     return allowed;
 }
@@ -875,7 +875,7 @@ void c_voice_observer::update_voice_repeater_mask()
             if (voice_observer_player_is_valid_in_game(player_index))
                 ++player_count;
         }
-        bool within_limit = player_count <= g_network_configuration.maximum_voice_repeater_players;
+        bool within_limit = player_count <= g_network_configuration.open_channel_player_count;
         for (long player_index = 0; player_index < 16; ++player_index) {
             if (voice_player_is_local(player_index) && voice_observer_player_is_valid_in_game(player_index)) {
                 if (within_limit)
@@ -893,7 +893,7 @@ void c_voice_observer::update_voice_repeater_mask()
                     if (other_index != player_index && voice_observer_player_is_valid_in_game(other_index) && voice_observer_player_team(other_index) == team)
                         ++team_count;
                 }
-                if (team_count <= g_network_configuration.maximum_voice_repeater_players)
+                if (team_count <= g_network_configuration.open_channel_player_count)
                     m_voice_repeater_mask |= 1 << player_index;
             }
         }
@@ -1302,7 +1302,7 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
             }
         } else {
             bool timed_out = (float)network_time_since_inline(m_player_push_to_talk_start_time[player_index]) >=
-                g_network_configuration.push_to_talk_timeout * 1000.0f;
+                g_network_configuration.maximum_push_to_talk_time_seconds * 1000.0f;
             bool stop_sound = false;
             if (timed_out || !allowed) {
                 stop_sound = true;
@@ -1313,7 +1313,7 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
                 m_player_push_to_talk_last_time[player_index] = time;
             }
             else if ((float)network_time_since_inline(m_player_push_to_talk_last_time[player_index]) >=
-                g_network_configuration.push_to_talk_idle_timeout * 1000.0f)
+                g_network_configuration.push_to_talk_inactivity_threshold_seconds * 1000.0f)
             {
                 stop_sound = true;
                 m_player_push_to_talk_start_time[player_index] = 0;

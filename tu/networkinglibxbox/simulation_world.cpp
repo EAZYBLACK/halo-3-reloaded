@@ -804,8 +804,8 @@ void c_simulation_world::simulation_queue_allocate(e_simulation_queue_element_ty
         } else {
             bool allocation_restricted = false;
             if (!(type_bit & 112)) {
-                if ((float)m_game_simulation_queue.allocated_bytes / 131072.0f > g_network_configuration.simulation_queue_allocated_bytes_limit ||
-                    (float)m_game_simulation_queue.m_allocated_count / 4096.0f > g_network_configuration.simulation_queue_allocated_elements_limit)
+                if ((float)m_game_simulation_queue.allocated_bytes / 131072.0f > g_network_configuration.game_simulation_queue_danger_allocation_size_percentage ||
+                    (float)m_game_simulation_queue.m_allocated_count / 4096.0f > g_network_configuration.game_simulation_queue_danger_allocation_count_percentage)
                     allocation_restricted = true;
             }
             if (!allocation_restricted)
@@ -1373,8 +1373,8 @@ void c_simulation_world::update()
         if (m_world_state != _simulation_world_state_active && m_world_state != _simulation_world_state_dead) {
             long elapsed = network_time_since(m_last_active_timestamp);
             bool timed_out = false;
-            if (m_unsuccessful_join_attempts >= g_network_configuration.simulation_maximum_join_attempts
-                || elapsed >= g_network_configuration.simulation_join_failure_timeout)
+            if (m_unsuccessful_join_attempts >= g_network_configuration.simulation_client_join_failure_count
+                || elapsed >= g_network_configuration.simulation_client_activation_failure_timeout)
                 timed_out = true;
             if (timed_out && m_world_state != _simulation_world_state_dead) {
                 disconnect();
@@ -1577,13 +1577,13 @@ void c_simulation_world::update_authority_join_progress()
             }
         }
     }
-    bool update_timed_out = elapsed >= join_config->simulation_join_complete_timeout;
+    bool update_timed_out = elapsed >= join_config->simulation_host_join_timeout;
     bool join_incomplete = false;
     unsigned long remaining = (m_join_flags & ~joined) & joining;
-    if (elapsed >= join_config->simulation_join_partial_timeout) {
+    if (elapsed >= join_config->simulation_host_join_minimum_wait_time) {
         unsigned long remaining_count = count_bits<unsigned long>(remaining);
         unsigned long total_count = count_bits<unsigned long>(join_flags);
-        if ((float)remaining_count / (float)total_count - join_config->simulation_join_completion_threshold < k_real_math_epsilon_storage)
+        if ((float)remaining_count / (float)total_count - join_config->simulation_join_activation_blocking_machines_fraction < k_real_math_epsilon_storage)
             join_incomplete = true;
     }
     bool synchronous = simulation_world_is_synchronous(this);
@@ -2173,14 +2173,14 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                         flag_count += (bit & join_flags) != 0;
                         join_count += (bit & join_mask) != 0;
                     }
-                    join_incomplete = (float)join_count / (float)flag_count - config->simulation_join_active_fraction > rasterizer_states_mode_7_depth_bias;
+                    join_incomplete = (float)join_count / (float)flag_count - config->simulation_pause_game_required_machines_fraction > rasterizer_states_mode_7_depth_bias;
                 }
                 if (join_incomplete)
                 {
                     long elapsed = layout->m_joining_total_wait_msec;
                     if (layout->m_world_state == _simulation_world_state_joining)
                         elapsed = network_time_since(layout->m_join_start_time) + elapsed;
-                    bool timed_out = elapsed >= config->simulation_join_total_timeout;
+                    bool timed_out = elapsed >= config->simulation_join_total_wait_timeout;
                     if (timed_out)
                         simulation_watcher_boot_machines((c_simulation_watcher *)world->m_watcher, join_mask,
                             _network_session_boot_reason_in_game_join_timed_out);
@@ -2510,7 +2510,7 @@ c_simulation_world::e_join_progress c_simulation_world::update_joining_view(c_si
             {
                 bool can_initiate = true;
                 long failure_time = m_synchronous_catchup_initiation_failure_timestamp;
-                if (failure_time != -1 && network_time_since(failure_time) < config->simulation_catchup_retry_delay)
+                if (failure_time != -1 && network_time_since(failure_time) < config->simulation_catchup_failure_timeout)
                     can_initiate = false;
                 if (can_initiate)
                 {

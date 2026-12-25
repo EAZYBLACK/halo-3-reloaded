@@ -1281,7 +1281,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
     file_bytes[0] = 0;
     memset(file_bytes + 1, 0, sizeof(file) - 1);
     char text[0x6000] = "";
-    bool enabled = g_network_configuration.crash_reporting_enabled || g_main_crash_reporting_enabled;
+    bool enabled = g_network_configuration.display_crash_handling_ui || g_main_crash_reporting_enabled;
     c_main_crash_report_path crash_report_path;
 
     g_main_crash_recursion_lock = true;
@@ -1298,7 +1298,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
         file_delete(&file);
     if (!g_fake_minidump_creation)
     {
-        long mode = g_network_configuration.crash_minidump_mode;
+        long mode = g_network_configuration.minidump_generation;
         if (mode != 0 || g_main_crash_reporting_enabled)
         {
             unsigned long flags = 0;
@@ -1484,7 +1484,7 @@ extern "C" void main_crash_initialize_upload(void)
         }
     }
 
-    if (g_network_configuration.crash_minidump_mode == 0)
+    if (g_network_configuration.minidump_generation == 0)
     {
         crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
             crash_report_path.m_folder.m_string, "crash_screenshot.dds");
@@ -2135,7 +2135,7 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
     entry->games_completed = player->client.hopper_statistics.games_completed;
     long player_class = 0;
     if (entry->highest_skill != -1 && !g_network_configuration_state.download_failed && g_network_configuration_state.downloaded_data_valid) {
-        if (entry->hopper_rank >= 7 && entry->highest_skill >= g_network_configuration.rank_experience_thresholds_v2[7])
+        if (entry->hopper_rank >= 7 && entry->highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
             player_class = 4;
         else if (entry->hopper_rank >= 5)
             player_class = 3;
@@ -3883,7 +3883,7 @@ extern "C" void main_halt_and_catch_fire(void)
         GetTickCount();
         upload_complete = false;
         upload_success = false;
-        bool enabled = g_network_configuration.crash_reporting_enabled || g_main_crash_reporting_enabled;
+        bool enabled = g_network_configuration.display_crash_handling_ui || g_main_crash_reporting_enabled;
         g_main_halt_recursion_lock = true;
         main_status("system_milliseconds", "time %d", GetTickCount());
         main_status_dump(NULL);

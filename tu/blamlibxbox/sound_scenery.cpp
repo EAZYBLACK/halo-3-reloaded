@@ -9,9 +9,9 @@ struct s_scenario_sound_scenery {
     float height;
     float override_minimum_distance;
     float override_maximum_distance;
-    float inner_cone_angle;
-    float outer_cone_angle;
-    real_decibel outer_cone_gain;
+    float override_inner_cone_angle;
+    float override_outer_cone_angle;
+    real_decibel override_outer_cone_gain_db;
 };
 // @address 0x591718 ?sound_scenery_place@@YAXJPAUs_scenario_sound_scenery@@@Z
 void sound_scenery_place(long object_index, s_scenario_sound_scenery *placement) {
@@ -20,7 +20,7 @@ void sound_scenery_place(long object_index, s_scenario_sound_scenery *placement)
     sound_scenery->height = placement->height;
     sound_scenery->minimum_distance = placement->override_minimum_distance;
     sound_scenery->maximum_distance = placement->override_maximum_distance;
-    sound_scenery->inner_cone_angle = placement->inner_cone_angle;
-    sound_scenery->outer_cone_angle = placement->outer_cone_angle;
-    sound_scenery->outer_cone_gain = placement->outer_cone_gain;
+    sound_scenery->inner_cone_angle = placement->override_inner_cone_angle;
+    sound_scenery->outer_cone_angle = placement->override_outer_cone_angle;
+    sound_scenery->outer_cone_gain = placement->override_outer_cone_gain_db;
 }

@@ -561,9 +561,9 @@ struct s_location;
 
 static __forceinline long devices_animation_graph_find_node(const c_model_animation_graph *graph, long name)
 {
-    for (long node_index = 0; node_index < graph->m_nodes.count; node_index++)
+    for (long node_index = 0; node_index < graph->m_node_list.count; node_index++)
     {
-        if (((const animation_graph_node *)graph->m_nodes.address)[node_index].name == name)
+        if (((const animation_graph_node *)graph->m_node_list.address)[node_index].name == name)
             return node_index;
     }
     return -1;

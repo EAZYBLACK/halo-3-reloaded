@@ -39,9 +39,9 @@ struct s_scenario_object_datum
     signed char editing_bound_to_bsp;
     short editor_folder_index;
     char spare_before_parent_name_index[2];
-    short parent_name_index;
-    long parent_marker;
-    long child_marker;
+    short parent_object_name_index;
+    long parent_marker_name;
+    long child_marker_name;
     unsigned short can_connect_to_bsp_flags;
 };
 
@@ -53,27 +53,27 @@ struct s_scenario_object_permutation
     unsigned long colors[4];
 };
 
-// pathfinding_object_get_object_ref_index reads object_references of each type that pathfinding tracks.
+// pathfinding_object_get_object_ref_index reads pathfinding_object_indices of each type that pathfinding tracks.
 struct s_scenario_scenery : s_scenario_object_datum
 {
-    long model_variant;
-    unsigned long active_colors;
-    unsigned long colors[4];
+    long variant_id;
+    unsigned long active_change_color_flags;
+    unsigned long change_colors[4];
     short pathfinding_policy;
-    short lightmapping_policy;
-    c_typed_tag_block<s_scenario_object_reference> object_references;
+    short lightmap_policy;
+    c_typed_tag_block<s_scenario_object_reference> pathfinding_object_indices;
     short havok_mopp_index;
-    short squad_index;
+    short ai_squad_index;
 };
 
 struct s_scenario_crate : s_scenario_object_datum
 {
-    long model_variant;
-    unsigned long active_colors;
-    unsigned long colors[4];
+    long variant_id;
+    unsigned long active_change_color_flags;
+    unsigned long change_colors[4];
     short pathfinding_policy;
     short lightmapping_policy;
-    c_typed_tag_block<s_scenario_object_reference> object_references;
+    c_typed_tag_block<s_scenario_object_reference> pathfinding_object_indices;
 };
 
 // device_machines.cpp reads the machine flags at +0x5c and the pathfinding policy at +0x6c.
@@ -90,8 +90,8 @@ struct s_scenario_machine : s_scenario_object_datum
 struct s_scenario_biped : s_scenario_object_datum
 {
     long variant_id;
-    unsigned long active_colors;
-    unsigned long colors[4];
+    unsigned long active_change_color_flags;
+    unsigned long change_colors[4];
     s_scenario_unit_datum unit;
 };
 
@@ -108,15 +108,15 @@ struct s_scenario_giant : s_scenario_object_datum
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char scenario_permutation_size[(sizeof(s_scenario_object_permutation) == 0x6c) ? 1 : -1];
 typedef char scenario_crate_lightmapping_policy_layout[(offsetof(s_scenario_crate, lightmapping_policy) == 0x6e) ? 1 : -1];
-typedef char scenario_crate_model_variant_layout[(offsetof(s_scenario_crate, model_variant) == 0x54) ? 1 : -1];
+typedef char scenario_crate_variant_id_layout[(offsetof(s_scenario_crate, variant_id) == 0x54) ? 1 : -1];
 typedef char scenario_giant_variant_id_layout[(offsetof(s_scenario_giant, variant_id) == 0x54) ? 1 : -1];
 typedef char scenario_machine_device_flags_layout[(offsetof(s_scenario_machine, device_flags) == 0x58) ? 1 : -1];
 typedef char scenario_machine_position_group_index_layout[(offsetof(s_scenario_machine, position_group_index) == 0x56) ? 1 : -1];
 typedef char scenario_machine_power_group_layout[(offsetof(s_scenario_machine, power_group) == 0x54) ? 1 : -1];
 typedef char scenario_object_manual_bsp_flags_layout[(offsetof(s_scenario_object_datum, manual_bsp_flags) == 0x32) ? 1 : -1];
 typedef char scenario_object_transform_flags_layout[(offsetof(s_scenario_object_datum, transform_flags) == 0x30) ? 1 : -1];
-typedef char scenario_scenery_lightmapping_policy_layout[(offsetof(s_scenario_scenery, lightmapping_policy) == 0x6e) ? 1 : -1];
-typedef char scenario_scenery_model_variant_layout[(offsetof(s_scenario_scenery, model_variant) == 0x54) ? 1 : -1];
+typedef char scenario_scenery_lightmap_policy_layout[(offsetof(s_scenario_scenery, lightmap_policy) == 0x6e) ? 1 : -1];
+typedef char scenario_scenery_variant_id_layout[(offsetof(s_scenario_scenery, variant_id) == 0x54) ? 1 : -1];
 typedef char scenario_scenery_pathfinding_policy_layout[(offsetof(s_scenario_scenery, pathfinding_policy) == 0x6c) ? 1 : -1];
 
 typedef char scenario_object_identifier_offset[(offsetof(s_scenario_object_datum, object_identifier) == 0x38) ? 1 : -1];
@@ -124,8 +124,8 @@ typedef char scenario_object_editor_folder_index_offset[(offsetof(s_scenario_obj
 typedef char scenario_object_node_orientations_block_offset[(offsetof(s_scenario_object_datum, node_orientations_block) == 0x24) ? 1 : -1];
 typedef char scenario_object_lit_airprobe_name_offset[(offsetof(s_scenario_object_datum, lit_airprobe_name) == 0x34) ? 1 : -1];
 typedef char scenario_object_can_connect_to_bsp_flags_offset[(offsetof(s_scenario_object_datum, can_connect_to_bsp_flags) == 0x50) ? 1 : -1];
-typedef char scenario_scenery_object_references_offset[(offsetof(s_scenario_scenery, object_references) == 0x70) ? 1 : -1];
-typedef char scenario_crate_object_references_offset[(offsetof(s_scenario_crate, object_references) == 0x70) ? 1 : -1];
+typedef char scenario_scenery_pathfinding_object_indices_offset[(offsetof(s_scenario_scenery, pathfinding_object_indices) == 0x70) ? 1 : -1];
+typedef char scenario_crate_pathfinding_object_indices_offset[(offsetof(s_scenario_crate, pathfinding_object_indices) == 0x70) ? 1 : -1];
 typedef char scenario_machine_machine_offset[(offsetof(s_scenario_machine, machine) == 0x60) ? 1 : -1];
 typedef char scenario_giant_pathfinding_object_indices_offset[(offsetof(s_scenario_giant, pathfinding_object_indices) == 0x78) ? 1 : -1];
 typedef char scenario_crate_policy_offset[(offsetof(s_scenario_crate, pathfinding_policy) == 0x6c) ? 1 : -1];
@@ -135,7 +135,7 @@ typedef char scenario_giant_unit_offset[(offsetof(s_scenario_giant, unit) == 0x6
 typedef char scenario_biped_size[(sizeof(s_scenario_biped) == 0x74) ? 1 : -1];
 typedef char scenario_giant_policy_offset[(offsetof(s_scenario_giant, pathfinding_policy) == 0x74) ? 1 : -1];
 typedef char scenario_scenery_havok_mopp_offset[(offsetof(s_scenario_scenery, havok_mopp_index) == 0x7c) ? 1 : -1];
-typedef char scenario_scenery_squad_offset[(offsetof(s_scenario_scenery, squad_index) == 0x7e) ? 1 : -1];
+typedef char scenario_scenery_squad_offset[(offsetof(s_scenario_scenery, ai_squad_index) == 0x7e) ? 1 : -1];
 #endif
 
 #endif // SCENARIO_SCENARIO_OBJECTS_H

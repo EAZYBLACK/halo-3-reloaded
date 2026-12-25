@@ -49,7 +49,7 @@ public:
     real_vector3d last_forward;
     real_vector3d last_up;
     unsigned long : 32;
-    real_matrix4x3 last_world_to_view;
+    real_matrix4x3 last_view_matrix;
     float last_projection_matrix[4][4];
     c_first_person_view m_first_person_view;
     c_ui_view m_ui_view;
@@ -99,7 +99,7 @@ typedef char verified_exposure_range[
 typedef char verified_values[(offsetof(render_player_view_camera_settings, values) == 0xe4) ? 1 : -1];
 typedef char verified_m_window_game_state[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_window_game_state) == 0x298))) ? 1 : -1];
 typedef char verified_last_position[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_position) == 0x60c))) ? 1 : -1];
-typedef char verified_last_world_to_view[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_world_to_view) == 0x634))) ? 1 : -1];
+typedef char verified_view_matrix[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_view_matrix) == 0x634))) ? 1 : -1];
 typedef char verified_last_projection[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_projection_matrix) == 0x668))) ? 1 : -1];
 
 typedef char verified_m_render_exposure[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_render_exposure) == 0x29c))) ? 1 : -1];

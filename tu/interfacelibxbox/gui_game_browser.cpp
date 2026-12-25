@@ -253,8 +253,8 @@ int c_games_datasource::name_sort_proc(const s_game_list_data *a, const s_game_l
     if (a && b && a != b) {
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->squad_index);
         const s_network_squad_status_data *second = user_interface_available_squad_get_status(b->squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->type, first->version, first->build);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->type, second->version, second->build);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
@@ -281,8 +281,8 @@ int c_games_datasource::mode_sort_proc(const s_game_list_data *a, const s_game_l
     if (a && b && a != b) {
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->squad_index);
         const s_network_squad_status_data *second = user_interface_available_squad_get_status(b->squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->type, first->version, first->build);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->type, second->version, second->build);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
@@ -310,8 +310,8 @@ int c_games_datasource::game_sort_proc(const s_game_list_data *a, const s_game_l
     if (a && b && a != b) {
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->squad_index);
         const s_network_squad_status_data *second = user_interface_available_squad_get_status(b->squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->type, first->version, first->build);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->type, second->version, second->build);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
@@ -339,8 +339,8 @@ int c_games_datasource::map_sort_proc(const s_game_list_data *a, const s_game_li
     if (a && b && a != b) {
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->squad_index);
         const s_network_squad_status_data *second = user_interface_available_squad_get_status(b->squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->type, first->version, first->build);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->type, second->version, second->build);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
@@ -369,8 +369,8 @@ int c_games_datasource::player_count_sort_proc(const s_game_list_data *a, const 
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->squad_index);
         const s_network_squad_status_data *second =
             user_interface_available_squad_get_status(b->squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->type, first->version, first->build);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->type, second->version, second->build);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
@@ -398,8 +398,8 @@ int c_games_datasource::connectivity_sort_proc(const s_game_list_data *a, const 
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->squad_index);
         const s_network_squad_status_data *second =
             user_interface_available_squad_get_status(b->squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->type, first->version, first->build);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->type, second->version, second->build);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
@@ -456,7 +456,7 @@ bool c_games_datasource::get_integer_value(long index, long column, long *value)
             break;
         case _game_browser_column_compatible:
             {
-                unsigned char compatible = status ? user_interface_networking_build_is_compatible(status->type, status->version, status->build) : false;
+                unsigned char compatible = status ? user_interface_networking_build_is_compatible(status->executable_type, status->executable_version, status->compatible_version) : false;
                 *value = compatible;
                 result = true;
             }

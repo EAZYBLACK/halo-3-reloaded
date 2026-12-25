@@ -269,11 +269,11 @@ void c_chud_motion_sensor::update_user_properties()
         if (player_index != -1)
         {
             player_datum *player = player_get(player_index);
-            float meters = player->traits.m_sensor_traits.get_motion_tracker_range();
+            float meters = player->player_traits.m_sensor_traits.get_motion_tracker_range();
             float radar_distance = meters * 0.328084f;
             set_radar_distance(radar_distance);
             set_tracking_distance((float)(long)((float)ceilf(radar_distance) + 0.5f));
-            long setting = player->traits.m_sensor_traits.m_motion_tracker;
+            long setting = player->player_traits.m_sensor_traits.m_motion_tracker;
             bool a = false, b = false, c = false, d = false, e = false;
             if (setting == 0)
                 setting = 3;

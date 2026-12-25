@@ -118,7 +118,7 @@ void c_character_physics_mode_sentinel_datum::update_origin(
 
     if (m_accumulated_sentinel_physics_translation_flag)
     {
-        point_from_line3d(&physics_input->position, &m_accumulated_sentinel_physics_translation, 1.0f, &physics_output->origin);
+        point_from_line3d(&physics_input->position, &m_accumulated_sentinel_physics_translation, 1.0f, &physics_output->translated_origin);
         physics_output->is_origin_translated_flag = true;
         m_accumulated_sentinel_physics_translation_flag = false;
     }

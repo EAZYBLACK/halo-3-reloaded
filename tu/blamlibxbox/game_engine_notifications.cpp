@@ -122,8 +122,8 @@ extern "C" void game_engine_unit_exited_vehicle(long object_index, long weapon_i
         if (player_index != -1 && action_executing(object_index, _action_vehicle_ejection)) {
             player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), player_index);
             if (player) {
-                player->last_vehicle_exit_index = weapon_index;
-                player->last_vehicle_exit_time = game_time_get();
+                player->last_evicted_vehicle_index = weapon_index;
+                player->last_evicted_vehicle_game_time = game_time_get();
             }
         }
     }
@@ -667,8 +667,8 @@ void game_engine_unit_entered_vehicle(long unit_index, long vehicle_index)
                 game_engine_send_event(&event);
                 long player_index = unit->unit.player_index;
                 player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), player_index);
-                if (player != 0 && player->last_vehicle_exit_index == vehicle_index) {
-                    float elapsed = (float)(double)(int)(game_time_get() - player->last_vehicle_exit_time) * game_tick_length();
+                if (player != 0 && player->last_evicted_vehicle_index == vehicle_index) {
+                    float elapsed = (float)(double)(int)(game_time_get() - player->last_evicted_vehicle_game_time) * game_tick_length();
                     if (!(elapsed > 1e+01f))
                         game_grant_achievement_to_player(player_index, 43);
                 }
@@ -717,7 +717,7 @@ void game_engine_player_added(long player_index)
         if (!notifications_game_is_predicted())
         {
             player_datum *player = notification_prepare_player_get(player_index);
-            player->lives = notifications_current_game_variant()->lives_per_round;
+            player->remaining_lives = notifications_current_game_variant()->lives_per_round;
             ::simulation_action_game_engine_player_update((short)absolute_player_index, 0x200);
         }
         long user_index = -1;
@@ -855,18 +855,18 @@ extern "C" void game_engine_player_killed(long killer,
     long message = -1;
     c_flags<e_game_engine_kill_flags, long, 24> kill_flags;
     kill_flags.clear();
-    victim_player->last_death_round_ticks = notifications_kill_elapsed();
+    victim_player->time_of_death = notifications_kill_elapsed();
     notifications_kill_apply_penalties(killer, victim, victim_player);
     if (tls_game_globals()->options.game_mode == 2 &&
         !notifications_game_is_predicted() &&
         game_engine_in_round() &&
-        victim_player->lives != -1)
+        victim_player->remaining_lives != -1)
     {
-        victim_player->lives = (short)MAX(victim_player->lives - 1, 0);
-        if (victim_player->lives == 0 && game_engine_has_teams())
+        victim_player->remaining_lives = (short)MAX(victim_player->remaining_lives - 1, 0);
+        if (victim_player->remaining_lives == 0 && game_engine_has_teams())
         {
             if (notifications_kill_use_shared_life((e_game_team)victim_player->configuration.host.team))
-                ++victim_player->lives;
+                ++victim_player->remaining_lives;
         }
         simulation_action_game_engine_player_update(victim_absolute_index, 0x200);
     }

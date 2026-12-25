@@ -48,11 +48,11 @@ const c_static_flags<255> *c_channel_base::prepare_node_mask_flags(const render_
     unsigned short flags = m_playback_flags.get_unsafe();
     unsigned char primary_mask = flags >> 11;
     if ((primary_mask & 1) != 0) {
-        result = &TAG_GET(0, c_model_animation_graph, m_graph_index)->node_masks[0];
+        result = &TAG_GET(0, c_model_animation_graph, m_graph_index)->arm_bit_vectors[0];
     } else {
         unsigned char secondary_mask = (flags >> 10) & 63;
         if ((secondary_mask & 1) != 0) {
-            result = &TAG_GET(0, c_model_animation_graph, m_graph_index)->node_masks[1];
+            result = &TAG_GET(0, c_model_animation_graph, m_graph_index)->arm_bit_vectors[1];
         }
     }
     return result;

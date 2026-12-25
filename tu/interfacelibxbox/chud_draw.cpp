@@ -1609,14 +1609,14 @@ long c_chud_motion_sensor::history_build_geometry(long history_index, float frac
     const float blip_forward_scale = view_scale->blip_radius;
     real_point2d position = g_chud_draw_globals.current_sensor_origin;
 
-    float rfT0 = chud_globals->blip_radius[5];
+    float rfT0 = chud_globals->alpha_power;
     unsigned long alpha_normal = (unsigned long)((float)pow((double)fraction, (double)rfT0) * 255.0f);
     unsigned long alpha_fade = (unsigned long)((float)pow((double)fraction, 0.5) * 255.0f);
 
-    float rfT1 = chud_globals->blip_radius[4];
+    float rfT1 = chud_globals->size_power;
     float fade_inv = (float)pow((double)fraction, (double)rfT1);
     float fade_mid = 1.0f - fade_inv;
-    float forward_x_normal = (float)((double)(chud_globals->blip_radius[3] * fade_mid) + (double)fade_inv);
+    float forward_x_normal = (float)((double)(chud_globals->max_age_size * fade_mid) + (double)fade_inv);
     float forward_x_fade = (float)((double)(fade_mid * 3.0f) + (double)fade_inv);
 
     float forward_scale = 1.0f;
@@ -1649,7 +1649,7 @@ long c_chud_motion_sensor::history_build_geometry(long history_index, float frac
 void c_chud_motion_sensor::blip_build_geometry(s_widget_geometry_quad_fancy *quad, s_motion_sensor_blip *blip, unsigned long alpha,
     float forward_x, float forward_y, real_point2d *position, float scale)
 {
-    float radius = chud_globals->blip_radius[blip->size] * forward_x * forward_y;
+    float radius = chud_globals->blip_radius_scales[blip->size] * forward_x * forward_y;
     s_chud_globals_definition *table = chud_globals;
 
     real_rectangle2d bounds;
@@ -2443,10 +2443,10 @@ extern "C" void chud_render_data_fetch_color_output(long user_index, short outpu
         case 6: chud_expand_pixel32(user->scoreboard_friendly_color, output); break;
         case 7: chud_expand_pixel32(user->scoreboard_enemy_color, output); break;
         case 8: chud_expand_pixel32(user->arming_meter_color, output); break;
-        case _chud_render_color_output_real_a: chud_draw_expand_argb_color(&user->colors[0], output); break;
-        case _chud_render_color_output_real_b: chud_draw_expand_argb_color(&user->colors[1], output); break;
-        case _chud_render_color_output_real_c: chud_draw_expand_argb_color(&user->colors[2], output); break;
-        case _chud_render_color_output_real_d: chud_draw_expand_argb_color(&user->colors[3], output); break;
+        case _chud_render_color_output_real_a: chud_draw_expand_argb_color(&user->player_colors[0], output); break;
+        case _chud_render_color_output_real_b: chud_draw_expand_argb_color(&user->player_colors[1], output); break;
+        case _chud_render_color_output_real_c: chud_draw_expand_argb_color(&user->player_colors[2], output); break;
+        case _chud_render_color_output_real_d: chud_draw_expand_argb_color(&user->player_colors[3], output); break;
         }
     }
     if (user->invincible_theta > 0.0f)
@@ -3775,7 +3775,7 @@ void c_chud_messaging_manager::draw(long user_index)
             chud_build_text_geometry((chud_navpoints_widget_geometry *)&message_geometry, message->text, 6, true, message->flash + 1.0f, 0))
         {
             float offset_scale = g_chud_draw_globals.current_curvature_info->message_height;
-            float height_scale = g_chud_draw_globals.current_curvature_info->message_height_scale;
+            float height_scale = g_chud_draw_globals.current_curvature_info->message_scale;
             real_matrix4x3 basis;
             chud_draw_directional_anchor(user_index, 0, 22, &basis);
             s_chud_render_data render_data;

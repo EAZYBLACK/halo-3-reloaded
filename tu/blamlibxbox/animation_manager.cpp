@@ -290,9 +290,9 @@ bool c_animation_manager::update_state_animation(void (*event_callback)(const s_
 bool c_animation_manager::find_next_vehicle_suspension(suspension_animation_iterator *iterator) const {
     const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get(0, m_graph_tag_index);
     short suspension_index = (short)(iterator->index + 1);
-    if (suspension_index < graph->m_vehicle_suspensions.count) {
+    if (suspension_index < graph->m_suspensions.count) {
         iterator->index = suspension_index;
-        const c_vehicle_suspension *suspension = &((const c_vehicle_suspension *)graph->m_vehicle_suspensions.address)[iterator->index];
+        const c_vehicle_suspension *suspension = &((const c_vehicle_suspension *)graph->m_suspensions.address)[iterator->index];
         iterator->animation = suspension->animation;
         iterator->compression_distance = suspension->compression_distance;
         iterator->extension_distance = suspension->extension_distance;
@@ -804,7 +804,7 @@ static __forceinline bool animation_manager_validate_graph(long graph_tag_index,
  {
   const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get(0, graph_tag_index);
   const s_model_definition *model = (const s_model_definition *)tag_get(0, model_tag_index);
-  result = model->nodes.count - (short)graph->m_nodes.count == 0;
+  result = model->nodes.count - (short)graph->m_node_list.count == 0;
  }
  return result;
 }
@@ -847,7 +847,7 @@ bool c_animation_manager::reset_graph(long graph_tag_index, long model_tag_index
 
 static __forceinline const s_animation_entry *animation_manager_find_suspension(const c_model_animation_graph *graph, long key)
 {
- return (const s_animation_entry *)find_named_block_entry_with_size(&graph->m_vehicle_suspensions, key, sizeof(c_vehicle_suspension));
+ return (const s_animation_entry *)find_named_block_entry_with_size(&graph->m_suspensions, key, sizeof(c_vehicle_suspension));
 }
 static __forceinline const s_animation_entry *animation_manager_find_object_overlay(const c_model_animation_graph *graph, long key)
 {

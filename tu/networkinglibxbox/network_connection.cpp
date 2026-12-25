@@ -56,7 +56,7 @@ static __forceinline c_network_connection::s_connection_incoming_packet *connect
 void c_network_connection::reset()
 {
     m_connection_lost = false;
-    long initial_sequence_number = (unsigned char)(g_network_configuration.connection_sequence_rate * connection_time_get() / 1000);
+    long initial_sequence_number = (unsigned char)(g_network_configuration.sequence_advance_rate * connection_time_get() / 1000);
     m_outgoing_window.reset(true, initial_sequence_number);
     m_incoming_window.reset(false, 0);
     m_last_retired_outgoing_sequence_number = initial_sequence_number;
@@ -143,7 +143,7 @@ e_network_read_result c_network_connection::handle_acknowledgements(
     m_outgoing_window_fully_retired = false;
     if (acknowledged_sequence_number <= m_outgoing_window.trailing_edge())
     {
-        if (acknowledged_sequence_number < m_outgoing_window.trailing_edge() - g_network_configuration.connection_ancient_packet_threshold)
+        if (acknowledged_sequence_number < m_outgoing_window.trailing_edge() - g_network_configuration.discard_ancient_reply_sequence_threshold)
             result = _network_read_result_discard;
     }
     else
@@ -213,7 +213,7 @@ bool c_network_connection::retire_packet(
                 *round_trip_time = packet->round_trip_time;
                 packet->flags |= 8;
             }
-            else if (m_highest_acknowledged_sequence_number - number >= g_network_configuration.connection_drop_threshold)
+            else if (m_highest_acknowledged_sequence_number - number >= g_network_configuration.packet_skipped_outoforder_threshold)
             {
                 packet->round_trip_time = elapsed;
                 *event = _network_packet_event_lost;
@@ -262,7 +262,7 @@ bool c_network_connection::remove_retired_packet(bool force, long *__restrict pa
             {
                 if (force) retired = true;
                 else if ((packet->flags & 1) && (packet->flags & 2)) retired = true;
-                else if (connection_time_since(packet->timestamp) >= m_current_timeout_msec + g_network_configuration.connection_packet_retire_time) retired = true;
+                else if (connection_time_since(packet->timestamp) >= m_current_timeout_msec + g_network_configuration.retain_lost_packets_msec) retired = true;
             }
             // match: 0x42e810: omits flags-bit-3 re-test (rlwinm+cmplwi+beq) on the fall-through edge
             else { __assume(0); }

@@ -295,7 +295,7 @@ static __forceinline bool multiplayer_game_hopper_game_entry_excluded(const s_ga
   bool in_mask = false;
   long map_index = -1;
   long index = 0;
-  const s_network_configuration_map_entry *map = g_network_configuration.map_table;
+  const s_map_information *map = g_network_configuration.map_list;
   for (; index < 32; ++index, ++map) {
     if (map->map_id == entry->map_id) {
       map_index = index;
@@ -445,7 +445,7 @@ extern "C" unsigned long port_multiplayer_game_hopper_playable_content_mask(void
     if (entry->skip_after_veto || !multiplayer_game_hopper_level_exists(entry->map_id, &level))
       continue;
     for (long map_index = 0; map_index < 32; ++map_index) {
-      if (g_network_configuration.map_table[map_index].map_id == entry->map_id) {
+      if (g_network_configuration.map_list[map_index].map_id == entry->map_id) {
         mask |= 1ul << map_index;
         break;
       }
@@ -460,17 +460,17 @@ void multiplayer_game_hopper_build_calculated_stats(const s_queried_player_globa
 {
   if (global_statistics->valid) {
     multiplayer_game_hopper_compute_experience_rank(global_statistics->experience_base, global_statistics->experience_penalty, global_statistics->highest_skill,
-                &calculated_statistics->experience, &calculated_statistics->experience_rank, &calculated_statistics->experience_grade);
+                &calculated_statistics->experience, &calculated_statistics->rank, &calculated_statistics->grade);
     calculated_statistics->global_valid = true;
   }
   if (hopper_statistics->valid && multiplayer_game_hoppers_get_current_hopper_configuration() &&
       multiplayer_game_hoppers_get_current_hopper_configuration()->get_hopper_identifier() == hopper_statistics->hopper_identifier) {
-    calculated_statistics->skill_level = multiplayer_game_hopper_compute_skill_level(
+    calculated_statistics->skill = multiplayer_game_hopper_compute_skill_level(
         hopper_statistics->mu, hopper_statistics->sigma, hopper_statistics->games_won);
-    calculated_statistics->displayed_skill_level = multiplayer_game_hopper_compute_displayed_skill_level(
+    calculated_statistics->skill_to_display = multiplayer_game_hopper_compute_displayed_skill_level(
         hopper_statistics->mu, hopper_statistics->sigma, hopper_statistics->old_skill, hopper_statistics->games_won);
     calculated_statistics->skill_update_weight = multiplayer_game_hopper_compute_skill_update_weight(
-        hopper_statistics->games_played, calculated_statistics->skill_level);
+        hopper_statistics->games_played, calculated_statistics->skill);
     calculated_statistics->hopper_valid = true;
   }
 }
@@ -487,7 +487,7 @@ long multiplayer_game_hopper_compute_skill_level(float skill_mean, float skill_d
     }
     long trueskill_level = index + 2;
     long experience_index = 49;
-    const long *thresholds = g_network_configuration.skill_level_experience_thresholds;
+    const long *thresholds = g_network_configuration.bonus_skill_level_wins_required;
     while (experience_index >= 0 && !(thresholds[experience_index] > 0 && experience >= thresholds[experience_index]))
       --experience_index;
     long experience_level = experience_index + 1;
@@ -546,8 +546,8 @@ extern "C" void multiplayer_game_hopper_compute_player_experience_rank_and_grade
   long grade = 0;
   if (calculated->global_valid) {
     experience = calculated->experience;
-    rank = calculated->experience_rank;
-    grade = calculated->experience_grade;
+    rank = calculated->rank;
+    grade = calculated->grade;
   }
   *global_experience = experience;
   *global_rank = rank;
@@ -567,14 +567,14 @@ extern "C" void multiplayer_game_hopper_compute_player_experience_rank_and_grade
     } else {
       long skill_rank = 0;
       for (long index = 14; index-- > 0; ) {
-        if (g_network_configuration.rank_experience_thresholds_v2[index] <= highest_skill) {
+        if (g_network_configuration.hopper_skill_for_rank[index] <= highest_skill) {
           skill_rank = index;
           break;
         }
       }
       long step;
       for (step = (skill_rank << 2) | 3; step > 0; --step) {
-        long threshold = g_network_configuration.rank_grade_thresholds_v2[step];
+        long threshold = g_network_configuration.hopper_experience_for_rank[step];
         if (threshold != 0 && threshold <= difference)
           break;
       }
@@ -605,14 +605,14 @@ extern "C" void multiplayer_game_hopper_compute_experience_rank(
   }
   long rank = 0;
   for (long index = 14; index-- > 0; ) {
-    if (g_network_configuration.rank_experience_thresholds[index] <= level_points) {
+    if (g_network_configuration.skill_for_rank[index] <= level_points) {
       rank = index;
       break;
     }
   }
   long step;
   for (step = (rank << 2) | 3; step > 0; --step) {
-    long threshold = g_network_configuration.rank_grade_thresholds[step];
+    long threshold = g_network_configuration.experience_for_rank[step];
     if (threshold != 0 && threshold <= difference)
       break;
   }
@@ -630,10 +630,10 @@ extern "C" long multiplayer_game_hopper_compute_experience_to_rank_up(long exper
   long grade;
   multiplayer_game_hopper_compute_experience_rank(experience, 0, highest_skill, &experience_difference, &rank, &grade);
   for (long rank_index = rank; rank_index < 14; ++rank_index) {
-    if (g_network_configuration.rank_experience_thresholds[rank_index] > highest_skill)
+    if (g_network_configuration.skill_for_rank[rank_index] > highest_skill)
       continue;
     for (long step = rank_index << 2; step < (rank_index + 1) << 2; ++step) {
-      long threshold = g_network_configuration.rank_grade_thresholds[step];
+      long threshold = g_network_configuration.experience_for_rank[step];
       if (threshold != 0 && threshold > experience_difference) {
         if (next_threshold == -1 || threshold < next_threshold)
           next_threshold = threshold;
@@ -1235,12 +1235,12 @@ extern "C" long multiplayer_game_hopper_compute_skill_to_rank_up(long experience
   long grade;
   multiplayer_game_hopper_compute_experience_rank(experience, 0, highest_skill, &experience_difference, &rank, &grade);
   for (long rank_index = rank + 1; rank_index < 14; ++rank_index) {
-    long threshold = configuration->rank_experience_thresholds[rank_index];
+    long threshold = configuration->skill_for_rank[rank_index];
     if (threshold > highest_skill) {
       for (long step = rank_index << 2; step < (rank_index + 1) << 2; ++step) {
-        long required_experience = configuration->rank_grade_thresholds[step];
+        long required_experience = configuration->experience_for_rank[step];
         if (required_experience != 0 && required_experience <= experience_difference) {
-          next_threshold = configuration->rank_experience_thresholds[rank_index];
+          next_threshold = configuration->skill_for_rank[rank_index];
           break;
         }
       }
@@ -1274,7 +1274,7 @@ static __forceinline long multiplayer_game_hopper_status_content_index(long map_
     {
         for (long content_index = 0; (unsigned long)content_index < 32; content_index++)
         {
-            if (g_network_configuration.map_table[content_index].map_id == map_id)
+            if (g_network_configuration.map_list[content_index].map_id == map_id)
             {
                 result = content_index;
                 break;
@@ -1587,7 +1587,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             peer_index = (membership)->get_next_peer(peer_index))
         {
             const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
-            if (peer->player_count > g_network_configuration.maximum_players_per_peer)
+            if (peer->player_count > g_network_configuration.maximum_multiplayer_split_screen)
             {
                 for (long user_index = 0; user_index < 4; user_index++)
                 {

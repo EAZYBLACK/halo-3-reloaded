@@ -285,7 +285,7 @@ static __forceinline actor_datum *prop_dialogue_actor_iterator_next(clump_actor_
  if(iterator->next_actor_index!=-1) {
   actor=datum_get<actor_datum>(tls_actor_data(),iterator->next_actor_index);
   iterator->actor_index=iterator->next_actor_index;
-  iterator->next_actor_index=actor->next_clump_actor_index;
+  iterator->next_actor_index=actor->clump_next_actor_index;
  }
  return actor;
 }

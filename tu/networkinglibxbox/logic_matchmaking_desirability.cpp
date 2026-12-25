@@ -66,7 +66,7 @@ extern "C" void network_matchmaking_build_gather_party_properties(
     properties->preferences.preference = preference;
     if (preference == 1)
     {
-        network_matchmaking_build_allowed_skill_range(composition, g_network_configuration.strict_skill_range_end,
+        network_matchmaking_build_allowed_skill_range(composition, g_network_configuration.search_stage_strict_skill_final_desired_skill_range,
             (long *)&properties->preferences.minimum_skill_level, (long *)&properties->preferences.maximum_skill_level);
     }
 }
@@ -83,7 +83,7 @@ extern "C" void network_matchmaking_build_search_party_properties(
     properties->preferences.preference = preference;
     if (preference == 1)
     {
-        network_matchmaking_build_allowed_skill_range(composition, g_network_configuration.strict_skill_range_end,
+        network_matchmaking_build_allowed_skill_range(composition, g_network_configuration.search_stage_strict_skill_final_desired_skill_range,
             (long *)&properties->preferences.minimum_skill_level, (long *)&properties->preferences.maximum_skill_level);
     }
 }
@@ -413,14 +413,14 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         // that asked for low latency is turned away by a gatherer that did not, and only the gatherer's preference
         // applies the latency limit.
         bool latency_check;
-        if (g_network_configuration.matchmaking_latency_preference_from_either_party) {
+        if (g_network_configuration.disable_prefer_good_connection_changes) {
             latency_check = gather->preferences.preference == 2 || search->preferences.preference == 2;
         } else {
             if (search->preferences.preference == 2 && gather->preferences.preference != 2)
                 result = _matchmaking_desirability_undesirable;
             latency_check = gather->preferences.preference == 2;
         }
-        if (latency_check && search->latency > g_network_configuration.maximum_latency)
+        if (latency_check && search->latency > g_network_configuration.search_stage_strict_skill_connection_threshold_ms)
             result = _matchmaking_desirability_undesirable;
         if ((gather->preferences.preference == 3 || search->preferences.preference == 3) &&
             gather->session_properties.language != search->session_properties.language)

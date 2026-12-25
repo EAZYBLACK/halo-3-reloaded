@@ -313,7 +313,7 @@ static __forceinline void actor_stimulus_force_combat_status(long actor_index, s
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor->combat_status = combat_status;
-    actor->combat_status_time = 0;
+    actor->combat_status_timer = 0;
 }
 
 void actor_stimulus_friend_body_sighted(long actor_index, long prop_ref_index)
@@ -421,7 +421,7 @@ void actor_stimulus_tracking_or_locking(long actor_index, long object_index, sho
                     source_object_index = projectile->damage_owner.object_index;
                     if (actor->unit_index != NONE && source_object_index == actor->unit_index)
                         actor->danger_zone.hostility = 2;
-                    else if (!game_team_is_enemy((e_game_team)actor->team, source->unit.team))
+                    else if (!game_team_is_enemy((e_game_team)actor->team_index, source->unit.team))
                         actor->danger_zone.hostility = 1;
                 }
             }
@@ -482,7 +482,7 @@ void actor_stimulus_damage(long actor_index, short, long flags, long prop_index,
     if (flags & 2)
         stimulus_register(actor_index, _behavior_stimulus_shield_depleted, 1, 3);
     if (!prop_ref || actor_stimulus_prop_get(prop_ref->prop_index)->enemy) {
-        if (actor->behavior_mode < 4)
+        if (actor->state_mode < 4)
             actor_stimulus_surprise(actor_index, 2, prop_index, direction);
     }
     if (prop_ref && actor_stimulus_prop_get(prop_ref->prop_index)->enemy)
@@ -519,7 +519,7 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long s
                         && ((1 << object_get_type(player->aim_assist_object_index)) & 0x1003)) {
                         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
                         unit_datum *target_unit = (unit_datum *)object_get_and_verify_type(player->aim_assist_object_index, 0x1003);
-                        if (game_team_is_enemy((e_game_team)actor->team, (e_game_team)target_unit->unit.team))
+                        if (game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)target_unit->unit.team))
                             ::prop_perceive(actor_index, player->aim_assist_object_index, 1, (e_prop_stimulus)NONE, 0, NONE, NONE, NONE);
                     }
                 }
@@ -544,7 +544,7 @@ void actor_stimulus_prop_just_killed(long actor_index, long prop_ref_index, long
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_datum *killed = datum_get<actor_datum>(actor_data, killed_actor_index);
-    if (!game_team_is_enemy((e_game_team)actor->team, (e_game_team)killed->team)) {
+    if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)killed->team_index)) {
         if (prop_ref_index != NONE)
             ::prop_perceive(actor_index, datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index)->object_index, 3,
                 _prop_stimulus_shooting, (short)game_seconds_to_ticks_round(1.0f), NONE, NONE, NONE);

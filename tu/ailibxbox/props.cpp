@@ -1333,7 +1333,7 @@ static __forceinline bool props_refresh_vehicle_causes_collision_damage(long veh
 }
 static __forceinline bool props_refresh_actor_is_noncombat(long actor_index)
 {
-    return datum_get<actor_datum>(tls_actor_data(), actor_index)->behavior_mode < 4;
+    return datum_get<actor_datum>(tls_actor_data(), actor_index)->state_mode < 4;
 }
 }
 
@@ -1724,13 +1724,13 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
     if (object_type == _object_type_projectile || object_type == _object_type_equipment)
     {
         if (prop_ref->line_of_sight > 0 && (object->damage_owner.team == NONE ||
-            !game_team_is_friendly((e_game_team)actor->team, (e_game_team)object->damage_owner.team)))
+            !game_team_is_friendly((e_game_team)actor->team_index, (e_game_team)object->damage_owner.team)))
         {
             prop_dialogue_event_internal(actor_index, prop_ref_index, _prop_dialogue_event_sighted, NONE, 0.3f);
         }
         long owner_object_index = object->damage_owner.object_index;
         if (owner_object_index != NONE && object_try_and_get_and_verify_type(owner_object_index, NONE) &&
-            game_team_is_enemy((e_game_team)actor->team, (e_game_team)object->damage_owner.team))
+            game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->damage_owner.team))
         {
             long owner_prop_ref_index = prop_ref_get_by_object_index(actor_index, owner_object_index, false, _clump_importance_ignore);
             if (owner_prop_ref_index != NONE)

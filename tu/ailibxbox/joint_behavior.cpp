@@ -47,7 +47,7 @@ __declspec(thread) s_data_array *g_joint_data;
 static __forceinline invitation_data *actor_get_invitation(long actor_index, short invitation_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-  return &actor->invitations[invitation_index];
+  return &actor->invitation[invitation_index];
 }
 static __forceinline bool invitation_valid(const invitation_data *invitation)
 {
@@ -162,17 +162,17 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
             joint_behavior_invitation_iterator_new(actor_index, 29, &iterator);
             invitation_data *invitation;
             while ((invitation = joint_invitation_iterator_next(&iterator)) != 0) {
-                joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), actor->invitations[iterator.index].jindex);
+                joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), actor->invitation[iterator.index].jindex);
                 if (target && joint->object_index == target->object_index) {
                     prop_ref = target;
-                    desire = joint->participants[actor->invitations[iterator.index].slot].joint_priority;
+                    desire = joint->participants[actor->invitation[iterator.index].slot].joint_priority;
                     break;
                 }
                 if (actor->combat_status < 4) {
                     long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_ignore);
                     if (prop_ref_index != -1) {
                         prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
-                        desire = joint->participants[actor->invitations[iterator.index].slot].joint_priority;
+                        desire = joint->participants[actor->invitation[iterator.index].slot].joint_priority;
                         break;
                     }
                 }
@@ -261,8 +261,8 @@ void joint_submit_invitation_all(long actor_index, invitation_data *invitation)
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), participant_actor);
             short invitation_index = actor_find_empty_invitation_index(participant_actor, joint->participants[participant].joint_priority);
             if (invitation_index != -1) {
-                actor->invitations[invitation_index] = *source;
-                actor->invitations[invitation_index].slot = participant;
+                actor->invitation[invitation_index] = *source;
+                actor->invitation[invitation_index].slot = participant;
             }
         }
     }
@@ -458,7 +458,7 @@ void joint_reject(long index, short slot_index)
   if (participant->status == 0) {
     actor_datum *player = datum_get<actor_datum>(tls_actor_data(), participant->actor_index);
     for (short i = 0; i < 4; i++) {
-      invitation_data *ref = &player->invitations[i];
+      invitation_data *ref = &player->invitation[i];
       if ((unsigned short)ref->behavior_index != 0xffff && ref->jindex == index) {
         if (ref->joint_type == 1) joint_decline(ref);
         break;
@@ -513,7 +513,7 @@ static __forceinline short grow_find_invitation(long actor_index, long joint_ind
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     short result = -1;
     for (short index = 0; index < 4; ++index) {
-        if (actor->invitations[index].behavior_index != -1 && actor->invitations[index].jindex == joint_index) {
+        if (actor->invitation[index].behavior_index != -1 && actor->invitation[index].jindex == joint_index) {
             result = index;
             break;
         }

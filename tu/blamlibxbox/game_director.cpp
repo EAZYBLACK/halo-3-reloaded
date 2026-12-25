@@ -369,7 +369,7 @@ bool c_game_director::inhibits_facing() const
     if (user_index != -1) {
         long player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
         if (player_index != -1)
-            result = ((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)].look_override;
+            result = ((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)].player_locked_for_manipulation;
     }
     return result;
 }

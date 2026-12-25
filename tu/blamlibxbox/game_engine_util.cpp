@@ -609,7 +609,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
   } else if (!ustrnfullcmp(L"#local_lives_remaining", token, token_length)) {
     if (player_index != -1) {
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
-      result = usnprintf(buffer, buffer_size, L"%d", player->lives);
+      result = usnprintf(buffer, buffer_size, L"%d", player->remaining_lives);
       if (result < 0)
         result = buffer_size;
     }

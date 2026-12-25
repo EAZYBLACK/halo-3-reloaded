@@ -755,8 +755,8 @@ extern "C" void scenario_objects_synchronize_parent_placement(unsigned long *bit
                     continue;
                 s_scenario_object_datum *element = (s_scenario_object_datum *)tag_block_get_element_with_size(block, l, stride);
                 bool valid = false;
-                if ((unsigned short)element->parent_name_index != 0xffff) {
-                    short variant = (short)element->parent_name_index;
+                if ((unsigned short)element->parent_object_name_index != 0xffff) {
+                    short variant = (short)element->parent_object_name_index;
                     if (variant >= 0 && variant < 0x800) {
                         if (((long *)g_object_name_list)[variant] != -1)
                             valid = true;
@@ -931,12 +931,12 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
         placement->parent_marker = 0;
         placement->child_marker = 0;
         placement->parent_object_index = -1;
-        if ((unsigned short)object->parent_name_index != 0xffff && object->parent_name_index >= 0 && object->parent_name_index < 2048) {
-            long parent_index = ((long *)g_object_name_list)[object->parent_name_index];
+        if ((unsigned short)object->parent_object_name_index != 0xffff && object->parent_object_name_index >= 0 && object->parent_object_name_index < 2048) {
+            long parent_index = ((long *)g_object_name_list)[object->parent_object_name_index];
             if (parent_index != -1 && parent_index != object->object_identifier.find_object_index()) {
                 placement->parent_object_index = parent_index;
-                placement->parent_marker = object->parent_marker;
-                placement->child_marker = object->child_marker;
+                placement->parent_marker = object->parent_marker_name;
+                placement->child_marker = object->child_marker_name;
                 if (object_try_and_get_and_verify_type(parent_index, -1)) {
                     real_matrix4x3 matrix;
                     object_get_world_matrix(parent_index, &matrix);

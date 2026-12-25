@@ -45,8 +45,8 @@ typedef char physics_node_edge_material_b_offset[(offsetof(s_physics_model_node_
 typedef char physics_node_edge_size[(sizeof(s_physics_model_node_constraint_edge) == 28) ? 1 : -1];
 
 struct s_physics_model_node_constraint_edge_constraint {  /* 36 bytes: an edge's constraint reference plus its friction override */
-    short type;
-    short index;
+    short constraint_type;
+    short constraint_type_index;
     long flags;                                             /* bit 2: not created with the component */
     float max_friction_torque;                              /* 0 = use the constraint definition's */
     s_tag_block ragdoll_motors;                             /* s_physics_model_ragdoll_motors */

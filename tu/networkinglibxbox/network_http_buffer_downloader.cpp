@@ -289,7 +289,7 @@ static __forceinline long network_http_buffer_downloader_find_cache_entry(long r
     unsigned long offset = 0;
     do
     {
-        if (entries[index].request_cookie == request_cookie)
+        if (entries[index].memory_token == request_cookie)
             return index;
         index++;
         offset += sizeof(s_network_storage_cache_entry);
@@ -340,7 +340,7 @@ extern "C" void http_buffer_downloader_update_cache_retrieve(c_http_buffer_downl
             if (state != 0)
             {
                 if (state == 1 || state == 3)
-                    data_ready = network_http_buffer_downloader_synchronized_get(&network_http_buffer_downloader_cache_entries()[index].async_success) != 0;
+                    data_ready = network_http_buffer_downloader_synchronized_get(&network_http_buffer_downloader_cache_entries()[index].io_success) != 0;
                 handled = true;
             }
         }

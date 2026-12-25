@@ -65,10 +65,10 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
             long unit_index = player_record->dead_unit_index;
             if (unit_index != -1 && object_try_and_get_and_verify_type(unit_index, 0x1003))
               object_index = unit_index;
-            if (player_record->respawn_target_player_index != -1)
+            if (player_record->dead_camera_target_player_index != -1)
             {
               player_datum *target =
-                  (player_datum *)datum_try_and_get(players, player_record->respawn_target_player_index);
+                  (player_datum *)datum_try_and_get(players, player_record->dead_camera_target_player_index);
               if (target)
               {
                 if (target->unit_index != -1)
@@ -149,11 +149,11 @@ void c_simulation_view_telemetry_provider::calculate_control_relevance(long cont
     object_get_origin(object_index, &origin);
     const s_network_configuration *config = &g_network_configuration;
     float position_relevance = simulation_calculate_position_relevance(
-        &origin, config->control_growth_base, (const s_simulation_view_telemetry_data *)telemetry);
-    long recover_time = config->control_recover_time;
-    float maximum_growth_shift = config->control_maximum_growth_shift;
-    long probe_time = config->control_probe_time;
-    float growth_shift = config->control_growth_shift;
+        &origin, config->control_zero_relevance_distance, (const s_simulation_view_telemetry_data *)telemetry);
+    long recover_time = config->control_max_period;
+    float maximum_growth_shift = config->control_min_relevance;
+    long probe_time = config->control_min_period;
+    float growth_shift = config->control_max_relevance;
     *relevance = position_relevance;
     *transmission_period = simulation_calculate_transmission_period(position_relevance, growth_shift, maximum_growth_shift, probe_time, recover_time);
   }

@@ -148,7 +148,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::exit(c_life_cycle_st
         quality->m_gather_time = (long)(network_time_get() - start_time) / 1000;
         if (life_cycle_state_handler->m_state != 12) {
             if (life_cycle_state_handler->m_state != 7) quality->m_aborted = 1;
-            if (group_session->is_host() && (m_flags & 0x40)) quality->m_gather_timed_out = 1;
+            if (group_session->is_host() && (m_flags & 0x40)) quality->m_assemble_timed_out = 1;
             quality->m_left_assemble = 1;
             quality->submit_to_webstats();
         }

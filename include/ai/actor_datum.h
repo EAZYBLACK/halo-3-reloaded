@@ -92,7 +92,7 @@ struct actor_path {
     bool steps_finish_path;                             // (path_result: reaches the requested destination)
     bool obstacle_on_goal;
     c_ai_point3d start_point;
-    c_ai_point3d endpoint;
+    c_ai_point3d endpoint_point;
     real_vector3d destination_alignment;             // (c_path_destination::vector)
     c_sector_ref destination_sector_ref;
     float destination_target_radius;                   // (c_path_destination distance)
@@ -158,6 +158,7 @@ typedef char actor_situation_close_enemy_offset[(offsetof(actor_situation, close
 // Actor state stored in the actor_data pool.
 struct actor_datum {
     short identifier;                             // datum salt
+    // meta:
     struct {                                      // March actor->meta
         short type;
         bool general_update;
@@ -172,8 +173,8 @@ struct actor_datum {
         float original_vitality;
         union { long unit_index; s_actors_unit_index unit_index_reference; };
         long swarm_index;
-        long next_squad_actor_index;
-        short team;
+        long next_actor_index;
+        short team_index;
         bool squad_limbo;
         long prevehicle_squad_index;
         short squad_adoption_timeout;
@@ -192,24 +193,25 @@ struct actor_datum {
         long first_active_time;
         long last_active_time;
         long last_in_pvs_time;                             // squadless_attach_actor stores game time
-        long erase_time;
+        long inactive_erase_time;
         short highest_prop_status_timer;
         short highest_prop_state_timer;
         union { long character_index; long character_definition_index; };
-        long equipment_index;                         // (actor_new selects equipment)
+        long character_equipment_definition_index;                         // (actor_new selects equipment)
         long first_prop_ref_index;
         float min_trackable_weight;
         long clump_index;
-        long next_clump_actor_index;
+        long clump_next_actor_index;
     };
+    // state:
     char behavior_state_data[0x200];
     short behavior_state_offsets[8];
     short leaf_layer;
-    invitation_data invitations[4];
+    invitation_data invitation[4];
     long behavior_check_timer[14];                    // behavior cooldown timestamps
-    short behavior_mode;
+    short state_mode;
     short combat_status;
-    long combat_status_time;
+    long combat_status_timer;
     behavior_stimulus behavior_stimulus[5];
     unsigned long stimulus_flags;
     bool group_searching;
@@ -221,7 +223,7 @@ struct actor_datum {
     bool carrying_turret;
     bool had_visible_enemy;                           // actor_combat_status_update latches combat status >= 7
     bool stowed;
-    union { bool weapon_up; bool force_weapon_up; };                               // ai_scripting_set_weapon_up (March stb 818)
+    bool force_weapon_up;                               // ai_scripting_set_weapon_up (March stb 818)
     bool dont_do_avoidance;
     bool searching;
     bool suppress_combat;
@@ -246,6 +248,7 @@ struct actor_datum {
     signed char not_sleeping_ticks;
     short berserk_ticks;
     short covered_ticks;
+    // input:
     actor_position_data position;
     bool in_midair;
     bool underwater;
@@ -255,28 +258,30 @@ struct actor_datum {
     bool gunner;
     bool boarding;
     bool carrying_player;
-    union { long root_vehicle_index; long vehicle_index; };
+    long root_vehicle_index;
     short vehicle_driver_type;
     unsigned short vehicle_state;
+    // input:
     long gunning_unit_index;
     bool movement_disallowed;
     bool pathfinding_location_valid;
     c_ai_point3d pathfinding_point;
-    c_sector_ref pathfinding_sector_ref;
+    c_sector_ref sector_ref;
     real_vector3d facing_vector;
     real_vector3d aiming_vector;
     real_vector3d looking_vector;
-    real_vector3d left_vector;
-    real_vector3d up_vector;
-    float inherent_scariness;
+    real_vector3d looking_left_vector;
+    real_vector3d looking_up_vector;
+    float scariness;
     float body_vitality;
     float shield_vitality;
-    float body_damage;
-    float shield_damage;
-    bool player_weight_valid;                     // ai_dialogue caches dialogue_player_weighting here; actors clears it every update
+    float recent_body_damage;
+    float recent_shield_damage;
+    bool player_weighting_valid;                     // ai_dialogue caches dialogue_player_weighting here; actors clears it every update
     float player_weighting;                          // ai_dialogue: the cached weight
     c_recent_obstacle recent_obstacles[3];
     c_interaction_target interaction_target;
+    // memory:
     long recent_dead_peer_time;
     short ticks_since_enemy_engaged;
     long last_damage_vocalization_time;
@@ -289,7 +294,7 @@ struct actor_datum {
     c_ai_point3d last_valid_pathfinding_point;
     bool pathfinding_currently_invalid;            // actor_find_pathfinding_location: no valid sector (else it copies it above)
     short chorus_vocalization_index;                   // actors name; ai_dialogue stores the speech item's vocalization
-    short vocalization_delay_ticks;               // actors name; ai_dialogue stores a random delay in ticks
+    short chorus_vocalization_delay_ticks;               // actors name; ai_dialogue stores a random delay in ticks
     signed char chorus_pitch_range_index;         // unit_dialogue_sound_permutation.pitch_range (actors passes &0x47a to the vocalize call)
     signed char chorus_permutation_index;         // unit_dialogue_sound_permutation.permutation
     bool armored;                              // (actor_input_update observes shield loss)
@@ -311,24 +316,27 @@ struct actor_datum {
     // perception: salience of an unowned prop when target_group is set; actors clears it
     unsigned char target_group_include_player;
     actor_danger_zone danger_zone;
+    // stimuli:
     short surprise_level;
     long surprise_prop_index;
     bool stunned;
     float stun_level;
     real_vector3d stunned_vector;
     long cover_friend_actor_index;
-    unsigned short cover_friend_behavior;
+    unsigned short cover_friend_behavior_index;
     short cover_friend_dialogue_type;
     long tracking_projectile_start_time;         // (March 0x534)
     long tracking_projectile_last_time;          // (March 0x538)
+    // activity:
     short activity_index;                         // March assert actor->activity.activity_index
     short activity_variant_index;
     short activity_point_set_index;
-    bool activity_starting_location;
+    bool starting_location_activity;
+    // vehicle:
     long attached_vehicle_index;
     long attached_seat_unit_index;
     float attached_seat_score;                      // (ai_vehicles reservation score)
-    short vehicle_entry_flags;                    // seat reservation/entry bits (actors, ai_vehicles, behavior)
+    short vehicle_flags;                    // seat reservation/entry bits (actors, ai_vehicles, behavior)
     union { unsigned short attached_seat_index_unsigned; short attached_seat_index; };
     short attachment_status;                         // Vehicle entry preference.
     short attachment_pending_ticks;
@@ -341,6 +349,7 @@ struct actor_datum {
     short recent_vehicle_disallow_ticks;                     // ai_vehicles name; actor_stimulus sets 15 s on vehicle eviction
     short disallow_vehicle_exit_ticks;                      // (actor_handle_seat_attach 10-second delay)
     long vehicle_turtling_time;
+    // player:
     unsigned char crouch_blocking_player_line_of_fire;
     unsigned char moving_into_player_line_of_fire;
     short crouch_timer;
@@ -353,8 +362,9 @@ struct actor_datum {
     union { unsigned short player_index_interested_unsigned; short player_index_interested; };
     short player_interested_ticks;
     short player_uninterested_ticks;                           // (ai_vehicles pickup state machine)
+    // emotions:
     float instantaneous_danger;
-    float danger;
+    float perceived_danger;
     bool ignorant_of_broken_surfaces;
     long last_vehicle_charge_time;
     struct {                                      // March actor->firing_positions
@@ -371,11 +381,15 @@ struct actor_datum {
         c_ai_point3d proxy_point;
         bool proxy_valid;
     };
+    // orders, look:
     short aim_type;
     c_ai_direction aim_direction;
     short look_type;
     c_ai_direction look_direction;
     bool look_force_weapon_down;
+    // orders, move:
+    // orders, combat:
+    // orders, swarm:
     struct {                                      // control state from dive_into_cover on (4-byte aligned)
         bool dive_into_cover;
         bool panicked;                           // behavior_flee_control; actor_get_movement_type selects 145
@@ -400,10 +414,10 @@ struct actor_datum {
         bool zig_zag;
         bool smart_boost;
         bool walk;
-        bool pose_allowed;
+        bool allow_poses;
         bool allow_moving_poses;                               // set only by behavior_wander_control
         bool allow_path_jump;
-        bool crouch;
+        bool stationary_crouch;
         bool moving_crouch;
         bool disallow_combat_crouch;
         bool throttle_vehicle_speed;                 // scripted vehicle throttle (ai_vehicles, actor_moving, vehicle movement)
@@ -423,11 +437,14 @@ struct actor_datum {
         long swarm_target_index;
     };
     c_ai_action action;
+    // control:
     long flags;
+    // control, path:
     c_destination_orders destination_orders;      // March actor->control.path.destination_orders
     union { short path_status; unsigned short path_status_unsigned; };                             // Signed path state.
     bool path_refreshed_this_tick;
     short path_failure_count;
+    // control, path, path:
     actor_path path;
     union {
         path_error_info path_error_info;
@@ -437,6 +454,7 @@ struct actor_datum {
             path_step_source failed_thresholds[3];
         };
     };
+    // control:
     real_point3d stuck_point;
     short stuck_ticks;
     short isolation_count;                        // Isolation level used by the guardian surge.
@@ -451,7 +469,7 @@ struct actor_datum {
             short move_freeze_ticks;              // ai_dialogue raises it to a tick count (behavior.cpp agrees)
         };
     };
-    union { short shooting_suppression_ticks; short suppress_shooting_ticks; };
+    short suppress_shooting_ticks;
     real_vector2d jump_alignment_vector;
     float jump_target_horizontal_velocity;
     float jump_target_vertical_velocity;
@@ -492,13 +510,13 @@ struct actor_datum {
     real_vector3d desired_looking_vector;
     short zig_zag_ticks;
     short emotion_ticks;                           // ai_dialogue sets it with the emotion of a dialogue event
-    union { short weapon_flags; short weapon_flag908; };
+    short weapon_flags;
     short fire_state;                           // Signed combat aiming mode.
     short fire_state_timer;
     short burst_disable_timer;
     short trigger_delay_timer;
     short blocked_timer;
-    short special_fire_ticks;
+    short special_fire_delay;
     short special_fire_deny_attempts;
     float accuracy;
     float burst_distance;
@@ -509,13 +527,13 @@ struct actor_datum {
         long current_fire_target_prop_index;
         c_ai_point3d current_fire_target_manual_point;
     };
-    union { long current_fire_target_timer; long fire_target_ticks; };
+    long current_fire_target_timer;
     short current_fire_target_line_of_sight;
     short player_blocking_ticks;
     long last_player_blocking_time;
     c_ai_point3d current_fire_target_position;
     float current_fire_target_range;
-    union { real_vector3d current_fire_target_aim_vector; real_vector3d target_aim_vector; };
+    real_vector3d current_fire_target_aim_vector;
     float current_fire_target_distance;
     c_ai_point3d burst_initial_position;
     real_point3d burst_origin;
@@ -527,8 +545,8 @@ struct actor_datum {
     float burst_error;
     float burst_damage_modifier;                         // Scales actor damage.
     short grenade_request_ticks;                          // (ai_atoms name; read as a signed short)
-    union { long grenade_last_throw_time; long grenade_throw_time; };
-    union { c_ai_point3d target; c_ai_point3d grenade_target_point; };
+    long grenade_last_throw_time;
+    c_ai_point3d grenade_current_target;
     long grenade_current_prop_index;
     long grenade_current_ignore_object_index;
     real_vector3d grenade_current_aim_vector;
@@ -538,11 +556,14 @@ struct actor_datum {
     c_ai_point3d phase_destination;
     bool anchor_valid;
     real_point3d anchor_point;
+    // output:
     long output_movement_type;
+    // output, animation:
     long output_animation_impulse;
     real_vector2d output_animation_alignment_vector;
+    // output:
     unsigned short output_aiming_speed;
-    unsigned int control_flags;
+    unsigned int output_control_flags;
     real_vector3d output_throttle;
     float output_analog_primary_trigger;
     float output_analog_secondary_trigger;
@@ -585,7 +606,7 @@ typedef char actor_datum_off_visible[((int)&((actor_datum *)0)->crouch_blocking_
 typedef char actor_datum_off_visibility_ticks[((int)&((actor_datum *)0)->moving_into_player_line_of_fire_timer == 0x580) ? 1 : -1];
 typedef char actor_datum_off_nearest_object[((int)&((actor_datum *)0)->in_front_distance == 0x588) ? 1 : -1];
 typedef char actor_datum_off_boosted[((int)&((actor_datum *)0)->jump_boosted == 0x63a) ? 1 : -1];
-typedef char actor_datum_off_pose_allowed[((int)&((actor_datum *)0)->pose_allowed == 0x659) ? 1 : -1];
+typedef char actor_datum_off_pose_allowed[((int)&((actor_datum *)0)->allow_poses == 0x659) ? 1 : -1];
 typedef char actor_datum_off_path_disabled[((int)&((actor_datum *)0)->path_refreshed_this_tick == 0x726) ? 1 : -1];
 typedef char actor_datum_off_path_failures[((int)&((actor_datum *)0)->path_failure_count == 0x728) ? 1 : -1];
 typedef char actor_datum_off_persistent[((int)&((actor_datum *)0)->persistent_movement == 0x820) ? 1 : -1];
@@ -611,7 +632,7 @@ typedef char actor_datum_off_boarding_dialogue_active[((int)&((actor_datum *)0)-
 typedef char actor_datum_off_boarding_dialogue_ticks[((int)&((actor_datum *)0)->player_looking_ticks == 0x584) ? 1 : -1];
 typedef char actor_datum_off_boarding_dialogue_player_index[((int)&((actor_datum *)0)->player_looking_index == 0x586) ? 1 : -1];
 typedef char actor_datum_off_recent_obstacles[((int)&((actor_datum *)0)->recent_obstacles == 0x404) ? 1 : -1];
-typedef char actor_datum_off_invitations[((int)&((actor_datum *)0)->invitations == 0x288) ? 1 : -1];
+typedef char actor_datum_off_invitations[((int)&((actor_datum *)0)->invitation == 0x288) ? 1 : -1];
 typedef char actor_datum_off_interaction_target[((int)&((actor_datum *)0)->interaction_target == 0x41c) ? 1 : -1];
 typedef char actor_datum_off_dialogue_entries[((int)&((actor_datum *)0)->recent_interest_objects == 0x434) ? 1 : -1];
 typedef char actor_datum_off_flee_movement[((int)&((actor_datum *)0)->panicked == 0x61d) ? 1 : -1];
@@ -634,7 +655,7 @@ typedef char actor_path_off_destination_sector[((int)&((actor_path *)0)->destina
 typedef char actor_path_off_destination_distance[((int)&((actor_path *)0)->destination_target_radius == 0x34) ? 1 : -1];
 typedef char actor_datum_off_outside_bsp[((int)&((actor_datum *)0)->outside_map_ticks == 0x2c) ? 1 : -1];
 typedef char actor_datum_off_equipment_conditions[((int)&((actor_datum *)0)->equipment_use_flags == 0x2e) ? 1 : -1];
-typedef char actor_datum_off_equipment[((int)&((actor_datum *)0)->equipment_index == 0x60) ? 1 : -1];
+typedef char actor_datum_off_equipment[((int)&((actor_datum *)0)->character_equipment_definition_index == 0x60) ? 1 : -1];
 typedef char actor_datum_off_child_test_times[((int)&((actor_datum *)0)->behavior_check_timer == 0x2c8) ? 1 : -1];
 typedef char actor_datum_off_dialogue_sector[((int)&((actor_datum *)0)->last_valid_sector == 0x460) ? 1 : -1];
 typedef char actor_datum_off_dialogue_point[((int)&((actor_datum *)0)->last_valid_pathfinding_point == 0x464) ? 1 : -1];
@@ -655,7 +676,7 @@ typedef char actor_datum_offset_unit_index[(((int)&((actor_datum *)0)->unit_inde
 typedef char actor_datum_offset_squad_index[(((int)&((actor_datum *)0)->squad_index) == 0x30) ? 1 : -1];
 typedef char actor_datum_offset_character_index[(((int)&((actor_datum *)0)->character_index) == 0x5c) ? 1 : -1];
 typedef char actor_datum_offset_behavior_state_data[(((int)&((actor_datum *)0)->behavior_state_data) == 0x74) ? 1 : -1];
-typedef char actor_datum_offset_behavior_mode[(((int)&((actor_datum *)0)->behavior_mode) == 0x300) ? 1 : -1];
+typedef char actor_datum_offset_behavior_mode[(((int)&((actor_datum *)0)->state_mode) == 0x300) ? 1 : -1];
 typedef char actor_datum_offset_behavior_stimulus[(((int)&((actor_datum *)0)->behavior_stimulus) == 0x308) ? 1 : -1];
 typedef char actor_datum_offset_position[(((int)&((actor_datum *)0)->position) == 0x34c) ? 1 : -1];
 typedef char actor_datum_offset_root_vehicle_index[(((int)&((actor_datum *)0)->root_vehicle_index) == 0x388) ? 1 : -1];
@@ -669,9 +690,9 @@ typedef char actor_datum_offset_aim_direction[(((int)&((actor_datum *)0)->aim_di
 typedef char actor_datum_offset_action[(((int)&((actor_datum *)0)->action) == 0x688) ? 1 : -1];
 typedef char actor_datum_offset_path[(((int)&((actor_datum *)0)->path) == 0x72c) ? 1 : -1];
 typedef char actor_datum_offset_isolation_count[(((int)&((actor_datum *)0)->isolation_count) == 0x806) ? 1 : -1];
-typedef char actor_datum_offset_shooting_suppression_ticks[(((int)&((actor_datum *)0)->shooting_suppression_ticks) == 0x838) ? 1 : -1];
+typedef char actor_datum_offset_shooting_suppression_ticks[(((int)&((actor_datum *)0)->suppress_shooting_ticks) == 0x838) ? 1 : -1];
 typedef char actor_datum_offset_glance_direction[(((int)&((actor_datum *)0)->glance_direction) == 0x894) ? 1 : -1];
-typedef char actor_datum_offset_control_control_flags[(((int)&((actor_datum *)0)->control_flags) == 0xa38) ? 1 : -1];
+typedef char actor_datum_offset_control_control_flags[(((int)&((actor_datum *)0)->output_control_flags) == 0xa38) ? 1 : -1];
 typedef char actor_datum_offset_command_list_active[(((int)&((actor_datum *)0)->command_list_active) == 0xa84) ? 1 : -1];
 typedef char actor_datum_offset_preferred_ai_index[(((int)&((actor_datum *)0)->preferred_ai_index) == 0x4a8) ? 1 : -1];
 typedef char actor_datum_offset_since_any_target_visible_timer[(((int)&((actor_datum *)0)->since_any_target_visible_timer) == 0x4bc) ? 1 : -1];
@@ -707,7 +728,7 @@ typedef char actor_combat_off_look_force_weapon_down[(offsetof(actor_datum, look
 
 typedef char actor_combat_off_override_firing_restrictions[(offsetof(actor_datum, override_firing_restrictions) == 0x667) ? 1 : -1];
 
-typedef char actor_combat_off_special_fire_ticks[(offsetof(actor_datum, special_fire_ticks) == 0x914) ? 1 : -1];
+typedef char actor_combat_off_special_fire_delay[(offsetof(actor_datum, special_fire_delay) == 0x914) ? 1 : -1];
 
 typedef char actor_combat_off_current_fire_target_manual_point[(offsetof(actor_datum, current_fire_target_manual_point) == 0x928) ? 1 : -1];
 
@@ -751,7 +772,7 @@ typedef char actor_datum_control_type_layout[
 typedef char actor_datum_secondary_control_target_layout[
     (offsetof(actor_datum, swarm_target_index) == 0x684) ? 1 : -1];
 typedef char actor_datum_grenade_throw_time_layout[
-    (offsetof(actor_datum, grenade_throw_time) == 0x9c4) ? 1 : -1];
+    (offsetof(actor_datum, grenade_last_throw_time) == 0x9c4) ? 1 : -1];
 typedef char actor_datum_movement_target_layout[
     (offsetof(actor_datum, anchor_point) == 0xa18) ? 1 : -1];
 typedef char actor_path_start_point_layout[

@@ -100,7 +100,7 @@ static __forceinline bool base_allow_weapon_pickup(long player_index, long objec
     if (result)
     {
         player_datum *player = datum_get<player_datum>(player_data, player_index);
-        result = player->traits.m_weapon_traits.m_weapon_pickup != 2;
+        result = player->player_traits.m_weapon_traits.m_weapon_pickup != 2;
     }
     return result;
 }
@@ -761,7 +761,7 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
                     {
                         if (game_engine_player_is_out_of_lives(iterator.get_index()))
                         {
-                            player->lives = 1;
+                            player->remaining_lives = 1;
                             simulation_action_game_engine_player_update((short)iterator.get_index(), 0x200);
                         }
                         player->respawn_timer = 0;

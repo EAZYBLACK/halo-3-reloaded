@@ -698,7 +698,7 @@ extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_
     bool can_vocalize = true;
     if (!properties || (properties->flags & 16) == 0)
     {
-        if (actor->behavior_mode == 1 && actor != event->subject_actor && actor != event->cause_actor)
+        if (actor->state_mode == 1 && actor != event->subject_actor && actor != event->cause_actor)
         {
             can_vocalize = false;
         }
@@ -1202,7 +1202,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *weight)
             break;
         case _dialogue_object_heretic:
             if (actor != 0)
-                result = (short)actor->team - 6 == 0;
+                result = (short)actor->team_index - 6 == 0;
             break;
         case _dialogue_object_scary:
             if (actor != 0 && unit != 0)
@@ -1727,7 +1727,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
                     other->chorus_vocalization_index = item->vocalization;
                     other->chorus_pitch_range_index = item->pitch_range;
                     other->chorus_permutation_index = item->permutation_index;
-                    other->vocalization_delay_ticks = ai_dialogue_seconds_to_ticks_round(_real_random_range(tls_random_seed(), 0.1f, 0.5f));
+                    other->chorus_vocalization_delay_ticks = ai_dialogue_seconds_to_ticks_round(_real_random_range(tls_random_seed(), 0.1f, 0.5f));
                 }
             }
         }
@@ -2177,7 +2177,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
             }
             if (valid && pattern->danger_level > 0)
             {
-                if (actor->danger < ai_dialogue_danger_level(pattern->danger_level))
+                if (actor->perceived_danger < ai_dialogue_danger_level(pattern->danger_level))
                 {
                     vocalization_index = NONE;
                     valid = false;
@@ -2482,7 +2482,7 @@ float dialogue_player_weighting(long unit_index)
     if (unit->unit.actor_index != NONE)
     {
         actor = datum_get<actor_datum>(tls_actor_data(), unit->unit.actor_index);
-        if (actor->player_weight_valid)
+        if (actor->player_weighting_valid)
         {
             weight = actor->player_weighting;
             cached = true;
@@ -2543,7 +2543,7 @@ float dialogue_player_weighting(long unit_index)
         if (!found_player)
             maximum_weight = 1.0f;
         actor->player_weighting = maximum_weight;
-        actor->player_weight_valid = true;
+        actor->player_weighting_valid = true;
         weight = maximum_weight;
     }
     return weight;

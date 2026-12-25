@@ -2007,7 +2007,7 @@ extern "C" {
 static __forceinline long network_session_interface_content_index(long unique_id)
 {
   long result = -1;
-  const s_network_configuration_map_entry *entry = g_network_configuration.map_table;
+  const s_map_information *entry = g_network_configuration.map_list;
   for (long index = 0; index < 32; index++, entry++) {
     if (entry->map_id == unique_id) {
       result = index;
@@ -2043,7 +2043,7 @@ void network_session_update_peer_properties(c_network_session *session, const s_
   s_network_session_interface_cache *cache = network_session_interface_cache();
   long last_update_time = cache->update_time[update_index];
   if (network_session_interface_system_time_get() - last_update_time >=
-      g_network_configuration.peer_properties_update_interval)
+      g_network_configuration.peer_properties_interval_msec)
   {
     bool updated = false;
     s_network_session_peer_properties properties;
@@ -2136,7 +2136,7 @@ void network_session_update_user_properties(c_network_session *session, long use
   }
   long last_update_time = user->user_update_timestamp[update_index];
   if (network_session_interface_system_time_get() - last_update_time >=
-      g_network_configuration.user_properties_update_interval)
+      g_network_configuration.user_properties_interval_msec)
   {
     s_player_configuration_from_client configuration;
     memcpy(&configuration, &user->player_data, sizeof(configuration));
@@ -2526,7 +2526,7 @@ extern "C" void network_session_update_local_specific_parameters(c_network_sessi
       long elapsed = network_session_interface_system_time_get() - last_reset;
       if (memcmp(film, &globals->previous_film, sizeof(*film)) == 0)
         keep_film = true;
-      else if (elapsed < g_network_configuration.film_reset_interval)
+      else if (elapsed < g_network_configuration.local_specific_parameter_propagation_msec)
         keep_film = true;
     }
     if (!keep_film) {
@@ -2763,9 +2763,9 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
       hopper_name = hopper ? hopper->get_hopper_name() : 0;
     }
     memset(game_status, 0, sizeof(*game_status));
-    game_status->protocol = 7;
-    game_status->flags = 0;
-    nsi_get_build_identifiers(&game_status->type, &game_status->version, &game_status->build);
+    game_status->network_protocol_version = 7;
+    game_status->network_platform = 0;
+    nsi_get_build_identifiers(&game_status->executable_type, &game_status->executable_version, &game_status->compatible_version);
     game_status->state = 1;
     game_status->details.session_class = session->session_class();
     game_status->details.session_type = session->m_session_type;
@@ -3056,7 +3056,7 @@ static __forceinline void remove_player_rate_limited(c_network_session *session,
   s_network_session_interface_user *user = &globals->users[user_index];
   long session_index = session->session_index();
   long last_remove_time = user->user_remove_timestamp[session_index];
-  if (network_session_interface_system_time_get() - last_remove_time >= g_network_configuration.player_remove_interval) {
+  if (network_session_interface_system_time_get() - last_remove_time >= g_network_configuration.user_removal_interval_msec) {
     if (session->peer_request_player_remove(user_index))
       user->user_remove_timestamp[session_index] = network_session_interface_system_time_get();
   }

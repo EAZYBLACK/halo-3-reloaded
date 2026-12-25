@@ -777,7 +777,7 @@ void network_leaderboard_update_queries_refresh(void)
 {
  if (network_leaderboard_globals.refresh_requested) {
   if (network_time_since_inline(network_leaderboard_globals.last_refresh_time) >=
-      g_network_configuration.leaderboard_refresh_msec)
+      g_network_configuration.leaderboard_refresh_request_wait_time_ms)
   {
    network_leaderboard_globals.last_refresh_time=network_time_get();
    network_leaderboard_globals.refresh_requested=false;
@@ -922,9 +922,9 @@ void network_leaderboard_update_queries(void)
   if (!user->valid) continue;
   if (user->state!=0) {
    if (user->state!=6) continue;
-   long wait = user->failure_count <= g_network_configuration.leaderboard_query_failure_count
-       ? g_network_configuration.leaderboard_query_retry_delay_msec
-       : g_network_configuration.leaderboard_query_maximum_retry_delay_msec;
+   long wait = user->failure_count <= g_network_configuration.leaderboard_consecutive_failed_download_threshold
+       ? g_network_configuration.leaderboard_milliseconds_between_failed_downloads
+       : g_network_configuration.leaderboard_milliseconds_between_consecutive_failed_downloads;
    if (network_time_since_inline(user->query_time)<=wait) continue;
   }
   user->state=1;

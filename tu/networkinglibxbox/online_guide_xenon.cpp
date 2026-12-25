@@ -406,7 +406,7 @@ struct c_static_wchar_string_1024;
 static __forceinline bool online_guide_xenon_alpha_locked_down()
 {
     bool result;
-    if (!g_user_interface_is_alpha || (g_network_configuration.alpha_locked_down != 0 && g_eula_accepted))
+    if (!g_user_interface_is_alpha || (g_network_configuration.alpha_ui_level != 0 && g_eula_accepted))
         result = false;
     else
         result = true;
@@ -726,8 +726,8 @@ extern "C" void service_record_identity_from_player_configuration(s_service_reco
     identity->highest_skill = configuration->client.global_statistics.highest_skill;
     identity->experience = configuration->host.calculated_statistics.experience > 0 ? configuration->host.calculated_statistics.experience : 0;
     identity->experience_base = configuration->client.global_statistics.experience_base > 0 ? configuration->client.global_statistics.experience_base : 0;
-    identity->rank = (e_experience_rank)configuration->host.calculated_statistics.experience_rank;
-    identity->grade = (e_experience_grade)configuration->host.calculated_statistics.experience_grade;
+    identity->rank = (e_experience_rank)configuration->host.calculated_statistics.rank;
+    identity->grade = (e_experience_grade)configuration->host.calculated_statistics.grade;
     identity->games_completed = configuration->client.displayed_statistics.matchmade_unranked_games_completed + configuration->client.displayed_statistics.matchmade_ranked_games_completed;
 }
 
@@ -884,7 +884,7 @@ void online_guide_update_get_game_details(void)
         ((s_network_squad_status_data *)&status)))
                 {
                 long minimum_build = k_network_compatible_version;
-                if (online_guide_xenon_build_compatible(status.type, status.version, status.build, minimum_build)) {
+                if (online_guide_xenon_build_compatible(status.executable_type, status.executable_version, status.compatible_version, minimum_build)) {
                     long player_index = 0;
                     for (long i = 0; i < status.details.player_count; ++i) {
                         if (status.details.players[i].configuration_data.client.xuid == g_online_guide_globals.xuid)

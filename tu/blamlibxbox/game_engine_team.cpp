@@ -158,7 +158,7 @@ extern "C" bool game_engine_team_is_out_of_lives(e_game_team team)
         while (iterator.next())
         {
             if (iterator.get_datum()->configuration.host.team_index == team)
-                lives += iterator.get_datum()->lives;
+                lives += iterator.get_datum()->remaining_lives;
         }
         out_of_lives = lives <= 0;
     }

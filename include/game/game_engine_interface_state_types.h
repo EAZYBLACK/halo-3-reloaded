@@ -35,7 +35,7 @@ struct game_engine_interface_state
     unsigned long variant_custom_flags;
     long crosshair_state;
     float budget_fraction;
-    float budget;
+    float budget_total;
     float budget_spent;
 };
 

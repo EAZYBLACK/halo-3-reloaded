@@ -106,12 +106,12 @@ bool c_replication_scheduler::write_to_packet(long packet_index, c_bitstream *pa
     if (request_count > 256)
         request_count = 256;
 
-    if (g_network_configuration.replication_request_limit != 0 && simulation_is_initialized())
+    if (g_network_configuration.replication_maximum_requests_to_send_in_one_frame != 0 && simulation_is_initialized())
     {
         c_simulation_world *world = simulation_get_world();
         if (world != 0 && world->m_world_type != 0 && world->m_view_count > 0)
         {
-            long limit = g_network_configuration.replication_request_limit / world->m_view_count;
+            long limit = g_network_configuration.replication_maximum_requests_to_send_in_one_frame / world->m_view_count;
             if (request_count > limit)
                 request_count = limit;
         }

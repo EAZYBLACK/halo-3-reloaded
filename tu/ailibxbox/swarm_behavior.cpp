@@ -60,7 +60,7 @@ static __forceinline actor_datum *swarm_clump_actor_iterator_next(clump_actor_it
     {
         result = datum_get<actor_datum>(tls_actor_data(), iterator->next_actor_index);
         iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->next_clump_actor_index;
+        iterator->next_actor_index = result->clump_next_actor_index;
     }
     return result;
 }

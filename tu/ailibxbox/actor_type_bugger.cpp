@@ -29,7 +29,7 @@ static __forceinline actor_datum *bugger_clump_actor_iterator_next(clump_actor_i
  if(iterator->next_actor_index!=-1) {
   result=(actor_datum*)bugger_datum_get(tls_actor_data(),iterator->next_actor_index,sizeof(actor_datum));
   iterator->actor_index=iterator->next_actor_index;
-  iterator->next_actor_index=result->next_clump_actor_index;
+  iterator->next_actor_index=result->clump_next_actor_index;
  }
  return result;
 }

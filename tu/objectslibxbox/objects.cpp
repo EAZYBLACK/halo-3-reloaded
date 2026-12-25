@@ -1151,14 +1151,14 @@ void objects_handle_deleted_player(long player_index)
 bool c_object_iterator_base::object_iterator_next_internal(void)
 {
     s_data_array *array = object_header_data;
-    int index = m_absolute_index;
+    int index = m_next_absolute_index;
     object_datum *value = 0;
     s_object_header *datum = &((s_object_header *)array->data)[index];
     while (index < array->first_unallocated) {
         int datum_index = (datum->identifier << 16) | index;
         index++;
         if (datum->identifier != 0 &&
-            (datum->flags & m_header_mask) == m_header_mask &&
+            (datum->flags & m_header_flags) == m_header_flags &&
             ((1 << datum->object_type) & m_type_flags) != 0) {
             value = datum->datum;
             m_index = datum_index;
@@ -1166,7 +1166,7 @@ bool c_object_iterator_base::object_iterator_next_internal(void)
         }
         datum++;
     }
-    m_absolute_index = index;
+    m_next_absolute_index = index;
     m_datum = value;
     return value != 0;
 }
@@ -1188,10 +1188,10 @@ bool c_object_iterator_base::object_iterator_next_with_match_flags_internal()
         result = object_iterator_next_internal();
         if (!result)
             break;
-        if (m_match_flags != 0) {
+        if (m_iteration_match_flags != 0) {
             s_multiplayer_object_properties *properties = try_get_multiplayer_properties(get_index());
             if (properties) {
-                unsigned long match_flags = m_match_flags;
+                unsigned long match_flags = m_iteration_match_flags;
                 if (result && (match_flags & (1 << 0)))
                     result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_none);
                 if (result && (match_flags & (1 << 2)))
@@ -4031,7 +4031,7 @@ bool object_compute_function_value(long object_index, long function_name, long a
         if (game_globals->options.game_mode == 2 && ((1 << object->identifier_type) & 4099) != 0 && ((unit_datum *)object)->unit.player_index != -1) {
             const player_datum *player =
                 datum_get<player_datum>(player_data, ((unit_datum *)object)->unit.player_index);
-            const c_player_trait_shield_vitality *traits = &player->traits.m_shield_vitality_traits;
+            const c_player_trait_shield_vitality *traits = &player->player_traits.m_shield_vitality_traits;
             maximum_shield_vitality = traits->get_maximum_shield_vitality();
             recharge_rate = traits->get_shield_recharge_rate_percentage();
         }

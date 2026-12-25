@@ -149,7 +149,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_leav
         }
         if (flags.test(6) && !flags.test(4)) {
             long seconds = find_assemble_network_time_since(m_desperation_start_time) / 1000;
-            if (seconds >= g_network_configuration.stream_period) {
+            if (seconds >= g_network_configuration.matchmaking_search_give_up_time_seconds) {
 #if !defined(_XBOX) || defined(__clang__)
                 if (port_bots_matchmaking_fill_pending(m_manager->m_group_session))
                     return;
@@ -222,7 +222,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_gath
     c_network_session_membership *group_membership = group->get_session_membership_for_update();
     c_network_session_parameters *squad_parameters = squad->get_session_parameters();
     s_networking_join_data *join = life_cycle_handler_matchmaking_find_and_assemble_match_join_data();
-    if (join->join_queue_mode == 2 && find_assemble_network_time_since(m_gather_start_time) >= g_network_configuration.group_join_delay) {
+    if (join->join_queue_mode == 2 && find_assemble_network_time_since(m_gather_start_time) >= g_network_configuration.join_request_wait_time_ms) {
         if (join->join_queue_mode != 3 && join->join_queue_mode != 2)
             network_join_flush_join_queue();
         join->join_queue_mode = _network_join_process_queued_group_joins;
@@ -253,7 +253,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_gath
 static __forceinline void life_cycle_handler_matchmaking_find_and_assemble_match_notify_join_failed(
     c_matchmaking_seeker *seeker, const s_transport_session_description *description, long reason)
 {
-    ++seeker->m_session_searches[seeker->m_current_session_search_index].join_failures[reason];
+    ++seeker->m_session_searches[seeker->m_current_session_search_index].join_results[reason];
     network_session_tracker_mark_session_unsuitable(description, _session_unsuitable_join_failed);
 }
 static __forceinline void life_cycle_handler_matchmaking_find_and_assemble_match_begin_join(const s_transport_secure_identifier *secure_identifier,
@@ -297,8 +297,8 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
         if (memcmp(&m_matchmaking_seeker.m_session_properties, &composition.session_properties, sizeof(composition.session_properties)))
             m_matchmaking_seeker.set_session_properties(&composition.session_properties);
         m_matchmaking_seeker.update();
-        bool can_join = find_assemble_network_time_since(m_matchmaking_seeker.get_initial_search_start_time()) > g_network_configuration.search_join_delay;
-        bool stale = find_assemble_network_time_since(m_matchmaking_seeker.get_current_search_start_time()) >= g_network_configuration.search_stale_timeout;
+        bool can_join = find_assemble_network_time_since(m_matchmaking_seeker.get_initial_search_start_time()) > g_network_configuration.matchmaking_gather_join_wait_time_ms;
+        bool stale = find_assemble_network_time_since(m_matchmaking_seeker.get_current_search_start_time()) >= g_network_configuration.matchmaking_find_match_search_results_stale_ms;
         bool alone = squad->get_session_membership()->get_peer_count() == state_manager->m_group_session->get_session_membership()->get_peer_count();
         if (stale && !flags.test(4)) {
             if (m_matchmaking_seeker.m_flags.m_storage & 4)
@@ -332,7 +332,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
                     if (group->is_host())
                         group->get_session_membership_for_update()->set_slot_counts(0, 0, false);
                     life_cycle_handler_matchmaking_find_and_assemble_match_leave_group(1);
-                    state_manager->m_matchmaking_quality.m_ping = m_session.qos_status.ping_msec_median;
+                    state_manager->m_matchmaking_quality.m_ping_msec = m_session.qos_status.ping_msec_median;
                     flags.set(5, true);
                 }
                 flags.set(4, false);

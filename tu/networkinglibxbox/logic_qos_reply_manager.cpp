@@ -132,9 +132,9 @@ long c_squad_session_qos_reply_manager::get_qos_reply_bandwidth_limit()
     long bandwidth_limit = 0;
     e_life_cycle_state state = logic_qos_reply_manager_life_cycle_get_state();
     if (state == _life_cycle_state_in_game)
-        bandwidth_limit = g_network_configuration.squad_pregame_qos_reply_bandwidth_limit;
+        bandwidth_limit = g_network_configuration.squad_in_game_qos_reply_bandwidth_bps;
     else
-        bandwidth_limit = g_network_configuration.squad_qos_reply_bandwidth_limit;
+        bandwidth_limit = g_network_configuration.squad_out_of_game_qos_reply_bandwidth_bps;
     return bandwidth_limit;
 }
 // @address 0x405a30 ?desires_qos_reply_block_set@c_squad_session_qos_reply_manager@@MAA_NXZ
@@ -157,7 +157,7 @@ bool c_group_session_qos_reply_manager::desires_qos_reply_block_set()
 }
 long c_group_session_qos_reply_manager::get_qos_reply_bandwidth_limit()
 {
-    return g_network_configuration.group_qos_reply_bandwidth_limit;
+    return g_network_configuration.group_out_of_game_qos_reply_bandwidth_bps;
 }
 void c_group_session_qos_reply_manager::notify_qos_reply_block_set()
 {
@@ -195,7 +195,7 @@ void c_session_qos_reply_manager::update()
     if (self->get_session_id(&identifier)) {
         s_network_configuration *config = &g_network_configuration;
         long last_update = self->m_qos_listener_update_timestamp;
-        if (!last_update || (long)(network_time_get() - last_update) >= config->qos_reply_update_interval) {
+        if (!last_update || (long)(network_time_get() - last_update) >= config->qos_listener_update_interval) {
             bool reset = true;
             if (self->desires_qos_reply_block_set()) {
                 s_network_squad_status_data status;
@@ -222,7 +222,7 @@ void c_session_qos_reply_manager::update()
             if (reset) {
                 if (transport_qos_globals.initialized)
                     XNetQosListen(&identifier, 0, 0, 0, 6);
-                long bandwidth_limit = config->qos_reply_bandwidth_limit;
+                long bandwidth_limit = config->disabled_qos_reply_bandwidth_bps;
                 if (transport_qos_globals.initialized)
                     XNetQosListen(&identifier, 0, 0, bandwidth_limit, 10);
                 memset(&self->saved_qos_status, 0, sizeof(self->saved_qos_status));
@@ -235,11 +235,11 @@ void c_session_qos_reply_manager::update()
 static __forceinline void logic_qos_reply_manager_status_initialize(s_network_squad_status_data *status)
 {
     long compatible_version = k_network_compatible_version;
-    status->build = compatible_version;
-    status->protocol = 7;
-    status->type = 5;
-    status->flags = 0;
-    status->version = 12070;
+    status->compatible_version = compatible_version;
+    status->network_protocol_version = 7;
+    status->executable_type = 5;
+    status->network_platform = 0;
+    status->executable_version = 12070;
     status->state = 0;
 }
 // @tu0-address 0x3ece18 ?get_qos_status@c_squad_session_qos_reply_manager@@MAA_NPAUs_network_squad_status_data@@@Z
@@ -341,9 +341,9 @@ void c_live_service_qos_manager::update()
             if (transport_qos_get_result(qos_index, 0, &self->live_service_qos))
             {
                 s_network_configuration *config = &g_network_configuration;
-                if (config->cap_live_service_upstream &&
-                    self->live_service_qos.bandwidth_upstream_bps * config->upstream_cap_multiplier / 100 > self->live_service_qos.bandwidth_downstream_bps)
-                    self->live_service_qos.bandwidth_upstream_bps = self->live_service_qos.bandwidth_downstream_bps / config->upstream_cap_divisor;
+                if (config->qos_upstream_cap_enabled &&
+                    self->live_service_qos.bandwidth_upstream_bps * config->qos_upstream_cap_upstream_modifier_percentage / 100 > self->live_service_qos.bandwidth_downstream_bps)
+                    self->live_service_qos.bandwidth_upstream_bps = self->live_service_qos.bandwidth_downstream_bps / config->qos_upstream_cap_correction_modifier;
                 online_get_nat_type();
                 c_datamine event(0, "qos", 1, "networking");
                 network_bandwidth_notify_live_service_qos_measurement(&self->live_service_qos);

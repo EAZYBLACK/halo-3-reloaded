@@ -259,10 +259,10 @@ void simulation_queue_player_event_apply(const s_simulation_queue_element *eleme
             long absolute_target_index = packet.read_integer("respawn-target", 5) - 1;
             player_datum *player = simulation_queue_player_get(players, player_index);
             if (absolute_target_index != -1)
-                player->respawn_target_player_index =
+                player->dead_camera_target_player_index =
                     datum_absolute_index_to_index(tls_player_data(), absolute_target_index);
             else
-                player->respawn_target_player_index = -1;
+                player->dead_camera_target_player_index = -1;
             simulation_action_game_engine_player_update((short)player_index, 0x8000);
         }
         else

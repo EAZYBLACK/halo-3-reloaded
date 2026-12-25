@@ -245,7 +245,7 @@ extern "C" void actor_get_destination(unsigned short player_index, real_point3d 
     if (player->path.valid && player->path_status == 1)
         attached = true;
     if (attached) {
-        ::ai_point_get_position(&player->path.endpoint, result);
+        ::ai_point_get_position(&player->path.endpoint_point, result);
         return;
     }
     *result = player->position.body;
@@ -1109,11 +1109,11 @@ bool c_destination_orders::equals(long actor_index, c_destination_orders *other)
             float distance;
             if (actor->flying != 0)
             {
-                distance = sqrtf(::ai_distance_squared3d(&actor->path.endpoint, &prop->center_of_mass));
+                distance = sqrtf(::ai_distance_squared3d(&actor->path.endpoint_point, &prop->center_of_mass));
             }
             else
             {
-                if (actor->path.endpoint.location[0] != prop->pathfinding_point.location[0])
+                if (actor->path.endpoint_point.location[0] != prop->pathfinding_point.location[0])
                 {
                     result = false;
                     break;
@@ -1123,7 +1123,7 @@ bool c_destination_orders::equals(long actor_index, c_destination_orders *other)
                     result = false;
                     break;
                 }
-                distance = sqrtf(::ai_distance_squared3d(&actor->path.endpoint, &prop->pathfinding_point));
+                distance = sqrtf(::ai_distance_squared3d(&actor->path.endpoint_point, &prop->pathfinding_point));
             }
             if (distance > destination_tolerance)
                 result = false;
@@ -1165,7 +1165,7 @@ extern "C" bool actor_move_try_evasion_vector(
     if (!moving_actor->flying)
     {
         actor_find_pathfinding_location(actor_index);
-        actor_sector_ref = &moving_actor->pathfinding_sector_ref;
+        actor_sector_ref = &moving_actor->sector_ref;
         if (actor_sector_ref->valid())
         {
             ::ai_reference_frame_inverse_transform_vector(
@@ -1362,7 +1362,7 @@ void actor_path_input_new(long actor_index, path_input *__restrict input)
     else
     {
         actor_find_pathfinding_location(actor_index);
-        actor_moving_path_input_set_start(input, &actor->pathfinding_point, &actor->pathfinding_sector_ref);
+        actor_moving_path_input_set_start(input, &actor->pathfinding_point, &actor->sector_ref);
     }
     input->giant = actor_is_giant(actor);
     input->vehicle = actor->root_vehicle_index != -1;
@@ -1374,7 +1374,7 @@ void actor_path_input_new(long actor_index, path_input *__restrict input)
 bool actor_test_destination_internal(long actor_index, float tolerance)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    float distance_squared = ai_distance_squared3d(&actor->path.endpoint, &actor->position.body);
+    float distance_squared = ai_distance_squared3d(&actor->path.endpoint_point, &actor->position.body);
     bool result = false;
     if (actor->root_vehicle_index == -1 && actor->destination_orders.flags.test(_destination_keep_moving_bit))
     {
@@ -1383,10 +1383,10 @@ bool actor_test_destination_internal(long actor_index, float tolerance)
             real_vector3d path_vector;
             real_vector3d destination_vector;
             if (actor->path.step_index - 1 >= 0)
-                ai_vector_from_points3d(&actor->path.steps[actor->path.step_index - 1].point, &actor->path.endpoint, &path_vector);
+                ai_vector_from_points3d(&actor->path.steps[actor->path.step_index - 1].point, &actor->path.endpoint_point, &path_vector);
             else
-                ai_vector_from_points3d(&actor->path.start_point, &actor->path.endpoint, &path_vector);
-            ai_vector_from_points3d(&actor->position.body, &actor->path.endpoint, &destination_vector);
+                ai_vector_from_points3d(&actor->path.start_point, &actor->path.endpoint_point, &path_vector);
+            ai_vector_from_points3d(&actor->position.body, &actor->path.endpoint_point, &destination_vector);
             result = actor_move_dot3d(&path_vector, &destination_vector) < 0.0f;
         }
     }
@@ -1400,7 +1400,7 @@ bool actor_test_destination_internal(long actor_index, float tolerance)
         {
             real_vector3d velocity;
             real_vector3d destination_vector;
-            ai_vector_from_points3d(&actor->position.body, &actor->path.endpoint, &destination_vector);
+            ai_vector_from_points3d(&actor->position.body, &actor->path.endpoint_point, &destination_vector);
             object_get_velocities(actor->unit_index, &velocity, 0);
             if (actor_move_dot3d(&velocity, &destination_vector) < 0.0f)
                 result = true;
@@ -1448,7 +1448,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
             switch (task->follow_type)
             {
             case 3:
-                if (!game_team_is_enemy((e_game_team)actor->team, _game_team_player))
+                if (!game_team_is_enemy((e_game_team)actor->team_index, _game_team_player))
                 {
                     float distance = task->follow_radius > 0.0f ? task->follow_radius : 10.0f;
                     if (actor->in_front_distance > distance)
@@ -1722,7 +1722,7 @@ void actor_destination_update(long actor_index)
     if (actor_advance_path_executing(actor_index)) {
         path_step_update(actor_index);
         if (actor->current_position_is_goal
-            && ai_distance_squared3d(&actor->path.endpoint, &actor->position.body)
+            && ai_distance_squared3d(&actor->path.endpoint_point, &actor->position.body)
                 < (::actor_destination_tolerance(actor_index) * 3.0f) * (::actor_destination_tolerance(actor_index) * 3.0f))
             actor->goal_status = 3;
     } else {
@@ -1838,7 +1838,7 @@ void actor_movement_update_posing(long actor_index)
             posing = false;
         else if (!in_pose && actor->glance_timer > 0)
             posing = false;
-        else if (actor->moving_crouch || actor->crouch)
+        else if (actor->moving_crouch || actor->stationary_crouch)
             posing = false;
         else {
             bool moving = (flags & 1) || (flags & 0x8000000);
@@ -1847,7 +1847,7 @@ void actor_movement_update_posing(long actor_index)
                 can_pose = in_pose || !moving;
             else
                 can_pose = !moving;
-            posing = actor->pose_allowed & can_pose;
+            posing = actor->allow_poses & can_pose;
         }
         if (in_pose && !posing) {
             action_interrupt_inline(actor->unit_index, _action_ai_impulse);
@@ -1893,7 +1893,7 @@ extern "C" void actor_player_update_combat_movement(long actor_index)
     long game_mode = game_globals->options.game_mode;
     bool enemy_team = true;
     actor_datum *actor = (actor_datum *)(actor_data->data + actor_offset);
-    long team = actor->team;
+    long team = actor->team_index;
     if (game_mode == 2)
     {
         enemy_team = game_engine_team_is_enemy((e_game_team)team, _game_team_player);
@@ -2143,7 +2143,7 @@ void actor_move_update(long actor_index)
         if (actor_move_update_actor_get(actor_index)->path.valid != 0 && (actor->flags & 1) != 0)
             crouch = actor->moving_crouch;
         else
-            crouch = actor->crouch;
+            crouch = actor->stationary_crouch;
     }
     actor_unit_control_crouch(actor_index, crouch);
     actor_movement_update_posing(actor_index);
@@ -2181,7 +2181,7 @@ long actor_get_movement_type(long actor_index)
                 movement = 51;
             else
             {
-                switch (actor->behavior_mode)
+                switch (actor->state_mode)
                 {
                 case 1:
                 case 3:
@@ -2207,7 +2207,7 @@ long actor_get_movement_type(long actor_index)
     else if (movement != 145)
         return movement;
     else if ((actor->flags & 1) == 0 &&
-        (game_globals->options.game_mode != 1 || (actor->team != 1 && game_team_is_enemy((e_game_team)actor->team, _game_team_player))))
+        (game_globals->options.game_mode != 1 || (actor->team_index != 1 && game_team_is_enemy((e_game_team)actor->team_index, _game_team_player))))
         movement = 138;
     return movement;
 }
@@ -2575,7 +2575,7 @@ float actor_moving_vehicle_desired_speed(long actor_index, long object_index, co
     {
         if ((_rotl(actor->destination_orders.flags.m_storage, 30) & 1) == 0)
         {
-            float distance_to_goal = distance2d(point, &path->endpoint.point.xy);
+            float distance_to_goal = distance2d(point, &path->endpoint_point.point.xy);
             if (!(distance_to_goal >= boost))
             {
                 float goal_base = vehicle->ai_min_throttle_scale_goal;
@@ -2588,7 +2588,7 @@ float actor_moving_vehicle_desired_speed(long actor_index, long object_index, co
             if (actor_goal != 0.0f)
             {
                 real_vector2d delta;
-                vector_from_points2d(point, &path->endpoint.point.xy, &delta);
+                vector_from_points2d(point, &path->endpoint_point.point.xy, &delta);
                 float distance_to_goal = sqrtf(delta.j * delta.j + delta.i * delta.i);
                 if (!(distance_to_goal >= boost))
                 {
@@ -3537,7 +3537,7 @@ e_movement_result actor_move_calculate_climbing_movement(
                     *result = *global_zero_vector3d;
                     actor->flags |= FLAG(10);
                     actor->flags &= ~FLAG(9);
-                    if (actor->pathfinding_sector_ref == step->sector_ref)
+                    if (actor->sector_ref == step->sector_ref)
                     {
                         movement_result = _movement_complete;
                     }
@@ -3659,8 +3659,8 @@ float actor_moving_vehicle_round_turn(long actor_index, long vehicle_index, shor
         ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.reference_frame(), &local_direction, &local_direction);
         ai_reference_frame_inverse_transform_point(actor->pathfinding_point.reference_frame(), &local_position, &local_position);
         pathfinding_test_pill2d_result collision;
-        if (actor->pathfinding_sector_ref.valid() &&
-            pathfinding_test_pill2d(false, obstacle_list, -1, 2, true, &local_position, actor->pathfinding_sector_ref, g_sector_none,
+        if (actor->sector_ref.valid() &&
+            pathfinding_test_pill2d(false, obstacle_list, -1, 2, true, &local_position, actor->sector_ref, g_sector_none,
                 &local_direction, vehicle_properties->ai_pathfinding_radius, length, false, false, false, 0, &collision))
             break;
         float cosine = dot_product2d(&aim_direction, &direction);

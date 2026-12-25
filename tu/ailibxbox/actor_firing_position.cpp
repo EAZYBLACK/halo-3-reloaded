@@ -235,7 +235,7 @@ extern "C" bool consider_firing_position(long actor_index, actor_datum *actor, f
                 if (tr3 != actor_index && tr3 != -1) {
                     actor_datum *owner;
                     owner = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(tr3)];
-                    if (owner->team == actor->team) {
+                    if (owner->team_index == actor->team_index) {
                         real_point3d point;
                         ::ai_point_get_position(&definition->point, &point);
                         float tf0;
@@ -1234,9 +1234,9 @@ bool firing_position_setup_current_definition(long actor_index)
  firing_position_definition *definition = &global_current_firing_position_definition;
  if (actor_firing_position_location_valid(&actor->position.location.cluster_reference)) {
   actor_find_pathfinding_location(actor_index);
-  if (actor->pathfinding_sector_ref.valid()) {
+  if (actor->sector_ref.valid()) {
    definition->area = -1;
-   definition->sector = actor->pathfinding_sector_ref;
+   definition->sector = actor->sector_ref;
    definition->point = actor->pathfinding_point;
    definition->normal.yaw = 0.0f;
    definition->normal.pitch = 0.0f;
@@ -1342,7 +1342,7 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
       squad->follow_target_unit_index != -1)
   {
    unit_datum *object = (unit_datum *)datum_get<s_object_header>(object_header_data, squad->follow_target_unit_index)->datum;
-   if (!game_team_is_enemy((e_game_team)actor->team, (e_game_team)object->unit.team)) {
+   if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->unit.team)) {
     float minimum_squared, maximum_squared;
     actor_get_desired_follow_range(actor_index, squad->follow_target_unit_index, &minimum_squared, &maximum_squared);
     float minimum = square_root(minimum_squared);
@@ -2055,7 +2055,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
    while (context->attack_vector_count < 32 && cur != -1) {
     long idx = cur;
     actor_datum *other = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(cur)];
-    cur = other->next_clump_actor_index;
+    cur = other->clump_next_actor_index;
     real_vector3d aiming;
     if (other != actor && other->root_vehicle_index == -1 && actor_attacking_target(idx, &aiming)) {
      context->attack_vectors[context->attack_vector_count].type = 0;
@@ -2374,7 +2374,7 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
             }
         }
         if (!any_within_radius && !any_outside_radius && !context->flying && !actor->in_midair &&
-            (!actor->pathfinding_sector_ref.valid() || (*area_path_state_valid && count > 0 && area_path_state->node_count < 30)))
+            (!actor->sector_ref.valid() || (*area_path_state_valid && count > 0 && area_path_state->node_count < 30)))
             actor->isolation_count++;
         else
             actor->isolation_count = 0;
@@ -3009,7 +3009,7 @@ void pre_evaluator_obstacles(long actor_index, firing_position_evaluation_contex
  long ignored_object_index = actor->unit_index;
  if (actor->root_vehicle_index == -1) obstacle_flags = 0x187;
  actor_find_pathfinding_location(actor_index);
- c_sector_ref *sector_ptr = &actor->pathfinding_sector_ref;
+ c_sector_ref *sector_ptr = &actor->sector_ref;
  if (sector_ptr->valid()) {
   get_sector_normal(pathfinding_get_sector(*sector_ptr), &normal, true);
   float x = fabsf(normal.i);

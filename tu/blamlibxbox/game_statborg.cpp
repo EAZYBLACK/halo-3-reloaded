@@ -324,8 +324,8 @@ void c_game_statborg::record_player_death(long player_index, long killer_player_
   adjust_player_stat(killer_player_index, _statborg_entry_betrayals, 1, 11, true);
   game_results_damage_statistic_increment(absolute_killer_index, 2, damage_type, 1);
   player_datum *player = &((player_datum *)tls_player_data()->data)[absolute_player_index];
-  if (player->respawn_player_index == -1) {
-   player->respawn_player_index = killer_player_index;
+  if (player->last_betrayer_player_index == -1) {
+   player->last_betrayer_player_index = killer_player_index;
    ::simulation_action_game_engine_player_update((short)player_index, 1024);
   }
  }

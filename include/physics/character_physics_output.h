@@ -22,7 +22,7 @@ struct s_character_physics_update_output_datum {
     real_vector3d up;
     real_matrix3x3 local_space_rotation; // (ground update copies its support rotation)
     bool is_origin_translated_flag;
-    real_point3d origin;
+    real_point3d translated_origin;
     real_vector3d surface_velocity;
 };
 

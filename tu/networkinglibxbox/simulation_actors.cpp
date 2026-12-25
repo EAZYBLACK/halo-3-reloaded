@@ -45,7 +45,7 @@ bool c_simulation_actor::generate_control(long *unit_index, unit_control_data *c
     }
     if (m_control_time != -1 &&
         game_ticks_to_seconds((float)(game_time_get() - m_control_time)) <
-            g_network_configuration.simulation_actor_control_timeout)
+            g_network_configuration.simulation_action_persist_time)
     {
         *unit_index = m_unit_index;
         memcpy(control, &m_control, sizeof(unit_control_data));

@@ -2145,7 +2145,7 @@ static bool projectile_player_contact(const s_collision_test_flags &flags, const
         return false;
     const player_datum *player = (const player_datum *)datum_try_and_get(player_data, ((const unit_datum *)object)->unit.player_index);
     return player && hit_registration::continuous_target(instance->object_index, player->unit_index,
-        player->ticks_with_unit, player->flags) &&
+        player->with_unit_timer, player->flags) &&
         hit_registration::embedded_contact(instance, model_flags, point, vector, hit);
 }
 

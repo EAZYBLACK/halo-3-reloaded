@@ -507,7 +507,7 @@ long human_count(void)
     players.m_iterator.m_iterator.data = tls_player_data();
     while (players.next()) {
         if (!infection_player_is_zombie(players.m_iterator.m_iterator.index) && (!game_engine_limited_lives_active() || ((player_datum
-            *)players.m_iterator.m_datum)->lives > 0))
+            *)players.m_iterator.m_datum)->remaining_lives > 0))
             count++;
     }
     return count;
@@ -891,7 +891,7 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
         {
             if (human_count() == 0)
                 award_last_human_bonus(victim);
-            if ((game_engine_limited_lives_active() && infection_player_get(victim)->lives == 0) || player_is_zombie(killer))
+            if ((game_engine_limited_lives_active() && infection_player_get(victim)->remaining_lives == 0) || player_is_zombie(killer))
             {
                 statborg->adjust_player_stat(victim, _statborg_entry_infection_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
                 game_results_statistic_increment(victim_absolute_index, _infection_team_none,

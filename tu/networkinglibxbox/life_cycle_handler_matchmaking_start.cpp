@@ -164,14 +164,14 @@ void c_life_cycle_state_handler_matchmaking_start::handle_session_event(const s_
     c_life_cycle_state_manager *manager = m_manager;
     if (event->type == 9)
     {
-        manager->m_matchmaking_quality.m_event_9_pending = true;
+        manager->m_matchmaking_quality.m_searching = true;
     }
     else if (event->type == 10)
     {
         if (m_start_mode == 1)
-            manager->m_matchmaking_quality.m_event_10_alternate_pending = true;
+            manager->m_matchmaking_quality.m_gathering_by_force = true;
         else
-            manager->m_matchmaking_quality.m_event_10_pending = true;
+            manager->m_matchmaking_quality.m_gathering = true;
     }
 }
 
@@ -455,7 +455,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     long last_warning_time = m_last_warning_toast_time;
     if (last_warning_time == -1 ||
         matchmaking_start_network_time_get() - last_warning_time >=
-            g_network_configuration.nat_warning_interval_seconds * 1000)
+            g_network_configuration.warning_toast_minimum_time_seconds * 1000)
     {
         s_network_quality_data network_quality;
         long nat, value_a, value_b;
@@ -593,7 +593,7 @@ void c_life_cycle_state_handler_matchmaking_start::update()
                         m_waiting_to_start_timer = matchmaking_start_network_time_get();
                     }
                     if (matchmaking_start_network_time_since(m_waiting_to_start_timer) >=
-                        g_network_configuration.squad_start_failure_give_up_time_msec)
+                        g_network_configuration.matchmaking_start_failure_wait_time_ms)
                     {
                         squad_allowed_to_start_matchmaking(true);
                         squad_parameters->m_parameters.session_mode.set(_network_session_mode_idle);

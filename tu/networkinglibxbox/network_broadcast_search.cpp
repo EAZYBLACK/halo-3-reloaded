@@ -71,8 +71,8 @@ bool network_banhammer_controller_idle_for_too_long(e_controller_index controlle
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
     bool idle_for_too_long = false;
     if ((controller->flags & 1) != 0 &&
-        (network_time_since(controller->stick_input_changed_time) >= g_network_configuration.controller_idle_timeout_seconds * 1000 ||
-         network_time_since(controller->button_input_changed_time) >= g_network_configuration.controller_idle_timeout_seconds * 1000))
+        (network_time_since(controller->stick_input_changed_time) >= g_network_configuration.idle_controller_timeout_seconds * 1000 ||
+         network_time_since(controller->button_input_changed_time) >= g_network_configuration.idle_controller_timeout_seconds * 1000))
     {
         idle_for_too_long = true;
     }

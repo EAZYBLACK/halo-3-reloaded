@@ -803,10 +803,10 @@ void impacts_create_orphaned_impacts(void)
     iterator.m_datum = 0;
     iterator.m_signature = 0x86868686;
     iterator.m_type_flags = 0x1cdf;
-    iterator.m_header_mask = 0;
-    iterator.m_match_flags = 0;
+    iterator.m_header_flags = 0;
+    iterator.m_iteration_match_flags = 0;
     long resume_index = g_impacts_globals->object_iteration_next_absolute_index;
-    iterator.m_absolute_index = resume_index > 0 ? resume_index : 0;
+    iterator.m_next_absolute_index = resume_index > 0 ? resume_index : 0;
     iterator.m_index = -1;
     g_impacts_globals->object_iteration_next_absolute_index = -1;
     if (!iterator.next())
@@ -907,7 +907,7 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
         for (long edge_constraint_index = 0; edge_constraint_index < edge->constraints.count; edge_constraint_index++) {
             s_physics_model_node_constraint_edge_constraint *edge_constraint = &((s_physics_model_node_constraint_edge_constraint
                 *)edge->constraints.address)[edge_constraint_index];
-            if (edge_constraint->type == reference.type && edge_constraint->index == reference.index) {
+            if (edge_constraint->constraint_type == reference.type && edge_constraint->constraint_type_index == reference.index) {
                 if (edge_constraint->flags & (1 << 1))
                     create = false;
                 break;

@@ -136,7 +136,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_leaving()
             const s_hopper_skill_match_state *hopper = *(s_hopper_skill_match_state **)&g_multiplayer_game_hopper_globals;
 
             if (online_get_nat_type() == _online_nat_type_strict) {
-                if (elapsed_seconds >= g_network_configuration.stream_period) {
+                if (elapsed_seconds >= g_network_configuration.matchmaking_search_give_up_time_seconds) {
                     c_network_session *session = m_manager->m_active_squad_session;
                     network_session_parameter_matchmaking_messaging_set(
                         &session->get_session_parameters()->m_parameters.matchmaking_messaging, 1);
@@ -215,7 +215,7 @@ static __forceinline bool life_cycle_handler_matchmaking_find_match_pending_qose
     bool result = false;
     if (seeker->m_current_session_search_index >= 0) {
         const s_matchmaking_session_search *search = &seeker->m_session_searches[seeker->m_current_session_search_index];
-        result = search->uncontacted > 0 || search->contacting > 0;
+        result = search->qos_desired_count > 0 || search->probe_only_qos_completed_count > 0;
     }
     return result;
 }
@@ -223,13 +223,13 @@ static __forceinline long life_cycle_handler_matchmaking_find_match_joinable_cou
 {
     long count = 0;
     if (seeker->m_current_session_search_index >= 0)
-        count = seeker->m_session_searches[seeker->m_current_session_search_index].contacted;
+        count = seeker->m_session_searches[seeker->m_current_session_search_index].full_qos_completed_count;
     return count;
 }
 static __forceinline void life_cycle_handler_matchmaking_find_match_notify_join_failed(
     c_matchmaking_seeker *seeker, const s_transport_session_description *description, long reason)
 {
-    ++seeker->m_session_searches[seeker->m_current_session_search_index].join_failures[reason];
+    ++seeker->m_session_searches[seeker->m_current_session_search_index].join_results[reason];
     network_session_tracker_mark_session_unsuitable(description, _session_unsuitable_join_failed);
 }
 static __forceinline s_networking_join_data *life_cycle_handler_matchmaking_find_match_join_data()
@@ -280,10 +280,10 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
             m_seeker.set_session_properties(&composition.session_properties);
         m_seeker.update();
         long search_time = network_time_since(m_seeker.get_current_search_start_time());
-        bool stale = search_time >= g_network_configuration.search_stale_timeout;
+        bool stale = search_time >= g_network_configuration.matchmaking_find_match_search_results_stale_ms;
         bool can_join = !life_cycle_handler_matchmaking_find_match_pending_qoses(&m_seeker) ||
-            life_cycle_handler_matchmaking_find_match_joinable_count(&m_seeker) >= g_network_configuration.minimum_joinable_sessions ||
-            network_time_since(search_time) >= g_network_configuration.join_delay;
+            life_cycle_handler_matchmaking_find_match_joinable_count(&m_seeker) >= g_network_configuration.matchmaking_find_match_joinable_session_threshold ||
+            network_time_since(search_time) >= g_network_configuration.matchmaking_find_match_join_wait_time_ms;
         if (stale && !(m_update_flags.m_storage & 2)) {
             if (m_seeker.m_flags.m_storage & 4)
                 m_seeker.m_flags.m_storage &= ~4;
@@ -311,7 +311,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
                 if (result != 0) {
                     life_cycle_handler_matchmaking_find_match_notify_join_failed(&m_seeker, &m_session.description, result);
                 } else {
-                    manager->m_matchmaking_quality.m_ping = m_session.qos_status.ping_msec_median;
+                    manager->m_matchmaking_quality.m_ping_msec = m_session.qos_status.ping_msec_median;
                     squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_slave);
                 }
                 m_update_flags.m_storage &= ~2;

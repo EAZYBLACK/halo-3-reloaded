@@ -441,7 +441,7 @@ void simulation_action_pickup_ammo(long unit_index, long item_definition_index, 
             event_data.pickup_type = 1;
             event_data.count = amount;
             simulation_event_generate_exclusive(_simulation_event_type_unit_pickup, 1, references, unit->unit.player_index,
-                sizeof(event_data), &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
+                sizeof(event_data), &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
         }
     }
 }
@@ -1059,7 +1059,7 @@ void simulation_action_damage_section_response(long object_index,
             event_data.response.response_index = response_index;
             event_data.response.type = response_type;
             simulation_event_generate(_simulation_event_type_damage_section_response, 1, references, -1, sizeof(event_data), &event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_damage_section_response].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_damage_section_response].cancel_timer_milliseconds);
         }
     }
 }
@@ -1110,7 +1110,7 @@ void simulation_action_projectile_attached(
             else
                 location_invalidate((s_location *)event_data.location);
             simulation_event_generate(_simulation_event_type_projectile_attached, 2, references, -1, sizeof(event_data), &event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_projectile_attached].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_projectile_attached].cancel_timer_milliseconds);
         }
     }
 }
@@ -1145,7 +1145,7 @@ void simulation_action_projectile_detonate(long projectile_index, unsigned long 
                 // match: 0x3c14b8: removal is locally identical but renumbers TU IL, flipping detonate's relevance-address schedule (lwz r9/addis r3,r9,1)
                 c_simulation_event_handler * __restrict event_handler = simulation_game_action_event_handler(world);
                 event_handler->send_event(_simulation_event_type_projectile_effect, 0, 0, ~0ul, sizeof(event_data), &event_data,
-                    g_network_configuration.event_relevance[_simulation_event_type_projectile_effect].cancel_timer_milliseconds);
+                    g_network_configuration.simulation_events[_simulation_event_type_projectile_effect].cancel_timer_milliseconds);
             }
         }
     }
@@ -1239,7 +1239,7 @@ void simulation_action_damage_aftermath(long object_index, const s_damage_afterm
             event_data.damage_reporting_info = result->reporting_info;
             event_data.special_death_type = result->special_death_type;
             simulation_event_generate(_simulation_event_type_damage_aftermath, 2, object_indices, -1, sizeof(event_data), &event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_damage_aftermath].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_damage_aftermath].cancel_timer_milliseconds);
             }
         }
     }
@@ -1265,7 +1265,7 @@ void simulation_action_pickup_equipment(long unit_index, long equipment_definiti
             event_data.equipment.definition_index = equipment_definition_index;
             event_data.type = 2;
             simulation_event_generate_exclusive(_simulation_event_type_unit_pickup, 1, references, unit->unit.player_index,
-                sizeof(event_data), &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
+                sizeof(event_data), &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
         }
     }
 }
@@ -1285,7 +1285,7 @@ void simulation_action_unit_exit_vehicle(long unit_index)
             event_data.seat_index = unit->unit.parent_seat_index;
             memset(&event_data.flags, 0, sizeof(event_data.flags));
             simulation_event_generate(_simulation_event_type_unit_exit_vehicle, 2, references, -1, sizeof(event_data), &event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_unit_exit_vehicle].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_unit_exit_vehicle].cancel_timer_milliseconds);
         }
     }
 }
@@ -1312,7 +1312,7 @@ void simulation_request_player_event(const s_player_editor_request_event_data *e
                 ~0ul,
                 120,
                 event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_player_editor_request].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_player_editor_request].cancel_timer_milliseconds);
         }
     }
 }
@@ -1341,7 +1341,7 @@ void simulation_request_player_respawn_target(long player_index, long target_ind
             // match: 0x3c2cf8: pointer __restrict qualifier prevents alias reload
             c_simulation_event_handler * __restrict event_handler = simulation_game_action_event_handler(world);
             event_handler->send_event(_simulation_event_type_player_respawn_request, 0, 0, ~0ul, sizeof(request), request,
-                g_network_configuration.event_relevance[_simulation_event_type_player_respawn_request].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_player_respawn_request].cancel_timer_milliseconds);
         }
     }
 }
@@ -1354,9 +1354,9 @@ void simulation_request_object_refresh(long object_index)
         if (object->simulation_last_position_time != -1)
         {
             if ((float)(game_time_globals->time - object->simulation_last_position_time) * game_time_globals->tick_length >=
-                g_network_configuration.object_refresh_minimum_time)
+                g_network_configuration.position_update_recent_seconds)
             {
-                float distance = g_network_configuration.object_refresh_minimum_distance;
+                float distance = g_network_configuration.position_update_minimum_distance;
                 real_point3d position;
                 object_get_origin(object_index, &position);
                 if (simulation_game_action_distance_squared(&position, &object->simulation_last_position) > distance * distance)
@@ -1364,7 +1364,7 @@ void simulation_request_object_refresh(long object_index)
                     long event_data;
                     memset(&event_data, 0, sizeof(event_data));
                     simulation_event_generate(_simulation_event_type_object_refresh, 1, &object_index, -1, sizeof(event_data), &event_data,
-                        g_network_configuration.event_relevance[_simulation_event_type_object_refresh].cancel_timer_milliseconds);
+                        g_network_configuration.simulation_events[_simulation_event_type_object_refresh].cancel_timer_milliseconds);
                     object->simulation_last_position_time = game_time_globals->time;
                 }
             }
@@ -1535,7 +1535,7 @@ void simulation_action_multiplayer_event(const s_game_engine_event_data *source)
                     count,
                     sizeof(event),
                     &event,
-                    g_network_configuration.event_relevance[_simulation_event_type_game_engine].cancel_timer_milliseconds);
+                    g_network_configuration.simulation_events[_simulation_event_type_game_engine].cancel_timer_milliseconds);
     }
 }
 
@@ -1559,7 +1559,7 @@ void simulation_action_weapon_effect(long weapon_index, const real_point3d *posi
                 event_data.effect_type = effect_type;
                 event_data.position = *position;
                 simulation_event_generate(_simulation_event_type_weapon_effect, 1, references, -1, sizeof(event_data), &event_data,
-                    g_network_configuration.event_relevance[_simulation_event_type_weapon_effect].cancel_timer_milliseconds);
+                    g_network_configuration.simulation_events[_simulation_event_type_weapon_effect].cancel_timer_milliseconds);
             }
         }
     }
@@ -1579,7 +1579,7 @@ extern "C" void simulation_action_pickup_powerup(long object_index, long value)
             long references[1] = { object_index };
             event_data.type = 3;
             simulation_event_generate_exclusive(_simulation_event_type_unit_pickup, 1, references, object->unit.player_index,
-                sizeof(event_data), &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
+                sizeof(event_data), &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
         }
     }
 }
@@ -1598,7 +1598,7 @@ void simulation_action_unit_board_vehicle(long unit_index)
             references[1] = unit->object.parent_object_index;
             long event_data = unit->unit.parent_seat_index;
             simulation_event_generate(_simulation_event_type_unit_board_vehicle, 2, references, -1, sizeof(event_data), &event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_unit_board_vehicle].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_unit_board_vehicle].cancel_timer_milliseconds);
         }
     }
 }
@@ -1623,7 +1623,7 @@ void simulation_action_unit_grenade_initiate(long unit_index, short grenade_type
                     &unit_index,
                     controlling_player_index,
                     sizeof(event_data),
-                    &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_throw_initiate].cancel_timer_milliseconds);
+                    &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_throw_initiate].cancel_timer_milliseconds);
             }
         }
     }
@@ -1664,7 +1664,7 @@ void simulation_action_unit_melee_initiate(long unit_index, long melee_index, lo
                 controlling_player_index,
                 sizeof(event_data),
                 event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_unit_melee_initiate].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_unit_melee_initiate].cancel_timer_milliseconds);
         }
     }
 }
@@ -1687,7 +1687,7 @@ extern "C" void simulation_action_unit_melee_clang(long type, const real_point3d
             // match: 0x3c2148: pointer __restrict qualifier prevents alias reload
             c_simulation_event_handler *__restrict handler = simulation_game_action_event_handler(world);
             handler->send_event(_simulation_event_type_unit_melee_clang, 0, 0, ~0ul, sizeof(data), &data,
-                g_network_configuration.event_relevance[_simulation_event_type_unit_melee_clang].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_unit_melee_clang].cancel_timer_milliseconds);
         }
     }
 }
@@ -1707,7 +1707,7 @@ void simulation_action_unit_reload(long unit_index, bool successful, bool empty)
             event_data.successful = successful;
             event_data.empty = empty;
             simulation_event_generate(_simulation_event_type_weapon_reload, 1, &unit_index, controlling_player_index, sizeof(event_data),
-                &event_data, g_network_configuration.event_relevance[_simulation_event_type_weapon_reload].cancel_timer_milliseconds);
+                &event_data, g_network_configuration.simulation_events[_simulation_event_type_weapon_reload].cancel_timer_milliseconds);
         }
     }
 }
@@ -1726,7 +1726,7 @@ extern "C" void simulation_action_unit_interrupt_reload(long unit_index, bool su
             event_data.successful = successful;
             event_data.empty = empty;
             simulation_event_generate(_simulation_event_type_weapon_reload, 1, &unit_index, controlling_player_index, sizeof(event_data),
-                &event_data, g_network_configuration.event_relevance[_simulation_event_type_weapon_reload].cancel_timer_milliseconds);
+                &event_data, g_network_configuration.simulation_events[_simulation_event_type_weapon_reload].cancel_timer_milliseconds);
         }
     }
 }
@@ -1758,7 +1758,7 @@ void simulation_action_weapon_empty_click(long weapon_index)
                     references,
                     controlling_player_index,
                     sizeof(event_data),
-                    &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_melee_initiate].cancel_timer_milliseconds);
+                    &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_melee_initiate].cancel_timer_milliseconds);
             }
         }
     }
@@ -1780,7 +1780,7 @@ extern "C" void simulation_request_put_away_weapon(long unit_index, short set_in
             event_data.unit_inventory_index = unit->unit.current_weapon_set.weapon_indices[set_index];
             event_data.weapon_definition_index = ((object_datum *)object_get_and_verify_type(weapon_index, 4))->definition_index;
             simulation_event_generate(_simulation_event_type_weapon_put_away, 1, &unit_index, -1, sizeof(event_data), &event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_weapon_put_away].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_weapon_put_away].cancel_timer_milliseconds);
         }
     }
 }
@@ -1800,7 +1800,7 @@ extern "C" void simulation_request_drop_weapon(long unit_index, short set_index)
             event_data.unit_inventory_index = unit->unit.current_weapon_set.weapon_indices[set_index];
             event_data.weapon_definition_index = ((object_datum *)object_get_and_verify_type(weapon_index, 4))->definition_index;
             simulation_event_generate(_simulation_event_type_weapon_drop, 1, &unit_index, -1, sizeof(event_data), &event_data,
-                g_network_configuration.event_relevance[_simulation_event_type_weapon_drop].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_weapon_drop].cancel_timer_milliseconds);
         }
     }
 }
@@ -1911,7 +1911,7 @@ extern "C" void simulation_request_unit_throw_release(
             }
         }
         simulation_event_generate(_simulation_event_type_unit_throw_release, 1, &unit_index, -1, sizeof(data), &data,
-            g_network_configuration.event_relevance[_simulation_event_type_unit_throw_release].cancel_timer_milliseconds);
+            g_network_configuration.simulation_events[_simulation_event_type_unit_throw_release].cancel_timer_milliseconds);
     }
 }
 
@@ -1973,7 +1973,7 @@ extern "C" void simulation_request_unit_melee_damage(long unit_index,
             }
         }
         simulation_event_generate(_simulation_event_type_unit_melee_damage, 2, references, -1, sizeof(event_data), &event_data,
-            g_network_configuration.event_relevance[_simulation_event_type_unit_melee_damage].cancel_timer_milliseconds);
+            g_network_configuration.simulation_events[_simulation_event_type_unit_melee_damage].cancel_timer_milliseconds);
     }
 }
 
@@ -2006,7 +2006,7 @@ void simulation_request_player_editor(long player_index, enum e_player_editor_re
             ~0ul,
             sizeof(event_data),
             &event_data,
-            g_network_configuration.event_relevance[_simulation_event_type_player_editor_request].cancel_timer_milliseconds);
+            g_network_configuration.simulation_events[_simulation_event_type_player_editor_request].cancel_timer_milliseconds);
     }
 }
 
@@ -2032,7 +2032,7 @@ extern "C" void simulation_request_pickup_weapon(long unit_index, long weapon_in
         memcpy(&event_data.weapon_set,
             &((unit_datum *)object_get_and_verify_type(unit_index, 8195))->unit.current_weapon_set_storage, sizeof(s_unit_weapon_set));
         simulation_event_generate(_simulation_event_type_weapon_pickup, 2, references, -1, sizeof(event_data), &event_data,
-            g_network_configuration.event_relevance[_simulation_event_type_weapon_pickup].cancel_timer_milliseconds);
+            g_network_configuration.simulation_events[_simulation_event_type_weapon_pickup].cancel_timer_milliseconds);
     }
 }
 
@@ -2251,7 +2251,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                         references[1],
                         sizeof(event_data),
                         &event_data,
-                        g_network_configuration.event_relevance[_simulation_event_type_weapon_fire].cancel_timer_milliseconds);
+                        g_network_configuration.simulation_events[_simulation_event_type_weapon_fire].cancel_timer_milliseconds);
             }
         }
     }
@@ -2292,9 +2292,9 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
                 long object_index = collision->object_index;
                 event_data.projectile_definition_index = projectile->definition_index;
                 event_data.material_effect_scale = fraction;
-                event_data.error = velocity;
+                event_data.material_effect_error = velocity;
                 event_data.impact_direction_normal = *direction;
-                event_data.normal = collision->plane.n;
+                event_data.collision_plane_normal = collision->plane.n;
                 event_data.material_index = (long)(short)collision->global_material.m_index;
                 event_data.node_index = (long)(short)collision->node_index;
                 event_data.generated_from_impact = from_impact;
@@ -2312,7 +2312,7 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
                     -1,
                     sizeof(event_data),
                     &event_data,
-                    g_network_configuration.event_relevance[_simulation_event_type_projectile_object_impact_effect].cancel_timer_milliseconds);
+                    g_network_configuration.simulation_events[_simulation_event_type_projectile_object_impact_effect].cancel_timer_milliseconds);
             }
             else
             {
@@ -2332,7 +2332,7 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
                     c_simulation_event_handler *__restrict handler =
                         simulation_game_action_event_handler(simulation_game_action_get_world());
                     handler->send_event(_simulation_event_type_projectile_impact_effect, 0, 0, ~0ul, sizeof(event_data), &event_data,
-                        g_network_configuration.event_relevance[_simulation_event_type_projectile_impact_effect].cancel_timer_milliseconds);
+                        g_network_configuration.simulation_events[_simulation_event_type_projectile_impact_effect].cancel_timer_milliseconds);
                 }
             }
         }

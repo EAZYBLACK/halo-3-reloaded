@@ -9,9 +9,9 @@ struct s_sh_light_state {
     long object_index;
     render_lighting final_render_lighting;
     float sampled_lighting_scale;
-    float sh0[9];
-    float sh1[9];
-    float sh2[9];
+    float sh_r[9];
+    float sh_g[9];
+    float sh_b[9];
     long cinematic_lighting_tag_index;
     real_matrix4x3 camera_matrix;
 };

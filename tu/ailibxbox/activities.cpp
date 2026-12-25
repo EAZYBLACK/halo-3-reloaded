@@ -184,7 +184,7 @@ bool actor_activity_set(long actor_datum_index, short new_activity_index, short 
         actor->activity_index = new_activity_index;
         actor->activity_variant_index = activity_variant;
         actor->activity_point_set_index = new_activity_parameter;
-        actor->activity_starting_location = new_activity_flag;
+        actor->starting_location_activity = new_activity_flag;
         stimulus_register(actor_datum_index, _behavior_stimulus_activity,
             (short)game_seconds_to_ticks_round(0.2f), 3);
     }
@@ -207,7 +207,7 @@ s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
         {
             fire_team_definition *cell = (fire_team_definition *)tag_block_get_element_with_size(
                 &squad->fire_team_block, actor->fire_team_index, sizeof(fire_team_definition));
-            if (actor->activity_starting_location)
+            if (actor->starting_location_activity)
             {
                 if (actor->starting_location_index >= 0 && actor->starting_location_index < cell->starting_locations.count)
                 {

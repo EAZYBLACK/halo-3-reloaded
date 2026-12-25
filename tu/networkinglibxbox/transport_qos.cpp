@@ -89,7 +89,7 @@ long transport_qos_target_new(e_transport_qos_type qos_type, long target_count, 
         long probes = g_network_configuration.transport_qos_probe_count[qos_type];
         long bps = bandwidth;
         if (bps == -1)
-            bps = g_network_configuration.transport_qos_bandwidth[qos_type];
+            bps = g_network_configuration.qos_probe_bps[qos_type];
         target_count = target_count > 64 ? 64 : target_count;
         for (long i = 0; i < target_count; i++) {
             qos_kid[i] = &targets[i].session_id;

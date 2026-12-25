@@ -1895,10 +1895,10 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
 // map pack's kind: 1 Heroic, 2 Legendary, 3 Mythic (0 for none and for Cold Storage).
 static __forceinline long game_results_map_pack_type_get(long map_id)
 {
-    for (long map_index = 0; map_index < NUMBEROF(g_network_configuration.map_table); map_index++)
+    for (long map_index = 0; map_index < NUMBEROF(g_network_configuration.map_list); map_index++)
     {
-        if (g_network_configuration.map_table[map_index].map_id == map_id)
-            return g_network_configuration.map_table[map_index].map_pack_type;
+        if (g_network_configuration.map_list[map_index].map_id == map_id)
+            return g_network_configuration.map_list[map_index].dlc_pack;
     }
     return 0;
 }

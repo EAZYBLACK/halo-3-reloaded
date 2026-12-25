@@ -504,7 +504,7 @@ bool game_engine_player_has_shield(long player_index)
     if (game_engine_running() && player_index != -1)
     {
         player_datum *player = player_get(player_index);
-        if (player->traits.m_shield_vitality_traits.get_maximum_shield_vitality() <= 0.0f)
+        if (player->player_traits.m_shield_vitality_traits.get_maximum_shield_vitality() <= 0.0f)
             result = false;
     }
     return result;
@@ -548,8 +548,8 @@ void game_engine_reset_player_unit_timers_for_new_round(void)
     c_player_in_game_iterator iterator;
     iterator.begin();
     while (iterator.next()) {
-        iterator.m_iterator.m_datum->unitless_countdown_ticks = 0;
-        iterator.m_iterator.m_datum->ticks_with_unit = -1;
+        iterator.m_iterator.m_datum->without_unit_timer = 0;
+        iterator.m_iterator.m_datum->with_unit_timer = -1;
     }
 }
 
@@ -938,7 +938,7 @@ void game_engine_get_winning_status(long p0, long *__restrict p1)
 bool game_engine_player_has_infinite_ammo(long player_index)
 {
     bool result = false;
-    if (current_game_engine_entry() && player_get(player_index)->traits.m_weapon_traits.m_infinite_ammo == 2)
+    if (current_game_engine_entry() && player_get(player_index)->player_traits.m_weapon_traits.m_infinite_ammo == 2)
         result = true;
     return result;
 }
@@ -1211,15 +1211,15 @@ extern "C" long game_engine_player_is_dead_and_betrayed_by_griefer(unsigned long
 {
     long result = 0;
     player_datum *player = player_get(player_index);
-    if (player->unit_index == -1 && player->respawn_player_index != -1 && !game_is_playback()) {
+    if (player->unit_index == -1 && player->last_betrayer_player_index != -1 && !game_is_playback()) {
         if (!game_engine_session_is_offline(network_life_cycle_globals_get()->manager.m_active_squad_session)) {
-            player_datum *respawn_player = (player_datum *)datum_try_and_get(player_data, player->respawn_player_index);
+            player_datum *respawn_player = (player_datum *)datum_try_and_get(player_data, player->last_betrayer_player_index);
             if (respawn_player && respawn_player->configuration.client.is_griefer &&
-                player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player->respawn_player_index)] == -1 &&
+                player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player->last_betrayer_player_index)] == -1 &&
                 !TEST_BIT(respawn_player->flags, 1) &&
                 !game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)respawn_player->configuration.host.team_index)) {
                 result = 1;
-                *respawn_player_index = player->respawn_player_index;
+                *respawn_player_index = player->last_betrayer_player_index;
             }
         }
     }
@@ -1232,7 +1232,7 @@ bool game_engine_player_is_out_of_lives(long player_index)
     bool out_of_lives = false;
     if (game_engine_limited_lives_active()) {
         player_datum *player = player_get(player_index);
-        if (player->unit_index == -1 && player->count == 0)
+        if (player->unit_index == -1 && player->remaining_lives == 0)
             out_of_lives = true;
     }
     return out_of_lives;
@@ -1591,16 +1591,16 @@ void game_engine_update_player_target(long player_index)
     long user_index = player_get_first_output_user(player_index);
     if (user_index != -1)
         target_player_index = target_player_from_user(user_index);
-    if (player->target_player_index != target_player_index) {
-        if (player->target_confidence > 0 && target_player_index == -1) {
-            player->target_confidence = (short)(player->target_confidence - lose_ticks > 0 ? player->target_confidence - lose_ticks : 0);
-        } else if (player->target_confidence > 0 && target_player_index != -1) {
-            player->target_confidence = (short)(player->target_confidence - acquire_ticks > 0 ? player->target_confidence - acquire_ticks : 0);
+    if (player->player_display_index != target_player_index) {
+        if (player->player_display_count > 0 && target_player_index == -1) {
+            player->player_display_count = (short)(player->player_display_count - lose_ticks > 0 ? player->player_display_count - lose_ticks : 0);
+        } else if (player->player_display_count > 0 && target_player_index != -1) {
+            player->player_display_count = (short)(player->player_display_count - acquire_ticks > 0 ? player->player_display_count - acquire_ticks : 0);
         }
-        if (player->target_confidence == 0)
-            player->target_player_index = target_player_index;
+        if (player->player_display_count == 0)
+            player->player_display_index = target_player_index;
     } else {
-        player->target_confidence = (short)(player->target_confidence + acquire_ticks > 256 ? 256 : player->target_confidence + acquire_ticks);
+        player->player_display_count = (short)(player->player_display_count + acquire_ticks > 256 ? 256 : player->player_display_count + acquire_ticks);
     }
 }
 
@@ -2572,13 +2572,13 @@ extern "C" void game_engine_update_player(long player_index)
     if (unit_index != -1) {
         unit_datum *unit = game_engine_20_unit_get(unit_index);
         if (unit->object.parent_object_index != -1 && unit->unit.parent_seat_index != -1) {
-            if (player->vehicle_entry_ticks == -1)
-                player->vehicle_entry_ticks = game_tick_rate() * 2;
-            else if (player->vehicle_entry_ticks > 0)
-                player->vehicle_entry_ticks--;
+            if (player->in_vehicle_timer == -1)
+                player->in_vehicle_timer = game_tick_rate() * 2;
+            else if (player->in_vehicle_timer > 0)
+                player->in_vehicle_timer--;
             if (!thread_state_test()) {
                 bool in_seat;
-                switch (player->traits.m_movement_traits.m_vehicle_usage) {
+                switch (player->player_traits.m_movement_traits.m_vehicle_usage) {
                 case 1:
                     in_seat = true;
                     break;
@@ -2593,28 +2593,28 @@ extern "C" void game_engine_update_player(long player_index)
                     action_submit_event(unit_index, 13);
             }
         } else {
-            player->vehicle_entry_ticks = -1;
+            player->in_vehicle_timer = -1;
         }
     }
     if (player->unit_index != -1) {
-        if (player->unitless_countdown_ticks != -1 && thread_state_test())
+        if (player->without_unit_timer != -1 && thread_state_test())
             player->respawn_counter++;
-        player->unitless_countdown_ticks = -1;
-        if (player->ticks_with_unit == -1) {
-            player->ticks_with_unit = 0;
+        player->without_unit_timer = -1;
+        if (player->with_unit_timer == -1) {
+            player->with_unit_timer = 0;
             if (!thread_state_test()) {
-                player->respawn_player_index = -1;
+                player->last_betrayer_player_index = -1;
                 simulation_action_game_engine_player_update((short)player_index, 0x400);
             }
-        } else if (player->ticks_with_unit < 127) {
-            player->ticks_with_unit++;
+        } else if (player->with_unit_timer < 127) {
+            player->with_unit_timer++;
         }
     } else {
-        if (player->unitless_countdown_ticks == -1)
-            player->unitless_countdown_ticks = game_tick_rate();
-        else if (player->unitless_countdown_ticks > 0)
-            player->unitless_countdown_ticks--;
-        player->ticks_with_unit = -1;
+        if (player->without_unit_timer == -1)
+            player->without_unit_timer = game_tick_rate();
+        else if (player->without_unit_timer > 0)
+            player->without_unit_timer--;
+        player->with_unit_timer = -1;
     }
     game_engine_update_player_target(player_index);
     get_current_entry()->player_update(player_index);
@@ -2721,7 +2721,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
                 if (lives_limit == 0u)
                     lives_limit = -1;
                 player_datum *player = iterator.m_iterator.m_datum;
-                player->count = lives_limit;
+                player->remaining_lives = lives_limit;
                 ::simulation_action_game_engine_player_update((short)player_index, 0x200);
                 player->flags |= 8;
             }
@@ -2754,7 +2754,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
         while (c_data_iterator_advance(&iterator))
         {
             player_datum *player = (player_datum *)iterator.m_datum;
-            player->traits.m_shield_vitality_traits.set_shield_multiplier_setting(
+            player->player_traits.m_shield_vitality_traits.set_shield_multiplier_setting(
                 game_engine_get_current_variant()->base_player_traits.m_shield_vitality_traits.m_shield_multiplier, true);
             simulation_action_game_engine_player_update((short)iterator.m_iterator.index, 2);
         }
@@ -2786,7 +2786,7 @@ void game_engine_client_respond_to_new_state(long state)
         while (c_data_iterator_advance(&iterator))
         {
             player_datum *player = (player_datum *)iterator.m_datum;
-            player->traits.m_shield_vitality_traits.set_shield_multiplier_setting(
+            player->player_traits.m_shield_vitality_traits.set_shield_multiplier_setting(
                 game_engine_get_current_variant()->base_player_traits.m_shield_vitality_traits.m_shield_multiplier, true);
         }
         break;
@@ -3081,7 +3081,7 @@ void game_engine_get_change_colors(long player_index, const s_player_appearance 
     {
         player_datum *player = player_get(player_index);
         bool has_teams = game_engine_has_teams();
-        short forced_color = player->traits.m_appearance_traits.m_forced_change_color;
+        short forced_color = player->player_traits.m_appearance_traits.m_forced_change_color;
         if (forced_color >= 2 && forced_color <= 13)
         {
             e_game_team team = (e_game_team)(forced_color - 2);
@@ -3107,7 +3107,7 @@ void game_engine_get_change_colors(long player_index, const s_player_appearance 
             }
             changed = true;
         }
-        long aura = player->traits.m_appearance_traits.m_aura;
+        long aura = player->player_traits.m_appearance_traits.m_aura;
         if (aura != 2)
         {
             if (aura != 3)

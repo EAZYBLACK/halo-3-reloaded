@@ -981,7 +981,7 @@ float compute_adjusted_body_damage(long object_index, const damage_definition *d
         if (object->object_type == 0 && object->unit.player_index != -1) {
             player_datum *player = (player_datum *)datum_try_and_get(player_data, object->unit.player_index);
             if (player) {
-                float resistance = player->traits.m_shield_vitality_traits.get_damage_resistance_percentage();
+                float resistance = player->player_traits.m_shield_vitality_traits.get_damage_resistance_percentage();
                 if (resistance > 0.0001f) {
                     if (resistance >= 1000.0f)
                         resistance_multiplier = 0.0f;
@@ -1274,21 +1274,21 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
         if (value != 0) {
             if (value == player_index >> 16) {
                 if ((unsigned char)game_team_is_enemy((e_game_team)team, (e_game_team)other_team) != 0) {
-                    memmove(player->achievement_damage_info + 1, player->achievement_damage_info,
-            sizeof(player->achievement_damage_info) - sizeof(player->achievement_damage_info[0]));
-                    player->achievement_damage_info[0] = damage_type;
+                    memmove(player->streak_damage_reporting_info + 1, player->streak_damage_reporting_info,
+            sizeof(player->streak_damage_reporting_info) - sizeof(player->streak_damage_reporting_info[0]));
+                    player->streak_damage_reporting_info[0] = damage_type;
                     int detail;
                     detail = damage_type & 3;
                     value = (damage_type >> 2) - 7;
                     int parent_index;
                     switch (value) {
                     case 0:
-                        value = player->achievement_kill_counters[0] + 1;
+                        value = player->needler_kill_count + 1;
                         if (value >= 255) {
                             value = 255;
                         }
                         value = value & 255;
-                        player->achievement_kill_counters[0] = (unsigned char)value;
+                        player->needler_kill_count = (unsigned char)value;
                         if ((unsigned int)value >= 5) {
                             game_grant_achievement_to_player(player_index, _achievement_fear_the_pink_mist);
                             return;
@@ -1332,12 +1332,12 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
                     case _damage_reporting_type_sniper_rifle - 7:
                     case _damage_reporting_type_beam_rifle - 7:
                         if (detail == 1) {
-                            value = player->achievement_kill_counters[1] + 1;
+                            value = player->headshot_kill_count + 1;
                             if (value >= 255) {
                                 value = 255;
                             }
                             value = value & 255;
-                            player->achievement_kill_counters[1] = (unsigned char)value;
+                            player->headshot_kill_count = (unsigned char)value;
                             if ((unsigned int)value >= 10) {
                                 game_grant_achievement_to_player(player_index, _achievement_headshot_honcho);
                                 return;
@@ -1357,7 +1357,7 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
                 } else {
                     if (friendly == 0) {
                         if ((unsigned char)game_team_is_friendly((e_game_team)team, (e_game_team)other_team) != 0) {
-                            memset(player->achievement_damage_info, 0, sizeof(player->achievement_damage_info));
+                            memset(player->streak_damage_reporting_info, 0, sizeof(player->streak_damage_reporting_info));
                         }
                     }
                     return;
@@ -2734,7 +2734,7 @@ static __forceinline bool damage_player_is_immune_to_headshot(long player_index)
     if (game_globals->options.game_mode == 1)
         immune = true;
     else if (game_globals->options.game_mode == 2)
-        immune = datum_get<player_datum>(player_data, player_index)->traits.m_shield_vitality_traits.m_headshot_immunity.m_value == 1;
+        immune = datum_get<player_datum>(player_data, player_index)->player_traits.m_shield_vitality_traits.m_headshot_immunity.m_value == 1;
     return immune;
 }
 
@@ -3486,7 +3486,7 @@ void object_damage_shield(long p0, const damage_definition *damage_definition_pa
                 const player_datum *player = (const player_datum *)datum_try_and_get(player_data, player_index);
                 float resist;
                 if (player != 0)
-                    resist = player->traits.m_shield_vitality_traits.get_damage_resistance_percentage();
+                    resist = player->player_traits.m_shield_vitality_traits.get_damage_resistance_percentage();
                 else
                     resist = 0.0f;
                 if (!(damage_definition->flags & 0x100000) && !(resist <= k_damage_cone_epsilon)) {
@@ -3540,7 +3540,7 @@ void object_damage_shield(long p0, const damage_definition *damage_definition_pa
                 damaged_player = datum_try_and_get(player_data, ally_player_index);
             } else
                 damaged_player = 0;
-            switch ((long)ally->traits.m_shield_vitality_traits.m_vampirism - 1) {
+            switch ((long)ally->player_traits.m_shield_vitality_traits.m_vampirism - 1) {
             case 0:
                 transfer = 0.0f;
                 break;
@@ -3560,7 +3560,7 @@ void object_damage_shield(long p0, const damage_definition *damage_definition_pa
                 transfer = 0.0f;
                 break;
             }
-            ally_max = ally->traits.m_shield_vitality_traits.get_maximum_shield_vitality();
+            ally_max = ally->player_traits.m_shield_vitality_traits.get_maximum_shield_vitality();
             if (damaged_player != 0) {
             if ((unsigned char)game_engine_has_teams() == 0 ||
                 (unsigned char)game_engine_team_is_enemy((e_game_team)ally->configuration.host.team_index,
@@ -3629,7 +3629,7 @@ void object_damage_shield(long p0, const damage_definition *damage_definition_pa
                         if (player_index != -1) {
                             const player_datum *player = (const player_datum *)datum_try_and_get(player_data, player_index);
                             if (player != 0) {
-                                float rate = player->traits.m_shield_vitality_traits.get_shield_recharge_rate_percentage();
+                                float rate = player->player_traits.m_shield_vitality_traits.get_shield_recharge_rate_percentage();
                                 if (!(rate <= 0.0f))
                                     fv12 = fv12 / rate;
                             }
@@ -4286,9 +4286,9 @@ bool object_damage_update(long object_index)
         if (game_is_multiplayer() && (FLAG(object->object_type) & 0x1003) && object->unit.player_index != NONE)
         {
             const player_datum *player = datum_get<const player_datum>(player_data, object->unit.player_index);
-            maximum_shield = player->traits.m_shield_vitality_traits.get_maximum_shield_vitality();
+            maximum_shield = player->player_traits.m_shield_vitality_traits.get_maximum_shield_vitality();
             overshield = 2.0f * maximum_shield;
-            recharge_scale = player->traits.m_shield_vitality_traits.get_shield_recharge_rate_percentage();
+            recharge_scale = player->player_traits.m_shield_vitality_traits.get_shield_recharge_rate_percentage();
         }
         if (!object->m_damage_flags.test(_object_dead_bit) && !object->m_damage_flags.test(_object_shield_depleted_permanently_bit) &&
             object->maximum_shield_vitality > 0.0f)
@@ -4297,7 +4297,7 @@ bool object_damage_update(long object_index)
             if (game_is_multiplayer() && (FLAG(object->object_type) & 0x1003) && object->unit.player_index != NONE)
             {
                 const player_datum *player = datum_get<const player_datum>(player_data, object->unit.player_index);
-                if (player->traits.m_shield_vitality_traits.get_shield_recharge_rate_percentage() < 0.0f)
+                if (player->player_traits.m_shield_vitality_traits.get_shield_recharge_rate_percentage() < 0.0f)
                     decay_shield = true;
             }
             if (object->m_damage_flags.test(_object_shield_over_charging_bit))

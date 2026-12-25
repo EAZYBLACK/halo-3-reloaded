@@ -372,8 +372,8 @@ bool c_game_engine::should_draw_nav_point(long user_index, long player_index) co
         bool friendly = !team_is_enemy((e_game_team)viewing_player->configuration.host.team_index,
             (e_game_team)player->configuration.host.team_index);
         result = (friendly || player->unit_index != -1) &&
-            (player->traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_everyone ||
-             friendly && player->traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_allies);
+            (player->player_traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_everyone ||
+             friendly && player->player_traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_allies);
     }
     return result;
 }
@@ -436,7 +436,7 @@ bool c_game_engine::allow_weapon_pickup(long player_index, long object_index) co
     bool result = game_engine_in_round();
     if (result) {
         const player_datum *player = player_get(tls_player_data(), player_index);
-        result = player->traits.get_weapons_traits()->get_weapon_pickup_allowed();
+        result = player->player_traits.get_weapons_traits()->get_weapon_pickup_allowed();
     }
     return result;
 }
@@ -640,16 +640,16 @@ extern "C" void player_killed_player_check_for_achievements(long killer, long ob
             game_grant_achievement_to_player(killer, 40);
     }
     if ((flags & 0x1ff00) != 0 && killer_player) {
-        long shifted_31a = killer_player->achievement_damage_info[0] >> 2;
-        if (shifted_31a == 21 && ((killer_player->achievement_damage_info[1] & ~3u) == 84))
+        long shifted_31a = killer_player->streak_damage_reporting_info[0] >> 2;
+        if (shifted_31a == 21 && ((killer_player->streak_damage_reporting_info[1] & ~3u) == 84))
             game_grant_achievement_to_player(killer, shifted_31a + 13);
     }
     if ((_rotl(flags, 23) & 1) != 0) {
         game_grant_achievement_to_player(killer, 36);
         if (killer_player) {
-            long shifted_31a = killer_player->achievement_damage_info[0] >> 2;
-            long shifted_31b = killer_player->achievement_damage_info[1] >> 2;
-            if (shifted_31a == 25 && shifted_31b == 25 && ((killer_player->achievement_damage_info[2] & ~3u) == 100))
+            long shifted_31a = killer_player->streak_damage_reporting_info[0] >> 2;
+            long shifted_31b = killer_player->streak_damage_reporting_info[1] >> 2;
+            if (shifted_31a == 25 && shifted_31b == 25 && ((killer_player->streak_damage_reporting_info[2] & ~3u) == 100))
                 game_grant_achievement_to_player(killer, shifted_31a + shifted_31b - 11);
         }
     }
@@ -660,11 +660,11 @@ extern "C" void player_killed_player_check_for_achievements(long killer, long ob
         ((stat_91 = g_current_game_results.statistics.player[killer_index].values[91] >> 1) >= 5) && (stat_91 >= 5))
         game_grant_achievement_to_player(killer, 42);
     if ((_rotl(flags, 15) & 1) != 0 && killer_player) {
-        long shifted_31a = killer_player->achievement_damage_info[0] >> 2;
-        long shifted_31b = killer_player->achievement_damage_info[1] >> 2;
-        long shifted_31c = killer_player->achievement_damage_info[2] >> 2;
-        long shifted_31d = killer_player->achievement_damage_info[3] >> 2;
-        long shifted_31e = killer_player->achievement_damage_info[4] >> 2;
+        long shifted_31a = killer_player->streak_damage_reporting_info[0] >> 2;
+        long shifted_31b = killer_player->streak_damage_reporting_info[1] >> 2;
+        long shifted_31c = killer_player->streak_damage_reporting_info[2] >> 2;
+        long shifted_31d = killer_player->streak_damage_reporting_info[3] >> 2;
+        long shifted_31e = killer_player->streak_damage_reporting_info[4] >> 2;
         if ((shifted_31a == 3 || shifted_31a == 31 || shifted_31a == 32 || shifted_31a == 34)
             && (shifted_31b == 3 || shifted_31b == 31 || shifted_31b == 32 || shifted_31b == 34)
             && (shifted_31c == 3 || shifted_31c == 31 || shifted_31c == 32 || shifted_31c == 34)
@@ -790,7 +790,7 @@ bool c_game_engine::enable_lead_change_messages() const
 
 static __forceinline bool game_engine_default_player_update_recharging(const player_datum *player)
 {
-    long setting = player->traits.m_weapon_traits.m_recharging_grenades;
+    long setting = player->player_traits.m_weapon_traits.m_recharging_grenades;
     if (setting != 1)
         return false;
     else
@@ -848,9 +848,9 @@ void c_game_engine::player_update(long player_index) const
                     player->grenade_recharge_timer = 0;
                 }
             }
-            player->previous_crouch_state = player->crouch_state;
-            player->crouch_state = object->unit.crouch_amount > game_engine_default_player_update_half;
-            if (player->crouch_state != player->previous_crouch_state)
+            player->was_crouched = player->is_crouched;
+            player->is_crouched = object->unit.crouch_amount > game_engine_default_player_update_half;
+            if (player->is_crouched != player->was_crouched)
                 player_changed_crouch_state(player_index);
         }
     }
@@ -888,44 +888,44 @@ void c_game_engine::build_player_update(short player_index, unsigned long *updat
         s_player_navpoint_data *waypoint = &game_engine_default_waypoint_globals()->player_navpoint_data[player_index];
         real_point3d waypoint_position = waypoint->last_living_location;
         bool alive = player->telefrag_timer > 0;
-        short lives_remaining = player->lives;
+        short lives_remaining = player->remaining_lives;
         long last_betrayer;
-        if (player->respawn_player_index == -1)
+        if (player->last_betrayer_player_index == -1)
             last_betrayer = -1;
         else
-            last_betrayer = (unsigned short)player->respawn_player_index;
+            last_betrayer = (unsigned short)player->last_betrayer_player_index;
         if (*update_mask & 1) {
             update->respawn_timer_ticks = respawn_timer_ticks;
             update->waypoint_position = waypoint_position;
             result_mask |= 1;
         }
         if (*update_mask & 2) {
-            if (!update->shield_vitality_traits.equivalent(&player->traits.m_shield_vitality_traits)) {
-                update->shield_vitality_traits.set(&player->traits.m_shield_vitality_traits, false);
+            if (!update->shield_vitality_traits.equivalent(&player->player_traits.m_shield_vitality_traits)) {
+                update->shield_vitality_traits.set(&player->player_traits.m_shield_vitality_traits, false);
                 result_mask |= 2;
             }
         }
         if (*update_mask & 4) {
-            if (!update->weapon_traits.equivalent(&player->traits.m_weapon_traits)) {
-                update->weapon_traits.set(&player->traits.m_weapon_traits, false);
+            if (!update->weapon_traits.equivalent(&player->player_traits.m_weapon_traits)) {
+                update->weapon_traits.set(&player->player_traits.m_weapon_traits, false);
                 result_mask |= 4;
             }
         }
         if (*update_mask & 8) {
-            if (!update->movement_traits.equivalent(&player->traits.m_movement_traits)) {
-                update->movement_traits.set(&player->traits.m_movement_traits, false);
+            if (!update->movement_traits.equivalent(&player->player_traits.m_movement_traits)) {
+                update->movement_traits.set(&player->player_traits.m_movement_traits, false);
                 result_mask |= 8;
             }
         }
         if (*update_mask & 16) {
-            if (!update->appearance_traits.equivalent(&player->traits.m_appearance_traits)) {
-                update->appearance_traits.set(&player->traits.m_appearance_traits, false);
+            if (!update->appearance_traits.equivalent(&player->player_traits.m_appearance_traits)) {
+                update->appearance_traits.set(&player->player_traits.m_appearance_traits, false);
                 result_mask |= 16;
             }
         }
         if (*update_mask & 32) {
-            if (!update->sensor_traits.equivalent(&player->traits.m_sensor_traits)) {
-                update->sensor_traits.set(&player->traits.m_sensor_traits, false);
+            if (!update->sensor_traits.equivalent(&player->player_traits.m_sensor_traits)) {
+                update->sensor_traits.set(&player->player_traits.m_sensor_traits, false);
                 result_mask |= 32;
             }
         }
@@ -965,9 +965,9 @@ void c_game_engine::build_player_update(short player_index, unsigned long *updat
             result_mask |= 16384;
             update->sitting_out = (player->flags >> 12) & 1;
         }
-        if ((*update_mask & 32768) && update->desired_respawn_player != (player->respawn_target_player_index & 0xffff)) {
+        if ((*update_mask & 32768) && update->desired_respawn_player != (player->dead_camera_target_player_index & 0xffff)) {
             result_mask |= 32768;
-            update->desired_respawn_player = (short)player->respawn_target_player_index;
+            update->desired_respawn_player = (short)player->dead_camera_target_player_index;
         }
         if ((*update_mask & 65536) && player->unit_index != -1) {
             update->player_control_aiming = default_object_get(player->unit_index)->unit.desired_aiming_vector;
@@ -997,15 +997,15 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
                 game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location_valid = true;
         }
         if (update_mask & 0x2)
-            player->traits.m_shield_vitality_traits.set(&update->shield_vitality_traits, false);
+            player->player_traits.m_shield_vitality_traits.set(&update->shield_vitality_traits, false);
         if (update_mask & 0x4)
-            player->traits.m_weapon_traits.set(&update->weapon_traits, false);
+            player->player_traits.m_weapon_traits.set(&update->weapon_traits, false);
         if (update_mask & 0x8)
-            player->traits.m_movement_traits.set(&update->movement_traits, false);
+            player->player_traits.m_movement_traits.set(&update->movement_traits, false);
         if (update_mask & 0x10)
-            player->traits.m_appearance_traits.set(&update->appearance_traits, false);
+            player->player_traits.m_appearance_traits.set(&update->appearance_traits, false);
         if (update_mask & 0x20)
-            player->traits.m_sensor_traits.set(&update->sensor_traits, false);
+            player->player_traits.m_sensor_traits.set(&update->sensor_traits, false);
         if (update_mask & 0x40)
             game_engine_default_waypoint_globals()->player_navpoint_data[player_index].current_navpoint_action = update->waypoint_state;
         if (update_mask & 0x80) {
@@ -1018,13 +1018,13 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
             game_engine_default_waypoint_globals()->player_netdebug_data[player_index] = update->timers;
         }
         if (update_mask & 0x200)
-            player->lives = update->lives_remaining;
+            player->remaining_lives = update->lives_remaining;
         if (update_mask & 0x400) {
             player_datum *other = (player_datum *)datum_try_and_get_absolute(tls_player_data(), update->last_betrayer);
             long index = -1;
             if (other)
                 index = datum_absolute_index_to_index(tls_player_data(), update->last_betrayer);
-            player->respawn_player_index = index;
+            player->last_betrayer_player_index = index;
         }
         if (update_mask & 0x800)
             player->respawn_timer_seconds = update->respawn_timer;
@@ -1047,7 +1047,7 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
                 player->flags &= ~0x1000;
         }
         if (update_mask & 0x8000)
-            player->respawn_target_player_index = datum_absolute_index_to_index(tls_player_data(), update->desired_respawn_player);
+            player->dead_camera_target_player_index = datum_absolute_index_to_index(tls_player_data(), update->desired_respawn_player);
         if (update_mask & 0x10000) {
             long player_datum_index = datum_absolute_index_to_index(tls_player_data(), player_index);
             long unit_index = player->unit_index;

@@ -197,7 +197,7 @@ static float bot_player_effective_hop(const player_datum *pl)
     float base_hop = (g_phys.hop > 0.4f) ? g_phys.hop : 0.86f;
     if (!pl)
         return base_hop;
-    float tg = pl->traits.get_movement_traits()->get_gravity();
+    float tg = pl->player_traits.get_movement_traits()->get_gravity();
     if (tg < 0.25f || tg > 3.0f)
         return base_hop;
     // Scale the shared biped measurement for this player, including role changes.

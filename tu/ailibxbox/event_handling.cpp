@@ -122,7 +122,7 @@ bool actor_handle_speech(long actor_index, long other_actor_index, ai_informatio
  bool handled = false;
  if (other_actor_index != NONE) {
   actor_datum *other = datum_get<actor_datum>(actor_data, other_actor_index);
-  if (!game_team_is_enemy((e_game_team)actor->team, (e_game_team)other->team)) {
+  if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)other->team_index)) {
    switch (information->information_type) {
     case 1:
      handled = false;
@@ -275,7 +275,7 @@ void handle_sound(long actor_index, long object_index, short clump_count, bool t
   location = &((unit_datum *)object_get(inl_object_get_ultimate_parent(object_index)))->object.location;
  if (actor_index != -1) {
   actor = datum_get<actor_datum>(actor_data, actor_index);
-  team = actor->team;
+  team = actor->team_index;
  } else if (object->object.object_type == 0) {
   unit_datum *unit = object;
   if (unit->unit.player_index != -1)
@@ -347,7 +347,7 @@ void actor_handle_bump(long actor_index, long object_index)
   enemy = false;
  else if (object->unit.actor_index != NONE) {
   actor_datum *other = datum_get<actor_datum>(actor_data, object->unit.actor_index);
-  enemy = game_team_is_enemy((e_game_team)actor->team, (e_game_team)other->team);
+  enemy = game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)other->team_index);
  }
  if (enemy) {
   prop_perceive(actor_index, object_index, 5, _prop_stimulus_bump, (short)game_seconds_to_ticks_round(1.0f), NONE,

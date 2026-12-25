@@ -103,7 +103,7 @@ __forceinline bool c_online_lsp_manager::has_had_recent_activity()
     bool result = false;
     unsigned long now = GetTickCount();
     long elapsed = now - m_last_use_time;
-    if (elapsed < g_network_configuration.online_lsp.recent_activity_milliseconds)
+    if (elapsed < g_network_configuration.lsp_configuration.recent_activity_milliseconds)
         result = true;
     return result;
 }
@@ -168,7 +168,7 @@ void c_online_lsp_manager::update() {
 }
 long c_online_lsp_manager::get_best_server_index(e_online_lsp_service_type service_type, long *out_score) {
     long best_index = -1;
-    long best_score = g_network_configuration.online_lsp.server_retry_count;
+    long best_score = g_network_configuration.lsp_configuration.server_retry_count;
     long server_index;
     for (server_index = 0; server_index < m_lsp_server_count; server_index++) {
         char description[200];
@@ -290,7 +290,7 @@ bool c_online_lsp_manager::register_best_server(e_online_lsp_service_type servic
         *out_port = m_activated_servers[service_type].port;
         result = true;
     } else {
-        long best_score = g_network_configuration.online_lsp.server_retry_count;
+        long best_score = g_network_configuration.lsp_configuration.server_retry_count;
         long best_server_index = get_best_server_index(service_type, &best_score);
         if (best_server_index != -1) {
             if (best_server_index == m_activated_servers[service_type].server_index) {
@@ -319,7 +319,7 @@ bool c_online_lsp_manager::register_best_server(e_online_lsp_service_type servic
 
 static __forceinline unsigned short online_lsp3_random_port()
 {
-    s_lsp_configuration *configuration = &g_network_configuration.online_lsp;
+    s_lsp_configuration *configuration = &g_network_configuration.lsp_configuration;
     short lower = (short)configuration->port_range_start;
     long upper = configuration->port_range_start + configuration->port_range_count;
     return (unsigned short)random_range(get_local_random_seed_address(), (short)lower, (short)upper);
@@ -328,7 +328,7 @@ static __forceinline void online_lsp3_initialize_configuration()
 {
     s_lsp_configuration empty;
     memset(&empty, 0, sizeof(empty));
-    s_lsp_configuration *configuration = &g_network_configuration.online_lsp;
+    s_lsp_configuration *configuration = &g_network_configuration.lsp_configuration;
     if (memcmp(configuration, &empty, sizeof(empty)) == 0) {
         configuration->port_range_start = 1001;
         configuration->port_range_count = 2;
@@ -369,7 +369,7 @@ e_online_lsp_server_acquire_result c_online_lsp_manager::acquire_server(
                 if (!connected && state == 2) {
                     bool fresh = false;
                     long elapsed = GetTickCount() - m_last_search_start_time;
-                    if (elapsed < g_network_configuration.online_lsp.search_results_fresh_milliseconds)
+                    if (elapsed < g_network_configuration.lsp_configuration.search_results_fresh_milliseconds)
                         fresh = true;
                     if (!fresh) {
                         reset();

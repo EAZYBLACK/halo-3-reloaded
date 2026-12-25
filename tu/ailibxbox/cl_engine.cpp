@@ -788,8 +788,8 @@ void cs_actor_update(long actor_index)
                         remove = true;
                         abort = true;
                     }
-                    else if (((thread->ai_flags & 1) != 0 || script->abort_on_damage) && (actor->body_damage > 0.0f
-                        || actor->shield_damage > 0.0f))
+                    else if (((thread->ai_flags & 1) != 0 || script->abort_on_damage) && (actor->recent_body_damage > 0.0f
+                        || actor->recent_shield_damage > 0.0f))
                     {
                         remove = true;
                         abort = true;
@@ -1422,11 +1422,11 @@ void cs_apply_persistent_state(long actor_index)
             actor->destination_orders.scripted_speed = 0.0f;
         if (script->animation_mode != -1)
             actor->override_movement_type = script->animation_mode;
-        actor->crouch = script->crouch;
+        actor->stationary_crouch = script->crouch;
         actor->moving_crouch = script->crouch;
         actor->walk |= script->walk;
         if (!cs_atom_executing(actor_index, actor->command_index, 3))
-            actor->pose_allowed = true;
+            actor->allow_poses = true;
     }
 }
 

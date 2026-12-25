@@ -441,12 +441,12 @@ extern "C" void game_grief_update(void)
         if (betrayal_count > 0)
         {
             long elapsed = now - g_game_grief_globals.betrayal_decay_time;
-            if (elapsed >= 0 && (unsigned long)elapsed > g_network_configuration.betrayal_decay_interval)
+            if (elapsed >= 0 && (unsigned long)elapsed > g_network_configuration.betrayal_decrement_time)
             {
                 g_game_grief_globals.betrayal_decay_time = now;
                 betrayal_count = game_decrement_grief_count(betrayal_count);
                 global_preferences_set_betrayal_count(betrayal_count);
-                if ((float)betrayal_count < g_network_configuration.betrayal_threshold)
+                if ((float)betrayal_count < g_network_configuration.betrayal_cutoff)
                 {
                     for (e_controller_index controller = first_controller(); controller != _controller_none; controller = next_controller(controller))
                     {
@@ -458,7 +458,7 @@ extern "C" void game_grief_update(void)
         }
         if (quit_count > 0 &&
             (unsigned long)(now - g_game_grief_globals.quit_decay_time) >
-                g_network_configuration.quit_decay_interval)
+                g_network_configuration.eject_decrement_time)
         {
             quit_count = game_decrement_grief_count(quit_count);
             g_game_grief_globals.quit_decay_time = now;

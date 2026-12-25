@@ -776,7 +776,7 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
                 if (!action_executing(unit, _action_vehicle_exit))
                 {
                     bool flag = false;
-                    if (ai_vehicle_get_driver(vehicle, (e_game_team)actor->team) == -1
+                    if (ai_vehicle_get_driver(vehicle, (e_game_team)actor->team_index) == -1
                         && ((unit_datum *)object_get_and_verify_type(actor->root_vehicle_index, NONE))->unit.motion_control_unit_index == -1)
                         flag = true;
                     if (flag)

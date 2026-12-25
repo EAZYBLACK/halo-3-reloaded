@@ -278,7 +278,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
             time_enabled = g_network_time_globals.time_locked;
         }
         long zero = 0;
-        long seconds_remaining = g_network_configuration.matchmaking_veto_countdown -
+        long seconds_remaining = g_network_configuration.prepare_map_veto_timer_seconds -
             (time - countdown_start) / 1000 + 1;
         const long *countdown = seconds_remaining < 0 ? &zero : &seconds_remaining;
         progress->countdown_timer = *countdown;
@@ -294,7 +294,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
             long game_index = progress->game_map_index;
             const s_game_hopper_picked_game *vetoed_game = &games->games[game_index];
             c_matchmaking_quality *quality = manager->get_matchmaking_quality();
-            memcpy(&quality->m_vetoed_game, vetoed_game, sizeof(s_game_hopper_picked_game));
+            memcpy(&quality->m_vetoed_or_played_game, vetoed_game, sizeof(s_game_hopper_picked_game));
             if (progress->current_veto_count > progress->max_veto_count / 2)
             {
                 quality->m_vetoed = true;
@@ -346,19 +346,19 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_countdown(s_repl
         case 5:
         {
             unsigned long start_time = m_countdown_start_time;
-            progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.matchmaking_ready_countdown);
+            progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.prepare_map_vetoed_countdown_timer_seconds);
             break;
         }
         case 4:
         {
             unsigned long start_time = m_countdown_start_time;
-            progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.matchmaking_loading_countdown);
+            progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.prepare_map_veto_failed_countdown_timer_seconds);
             break;
         }
         case 3:
         {
             unsigned long start_time = m_countdown_start_time;
-            progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.matchmaking_verify_countdown);
+            progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.prepare_map_countdown_timer_seconds);
             break;
         }
         }
@@ -630,7 +630,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
                     long elapsed = prepare_map_network_time_since(m_loading_start_time) / 1000;
                     if (!parameters->parameters_transmitted_to_peers(0x180000))
                         progress->map_load_progress_percentage = 99;
-                    else if (elapsed > g_network_configuration.matchmaking_loading_timeout)
+                    else if (elapsed > g_network_configuration.prepare_map_minimum_load_time_seconds)
                     {
                         unsigned long now = prepare_map_network_time_get();
                         long state = progress->state;

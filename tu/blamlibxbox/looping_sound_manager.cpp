@@ -700,7 +700,7 @@ bool track_loop_detail_impulse_sound(long loop_index, long sound_index, const lo
     }
     else if (loop)
     {
-        if (looping_sound_location_get(loop->location) != 0)
+        if (looping_sound_location_get(loop->spatialization_mode) != 0)
         {
             source->translational_velocity = loop->translational_velocity;
             source->orientation = loop->orientation;
@@ -710,18 +710,18 @@ bool track_loop_detail_impulse_sound(long loop_index, long sound_index, const lo
             source->source_flags.set(3, loop->flags.test(3));
             source->override_maximum_distance = loop->override_maximum_distance;
             source->source_flags.set(4, loop->flags.test(4));
-            source->inner_cone_angle = loop->inner;
+            source->inner_cone_angle = loop->quantized_override_inner_cone_angle;
             source->source_flags.set(5, loop->flags.test(5));
-            source->outer_cone_angle = loop->outer;
+            source->outer_cone_angle = loop->quantized_override_outer_cone_angle;
             source->source_flags.set(6, loop->flags.test(6));
-            source->outer_cone_gain = loop->outer_cone_gain;
+            source->outer_cone_gain = loop->override_outer_cone_gain_db;
         }
         else
         {
             detail_sound_initialize_orientation(source);
         }
         source->position = tracking->offset;
-        if (looping_sound_location_get(source->spatialization) == 1 && looping_sound_location_get(loop->location) == 1)
+        if (looping_sound_location_get(source->spatialization) == 1 && looping_sound_location_get(loop->spatialization_mode) == 1)
         {
             source->position.x += loop->position.x;
             source->position.y += loop->position.y;
@@ -1794,7 +1794,7 @@ bool detail_sound_build_impulse_definition(looping_sound_detail *detail, long lo
     signed char encoding = ((s_cache_file_sound_codec *)g_sound_cache_file_gestalt.data->codecs.address)[tag->kind_index].encoding;
     impulse->sound_internal_flags = 16;
     impulse->sound_playback_flags = encoding == 0 ? 2 : 0;
-    if ((loop->location & 0xf0) == 0x10) {
+    if ((loop->spatialization_mode & 0xf0) == 0x10) {
         result = true;
         source->current_spatialization = 1;
         loop_impulse_sound_tracking_data tracking;

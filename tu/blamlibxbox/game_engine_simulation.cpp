@@ -278,8 +278,8 @@ void game_engine_promote_to_simulation_authority(void)
                 long ticks = game_engine_simulation_ticks_per_second();
                 players.m_iterator.m_datum->respawn_timer = GAME_ENGINE_MAX(ticks, players.m_iterator.m_datum->respawn_timer_seconds * ticks);
             }
-            if (game_engine_limited_lives_active() && players.m_iterator.m_datum->count >= 0x8000) {
-                players.m_iterator.m_datum->count = game_engine_get_current_variant()->lives_per_round;
+            if (game_engine_limited_lives_active() && players.m_iterator.m_datum->remaining_lives < 0) {
+                players.m_iterator.m_datum->remaining_lives = game_engine_get_current_variant()->lives_per_round;
                 ::simulation_action_game_engine_player_update((short)player_index, 0x200);
             }
         }

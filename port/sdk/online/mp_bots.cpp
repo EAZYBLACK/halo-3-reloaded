@@ -5171,14 +5171,14 @@ static const long k_bot_radar_memory = 90; // ticks a dot that has gone out is s
 // The tracker's range in world units: 0 when the game type gives no tracker, or one that shows no enemies.
 static float bot_radar_range(const player_datum *me, bool *always)
 {
-    long setting = me->traits.m_sensor_traits.m_motion_tracker;
-    long range_setting = me->traits.m_sensor_traits.m_motion_tracker_range;
+    long setting = me->player_traits.m_sensor_traits.m_motion_tracker;
+    long range_setting = me->player_traits.m_sensor_traits.m_motion_tracker_range;
     if (setting == 0)
         setting = 3;
     *always = (setting == 4); // "enhanced": everyone in range shows, moving or not
     if (setting != 3 && setting != 4)
         return 0.0f; // off, or allies only
-    float meters = range_setting == 0 ? 25.0f : me->traits.m_sensor_traits.get_motion_tracker_range();
+    float meters = range_setting == 0 ? 25.0f : me->player_traits.m_sensor_traits.get_motion_tracker_range();
     return meters * 0.328084f;
 }
 
@@ -5365,7 +5365,7 @@ static void obj_update_roster(long now_tick, s_data_array *players)
         o.unit = pl->unit_index;
         o.respawn_ticks = pl->respawn_timer;
         // Same enemy permission as c_game_engine::should_draw_nav_point.
-        o.public_waypoint = pl->traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_everyone;
+        o.public_waypoint = pl->player_traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_everyone;
         o.alive = o.standing = false;
         o.vel.i = o.vel.j = o.vel.k = 0.0f;
         const object_datum *u = (o.unit != NONE)
@@ -9348,7 +9348,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     float cur_shield = my_unit->object.shield_vitality;
     // Applied traits can change mid-life. A zero reading alone says nothing about
     // whether waiting in cover can restore it.
-    const auto *vitality = me->traits.get_shield_vitality_traits();
+    const auto *vitality = me->player_traits.get_shield_vitality_traits();
     const bool can_recharge = vitality->get_maximum_shield_vitality() > 0.0f &&
         vitality->get_shield_recharge_rate_percentage() > 0.0f;
     float cur_body = my_unit->object.body_vitality;
@@ -11898,7 +11898,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     const int bot_slot = (int)(player_absolute_index & 15);
     float tx_speed = 1.0f, tx_gravity = 1.0f;
     {
-        auto *mt = me->traits.get_movement_traits();
+        auto *mt = me->player_traits.get_movement_traits();
         tx_speed = clampf(mt->get_speed(), 0.25f, 3.0f);
         tx_gravity = clampf(mt->get_gravity(), 0.25f, 3.0f);
     }
@@ -12113,7 +12113,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
                 // a run for cover: that takes the nearest.)
                 prefs.who = &brain;
                 prefs.exploring = intent_kind == _intent_roam && task.kind == _bot_task_none;
-                auto *motion_traits = me->traits.get_movement_traits();
+                auto *motion_traits = me->player_traits.get_movement_traits();
                 float speed = clampf(motion_traits->get_speed(), 0.25f, 3.0f);
                 float gravity = clampf(motion_traits->get_gravity(), 0.25f, 3.0f);
                 prefs.gravity = tx_phys.gravity;

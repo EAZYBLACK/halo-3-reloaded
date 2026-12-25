@@ -460,7 +460,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
 
     if (result == _movement_complete && !last_step && actor->destination_orders.m_destination_type == 3 && actor->destination_orders.flags.test(_destination_perch_bit))
         actor->destination_orders.flags.set(_destination_hit_waypoint_bit, true);
-    actor->crouch = false;
+    actor->stationary_crouch = false;
     actor->moving_crouch = false;
     actor->flying_turn_current_throttle = throttle;
     *desired_facing = desired;

@@ -417,11 +417,11 @@ extern "C" void actor_emotion_update(unsigned short actor_index)
         if (vitality->extended_shield_damage_threshold > 0.0f)
           second = vitality->extended_shield_damage_threshold;
       }
-      if (actor->body_damage > first)
+      if (actor->recent_body_damage > first)
         actor->instantaneous_danger = ai->danger_body_extended_damage;
-      else if (actor->body_damage > 0.0f)
+      else if (actor->recent_body_damage > 0.0f)
         actor->instantaneous_danger = ai->danger_body_damage;
-      else if (actor->shield_damage > second)
+      else if (actor->recent_shield_damage > second)
         actor->instantaneous_danger = ai->danger_shield_extended_damage;
       else
         actor->instantaneous_danger = ai->danger_shield_damage;
@@ -438,20 +438,20 @@ extern "C" void actor_emotion_update(unsigned short actor_index)
     }
   }
   float decay;
-  if (actor->instantaneous_danger > actor->danger) {
+  if (actor->instantaneous_danger > actor->perceived_danger) {
     long ticks = game_seconds_to_ticks_round(0.25f);
     decay = (float)exp((double)(-0.6931472f / (float)ticks));
   } else {
     long ticks = game_seconds_to_ticks_round(1.0f);
     decay = (float)exp((double)(-0.6931472f / (float)ticks));
   }
-  actor->danger = actor->danger + (actor->instantaneous_danger - actor->danger) * (1.0f - decay);
+  actor->perceived_danger = actor->perceived_danger + (actor->instantaneous_danger - actor->perceived_danger) * (1.0f - decay);
   if (actor->combat_status >= 2)
-    actor->behavior_mode = 4;
+    actor->state_mode = 4;
   else if (actor->combat_status >= 1)
-    actor->behavior_mode = 3;
+    actor->state_mode = 3;
   else
-    actor->behavior_mode = 1;
+    actor->state_mode = 1;
 }
 
 character_vitality_properties *character_definition_vitality_properties_get(long tag_index)

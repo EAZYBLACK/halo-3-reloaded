@@ -223,7 +223,7 @@ static void campaign_metagame_check_for_vidmaster_alpha_achievement(long control
 {
     if (difficulty != _campaign_difficulty_level_legendary || players_get_active_and_in_game_count(false) != 4)
         return;
-    if (!g_network_configuration.campaign_four_player_achievement_enabled)
+    if (!g_network_configuration.allow_vidmaster_alpha_achievement)
         return;
     if (!(tls_game_globals()->options.campaign_active_primary_skulls & 1))
         return;

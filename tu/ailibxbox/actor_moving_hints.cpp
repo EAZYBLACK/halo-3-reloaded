@@ -24,7 +24,7 @@ static __forceinline actor_datum *ai_hint_reserved_next_actor(long *next_index)
     if (*next_index != -1)
     {
         actor = datum_get<actor_datum>(actor_data, *next_index);
-        *next_index = actor->next_clump_actor_index;
+        *next_index = actor->clump_next_actor_index;
     }
     return actor;
 }

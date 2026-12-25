@@ -567,7 +567,7 @@ static __forceinline void projectile_supercombine_request(long index)
     s_projectile_supercombine_payload payload;
     payload.definition = projectile->definition_index;
     simulation_event_generate(_simulation_event_type_projectile_supercombine_request, 1, &projectile->parent, -1, sizeof(payload), &payload,
-        g_network_configuration.event_relevance[_simulation_event_type_projectile_supercombine_request].cancel_timer_milliseconds);
+        g_network_configuration.simulation_events[_simulation_event_type_projectile_supercombine_request].cancel_timer_milliseconds);
   }
 }
 // @address 0x358d70 ?projectile_check_for_supercombine@@YAXJ@Z

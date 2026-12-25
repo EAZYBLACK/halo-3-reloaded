@@ -97,7 +97,7 @@ extern "C" bool scenario_position_underwater(const real_point3d *point, c_global
                 ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[result.structure_bsp_index].structure_design.index;
             const s_structure_design *design = design_index != -1 ?
                 (const s_structure_design *)global_tag_instances[datum_index_to_absolute_index(design_index)].definition : 0;
-            *material_name = TAG_BLOCK_GET_ELEMENT(&design->water_groups, TAG_BLOCK_GET_ELEMENT(&design->water_instances,
+            *material_name = TAG_BLOCK_GET_ELEMENT(&design->water_groups_block, TAG_BLOCK_GET_ELEMENT(&design->water_instances_block,
                 result.water_instance_index, const s_structure_physics_water_instance)->group_index, const s_water_physics_material)->name;
         }
     }
@@ -186,9 +186,9 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
         structure_bsp_index = water_physics_next_active_bsp(structure_bsp_index))
     {
         const s_structure_design *design = water_physics_structure_design_get(structure_bsp_index);
-        if (design && design->water_mopp_codes.count)
+        if (design && design->water_mopp_code.count)
         {
-            const phys_bvh_bytecode *mopp_code = TAG_BLOCK_GET_ELEMENT(&design->water_mopp_codes, 0, const phys_bvh_bytecode);
+            const phys_bvh_bytecode *mopp_code = TAG_BLOCK_GET_ELEMENT(&design->water_mopp_code, 0, const phys_bvh_bytecode);
             phys_inline_array<phys_bvh_primitive_info, 1024> hits;
             phys_array<phys_bvh_primitive_info> *hit_array = &hits;
             phys_vec4 center;
@@ -201,7 +201,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                 {
                     const phys_bvh_primitive_info *hit = &hits[hit_index];
                     long instance_index = hit->ID;
-                    const s_structure_physics_water_instance *instances = TAG_BLOCK_GET_ELEMENT(&design->water_instances, 0,
+                    const s_structure_physics_water_instance *instances = TAG_BLOCK_GET_ELEMENT(&design->water_instances_block, 0,
                         const s_structure_physics_water_instance);
                     const s_structure_physics_water_instance *instance = &instances[instance_index];
                     bool intersects = false;
@@ -274,7 +274,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                 for (long hit_index = 0; hit_index < hits.getSize(); hit_index++)
                 {
                     const s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(
-                        &design->water_instances, hits[hit_index].ID, const s_structure_physics_water_instance);
+                        &design->water_instances_block, hits[hit_index].ID, const s_structure_physics_water_instance);
                     bool inside = true;
                     for (long plane_index = 0; plane_index < instance->planes.count; plane_index++)
                     {
@@ -299,7 +299,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
     {
         const s_structure_design *design = water_physics_structure_design_get(result->structure_bsp_index);
         const s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(
-            &design->water_instances, result->water_instance_index, const s_structure_physics_water_instance);
+            &design->water_instances_block, result->water_instance_index, const s_structure_physics_water_instance);
         float flow_speed = instance->angle * 0.63661975f;
         float velocity = flow_speed * g_water_physics_flow_maximum + g_water_physics_flow_minimum;
         scale_vector3d(&instance->direction, velocity, &result->water_velocity);
@@ -357,10 +357,10 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
         structure_bsp_index = water_physics_next_active_bsp(structure_bsp_index))
     {
         s_structure_design *design = (s_structure_design *)water_physics_structure_design_get(structure_bsp_index);
-        if (design && design->water_mopp_codes.count)
+        if (design && design->water_mopp_code.count)
         {
             phys_bvh_ray_vm machine;
-            const phys_bvh_bytecode *code = TAG_BLOCK_GET_ELEMENT(&design->water_mopp_codes, 0, const phys_bvh_bytecode);
+            const phys_bvh_bytecode *code = TAG_BLOCK_GET_ELEMENT(&design->water_mopp_code, 0, const phys_bvh_bytecode);
             phys_inline_array<phys_bvh_primitive_info, 1024> hits;
             phys_vec4 from, to;
             real_point3d endpoint;
@@ -371,7 +371,7 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
             for (long hit_index = 0; !inside && hit_index < hits.getSize(); ++hit_index)
             {
                 long instance_index = hits[hit_index].ID;
-                s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(&design->water_instances, instance_index,
+                s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(&design->water_instances_block, instance_index,
                     s_structure_physics_water_instance);
                 long inside_plane_count = 0;
                 bool intersects = false;

@@ -91,7 +91,7 @@ __forceinline void session_tracker_qos_delete(long qos_index)
         if (qos_type == _transport_qos_type_probe_only) {
             result = 64;
         } else if (qos_type == _transport_qos_type_default) {
-            result = g_network_configuration.maximum_qos_target_count;
+            result = g_network_configuration.maximum_target_sessions_per_default_qos_task;
         }
         return result;
     }
@@ -138,11 +138,11 @@ bool c_session_tracker::allocate_storage(long sort_method, long qos_status_data_
     m_sort_method = 1;
     m_quality = (c_matchmaking_quality *)quality;
     m_expected_qos_data_type = 2;
-    m_maximum_qos_tasks = ((g_network_configuration.session_qos_target_limit > 2
-                                       ? g_network_configuration.session_qos_target_limit
+    m_maximum_qos_tasks = ((g_network_configuration.maximum_qos_tasks > 2
+                                       ? g_network_configuration.maximum_qos_tasks
                                        : 2) < 10
-            ? (g_network_configuration.session_qos_target_limit > 2
-                      ? g_network_configuration.session_qos_target_limit
+            ? (g_network_configuration.maximum_qos_tasks > 2
+                      ? g_network_configuration.maximum_qos_tasks
                       : 2)
             : 10);
 #if !defined(_XBOX) || defined(__clang__)
@@ -152,7 +152,7 @@ bool c_session_tracker::allocate_storage(long sort_method, long qos_status_data_
     m_session_storage_size = 0x7f8a0;
 #endif
     m_sessions = (s_session_tracker_session_data *)network_shared_memory_globals.heap->allocate(m_session_storage_size);
-    m_unsuitable_session_maximum = g_network_configuration.unsuitable_count;
+    m_unsuitable_session_maximum = g_network_configuration.unsuitable_session_cache_count;
     m_unsuitable_session_storage_size = m_unsuitable_session_maximum * sizeof(s_transport_secure_identifier);
     m_unsuitable_sessions = (s_transport_secure_identifier *)network_shared_memory_globals.heap->allocate(m_unsuitable_session_storage_size);
     if (m_sessions && m_unsuitable_sessions) {
@@ -411,7 +411,7 @@ void c_session_tracker::update_qos_send(long qos_attempt_index)
                 memcpy(&qos_targets[target_index].address, &session->description.secure_address, sizeof(qos_targets[target_index].address));
             }
             qos_attempt->qos_index = transport_qos_target_new(qos_type, qos_target_count, qos_targets,
-                g_network_configuration.qos_bandwidth);
+                g_network_configuration.qos_bps);
             if (qos_attempt->qos_index != -1) {
                 for (long target_index = 0; target_index < qos_target_count; ++target_index) {
                     long qos_target_index = qos_target_indices[target_index];
@@ -492,8 +492,8 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                             if (network_session_qos_status_decode_from_block(tracked_session->qos_status.data_block_size,
                                     tracked_session->qos_status.data_block, &status_data)) {
                                 if (network_build_is_compatible(
-                                        status_data.type, status_data.version,
-                                        status_data.build)) {
+                                        status_data.executable_type, status_data.executable_version,
+                                        status_data.compatible_version)) {
                                     if (m_expected_qos_data_type == status_data.state) {
                                         if (m_quality != 0
                                             && qos_attempt->qos_type == _transport_qos_type_default
@@ -537,7 +537,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
         }
         bool timed_out = false;
         if (!complete && qos_attempt->qos_type == _transport_qos_type_default
-            && network_time_since_inline(qos_attempt->attempt_timestamp) > g_network_configuration.qos_timeout) {
+            && network_time_since_inline(qos_attempt->attempt_timestamp) > g_network_configuration.full_qos_timeout_msec) {
             timed_out = true;
         }
         if (complete || timed_out) {
@@ -568,7 +568,7 @@ void c_session_tracker::update_sessions_for_refresh()
             && !session->flags.test(_session_tracker_session_unsuitable_bit)
             && !session->flags.test(_session_tracker_session_undesirable_bit)
             && !session->flags.test(_session_tracker_session_refresh_bit)
-            && network_time_since_inline(session->qos_completion_time) > g_network_configuration.qos_refresh_interval)
+            && network_time_since_inline(session->qos_completion_time) > g_network_configuration.default_qos_refresh_interval_msec)
             {
             session->flags.set(_session_tracker_session_refresh_bit, true);
         }
@@ -620,7 +620,7 @@ bool c_session_tracker::update_sort_by_desirability()
         int i = 0;
         result = 1;
         for (; i < session_tracker_globals.session_count; i++) {
-            s_session_tracker_session_data *session = &((s_session_tracker_session_data *)session_tracker_globals.sessions)[i];
+            s_session_tracker_session_data *session = &((s_session_tracker_session_data *)session_tracker_globals.m_session_storage)[i];
             ((c_session_tracker *)&session_tracker_globals)->get_session_status(i, &session_status);
             int type = (int)session_status.status;
             session->quality_valid = false;
@@ -641,7 +641,7 @@ bool c_session_tracker::update_sort_by_desirability()
                 }
             }
         }
-        qsort(session_tracker_globals.sessions, (unsigned int)session_tracker_globals.session_count,
+        qsort(session_tracker_globals.m_session_storage, (unsigned int)session_tracker_globals.session_count,
             sizeof(s_session_tracker_session_data), compare_session_desirability);
     }
     return result;

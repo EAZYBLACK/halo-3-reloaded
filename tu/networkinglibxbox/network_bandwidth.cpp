@@ -73,7 +73,7 @@ long network_bandwidth_get_estimated_maximum_machine_capacity_of_bandwidth(long 
 {
   long level;
   for (level = 16; level > 0; level--) {
-    if (bandwidth >= g_network_configuration.machine_capacity_bandwidth_thresholds[level])
+    if (bandwidth >= g_network_configuration.upstream_bandwidth_requirement_bps[level])
       break;
   }
   return MIN(MAX(level, 1), 16);

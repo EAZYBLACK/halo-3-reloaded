@@ -58,11 +58,11 @@ struct s_network_squad_status_data_game_details {
 };
 
 struct s_network_squad_status_data {
-  short protocol;
-  short flags;
-  long type;
-  long version;
-  long build;
+  short network_protocol_version;
+  short network_platform;
+  long executable_type;
+  long executable_version;
+  long compatible_version;
   long state;
   long header_extension;
   s_network_squad_status_data_game_details details;
@@ -94,7 +94,7 @@ typedef char network_search_slot_reply_time_offset[(offsetof(s_available_session
 typedef char network_search_slot_status_data_valid_offset[(offsetof(s_available_session, status_data_valid) == 0x30) ? 1 : -1];
 typedef char network_search_slot_status_data_offset[(offsetof(s_available_session, status_data) == 0x38) ? 1 : -1];
 typedef char network_search_slot_pending_offset[
-    (offsetof(s_available_session, status_data) + offsetof(s_network_squad_status_data, flags) == 0x3a) ? 1 : -1];
+    (offsetof(s_available_session, status_data) + offsetof(s_network_squad_status_data, network_platform) == 0x3a) ? 1 : -1];
 typedef char network_search_slot_size[(sizeof(s_available_session) == 0x1400) ? 1 : -1];
 typedef char network_search_globals_available_sessions_count_offset[(sizeof(void *) != 4 || offsetof(s_network_search_globals, available_sessions_count) == 0x14) ? 1 : -1];
 

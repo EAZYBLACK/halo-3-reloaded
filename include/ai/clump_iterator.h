@@ -27,7 +27,7 @@ static __forceinline actor_datum *clump_actor_iterator_next(clump_actor_iterator
     if (iterator->next_actor_index != NONE) {
         result = ((actor_datum *)((char *)actor_data->data + ((iterator->next_actor_index) & 0xffff) * sizeof(actor_datum)));
         iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->next_clump_actor_index;
+        iterator->next_actor_index = result->clump_next_actor_index;
     }
     return result;
 }

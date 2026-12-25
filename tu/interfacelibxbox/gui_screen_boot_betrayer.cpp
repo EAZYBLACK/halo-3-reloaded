@@ -230,7 +230,7 @@ void c_gui_screen_boot_betrayer::boot_player()
                 // match: 0x4a8858: pointer __restrict qualifier prevents alias reload
                 c_simulation_event_handler * __restrict event_handler = &world->m_distributed_world->event_handler;
                 event_handler->send_event(_simulation_event_type_game_engine_request_boot_player, 0, 0, ~0ul, sizeof(request), request,
-                    g_network_configuration.event_relevance[_simulation_event_type_game_engine_request_boot_player].cancel_timer_milliseconds);
+                    g_network_configuration.simulation_events[_simulation_event_type_game_engine_request_boot_player].cancel_timer_milliseconds);
             }
         } else {
             game_engine_boot_player(target_index);

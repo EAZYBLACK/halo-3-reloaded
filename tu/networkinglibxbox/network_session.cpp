@@ -406,7 +406,7 @@ class c_network_channel_owner;
 struct s_network_configuration;
 static __forceinline bool network_session_get_alpha_is_locked_down()
 {
-    return g_user_interface_is_alpha != 0 && (g_network_configuration.alpha_locked_down == 0 || g_eula_accepted == 0);
+    return g_user_interface_is_alpha != 0 && (g_network_configuration.alpha_ui_level == 0 || g_eula_accepted == 0);
 }
 static __forceinline unsigned __int64 network_session_get_local_user_xuid(long user_index) { return
     g_network_session_interface_globals.users[user_index].player_data.client.xuid; }
@@ -612,7 +612,7 @@ const char k_network_peer_leave_quality_reason[24] = "peer left gracefully";
 // @rdata-end
 void c_network_session::check_to_send_peer_join_abort(void)
 {
-    if (network_time_since_inline(m_local_state_data.peer_join_abort.last_join_abort_timestamp) > g_network_configuration.peer_join_abort_check_interval) {
+    if (network_time_since_inline(m_local_state_data.peer_join_abort.last_join_abort_timestamp) > g_network_configuration.join_abort_interval_msec) {
         s_network_message_join_abort message;
         memset(&message, 0, sizeof(message));
         managed_session_get_id(m_managed_session_index, &message.session_id);
@@ -626,7 +626,7 @@ void c_network_session::check_to_send_peer_leave_request(void)
 {
     long last_leave_request_time = m_local_state_data.peer_leaving.last_leave_attempt_timestamp;
     if (last_leave_request_time == -1 ||
-        network_time_since_inline(last_leave_request_time) > g_network_configuration.peer_leave_request_check_interval)
+        network_time_since_inline(last_leave_request_time) > g_network_configuration.leave_request_interval_msec)
     {
         s_transport_secure_identifier message;
         memset(&message, 0, sizeof(message));
@@ -648,10 +648,10 @@ void c_network_session::check_to_send_time_synchronization(void)
         if (leaving_session())
             send = false;
         else if (m_time_synchronization_end_time != -1 && network_time_since_inline(m_time_synchronization_end_time) <=
-            g_network_configuration.time_synchronization_interval_a)
+            g_network_configuration.time_synchronization_interval_msec)
             send = false;
         else if (m_time_synchronization_start_time != -1 && network_time_since_inline(m_time_synchronization_start_time) <=
-            g_network_configuration.time_synchronization_interval_b)
+            g_network_configuration.time_synchronization_retry_msec)
             send = false;
         if (send) {
             s_network_message_time_synchronize message;
@@ -1292,7 +1292,7 @@ void c_network_session::peer_request_player_add(long user_index, const s_player_
         }
         if (established() &&
             network_time_since_inline(m_local_user_player_add[user_index].request_time) >=
-                g_network_configuration.player_add_interval)
+                g_network_configuration.user_addition_interval_msec)
         {
             m_local_user_player_add[user_index].request_time = network_time_get();
             if (m_session_membership.add_player_to_player_add_queue(identifier, m_session_membership.m_local_peer_index, user_index, player_sequence_number,
@@ -1389,7 +1389,7 @@ e_network_join_refuse_reason c_network_session::can_accept_player_join_request(c
         if (!result) {
         if (m_session_type == 2 && remote)
             result = _network_join_refuse_reason_in_matchmaking;
-        else if (player_count > g_network_configuration.maximum_players_per_peer)
+        else if (player_count > g_network_configuration.maximum_multiplayer_split_screen)
             result = 8;
         else if (player_index != -1) {
             if (m_session_membership.m_shared_network_membership.players[player_index].peer_index != peer_index)
@@ -1882,7 +1882,7 @@ e_network_join_refuse_reason c_network_session::can_accept_join_request(const s_
                 }
             }
             if (result == 0) {
-                if (peer_player_count > g_network_configuration.maximum_players_per_peer) {
+                if (peer_player_count > g_network_configuration.maximum_multiplayer_split_screen) {
                     result = 8;
                 } else {
                     if (existing_peer != -1) {
@@ -1971,7 +1971,7 @@ void c_network_session::check_to_send_peer_join_request(void)
         now = g_network_time_globals.time_locked_timestamp;
     else
         now = GetTickCount();
-    if (now - last_time <= g_network_configuration.peer_join_request_check_interval)
+    if (now - last_time <= g_network_configuration.join_request_interval_msec)
         return;
     if (m_local_state_data.peer_joining.use_join_nonce) {
         struct s_peer_join_request_message {
@@ -2087,7 +2087,7 @@ void c_network_session::check_to_send_host_reestablish(void)
     long peer_index;
     if ((unsigned int)((1 << local_state->reestablish_original_host_peer_index) | local_state->reestablish_leaving_peer_flags | local_state->reestablish_acknowledged_peer_flags) == (unsigned
         int)m_session_membership.m_shared_network_membership.peer_valid_flags.m_storage[0]
-        || (last_time = local_state->reestablish_timestamp, now = network_time_get(), now - last_time >= g_network_configuration.host_reestablish_message_interval))
+        || (last_time = local_state->reestablish_timestamp, now = network_time_get(), now - last_time >= g_network_configuration.host_reestablish_maximum_send_to_original_host_delay_msec))
         send_to_all = true;
     for (peer_index = (&m_session_membership)->get_first_peer(); peer_index != -1;
         peer_index = (&m_session_membership)->get_next_peer(peer_index))
@@ -2466,8 +2466,8 @@ void c_network_session::process_pending_joins()
     if (!disconnected() && !membership_is_locked())
     {
         unsigned long timeout = (session_type() == _network_session_type_squad)
-            ? g_network_configuration.squad_join_timeout
-            : g_network_configuration.group_join_timeout;
+            ? g_network_configuration.join_remote_squad_player_reservation_timeout_msec
+            : g_network_configuration.join_timeout_msec;
         for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
             peer_index = (membership)->get_next_peer(peer_index))
         {
@@ -2504,7 +2504,7 @@ __forceinline void c_network_session_membership::idle()
 __forceinline void c_network_session::idle_peer_join_abort()
 {
     long elapsed = network_time_since_inline(m_local_state_data.peer_join_abort.join_abort_initiated_timestamp);
-    if (elapsed > g_network_configuration.peer_join_abort_timeout)
+    if (elapsed > g_network_configuration.join_abort_timeout_msec)
         disconnect();
     else
         check_to_send_peer_join_abort();
@@ -2527,7 +2527,7 @@ __forceinline void c_network_session::idle_peer_leaving()
     if (m_local_state_data.peer_leaving.peer_reestablishment_state == _peer_reestablish_state_none)
     {
         long elapsed = network_time_since_inline(m_local_state_data.peer_leaving.leave_initiated_timestamp);
-        if (elapsed > g_network_configuration.peer_leave_timeout)
+        if (elapsed > g_network_configuration.leave_timeout_msec)
             disconnect();
         else
             check_to_send_peer_leave_request();
@@ -2589,7 +2589,7 @@ __forceinline void c_network_session::idle()
                         bool disband = true;
                         long host_badness = m_session_membership.get_host_peer()->properties.host_badness_rating +
                             g_network_configuration.bandwidth.host_preference_connectivity_rankings_spread;
-                        if (g_network_configuration.host_migration_on_channel_death != 0
+                        if (g_network_configuration.allow_third_party_host_elections != 0
 #if !defined(_XBOX) || defined(__clang__)
                             && !port_session_has_virtual_bots(this) // (hosting stays with the bots; the peer goes)
 #endif

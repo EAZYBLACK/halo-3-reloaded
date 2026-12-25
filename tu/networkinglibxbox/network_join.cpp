@@ -455,7 +455,7 @@ void network_join_update()
                     false, (const c_network_session *)source_session, destination_session->m_join_refuse_reason)
                   : 2;
             new_join_state = 5;
-          } else if (data->timeout_start_time && network_join_time_since(data->timeout_start_time) > g_network_configuration.join_host_timeout) {
+          } else if (data->timeout_start_time && network_join_time_since(data->timeout_start_time) > g_network_configuration.network_session_migration_wait_timeout_msec) {
             data->timeout_start_time = 0;
             new_join_result = network_join_map_refuse_reason_to_join_result(false,
                 (const c_network_session *)source_session, _network_join_refuse_reason_aborted);
@@ -535,7 +535,7 @@ void network_join_update()
             network_join_flush_our_join_from_join_queue(&active_join_data->host_secure_address, active_join_data->join_nonce);
           if (source_session->m_session_membership.m_shared_network_membership.peer_count == 1) {
             network_join_leave_squad(source_session);
-          } else if (network_join_time_since(data->timeout_start_time) > g_network_configuration.join_disband_timeout) {
+          } else if (network_join_time_since(data->timeout_start_time) > g_network_configuration.network_session_migration_disband_timeout_msec) {
             data->timeout_start_time = 0;
             network_join_leave_squad(source_session);
           }
@@ -573,7 +573,7 @@ void network_join_update()
         if (destination_session->is_host() && network_join_session_established(destination_session)) {
           bool host_ready = destination_session->m_session_membership.m_shared_network_membership.peer_count == 1;
           if (!host_ready) {
-            if (network_join_time_since(data->timeout_start_time) > g_network_configuration.join_disband_timeout)
+            if (network_join_time_since(data->timeout_start_time) > g_network_configuration.network_session_migration_disband_timeout_msec)
               host_ready = true;
           }
           if (host_ready) {
@@ -708,7 +708,7 @@ void network_join_clear_squad_join_result(void)
 
 
 // @address 0x41d8e8 ?network_join_to_remote_squad@@YAE_N00W4e_network_session_class@@PBUs_transport_secure_identifier@@PBUs_transport_secure_key@@PBUs_transport_secure_address@@@Z
-unsigned char network_join_to_remote_squad(bool join_directly, bool join_as_friend, bool require_leader,
+unsigned char network_join_to_remote_squad(bool join_directly, bool join_to_public_slots, bool require_leader,
     e_network_session_class session_class, const s_transport_secure_identifier *session_identifier,
     const s_transport_secure_key *session_key, const s_transport_secure_address *session_address)
 {
@@ -748,7 +748,7 @@ unsigned char network_join_to_remote_squad(bool join_directly, bool join_as_frie
     g_network_join_data.queued_squad_join.host_secure_address = *session_address;
     g_network_join_data.queued_squad_join.join_nonce = transport_secure_nonce_generate();
     g_network_join_data.queued_squad_join.platform = 0;
-    g_network_join_data.queued_squad_join.join_to_public_slots = join_as_friend;
+    g_network_join_data.queued_squad_join.join_to_public_slots = join_to_public_slots;
   } else if (request_join != 0) {
     join_data_address = &join_data;
     memset(join_data_address, 0, sizeof(join_data));
@@ -758,7 +758,7 @@ unsigned char network_join_to_remote_squad(bool join_directly, bool join_as_frie
     join_data.session_key = *session_key;
     join_data.host_secure_address = *session_address;
     join_data.join_nonce = transport_secure_nonce_generate();
-    join_data.join_to_public_slots = join_as_friend;
+    join_data.join_to_public_slots = join_to_public_slots;
     join_data.platform = 0;
     squad_session->get_session_parameters()->m_parameters.requested_remote_join_data.request_change(&join_data);
   }
@@ -876,12 +876,12 @@ void network_join_queue_update(void)
   long queue_index = 0;
   while (queue_index < join_data->join_queue_entry_count) {
     s_networking_join_queue_entry *entry = &join_data->join_queue[queue_index];
-    if (network_join_time_since(entry->time_inserted_into_the_queue) > g_network_configuration.join_queue_timeout) {
+    if (network_join_time_since(entry->time_inserted_into_the_queue) > g_network_configuration.join_time_to_hold_in_join_queue_msec) {
       if (session)
         session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_host_time_out);
       network_join_remove_join_from_queue_internal(entry);
     } else if (entry->time_client_was_last_notified != -1
-        && network_join_time_since(entry->time_client_was_last_notified) <= g_network_configuration.join_queue_acknowledge_period) {
+        && network_join_time_since(entry->time_client_was_last_notified) <= g_network_configuration.join_notify_client_join_in_queue_interval_msec) {
       queue_index++;
     } else {
       if (session)

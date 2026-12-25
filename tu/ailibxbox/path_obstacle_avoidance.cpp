@@ -466,7 +466,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         }
         if (unit->unit.actor_index != -1) {
             actor_datum *unit_actor = obstacle_actor_get(unit->unit.actor_index);
-            bool enemy = actor && game_team_is_enemy((e_game_team)unit_actor->team, (e_game_team)actor->team);
+            bool enemy = actor && game_team_is_enemy((e_game_team)unit_actor->team_index, (e_game_team)actor->team_index);
             bool facing = false;
             if (profile->flags & 0x100)
                 return false;
@@ -503,7 +503,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
             friendly = !enemy;
         }
         else if (actor && unit->unit.player_index != -1) {
-            bool enemy = game_team_is_enemy((e_game_team)actor->team, (e_game_team)unit->unit.team);
+            bool enemy = game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)unit->unit.team);
             if (actor->root_vehicle_index != -1 && !enemy)
                 radius_bonus = 0.7f;
             else if (enemy && actor->suppress_combat)
@@ -515,7 +515,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     case 1:
     {
         unit_datum *unit = (unit_datum *)object;
-        if (actor && actor->root_vehicle_index == -1 && !game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)actor->team))
+        if (actor && actor->root_vehicle_index == -1 && !game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)actor->team_index))
             friendly = true;
         break;
     }
@@ -570,7 +570,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                 valid = false;
                 if (object_type == 1) {
                     unit_datum *unit = (unit_datum *)object;
-                    if (!game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)actor->team) && unit->unit.motion_control_unit_index != -1)
+                    if (!game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)actor->team_index) && unit->unit.motion_control_unit_index != -1)
                         valid = true;
                 }
             }
@@ -651,7 +651,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                 vector_from_points3d(&profile->position, &origin, &to_object);
                 unit_datum *unit = (unit_datum *)object;
                 if (dot_product3d(&profile->movement_direction, &to_object) > 0.0f && unit->unit.motion_control_unit_index != -1) {
-                    if (unit->unit.team == actor->team || !game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)actor->team)) {
+                    if (unit->unit.team == actor->team_index || !game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)actor->team_index)) {
                         unit_datum *driver = (unit_datum *)object_get(unit->unit.motion_control_unit_index);
                         real_vector3d velocity = unit->object.translational_velocity;
                         if (driver->unit.actor_index != -1) {

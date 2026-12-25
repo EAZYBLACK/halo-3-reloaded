@@ -3579,7 +3579,7 @@ void WINAPI D3DDevice_SynchronizeToPresentationInterval(D3DDevice *pDevice)
     // every blank would show each tick twice: the scripted cameras (camera_scripting.cpp mode 3/5, the main menu's
     // camera_set_animation_relative) and every object move only on ticks, so every other frame repeats the last, and
     // effects that compare a frame with the previous one alternate (c_screen_postprocess::postprocess_player_view's
-    // motion blur: last_world_to_view == world_to_view, no blur; then a whole tick of motion, blur). HALO3_FRAME_BLANKS
+    // motion blur: last_view_matrix == world_to_view, no blur; then a whole tick of motion, blur). HALO3_FRAME_BLANKS
     // (port_vk_frame_blanks, default 2) is the least number of blanks a frame takes; 1 shows frames at the display's rate.
     // Above HALO3_FPS=30 the blanks come at the frame rate and the default is 1: the game draws the frames between two
     // ticks interpolated (its render-side interpolation), so no frame repeats the last.

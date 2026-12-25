@@ -304,7 +304,7 @@ static __forceinline actor_datum *actor_type_pureform_clump_actor_iterator_next(
     if (iterator->next_actor_index != -1) {
         result = datum_get<actor_datum>(actor_data, iterator->next_actor_index);
         iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->next_clump_actor_index;
+        iterator->next_actor_index = result->clump_next_actor_index;
     }
     return result;
 }

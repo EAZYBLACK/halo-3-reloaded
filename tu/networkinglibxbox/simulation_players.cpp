@@ -79,7 +79,7 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
         break;
     }
     if (m_player_type != 2 && m_current_action_time != -1) {
-        float timeout = g_network_configuration.simulation_actor_control_timeout;
+        float timeout = g_network_configuration.simulation_action_persist_time;
         if (game_ticks_to_seconds((float)(game_time_get() - m_current_action_time)) < timeout &&
             player_action_valid(&m_last_action))
         {

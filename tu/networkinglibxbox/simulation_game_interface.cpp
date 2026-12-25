@@ -601,7 +601,7 @@ bool simulation_game_build_player_prediction(long player_index, struct s_player_
                 && player->unit_index == parent->unit.motion_control_unit_index) object_index = unit->object.parent_object_index;
         } else {
             if (!game_engine_is_player_in_edit_mode(player_index, &edit_object_index, 0) || edit_object_index == -1 ||
-                (!player->look_override && (game_time_globals->time & 1)))
+                (!player->player_locked_for_manipulation && (game_time_globals->time & 1)))
                 object_index = player->unit_index;
             else object_index = edit_object_index;
         }

@@ -97,18 +97,18 @@ private:
     unsigned long m_constant_over_time_properties;
     unsigned long m_used_particle_states;
 public:
-    unsigned long count_b;
-    TAG_POINTER(const void) arg_b;
+    unsigned long m_gpu_properties_count;
+    TAG_POINTER(const void) m_gpu_properties_data;
 private:
     TAG_POINTER(const void) m_gpu_properties_definition;
 public:
-    long value_a;
-    TAG_POINTER(const void) value_b;
+    long m_gpu_functions_count;
+    TAG_POINTER(const void) m_gpu_functions_data;
 private:
     TAG_POINTER(const void) m_gpu_functions_definition;
 public:
-    unsigned long count_a;
-    TAG_POINTER(const void) arg_a;
+    unsigned long m_gpu_colors_count;
+    TAG_POINTER(const void) m_gpu_colors_data;
 private:
     TAG_POINTER(const void) m_gpu_colors_definition;
 public:
@@ -126,6 +126,6 @@ typedef char particle_emitter_starting_count_offset[(offsetof(c_particle_emitter
 typedef char particle_emitter_max_count_offset[(offsetof(c_particle_emitter_definition, m_max_count) == 0x108) ? 1 : -1];
 typedef char particle_emitter_emission_rate_offset[(offsetof(c_particle_emitter_definition, m_emission_rate) == 0x128) ? 1 : -1];
 typedef char particle_emitter_uv_offset[(offsetof(c_particle_emitter_definition, uv) == 0x10) ? 1 : -1];
-typedef char particle_emitter_gpu_count_offset[(sizeof(void *) != 4 || offsetof(c_particle_emitter_definition, count_a) == 0x2e4) ? 1 : -1];
+typedef char particle_emitter_gpu_count_offset[(sizeof(void *) != 4 || offsetof(c_particle_emitter_definition, m_gpu_colors_count) == 0x2e4) ? 1 : -1];
 typedef char particle_emitter_acceleration_offset[(offsetof(c_particle_emitter_definition, m_particle_self_acceleration) == 0x188) ? 1 : -1];
 #endif // EFFECTS_PARTICLE_EMITTER_DEFINITIONS_H

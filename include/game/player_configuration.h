@@ -80,11 +80,11 @@ struct s_queried_player_hopper_statistics {
 struct s_calculated_player_statistics {
     bool global_valid;
     long experience;
-    long experience_rank;
-    long experience_grade;
+    long rank;
+    long grade;
     bool hopper_valid;
-    long skill_level;
-    long displayed_skill_level;
+    long skill;
+    long skill_to_display;
     long skill_update_weight;
 };
 

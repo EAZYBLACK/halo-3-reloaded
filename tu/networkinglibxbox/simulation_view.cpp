@@ -1066,7 +1066,7 @@ void c_game_results_replicator::update()
 {
     if (m_view->is_distributed() && m_view->established() && m_sending_updates && simulation_view_game_results_recording() &&
         (m_update_timestamp == -1 || !m_game_results_incremental.finalized && simulation_view_game_results_finalized() ||
-            network_time_since(m_update_timestamp) > g_network_configuration.game_results_update_interval))
+            network_time_since(m_update_timestamp) > g_network_configuration.game_results_update_interval_msec))
     {
         if (!m_view->observer_channel_backlogged(_network_message_type_distributed_game_results))
             send_game_results_update();

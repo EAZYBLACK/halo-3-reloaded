@@ -57,7 +57,7 @@ extern s_networking_join_data g_network_join_data;
 struct s_transport_secure_identifier;
 struct s_transport_secure_key;
 
-unsigned char network_join_to_remote_squad(bool join_directly, bool join_as_friend, bool require_leader,
+unsigned char network_join_to_remote_squad(bool join_directly, bool join_to_public_slots, bool require_leader,
     e_network_session_class session_class, const s_transport_secure_identifier *session_identifier,
     const s_transport_secure_key *session_key, const s_transport_secure_address *session_address);
 

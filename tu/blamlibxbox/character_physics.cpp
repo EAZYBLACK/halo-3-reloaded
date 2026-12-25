@@ -707,7 +707,7 @@ void c_character_physics_component::update(s_character_physics_update_output_dat
     output->animation_state = s_character_physics_update_output_datum::_animation_state_none;
     output->animation_state_urgent = false;
     output->is_origin_translated_flag = false;
-    output->origin = *global_origin3d;
+    output->translated_origin = *global_origin3d;
     output->surface_velocity = *global_zero_vector3d;
     if (m_collision_damage_immunity_counter != 0)
         m_collision_damage_immunity_counter += 255;

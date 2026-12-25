@@ -1664,7 +1664,7 @@ void c_network_observer::update_voice_repeater_use()
         else
             usage = _voice_repeater_usage_preferred;
     }
-    else if (g_network_configuration.voice_repeater_enabled && (forced || client_use))
+    else if (g_network_configuration.clients_can_be_preferred_consumers_of_voice_repeater && (forced || client_use))
     {
         usage = _voice_repeater_usage_preferred;
     }
@@ -2308,8 +2308,8 @@ long c_network_observer::allocate_observer(e_network_observer_owner owner, const
         observer->last_acknowledgement_timestamp = -1;
         observer->average_rtt_msec = -1;
         observer->average_rtt_interval_msec = 0;
-        observer->average_rtt_deviation_msec = g_network_configuration.initial_latency_deviation;
-        observer->average_rtt_fast_deviation_msec = g_network_configuration.initial_latency_deviation;
+        observer->average_rtt_deviation_msec = g_network_configuration.initial_latency_deviation_msec;
+        observer->average_rtt_fast_deviation_msec = g_network_configuration.initial_latency_deviation_msec;
         long packet_timeout = m_configuration->initial_timeout;
         observer->current_timeout_msec = packet_timeout;
         observer->channel.set_connection_packet_timeout(packet_timeout);
@@ -2946,31 +2946,31 @@ void c_network_observer::handle_packet_event(c_network_channel *channel, e_netwo
             long drift_change = time_since_latency - observer->average_rtt_interval_msec;
             observer->average_rtt_msec += latency_change >> m_configuration->stream_rtt_average_gain_bits;
             observer->average_rtt_fast_deviation_msec += (abs(latency_change) - observer->average_rtt_fast_deviation_msec) >>
-                g_network_configuration.latency_deviation_shift;
+                g_network_configuration.latency_deviation_gain_bits;
             observer->average_rtt_interval_msec += drift_change >> m_configuration->stream_rtt_average_gain_bits;
 
             long total_timeout;
             if (observer->voice_active)
             {
-                long timeout_margin = g_network_configuration.stream_timeout_deviation_scale * observer->average_rtt_fast_deviation_msec;
-                timeout_margin = timeout_margin > g_network_configuration.stream_timeout_minimum_margin
+                long timeout_margin = g_network_configuration.timeout_deviations * observer->average_rtt_fast_deviation_msec;
+                timeout_margin = timeout_margin > g_network_configuration.timeout_minimum_tolerance_msec
                     ? timeout_margin
-                    : g_network_configuration.stream_timeout_minimum_margin;
+                    : g_network_configuration.timeout_minimum_tolerance_msec;
                 total_timeout = observer->average_rtt_msec + timeout_margin;
-                total_timeout = total_timeout > g_network_configuration.stream_timeout_minimum
+                total_timeout = total_timeout > g_network_configuration.timeout_minimum_msec
                     ? total_timeout
-                    : g_network_configuration.stream_timeout_minimum;
+                    : g_network_configuration.timeout_minimum_msec;
             }
             else
             {
-                long timeout_margin = g_network_configuration.timeout_deviation_scale * observer->average_rtt_fast_deviation_msec;
-                timeout_margin = timeout_margin > g_network_configuration.timeout_minimum_margin
+                long timeout_margin = g_network_configuration.inactive_timeout_deviations * observer->average_rtt_fast_deviation_msec;
+                timeout_margin = timeout_margin > g_network_configuration.inactive_timeout_minimum_tolerance_msec
                     ? timeout_margin
-                    : g_network_configuration.timeout_minimum_margin;
+                    : g_network_configuration.inactive_timeout_minimum_tolerance_msec;
                 total_timeout = observer->average_rtt_msec + timeout_margin;
-                total_timeout = total_timeout > g_network_configuration.timeout_minimum
+                total_timeout = total_timeout > g_network_configuration.inactive_timeout_minimum_msec
                     ? total_timeout
-                    : g_network_configuration.timeout_minimum;
+                    : g_network_configuration.inactive_timeout_minimum_msec;
             }
             long packet_timeout = total_timeout + observer->average_rtt_interval_msec;
             observer->current_timeout_msec = packet_timeout;
@@ -3113,7 +3113,7 @@ long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *ob
             }
         }
         if (voice_bandwidth_bps != 0 && !low_priority_voice)
-            voice_bandwidth_bps += g_network_configuration.minimum_bandwidth_bps;
+            voice_bandwidth_bps += g_network_configuration.voice_channel_bandwidth_bps;
         if (voice_bandwidth_bps > bandwidth_cap)
             bandwidth_cap = voice_bandwidth_bps;
     }
@@ -3129,7 +3129,7 @@ long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *ob
         long voice_channel_count = stream_count - host_and_client_count;
         if (host_count > 0)
             voice_channel_count += client_count;
-        if (voice_channel_count > 0 && remaining_bandwidth_bps >= minimum_primary_bandwidth + g_network_configuration.minimum_bandwidth_bps)
+        if (voice_channel_count > 0 && remaining_bandwidth_bps >= minimum_primary_bandwidth + g_network_configuration.voice_channel_bandwidth_bps)
         {
             ++reserved_voice_channels;
             for (observer_index = 0; observer_index < 32; ++observer_index)
@@ -3139,12 +3139,12 @@ long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *ob
                     (!channel_observer->stream_packet_rate_limited || (channel_observer->stream_packet_rate_limited && host_count > 0)) &&
                     !channel_observer->voice_talker)
                 {
-                    long bandwidth = channel_observer->stream_maximum_bandwidth_bps > g_network_configuration.minimum_bandwidth_bps
-                        ? g_network_configuration.minimum_bandwidth_bps : channel_observer->stream_maximum_bandwidth_bps;
+                    long bandwidth = channel_observer->stream_maximum_bandwidth_bps > g_network_configuration.voice_channel_bandwidth_bps
+                        ? g_network_configuration.voice_channel_bandwidth_bps : channel_observer->stream_maximum_bandwidth_bps;
                     channel_observer->stream_minimum_bandwidth_bps = bandwidth;
                     observer->stream_set_bandwidth(observer_index, bandwidth);
                     if (allocated_stream_count == 0)
-                        remaining_bandwidth_bps -= g_network_configuration.minimum_bandwidth_bps;
+                        remaining_bandwidth_bps -= g_network_configuration.voice_channel_bandwidth_bps;
                     ++allocated_stream_count;
                 }
             }
@@ -3314,14 +3314,14 @@ long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *ob
                 }
             }
         }
-        if (remaining_bandwidth_bps >= g_network_configuration.minimum_bandwidth_bps &&
+        if (remaining_bandwidth_bps >= g_network_configuration.voice_channel_bandwidth_bps &&
             voice_channel_count > reserved_voice_channels && !observer->m_prioritize_upload_bandwidth)
         {
-            long affordable_channels = remaining_bandwidth_bps / g_network_configuration.minimum_bandwidth_bps;
+            long affordable_channels = remaining_bandwidth_bps / g_network_configuration.voice_channel_bandwidth_bps;
             long extra_channels = voice_channel_count - reserved_voice_channels;
             if (extra_channels > affordable_channels)
                 extra_channels = affordable_channels;
-            remaining_bandwidth_bps -= extra_channels * g_network_configuration.minimum_bandwidth_bps;
+            remaining_bandwidth_bps -= extra_channels * g_network_configuration.voice_channel_bandwidth_bps;
             voice_channel_count += extra_channels;
         }
         if (g_voice_interface_globals.initialized)
@@ -3355,8 +3355,8 @@ void c_network_observer::stream_initialize(long observer_index)
     observer->last_acknowledgement_timestamp = -1;
     observer->average_rtt_msec = -1;
     observer->average_rtt_interval_msec = 0;
-    observer->average_rtt_deviation_msec = g_network_configuration.initial_latency_deviation;
-    observer->average_rtt_fast_deviation_msec = g_network_configuration.initial_latency_deviation;
+    observer->average_rtt_deviation_msec = g_network_configuration.initial_latency_deviation_msec;
+    observer->average_rtt_fast_deviation_msec = g_network_configuration.initial_latency_deviation_msec;
     observer->current_timeout_msec = m_configuration->initial_timeout;
     observer->channel.set_connection_packet_timeout(observer->current_timeout_msec);
     memset(&observer->voice_active, 0,

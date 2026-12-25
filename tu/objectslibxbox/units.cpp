@@ -3050,7 +3050,7 @@ void unit_update_team_index(long unit_index)
         long object = unit->unit.actor_index;
         if (object != NONE)
         {
-            unit->unit.team = (e_game_team)datum_get<actor_datum>(actor_data, object)->team;
+            unit->unit.team = (e_game_team)datum_get<actor_datum>(actor_data, object)->team_index;
             return;
         }
         else if (unit->object.object_type == 1)
@@ -3212,7 +3212,7 @@ void unit_delete_current_equipment(long unit_index)
         ::simulation_action_object_update(unit_index, 0x10000000);
         long datum_index = unit->unit.actor_index;
         if (datum_index != NONE)
-            datum_get<actor_datum>(actor_data, datum_index)->equipment_index = NONE;
+            datum_get<actor_datum>(actor_data, datum_index)->character_equipment_definition_index = NONE;
     }
 }
 
@@ -3492,7 +3492,7 @@ float unit_get_open_amount(long object_index)
 static __forceinline bool units_player_weapon_pickup_allowed(long player_index)
 {
     player_datum *player = (player_datum *)(player_data->data + (player_index & 0xffff) * sizeof(player_datum));
-    return player->traits.get_weapons_traits()->get_weapon_pickup_allowed();
+    return player->player_traits.get_weapons_traits()->get_weapon_pickup_allowed();
 }
 
 static __forceinline bool units_equipment_should_replace(long definition_index, long equipment_index, long current_equipment_index)
@@ -4068,7 +4068,7 @@ static __forceinline bool units_actor_is_unsuspecting(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool result = false;
-    if (actor->behavior_mode == 1)
+    if (actor->state_mode == 1)
     {
         result = true;
     }
@@ -6314,7 +6314,7 @@ bool unit_update_aiming(long unit_index)
 
 // ---- unit_can_enter_seat (0x325260) support types ----
 
-typedef char units_player_vehicle_usage_offset[(offsetof(player_datum, traits.m_movement_traits.m_vehicle_usage) == 0x2e2) ? 1 : -1];
+typedef char units_player_vehicle_usage_offset[(offsetof(player_datum, player_traits.m_movement_traits.m_vehicle_usage) == 0x2e2) ? 1 : -1];
 
 // @address 0x33b0b0 ?unit_can_enter_seat@@YA_NJJFPAJPA_N1@Z
 bool unit_can_enter_seat(long unit_index, long parent_index, short seat_index, long *occupant_index, bool *boarding, bool *unknown)
@@ -6425,7 +6425,7 @@ bool unit_can_enter_seat(long unit_index, long parent_index, short seat_index, l
     {
         player_datum *player = (player_datum *)(player_data->data +
             (unit->unit.player_index & 0xffff) * sizeof(player_datum));
-        switch ((long)player->traits.m_movement_traits.m_vehicle_usage)
+        switch ((long)player->player_traits.m_movement_traits.m_vehicle_usage)
         {
         case 1:
             can_enter = false;
@@ -7899,7 +7899,7 @@ static __forceinline void unit_generate_pickup_weapon_event(long unit_index, lon
             event_data.weapon.definition_index = weapon_definition_index;
             event_data.type = 0;
             simulation_event_generate_exclusive(_simulation_event_type_unit_pickup, 1, references, unit->unit.player_index, sizeof(event_data),
-                &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
+                &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
         }
     }
 }

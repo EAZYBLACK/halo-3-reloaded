@@ -974,7 +974,7 @@ bool ai_try_vehicle_eviction(long actor_index, long unit_index, bool evict)
     actor_datum *actor = (actor_datum *)(actor_data->data + ((unsigned short)actor_index) * sizeof(actor_datum));
     if (unit_index != -1) {
         biped_datum *unit = ai_unit_get_and_verify_type(unit_index, 8195);
-        if (unit->unit.player_index != -1 && !game_team_is_enemy(unit->unit.team, (e_game_team)actor->team)) {
+        if (unit->unit.player_index != -1 && !game_team_is_enemy(unit->unit.team, (e_game_team)actor->team_index)) {
             if (actor->root_vehicle_index != -1) {
                 object_datum *vehicle = (object_datum *)ai_unit_get_and_verify_type(actor->root_vehicle_index, 1);
                 if (((1 << vehicle->object_type) & 2) != 0) {
@@ -1174,8 +1174,8 @@ void ai_update_team_status()
                 biped_datum *unit = object;
                 prop_datum *prop = datum_get<prop_datum>(prop_data, prop_ref->prop_index);
                 prop->team_index = (short)unit->unit.team;
-                prop->enemy = game_team_is_enemy((e_game_team)actor->team, (e_game_team)prop->team_index);
-                prop->ally = game_team_is_ally((e_game_team)actor->team, (e_game_team)prop->team_index);
+                prop->enemy = game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)prop->team_index);
+                prop->ally = game_team_is_ally((e_game_team)actor->team_index, (e_game_team)prop->team_index);
                 actor_compute_prop_salience(iterator.index, prop_iterator.index, _prop_stimulus_none);
             }
         }
@@ -1209,7 +1209,7 @@ static __forceinline actor_datum *u_ai11_clump_actor_iterator_next(clump_actor_i
     if (iterator->next_actor_index != -1) {
         actor = datum_get<actor_datum>(actor_data, iterator->next_actor_index);
         iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = actor->next_clump_actor_index;
+        iterator->next_actor_index = actor->clump_next_actor_index;
     }
     return actor;
 }
@@ -1272,7 +1272,7 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
         }
     }
     if (game_globals->options.game_mode == 1) {
-        long team = actor->team;
+        long team = actor->team_index;
         bool check_friendly = true;
         if (team == 1)
             check_friendly = false;
@@ -1289,7 +1289,7 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
         player_iterator.begin(player_data);
         while (player_iterator.next()) {
             player = player_iterator.get_datum();
-            if (game_team_is_enemy((e_game_team)actor->team, (e_game_team)player->configuration.host.team_index))
+            if (game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)player->configuration.host.team_index))
                 continue;
             if (player->unit_index == -1)
                 continue;
@@ -1586,7 +1586,7 @@ extern "C" void ai_handle_noisemaker(long object_index)
                             s_task_record *task = (s_task_record *)((char *)g_tasks_records + task_index * 56);
                             invalid = (_rotl(task->flags.get_unsafe(), 30) & 1) != 0;
                         }
-                        if (!invalid && game_team_is_enemy((e_game_team)actor->team, (e_game_team)team)) {
+                        if (!invalid && game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)team)) {
                             float dx = actor->position.body.x - center_x;
                             float dz = actor->position.body.z - center_z;
                             float dy = actor->position.body.y - center_y;
@@ -1698,7 +1698,7 @@ bool ai_adjust_damage(long damaging_unit_index, long damaged_unit_index, s_damag
                     biped_datum *damaged_unit = (biped_datum *)header->datum;
                     if (game_globals->options.game_mode == 1 && damaged_unit->unit.player_index != -1 &&
                         ai_damage_mission_critical(actor->unit_index) &&
-                        ::game_team_is_traitor((e_game_team)actor->team, _game_team_player)) {
+                        ::game_team_is_traitor((e_game_team)actor->team_index, _game_team_player)) {
                         damage_data->flags |= 4;
                         adjusted = true;
                         break;
@@ -1807,7 +1807,7 @@ static __forceinline void ai_death_set_state(long actor_index)
 {
     actor_datum *actor = ai_death_actor_get(actor_index);
     actor->combat_status = 3;
-    actor->combat_status_time = 0;
+    actor->combat_status_timer = 0;
 }
 static __forceinline bool ai_death_is_mission_critical(long unit_index, actor_datum *actor, biped_datum *unit)
 {

@@ -16,16 +16,18 @@ extern "C" int load_image_from_buffer_callback(s_network_storage_bitmap_load_tas
 #include "networking/logic/storage/network_http_request_hash.h"
 
 struct s_network_storage_cache_entry {
+ // memory:
  int state;
- long request_cookie;
- long async_task_id;
- c_synchronized_long async_success;
- c_synchronized_long async_done;
+ long memory_token;
+ long task_id;
+ c_synchronized_long io_success;
+ c_synchronized_long io_done;
  FILETIME file_time;
- union { long load_size; char *buffer; };
- s_network_storage_cache_key key;
+ char *read_buffer;
+ // disk:
+ s_network_storage_cache_key cache_key;
  s_network_http_request_hash hash;
- long buffer_size;
+ long file_size;
  char file_name[44];
 };
 

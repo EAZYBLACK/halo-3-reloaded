@@ -800,8 +800,8 @@ void cs_start_custom_animation_internal(long actor_index, long script_index, boo
 static __forceinline void ai_atom_scripting_actor_suppress_shooting(long actor_index, short ticks)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    if (actor->shooting_suppression_ticks < ticks)
-        actor->shooting_suppression_ticks = ticks;
+    if (actor->suppress_shooting_ticks < ticks)
+        actor->suppress_shooting_ticks = ticks;
 }
 
 // @address 0x52c9e8 ?ai_scripting_play_sound_internal@@YAMJJ_NJJMM@Z

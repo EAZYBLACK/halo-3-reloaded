@@ -120,7 +120,7 @@ extern "C" float game_engine_get_damage_multiplier(long a, long b)
                     ::game_engine_team_is_enemy((e_game_team)player->configuration.host.team,
                     (e_game_team)datum_get((player_datum *)tls_player_data()->data, b)->configuration.host.team))
                 {
-                    result = player->traits.get_weapons_traits()->get_damage_modifier_percentage();
+                    result = player->player_traits.get_weapons_traits()->get_damage_modifier_percentage();
                 }
                 else
                 {
@@ -887,7 +887,7 @@ extern "C" void game_engine_spawn_influencers_add_ally_bias(
             if (other_player->unit_index != -1 && !game_engine_players_are_enemies(player_index, other_index))
             {
                 s_dynamic_spawn_influencer influencer;
-                e_dynamic_spawn_influencer_type type = (e_dynamic_spawn_influencer_type)(2 + (player->respawn_target_player_index == other_index));
+                e_dynamic_spawn_influencer_type type = (e_dynamic_spawn_influencer_type)(2 + (player->dead_camera_target_player_index == other_index));
                 long unit_index = other_player->unit_index;
                 if (game_engine_spawn_influencer_build(type, unit_index, &influencer, 0))
                 {

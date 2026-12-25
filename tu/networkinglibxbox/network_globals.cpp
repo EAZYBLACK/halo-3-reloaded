@@ -599,7 +599,7 @@ extern "C" void network_update(void)
         g_online_file_manager.update();
         long last_time = g_network_request_cache_globals.first_entry_time;
         unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
-        if ((long)(now - last_time) > g_network_configuration.request_cache_clear_interval)
+        if ((long)(now - last_time) > g_network_configuration.master_catalog_file_download_interval_msec)
             memset(&g_network_request_cache_globals, 0, sizeof(g_network_request_cache_globals));
         online_service_record_manager_update(&g_online_service_record_manager);
         g_online_lsp_manager.update();

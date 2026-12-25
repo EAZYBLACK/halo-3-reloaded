@@ -341,10 +341,10 @@ extern "C" bool levels_legendary_dlc_maps_available()
     long map_count = NUMBEROF(map_ids);
     levels_get_multiplayer_map_ids(map_ids, &map_count);
     for (long index = 0; index < map_count; index++) {
-        for (long entry_index = 0; entry_index < NUMBEROF(g_network_configuration.map_table); entry_index++) {
-            const s_network_configuration_map_entry *entry = &g_network_configuration.map_table[entry_index];
+        for (long entry_index = 0; entry_index < NUMBEROF(g_network_configuration.map_list); entry_index++) {
+            const s_map_information *entry = &g_network_configuration.map_list[entry_index];
             if (entry->map_id == map_ids[index]) {
-                if (entry->map_pack_type == 2)
+                if (entry->dlc_pack == 2)
                     return true;
                 break;
             }
@@ -371,18 +371,18 @@ extern "C" char *levels_get_path(long campaign_id, long map_id, char *name, long
                 s_level_datum *map = iterator.get_datum();
                 bool use_original_path = true;
                 if (map->try_to_use_fake_o_dlc_path) {
-                    const s_network_configuration_map_entry *entry = NULL;
-                    for (long entry_index = 0; entry_index < NUMBEROF(g_network_configuration.map_table); entry_index++) {
-                        if (g_network_configuration.map_table[entry_index].map_id == map->map_id) {
-                            entry = &g_network_configuration.map_table[entry_index];
+                    const s_map_information *entry = NULL;
+                    for (long entry_index = 0; entry_index < NUMBEROF(g_network_configuration.map_list); entry_index++) {
+                        if (g_network_configuration.map_list[entry_index].map_id == map->map_id) {
+                            entry = &g_network_configuration.map_list[entry_index];
                             break;
                         }
                     }
-                    if (entry && entry->map_pack_index != -1) {
+                    if (entry && entry->dlc_path_index != -1) {
                         char package_name[256];
                         package_name[0] = 0;
-                        if (entry->map_pack_index >= 0 && entry->map_pack_index < NUMBEROF(g_network_configuration.map_pack_package_names)) {
-                            strncpy(package_name, g_network_configuration.map_pack_package_names[entry->map_pack_index], sizeof(package_name));
+                        if (entry->dlc_path_index >= 0 && entry->dlc_path_index < NUMBEROF(g_network_configuration.dlc_paths)) {
+                            strncpy(package_name, g_network_configuration.dlc_paths[entry->dlc_path_index], sizeof(package_name));
                             package_name[sizeof(package_name) - 1] = 0;
                         }
                         const char *map_directory = cache_files_map_directory();

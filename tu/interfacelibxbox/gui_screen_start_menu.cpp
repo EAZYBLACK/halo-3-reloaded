@@ -348,7 +348,7 @@ void c_start_menu_screen_widget::load_pane_direct(long name, e_screen_transition
 
 static __forceinline bool gui_screen_start_menu_get_alpha_is_locked_down()
 {
-    return g_user_interface_is_alpha && (g_network_configuration.alpha_locked_down == 0 || !g_eula_accepted);
+    return g_user_interface_is_alpha && (g_network_configuration.alpha_ui_level == 0 || !g_eula_accepted);
 }
 
 static __forceinline bool game_time_get_paused_inline()

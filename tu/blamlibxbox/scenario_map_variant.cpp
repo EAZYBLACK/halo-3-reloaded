@@ -1250,7 +1250,7 @@ extern "C" void map_variant_process_attachment_for_scenario_object(c_map_variant
       if (tls_game_engine_globals()->runtime_map_variant.get_object_scenario_properties(placement_index, &object_type, &scenario_index)) {
         const s_scenario_multiplayer_object_properties *properties = scenario_multiplayer_object_properties_try_and_get(object_type, scenario_index);
         if (properties) {
-          long parent_object_index = scenario_map_variant_object_index_from_name(properties->parent_name_index);
+          long parent_object_index = scenario_map_variant_object_index_from_name(properties->parent_object_name_index);
           if (parent_object_index != -1)
             process_early_mover_attachment_for_scenario_attachments(object_index, parent_object_index);
         }

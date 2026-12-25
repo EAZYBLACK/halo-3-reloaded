@@ -43,19 +43,22 @@ struct s_damage_effect_definition
     float aoe_spike_damage_bump;
     c_typed_tag_block<s_damage_effect_player_response_definition> player_responses;
     s_tag_reference damage_response;
+    // camera impulse:
     float temporary_duration;
     short temporary_transition;
-    float rotation;
+    float temporary_rotation;
     float temporary_translation;
-    real_bounds jitter;
+    real_bounds temporary_jitter;
+    // camera shake:
     float shake_duration;
-    short falloff_function;
-    float random_translation;
-    float random_rotation;
+    short falloff_transition_function;
+    float random_translation_magnitude;
+    float random_rotation_magnitude;
     short periodic_function;
-    float wobble_function_period;
+    float periodic_period;
     float periodic_weight;
     s_tag_reference sound;
+    // breaking effect:
     float forward_velocity;
     float forward_radius;
     float forward_exponent;

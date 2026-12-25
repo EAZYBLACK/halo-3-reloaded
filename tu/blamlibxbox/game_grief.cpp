@@ -69,7 +69,7 @@ void game_grief_record_betrayal(long player_index)
         long count = global_preferences_get_betrayal_count();
         g_game_grief_globals.betrayal_decay_time = GetTickCount();
         count++;
-        if ((float)count >= g_network_configuration.betrayal_threshold && index != -1) {
+        if ((float)count >= g_network_configuration.betrayal_cutoff && index != -1) {
             g_user_interface_controller_globals.controllers[index].griefer = true;
             user_interface_controller_update_network_properties((e_controller_index)index);
         }

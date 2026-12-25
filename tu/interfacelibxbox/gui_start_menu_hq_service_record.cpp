@@ -431,7 +431,7 @@ static __forceinline long service_record_get_player_class(const s_player_profile
 {
     long result = 0;
     if (profile->highest_skill != -1 && !g_network_configuration_state.download_failed && g_network_configuration_state.downloaded_data_valid) {
-        if (profile->global_rank >= 7 && profile->highest_skill >= g_network_configuration.rank_experience_thresholds[7])
+        if (profile->global_rank >= 7 && profile->highest_skill >= g_network_configuration.skill_for_rank[7])
             result = 4;
         else if (profile->global_rank >= 5)
             result = 3;

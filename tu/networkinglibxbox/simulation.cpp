@@ -1116,13 +1116,13 @@ static __forceinline float simulation_range_fraction(float value, const s_simula
 bool simulation_format_player_netdebug_data(long index, const s_simulation_connection_statistics *statistics, long *result)
 {
     bool valid = false;
-    long maximum_value = g_network_configuration.maximum_value;
+    long maximum_value = g_network_configuration.netdebug_bar_maximum_count;
     long value = maximum_value;
     if (statistics->metrics[0] != 0 && g_simulation_globals.in_online_networked_session != 0) {
         valid = true;
     }
     for (unsigned long metric = 0; metric < 4; ++metric) {
-        const s_simulation_range *range = &g_network_configuration.ranges[metric];
+        const s_simulation_range *range = &g_network_configuration.netdebug_axis_bounds[metric];
         float measured;
         switch (metric) {
         case 0:

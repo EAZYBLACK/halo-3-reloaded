@@ -228,7 +228,7 @@ bool behavior_try_to_throw_grenade(long actor_index)
         else {
             real_point3d target_position;
             real_vector3d target_direction;
-            ai_point_get_position(&actor->target, &target_position);
+            ai_point_get_position(&actor->grenade_current_target, &target_position);
             vector_from_points3d(&actor->position.body, &target_position, &target_direction);
             unit_datum *mover_unit = (unit_datum *)headers[datum_index_to_absolute_index(actor->unit_index)].datum;
             long mover_type = *(long *)((char *)mover_unit + mover_unit->unit.motor_state_offset);
@@ -253,7 +253,7 @@ bool behavior_try_to_throw_grenade(long actor_index)
                 throw_flags |= 2;
             else
                 throw_flags &= ~2;
-            result = behavior_plan_grenade_throw(actor_index, &actor->target, actor->grenade_current_prop_index, throw_flags);
+            result = behavior_plan_grenade_throw(actor_index, &actor->grenade_current_target, actor->grenade_current_prop_index, throw_flags);
         }
     }
     return result;
@@ -289,7 +289,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *state)
             if (object_pathfinding_immediate(actor->unit_index))
             {
                 actor_find_pathfinding_location(actor_index);
-                if (actor->pathfinding_sector_ref.valid())
+                if (actor->sector_ref.valid())
                 {
                     bool found = false;
                     real_vector3d original;
@@ -305,7 +305,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *state)
                         float sine = (float)sin(angle);
                         rotate_vector_about_axis(&trial, global_up3d, sine, cosine);
                         path_collision_result collision;
-                        pathfinding_test_vector(&actor->pathfinding_point.point, actor->pathfinding_sector_ref, g_sector_none, &trial, 5.0f, 0, &collision);
+                        pathfinding_test_vector(&actor->pathfinding_point.point, actor->sector_ref, g_sector_none, &trial, 5.0f, 0, &collision);
                         float score = (original.i * trial.i + (trial.k * original.k + trial.j * original.j) + 1.0f) * (collision.t * distance_scale);
                         if (score > best_score)
                         {

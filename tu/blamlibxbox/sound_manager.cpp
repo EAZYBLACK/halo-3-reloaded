@@ -1033,7 +1033,7 @@ static __forceinline void sound_manager_looping_initialize_for_structure_bsp()
     {
         s_data_array *array = sound_manager_looping_sound_data_array();
         looping_sound_datum *looping_sound = datum_get<looping_sound_datum>(array, sound_index);
-        if ((looping_sound->location & 0xf0) == 0x10)
+        if ((looping_sound->spatialization_mode & 0xf0) == 0x10)
             scenario_location_from_point((s_location *)&looping_sound->game_location, &looping_sound->position);
     }
 }

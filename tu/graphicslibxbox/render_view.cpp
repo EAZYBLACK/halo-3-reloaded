@@ -325,7 +325,7 @@ typedef char render_view_player_size[(sizeof(void *) != 4 || ((sizeof(c_player_v
 // @address 0x460030 ??0c_player_view@@QAA@XZ
 c_player_view::c_player_view()
 {
-    XMemSet(&last_world_to_view, 0, sizeof(last_world_to_view));
+    XMemSet(&last_view_matrix, 0, sizeof(last_view_matrix));
     XMemSet(&last_projection_matrix, 0, sizeof(last_projection_matrix));
 }
 

@@ -55,7 +55,7 @@ struct looping_sound_datum                    // 0x124 bytes
     long loop_identifier;
     long playback_designator;
     looping_sound_flags16 flags;
-    unsigned char volume_type, location;
+    unsigned char volume_type, spatialization_mode;
     float scale;
     real_decibel gain_db;
     real_point3d position;
@@ -64,8 +64,8 @@ struct looping_sound_datum                    // 0x124 bytes
     s_location game_location;
     float cylinder_height;
     float override_minimum_distance, override_maximum_distance;
-    short inner, outer;
-    real_decibel outer_cone_gain;
+    short quantized_override_inner_cone_angle, quantized_override_outer_cone_angle;
+    real_decibel override_outer_cone_gain_db;
     looping_sound_flags8 state_flags;
     signed char component_sound_count;
     unsigned char last_refresh_state;

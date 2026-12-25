@@ -52,7 +52,7 @@ class c_network_session;
 
 // The most players one peer (one console's split screen) may bring to a campaign or a campaign film. The Xbox 360 game
 // allows 2 and refuses more with error 18 (_session_game_start_error_too_many_local_players_for_coop). Co-op itself
-// takes 4 players (g_network_configuration.maximum_player_count, maximum_players_per_peer), and the rest of the game
+// takes 4 players (g_network_configuration.maximum_players_in_coop, maximum_multiplayer_split_screen), and the rest of the game
 // (campaign player slots 0-3, player views, HUD layouts, directors) takes 4 local users as multiplayer split screen
 // does. The PC port lifts the cap to 4 with HALO3_COOP_4P=1 (port_coop_4p_enabled, port/sdk/xam/xam.c); unset, it is 2.
 #if !defined(_XBOX) || defined(__clang__)
@@ -763,7 +763,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
             else if (network_squad_session_get_start_mode() == 3)
             {
                 const s_saved_film_description *film = user_interface_game_settings_get_film();
-                long maximum_theater_player_count = g_network_configuration.maximum_theater_player_count;
+                long maximum_theater_player_count = g_network_configuration.networked_playback_maximum_player_count;
                 if (!network_join_is_any_join_in_progress() && guest_mask)
                 {
                     status.error = 57;
@@ -854,7 +854,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                         if (campaign_id != _campaign_id_none)
                         {
                             if (!network_join_is_any_join_in_progress() && membership->m_shared_network_membership.peer_count > 1 &&
-                                !g_network_configuration.allow_mismatched_peer_properties)
+                                !g_network_configuration.allow_no_hdd_network_coop)
                             {
                                 for (long peer_index = membership->get_first_peer(); peer_index != NONE; peer_index =
                                     membership->get_next_peer(peer_index))
@@ -868,7 +868,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 }
                             }
                             if (status.error == 0 && !network_join_is_any_join_in_progress() &&
-                                membership->m_shared_network_membership.peer_count > 1 && g_network_configuration.require_matching_peer_properties)
+                                membership->m_shared_network_membership.peer_count > 1 && g_network_configuration.allow_matched_hdd_network_coop)
                             {
                                 unsigned char host_property =
                                     membership->m_shared_network_membership.peers[membership->m_shared_network_membership.host_peer_index]
@@ -897,7 +897,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                             }
                             if (status.error == 0)
                             {
-                                if (player_count < 0 || player_count > g_network_configuration.maximum_player_count)
+                                if (player_count < 0 || player_count > g_network_configuration.maximum_players_in_coop)
                                     status.error = 19;
                                 else if (!network_join_is_any_join_in_progress() &&
                                     network_session_membership_get_compatible_determinism_version_from_peers(membership) == NONE)
@@ -937,7 +937,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                     status.error = 16;
                             }
                             if (parameters->ui_game_mode.get_allowed() && *parameters->ui_game_mode.get() == 3 &&
-                                membership->m_shared_network_membership.player_count > g_network_configuration.maximum_map_editor_player_count)
+                                membership->m_shared_network_membership.player_count > g_network_configuration.maximum_players_in_forge)
                             {
                                 status.error = 56;
                             }

@@ -171,7 +171,7 @@ bool object_is_dead_or_dying_biped(long object_index)
 
 static __forceinline const s_entity_relevance_configuration &entity_relevance_configuration()
 {
-    return g_network_configuration.entity_relevance;
+    return g_network_configuration.zoom_relevance;
 }
 static __forceinline long entity_object_type(long index)
 {
@@ -216,12 +216,12 @@ float simulation_calculate_entity_relevance(long count, const long *indices, flo
                             switch (zoom_level)
                             {
                             case 0:
-                                minimum_cosine = entity_relevance_configuration().zoom_cosine[0];
-                                view_relevance = entity_relevance_configuration().zoom_relevance[0];
+                                minimum_cosine = entity_relevance_configuration().zoom_tolerance[0];
+                                view_relevance = entity_relevance_configuration().zoom_relevance_bonus[0];
                                 break;
                             case 1:
-                                minimum_cosine = entity_relevance_configuration().zoom_cosine[1];
-                                view_relevance = entity_relevance_configuration().zoom_relevance[1];
+                                minimum_cosine = entity_relevance_configuration().zoom_tolerance[1];
+                                view_relevance = entity_relevance_configuration().zoom_relevance_bonus[1];
                                 break;
                             }
                             cosine = dot_product3d(&to_object, &telemetry->players[player].desired_aiming_vector);
@@ -584,10 +584,10 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
         }
         float large_distance;
         if (context == _position_update_context_correction)
-            large_distance = vehicle ? g_network_configuration.vehicle_position_update_distance : g_network_configuration.position_update_distance;
+            large_distance = vehicle ? g_network_configuration.simulation_position_update_vehicle_corrective_accept_tolerance : g_network_configuration.simulation_position_update_object_corrective_accept_tolerance;
         else
-            large_distance = vehicle ? g_network_configuration.vehicle_position_update_distance_remote
-                                     : g_network_configuration.position_update_distance_remote;
+            large_distance = vehicle ? g_network_configuration.simulation_position_update_vehicle_predicted_accept_tolerance
+                                     : g_network_configuration.simulation_position_update_object_predicted_accept_tolerance;
         unsigned short *interpolation = simulation_game_internal_try_interpolation(object_index);
         if (simulation_game_internal_is_predicted() &&
             (::game_engine_is_object_being_edited(object_index, (long *)(0)) ||

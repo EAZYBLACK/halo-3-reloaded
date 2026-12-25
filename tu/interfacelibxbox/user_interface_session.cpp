@@ -338,9 +338,9 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
   bool result = false;
   if (squad) {
     short slot_count = squad->details.current_private_players + squad->details.current_public_players + squad->details.open_private_slot_count + squad->details.open_public_slot_count;
-    long type = squad->type;
-    long build = squad->build;
-    long version = squad->version;
+    long type = squad->executable_type;
+    long build = squad->compatible_version;
+    long version = squad->executable_version;
     bool compatible = network_build_is_compatible(type, version, build);
     result = true;
     if (!compatible) {
@@ -1105,7 +1105,7 @@ bool user_interface_session_can_new_user_join(long user_index)
         if (g_controller_globals.controllers[controller_index].m_user_index == user_index)
           break;
         local_player_count++;
-        if (local_player_count > g_network_configuration.maximum_players_per_peer)
+        if (local_player_count > g_network_configuration.maximum_multiplayer_split_screen)
         {
           result = false;
           break;

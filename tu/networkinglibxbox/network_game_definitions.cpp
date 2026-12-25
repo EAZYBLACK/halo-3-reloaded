@@ -315,17 +315,17 @@ void matchmaking_calculate_best_possible_host(
      i = (membership_pointer)->get_next_peer(i))
  {
      const s_network_session_peer *p = m->get_peer(i);
-     bool skip = g_network_configuration.matchmaking_disallow_restricted_nat_hosts;
+     bool skip = g_network_configuration.perform_nat_check;
      if (skip && p->properties.nat_type == 3)
          continue;
- if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.matchmaking_host_minimum_downstream_bandwidth &&
-     p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.matchmaking_host_minimum_upstream_bandwidth
+ if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.minimum_host_downstream_bandwidth_bps &&
+     p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.minimum_host_upstream_bandwidth_bps
      && p->properties.connectivity.peer_connectivity_mask == m->get_peer_valid_mask())
  {
-     if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.matchmaking_good_host_downstream_bandwidth &&
-         p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.matchmaking_good_host_upstream_bandwidth)
+     if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.good_host_downstream_bandwidth_bps &&
+         p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.good_host_upstream_bandwidth_bps)
          good_count++;
-     if (p->properties.peer_estimated_upstream_bandwidth_bps >= best_upstream_bandwidth_bps + g_network_configuration.matchmaking_host_upstream_bandwidth_improvement)
+     if (p->properties.peer_estimated_upstream_bandwidth_bps >= best_upstream_bandwidth_bps + g_network_configuration.minimum_host_delegation_advantage_bps)
      {
          best_host = i;
          best_downstream_bandwidth_bps = p->properties.peer_estimated_downstream_bandwidth_bps;
@@ -333,8 +333,8 @@ void matchmaking_calculate_best_possible_host(
      }
  }
  }
- for(long i=16;i>0;i--) {if(best_upstream_bandwidth_bps>=g_network_configuration.machine_capacity_bandwidth_thresholds[i]) {max=i;break;}}
- max=max>g_network_configuration.matchmaking_host_minimum_machine_capacity?max:g_network_configuration.matchmaking_host_minimum_machine_capacity;
+ for(long i=16;i>0;i--) {if(best_upstream_bandwidth_bps>=g_network_configuration.upstream_bandwidth_requirement_bps[i]) {max=i;break;}}
+ max=max>g_network_configuration.minimum_player_restricted_count?max:g_network_configuration.minimum_player_restricted_count;
  if(downstream_bandwidth_bps) *downstream_bandwidth_bps=best_downstream_bandwidth_bps;if(upstream_bandwidth_bps) *upstream_bandwidth_bps=best_upstream_bandwidth_bps;if(good_host_count) *good_host_count=good_count;
 }
 
@@ -459,10 +459,10 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
   
   is_valid = true;
   is_valid = (unsigned char)is_valid && squad_status_data != 0;
-  is_valid = (unsigned char)is_valid && squad_status_data->flags >= 0 && squad_status_data->flags < 2;
-  is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->type >= 0 && squad_status_data->type < 6;
+  is_valid = (unsigned char)is_valid && squad_status_data->network_platform >= 0 && squad_status_data->network_platform < 2;
+  is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->executable_type >= 0 && squad_status_data->executable_type < 6;
   if (((unsigned char)is_valid) &&
-      ((executable_version_value = squad_status_data->version, executable_version_value == -1
+      ((executable_version_value = squad_status_data->executable_version, executable_version_value == -1
       || ((executable_version_value >= 0 && (executable_version_value < 0xffff))))))
      {
     is_valid = true;
@@ -471,8 +471,8 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
     is_valid = false;
   }
   if (((unsigned char)is_valid) &&
-     ((squad_status_data->build == -1 ||
-      ((squad_status_data->version >= 0 && (squad_status_data->version < 0xffff)))))) {
+     ((squad_status_data->compatible_version == -1 ||
+      ((squad_status_data->executable_version >= 0 && (squad_status_data->executable_version < 0xffff)))))) {
     is_valid = true;
   }
   else {
@@ -741,11 +741,11 @@ void squad_status_encode(c_bitstream *packet, const s_network_squad_status_data 
 {
 // match: 0x3ddb70: value range assumption guides branch lowering
 __assume(packet != 0);
-    packet->write_integer("protocol", status_data->protocol, 8);
-    packet->write_integer("platform", status_data->flags, 2);
-    packet->write_integer("executable-type", status_data->type, 3);
-    packet->write_integer("executable-version", status_data->version + 1, 16);
-    packet->write_integer("compatible-version", status_data->build + 1, 16);
+    packet->write_integer("protocol", status_data->network_protocol_version, 8);
+    packet->write_integer("platform", status_data->network_platform, 2);
+    packet->write_integer("executable-type", status_data->executable_type, 3);
+    packet->write_integer("executable-version", status_data->executable_version + 1, 16);
+    packet->write_integer("compatible-version", status_data->compatible_version + 1, 16);
     packet->write_integer("session-mode", status_data->state, 2);
     if (status_data->state == 1)
     {

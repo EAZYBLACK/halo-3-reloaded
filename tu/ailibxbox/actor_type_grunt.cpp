@@ -140,7 +140,7 @@ bool behavior_scared_by_leader_perform(long actor_index, c_behavior_state *behav
                         memset(&orders.action, 0, sizeof(orders.action));
                         memset(&orders, 0, sizeof(orders));
                         actor_find_pathfinding_location(second_leader);
-                        orders.to_point(&leader->pathfinding_point, &leader->pathfinding_sector_ref);
+                        orders.to_point(&leader->pathfinding_point, &leader->sector_ref);
                         result = actor_move(actor_index, &orders, 0);
                     } else {
                         result = false;

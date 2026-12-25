@@ -944,7 +944,7 @@ void swarm_spawner_new_swarm(short index)
             s_scenario_object_datum *scenario_object = swarms_find_scenario_object_in_scenario(&object->object.object_identifier, scenario, 0);
             if (scenario_object)
             {
-                short scenario_squad_index = static_cast<s_scenario_scenery *>(scenario_object)->squad_index;
+                short scenario_squad_index = static_cast<s_scenario_scenery *>(scenario_object)->ai_squad_index;
                 if (scenario_squad_index >= 0 && scenario_squad_index < scenario->ai_squads.count)
                     squad_index = scenario_squad_index;
             }
@@ -1256,7 +1256,7 @@ void swarm_input_update(long swarm_index)
         memset(&actor->position, 0, offsetof(actor_datum, player_weighting) + sizeof(actor->player_weighting) - offsetof(actor_datum, position));
         actor->root_vehicle_index = -1;
         actor->gunning_unit_index = -1;
-        actor->pathfinding_sector_ref.clear();
+        actor->sector_ref.clear();
         actor->pathfinding_location_valid = false;
         actor_input_sample_position(swarm->actor_index, swarm->first_swarm_creature_index, &actor->position);
     }

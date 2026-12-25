@@ -596,9 +596,9 @@ void apply_cinematic_sh_lighting(s_sh_light_state *light, long definition_index,
         power = PIN(power, 0.0f, 1024.0f);
         sh_eval_cone_light(3, &forward, element->angle * 3.1415927f, element->coeff_a *power, element->coeff_b *power,
             element->coeff_c *power, red_coefficients, green_coefficients, blue_coefficients);
-        sh_add(light->sh0, 3, light->sh0, red_coefficients);
-        sh_add(light->sh1, 3, light->sh1, green_coefficients);
-        sh_add(light->sh2, 3, light->sh2, blue_coefficients);
+        sh_add(light->sh_r, 3, light->sh_r, red_coefficients);
+        sh_add(light->sh_g, 3, light->sh_g, green_coefficients);
+        sh_add(light->sh_b, 3, light->sh_b, blue_coefficients);
         ++index;
     } while (index < definition->sh_light_count);
 }

@@ -11,7 +11,9 @@ struct s_scenario_light : s_scenario_object_datum
     short type;
     unsigned short flags;
     unsigned short lightmap_type;
-    char spare_before_endpoint[0x6c - 0x62];
+    unsigned short lightmap_flags;
+    float lightmap_half_life;
+    float lightmap_light_scale;
     real_point3d target_point;
     float width;
     float height_scale;

@@ -18,7 +18,7 @@ public:
     long first_sector_index;
     long last_sector_index;
     unsigned char bounding_box_valid;
-    real_rectangle3d bounds;
+    real_rectangle3d m_bounding_box;
     long sector_count;
     long vertex_offset;
     long object_object_count;
@@ -29,7 +29,7 @@ typedef char pathfinding_object_size[(sizeof(c_pathfinding_object) == 0x44) ? 1 
 typedef char pathfinding_object_index_offset[(offsetof(c_pathfinding_object, object_index) == 0x0c) ? 1 : -1];
 typedef char pathfinding_object_placed_offset[(offsetof(c_pathfinding_object, placed) == 4) ? 1 : -1];
 typedef char pathfinding_object_bsp_index_offset[(offsetof(c_pathfinding_object, structure_bsp_index) == 10) ? 1 : -1];
-typedef char pathfinding_object_bounds_offset[(offsetof(c_pathfinding_object, bounds) == 28) ? 1 : -1];
+typedef char pathfinding_object_m_bounding_box_offset[(offsetof(c_pathfinding_object, m_bounding_box) == 28) ? 1 : -1];
 
 struct scenario;
 

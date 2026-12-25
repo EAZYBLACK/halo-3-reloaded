@@ -20,7 +20,7 @@ struct s_chud_curvature_info {
     float bottom_state_vertical_offset;
     float bottom_primary_vertical_offset;
     float medal_scale, medal_width;
-    float state_message_scale, message_height_scale, message_height;
+    float state_message_scale, message_scale, message_height;
     long delta_message_count;
 };
 typedef s_chud_curvature_info chud_table_entry;

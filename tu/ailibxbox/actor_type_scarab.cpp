@@ -120,7 +120,7 @@ short behavior_scarab_cure_isolation_next(long actor_index, c_behavior_state *, 
     short result = -2;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_find_pathfinding_location(actor_index);
-    if (actor->pathfinding_sector_ref.valid())
+    if (actor->sector_ref.valid())
         result = -1;
     return result;
 }
@@ -408,7 +408,7 @@ void behavior_scarab_search_pause_control(long actor_index, c_behavior_state *st
     prop_view *view = prop_view_get(prop_ref);
     float facing = dot_product2d(&view->actor_to_prop.xy, &actor->facing_vector.xy);
     if (!(facing <= 0.8660254f))
-        actor->crouch = pause->crouch;
+        actor->stationary_crouch = pause->crouch;
     else {
         actor->aim_type = 4;
         actor->aim_direction.to_target();
@@ -450,7 +450,7 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
         {
             actor_find_pathfinding_location(actor_index);
             path_collision_result collision;
-            pathfinding_test_vector(&actor->pathfinding_point.point, actor->pathfinding_sector_ref, g_sector_none, &direction, prop->distance, 0, &collision);
+            pathfinding_test_vector(&actor->pathfinding_point.point, actor->sector_ref, g_sector_none, &direction, prop->distance, 0, &collision);
             if (!collision.collision || collision.t > k_scarab_pursuit_distance)
             {
                 real_point3d point;
@@ -529,7 +529,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
             actor_type_scarab_actor_path_clear(actor_index);
             if (distance > 0.01f) {
                 actor_find_pathfinding_location(actor_index);
-                if (actor->pathfinding_sector_ref.valid()) {
+                if (actor->sector_ref.valid()) {
                     object_datum *object = object_get(actor->unit_index);
                     character_vehicle_properties *properties = (character_vehicle_properties *)character_vehicle_properties_get(
                         actor_index, object->definition_index);
@@ -544,7 +544,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
                     real_point3d point;
                     ai_point_get_position(&actor->pathfinding_point, &point);
                     pathfinding_test_pill2d_result test_result;
-                    if (!pathfinding_test_pill2d(false, 0, -1, 2, true, &point, actor->pathfinding_sector_ref, g_sector_none, &direction,
+                    if (!pathfinding_test_pill2d(false, 0, -1, 2, true, &point, actor->sector_ref, g_sector_none, &direction,
                             radius, min_distance, false, false, false, 0, &test_result))
                     {
                         scale_vector3d(&direction, min_distance, &direction);

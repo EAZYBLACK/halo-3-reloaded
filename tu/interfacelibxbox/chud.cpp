@@ -391,7 +391,7 @@ static __forceinline bool chud_player_is_immune_to_headshot(long player_index)
     if (game_globals->options.game_mode == 1)
         immune = true;
     else if (game_globals->options.game_mode == 2)
-        immune = player_get(player_index)->traits.get_shield_vitality_traits()->get_headshot_immunity_setting() == 1;
+        immune = player_get(player_index)->player_traits.get_shield_vitality_traits()->get_headshot_immunity_setting() == 1;
     return immune;
 }
 
@@ -2762,9 +2762,9 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
     {
         display->player_count = color_data->active_player_count;
         display->player_emblem_info[color_index] = color_data->emblem_info[color_index];
-        display->colors[color_index].alpha = 1.0f;
+        display->player_colors[color_index].alpha = 1.0f;
         real_rgb_color color;
-        display->colors[color_index].rgb = *player_profile_get_rgb_color(&color, color_data->change_color[color_index]);
+        display->player_colors[color_index].rgb = *player_profile_get_rgb_color(&color, color_data->change_color[color_index]);
     }
 
     float perspective_step = 1.0f / ((float)game_time_globals->ticks_per_second * 0.5f);
@@ -3242,7 +3242,7 @@ float c_chud_update_user_data::evaluate_external_input(long input_type, long wea
         break;
     case _chud_external_input_selected_grenade:
         if (state_index >= 6 && state_index <= 9)
-            result = state_index - 6 == selected_grenade_index ? 1.0f : 0.0f;
+            result = state_index - 6 == current_grenade_index ? 1.0f : 0.0f;
         break;
     case _chud_external_input_grenade_count:
         if (state_index >= 6 && state_index <= 9)
@@ -3284,7 +3284,7 @@ float c_chud_update_user_data::evaluate_external_input(long input_type, long wea
         result = hud_state.budget_fraction;
         break;
     case _chud_external_input_budget_remaining:
-        result = hud_state.budget - hud_state.budget_spent;
+        result = hud_state.budget_total - hud_state.budget_spent;
         break;
     case _chud_external_input_saved_film_buffered:
         result = saved_film_progress.current_position_theta;
@@ -3819,7 +3819,7 @@ extern "C" bool chud_should_draw_motion_sensor(long user_index)
                     result = true;
             }
             bool alive = true;
-            if (game_engine_running() && player_get(player_index)->traits.get_sensor_traits()->m_motion_tracker == 1)
+            if (game_engine_running() && player_get(player_index)->player_traits.get_sensor_traits()->m_motion_tracker == 1)
                 alive = false;
             if (!alive)
                 result = false;
@@ -4134,7 +4134,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         update_data->secondary_autoaim = targeting->secondary_autoaim_level;
         update_data->body_vitality = unit->object.body_vitality;
         update_data->shield_vitality = unit->object.shield_vitality;
-        update_data->selected_grenade_index = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.current_grenade_index;
+        update_data->current_grenade_index = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.current_grenade_index;
         for (long grenade_index = 0; grenade_index < 4; grenade_index++)
             update_data->grenade_counts[grenade_index] = chud_unit_grenade_count(player->unit_index, (short)grenade_index);
         update_data->is_single_wielding = interface_state.is_single_wielding;
@@ -4381,7 +4381,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
     game_globals_storage *game = game_globals;
     float motion_tracker_range;
     if (game->options.game_mode == 2)
-        motion_tracker_range = player->traits.m_sensor_traits.get_motion_tracker_range();
+        motion_tracker_range = player->player_traits.m_sensor_traits.get_motion_tracker_range();
     else
         motion_tracker_range = 25.0f;
     update_data->motion_sensor_range = motion_tracker_range;
@@ -4409,7 +4409,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
 
     if (update_data->unit_index != -1)
     {
-        bool has_maximum_shield = player->traits.m_shield_vitality_traits.get_maximum_shield_vitality() > 0.0f;
+        bool has_maximum_shield = player->player_traits.m_shield_vitality_traits.get_maximum_shield_vitality() > 0.0f;
         switch (update_data->zoom_level)
         {
         case -1: update_data->active_flags[9] |= 1; break;
@@ -4428,7 +4428,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
             update_data->active_flags[11] |= 1;
         else
             update_data->active_flags[11] |= 2;
-        long grenade_index = update_data->selected_grenade_index;
+        long grenade_index = update_data->current_grenade_index;
         if (chud_grenade_type_valid(grenade_index) && update_data->grenade_counts[grenade_index] > 0)
             update_data->active_flags[11] |= FLAG(grenade_index + 2);
         if (update_data->binoculars_enabled)

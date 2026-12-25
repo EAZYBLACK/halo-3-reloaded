@@ -232,7 +232,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 if (direct == 1)
                 {
                     actor_find_pathfinding_location(actor_index);
-                    if (actor->pathfinding_location_valid && actor->pathfinding_sector_ref.valid())
+                    if (actor->pathfinding_location_valid && actor->sector_ref.valid())
                     {
                         float angle = angle_between_vectors2d(&facing_vec.xy, &input_dir.xy);
                         temp.turn.left = actor_moving_vehicle_nondirectional_ground_turns_left(
@@ -320,7 +320,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     if (desired_flag12)
     {
         actor_datum *flag_actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-        flag_actor->control_flags = flag_actor->control_flags | 2;
+        flag_actor->output_control_flags = flag_actor->output_control_flags | 2;
     }
     return result;
 }

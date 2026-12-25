@@ -303,10 +303,10 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
         elapsed = life_cycle_in_game_network_time_since(*start_time);
     }
     if (session->is_host()) {
-        if (elapsed > g_network_configuration.simulation_abort_host_timeout) result = false;
+        if (elapsed > g_network_configuration.simulation_aborted_host_delay_ms) result = false;
     } else {
         bool established = (unsigned long)session->current_local_state() >= 4 && (unsigned long)session->current_local_state() < 10;
-        if (established && elapsed > g_network_configuration.simulation_abort_peer_timeout) result = false;
+        if (established && elapsed > g_network_configuration.simulation_aborted_peer_delay_ms) result = false;
     }
     return result;
 }
@@ -418,7 +418,7 @@ void c_life_cycle_state_handler_in_game::enter(c_life_cycle_state_handler *from_
                 const e_gui_game_mode *mode = parameter->get();
                 if (mode != 0 && *mode == 3)
                     network_session_set_privacy_details(
-                        session, -1, -1, -1, g_network_configuration.maximum_map_editor_player_count);
+                        session, -1, -1, -1, g_network_configuration.maximum_players_in_forge);
             }
         }
     }

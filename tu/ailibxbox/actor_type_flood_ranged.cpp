@@ -194,7 +194,7 @@ short ranged_turtle_get_desire(long actor_index, s_behavior_input const *input, 
     {
         if (flood_ranged_stimulus_test(actor_index, _behavior_stimulus_turtle))
             desire = 3;
-        else if (actor->body_damage > damage_threshold)
+        else if (actor->recent_body_damage > damage_threshold)
             desire = 3;
     }
     if (desire > 0 && actor->target_prop_index != -1)
@@ -222,7 +222,7 @@ short ranged_turtle_next(long actor_index, c_behavior_state *, c_behavior_state 
 
 void ranged_turtle_control(long actor_index, c_behavior_state *behavior_state)
 {
-    flood_ranged_actor_get(actor_index)->crouch = true;
+    flood_ranged_actor_get(actor_index)->stationary_crouch = true;
 }
 
 static __forceinline char *flood_ranged_prop_view_get(const prop_ref_datum *ref)
@@ -308,7 +308,7 @@ bool ranged_turtle_activate(long actor_index, c_behavior_state *state)
         short ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), minimum, maximum));
         stimulus_register(actor_index, _behavior_stimulus_turtle, ticks, 3);
         actor_nearby_actors_iterator iterator;
-        actor_nearby_actors_iterator_new(&iterator, &actor->position.body, radius, actor->team, 0);
+        actor_nearby_actors_iterator_new(&iterator, &actor->position.body, radius, actor->team_index, 0);
         actor_datum *other;
         while ((other = actor_nearby_actors_iterator_next(&iterator)) != 0) {
             if (other->type == actor->type && actor != other) {

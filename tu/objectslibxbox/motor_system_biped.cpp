@@ -267,7 +267,7 @@ extern "C" float biped_get_player_specific_scale(long unit_index)
         player_datum *player = datum_get<player_datum>(player_data, unit->unit.player_index);
         long delay_ticks = game_seconds_to_ticks_round(globals->sprint_seconds_to_start);
         long elapsed_ticks = player->sprint_timer - (long)((float)player->sprint_decay_timer * globals->sprint_decay_rate + 0.5f);
-        float trait_speed = player->traits.get_movement_traits()->get_speed();
+        float trait_speed = player->player_traits.get_movement_traits()->get_speed();
         if (elapsed_ticks > delay_ticks) {
             float fraction = (float)(elapsed_ticks - delay_ticks) / (float)(game_seconds_to_ticks_round(globals->sprint_seconds_to_full_speed) - 1);
             fraction = PIN(fraction, 0.0f, 1.0f);
@@ -519,7 +519,7 @@ void motor_system_biped_physics_postupdate_moving(long biped_index, s_character_
     biped_datum *biped =
         (biped_datum *)((biped_datum *)object_get_and_verify_type(biped_index, 1));
     if (motor_system_biped_is_sentinel_mode(&biped->biped.physics) && output->is_origin_translated_flag)
-        object_set_position_direct(biped_index, &output->origin, 0, 0, 0, false);
+        object_set_position_direct(biped_index, &output->translated_origin, 0, 0, 0, false);
     biped_physics_update_crouch(biped_index, output, crouch_flag);
     if (motor_system_biped_input_test_flag(biped->object.physics_flags, 7)) {
         if (biped->object.havok_component_index != -1) {
@@ -1114,7 +1114,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         shape = motor_system_biped_physics_definition_get_shape(&definition->physics);
     if (biped->unit.player_index != -1) {
         player_datum *player = &((player_datum *)player_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(biped->unit.player_index)];
-        gravity *= player->traits.get_movement_traits()->get_gravity();
+        gravity *= player->player_traits.get_movement_traits()->get_gravity();
     } else if (use_actor_gravity) {
         gravity *= biped_get_scale(biped_index);
     }

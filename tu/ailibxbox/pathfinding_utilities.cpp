@@ -157,7 +157,7 @@ void actor_find_pathfinding_location(long actor_index)
     {
         actor->pathfinding_location_valid = true;
         actor->pathfinding_point.set(&actor->position.body);
-        actor->pathfinding_sector_ref.clear();
+        actor->sector_ref.clear();
         if (actor->flying)
         {
             if (actor->root_vehicle_index != NONE)
@@ -166,24 +166,24 @@ void actor_find_pathfinding_location(long actor_index)
                 ::ai_get_center_of_mass(actor->unit_index, &actor->pathfinding_point.point);
         }
         else if (actor->root_vehicle_index != NONE)
-            object_get_pathfinding_location(actor->root_vehicle_index, &actor->pathfinding_sector_ref, &actor->pathfinding_point);
+            object_get_pathfinding_location(actor->root_vehicle_index, &actor->sector_ref, &actor->pathfinding_point);
         else if (actor->unit_index != NONE)
         {
             if (actor_index == g_updating_actor_index && pathfinding_object_get_type(actor->unit_index) == _object_type_giant)
             {
-                ::object_get_giant_pathfinding_location(actor->unit_index, &actor->pathfinding_sector_ref, &actor->pathfinding_point);
-                if (!actor->pathfinding_sector_ref.valid() && actor->command_list_active != NONE && actor->last_valid_sector.valid())
+                ::object_get_giant_pathfinding_location(actor->unit_index, &actor->sector_ref, &actor->pathfinding_point);
+                if (!actor->sector_ref.valid() && actor->command_list_active != NONE && actor->last_valid_sector.valid())
                 {
-                    actor->pathfinding_sector_ref = actor->last_valid_sector;
+                    actor->sector_ref = actor->last_valid_sector;
                     actor->pathfinding_point = actor->last_valid_pathfinding_point;
                 }
             }
             else if (object_pathfinding_available(actor->unit_index))
-                object_get_pathfinding_location(actor->unit_index, &actor->pathfinding_sector_ref, &actor->pathfinding_point);
+                object_get_pathfinding_location(actor->unit_index, &actor->sector_ref, &actor->pathfinding_point);
         }
-        if (actor->pathfinding_sector_ref.valid())
+        if (actor->sector_ref.valid())
         {
-            actor->last_valid_sector = actor->pathfinding_sector_ref;
+            actor->last_valid_sector = actor->sector_ref;
             actor->last_valid_pathfinding_point = actor->pathfinding_point;
             actor->pathfinding_currently_invalid = false;
         }
@@ -259,7 +259,7 @@ void prop_find_pathfinding_location_internal(long actor_index, long object_index
         if (actor != 0 && !actor_is_giant(actor) && actor->swarm_index == NONE)
         {
             actor_find_pathfinding_location(object_actor_index);
-            state->pathfinding_sector = actor->pathfinding_sector_ref;
+            state->pathfinding_sector = actor->sector_ref;
             state->pathfinding_point = actor->pathfinding_point;
         }
         else if (state->vehicle_index != NONE)

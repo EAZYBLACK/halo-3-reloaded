@@ -493,7 +493,7 @@ void c_juggernaut_engine::update() const
                         player_datum *player = (player_datum *)iterator.get_datum();
                         if (game_engine_player_is_out_of_lives(player_index))
                         {
-                            player->count = 1;
+                            player->remaining_lives = 1;
                             ::simulation_action_game_engine_player_update((short)player_index, 0x200);
                         }
                         player->respawn_timer = 0;

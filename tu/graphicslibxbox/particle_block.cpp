@@ -933,9 +933,9 @@ extern "C" void particle_block_set_emitter_args(s_particle_emitter_gpu_block *ob
     c_particle_system *system = system_get(object->system_index);
     const c_particle_system_definition *definition = get_system_definition(system);
     const c_particle_emitter_definition *emitter = definition->get_emitter(object->emitter_def_index);
-    table->set_scaled(2, emitter->value_a, emitter->value_b);
-    table->set(3, (unsigned char)emitter->count_a, emitter->arg_a);
-    table->set(4, (unsigned char)emitter->count_b, emitter->arg_b);
+    table->set_scaled(2, emitter->m_gpu_functions_count, emitter->m_gpu_functions_data);
+    table->set(3, (unsigned char)emitter->m_gpu_colors_count, emitter->m_gpu_colors_data);
+    table->set(4, (unsigned char)emitter->m_gpu_properties_count, emitter->m_gpu_properties_data);
 }
 // @address 0x192890 ??$set_shader_render_state@Us_render_vertex_shader_constant_list@c_particle_emitter_gpu@@@c_particle_emitter_gpu@@ABAXPBU?$s_gpu_constant_table@Us_render_vertex_shader_constant_list@c_particle_emitter_gpu@@@@K@Z
 template<> void c_particle_emitter_gpu::set_shader_render_state<c_particle_emitter_gpu::s_render_vertex_shader_constant_list>(
@@ -1180,12 +1180,12 @@ void c_particle_emitter_gpu::set_shader_variants<c_particle_emitter_gpu::s_rende
     const c_particle_system *system = particle_block_gpu_system_get(m_system_index);
     const c_particle_definition *definition = system->get_particle_definition();
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->constants[2], (void const *)(definition->m_sprite_data));
+        ->set_constants(&table->constants[2], (void const *)(definition->m_gpu_sprite_data));
     c_rasterizer_constant_desc desc;
     desc = table->constants[1];
-    desc.count = (unsigned char)definition->m_sprite_count;
+    desc.count = (unsigned char)definition->m_gpu_frames_count;
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&desc, (void const *)(definition->m_frames_data));
+        ->set_constants(&desc, (void const *)(definition->m_gpu_frames_data));
     if ((_rotl(definition->m_appearance_flags, 17) & 1) != 0) {
         const c_particle_model_definition *model_definition = c_particle_model_definition::get(c_tag_index(definition->particle_model));
         desc = table->constants[0];

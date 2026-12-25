@@ -624,7 +624,7 @@ bool c_simulation_player_respawn_request_event_definition::apply_game_event(long
             tls_player_data(), request->requesting_player_absolute_index);
         if (player && player->unit_index == -1)
         {
-            player->respawn_target_player_index = simulation_game_engine_player_respawn_request_player_index_from_absolute_player_index(
+            player->dead_camera_target_player_index = simulation_game_engine_player_respawn_request_player_index_from_absolute_player_index(
                 request->dead_camera_target_player_absolute_index);
             ::simulation_action_game_engine_player_update(request->requesting_player_absolute_index, 0x8000);
             success = true;

@@ -288,7 +288,7 @@ void game_engine_add_starting_equipment(long unit_index)
   if (player_unit)
     player_index = player_unit->unit.player_index;
   player_datum *player = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)];
-  const c_player_trait_weapons *weapons = player->traits.get_weapons_traits();
+  const c_player_trait_weapons *weapons = player->player_traits.get_weapons_traits();
   long weapon_definition_indices[2];
   const long &primary_weapon_index = weapons->m_initial_primary_weapon;
   weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(

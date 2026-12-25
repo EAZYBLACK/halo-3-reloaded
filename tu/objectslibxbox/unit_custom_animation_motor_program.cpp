@@ -313,9 +313,9 @@ static __forceinline void *unit_custom_animation_tag_get(long tag_index)
 __forceinline long c_animation_manager::find_node(long name) const
 {
     const c_model_animation_graph *graph = (const c_model_animation_graph *)unit_custom_animation_tag_get(m_graph_tag_index);
-    for (long node_index = 0; node_index < graph->m_nodes.count; node_index++)
+    for (long node_index = 0; node_index < graph->m_node_list.count; node_index++)
     {
-        if (((const animation_graph_node *)graph->m_nodes.address)[node_index].name == name)
+        if (((const animation_graph_node *)graph->m_node_list.address)[node_index].name == name)
             return node_index;
     }
     return -1;

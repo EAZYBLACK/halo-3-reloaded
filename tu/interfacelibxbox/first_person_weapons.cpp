@@ -1694,7 +1694,7 @@ static __forceinline const c_model_animation *first_person_weapons_get_state_ani
 }
 static __forceinline short first_person_weapons_graph_get_node_count(const c_model_animation_graph *graph)
 {
-    return (short)graph->m_nodes.count;
+    return (short)graph->m_node_list.count;
 }
 static __forceinline long first_person_weapons_get_node_count(const fpw_manager *animations)
 {
@@ -2014,18 +2014,18 @@ static __forceinline void first_person_weapons_set_weapon_attached(long user_ind
 }
 static __forceinline long first_person_weapons_graph_find_node(const c_model_animation_graph *graph, long name)
 {
-    for (long node_index = 0; node_index < graph->m_nodes.count; node_index++)
+    for (long node_index = 0; node_index < graph->m_node_list.count; node_index++)
     {
-        if (((const animation_graph_node *)graph->m_nodes.address)[node_index].name == name)
+        if (((const animation_graph_node *)graph->m_node_list.address)[node_index].name == name)
             return node_index;
     }
     return NONE;
 }
 static __forceinline long first_person_weapons_graph_find_node_with_flags(const c_model_animation_graph *graph, unsigned long flags)
 {
-    for (long node_index = 0; node_index < graph->m_nodes.count; node_index++)
+    for (long node_index = 0; node_index < graph->m_node_list.count; node_index++)
     {
-        if ((((const animation_graph_node *)graph->m_nodes.address)[node_index].model_flags & flags) == flags)
+        if ((((const animation_graph_node *)graph->m_node_list.address)[node_index].model_flags & flags) == flags)
             return node_index;
     }
     return NONE;
@@ -2089,7 +2089,7 @@ void first_person_weapon_attach_weapon_slot(long user_index, long slot_index, co
                             for (long node_index = 0; node_index < weapon->hands_node_remap_count; node_index++)
                             {
                                 long graph_node_index = weapon->hands_node_remapping[node_index];
-                                if (graph_node_index != NONE && !((((const animation_graph_node *)graph->m_nodes.address)[graph_node_index].model_flags >> (5)) & 1))
+                                if (graph_node_index != NONE && !((((const animation_graph_node *)graph->m_node_list.address)[graph_node_index].model_flags >> (5)) & 1))
                                     weapon->hands_node_secondary_remapping[node_index] = NONE;
                             }
                         }
@@ -2116,10 +2116,10 @@ void first_person_weapon_attach_weapon_slot(long user_index, long slot_index, co
                             long root_node_index = weapon->weapon_node_remapping[0];
                             if (root_node_index != NONE)
                             {
-                                short parent_node_index = ((const animation_graph_node *)graph->m_nodes.address)[root_node_index].parent_node_index;
+                                short parent_node_index = ((const animation_graph_node *)graph->m_node_list.address)[root_node_index].parent_node_index;
                                 if (parent_node_index != NONE)
                                 {
-                                    if (((((const animation_graph_node *)graph->m_nodes.address)[parent_node_index].model_flags >> (3)) & 1))
+                                    if (((((const animation_graph_node *)graph->m_node_list.address)[parent_node_index].model_flags >> (3)) & 1))
                                         weapon->opposite_hand_node_index = (short)first_person_weapons_graph_find_node_with_flags(graph, FLAG(4));
                                     else
                                         weapon->opposite_hand_node_index = (short)first_person_weapons_graph_find_node_with_flags(graph, FLAG(3));

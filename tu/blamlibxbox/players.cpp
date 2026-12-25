@@ -522,7 +522,7 @@ void player_force_spawn(long player_index)
 {
     player_datum *player = player_try_and_get(player_data, player_index);
     if (game_engine_player_is_out_of_lives(player_index)) {
-        player->lives = 1;
+        player->remaining_lives = 1;
         ::simulation_action_game_engine_player_update((short)player_index, 0x200);
     }
     player->respawn_timer = 0;
@@ -1256,13 +1256,13 @@ void map_editor_process_player_control(long player_index, player_action *input)
     long object_index = NONE;
     if (game_engine_is_player_in_edit_mode(player_index, &object_index, 0) && object_index != NONE && input->primary_trigger > 0.1f) {
         if (input->map_editor_data.rotation_valid)
-            player->input_extra = input->map_editor_data.rotation_input;
-        player->input_target = input->target;
-        player->input_active = 1;
+            player->yaw_pitch_angles = input->map_editor_data.rotation_input;
+        player->roll_distance_amount = input->target;
+        player->player_locked_for_manipulation = 1;
         input->target.a = 0;
         input->target.b = 0;
     } else {
-        player->input_active = 0;
+        player->player_locked_for_manipulation = 0;
     }
 }
 
@@ -1951,7 +1951,7 @@ void player_set_unit_index(long player_index, long unit_index)
     player_mapping_set_player_unit(player_index, unit_index);
     unit_dialogue_set_variant(unit_index, player->configuration.client.appearance.flags & 1);
     if (current_game_engine() != 0)
-        next->object.shield_vitality = player->traits.m_shield_vitality_traits.get_maximum_shield_vitality();
+        next->object.shield_vitality = player->player_traits.m_shield_vitality_traits.get_maximum_shield_vitality();
     if (game_globals->options.game_mode == 2) {
         player->melee_suppression_timer = 2;
         player->grenade_suppression_timer = 2;
@@ -2409,7 +2409,7 @@ unsigned char player_handle_interaction_press(long player_index, const s_player_
                 references[1] = unit_index;
                 references[0] = interaction->object_index;
                 simulation_event_generate(_simulation_event_type_vehicle_flip, 2, references, -1, 0, 0,
-                    g_network_configuration.event_relevance[_simulation_event_type_vehicle_flip].cancel_timer_milliseconds);
+                    g_network_configuration.simulation_events[_simulation_event_type_vehicle_flip].cancel_timer_milliseconds);
             }
         } else {
             action_request request;
@@ -2452,7 +2452,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
                 references[1] = unit_index;
                 references[0] = interaction->object_index;
                 simulation_event_generate(_simulation_event_type_device_touch, 2, references, -1, 0, 0,
-                g_network_configuration.event_relevance[_simulation_event_type_device_touch].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_device_touch].cancel_timer_milliseconds);
             }
             players_training_device_touched(interaction->object_index, player_index);
         } else {
@@ -2491,7 +2491,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
                         references[1] = interaction->object_index;
                         long seat_payload = seat_index;
                         simulation_event_generate(_simulation_event_type_unit_enter_vehicle, 2, references, -1, 4, &seat_payload,
-                            g_network_configuration.event_relevance[_simulation_event_type_unit_enter_vehicle].cancel_timer_milliseconds);
+                            g_network_configuration.simulation_events[_simulation_event_type_unit_enter_vehicle].cancel_timer_milliseconds);
                     }
                 } else {
                     memset(&seat_request, 0, sizeof(seat_request));
@@ -2571,7 +2571,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
                 references[1] = object_index;
                 unsigned short payload; memset(&payload, 0, sizeof(payload));
                 simulation_event_generate(_simulation_event_type_unit_equipment_pickup, 2, references, -1, 2, &payload,
-                    g_network_configuration.event_relevance[_simulation_event_type_unit_equipment_pickup].cancel_timer_milliseconds);
+                    g_network_configuration.simulation_events[_simulation_event_type_unit_equipment_pickup].cancel_timer_milliseconds);
             }
             result = true;
         } else {
@@ -2981,7 +2981,7 @@ void player_update_invisibility(long player_index)
         player->active_camo_duration_seconds))
         disable = true;
     if (game_globals->options.game_mode == 2 && game_engine_running()) {
-        player = player_get(player_index); switch (player->traits.m_appearance_traits.m_active_camo) {
+        player = player_get(player_index); switch (player->player_traits.m_appearance_traits.m_active_camo) {
         case 1: disable |= active; break;
         case 2: enable = !active || held; maximum = 0.5f; disable = false; break;
         case 3: enable = !active || held; maximum = 0.67f; disable = false; break;
@@ -3089,9 +3089,9 @@ extern "C" void player_died(long player_index)
     if (game_globals->options.game_mode == 2)
     {
         player_datum *same_player = (player_datum *)(player_data->data + offset);
-        same_player->powerup_times[0] = zero;
-        same_player->powerup_times[1] = zero;
-        same_player->powerup_times[2] = zero;
+        same_player->powerup_pickup_time[0] = zero;
+        same_player->powerup_pickup_time[1] = zero;
+        same_player->powerup_pickup_time[2] = zero;
         long game_engine_index = game_engine_globals->game_engine_index;
         if (!players12_engine_index_out_of_range(game_engine_index) && game_engines[game_engine_index] != 0)
         {
@@ -3107,10 +3107,10 @@ extern "C" void player_died(long player_index)
         }
     }
     game_globals_storage *globals = game_globals;
-    memset(player->achievement_damage_info, 0, sizeof(player->achievement_damage_info));
+    memset(player->streak_damage_reporting_info, 0, sizeof(player->streak_damage_reporting_info));
     predicted = zero;
-    player->last_vehicle_exit_time = zero;
-    player->last_vehicle_exit_index = NONE;
+    player->last_evicted_vehicle_game_time = zero;
+    player->last_evicted_vehicle_index = NONE;
     if (globals->options.game_simulation == 4)
         predicted = 1;
     if ((unsigned char)predicted == 0)
@@ -3208,7 +3208,7 @@ extern "C" void player_use_multiplayer_powerup(long player_index, long object_in
     long *type = (long *)players_powerup_definition_get(object)->equipment_types[1].address;
     if (TEST_BIT(header->flags, 4))
         return;
-    player->powerup_and_respawn_times[*type] = game_time_globals->time;
+    player->powerup_pickup_time[*type] = game_time_globals->time;
     s_event datamine;
     data_mining_event_initialize(&datamine, 0, "powerup picked up", 1, "game");
     c_player_output_user_iterator iterator;
@@ -4023,30 +4023,30 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
     player->cached_target_object_index = NONE;
     player->cached_target_model_target_index = NONE;
     player->cached_target_untargeted_ticks = 0;
-    memset(&player->target_player_index, 0, offsetof(player_datum, achievement_kill_counters) - offsetof(player_datum, target_player_index));
-    player->respawn_target_player_index = NONE;
-    player->target_absolute_player_index = NONE;
-    player->target_player_index = NONE;
-    player->respawn_player_index = NONE;
-    player->ticks_with_unit = NONE;
-    player->lives = NONE;
-    player->last_death_round_ticks = NONE;
+    memset(&player->player_display_index, 0, offsetof(player_datum, needler_kill_count) - offsetof(player_datum, player_display_index));
+    player->dead_camera_target_player_index = NONE;
+    player->teleporter_index = NONE;
+    player->player_display_index = NONE;
+    player->last_betrayer_player_index = NONE;
+    player->with_unit_timer = NONE;
+    player->remaining_lives = NONE;
+    player->time_of_death = NONE;
     {
-        c_player_traits *traits = &player->traits;
+        c_player_traits *traits = &player->player_traits;
         traits->m_shield_vitality_traits.initialize();
         traits->m_weapon_traits.initialize();
         traits->m_movement_traits.initialize();
         traits->m_appearance_traits.initialize();
         traits->m_sensor_traits.initialize();
     }
-    memset(player->powerup_times, 0, sizeof(player->powerup_times));
+    memset(player->powerup_pickup_time, 0, sizeof(player->powerup_pickup_time));
     if (new_player)
         player->respawn_counter = 0;
-    player->achievement_kill_counters[0] = false;
-    player->achievement_kill_counters[1] = false;
-    memset(player->achievement_damage_info, 0, sizeof(player->achievement_damage_info));
-    player->last_vehicle_exit_index = NONE;
-    player->last_vehicle_exit_time = 0;
+    player->needler_kill_count = 0;
+    player->headshot_kill_count = 0;
+    memset(player->streak_damage_reporting_info, 0, sizeof(player->streak_damage_reporting_info));
+    player->last_evicted_vehicle_index = NONE;
+    player->last_evicted_vehicle_game_time = 0;
     for (unsigned long i = 0; i < sizeof(player->shots) / sizeof(player->shots[0]); ++i)
         player->shots[i].signed_identifier = NONE;
     player->campaign_player_slot = NONE;
@@ -4254,7 +4254,7 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
         if (game_get_grenade_type_index_from_item_defintion(definition_index) != NONE) {
             bool can_pickup;
             if (game_globals->options.game_mode == 2)
-                can_pickup = player->traits.m_weapon_traits.m_weapon_pickup != 2;
+                can_pickup = player->player_traits.m_weapon_traits.m_weapon_pickup != 2;
             else
                 can_pickup = true;
             if (can_pickup) {
@@ -4559,7 +4559,7 @@ static __forceinline void simulation_request_unit_exit_vehicle(long unit_index, 
         event_data.seat_index = unit->unit.parent_seat_index;
         event_data.detach = detach;
         simulation_event_generate(_simulation_event_type_unit_exit_vehicle, 2, object_indices, NONE, sizeof(event_data), &event_data,
-            g_network_configuration.event_relevance[_simulation_event_type_unit_exit_vehicle].cancel_timer_milliseconds);
+            g_network_configuration.simulation_events[_simulation_event_type_unit_exit_vehicle].cancel_timer_milliseconds);
     }
 }
 
@@ -4584,8 +4584,8 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         PD_EVENT(PD_SPEED, slot, pd_scaled(v.i, 100), pd_scaled(v.j, 100), pd_scaled(v.k, 100));
         PD_EVENT(PD_CONTROL, slot, pd_scaled(action->throttle.i, 1000), pd_scaled(action->throttle.j, 1000),
                  (unit_index & 0xffff) | (motion_local ? 0x10000 : 0x20000));
-        PD_EVENT(PD_TRAIT, slot, pd_scaled(player->traits.m_movement_traits.get_speed(), 1000),
-                 pd_scaled(player->traits.m_movement_traits.get_gravity(), 1000), unit->unit.parent_seat_index);
+        PD_EVENT(PD_TRAIT, slot, pd_scaled(player->player_traits.m_movement_traits.get_speed(), 1000),
+                 pd_scaled(player->player_traits.m_movement_traits.get_gravity(), 1000), unit->unit.parent_seat_index);
     }
 #endif
 #if !defined(_XBOX) || defined(__clang__)
@@ -7079,7 +7079,7 @@ extern "C" bool player_try_to_use_equipment(long unit_index, const action_reques
                         event.definition_index = definition_index;
                         simulation_event_generate(_simulation_event_type_unit_throw_initiate, 1, references,
                             controlling_player_index, sizeof(event), &event,
-                g_network_configuration.event_relevance[_simulation_event_type_unit_throw_initiate].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_unit_throw_initiate].cancel_timer_milliseconds);
                     }
                 }
                 result = true;
@@ -7310,7 +7310,7 @@ bool player_spawn(long player_index, const real_point3d *position, const float *
             }
             long grace_seconds = players_spawn_grace_period_seconds();
             player->recently_spawned_timer = (short)players_spawn_seconds_as_ticks(grace_seconds);
-            player->powerup_and_respawn_times[3] = NONE;
+            player->dead_camera_target_player_index = NONE;
             player->recently_spawned_timer_is_initial_spawn = (char)((player->flags >> 3) & 1);
             if (game_globals->options.game_mode == 1 && TEST_BIT(player->flags, 3) &&
                 player->campaign_player_slot != 0 && player->campaign_player_slot != 1) {

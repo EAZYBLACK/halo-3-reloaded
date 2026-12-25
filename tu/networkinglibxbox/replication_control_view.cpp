@@ -209,24 +209,24 @@ long c_replication_control_view::build_outgoing_requests(const void *data, long 
         if (prediction_available != 0)
             size_in_bits += replication_control_view_player_prediction_minimum_required_bits();
         current->client_index = m_client_index;
-        float priority = g_network_configuration.default_priority;
+        float priority = g_network_configuration.replication_base_non_player_motion_priority;
         if (motion_available != 0)
         {
             float relevance;
             long transmission_period;
             m_telemetry_provider->calculate_control_relevance(control_index, data, &relevance, &transmission_period);
             long elapsed = network_time_since_inline(m_motion_timestamp[control_index]);
-            if (elapsed >= g_network_configuration.stale_timeout)
+            if (elapsed >= g_network_configuration.replication_max_priority_threshold)
             {
-                priority = g_network_configuration.stale_priority;
+                priority = g_network_configuration.replication_max_priority;
             }
             else if (elapsed >= transmission_period)
             {
-                priority = g_network_configuration.stale_scale * relevance + g_network_configuration.stale_offset;
+                priority = g_network_configuration.replication_medium_priority_relevance_scale * relevance + g_network_configuration.replication_medium_priority_base;
             }
             else
             {
-                priority = g_network_configuration.current_scale * relevance + g_network_configuration.current_offset;
+                priority = g_network_configuration.replication_min_priority_relevance_scale * relevance + g_network_configuration.replication_min_priority_base;
             }
         }
         current->identifier = control_index;

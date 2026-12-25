@@ -59,10 +59,10 @@ public:
     unsigned long m_constant_per_particle_properties;
     unsigned long m_constant_over_time_properties;
     long m_gpu_sprite_count;
-    TAG_POINTER(const void) m_sprite_data;
+    TAG_POINTER(const void) m_gpu_sprite_data;
     TAG_POINTER(void) m_gpu_sprite_block_definition;
-    long m_sprite_count;
-    TAG_POINTER(const void) m_frames_data;
+    long m_gpu_frames_count;
+    TAG_POINTER(const void) m_gpu_frames_data;
     TAG_POINTER(void) m_gpu_frames_block_definition;
 };
 
@@ -73,8 +73,8 @@ typedef char particle_definition_animation_rate_offset[(offsetof(c_particle_defi
 typedef char particle_definition_flags_offset[(offsetof(c_particle_definition, m_appearance_flags) == 0x10) ? 1 : -1];
 typedef char particle_definition_m_shader_offset[(offsetof(c_particle_definition, m_shader) == 0x3c) ? 1 : -1];
 typedef char particle_definition_model_offset[(offsetof(c_particle_definition, particle_model) == 0x16c) ? 1 : -1];
-typedef char particle_definition_sprite_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_sprite_data) == 0x180) ? 1 : -1];
-typedef char particle_definition_frames_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_frames_data) == 0x18c) ? 1 : -1];
+typedef char particle_definition_sprite_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_gpu_sprite_data) == 0x180) ? 1 : -1];
+typedef char particle_definition_frames_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_gpu_frames_data) == 0x18c) ? 1 : -1];
 
 typedef char particle_definition_attachments_offset[(offsetof(c_particle_definition, m_attachments) == 4) ? 1 : -1];
 typedef char particle_definition_center_offset[(offsetof(c_particle_definition, m_center_offset) == 0x1c) ? 1 : -1];

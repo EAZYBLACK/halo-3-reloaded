@@ -953,7 +953,7 @@ bool weapon_update(long weapon_index)
                     weapon_barrel_can_fire(weapon_index, trigger_definition->primary_barrel, false))
                 {
                     if ((trigger->flags & 32) == 0) {
-                        long mispredict_ticks = game_seconds_to_ticks_round(g_network_configuration.trigger_mispredict_time);
+                        long mispredict_ticks = game_seconds_to_ticks_round(g_network_configuration.weapon_trigger_recent_spew_time);
                         SET_BIT(trigger->flags, 5, true);
                         trigger->recent_spew_timer = (unsigned char)MIN(mispredict_ticks, 255);
                     }
@@ -1868,7 +1868,7 @@ void weapon_set_state_update_timer(long weapon_index)
 {
     if (game_simulation_predicted()) {
         weapon_datum *weapon = weapon_get(weapon_index);
-        long ticks = (long)((float)game_time_globals->ticks_per_second * g_network_configuration.weapon_ticks_seconds + 0.5f);
+        long ticks = (long)((float)game_time_globals->ticks_per_second * g_network_configuration.weapon_prediction_delay_timer + 0.5f);
         if (ticks >= 255)
             ticks = 255;
         weapon->predicted_delay_timer = (unsigned char)ticks;
@@ -4379,9 +4379,9 @@ extern "C" bool weapon_barrel_can_fire_this_tick_predicted(long weapon_index, sh
     bool result = true;
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_barrel *barrel = weapon_barrel_get(weapon_get(weapon_index), barrel_index);
-    float rate_threshold = g_network_configuration.weapon_ticks_threshold;
+    float rate_threshold = g_network_configuration.weapon_predicted_fire_allow_ratio;
     float ticks_per_second = (float)game_time_globals->ticks_per_second;
-    float minimum = game_seconds_to_ticks_real(g_network_configuration.weapon_ticks_minimum);
+    float minimum = game_seconds_to_ticks_real(g_network_configuration.weapon_predicted_fire_always_allow_threshold);
     if (shots) *shots = barrel->fire_count;
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     s_weapon_barrel_definition *barrel_definition = &definition->barrels[barrel_index];

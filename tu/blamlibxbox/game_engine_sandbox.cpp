@@ -1873,7 +1873,7 @@ void c_sandbox_engine::get_hud_interface_state(long player_index, struct game_en
     c_map_variant *variant = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
     const c_map_variant *budget = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
     ((game_engine_interface_state *)state)->budget_fraction = game_engine_sandbox_get_budget_fraction(
-        budget, &((game_engine_interface_state *)state)->budget_spent, &((game_engine_interface_state *)state)->budget);
+        budget, &((game_engine_interface_state *)state)->budget_spent, &((game_engine_interface_state *)state)->budget_total);
     s_game_engine_globals *sandbox = (s_game_engine_globals *)game_engine_globals;
     if (sandbox->sandbox.edited_object_ids[datum_index_to_absolute_index(player_index)] != -1) {
       ((game_engine_interface_state *)state)->crosshair_state = 2;
@@ -2389,7 +2389,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
           moved = true;
         if (moved)
           player_drop_object(object_index, 0.0f);
-        if (!player->look_override)
+        if (!player->player_locked_for_manipulation)
           game_engine_sandbox_director_camera_reset(director);
       }
     } else {
@@ -2822,7 +2822,7 @@ void c_sandbox_engine::update_player(long player_index) const
         }
       }
       manipulate_object(player_index, object_index);
-      if (player->look_override) {
+      if (player->player_locked_for_manipulation) {
         rotate_object(player_index, object_index, player->editor_rotation_x, player->editor_rotation_y, -player->editor_rotation_z);
         game_engine_sandbox_edit_state_get()->cursor_distance_from_camera[datum_index_to_absolute_index(player_index)] += player->editor_distance * 0.3f;
         game_engine_sandbox_edit_state_get()->cursor_distance_from_camera[datum_index_to_absolute_index(player_index)] = PIN(

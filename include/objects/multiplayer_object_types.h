@@ -158,8 +158,9 @@ struct s_scenario_multiplayer_object_properties
     c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> override_shape;
     c_enum<e_teleporter_channel, unsigned char, 0, 26> teleporter_channel;
     char spare_before_parent_name_index[3];
-    short parent_name_index;
-    char spare_before_box_width[8];
+    short parent_object_name_index;
+    long parent_marker_name;
+    long child_marker_name;
     float override_boundary_width_or_radius;
     float box_length;
     float override_boundary_positive_height;
@@ -182,7 +183,7 @@ struct s_multiplayer_object_boundary_geometry_data
 typedef char multiplayer_object_properties_size[(sizeof(s_multiplayer_object_properties) == 0x4c) ? 1 : -1];
 typedef char multiplayer_object_properties_definition_size[(sizeof(s_multiplayer_object_properties_definition) == 0xc4) ? 1 : -1];
 typedef char scenario_multiplayer_object_properties_size[(sizeof(s_scenario_multiplayer_object_properties) == 0x34) ? 1 : -1];
-typedef char scenario_multiplayer_parent_name_offset[(offsetof(s_scenario_multiplayer_object_properties, parent_name_index) == 0x16) ? 1 : -1];
+typedef char scenario_multiplayer_parent_name_offset[(offsetof(s_scenario_multiplayer_object_properties, parent_object_name_index) == 0x16) ? 1 : -1];
 typedef char multiplayer_object_spawn_order_offset[(offsetof(s_multiplayer_object_properties, spawn_order) == 0xc) ? 1 : -1];
 typedef char multiplayer_object_boundary_size[(sizeof(s_multiplayer_object_boundary_geometry_data) == 0x50) ? 1 : -1];
 typedef char multiplayer_object_boundary_boundary_transform_offset[(offsetof(s_multiplayer_object_boundary_geometry_data, boundary_transform) == 0x18) ? 1 : -1];

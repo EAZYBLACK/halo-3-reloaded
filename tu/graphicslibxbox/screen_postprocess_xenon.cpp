@@ -1241,7 +1241,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
         screen_postprocess_xenon_build_matrices(&projection->world_to_view, projection->projection_matrix, &view_matrix,
             &projection_matrix);
         XMMATRIX view_projection = XMMatrixMultiply(view_matrix, projection_matrix);
-        screen_postprocess_xenon_build_matrices(&player_view->last_world_to_view, player_view->last_projection_matrix, &view_matrix,
+        screen_postprocess_xenon_build_matrices(&player_view->last_view_matrix, player_view->last_projection_matrix, &view_matrix,
             &projection_matrix);
         XMMATRIX last_view_projection = XMMatrixMultiply(view_matrix, projection_matrix);
         XMVECTOR determinant;
@@ -1266,7 +1266,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
             c_rasterizer::get_device()->EndConditionalRendering();
     }
     XMemCpy(player_view->last_projection_matrix, projection->projection_matrix, sizeof(player_view->last_projection_matrix));
-    XMemCpy(&player_view->last_world_to_view, &projection->world_to_view, sizeof(player_view->last_world_to_view));
+    XMemCpy(&player_view->last_view_matrix, &projection->world_to_view, sizeof(player_view->last_view_matrix));
     player_view->last_forward = camera->forward;
     player_view->last_up = camera->up;
     player_view->last_position = camera->position;

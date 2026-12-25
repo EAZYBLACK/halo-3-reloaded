@@ -24,11 +24,11 @@ struct s_user_interface_networking_globals {
     unsigned char do_not_reset_errored_users_on_dialog_close;
     unsigned char do_not_show_dialog_until_guide_comes_up;
     long dialog_name;
-    unsigned char join_as_friend;
-    long remote_session_class;
-    s_transport_secure_identifier session_id;
-    s_transport_secure_address host_address;
-    s_transport_secure_key session_key;
+    unsigned char join_to_public_slots;
+    long session_class;
+    s_transport_secure_identifier remote_session_id;
+    s_transport_secure_address remote_host_address;
+    s_transport_secure_key remote_session_key;
     bool show_teams;
 };
 extern "C" s_user_interface_networking_globals g_user_interface_networking_globals;
@@ -36,6 +36,6 @@ typedef char ui_networking_join_offset[(offsetof(s_user_interface_networking_glo
 typedef char ui_networking_start_offset[(offsetof(s_user_interface_networking_globals, last_game_was_started_from_main_menu_mode) == 0x14) ? 1 : -1];
 typedef char ui_networking_start_user_count_offset[(offsetof(s_user_interface_networking_globals, start_game_when_ready_user_count) == 0x20) ? 1 : -1];
 typedef char ui_networking_current_error_controller_index_offset[(offsetof(s_user_interface_networking_globals, current_error_controller_index) == 0x28) ? 1 : -1];
-typedef char ui_networking_session_offset[(offsetof(s_user_interface_networking_globals, session_id) == 0x50) ? 1 : -1];
+typedef char ui_networking_session_offset[(offsetof(s_user_interface_networking_globals, remote_session_id) == 0x50) ? 1 : -1];
 typedef char ui_networking_size[(sizeof(s_user_interface_networking_globals) == 0x90) ? 1 : -1];
 #endif

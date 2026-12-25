@@ -463,7 +463,7 @@ actor_datum *task_actor_iterator_next(task_actor_iterator *__restrict iterator)
             {
                 iterator->actor_index = iterator->next_actor_index;
                 actor = datum_get<actor_datum>(actor_data, iterator->actor_index);
-                iterator->next_actor_index = actor->next_squad_actor_index;
+                iterator->next_actor_index = actor->next_actor_index;
             }
             else if (task_actor_iterator_get_next_squad(iterator))
             {
@@ -1477,7 +1477,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
     if (actor_count == 0)
     {
         if (mode == 2)
-            objective_task_break_nearby(objective_index, task_index, datum_get<actor_datum>(actor_data, actor_index)->team, ::actor_get_rank(actor_index));
+            objective_task_break_nearby(objective_index, task_index, datum_get<actor_datum>(actor_data, actor_index)->team_index, ::actor_get_rank(actor_index));
         record->leader = NONE;
         record->lowest_rank = NONE;
         record->highest_rank = NONE;
@@ -1536,7 +1536,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             if (actor_index == leader_index)
                 objective_task_break(objective_index, task_index);
-            objective_task_break_nearby(objective_index, task_index, actor->team, ::actor_get_rank(actor_index));
+            objective_task_break_nearby(objective_index, task_index, actor->team_index, ::actor_get_rank(actor_index));
         }
         else if (actor_count == 1)
         {
@@ -1806,12 +1806,12 @@ void finalize_task_change(long squad_index)
         actor_datum *current_actor = datum_get<actor_datum>(actor_data, iterator.index);
         if (task_frozen)
         {
-            current_actor->behavior_mode = 0;
+            current_actor->state_mode = 0;
             actor_freeze(iterator.index);
         }
-        else if (current_actor->behavior_mode == 0)
+        else if (current_actor->state_mode == 0)
         {
-            current_actor->behavior_mode = 3;
+            current_actor->state_mode = 3;
         }
         actor = squad_actor_iterator_next(&iterator);
     }

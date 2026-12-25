@@ -421,7 +421,7 @@ extern "C" void clump_remove_actor(long clump_index, long actor_index) {
     while (*actor_link != -1) {
         actor_datum *actor = actor_get(*actor_link);
         if (*actor_link == actor_index) {
-            *actor_link = actor->next_clump_actor_index;
+            *actor_link = actor->clump_next_actor_index;
             actor->clump_index = -1;
             actor_prop_ref_iterator iterator;
             actor_prop_ref_iterator_new(&iterator, actor_index);
@@ -432,7 +432,7 @@ extern "C" void clump_remove_actor(long clump_index, long actor_index) {
             --clump->num_members;
             break;
         } else {
-            actor_link = &actor->next_clump_actor_index;
+            actor_link = &actor->clump_next_actor_index;
         }
     }
 }
@@ -853,7 +853,7 @@ static __forceinline void clump_position_iterator_new(clump_actor_iterator *it,l
 static __forceinline actor_datum *clump_position_iterator_next(clump_actor_iterator *it) {
  actor_datum *result=0;
  if(it->next_actor_index!=-1) {
-  result=actor_get(it->next_actor_index); it->actor_index=it->next_actor_index; it->next_actor_index=result->next_clump_actor_index;
+  result=actor_get(it->next_actor_index); it->actor_index=it->next_actor_index; it->next_actor_index=result->clump_next_actor_index;
  }
  return result;
 }
@@ -1099,7 +1099,7 @@ float clump_consider_object(long object_index,long clump_index,long prop_index,t
      bool dead=((object->damage_flags>>2)&1)!=0;
      bool player=false;
      long team;
-     if(((unit_datum *)object)->unit.actor_index!=-1) team=datum_get<actor_datum>(actor_data, ((unit_datum *)object)->unit.actor_index)->team;
+     if(((unit_datum *)object)->unit.actor_index!=-1) team=datum_get<actor_datum>(actor_data, ((unit_datum *)object)->unit.actor_index)->team_index;
      else if(((unit_datum *)object)->unit.player_index!=-1) {
       team=datum_get<player_datum>(player_data, ((unit_datum *)object)->unit.player_index)->configuration.host.team_index;
       player=true;
@@ -1626,7 +1626,7 @@ static __forceinline void clump_membership_get_actor_position(long actor_index, 
 }
 static __forceinline bool clump_membership_actor_can_join(clump_datum *clump, actor_datum *actor)
 {
-    return clump->team_index == actor->team && clump->giant_clump == actor_is_giant(actor);
+    return clump->team_index == actor->team_index && clump->giant_clump == actor_is_giant(actor);
 }
 }
 
@@ -1663,7 +1663,7 @@ void clumps_update_actor_membership(void)
                 clump_add_actor(best_clump_index, iterator.index);
             }
         } else {
-            long clump_index = clump_new(&position, actor->team, giant);
+            long clump_index = clump_new(&position, actor->team_index, giant);
             if (clump_index != -1) {
                 if (actor->clump_index != -1) {
                     clump_membership_get(clump_index)->position = position;
@@ -1790,7 +1790,7 @@ static __forceinline actor_datum *clump_bs_iterator_next(clump_actor_iterator *i
     if (iterator->next_actor_index != -1) {
         result = datum_get<actor_datum>(actor_data, iterator->next_actor_index);
         iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->next_clump_actor_index;
+        iterator->next_actor_index = result->clump_next_actor_index;
     }
     return result;
 }
@@ -2029,7 +2029,7 @@ void clump_add_actor(long clump_index, long actor_index)
         }
     }
     actor->clump_index = clump_index;
-    actor->next_clump_actor_index = clump->first_actor_index;
+    actor->clump_next_actor_index = clump->first_actor_index;
     clump->first_actor_index = actor_index;
     if (actor->active && !clump->active)
         clump_add_actor_activate(clump_index);
@@ -2097,7 +2097,7 @@ static __forceinline actor_datum *clump_berserk_iterator_next(clump_actor_iterat
     if(iterator->next_actor_index != -1) {
         result=&actors[(unsigned short)iterator->next_actor_index];
         iterator->actor_index=iterator->next_actor_index;
-        iterator->next_actor_index=result->next_clump_actor_index;
+        iterator->next_actor_index=result->clump_next_actor_index;
     }
     return result;
 }

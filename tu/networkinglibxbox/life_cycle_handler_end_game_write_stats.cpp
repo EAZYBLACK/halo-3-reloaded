@@ -181,7 +181,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update_write_stats() {
     }
 }
 struct s_network_configuration;
-typedef char write_stats_timeout_offset[(offsetof(s_network_configuration, end_game_write_stats_timeout_seconds) == 0x294) ? 1 : -1];
+typedef char write_stats_timeout_offset[(offsetof(s_network_configuration, end_match_write_stats_boot_threshold_seconds) == 0x294) ? 1 : -1];
 static __forceinline bool life_cycle_handler_end_game_write_stats_status_test(unsigned short status, long bit)
 {
     return ((status >> bit) & 1) != 0;
@@ -278,7 +278,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
             _network_session_peer_properties_status_game_stats_written_bit))
         session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
 
-    if (life_cycle_handler_end_game_write_stats_time_since(m_end_game_write_stats_start_time) > g_network_configuration.end_game_write_stats_timeout_seconds * 1000)
+    if (life_cycle_handler_end_game_write_stats_time_since(m_end_game_write_stats_start_time) > g_network_configuration.end_match_write_stats_boot_threshold_seconds * 1000)
     {
         if (!m_flags.test(_end_game_write_stats_completed_bit))
         {

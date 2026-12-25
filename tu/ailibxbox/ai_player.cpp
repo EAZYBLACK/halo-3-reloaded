@@ -202,7 +202,7 @@ void actor_player_update_vehicle_interest(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->unit_index != -1 && actor->attached_vehicle_index != -1 &&
-        (!game_is_campaign() || actor->team == _game_team_player || !game_team_is_enemy((e_game_team)actor->team,
+        (!game_is_campaign() || actor->team_index == _game_team_player || !game_team_is_enemy((e_game_team)actor->team_index,
             _game_team_player)) &&
         ((1 << vehicle_get_type(actor->attached_vehicle_index)) & 0x10b) != 0)
     {
@@ -220,7 +220,7 @@ void actor_player_update_vehicle_interest(long actor_index)
             float score = 0.0f;
             bool still_boarding = false;
             short minimum_ticks = (short)ai_player_seconds_to_ticks_round(k_vehicle_boarding_minimum_seconds);
-            if (state && !game_team_is_enemy((e_game_team)actor->team,
+            if (state && !game_team_is_enemy((e_game_team)actor->team_index,
                 (e_game_team)player->configuration.host.team_index) && player->unit_index != -1 &&
                 ((short &)actor->player_index_interested_unsigned == -1 || (short &)actor->player_index_interested_unsigned == state_index) &&
                 ((unit_datum *)object_get(player->unit_index))->unit.parent_seat_index == -1)

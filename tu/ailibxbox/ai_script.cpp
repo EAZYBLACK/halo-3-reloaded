@@ -1546,7 +1546,7 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
 
     if (num_seats > 0 && num_actors > 0) {
         actor_datum *first_actor = (actor_datum *)(actor_data->data + (unsigned short)actor_indices[0] * sizeof(actor_datum));
-        e_game_team team = (e_game_team)first_actor->team;
+        e_game_team team = (e_game_team)first_actor->team_index;
         if (team != _game_team_none) {
             for (short seat_index = 0; seat_index < num_seats; seat_index++) {
                 short unit_seat_index = seats[seat_index].seat_index;
@@ -2292,10 +2292,10 @@ void ai_scripting_set_team(long ai_index, short team)
 static __forceinline void ai_script_set_actor_braindead(actor_datum *actor, long actor_index, bool braindead)
 {
     if (braindead) {
-        actor->behavior_mode = 0;
+        actor->state_mode = 0;
         actor_freeze(actor_index);
-    } else if (actor->behavior_mode == 0) {
-        actor->behavior_mode = 3;
+    } else if (actor->state_mode == 0) {
+        actor->state_mode = 3;
     }
 }
 // @address 0x523130 ?ai_scripting_braindead_by_unit@@YAXJ_N@Z
@@ -2393,7 +2393,7 @@ static __forceinline bool ai_script_squad_test_actor_activation(long squad_index
         if (result)
             break;
         actor_datum *actor = (actor_datum *)(actor_data->data + (unsigned short)actor_index * sizeof(actor_datum));
-        actor_index = actor->next_squad_actor_index;
+        actor_index = actor->next_actor_index;
     }
     return result;
 }
@@ -2450,7 +2450,7 @@ extern "C" void squads_test_activation()
         actor_datum *actor = (actor_datum *)(actor_data->data + (unsigned short)actor_index * sizeof(actor_datum));
         bool active = false;
         long current_actor_index = actor_index;
-        actor_index = actor->next_squad_actor_index;
+        actor_index = actor->next_actor_index;
         if (actor_runtime_within_structure_bsp(current_actor_index)) {
             active = actor_test_activation_cluster_bit_vector(current_actor_index, pvs);
             if (active) {
@@ -2461,7 +2461,7 @@ extern "C" void squads_test_activation()
             {
                 real_point3d point;
                 s_location location;
-                ai_point_get_position(&actor->path.endpoint, &point);
+                ai_point_get_position(&actor->path.endpoint_point, &point);
                 ai_find_location(&point, &location);
                 if (location.cluster_reference.bsp_index != NONE)
                     active = game_cluster_bit_vector_test(pvs, location.cluster_reference.bsp_index, location.cluster_reference.cluster_index);

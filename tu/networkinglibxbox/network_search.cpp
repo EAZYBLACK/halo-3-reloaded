@@ -86,7 +86,7 @@ static __forceinline bool slot_active(const s_available_session *slot)
 }
 static __forceinline bool slot_ready(const s_available_session *slot)
 {
-  return slot_active(slot) && slot->status_data.flags == 0;
+  return slot_active(slot) && slot->status_data.network_platform == 0;
 }
 
 static __forceinline bool network_search_physical_link_available()

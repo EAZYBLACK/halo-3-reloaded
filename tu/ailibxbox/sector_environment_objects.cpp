@@ -42,12 +42,12 @@ static __forceinline void pathfinding_object_initialize(c_pathfinding_object *ob
     object->object_object_count = 0;
     object->object_intersection_count = 0;
     object->bounding_box_valid = 0;
-    object->bounds.n[0].lower = sector_pos_max;
-    object->bounds.n[0].upper = upper;
-    object->bounds.n[1].lower = sector_pos_max;
-    object->bounds.n[1].upper = sector_neg_max;
-    object->bounds.n[2].lower = sector_pos_max;
-    object->bounds.n[2].upper = sector_neg_max;
+    object->m_bounding_box.n[0].lower = sector_pos_max;
+    object->m_bounding_box.n[0].upper = upper;
+    object->m_bounding_box.n[1].lower = sector_pos_max;
+    object->m_bounding_box.n[1].upper = sector_neg_max;
+    object->m_bounding_box.n[2].lower = sector_pos_max;
+    object->m_bounding_box.n[2].upper = sector_neg_max;
 }
 
 
@@ -198,10 +198,10 @@ short pathfinding_object_get_object_ref_index(long object_index, short node_inde
         c_typed_tag_block<s_scenario_object_reference> *block = 0;
         switch (object->identifier.get_type()) {
         case _object_type_scenery:
-            block = &((s_scenario_scenery *)scenario_object)->object_references;
+            block = &((s_scenario_scenery *)scenario_object)->pathfinding_object_indices;
             break;
         case _object_type_crate:
-            block = &((s_scenario_crate *)scenario_object)->object_references;
+            block = &((s_scenario_crate *)scenario_object)->pathfinding_object_indices;
             break;
         case _object_type_machine:
             block = &((s_scenario_machine *)scenario_object)->machine;

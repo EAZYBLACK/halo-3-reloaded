@@ -68,7 +68,7 @@ static __forceinline long network_bandwidth_get_estimated_desired_machine_capaci
     long level = 16;
     do
     {
-        if (bandwidth >= g_network_configuration.player_capacity_bandwidth_thresholds[level])
+        if (bandwidth >= g_network_configuration.upstream_bandwidth_desired_bps[level])
             break;
     } while (--level > 0);
     level = PIN(level, 1, 16);
@@ -120,7 +120,7 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
         *all_peers_connected = false;
     if (peer->properties.has_hard_drive)
         score += weights->hard_drive_bonus;
-    long player_count_score = MAX(0, configuration->player_count_scores[peer->player_count] - 1);
+    long player_count_score = MAX(0, configuration->host_preference_local_user_table[peer->player_count] - 1);
     score += player_count_score * weights->local_user_table_multiplier;
     score += latency_tier * weights->host_rating_multiplier;
     score += quality_tier * weights->connectivity_rating_multiplier;
@@ -250,7 +250,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         }
         else if (player_flags & 0x10)
         {
-            peer_latency[peer_index] = 100 - (100 - peer_latency[peer_index]) * g_network_configuration.qos_quality_scale / 100;
+            peer_latency[peer_index] = 100 - (100 - peer_latency[peer_index]) * g_network_configuration.host_chance_reduction_percentage / 100;
             if (peer_latency[peer_index] > 100)
                 peer_latency[peer_index] = 100;
         }

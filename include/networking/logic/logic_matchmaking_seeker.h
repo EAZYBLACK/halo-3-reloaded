@@ -73,21 +73,21 @@ struct s_matchmaking_session_search_query
 #pragma pack(push, 4)
 
 struct s_matchmaking_session_search {          /* 824 bytes */
-    long result_count;
-    unsigned long start_time;
-    unsigned long end_time;
+    long session_count;
+    unsigned long start_timestamp;
+    unsigned long completed_timestamp;
     long failure_count;
-    long repeat_count;
-    unsigned long failure_time;
-    long search_type;
-    long uncontacted;
-    long contacting;
-    long contacted;
-    long unsuitable;
-    c_static_array<long, 12> unsuitable_reasons;
-    long suitable;
-    c_static_array<long, 2> suitable_reasons;
-    long join_failures[20];
+    long retry_count;
+    unsigned long last_failure_time;
+    long stage;
+    long qos_desired_count;
+    long probe_only_qos_completed_count;
+    long full_qos_completed_count;
+    long unsuitable_session_count;
+    c_static_array<long, 12> unsuitable_reasons_count;
+    long undesireable_session_count;
+    c_static_array<long, 2> undesirable_reasons_count;
+    long join_results[20];
     s_matchmaking_session_search_query query;
     s_online_session_search_parameters online_query;
     long pad334;
@@ -131,7 +131,7 @@ public:
     {
         long count = 0;
         if (m_current_session_search_index >= 0)
-            count = m_session_searches[m_current_session_search_index].contacted;
+            count = m_session_searches[m_current_session_search_index].full_qos_completed_count;
         return count;
     }
     __forceinline long get_session_search_stage() const { return m_search_stage; }
@@ -172,7 +172,7 @@ private:
 };
 
 typedef char matchmaking_online_property_size[(sizeof(s_online_property) == 24) ? 1 : -1];
-typedef char matchmaking_search_join_failures_offset[(offsetof(s_matchmaking_session_search, join_failures) == 0x68) ? 1 : -1];
+typedef char matchmaking_search_join_results_offset[(offsetof(s_matchmaking_session_search, join_results) == 0x68) ? 1 : -1];
 typedef char matchmaking_seeker_search_index_offset[(offsetof(c_matchmaking_seeker, m_current_session_search_index) == 4) ? 1 : -1];
 typedef char matchmaking_seeker_searches_offset[(offsetof(c_matchmaking_seeker, m_session_searches) == 0x30) ? 1 : -1];
 typedef char matchmaking_session_search_query_size[(sizeof(s_matchmaking_session_search_query) == 0x58) ? 1 : -1];

@@ -1090,7 +1090,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
 
     bool look_override = false;
     if (player_index != -1)
-        look_override = datum_get<player_datum>(player_data, player_index)->look_override;
+        look_override = datum_get<player_datum>(player_data, player_index)->player_locked_for_manipulation;
     if (look_override)
     {
         state->state.map_editor_data.rotation_valid = true;

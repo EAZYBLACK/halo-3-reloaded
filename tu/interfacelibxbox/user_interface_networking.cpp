@@ -92,8 +92,8 @@ typedef char uinet_joining_offset[
     offsetof(c_life_cycle_state_handler_joining, m_previous_state) == 0x9a70))) ? 1 : -1];
 typedef char uinet_globals_last_game_was_started_from_main_menu_mode_offset[(offsetof(s_user_interface_networking_globals, last_game_was_started_from_main_menu_mode) == 0x14) ? 1 : -1];
 typedef char uinet_globals_current_error_controller_index_offset[(offsetof(s_user_interface_networking_globals, current_error_controller_index) == 0x28) ? 1 : -1];
-typedef char uinet_globals_session_id_offset[(offsetof(s_user_interface_networking_globals, session_id) == 0x50) ? 1 : -1];
-typedef char uinet_globals_session_key_offset[(offsetof(s_user_interface_networking_globals, session_key) == 0x7c) ? 1 : -1];
+typedef char uinet_globals_remote_session_id_offset[(offsetof(s_user_interface_networking_globals, remote_session_id) == 0x50) ? 1 : -1];
+typedef char uinet_globals_remote_session_key_offset[(offsetof(s_user_interface_networking_globals, remote_session_key) == 0x7c) ? 1 : -1];
 typedef char uinet_globals_show_teams_offset[(offsetof(s_user_interface_networking_globals, show_teams) == 0x8c) ? 1 : -1];
 struct s_advert_storage {
     long game_mode;
@@ -1014,11 +1014,11 @@ void user_interface_join_remote_session(bool from_title, e_network_session_class
             k_any_controller, _console_window, 0x1000c, dialog_name, 0x100d0) : 0;
         if (message != 0) {
             uinl_join_globals.dialog_name = dialog_name;
-            uinl_join_globals.join_as_friend = from_title;
-            uinl_join_globals.remote_session_class = session_class;
-            memcpy(&uinl_join_globals.session_id, session_id, sizeof(uinl_join_globals.session_id));
-            memcpy(&uinl_join_globals.host_address, host_address, sizeof(uinl_join_globals.host_address));
-            memcpy(&uinl_join_globals.session_key, key, sizeof(uinl_join_globals.session_key));
+            uinl_join_globals.join_to_public_slots = from_title;
+            uinl_join_globals.session_class = session_class;
+            memcpy(&uinl_join_globals.remote_session_id, session_id, sizeof(uinl_join_globals.remote_session_id));
+            memcpy(&uinl_join_globals.remote_host_address, host_address, sizeof(uinl_join_globals.remote_host_address));
+            memcpy(&uinl_join_globals.remote_session_key, key, sizeof(uinl_join_globals.remote_session_key));
             ::user_interface_messaging_post(message);
         }
     } else {
@@ -1048,18 +1048,18 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
         - _user_interface_networking_string_join_party_from_party_leader:
         if (!((unsigned long)join_data->m_dialog_result < 1)) {
             if ((unsigned long)join_data->m_dialog_result == 1) {
-            ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(true, uinl_join_globals.join_as_friend, true,
-                (e_network_session_class)uinl_join_globals.remote_session_class,
-                &uinl_join_globals.session_id,
-                &uinl_join_globals.session_key,
-                &uinl_join_globals.host_address);
+            ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(true, uinl_join_globals.join_to_public_slots, true,
+                (e_network_session_class)uinl_join_globals.session_class,
+                &uinl_join_globals.remote_session_id,
+                &uinl_join_globals.remote_session_key,
+                &uinl_join_globals.remote_host_address);
             }
         } else {
-            ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(false, uinl_join_globals.join_as_friend, true,
-                (e_network_session_class)uinl_join_globals.remote_session_class,
-                &uinl_join_globals.session_id,
-                &uinl_join_globals.session_key,
-                &uinl_join_globals.host_address);
+            ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(false, uinl_join_globals.join_to_public_slots, true,
+                (e_network_session_class)uinl_join_globals.session_class,
+                &uinl_join_globals.remote_session_id,
+                &uinl_join_globals.remote_session_key,
+                &uinl_join_globals.remote_host_address);
         }
         result = true;
         break;
@@ -1093,11 +1093,11 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
         if (join_data->m_dialog_result == 0) {
             if (user_interface_get_session_game_mode() == _session_game_mode_matchmaking)
                 network_life_cycle_abort_matchmaking();
-            ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(true, uinl_join_globals.join_as_friend, true,
-                (e_network_session_class)uinl_join_globals.remote_session_class,
-                &uinl_join_globals.session_id,
-                &uinl_join_globals.session_key,
-                &uinl_join_globals.host_address);
+            ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(true, uinl_join_globals.join_to_public_slots, true,
+                (e_network_session_class)uinl_join_globals.session_class,
+                &uinl_join_globals.remote_session_id,
+                &uinl_join_globals.remote_session_key,
+                &uinl_join_globals.remote_host_address);
         }
         result = true;
         break;

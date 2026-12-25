@@ -2451,7 +2451,7 @@ void c_havok_component::scale_constraint_motor_power(long constraint_index, floa
             for (long index = 0; !constraint_reference && index < edge->constraints.count; index++) {
                 s_physics_model_node_constraint_edge_constraint *reference =
                     tag_block_get_element<s_physics_model_node_constraint_edge_constraint>(&edge->constraints, index);
-                if (reference->type == constraint.get_constraint_type() && reference->index == constraint.get_constraint_type_index())
+                if (reference->constraint_type == constraint.get_constraint_type() && reference->constraint_type_index == constraint.get_constraint_type_index())
                     constraint_reference = reference;
             }
         }
@@ -2570,7 +2570,7 @@ void c_havok_component::generate_rigid_edges_bit_vector(const s_physics_model_in
                     &edge->constraints, index);
                 if (constraint_reference->flags & 1) {
                     if (!object_constraint_is_loosened(
-                            get_object_index(), (e_physics_model_constraint_type)constraint_reference->type, constraint_reference->index))
+                            get_object_index(), (e_physics_model_constraint_type)constraint_reference->constraint_type, constraint_reference->constraint_type_index))
                     {
                         rigid_physics_model_edges_bit_vector->set(edge_index, true);
                         break;
@@ -4376,7 +4376,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
         bool motors_active = false;
         calculate_constraint_transforms(physics_model_instance, runtime_node_to_havok_component_rigid_body_index_mapping,
             &transform_a, &transform_b, &rigid_body_a, &rigid_body_b, constraint_bodies);
-        switch (physics_model_node_constraint_edge_constraint->type)
+        switch (physics_model_node_constraint_edge_constraint->constraint_type)
         {
         case 0:
         {
@@ -4398,7 +4398,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
                 motors_active = motor != 0;
             }
             const s_physics_model_limited_hinge_constraint *limited_hinge_definition = tag_block_get_element<s_physics_model_limited_hinge_constraint>(
-                &physics_model->limited_hinge_constraints, physics_model_node_constraint_edge_constraint->index);
+                &physics_model->limited_hinge_constraints, physics_model_node_constraint_edge_constraint->constraint_type_index);
             phys_limited_hinge_data *limited_hinge = new (havok_component_chain_allocate(sizeof(phys_limited_hinge_data)))
                 phys_limited_hinge_data;
             limited_hinge->set_in_body_space(transform_a.m_translation, transform_b.m_translation, transform_a.m_rotation.get_column(2),
@@ -4426,7 +4426,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
         case 2:
         {
             const s_physics_model_ragdoll_constraint *ragdoll_definition = tag_block_get_element<s_physics_model_ragdoll_constraint>(
-                &physics_model_instance->physics_model->ragdoll_constraints, physics_model_node_constraint_edge_constraint->index);
+                &physics_model_instance->physics_model->ragdoll_constraints, physics_model_node_constraint_edge_constraint->constraint_type_index);
             phys_ragdoll_data *ragdoll = new (havok_component_chain_allocate(sizeof(phys_ragdoll_data))) phys_ragdoll_data;
             phys_motor *twist_motor = 0;
             phys_motor *cone_motor = 0;
@@ -4479,7 +4479,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
         case 3:
         {
             const s_physics_model_stiff_spring_constraint *stiff_spring_definition = tag_block_get_element<s_physics_model_stiff_spring_constraint>(
-                &physics_model_instance->physics_model->stiff_spring_constraints, physics_model_node_constraint_edge_constraint->index);
+                &physics_model_instance->physics_model->stiff_spring_constraints, physics_model_node_constraint_edge_constraint->constraint_type_index);
             phys_stiff_spring_data *stiff_spring = new (havok_component_chain_allocate(sizeof(phys_stiff_spring_data))) phys_stiff_spring_data;
             havok_component_stiff_spring_set_in_world_space(stiff_spring, transform_a, transform_b, transform_a.m_rotation.get_column(2),
                 transform_b.m_rotation.get_column(2));
@@ -4498,7 +4498,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
         case 5:
         {
             const s_physics_model_prismatic_constraint *prismatic_definition = tag_block_get_element<s_physics_model_prismatic_constraint>(
-                &physics_model_instance->physics_model->prismatic_constraints, physics_model_node_constraint_edge_constraint->index);
+                &physics_model_instance->physics_model->prismatic_constraints, physics_model_node_constraint_edge_constraint->constraint_type_index);
             phys_prismatic_data *prismatic = new (havok_component_chain_allocate(sizeof(phys_prismatic_data))) phys_prismatic_data;
             prismatic->set_in_body_space(transform_a.m_translation, transform_b.m_translation, transform_a.m_rotation.get_column(2),
                 transform_b.m_rotation.get_column(2),
@@ -4515,7 +4515,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
         }
         phys_constraint *constraint = new (havok_component_chain_allocate(sizeof(phys_constraint))) phys_constraint(
             (phys_entity *)rigid_body_a, (phys_entity *)rigid_body_b, constraint_data, phys_constraint::PRIORITY_PSI);
-        add_constraint(constraint, physics_model_node_constraint_edge_constraint->type, physics_model_node_constraint_edge_constraint->index, motors_active);
+        add_constraint(constraint, physics_model_node_constraint_edge_constraint->constraint_type, physics_model_node_constraint_edge_constraint->constraint_type_index, motors_active);
         ((phys_ref_object *)constraint_data)->object_remove_ref();
         if (m_flags & 8)
             havok_component_chain_add_to_world(constraint);
@@ -4567,7 +4567,7 @@ void c_havok_component::build_constraints(s_physics_model_instance *instance, co
                     {
                         const s_physics_model_node_constraint_edge_constraint *edge_constraint =
                             tag_block_get_element<s_physics_model_node_constraint_edge_constraint>(&edge->constraints, index);
-                        if (edge_constraint->type == iterator.get_constraint_type() && edge_constraint->index == iterator.get_constraint_type_index())
+                        if (edge_constraint->constraint_type == iterator.get_constraint_type() && edge_constraint->constraint_type_index == iterator.get_constraint_type_index())
                         {
                             create_constraint(instance, &mapping, edge_constraint, 0, false);
                             break;
@@ -4865,8 +4865,8 @@ void c_havok_component::generate_rigidly_constrained_shape_list_recursive(const 
                             for (long constraint_index = 0; constraint_index < edge->constraints.count; ++constraint_index) {
                                 const s_physics_model_node_constraint_edge_constraint *constraint =
                                     tag_block_get_element<s_physics_model_node_constraint_edge_constraint>(&edge->constraints, constraint_index);
-                                if (!object_constraint_is_loosened(get_object_index(), (e_physics_model_constraint_type)constraint->type, constraint->index)
-                                    && !object_constraint_is_broken(get_object_index(), (e_physics_model_constraint_type)constraint->type, constraint->index)) {
+                                if (!object_constraint_is_loosened(get_object_index(), (e_physics_model_constraint_type)constraint->constraint_type, constraint->constraint_type_index)
+                                    && !object_constraint_is_broken(get_object_index(), (e_physics_model_constraint_type)constraint->constraint_type, constraint->constraint_type_index)) {
                                     connected = true;
                                     break;
                                 }
@@ -4881,9 +4881,9 @@ void c_havok_component::generate_rigidly_constrained_shape_list_recursive(const 
                                 for (long constraint_index = 0; constraint_index < edge->constraints.count; ++constraint_index) {
                                     const s_physics_model_node_constraint_edge_constraint *constraint =
                                         tag_block_get_element<s_physics_model_node_constraint_edge_constraint>(&edge->constraints, constraint_index);
-                                    if (!object_constraint_is_loosened(get_object_index(), (e_physics_model_constraint_type)constraint->type, constraint->index)
-                                        && !object_constraint_is_broken(get_object_index(), (e_physics_model_constraint_type)constraint->type,
-                                        constraint->index))
+                                    if (!object_constraint_is_loosened(get_object_index(), (e_physics_model_constraint_type)constraint->constraint_type, constraint->constraint_type_index)
+                                        && !object_constraint_is_broken(get_object_index(), (e_physics_model_constraint_type)constraint->constraint_type,
+                                        constraint->constraint_type_index))
                                         {
                                         connected = true;
                                         break;

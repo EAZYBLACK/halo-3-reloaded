@@ -157,7 +157,7 @@ long c_replication_event_manager_view::build_outgoing_requests(const void *data,
                     else
                     {
                         if (network_time_since(event->m_timestamp) >=
-                                g_network_configuration.event_timeout &&
+                                g_network_configuration.replication_event_maximum_blocked_time &&
                             event->m_cancel_timer == -1)
                             event->m_cancel_timer = 0;
                     }

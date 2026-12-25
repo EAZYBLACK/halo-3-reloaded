@@ -170,7 +170,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 radius = properties->ai_pathfinding_radius;
             actor_find_pathfinding_location(actor_index);
             pathfinding_test_pill2d_result pill_result;
-            hit = pathfinding_test_pill2d(false, NULL, -1, 2, true, &actor->position.body, actor->pathfinding_sector_ref, g_sector_none, &move,
+            hit = pathfinding_test_pill2d(false, NULL, -1, 2, true, &actor->position.body, actor->sector_ref, g_sector_none, &move,
                 radius, dist, false, false, false, NULL, &pill_result);
             if (!hit && (pill_result.left_collision ^ pill_result.right_collision))
             {

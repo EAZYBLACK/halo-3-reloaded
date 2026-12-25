@@ -226,7 +226,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
         real_vector3d destination_direction;
         if (actor_path_find_jump(actor_index, &destination_distance_squared, &destination_direction))
             facing_destination = destination_distance_squared < properties->ai_decel_distance * properties->ai_decel_distance;
-        c_sector_ref sector = actor->pathfinding_sector_ref;
+        c_sector_ref sector = actor->sector_ref;
         path_collision_result right_result;
         path_collision_result left_result;
         c_sector_ref right_sector;
@@ -362,7 +362,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
                     unit_datum *obstacle_unit = (unit_datum *)object;
                     if (obstacle_unit->unit.actor_index != NONE) {
                         actor_datum *obstacle_actor = datum_get<actor_datum>(tls_actor_data(), obstacle_unit->unit.actor_index);
-                        if (game_team_is_enemy((e_game_team)actor->team, (e_game_team)obstacle_actor->team))
+                        if (game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)obstacle_actor->team_index))
                             continue;
                     }
                 }

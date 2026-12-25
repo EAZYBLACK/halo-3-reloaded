@@ -85,7 +85,7 @@ static __forceinline e_online_nat_type logic_matchmaking_seeker_maximum_compatib
 static __forceinline void logic_matchmaking_seeker_get_skill_limits_for_preference(const s_matchmaking_session_properties *session_properties,
     long *minimum_skill_level, long *maximum_skill_level)
 {
-    network_matchmaking_build_allowed_skill_range(session_properties, g_network_configuration.strict_skill_range_end, minimum_skill_level, maximum_skill_level);
+    network_matchmaking_build_allowed_skill_range(session_properties, g_network_configuration.search_stage_strict_skill_final_desired_skill_range, minimum_skill_level, maximum_skill_level);
 }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -124,7 +124,7 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
         m_total_session_searches = search_start_parameters->initial_desperation_session_search_count;
         m_total_session_contacted_count = sessions_found_count;
         m_search_stage = 2;
-        m_search_stage_round = g_network_configuration.matchmaking_search_state_timeout;
+        m_search_stage_round = g_network_configuration.search_stage_any_round_limit;
     }
 #if !defined(_XBOX) || defined(__clang__)
     else if (m_search_preference != 1 /* Best Skill */)
@@ -138,8 +138,8 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
         if (!have_pop || hopper_pop <= 100)
         {
             m_search_stage = 2;
-            m_search_stage_round = g_network_configuration.matchmaking_search_state_timeout > 0
-                ? g_network_configuration.matchmaking_search_state_timeout - 1
+            m_search_stage_round = g_network_configuration.search_stage_any_round_limit > 0
+                ? g_network_configuration.search_stage_any_round_limit - 1
                 : 0;
         }
     }
@@ -167,7 +167,7 @@ unsigned long c_matchmaking_seeker::get_current_search_start_time() const
 {
     unsigned long start_time = network_time_get();
     if (m_current_session_search_index >= 0)
-        start_time = m_session_searches[m_current_session_search_index].start_time;
+        start_time = m_session_searches[m_current_session_search_index].start_timestamp;
     return start_time;
 }
 // @address 0x455ed0 ?set_session_properties@c_matchmaking_seeker@@QAAXPBUs_matchmaking_session_properties@@@Z
@@ -182,7 +182,7 @@ void c_matchmaking_seeker::set_session_properties(const s_matchmaking_session_pr
     {
         long search_index = m_current_session_search_index - 1;
         m_search_stage = 2;
-        m_search_stage_round = g_network_configuration.matchmaking_search_state_timeout;
+        m_search_stage_round = g_network_configuration.search_stage_any_round_limit;
         if (m_current_session_search_index - 1 < 0)
             search_index = 0;
         m_current_session_search_index = search_index;
@@ -258,7 +258,7 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
                 // While the undesirable flag is clear, remember one pending latency confirmation.
                 // Clearing completion keeps this candidate out of join selection until fresh QoS arrives.
                 s_session_tracker_session_data &tracked =
-                    reinterpret_cast<s_session_tracker_session_data *>(session_tracker_globals.sessions)[session_index];
+                    reinterpret_cast<s_session_tracker_session_data *>(session_tracker_globals.m_session_storage)[session_index];
                 if (tracked.undesirable_reason != _session_undesirable_latency)
                 {
                     tracked.undesirable_reason = _session_undesirable_latency;
@@ -280,12 +280,12 @@ void c_matchmaking_seeker::mark_current_session_search_query_failed(void)
 {
     ++m_total_session_search_failures;
     ++m_session_searches[m_current_session_search_index].failure_count;
-    m_session_searches[m_current_session_search_index].failure_time = network_time_get();
+    m_session_searches[m_current_session_search_index].last_failure_time = network_time_get();
     m_flags.m_storage |= 8;
 }
 void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_session_search_query *query)
 {
-    bool final_step = step == g_network_configuration.strict_skill_steps;
+    bool final_step = step == g_network_configuration.search_stage_strict_skill_round_limit;
 
     query->stage = 0;
     query->stage_round = step;
@@ -295,8 +295,8 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
     query->mixed_skill_party = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit)) != 0);
     query->nat_type = logic_matchmaking_seeker_maximum_compatible_nat_type((e_online_nat_type)m_session_properties.most_restrictive_nat_type);
 
-    long skill_range = long_interpolate_with_bounds(g_network_configuration.strict_skill_range_start,
-        g_network_configuration.strict_skill_range_end, g_network_configuration.strict_skill_steps, step);
+    long skill_range = long_interpolate_with_bounds(g_network_configuration.search_stage_strict_skill_initial_desired_skill_range,
+        g_network_configuration.search_stage_strict_skill_final_desired_skill_range, g_network_configuration.search_stage_strict_skill_round_limit, step);
     network_matchmaking_build_allowed_skill_range(&m_session_properties, skill_range, &query->minimum_skill, &query->maximum_skill);
     if (final_step)
     {
@@ -305,13 +305,13 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
         logic_matchmaking_seeker_get_skill_limits_for_preference(&m_session_properties, &minimum_skill_level, &maximum_skill_level);
     }
 
-    long skill_level_delta = long_interpolate_with_bounds(g_network_configuration.strict_skill_level_delta_start,
-        g_network_configuration.strict_skill_level_delta_end, g_network_configuration.strict_skill_steps, step);
+    long skill_level_delta = long_interpolate_with_bounds(g_network_configuration.search_stage_strict_skill_initial_average_skill_range,
+        g_network_configuration.search_stage_strict_skill_final_average_skill_range, g_network_configuration.search_stage_strict_skill_round_limit, step);
     query->minimum_average_skill_level = PIN(m_session_properties.average_skill_level - skill_level_delta, 1, 50);
     query->maximum_average_skill_level = PIN(m_session_properties.average_skill_level + skill_level_delta, 1, 50);
 
-    real fraction = (real)step / (real)g_network_configuration.strict_skill_steps;
-    real mu_delta = interpolate_linear(g_network_configuration.strict_mu_delta_start, g_network_configuration.strict_mu_delta_end, fraction);
+    real fraction = (real)step / (real)g_network_configuration.search_stage_strict_skill_round_limit;
+    real mu_delta = interpolate_linear(g_network_configuration.search_stage_strict_skill_initial_mu_range, g_network_configuration.search_stage_strict_skill_final_mu_range, fraction);
     query->minimum_average_mu = m_session_properties.average_mu - mu_delta;
     query->maximum_average_mu = m_session_properties.average_mu + mu_delta;
 
@@ -321,7 +321,7 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
     query->gamer_zone = m_session_properties.gamer_zone;
     query->gamer_region = m_session_properties.gamer_region;
     query->language = m_session_properties.language;
-    query->connection_threshold_ms = g_network_configuration.maximum_latency;
+    query->connection_threshold_ms = g_network_configuration.search_stage_strict_skill_connection_threshold_ms;
     query->session_of_quitters = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_session_of_quitters_bit)) != 0);
 
     if (final_step)
@@ -330,8 +330,8 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
     }
     else
     {
-        long experience_delta = long_interpolate_with_bounds(g_network_configuration.strict_experience_delta_start, 13,
-            g_network_configuration.strict_skill_steps - 1, step);
+        long experience_delta = long_interpolate_with_bounds(g_network_configuration.search_stage_strict_skill_initial_average_experience_rank_range, 13,
+            g_network_configuration.search_stage_strict_skill_round_limit - 1, step);
         query->minimum_average_experience = PIN(m_session_properties.average_experience - experience_delta, 0, 13);
         query->maximum_average_experience = PIN(m_session_properties.average_experience + experience_delta, 0, 13);
     }
@@ -351,13 +351,13 @@ static __forceinline void logic_matchmaking_seeker_set_query_flag(short *flags, 
 // @address 0x456c30 ?build_query_skill@c_matchmaking_seeker@@AAAXJPAUs_matchmaking_session_search_query@@@Z
 void c_matchmaking_seeker::build_query_skill(long step, s_matchmaking_session_search_query *query)
 {
-    bool last = step == g_network_configuration.skill_steps;
-    build_query_strict_skill(g_network_configuration.strict_skill_steps, query);
+    bool last = step == g_network_configuration.search_stage_skill_round_limit;
+    build_query_strict_skill(g_network_configuration.search_stage_strict_skill_round_limit, query);
     query->stage = 1;
     query->stage_round = step;
     query->search_preference = m_search_preference;
     if (m_search_preference != 2)
-        query->connection_threshold_ms = g_network_configuration.skill_limit;
+        query->connection_threshold_ms = g_network_configuration.search_stage_skill_connection_threshold_ms;
     if (m_ranked) {
         if (step >= 0 || last)
             logic_matchmaking_seeker_set_query_flag(&query->flags.m_storage, 4, true);
@@ -495,7 +495,7 @@ void c_matchmaking_seeker::build_online_query_from_query(const s_matchmaking_ses
 static __forceinline bool logic_matchmaking_seeker_session_contacted(long index)
 {
     bool result = false;
-    s_tracked_session *session = &session_tracker_globals.sessions[index];
+    s_tracked_session *session = &session_tracker_globals.m_session_storage[index];
     if (session->qos_complete[0] || session->qos_complete[1])
         result = true;
     return result;
@@ -507,13 +507,13 @@ void c_matchmaking_seeker::update_tracked_session_statistics()
     long session_count = session_tracker_globals.session_count;
     s_matchmaking_session_search &search = m_session_searches[m_current_session_search_index];
     m_current_sessions_contacted_count = 0;
-    search.uncontacted = 0;
-    search.contacting = 0;
-    search.contacted = 0;
-    search.suitable = 0;
-    search.unsuitable_reasons.set_all(0);
-    search.unsuitable = 0;
-    search.unsuitable_reasons.set_all(0);
+    search.qos_desired_count = 0;
+    search.probe_only_qos_completed_count = 0;
+    search.full_qos_completed_count = 0;
+    search.undesireable_session_count = 0;
+    search.unsuitable_reasons_count.set_all(0);
+    search.unsuitable_session_count = 0;
+    search.unsuitable_reasons_count.set_all(0);
     for (long index = 0; index < session_count; ++index) {
         if (logic_matchmaking_seeker_session_contacted(index))
             ++m_current_sessions_contacted_count;
@@ -524,23 +524,23 @@ void c_matchmaking_seeker::update_tracked_session_statistics()
         volatile s_network_session_tracker_session_status status;
         ((c_session_tracker *)&session_tracker_globals)->get_session_status(index, (s_network_session_tracker_session_status *)&status);
         switch (status.status) {
-        case 1: ++search.uncontacted; break;
-        case 2: ++search.contacting; break;
-        case 3: ++search.contacted; break;
+        case 1: ++search.qos_desired_count; break;
+        case 2: ++search.probe_only_qos_completed_count; break;
+        case 3: ++search.full_qos_completed_count; break;
         case 5:
-            ++search.unsuitable;
-            ++search.unsuitable_reasons[status.unsuitable_reason];
+            ++search.unsuitable_session_count;
+            ++search.unsuitable_reasons_count[status.unsuitable_reason];
             break;
         case 4:
-            ++search.suitable;
-            ++search.suitable_reasons[status.undesirable_reason];
+            ++search.undesireable_session_count;
+            ++search.undesirable_reasons_count[status.undesirable_reason];
             break;
         default:
             // match: 0x4563c0: retained accepted unreachable-status assumption.
             __assume(0);
         }
     }
-    if (search.unsuitable + search.suitable == session_count)
+    if (search.unsuitable_session_count + search.undesireable_session_count == session_count)
         m_flags.m_storage &= ~16;
 }
 
@@ -582,8 +582,8 @@ void c_matchmaking_seeker::update_online_session_search()
             failed = true;
         } else {
             m_flags.m_storage |= 16;
-            m_session_searches[m_current_session_search_index].result_count = results.count;
-            m_session_searches[m_current_session_search_index].end_time = network_time_get();
+            m_session_searches[m_current_session_search_index].session_count = results.count;
+            m_session_searches[m_current_session_search_index].completed_timestamp = network_time_get();
             m_current_search_completed_time = network_time_get();
             m_total_sessions_found += results.count;
             const void *local_address = logic_matchmaking_seeker_inl_address_get();
@@ -620,8 +620,8 @@ void c_matchmaking_seeker::update_online_session_search()
                     else if (type == 4) ++undesirable;
                 }
                 if (unsuitable > 0 && unsuitable + undesirable == session_count) {
-                    session_tracker_globals.unsuitable_count = 0;
-                    memset(session_tracker_globals.unsuitable, 0, session_tracker_globals.unsuitable_size);
+                    session_tracker_globals.m_unsuitable_session_count = 0;
+                    memset(session_tracker_globals.m_unsuitable_session_storage, 0, session_tracker_globals.m_unsuitable_session_storage_size_bytes);
                 }
             }
         }
@@ -633,15 +633,15 @@ void c_matchmaking_seeker::update_online_session_search()
 // @address 0x456d68 ?build_query_any@c_matchmaking_seeker@@AAAXJPAUs_matchmaking_session_search_query@@@Z
 void c_matchmaking_seeker::build_query_any(long step, s_matchmaking_session_search_query *query)
 {
-    bool last = step == g_network_configuration.matchmaking_search_state_timeout;
-    build_query_skill(g_network_configuration.skill_steps, query);
+    bool last = step == g_network_configuration.search_stage_any_round_limit;
+    build_query_skill(g_network_configuration.search_stage_skill_round_limit, query);
     query->stage = 2;
     query->stage_round = step;
     query->search_preference = m_search_preference;
     if (query->search_preference != 1) {
-        long delta = long_interpolate_with_bounds(g_network_configuration.strict_skill_range_end,
+        long delta = long_interpolate_with_bounds(g_network_configuration.search_stage_strict_skill_final_desired_skill_range,
             multiplayer_game_hopper_compute_skill_match_delta(m_session_properties.minimum_adjusted_skill_level),
-            g_network_configuration.matchmaking_search_state_timeout, step);
+            g_network_configuration.search_stage_any_round_limit, step);
         network_matchmaking_build_allowed_skill_range(
             &m_session_properties, delta, &query->minimum_skill, &query->maximum_skill);
     }
@@ -649,25 +649,25 @@ void c_matchmaking_seeker::build_query_any(long step, s_matchmaking_session_sear
         if (last)
             logic_matchmaking_seeker_set_query_flag(&query->flags.m_storage, 6, true);
         else {
-            long limit = long_interpolate_with_bounds(g_network_configuration.skill_limit,
-                g_network_configuration.any_maximum_latency, g_network_configuration.matchmaking_search_state_timeout - 1, step);
+            long limit = long_interpolate_with_bounds(g_network_configuration.search_stage_skill_connection_threshold_ms,
+                g_network_configuration.search_stage_any_final_connection_threshold_ms, g_network_configuration.search_stage_any_round_limit - 1, step);
             query->connection_threshold_ms = limit;
         }
     }
     if (last)
         logic_matchmaking_seeker_set_query_flag(&query->flags.m_storage, 1, true);
     else {
-        float fraction = (float)step / (float)(g_network_configuration.matchmaking_search_state_timeout - 1);
-        float delta = interpolate_linear(g_network_configuration.strict_mu_delta_end,
-            g_network_configuration.any_mu_delta, fraction);
+        float fraction = (float)step / (float)(g_network_configuration.search_stage_any_round_limit - 1);
+        float delta = interpolate_linear(g_network_configuration.search_stage_strict_skill_final_mu_range,
+            g_network_configuration.search_stage_any_final_mu_range, fraction);
         query->minimum_average_mu = m_session_properties.average_mu - delta;
         query->maximum_average_mu = m_session_properties.average_mu + delta;
     }
     if (last)
         logic_matchmaking_seeker_set_query_flag(&query->flags.m_storage, 0, true);
     else {
-        long delta = long_interpolate_with_bounds(g_network_configuration.strict_skill_level_delta_end,
-            g_network_configuration.any_skill_level_delta, g_network_configuration.matchmaking_search_state_timeout - 1, step);
+        long delta = long_interpolate_with_bounds(g_network_configuration.search_stage_strict_skill_final_average_skill_range,
+            g_network_configuration.search_stage_any_final_average_skill_range, g_network_configuration.search_stage_any_round_limit - 1, step);
         query->minimum_average_skill_level = (m_session_properties.average_skill_level - delta > 1 ? m_session_properties.average_skill_level - delta : 1) < 50
             ? (m_session_properties.average_skill_level - delta > 1 ? m_session_properties.average_skill_level - delta : 1)
             : 50;
@@ -693,22 +693,22 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
     bool repeat = false;
     if (m_current_session_search_index != -1) {
         if (logic_matchmaking_seeker_sequence_holding(m_current_session_search_index, m_flags.m_storage)) {
-            long start = m_session_searches[m_current_session_search_index].failure_time;
-            if ((int)network_time_get() - start > g_network_configuration.search_stage_timeout) {
+            long start = m_session_searches[m_current_session_search_index].last_failure_time;
+            if ((int)network_time_get() - start > g_network_configuration.failed_session_search_wait_time_ms) {
                 repeat = true;
                 advance = true;
             }
         } else {
             long start = m_current_search_completed_time;
-            if ((int)network_time_get() - start > g_network_configuration.search_start_delay)
+            if ((int)network_time_get() - start > g_network_configuration.session_search_wait_time_ms)
                 advance = true;
         }
     } else {
         advance = true;
     }
     if (advance && m_search_stage == 3) {
-        long start = m_session_searches[m_current_session_search_index].start_time;
-        if ((int)network_time_get() - start < g_network_configuration.search_final_delay)
+        long start = m_session_searches[m_current_session_search_index].start_timestamp;
+        if ((int)network_time_get() - start < g_network_configuration.final_session_search_query_minimum_time_ms)
             advance = false;
         else
             repeat = true;
@@ -721,7 +721,7 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
     m_total_session_contacted_count += m_current_sessions_contacted_count;
     m_current_sessions_contacted_count = 0;
     if (repeat) {
-        m_session_searches[m_current_session_search_index].repeat_count++;
+        m_session_searches[m_current_session_search_index].retry_count++;
     } else {
         long steps;
         m_current_session_search_index++;
@@ -729,15 +729,15 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
         switch (m_search_stage) {
         case 0:
             build_query_strict_skill(m_search_stage_round, &entry->query);
-            steps = g_network_configuration.strict_skill_steps;
+            steps = g_network_configuration.search_stage_strict_skill_round_limit;
             break;
         case 1:
             build_query_skill(m_search_stage_round, &entry->query);
-            steps = g_network_configuration.skill_steps;
+            steps = g_network_configuration.search_stage_skill_round_limit;
             break;
         default:
             build_query_any(m_search_stage_round, &entry->query);
-            steps = g_network_configuration.matchmaking_search_state_timeout;
+            steps = g_network_configuration.search_stage_any_round_limit;
             break;
         }
         build_online_query_from_query(&entry->query, &entry->online_query);
@@ -751,8 +751,8 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
         mark_current_session_search_query_failed();
         return;
     }
-    m_session_searches[m_current_session_search_index].start_time = (int)network_time_get();
-    m_session_searches[m_current_session_search_index].search_type = m_session_searches[m_current_session_search_index].query.stage;
+    m_session_searches[m_current_session_search_index].start_timestamp = (int)network_time_get();
+    m_session_searches[m_current_session_search_index].stage = m_session_searches[m_current_session_search_index].query.stage;
     m_flags.m_storage |= 4;
 }
 

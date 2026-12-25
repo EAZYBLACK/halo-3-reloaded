@@ -120,7 +120,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
             *direction = actor->moving_towards_vector;
             if (ai_direction_actor_path_executing(actor_index) &&
                 actor->root_vehicle_index == NONE &&
-                actor->behavior_mode == 4)
+                actor->state_mode == 4)
             {
                 actor_path *path = &actor->path;
                 if (path->step_index < path->step_count - 1)
@@ -441,7 +441,7 @@ bool actor_exit_posture(long actor_index)
     {
         memset(&request, 0, sizeof(request));
         request.action = 12;
-        request.bytes.a = actor->behavior_mode < 4 ? 1 : 0;
+        request.bytes.a = actor->state_mode < 4 ? 1 : 0;
         request.bytes.b = actor->active == 0 ? 1 : 0;
         result = action_submit(actor->unit_index, &request);
     }
@@ -768,7 +768,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
             bool ready = true;
             actor->flags |= 0x200;
             actor->flags &= ~1;
-            actor->shooting_suppression_ticks = (short)ai_actions_seconds_to_ticks_round(2.0f);
+            actor->suppress_shooting_ticks = (short)ai_actions_seconds_to_ticks_round(2.0f);
             result = _ai_action_in_progress;
             if (m_alignment.direction_type != -1)
             {
@@ -802,7 +802,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
             {
                 actor->flags |= 0x200;
                 actor->flags &= ~1;
-                actor->shooting_suppression_ticks = (short)ai_actions_seconds_to_ticks_round(2.0f);
+                actor->suppress_shooting_ticks = (short)ai_actions_seconds_to_ticks_round(2.0f);
                 actor->flags |= 2;
                 actor->aim_type = 4;
                 actor->aim_direction = m_alignment;

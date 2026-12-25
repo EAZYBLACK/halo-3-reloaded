@@ -128,7 +128,7 @@ void c_main_menu_screen_widget::post_initialize()
     }
     long mode = 1;
     if (g_user_interface_is_alpha) {
-        mode = g_network_configuration.alpha_locked_down;
+        mode = g_network_configuration.alpha_ui_level;
         bool eula_accepted = false;
         if (g_eula_accepted)
             eula_accepted = true;
@@ -339,7 +339,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
         dirty = true;
     }
 
-    bool locked_down = g_user_interface_is_alpha && (!g_network_configuration.alpha_locked_down || !g_eula_accepted);
+    bool locked_down = g_user_interface_is_alpha && (!g_network_configuration.alpha_ui_level || !g_eula_accepted);
     if (locked_down && !get_alpha_is_internal()) {
         if (!g_window_manager.get_screen_by_name(_console_window, _main_menu_string_alpha_legal)) {
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
@@ -365,7 +365,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
 
     long mode = 1;
     if (g_user_interface_is_alpha) {
-        mode = g_network_configuration.alpha_locked_down;
+        mode = g_network_configuration.alpha_ui_level;
         bool eula_accepted = false;
         if (g_eula_accepted)
             eula_accepted = true;

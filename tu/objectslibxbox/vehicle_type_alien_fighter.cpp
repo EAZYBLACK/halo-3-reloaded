@@ -48,7 +48,7 @@
 typedef char alien_fighter_forward_speed_offset[(offsetof(s_vehicle_alien_fighter_definition, forward_speed) == 0x14) ? 1 : -1];
 typedef char alien_fighter_slide_offset[(offsetof(s_vehicle_alien_fighter_definition, slide) == 0x24) ? 1 : -1];
 typedef char alien_fighter_definition_size[(sizeof(s_vehicle_alien_fighter_definition) == 0x64) ? 1 : -1];
-typedef char alien_fighter_trick_event_delay_offset[(offsetof(s_network_configuration, event_relevance)
+typedef char alien_fighter_trick_event_delay_offset[(offsetof(s_network_configuration, simulation_events)
   + 21 * sizeof(s_simulation_event_relevance_entry)
   + offsetof(s_simulation_event_relevance_entry, cancel_timer_milliseconds) == 0x61c)
   ? 1 : -1];
@@ -234,7 +234,7 @@ static __forceinline void alien_fighter_request_trick(long object_index, e_vehic
     controlling_player_index = trick;
     simulation_event_generate(_simulation_event_type_vehicle_trick, 1, &reference, player_index,
     sizeof(controlling_player_index), &controlling_player_index,
-        g_network_configuration.event_relevance[_simulation_event_type_vehicle_trick].cancel_timer_milliseconds);
+        g_network_configuration.simulation_events[_simulation_event_type_vehicle_trick].cancel_timer_milliseconds);
   }
 }
 

@@ -934,7 +934,7 @@ void c_network_session_membership::apply_peer_properties_update(
         properties->connectivity_badness_rating = update->connectivity_badness_rating;
         properties->host_badness_rating = update->host_badness_rating;
         properties->client_badness_rating = update->client_badness_rating;
-        memcpy(&properties->connectivity, &update->connectivity_mask, sizeof(properties->connectivity));
+        memcpy(&properties->connectivity, &update->peer_to_peer_connectivity_mask, sizeof(properties->connectivity));
         properties->language = update->language;
     }
     if (update->peer_properties_version_updated) {
@@ -989,7 +989,7 @@ void c_network_session_membership::build_peer_properties_update(const s_network_
         update->connectivity_badness_rating = properties->connectivity_badness_rating;
         update->host_badness_rating = properties->host_badness_rating;
         update->client_badness_rating = properties->client_badness_rating;
-        memcpy(&update->connectivity_mask, &properties->connectivity, sizeof(properties->connectivity));
+        memcpy(&update->peer_to_peer_connectivity_mask, &properties->connectivity, sizeof(properties->connectivity));
         update->language = properties->language;
     }
     if (previous == 0 || properties->determinism_version != previous->determinism_version

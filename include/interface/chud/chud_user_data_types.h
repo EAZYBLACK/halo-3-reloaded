@@ -44,7 +44,7 @@ struct s_chud_shared_persistent_user_data
     c_chud_cortana_effect cortana_effect;
     long widget_list_heads[2];                  /* [0] every anchor but 7, [1] anchor 7 */
     long player_count;
-    real_argb_color colors[4];
+    real_argb_color player_colors[4];
     union
     {
         emblem_info emblems[4];

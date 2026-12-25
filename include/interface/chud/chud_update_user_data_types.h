@@ -98,7 +98,7 @@ public:
  unsigned short hidden_state_flags;
  unsigned short : 16;
  bool unit_valid; float primary_autoaim; float secondary_autoaim; float body_vitality; float shield_vitality;
- long selected_grenade_index;
+ long current_grenade_index;
  long grenade_counts[4];
  bool is_single_wielding;
  bool is_dual_wielding;

@@ -953,8 +953,8 @@ void scenario_tags_fixup()
                 }
             } else {
                 s_structure_design *sddt = (s_structure_design *)tag_get('sddt', index);
-                havok_mopp_code_definitions_fixup(&sddt->soft_ceiling_mopp_codes);
-                havok_mopp_code_definitions_fixup(&sddt->water_mopp_codes);
+                havok_mopp_code_definitions_fixup(&sddt->soft_ceiling_mopp_code);
+                havok_mopp_code_definitions_fixup(&sddt->water_mopp_code);
                 continue;
             }
         } else if (group != 'vehi') {

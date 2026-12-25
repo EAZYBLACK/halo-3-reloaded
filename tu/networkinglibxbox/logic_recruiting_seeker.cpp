@@ -133,9 +133,9 @@ static __forceinline void logic_recruiting_seeker_wchar_to_ascii(const wchar_t *
 }
 static __forceinline void logic_recruiting_seeker_clear_unsuitable_sessions()
 {
-    void *unsuitable = session_tracker_globals.unsuitable;
-    long unsuitable_size = session_tracker_globals.unsuitable_size;
-    session_tracker_globals.unsuitable_count = 0;
+    void *unsuitable = session_tracker_globals.m_unsuitable_session_storage;
+    long unsuitable_size = session_tracker_globals.m_unsuitable_session_storage_size_bytes;
+    session_tracker_globals.m_unsuitable_session_count = 0;
     memset(unsuitable, 0, unsuitable_size);
 }
 
@@ -197,7 +197,7 @@ void c_recruiting_seeker::update_online_session_search()
 static __forceinline long logic_recruiting_seeker_session_count() { return session_tracker_globals.session_count; }
 static __forceinline bool logic_recruiting_seeker_session_contacted(long session_index)
 {
-    s_tracked_session *session = &session_tracker_globals.sessions[session_index];
+    s_tracked_session *session = &session_tracker_globals.m_session_storage[session_index];
     bool result = false;
     if (session->qos_complete[0] || session->qos_complete[1])
         result = true;
@@ -249,13 +249,13 @@ void c_recruiting_seeker::update_online_session_search_initiate()
     if (m_current_session_search_index != -1) {
         if (flags.get_unsafe() & 8) {
             long time = m_searches[m_current_session_search_index].stats.last_failure_time;
-            if ((long)network_time_get() - time > g_network_configuration.search_stage_timeout) {
+            if ((long)network_time_get() - time > g_network_configuration.failed_session_search_wait_time_ms) {
                 repeat = true;
                 advance = true;
             }
         } else {
             long time = this->m_current_search_completed_time;
-            if ((long)network_time_get() - time > g_network_configuration.search_start_delay)
+            if ((long)network_time_get() - time > g_network_configuration.session_search_wait_time_ms)
                 advance = true;
         }
     } else {
@@ -263,7 +263,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
     }
     if (advance && m_current_session_search_index == 15) {
         long time = m_searches[15].stats.start_timestamp;
-        if ((long)network_time_get() - time < g_network_configuration.search_final_delay)
+        if ((long)network_time_get() - time < g_network_configuration.final_session_search_query_minimum_time_ms)
             advance = false;
         else
             repeat = true;
