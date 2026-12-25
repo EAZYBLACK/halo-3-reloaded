@@ -32,7 +32,7 @@
 #include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
 #include "game/game_state_accessors.h"
 // @address 0x8c3f05 g_utility_drive_mounted
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x9900b8 ?g_level_globals@@3Us_levels_globals@@A
 // @address 0x200e68 loading_basic_progress_update_size
 // @address 0x91ac8 cache_files_copy_do_work
@@ -260,8 +260,8 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
         if (state == 4)
             result = 0;
     }
-    else if (type == 1 && g_geometry_globals.manager != 0) {
-        cache_file_tag_resource_runtime_manager_start_prefetching_map((s_cache_files_windows_load_status *)g_geometry_globals.storage,progress,path);
+    else if (type == 1 && g_resource_runtime_manager.m_live_object != 0) {
+        cache_file_tag_resource_runtime_manager_start_prefetching_map((s_cache_files_windows_load_status *)g_resource_runtime_manager.m_live_object,progress,path);
     }
     return result;
 }
@@ -273,9 +273,9 @@ static __forceinline unsigned char loading_resources_loaded(c_cache_file_tag_res
         char name[256];
         name[0] = 0;
         canonicalize_map_path(path, (c_static_string<256> *)name);
-        if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_zone_names.m_first.map_name.get_string(), name, 256) == 0 &&
-            (map_index == -1 || manager->m_zone_names.m_first.insertion_point_index == map_index))
-            result = tag_resource_page_table_all_pending_pages_processed(&manager->m_threaded_tag_resource_cache.m_geometry_storage.m_cache_page_table);
+        if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_prefetching_state.active_prefetch.map_name.get_string(), name, 256) == 0 &&
+            (map_index == -1 || manager->m_prefetching_state.active_prefetch.insertion_point_index == map_index))
+            result = tag_resource_page_table_all_pending_pages_processed(&manager->m_threaded_tag_resource_cache.m_cache_page_table);
     }
     return result;
 }
@@ -303,8 +303,8 @@ extern "C" long main_load_map_status_with_insertion_point(short map_index, const
     }
     if (game_in_progress_inline() && result == 3) {
         unsigned char loaded = true;
-        if (g_geometry_globals.manager)
-            loaded = loading_resources_loaded(g_geometry_globals.manager, map_index, path);
+        if (g_resource_runtime_manager.m_live_object)
+            loaded = loading_resources_loaded(g_resource_runtime_manager.m_live_object, map_index, path);
         result = (loaded != 0) + 2;
     }
     return result;

@@ -42,7 +42,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8200098c	0x82077790	1	1	__real@40860a92	0	CIL library: CIL module
 0x82000990	0x820770dc	6	6	__real@3d888889	0	CIL library: CIL module
 0x82000994	0x82077180	3	3	__real@461c4000	0	CIL library: CIL module
-0x82000998	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_indirect_cache_file_location_atlas@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x82000998	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bc_indirect_cache_file_location_atlas@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x820009ac	0x8203cca0	3	3	__real@3f8ccccd	0	hkcollide:hkCylinderShape.obj
 0x820009b8	0x8200455c	1	1	__real@41a00000	0	d3d9:scaler.obj
 0x820009bc	0x8207724c	1	1	__real@3debc8e3	0	CIL library: CIL module
@@ -130,7 +130,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82000ca0	0x82076f60	20	20	__real@0000000000000000	0	CIL library: CIL module
 0x82000cb0	0x82076f48	1	1	__real@c0e0000000000000	0	CIL library: CIL module
 0x82000cc0	0x820014e8	1	1	__real@3fb0000000000000	0	LIBCMT:pow.obj
-0x82000cc8	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_tag_resource_runtime_listener@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x82000cc8	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bc_tag_resource_runtime_listener@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x82000cd0	0x8203ea90	4	4	__real@b4000000	0	hkconstraintsolver:hkSimpleContactConstraintInfo.obj
 0x82000cd8	0x82001658	1	1	__real@3fe94415b356bd29	0	LIBCMT:log.obj
 0x82000ce0	0x820770b0	8	8	__real@3fe0000000000000	0	CIL library: CIL module
@@ -145,7 +145,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82000dd0	0x82001668	1	1	__real@0010000000000000	0	LIBCMT:log.obj
 0x82000dd8	0x82003034	5	5	__real@447a0000	0	d3d9:device.obj
 0x82000de0	0x82001578	1	1	__real@3ef2bab72ea2c724	0	LIBCMT:tan.obj
-0x82000dec	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_tag_resource_cache_file_reader@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x82000dec	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bc_tag_resource_cache_file_reader@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x82000e0c	0x82070de4	1	1	??_C@_08NCHOBIGJ@?1storage?$AA@	0	networkinglibxbox 360cache_release:online_url.obj
 0x82000e30	0x8205b7e8	0	0	??_7c_lightmap_shadows_view@@6B@	0	graphicslibxbox 360cache_release:render_view.obj
 0x82000e40	-	0	0	?g_XMSinCoefficients2@@3U__vector4@@B	0	x3daudio:vectorthrowaway.obj
@@ -1558,17 +1558,17 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8203c180	-	0	0	??_7c_tag_resource_runtime_active_set@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c190	-	0	0	??_7c_indirect_cache_file_location_atlas@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c190	-	0	0	??_7c_tag_resource_cache_file_prefetch_set@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203c190	-	0	0	??_7s_cache_file_tag_resource_graph_interface@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8203c190	-	0	0	??_7c_tag_resource_prediction_atom_generator@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c194	-	0	0	??_7c_tag_resource_page_range_allocator@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c1b0	-	0	0	??_7c_cache_file_runtime_decompressor_registry@@6B@	0	blamlibxbox 360cache_release:main_game.obj
 0x8203c1b4	-	0	0	??_7c_cache_file_resource_stoler@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c1b4	-	0	0	??_7c_physical_memory_contiguous_region_listener@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203c200	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_tag_resource_runtime_active_set@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203c210	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_tag_resource_paging_page_filter@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203c214	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_tag_resource_page_range_allocator@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203c230	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_physical_memory_contiguous_region_listener@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203c23c	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bs_cache_file_tag_resource_graph_interface@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203c240	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_cache_file_tag_resource_window_allocator@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8203c200	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bc_tag_resource_runtime_active_set@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8203c210	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bc_tag_resource_paging_page_filter@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8203c214	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bc_tag_resource_page_range_allocator@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8203c230	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bc_physical_memory_contiguous_region_listener@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8203c23c	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bs_cache_file_tag_resource_graph_interface@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8203c240	-	0	0	??_7c_cache_file_tag_resource_runtime_manager@@6Bc_cache_file_tag_resource_window_allocator@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c2a4	0x8205da28	1	1	??_C@_0M@PKBMEAMD@MAIN_THREAD?$AA@	0	blamlibxbox 360cache_release:threads.obj
 0x8203c2c0	0x8206166c	1	1	??_C@_0BJ@CLPLLDM@s_structure_seam_globals?$AA@	0	blamlibxbox 360cache_release:structure_seams.obj
 0x8203c33c	0x8205b634	1	1	??_C@_04CGFJFPFD@none?$AA@	0	graphicslibxbox 360cache_release:rasterizer_render_targets.obj
@@ -1680,7 +1680,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8203e974	0x82060cc8	1	1	??_C@_0BL@ONEEOFGH@campaign?5meta?9game?5globals?$AA@	0	blamlibxbox 360cache_release:campaign_metagame.obj
 0x8203e9d8	-	0	0	??_7c_minidump_provider_interface@@6B@	0	blamlibxbox 360cache_release:main.obj
 0x8203ea84	-	0	0	??_7c_synchronous_bulk_reader_stream@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203eab8	-	0	0	??_7s_tag_resource_cache_external_access_handle@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_external_access.obj
+0x8203eab8	-	0	0	??_7c_tag_resource_cache_dynamic_predictor_atom_collector@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_external_access.obj
 0x8203eb74	-	0	0	??_7c_gui_saved_film_selected_item@@6B@	0	interfacelibxbox 360cache_release:gui_selected_items_saved_film.obj
 0x8203eb74	-	0	0	??_7c_gui_saved_screenshot_selected_item@@6B@	0	interfacelibxbox 360cache_release:gui_selected_items_saved_film.obj
 0x8203ec48	0x8205e790	1	1	??_C@_0BI@EAKEAMON@player?5training?5globals?$AA@	0	blamlibxbox 360cache_release:player_training.obj
@@ -4114,7 +4114,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8276b894	-	0	0	?g_main_render_timing_data_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_main_render_timing_data_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:main.obj
 0x8276b8a0	-	0	0	g_cache_tag_memory_base	0	blamlibxbox 360cache_release:cache_files.obj
 0x8276b8a4	-	0	0	g_cache_tag_memory_end	0	blamlibxbox 360cache_release:cache_files.obj
-0x8276b8d0	-	0	0	g_geometry_globals	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8276b8d0	-	0	0	g_resource_runtime_manager	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8276b8ec	0x82759a40	1	1	?g_structure_seam_globals_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_structure_seam_globals_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:structure_seams.obj
 0x8276b908	0x826e8b4c	1	1	?g_game_globals_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_game_globals_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:game.obj
 0x8276b930	-	0	0	?g_havok_game_state_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:havok.obj

@@ -265,7 +265,7 @@ static const s_render_method_binding_plan &render_method_submit_get_binding_plan
 }
 
 // @address 0x222ec k_real_constant_pool
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
@@ -495,7 +495,7 @@ s_rasterizer_entry **rasterizer_xenon_memory_find_entry(c_rasterizer_xenon_memor
 bool render_method_submit_test_geometry_keys(const unsigned __int64 *keys, int count)
 {
     const c_tag_resource_cache_file_access_cache *access_cache =
-        g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
+        g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()];
     bool result = true;
     int index = 0;
     while (index < count)
@@ -894,7 +894,7 @@ extern "C" unsigned char render_method_submit_set_mesh_streams(c_rasterizer_xeno
     if (entry)
     {
         const c_tag_resource_cache_file_access_cache *cache =
-            g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
+            g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()];
         entry->key = cache->m_cached_resource_snapshots.begin()[datum_index_to_absolute_index(owner->api_resource_handle)];
         const c_rasterizer_index_buffer *indices = render_geometry_get_index_buffer(owner, (unsigned short)part->index_buffer_indices[0]);
         D3DDevice_SetIndices(g_command_buffer_device, indices->get_d3d_buffer());

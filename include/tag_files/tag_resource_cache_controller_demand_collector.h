@@ -18,12 +18,12 @@ struct c_fixed_or_dynamic_resource_predictor
 class c_tag_resource_demand_collector
 {
 public:
-    virtual long get_slot_from_lookup(long first, long second, long third) = 0;
-    virtual unsigned char test_active_bit(long index) = 0;
-    virtual void set_active_slot(long index) = 0;
+    virtual long find_or_add_resource_molecule(long first, long second, long third) = 0;
+    virtual unsigned char predict_molecule(long index) = 0;
+    virtual void begin_resource_molecule(long index) = 0;
     virtual void demand_resource(const s_tag_resource *tag_resource) = 0;
-    virtual void set_key_bits(int key) = 0;
-    virtual void update_active_slot() = 0;
+    virtual void demand_tag(int key) = 0;
+    virtual void end_resource_molecule() = 0;
     virtual void demand_required_resource(const s_tag_resource *tag_resource) = 0;
 };
 
@@ -40,12 +40,12 @@ public:
         memset(m_prediction_molecules, 0, sizeof(m_prediction_molecules));
     }
 
-    virtual long get_slot_from_lookup(long first, long second, long third);
-    virtual unsigned char test_active_bit(long index);
-    virtual void set_active_slot(long index);
+    virtual long find_or_add_resource_molecule(long first, long second, long third);
+    virtual unsigned char predict_molecule(long index);
+    virtual void begin_resource_molecule(long index);
     virtual void demand_resource(const s_tag_resource *tag_resource);
-    virtual void set_key_bits(int key);
-    virtual void update_active_slot();
+    virtual void demand_tag(int key);
+    virtual void end_resource_molecule();
     virtual void demand_required_resource(const s_tag_resource *tag_resource);
 
     c_fixed_or_dynamic_resource_predictor *m_actual_predictor;

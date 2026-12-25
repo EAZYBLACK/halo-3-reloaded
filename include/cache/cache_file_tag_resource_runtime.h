@@ -23,14 +23,14 @@ public:
 };
 
 struct c_cache_file_resource_uber_location_table;
-struct s_cache_file_tag_resource_set_iterator
+struct c_cache_file_resource_location_setup_iterator
 {
-    __forceinline s_cache_file_tag_resource_set_iterator(c_cache_file_resource_uber_location_table *set, bool streaming) :
-        m_resource_location_table(set), m_streaming(streaming), m_next_index(0) {}
+    __forceinline c_cache_file_resource_location_setup_iterator(c_cache_file_resource_uber_location_table *set, bool streaming) :
+        m_resource_location_table(set), m_cache_streaming_data(streaming), m_next_index(0) {}
     virtual bool next_tracked_page_handle(long *out_handle, long *out_first_index);
 
     c_cache_file_resource_uber_location_table *m_resource_location_table;
-    bool m_streaming;
+    bool m_cache_streaming_data;
     long m_next_index;
 };
 
@@ -43,35 +43,35 @@ void tag_resources_unlock_game(long &locked);
 
 class c_asynchronous_io_arena;
 class c_cache_file_tag_resource_runtime_manager;
-class c_cache_file_tag_resource_runtime_manager_storage;
+class c_cache_file_tag_resource_runtime_manager;
 class c_allocation_base;
 class c_tag_resource_cache_file_access_cache;
 class c_tag_resource_cache_thread_lock_lock_freeish;
 struct c_cache_file_resource_uber_location_table;
 
-extern "C" void cache_file_tag_resource_compute_required_flags(
+extern "C" void cache_file_tag_resource_runtime_manager_collect_active_resources(
     c_cache_file_tag_resource_runtime_manager *runtime, void *resource_bits, void *tag_bits);
-extern "C" void cache_file_tag_resource_runtime_manager_set_active_zone_set(
+extern "C" void cache_file_tag_resource_runtime_manager_collect_pending_resources(
     c_cache_file_tag_resource_runtime_manager *runtime, void *resource_bits);
-extern "C" void cache_file_tag_resource_compute_scenario_flags(
-    c_cache_file_tag_resource_runtime_manager_storage *runtime, unsigned long mask0, unsigned long mask1,
+extern "C" void cache_file_tag_resource_runtime_manager_mark_available_tags(
+    c_cache_file_tag_resource_runtime_manager *runtime, unsigned long mask0, unsigned long mask1,
     unsigned long mask2, unsigned long mask3, void *buffer2);
 extern "C" void tag_resources_lock_render(void);
-extern "C" void cache_file_tag_resource_runtime_manager_initialize(c_cache_file_tag_resource_runtime_manager_storage *storage, c_allocation_base *allocator);
-struct s_geometry_globals;
-extern "C" int cache_file_tag_resource_runtime_dispose(s_geometry_globals *globals);
-extern "C" long cache_file_resource_get_first_handle_datum(const c_cache_file_resource_uber_location_table *set, long index);
+extern "C" void cache_file_tag_resource_runtime_manager_initialize(c_cache_file_tag_resource_runtime_manager *storage, c_allocation_base *allocator);
+struct s_resource_runtime_manager_allocation;
+extern "C" int cache_file_tag_resources_dispose(s_resource_runtime_manager_allocation *globals);
+extern "C" long cache_file_resource_uber_location_table_get_pageable_location_handle(const c_cache_file_resource_uber_location_table *set, long index);
 extern "C" c_tag_resource_cache_file_access_cache *tag_resource_cache_thread_lock_lock_freeish_acquire_access_cache(c_tag_resource_cache_thread_lock_lock_freeish *lock);
-extern "C" long tag_resource_fixed_array_get_second_handle(const c_cache_file_resource_uber_location_table *set, long index);
+extern "C" long cache_file_resource_uber_location_table_get_optional_location_handle(const c_cache_file_resource_uber_location_table *set, long index);
 extern "C" bool asynchronous_io_arena_open_file(c_asynchronous_io_arena *arena, long file_index, long flags, const char *file_name);
 
-struct s_cache_file_bit_vector_target;
+struct c_cache_file_zone_resource_collector;
 struct c_cache_file_resource_optional_cache_backend;
 
 void scenario_handle_tag_resource_lock(long thread_index);
 extern "C" void cache_file_resource_optional_cache_backend_try_to_steal_memory_internal(c_cache_file_resource_optional_cache_backend *slots, int request_index);
-extern "C" s_cache_file_bit_vector_target *cache_file_tag_resource_bit_vector_target_initialize(
-    s_cache_file_bit_vector_target *scratch, long resource_count, void *resource_bits,
+extern "C" c_cache_file_zone_resource_collector *cache_file_zone_resource_collector_initialize(
+    c_cache_file_zone_resource_collector *scratch, long resource_count, void *resource_bits,
     long tag_count, void *tag_bits, unsigned char include_streamed_resources);
 
 struct s_cache_file_runtime_handle_set;
@@ -80,8 +80,8 @@ struct s_tag_block;
 
 extern "C" void cache_file_tag_resource_runtime_manager_open_cache_file(s_cache_file_runtime_handle_set *set, long index,
     const char *path, const s_cache_file_resource_shared_file *shared_file, bool pending);
-extern "C" void cache_file_tag_resource_update_masked_bits(s_cache_file_bit_vector_target *target, const s_tag_block *list, unsigned long mask);
-extern "C" void cache_file_tag_resource_update_all_bits(s_cache_file_bit_vector_target *target, const s_tag_block *list);
+extern "C" void cache_file_zone_resource_collector_add_zone_mask(c_cache_file_zone_resource_collector *target, const s_tag_block *list, unsigned long mask);
+extern "C" void cache_file_zone_resource_collector_add_all_zones(c_cache_file_zone_resource_collector *target, const s_tag_block *list);
 
 // Runtime resource allocation, readers, sorting, and shared storage.
 class c_allocation_base;
@@ -98,28 +98,28 @@ class c_tag_resource_page_table;
 template <typename t_type> class c_wrapped_array;
 struct s_tag_resource_interop_type;
 class c_cache_file_tag_resource_codec_service;
-struct s_cache_file_tag_resource_external_access_flush_view;
-struct s_tag_resource_cache_external_access_hash_table;
+struct c_tag_resource_cache_dynamic_predictor;
+struct c_prediction_molecule_hash_table;
 struct s_cache_file_tag_resource_file_globals;
-struct s_cache_file_tag_resource_page_reader;
+struct c_cache_file_page_restorer;
 struct s_cache_file_tag_resource_physical_globals;
 struct c_cache_file_resource_rollover_table;
-struct s_cache_file_tag_resource_sort_key_predicate;
-struct s_cache_file_tag_resource_sort_predicate;
-struct s_geometry_globals;
+struct c_rollover_location_ordering;
+struct c_rollover_address_ordering;
+struct s_resource_runtime_manager_allocation;
 struct s_tag_persistent_identifier;
 
 struct s_cache_file_table_of_contents;
 
 #include "cache/cache_file_tag_resource_sort.h"
-extern "C" void cache_file_tag_resource_sort_push_heap_by_key(s_cache_file_tag_resource_relocation *first, long hole, long top,
-    s_cache_file_tag_resource_relocation value, s_cache_file_tag_resource_sort_key_predicate predicate);
-extern "C" void cache_file_tag_resource_sort_rotate(s_cache_file_tag_resource_relocation *first, s_cache_file_tag_resource_relocation *mid,
-    s_cache_file_tag_resource_relocation *last, long *distance_type, s_cache_file_tag_resource_relocation *value_type);
-extern "C" void cache_file_tag_resource_sort_heap_by_key(s_cache_file_tag_resource_relocation *first,
-    s_cache_file_tag_resource_relocation *last, s_cache_file_tag_resource_sort_key_predicate predicate);
-extern "C" void cache_file_tag_resource_sort_adjust_heap_by_key(s_cache_file_tag_resource_relocation *first, long hole, long bottom,
-    s_cache_file_tag_resource_relocation value, s_cache_file_tag_resource_sort_key_predicate predicate);
+extern "C" void cache_file_tag_resource_sort_push_heap_by_key(s_rollover_entry_estimated *first, long hole, long top,
+    s_rollover_entry_estimated value, c_rollover_location_ordering predicate);
+extern "C" void cache_file_tag_resource_sort_rotate(s_rollover_entry_estimated *first, s_rollover_entry_estimated *mid,
+    s_rollover_entry_estimated *last, long *distance_type, s_rollover_entry_estimated *value_type);
+extern "C" void cache_file_tag_resource_sort_heap_by_key(s_rollover_entry_estimated *first,
+    s_rollover_entry_estimated *last, c_rollover_location_ordering predicate);
+extern "C" void cache_file_tag_resource_sort_adjust_heap_by_key(s_rollover_entry_estimated *first, long hole, long bottom,
+    s_rollover_entry_estimated value, c_rollover_location_ordering predicate);
 extern "C" void cache_file_resource_rollover_table_handle_resize(
     c_cache_file_resource_rollover_table *list, c_basic_buffer<void> old_buffer, c_basic_buffer<void> buffer);
 extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_resource_page_table *table, long handle);
@@ -130,8 +130,8 @@ extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_are
     unsigned long limit, const c_basic_buffer<void> *override_buffer, unsigned long *out_size, unsigned long *total_bytes);
 extern "C" void tag_resource_cache_controller_mark_necessary_resources(void *state, void *filter, void *state2, unsigned char *changed);
 extern "C" void main_loop_pregame(void);
-extern "C" void tag_resource_cache_new_setup_bulk_tracked_resources(c_tag_resource_cache_new *cache, long resource, long unknown);
-extern "C" bool tag_resource_page_table_restore_pages(c_tag_resource_page_table *table, s_cache_file_tag_resource_page_reader *reader,
+extern "C" void tag_resource_cache_new_begin_tracking_resource(c_tag_resource_cache_new *cache, long resource, long unknown);
+extern "C" bool tag_resource_page_table_restore_pages(c_tag_resource_page_table *table, c_cache_file_page_restorer *reader,
     c_tag_resource_page_table_io_listener *listener);
 extern "C" { extern const s_tag_resource_interop_type *k_tag_resource_interop_types[]; }
 #if defined(_XBOX) && !defined(__clang__)
@@ -140,8 +140,8 @@ extern "C" { extern const s_tag_resource_interop_type *k_tag_resource_interop_ty
 extern "C" { extern c_asynchronous_io_arena g_cache_file_io_arena; }
 
 // Runtime cache construction and shared state.
-struct s_cache_file_tag_resource_runtime_cache_storage;
-extern "C" void cache_file_tag_resource_cache_initialize(s_cache_file_tag_resource_runtime_cache_storage *storage);
+class c_thread_safeish_tag_resource_cache;
+extern "C" void thread_safeish_tag_resource_cache_initialize(c_thread_safeish_tag_resource_cache *storage);
 
 struct s_resource_access_cookie;
 s_resource_access_cookie *tag_resources_unlock_render_access(void);

@@ -1,5 +1,5 @@
 // graphicslibxbox/render_structure.obj: from the records 0x88c60 0x162958 0x163450 0x163490 0x1660f8 0x1752e8 0x1753b0 0x175490 0x175a78 0x175c68 0x17a778 0x17a830 0x182688 0x18f2c8 0x449748 0x449758 0x449760 0x4497a0 0x449890 0x4498d0 0x449910 0x4499b0 0x16f8c0
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x8e6747 ?m_valid@c_render_method_data@@2_NA
 // @address 0x8e688a g_disable_render_state_cache_optimization
 // @address 0x8e688b g_render_method_submit_cached_state_enabled
@@ -79,7 +79,7 @@
 
 #include "rasterizer/rasterizer_geometry_types.h"
 
-// a base class 0x320 bytes into s_geometry_storage_member: converting a pointer to it checks for null
+// a base class 0x320 bytes into c_thread_safeish_tag_resource_cache: converting a pointer to it checks for null
 
 
 
@@ -169,8 +169,7 @@ struct s_render_method_extern_parameter_table {
 s_structure_bsp_resources *c_structure_bsp_resource_interface::get_resources() const
 {
   unsigned int index = m_datum_index;
-  s_geometry_storage_member *member = &g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage;
-  s_geometry_second_base *secondary = member;
+  c_tag_resource_thread_access *secondary = &g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
   return static_cast<s_structure_bsp_resources *>(
       secondary->m_per_thread_access_cache[get_current_thread_index()]->m_cached_resources[datum_index_to_absolute_index(index)]);
 }

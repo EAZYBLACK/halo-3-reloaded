@@ -1308,7 +1308,7 @@ extern "C" void PORT_MS_ABI port_cache_swap_header(void *header_0x3000) {
     /* 0x36c..0x46b: signature (256B RSA-2048) - preserved */
     swap32_n(h + 0x46c, 16);  /* section_address_to_offsets[4] + sections[4] + trailing_fields[4] */
     /*
-     * The tag resource file header that follows trailing_fields (s_cache_file_tag_resource_file_header,
+     * The tag resource file header that follows trailing_fields (s_cache_file_shared_resource_usage,
      * tu/blamlibxbox/cache_file_tag_resource_runtime.cpp; the page table occupies trailing_fields + 0x28..0x2328): a
      * map reads it from the header of each shared map it streams from (cache_file_try_to_get_shared_resource_usage). Fixed
      * size, so the conversion stays an involution; zone_count is a byte.

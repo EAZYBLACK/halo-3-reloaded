@@ -4,7 +4,7 @@
 #include "math/matrix_math_types.h"
 #include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "animations/animation_definition_storage.h"
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x22578 k_real_zero_storage
 // @address 0x3b0a4 k_real_math_identity_orientation_storage
 // @address 0x3b0c4 k_real_math_identity_matrix_storage
@@ -148,8 +148,7 @@ __forceinline const animation_aiming_screen_bounds *c_model_animation_graph::get
     return &screen->bounds;
 }
 static __forceinline const s_animation_resource_data *animation_resource_get(long handle) {
-    s_geometry_storage_member *member = &g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage;
-    s_geometry_second_base *base = member;
+    c_tag_resource_thread_access *base = &g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
     const c_tag_resource_cache_file_access_cache *cache = base->m_per_thread_access_cache[get_current_thread_index()];
 #if !defined(_XBOX) || defined(__clang__)
     // A rejected page can be awaiting a fresh read when the pose is requested.

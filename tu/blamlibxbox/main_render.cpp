@@ -254,14 +254,7 @@ struct s_main_render_first_person_render_info {
 #include "tag_files/tag_resource_control_datum.h"
 #include "cache/tag_resource_page_table.h"
 #include "cache/tag_resource_cache_new.h"
-typedef c_wrapped_flags s_main_render_deferred_flags;
-struct s_main_render_address_interface {
-    c_tag_resource_address_cache *cache;
-    __forceinline void mark_demanded_resource(long resource_handle)
-    {
-        cache->m_demanded_external_resources.set(datum_index_to_absolute_index(resource_handle), true);
-    }
-};
+#include "cache/tag_resource_cache_address_cache.h"
 #include "render/views/player_view_types.h"
 #include "render/views/world_view_types.h"
 #include "effects/beam_gpu.h"
@@ -373,7 +366,7 @@ extern "C" void main_render_predict_geometry_resources(c_tag_resource_collector 
 // @address 0x150b00 ?begin@c_simple_tag_resource_predictor@@UAAJJJJ@Z
 long c_simple_tag_resource_predictor::begin(long tag_index, long region_index, long permutation_index)
 {
-    return m_demand_collector->get_slot_from_lookup(tag_index, region_index, permutation_index);
+    return m_demand_collector->find_or_add_resource_molecule(tag_index, region_index, permutation_index);
 }
 // @address 0x150c08 ?has_handle@c_simple_tag_resource_predictor@@UAAEJ@Z
 unsigned char c_simple_tag_resource_predictor::has_handle(long handle)
@@ -386,7 +379,7 @@ unsigned char c_simple_tag_resource_predictor::has_handle(long handle)
         result = m_visited_molecules.test(i);
         if (!result)
         {
-            result = m_demand_collector->test_active_bit(handle);
+            result = m_demand_collector->predict_molecule(handle);
             if (result)
                 m_visited_molecules.set(i, true);
         }
@@ -602,22 +595,22 @@ bool c_pvs_cluster_iterator::next()
 // @address 0x21e700 ?begin@c_demand_collector_visitor@@UAAJJJJ@Z
 long c_demand_collector_visitor::begin(long tag_index, long region_index, long permutation_index)
 {
-    return m_collector->get_slot_from_lookup(tag_index, region_index, permutation_index);
+    return m_collector->find_or_add_resource_molecule(tag_index, region_index, permutation_index);
 }
 // @address 0x21e718 ?has_handle@c_demand_collector_visitor@@UAAEJ@Z
 unsigned char c_demand_collector_visitor::has_handle(long handle)
 {
-    return m_collector->test_active_bit(handle);
+    return m_collector->predict_molecule(handle);
 }
 // @address 0x21e730 ?enter@c_demand_collector_visitor@@UAAXJ@Z
 void c_demand_collector_visitor::enter(long handle)
 {
-    m_collector->set_active_slot(handle);
+    m_collector->begin_resource_molecule(handle);
 }
 // @address 0x21e748 ?leave@c_demand_collector_visitor@@UAAXXZ
 void c_demand_collector_visitor::leave()
 {
-    m_collector->update_active_slot();
+    m_collector->end_resource_molecule();
 }
 // @address 0x21e760 ?add_resource@c_demand_collector_visitor@@UAAXPBUs_tag_resource@@@Z
 void c_demand_collector_visitor::add_resource(const s_tag_resource *resource)
@@ -627,13 +620,13 @@ void c_demand_collector_visitor::add_resource(const s_tag_resource *resource)
 // @address 0x21e778 ?visit@c_demand_collector_visitor@@UAAXH@Z
 void c_demand_collector_visitor::visit(int index)
 {
-    m_collector->set_key_bits(index);
+    m_collector->demand_tag(index);
 }
 // @address 0x21e790 ?enter@c_simple_tag_resource_predictor@@UAAXJ@Z
 void c_simple_tag_resource_predictor::enter(long handle)
 {
     if (handle != -1) {
-        m_demand_collector->set_active_slot(handle);
+        m_demand_collector->begin_resource_molecule(handle);
         long i = datum_index_to_absolute_index(handle);
         unsigned long *flags = m_visited_molecules.get_writeable_bits_direct();
         flags[i >> 5] |= 1 << (i & 31);
@@ -645,7 +638,7 @@ void c_simple_tag_resource_predictor::leave()
 {
     if (m_predicting_molecule) {
         m_predicting_molecule = false;
-        m_demand_collector->update_active_slot();
+        m_demand_collector->end_resource_molecule();
     }
 }
 // @address 0x21e840 ?add_resource@c_simple_tag_resource_predictor@@UAAXPBUs_tag_resource@@@Z
@@ -656,7 +649,7 @@ void c_simple_tag_resource_predictor::add_resource(const s_tag_resource *resourc
 // @address 0x21e858 ?visit@c_simple_tag_resource_predictor@@UAAXH@Z
 void c_simple_tag_resource_predictor::visit(int index)
 {
-    m_demand_collector->set_key_bits(index);
+    m_demand_collector->demand_tag(index);
 }
 
 static __forceinline void main_render_set_instance_bit(unsigned long *bits, long index)
@@ -1462,12 +1455,12 @@ class c_tag_resource_page_table_io_listener;
 
 
 // @address 0x1506b0 tag_resource_cache_controller_demand_resource_list
-extern "C" void tag_resource_cache_controller_demand_resource_list(s_main_render_resource_controller *controller, const s_main_render_deferred_flags *requested,
-    s_main_render_address_interface *address, c_tag_resource_page_table_io_listener *listener, bool *load)
+extern "C" void tag_resource_cache_controller_demand_resource_list(c_tag_resource_cache_controller *controller, const c_wrapped_flags *requested,
+    c_tag_resource_address_cache_control_interface *address_cache_control, c_tag_resource_page_table_io_listener *listener, bool *load)
 {
-    s_main_render_deferred_flags requested_flags = *requested;
-    s_main_render_deferred_flags loaded_flags = controller->m_potentially_active_resources;
-    unsigned long word_count = (unsigned long)(controller->m_resources->first_unallocated + 31) >> 5;
+    c_wrapped_flags requested_flags = *requested;
+    c_wrapped_flags loaded_flags = controller->m_potentially_active_resources;
+    unsigned long word_count = (unsigned long)(controller->m_resource_control_data->first_unallocated + 31) >> 5;
     long resource_index = 0;
     long word_index = -1;
     unsigned long word = 0;
@@ -1495,7 +1488,7 @@ extern "C" void tag_resource_cache_controller_demand_resource_list(s_main_render
         }
         if (!valid)
             return;
-        s_data_array *resources = controller->m_resources;
+        s_data_array *resources = controller->m_resource_control_data;
         long handle = -1;
         if (resource_index != -1)
         {
@@ -1504,7 +1497,7 @@ extern "C" void tag_resource_cache_controller_demand_resource_list(s_main_render
         }
         long external_handle = main_render_external_handle(handle);
         bool optional = main_render_optional_handle(handle);
-        tag_resource_cache_controller_demand_resource(controller, external_handle, optional, address, listener, load);
+        tag_resource_cache_controller_demand_resource(controller, external_handle, optional, address_cache_control, listener, load);
     }
 }
 
@@ -1512,7 +1505,7 @@ static __forceinline s_tag_resource_control_datum *main_render_resource_get(s_da
 {
     return datum_get<s_tag_resource_control_datum>(resources, handle);
 }
-static __forceinline bool main_render_page_is_idle(s_main_render_resource_controller *controller, long handle)
+static __forceinline bool main_render_page_is_idle(c_tag_resource_cache_controller *controller, long handle)
 {
     s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(
         controller->m_resource_page_table->m_page_table->m_resource_page_data, handle);
@@ -1520,9 +1513,9 @@ static __forceinline bool main_render_page_is_idle(s_main_render_resource_contro
 }
 static __forceinline bool main_render_async_available(c_tag_resource_page_table *table)
 {
-    return table->m_async_requests->actual_count < table->m_async_requests->maximum_count;
+    return table->m_pending_resource_requests->actual_count < table->m_pending_resource_requests->maximum_count;
 }
-static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.resource_datum->m_state != 0; }
+static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.m_resource_datum->m_state != 0; }
 static __forceinline bool main_render_control_active(s_tag_resource_control_datum *data)
 {
     return (data->m_flags & 2) != 0 || (data->m_flags & 4) != 0;
@@ -1534,8 +1527,8 @@ static __forceinline bool main_render_page_has_io(s_tag_resource_page_datum *pag
 }
 
 // @address 0x150e58 tag_resource_cache_controller_demand_resource
-extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_resource_controller *controller, long external_handle, long optional,
-    s_main_render_address_interface *address, c_tag_resource_page_table_io_listener *listener, bool *load)
+extern "C" void tag_resource_cache_controller_demand_resource(c_tag_resource_cache_controller *controller, long external_handle, long optional,
+    c_tag_resource_address_cache_control_interface *address_cache_control, c_tag_resource_page_table_io_listener *listener, bool *load)
 {
     if (!controller->m_optional_caching_enabled)
         return;
@@ -1548,7 +1541,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_reso
     long index = datum_index_to_absolute_index(external_handle) << 1;
     if (!is_optional)
         index++;
-    s_data_array *resources = controller->m_resources;
+    s_data_array *resources = controller->m_resource_control_data;
     long handle = (salt << 16) | index;
     if (!datum_try_and_get(resources, handle))
         return;
@@ -1571,7 +1564,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_reso
     if (datum.deferred())
     {
         ((c_wrapped_flags *)&controller->m_demanded_deferred_resources)->set(datum.get_absolute_internal_index(), true);
-        address->mark_demanded_resource(datum.get_external_resource_handle());
+        address_cache_control->mark_demanded_resource(datum.get_external_resource_handle());
     }
     c_tag_resource_page_table *table = controller->m_resource_page_table->m_page_table;
     long page_handle = data->page_handle;

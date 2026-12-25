@@ -39,7 +39,7 @@
 #include "text/font_cache_globals_types.h"
 #include "shell/shell_runtime_dependencies.h"
 #include "cache/geometry_storage.h"
-#include "cache/cache_file_tag_resource_runtime_manager_storage.h"
+#include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "cseries/placement_new.h"
 #include "input/input_globals.h"
 #include "cseries/cseries_windows.h"
@@ -281,10 +281,10 @@ extern "C" void shell_dispose(void)
 #endif
     sound_dispose();
 
-    data_dispose(g_geometry_globals.manager->m_shared_file_handles);
+    data_dispose(g_resource_runtime_manager.m_live_object->m_shared_file_handles);
     g_optional_cache_globals.cache_backends[1] = 0;
     physical_memory_globals.listener = 0;
-    cache_file_tag_resource_runtime_dispose(&g_geometry_globals);
+    cache_file_tag_resources_dispose(&g_resource_runtime_manager);
     g_optional_cache_globals.cache_users[_optional_cache_user_cache_file_copying].callback = 0;
 
 #if defined(_XBOX) && !defined(__clang__)
@@ -403,22 +403,22 @@ extern "C" unsigned char shell_initialize(long parameter) {
     {
         s_shell_memory_buffer buffer;
 #ifdef HALO3_64BIT
-        const size_t runtime_manager_alloc_size = sizeof(c_cache_file_tag_resource_runtime_manager_storage) + 31;
-        buffer.address = g_geometry_globals.allocator->allocate(runtime_manager_alloc_size, 0);
+        const size_t runtime_manager_alloc_size = sizeof(c_cache_file_tag_resource_runtime_manager) + 31;
+        buffer.address = g_resource_runtime_manager.m_allocator->allocate(runtime_manager_alloc_size, 0);
         buffer.size = (long)runtime_manager_alloc_size;
         void *aligned_address = align_pointer(buffer.address, 5);
-        g_geometry_globals.allocation = buffer;
-        memset(aligned_address, 0, sizeof(c_cache_file_tag_resource_runtime_manager_storage));
+        g_resource_runtime_manager.m_opaque_storage = buffer;
+        memset(aligned_address, 0, sizeof(c_cache_file_tag_resource_runtime_manager));
 #else
-        buffer.address = g_geometry_globals.allocator->allocate(0x8b63f, 0);
+        buffer.address = g_resource_runtime_manager.m_allocator->allocate(0x8b63f, 0);
         buffer.size = 0x8b63f;
         void *aligned_address = align_pointer(buffer.address, 5);
-        g_geometry_globals.allocation = buffer;
+        g_resource_runtime_manager.m_opaque_storage = buffer;
         memset(aligned_address, 0, sizeof(c_cache_file_tag_resource_runtime_manager));
 #endif
-        c_cache_file_tag_resource_runtime_manager_storage *manager = aligned_address
-            ? new (aligned_address) c_cache_file_tag_resource_runtime_manager_storage : NULL;
-        g_geometry_globals.storage = manager;
+        c_cache_file_tag_resource_runtime_manager *manager = aligned_address
+            ? new (aligned_address) c_cache_file_tag_resource_runtime_manager : NULL;
+        g_resource_runtime_manager.m_live_object = manager;
         cache_file_tag_resource_runtime_manager_initialize(manager,
             &g_runtime_state_allocation);
     }

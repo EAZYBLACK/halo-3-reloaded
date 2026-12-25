@@ -145,7 +145,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
         const geometry_material *materials)
 {
     const c_tag_resource_cache_file_access_cache *cache =
-        g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
+        g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()];
     const s_geometry_block *block = static_cast<const s_geometry_block *>(
         cache->m_cached_resources[datum_index_to_absolute_index(geometry->api_resource_handle)]);
     const c_rasterizer_index_buffer *buffer = block->entries[(unsigned short)mesh->index_buffer_indices[0]].index_buffer;

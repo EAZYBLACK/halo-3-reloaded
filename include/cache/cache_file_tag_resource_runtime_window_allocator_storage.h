@@ -10,11 +10,11 @@ struct c_cache_file_resource_uber_location_table;
 class c_cache_file_tag_resource_location_handler : public c_tag_resource_cache_file_location_handler
 {
 public:
-    virtual bool get_page_location(long handle, s_tag_resource_page_location *location);
-    virtual long get_page_size(unsigned int handle);
-    virtual bool get_page_hash(long handle, s_tag_resource_page_hash_pair *hash);
-    virtual __int64 get_page_position(long handle);
-    virtual unsigned long get_request_priority(long handle);
+    virtual bool get_location_sub_location(long handle, s_indirect_cache_file_sub_location *location);
+    virtual long get_location_memory_size(unsigned int handle);
+    virtual bool try_to_get_location_checksum(long handle, s_cache_file_resource_checksum *hash);
+    virtual __int64 get_location_indirect_identifier(long handle);
+    virtual unsigned long get_location_file_sort_key(long handle);
 
     c_cache_file_resource_uber_location_table *m_file_location_table;
 };

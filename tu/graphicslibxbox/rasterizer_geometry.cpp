@@ -1,6 +1,6 @@
 // graphicslibxbox/rasterizer_geometry.obj: from the records 0x14cec0 0x150210 0x15ec70 0x15f828 0x45a200 0x45a268 0x45a2d0
 // @flags /TP /O2
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x16ece0 render_geometry_get_index_buffer
 #include <xtl.h>
 #include "cache/cache_file_tag_resource_runtime_interface.h"
@@ -17,7 +17,7 @@
 
 
 
-// a base class 0x320 bytes into s_geometry_storage_member: converting a pointer to it checks for null
+// a base class 0x320 bytes into c_thread_safeish_tag_resource_cache: converting a pointer to it checks for null
 
 
 
@@ -91,8 +91,7 @@ bool c_rasterizer::clear_vertex_stream(const c_rasterizer_vertex_buffer *stream)
 extern "C" c_rasterizer_index_buffer *render_geometry_get_index_buffer(const s_render_geometry *geometry, long entry_index)
 {
     long resource_handle = geometry->api_resource_handle;
-    s_geometry_storage_member *member = &g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage;
-    s_geometry_second_base *base = member;
+    c_tag_resource_thread_access *base = &g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
     const c_tag_resource_cache_file_access_cache *cache = base->m_per_thread_access_cache[get_current_thread_index()];
     const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_cached_resources[datum_index_to_absolute_index(resource_handle)]);
     return block->entries[entry_index].index_buffer;

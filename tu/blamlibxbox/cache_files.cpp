@@ -487,15 +487,15 @@ extern "C" float main_load_map_loading_progress(int scenario_type, short map_ind
         }
         else
         {
-            c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+            c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
             if (manager != 0 && manager->m_cache_file_resource_gestalt_index != -1)
             {
                 c_static_string<256> name;
                 canonicalize_map_path(path, &name);
-                if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_zone_names.m_first.map_name.m_string, name.m_string, 256) == 0)
+                if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_prefetching_state.active_prefetch.map_name.m_string, name.m_string, 256) == 0)
                 {
-                    if (map_index == -1 || manager->m_zone_names.m_first.insertion_point_index == map_index)
-                        result = tag_resource_page_table_prefetch_paging_progress(&manager->m_threaded_tag_resource_cache.m_cache.m_cache_page_table);
+                    if (map_index == -1 || manager->m_prefetching_state.active_prefetch.insertion_point_index == map_index)
+                        result = tag_resource_page_table_prefetch_paging_progress(&manager->m_threaded_tag_resource_cache.m_cache_page_table);
                 }
             }
         }

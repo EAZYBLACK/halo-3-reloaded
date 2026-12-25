@@ -42,7 +42,7 @@
 #include "bink/bink_playback_externs.h"
 #include "rasterizer/rasterizer_device_states.h"
 // @address 0x9907c0 g_optional_cache_globals
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x75a248 ?render_globals@c_rasterizer@@2Us_rasterizer_render_globals@@A
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
@@ -1049,7 +1049,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink
                         flags |= 0xc000000;
                         globals->movie_data = available->address;
                         globals->movie_resource_flags = 
-                            g_geometry_globals.manager->m_threaded_tag_resource_cache.m_render_access.m_per_thread_access_cache[get_current_thread_index()]
+                            g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()]
                             ->m_cached_resource_snapshots.begin()[datum_index_to_absolute_index(resource->resource_handle)];
                     }
                 }
@@ -1468,7 +1468,7 @@ static __forceinline bool bink_playback_update_active()
 
 static __forceinline c_tag_resource_cache_file_access_cache *bink_playback_current_resource_table()
 {
-    return g_geometry_globals.manager->m_threaded_tag_resource_cache.m_render_access.m_per_thread_access_cache[get_current_thread_index()];
+    return g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()];
 }
 
 static __forceinline bool bink_playback_resource_present(const c_tag_resource_cache_file_access_cache *table, long handle)
@@ -1539,7 +1539,7 @@ extern "C" void bink_playback_update_internal(long unused)
                     fields->audio1 = fields->audio1 - old_base + new_base;
                     globals->movie_data = data->address;
                     globals->movie_resource_flags = 
-                        g_geometry_globals.manager->m_threaded_tag_resource_cache.m_render_access.m_per_thread_access_cache[get_current_thread_index()]
+                        g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()]
                             ->m_cached_resource_snapshots.begin()[datum_index_to_absolute_index(resource->resource_handle)];
                 }
             }

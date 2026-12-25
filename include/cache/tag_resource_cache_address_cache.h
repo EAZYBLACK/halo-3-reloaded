@@ -4,6 +4,36 @@
 #include "memory/wrapped_flags.h"
 #include "game/cached_resource_state_types.h"
 class c_allocation_base;
+class c_tag_resource_address_cache;
+
+// Everything about a loaded resource's state in one number, so a reader can tell whether it changed.
+struct s_tag_resource_state_snapshot
+{
+    union {
+        struct {
+            unsigned __int64 pageable_state : 17;
+            unsigned __int64 optional_state : 17;
+            unsigned __int64 resource_index : 15;
+            unsigned __int64 truncated_resource_salt : 15;
+        };
+        __int64 encoded;
+    };
+};
+typedef char tag_resource_state_snapshot_size[(sizeof(s_tag_resource_state_snapshot) == 8) ? 1 : -1];
+
+// What the cache controller may do to the table of resource addresses.
+class c_tag_resource_address_cache_control_interface
+{
+public:
+    __forceinline bool resource_address_published(long resource_handle);
+    __forceinline void publish_resource_address(long resource_handle, s_tag_resource_state_snapshot address);
+    __forceinline void mark_unrequired_resource(long index);
+    __forceinline void mark_demanded_resource(long resource_handle);
+    __forceinline void staleify_resource_address(long resource_handle);
+
+    c_tag_resource_address_cache *m_address_cache;
+};
+
 class c_tag_resource_address_cache
 {
 public:
@@ -61,7 +91,7 @@ public:
         return m_demanded_external_resources.test((unsigned short)handle);
     }
 
-    c_tag_resource_address_cache *m_controller_interface;
+    c_tag_resource_address_cache_control_interface m_controller_interface;
     c_wrapped_array<s_cached_resource_state> m_cached_access_datums;
     c_wrapped_array<__int64> m_cached_resource_snapshots;
     c_wrapped_flags m_ready_resource_addresses;
@@ -74,4 +104,33 @@ public:
     void *m_allocation_start;
     c_allocation_base *m_allocator;
 };
+
+__forceinline bool c_tag_resource_address_cache_control_interface::resource_address_published(long resource_handle)
+{
+    return m_address_cache->m_ready_resource_addresses.test(resource_handle & 0xffff);
+}
+__forceinline void c_tag_resource_address_cache_control_interface::publish_resource_address(long resource_handle, s_tag_resource_state_snapshot address)
+{
+    c_tag_resource_address_cache *cache = m_address_cache;
+    long index = resource_handle & 0xffff;
+    cache->m_ready_resource_addresses.set(index, true);
+    cache->m_cached_resource_snapshots[index] = address.encoded;
+}
+__forceinline void c_tag_resource_address_cache_control_interface::mark_unrequired_resource(long index)
+{
+    unsigned long *bits = m_address_cache->m_required_resource_addresses.m_bit_storage;
+    long word_index = index >> 5;
+    bits[word_index] &= ~(1 << (index & 31));
+}
+__forceinline void c_tag_resource_address_cache_control_interface::mark_demanded_resource(long resource_handle)
+{
+    m_address_cache->m_demanded_external_resources.set((unsigned short)resource_handle, true);
+}
+__forceinline void c_tag_resource_address_cache_control_interface::staleify_resource_address(long resource_handle)
+{
+    c_tag_resource_address_cache *cache = m_address_cache;
+    long index = resource_handle & 0xffff;
+    cache->m_ready_resource_addresses.set(index, false);
+    cache->m_cached_resource_snapshots[index] = -1;
+}
 #endif

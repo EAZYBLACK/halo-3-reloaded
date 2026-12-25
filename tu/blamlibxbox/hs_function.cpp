@@ -268,7 +268,7 @@
 // @address 0x1201f0c g_director_globals
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 // @address 0x1201f5c x_persistent_global_data
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x1201f1c g_rasterizer_game_states
 // @address 0x12020d8 g_first_person_weapon_data
 // @address 0x27778 k_achievement_name_ids
@@ -14705,7 +14705,7 @@ extern "C" void scenario_budget_resource_get_model_animation_graph_reference_eva
     if (arguments) {
         long value = arguments[0].long_value;
         long result = -1;
-        bool valid = value != -1 && bit_vector_test(g_geometry_globals.manager->m_active_tag_flags, value & 0xffff);
+        bool valid = value != -1 && bit_vector_test(g_resource_runtime_manager.m_live_object->m_active_resource_owners_mask, value & 0xffff);
         if (valid)
             result = value;
         hs_return(thread_index, result);

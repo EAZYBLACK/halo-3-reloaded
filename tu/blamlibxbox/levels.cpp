@@ -527,21 +527,21 @@ static __forceinline bool levels_index_in_range(long index, long base, long coun
     return index - base >= 0 && index - base < count;
 }
 
-// @address 0x22ca20 levels_is_index_in_range
-extern "C" unsigned char levels_is_index_in_range(const c_cache_file_resource_uber_location_table *set, long index)
+// @address 0x22ca20 cache_file_resource_uber_location_table_usable_location
+extern "C" unsigned char cache_file_resource_uber_location_table_usable_location(const c_cache_file_resource_uber_location_table *set, long index)
 {
     bool result = false;
-    if (levels_index_in_range(index, 0, set->m_file_location_table->count)) {
+    if (levels_index_in_range(index, 0, set->m_file_location_table->m_file_locations.count())) {
         result = true;
     } else {
-        long base = set->m_file_location_table->count;
-        if (levels_index_in_range(index, base, (*set->m_shared_location_table)->actual_count)) {
-            result = index >= base && index < (*set->m_shared_location_table)->actual_count + base;
+        long base = set->m_file_location_table->m_file_locations.count();
+        if (levels_index_in_range(index, base, set->m_shared_location_table->m_header_file_locations->actual_count)) {
+            result = index >= base && index < set->m_shared_location_table->m_header_file_locations->actual_count + base;
         } else {
-            long size = (*set->m_shared_location_table)->maximum_count;
+            long size = set->m_shared_location_table->m_header_file_locations->maximum_count;
             long start = size + base;
-            if (levels_index_in_range(index, start, (*set->m_prefetch_location_table)->actual_count)) {
-                result = index >= start && index < (*set->m_prefetch_location_table)->actual_count + size + base;
+            if (levels_index_in_range(index, start, set->m_prefetch_location_table->m_header_file_locations->actual_count)) {
+                result = index >= start && index < set->m_prefetch_location_table->m_header_file_locations->actual_count + size + base;
             }
         }
     }

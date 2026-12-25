@@ -202,15 +202,13 @@ public:
     c_read_write_lock m_access_cache_lock;
     c_interlocked_int64 m_dpc_event_plus_flag;
     bool m_blocking_update;
-    __forceinline void lock_for_blocking_update();
-    __forceinline void unlock_for_blocking_update();
-    __forceinline void lock_for_write() { m_access_cache_lock.write_lock(); m_blocking_update = true; }
-    __forceinline void unlock_for_write() { m_access_cache_lock.write_unlock(); m_blocking_update = false; }
+    __forceinline void lock_for_blocking_update() { m_access_cache_lock.write_lock(); m_blocking_update = true; }
+    __forceinline void unlock_for_blocking_update() { m_access_cache_lock.write_unlock(); m_blocking_update = false; }
     __forceinline c_tag_resource_cache_file_access_cache *acquire_unlocked_access_cache(bool block)
     {
         return (c_tag_resource_cache_file_access_cache *)dequeue_access_cache(&m_on_release_events, block);
     }
-    __forceinline c_tag_resource_cache_file_access_cache *acquire_available_access_cache(bool block)
+    __forceinline c_tag_resource_cache_file_access_cache *get_available_access_cache(bool block)
     {
         return (c_tag_resource_cache_file_access_cache *)dequeue_access_cache(&m_available_caches, block);
     }

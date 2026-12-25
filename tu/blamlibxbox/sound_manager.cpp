@@ -2,7 +2,7 @@
 // blamlibxbox/sound_manager.obj: from the records 0xf87d8 0xf8908 0xf8c88 0xf8e38 0xf9050 0xf9188 0xf9318 0xf9390 0xf9810 0xf9a98 0xf9b38 0xfa7e8 0xfa848 0xfa928 0xfab50 0x129a18 0x129b10 0x129e48 0x137470 0x13adb8 0x13ae18 0x13afb8 0x13b140 0x13b1a8 0x13b410 0x13b830 0x13b968 0x13bab0 0x13d038 0x13d348 0x13d510 0x13d580 0x13e2d8 0x1a2078 0x1a23a8 0x1a2540 0x1a2640 0x1a2820 0x1a2a70 0x1a2c18 0x1a2e30 0x1a2f38 0x1a2fe0 0x1a35d0 0x1a36b8 0x1a39e8 0x1a3cd0 0x1a3fd0 0x1a41c0 0x1a47f0 0x1a4888 0x1a4c08 0x1a4ea8 0x1a5210 0x1a53c8 0x1a5498 0x1a55c0 0x1a5b28 0x1a5b98 0x1a5fc0 0x1a6348 0x1a65f8 0x1a6698 0x1a6c60 0x1a7070 0x1a7170 0x1a73a8 0x1a7410 0x1a76d8 0x1a7848 0x1a7940 0x1a7bd0 0x1a7cb8
 // @address 0x8c3f24 ?g_active_structure_bsp_mask@@3KA
 #include "sound/game_sound_globals.h"
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x97040c g_universal_saved_film_tick
 // @address 0x222ec k_real_constant_pool
 // @address 0x22578 k_real_zero_storage
@@ -69,7 +69,7 @@
 #include "sound/sound_effect_manager.h"
 #include "sound/sound_manager_platform_playback.h"
 #include "structures/structure_audibility.h"
-#include "cache/cache_file_tag_resource_runtime_manager_storage.h"
+#include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "cache/cache_files.h"
 #include "sound/sound_cache_file_definitions.h"
 #include "sound/sound_definition_inline.h"
@@ -3103,7 +3103,7 @@ void sound_idle(void)
                     void *wait_handle = g_synch_globals.events[6].handle;
                     if (wait_handle)
                         WaitForSingleObjectEx(wait_handle, (unsigned long)-1, 0);
-                    get_geometry_runtime_manager()->pump_io();
+                    g_resource_runtime_manager.m_live_object->pump_io();
                     sound_xaudio_xenon_process_events();
                     g_xaudio_source_manager.begin_scene();
                     sound_update_time();
@@ -3192,7 +3192,7 @@ void sound_render(void)
             process_looping_sounds(sound_manager_globals_view_get()->sound_completed_frame);
             refresh_channels();
             refresh_sounds();
-            get_geometry_runtime_manager()->pump_io();
+            g_resource_runtime_manager.m_live_object->pump_io();
             prioritize_sounds();
 
             c_static_array<const s_sound_environment_parameters *, 196> voice_map;

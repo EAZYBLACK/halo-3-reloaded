@@ -29,17 +29,24 @@ struct s_cache_file_resource_streaming_sublocation_table
 };
 struct c_cache_file_resource_file_location_table
 {
-    c_wrapped_array<s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables;
-    long count;
-    s_cache_file_resource_file_location *elements;
-    long m_handle_count;
-    s_cache_file_resource_sections_location *handles;
+    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> m_streaming_sublocation_tables;
+    c_wrapped_array<const s_cache_file_resource_file_location> m_file_locations;
+    c_wrapped_array<const s_cache_file_resource_sections_location> m_resource_sections;
 
-    unsigned char find_direct(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
-    unsigned char find_with_offset(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
-    bool find_span(long list_index, unsigned long offset, long unused, unsigned long *result);
+    __forceinline void initialize_for_new_map(c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables,
+        c_wrapped_array<const s_cache_file_resource_file_location> file_locations,
+        c_wrapped_array<const s_cache_file_resource_sections_location> resource_sections)
+    {
+        m_streaming_sublocation_tables = streaming_sublocation_tables;
+        m_file_locations = file_locations;
+        m_resource_sections = resource_sections;
+    }
+
+    unsigned char get_streaming_location_cached_offset(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
+    unsigned char get_streaming_location_io_offset(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
+    bool get_streaming_sublocation_offset(long list_index, unsigned long offset, long unused, unsigned long *result);
 };
 STATIC_ASSERT_ABI32(sizeof(c_cache_file_resource_file_location_table) == 0x18, cache_file_resource_fixed_array_size);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_file_location_table, elements) == 0xc, cache_file_resource_elements_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_file_location_table, m_file_locations) == 8, cache_file_resource_elements_offset);
 
 #endif

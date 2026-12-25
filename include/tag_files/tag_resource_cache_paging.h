@@ -17,9 +17,9 @@ public:
 
     __forceinline ~c_io_result() {}
 
-    virtual void report_page_failure();
-    virtual void report_read_failure();
-    virtual void report_hash_failure();
+    virtual void set_fail_boat();
+    virtual void set_disk_failure();
+    virtual void set_checksum_failure();
 
     __forceinline bool succeeded() const { return !m_read_failed && !m_page_failed && !m_hash_failed; }
 
@@ -46,12 +46,12 @@ struct s_tag_resource_paging_partition
 };
 // match: 0x2c2d08: noalias preserves caller live registers.
 extern "C" __declspec(noalias) s_tag_resource_paging_partition tag_resource_partition_priorities(unsigned __int64 *first, unsigned __int64 *last);
-class c_tag_resource_page_table_control_interface;
+class c_tag_resource_address_cache_control_interface;
 class c_tag_resource_cache_file_prefetch_set;
 class c_tag_resource_cache_controller;
 
-extern "C" void tag_resource_paging_controller_reset(c_tag_resource_cache_controller *controller,
-    c_tag_resource_page_table_control_interface *control_interface);
+extern "C" void tag_resource_cache_controller_stagnate_deferred_resources(c_tag_resource_cache_controller *controller,
+    c_tag_resource_address_cache_control_interface *address_cache_control);
 extern "C" unsigned char tag_resource_page_table_all_pending_pages_processed(c_tag_resource_page_table *page_table);
 extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_pages(c_tag_resource_page_table *table, unsigned int minimum_size);
 extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_table *table);
@@ -63,11 +63,11 @@ extern "C" void tag_resource_page_table_flush_optional_pages(c_tag_resource_page
 extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_page_table_io_listener *listener);
 
 class c_tag_resource_page_datum;
-struct s_tag_resource_page_hash_pair;
+struct s_cache_file_resource_checksum;
 
 extern "C" void tag_resource_page_handle_lruv_delete(void *context, long handle, bool release);
-extern "C" unsigned char tag_resource_page_datum_is_unavailable(const c_tag_resource_page_datum *page);
-extern "C" int tag_resource_page_compute_hash(const char *data, unsigned long size, bool salted, s_tag_resource_page_hash_pair *pair);
+extern "C" unsigned char tag_resource_page_datum_is_always_locked(const c_tag_resource_page_datum *page);
+extern "C" int cache_file_resource_checksum_compute_internal(const char *data, unsigned long size, bool salted, s_cache_file_resource_checksum *pair);
 extern "C" void tag_resource_page_table_flush_page_data(c_tag_resource_page_table *table, unsigned int handle);
 extern "C" void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
 extern "C" bool tag_resource_page_table_reserve_page_data(c_tag_resource_page_table *table,
@@ -77,7 +77,7 @@ extern "C" bool tag_resource_page_table_reserve_page_data(c_tag_resource_page_ta
 template<typename> class c_basic_buffer;
 class c_tag_resource_page_datum;
 
-extern "C" void tag_resource_page_handle_pending_flags(c_io_result *pending_flag_receiver, c_tag_resource_page_datum page_datum);
+extern "C" void io_result_update_from_page(c_io_result *pending_flag_receiver, c_tag_resource_page_datum page_datum);
 extern "C" void tag_resource_page_table_restore_page(c_tag_resource_page_table *table, long handle, c_basic_buffer<void> buffer, bool verify,
     c_tag_resource_page_table_io_listener *listener);
 

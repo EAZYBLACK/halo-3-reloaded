@@ -10,7 +10,7 @@ class c_tag_resource_demand_callback
 {
 public:
     virtual unsigned long get_maximum_priority_count() = 0;
-    virtual unsigned long get_inactive_priority_count() = 0;
+    virtual unsigned long get_cutoff_priority_count() = 0;
     virtual void demand_callback(long priority, c_tag_resource_demand_collector *collector) = 0;
 };
 
@@ -27,7 +27,7 @@ public:
     }
 
     virtual unsigned long get_maximum_priority_count();
-    virtual unsigned long get_inactive_priority_count();
+    virtual unsigned long get_cutoff_priority_count();
     virtual void demand_callback(long priority, c_tag_resource_demand_collector *collector);
 
 private:

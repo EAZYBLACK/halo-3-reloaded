@@ -1817,19 +1817,19 @@ static void draw_toast(s_frame *frame, const guide_toast *toast, const float *ca
 }
 
 // Tag-resource render access on the presenting thread: get_default_texture_rasterizer_texture_ref and the UI's shaders
-// resolve bitmap/geometry handles through g_geometry_globals.manager->m_resource_cache.m_render_access for the current
+// resolve bitmap/geometry handles through g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache for the current
 // thread (tag_resource_available). During boot splashes, map loading and crash frames (main_loop_pregame_show_progress_screen,
 // main_loop_status_message, crash_uploading_render_pregame_safe), end_frame runs on the main thread without
 // tag_resources_lock_render (or before a map's resource gestalt is loaded), leaving the thread's access cache
 // NULL; attempting to draw the in-game guide there crashes in tag_resource_available at NULL + 0x14.
 static bool tag_resources_render_ready()
 {
-    const c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+    const c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
     if (manager == NULL || manager->m_cache_file_resource_gestalt_index == NONE)
         return false;
     const long thread = get_current_thread_index();
-    const c_tag_resource_thread_access &access = manager->m_threaded_tag_resource_cache.m_render_access;
-    if (thread < 0 || thread >= access.m_access_cache_count || access.m_per_thread_access_cache == NULL)
+    const c_tag_resource_thread_access &access = manager->m_threaded_tag_resource_cache;
+    if (thread < 0 || thread >= access.m_per_thread_access_cache.count() || access.m_per_thread_access_cache.begin() == NULL)
         return false;
     const c_tag_resource_cache_file_access_cache *cache = access.m_per_thread_access_cache[thread];
     return cache != NULL && cache->m_cached_resource_handles.begin() != NULL && cache->m_cached_resources.begin() != NULL;

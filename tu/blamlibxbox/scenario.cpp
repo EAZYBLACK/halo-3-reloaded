@@ -77,7 +77,7 @@
 #include "rasterizer/rasterizer_compiled_shader_types.h"
 #include "scenario/scenario_resource_registry.h"
 
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x76b940 g_havok_globals
 // @address 0x8c3f30 g_active_cinematic_zone_mask
 // @address 0xca978 ?scenario_location_from_point@@YAXPAUs_location@@PBTreal_point3d@@@Z
@@ -437,8 +437,8 @@ extern "C" bool scenario_attach_game_to_new_non_bsp_zones(s_scenario_zone_change
 static __forceinline void scenario_commit_resources(c_cache_file_tag_resource_runtime_manager *&storage, bool synchronous,
     c_io_result *receiver)
 {
-    storage->commit_active_zones();
-    storage = g_geometry_globals.manager;
+    storage->commit_zone_state();
+    storage = g_resource_runtime_manager.m_live_object;
     if (storage->m_cache_file_resource_gestalt_index != NONE)
     {
         c_tag_resource_cache_new *cache = storage->get_resource_cache();
@@ -455,13 +455,13 @@ static __forceinline void scenario_commit_resources(c_cache_file_tag_resource_ru
         if (storage->m_dirty_prefetch_map_state)
         {
             tag_resource_cache_new_gobble_up_memory(cache);
-            storage->get_resource_cache()->m_cache_page_table.m_include_unreferenced = true;
+            storage->get_resource_cache()->m_cache_page_table.m_prefetching_can_run = true;
             storage->m_dirty_prefetch_map_state = false;
-            storage = g_geometry_globals.manager;
+            storage = g_resource_runtime_manager.m_live_object;
         }
         else
         {
-            storage = g_geometry_globals.manager;
+            storage = g_resource_runtime_manager.m_live_object;
         }
     }
 }
@@ -469,7 +469,7 @@ static __forceinline void scenario_commit_resources(c_cache_file_tag_resource_ru
 #if !defined(_XBOX) || defined(__clang__)
 bool scenario_try_commit_zone_resources(bool synchronous)
 {
-    c_cache_file_tag_resource_runtime_manager *storage = g_geometry_globals.manager;
+    c_cache_file_tag_resource_runtime_manager *storage = g_resource_runtime_manager.m_live_object;
     for (int attempt = 0; attempt < 3; ++attempt)
     {
         c_io_result receiver;
@@ -492,7 +492,7 @@ extern "C" bool scenario_load_resources_blocking(int reserved)
     return false;
 #else
     bool result = false;
-    c_cache_file_tag_resource_runtime_manager *storage = g_geometry_globals.manager;
+    c_cache_file_tag_resource_runtime_manager *storage = g_resource_runtime_manager.m_live_object;
     long attempts = 0;
     do
     {
@@ -523,7 +523,7 @@ extern "C" void scenario_detach_game_from_old_non_bsp_zones(s_scenario_zone_chan
         s_game_non_bsp_zone_set delta;
         s_game_non_bsp_zone_set current;
         c_scenario_resource_registry pending_zone_registry;
-        cache_file_tag_resource_compute_scenario_flags(g_geometry_globals.storage,
+        cache_file_tag_resource_runtime_manager_mark_available_tags(g_resource_runtime_manager.m_live_object,
             g_active_structure_bsp_mask, g_touched_structure_bsp_mask, state->new_designer_zone_mask & state->original_designer_zone_mask,
             state->original_cinematic_zone_mask & state->new_cinematic_zone_mask, &pending_zone_registry);
         previous.designer_zone_mask = state->original_designer_zone_mask;
@@ -691,7 +691,7 @@ extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, un
             portal_activation_clear_portals();
             (&g_havok_globals)->can_modify_state--;
         }
-        cache_file_tag_resource_reset_active_state();
+        scenario_resources_unload_active_zone_set();
         global_zone_set_index = zone_set_index;
         result = true;
         g_active_designer_zone_mask = state->new_designer_zone_mask;
@@ -702,7 +702,7 @@ extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, un
         s_scenario_zone_state out_state;
         scenario_get_global_zone_state(&out_state);
         long zone_set_data = scenario_zone_set_name_get();
-        cache_file_tag_resource_set_active_state(g_geometry_globals.manager, global_scenario_index, zone_set_data, &out_state);
+        cache_file_tag_resource_runtime_manager_set_zone_state(g_resource_runtime_manager.m_live_object, global_scenario_index, zone_set_data, &out_state);
         if (!scenario_load_resources_blocking(0))
         {
             result = false;

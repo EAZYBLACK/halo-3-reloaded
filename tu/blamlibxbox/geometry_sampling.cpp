@@ -197,8 +197,7 @@ long c_geometry_sampler::find_render_method_index_from_collision(long bsp_index,
 c_rasterizer_vertex_buffer *render_geometry_get_vertex_buffer(const s_render_geometry *geometry, long vertex_buffer_index)
 {
     long resource_index = geometry->api_resource_handle;
-    s_geometry_storage_member *member = &g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage;
-    s_geometry_second_base *base = member;
+    c_tag_resource_thread_access *base = &g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
     const c_tag_resource_cache_file_access_cache *cache = base->m_per_thread_access_cache[get_current_thread_index()];
     const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_cached_resources[datum_index_to_absolute_index(resource_index)]);
     return block->vertex_entries[vertex_buffer_index].vertex_buffer;

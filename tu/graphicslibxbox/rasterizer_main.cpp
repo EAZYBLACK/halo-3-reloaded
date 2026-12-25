@@ -163,7 +163,7 @@ enum {
     k_rasterizer_main_resource_volume_texture = 17,
 };
 // @address 0x1201f1c g_rasterizer_game_states
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x75a248 ?render_globals@c_rasterizer@@2Us_rasterizer_render_globals@@A
 // @address 0x258e8 k_observer_default_aspect_ratio
 // @address 0x83f590 g_rasterizer_last_rectangles
@@ -367,9 +367,9 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
                 c_rasterizer::cleanup_d3d_states(false);
                 s_resource_access_cookie *cookie = tag_resources_unlock_render_access();
                 c_rasterizer::rasterizer_device_release_thread();
-                c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+                c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
                 if (manager->m_cache_file_resource_gestalt_index != -1) {
-                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_render_access.m_resource_thread_access_lock;
+                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_resource_thread_access_lock;
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
                 if (restricted_region_mirror_locked_for_current_thread(3)) {
@@ -440,9 +440,9 @@ void main_loop_body_single_threaded()
                 process_published_game_state(true);
                 c_rasterizer::cleanup_d3d_states(false);
                 s_resource_access_cookie *cookie = tag_resources_unlock_render_access();
-                c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+                c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
                 if (manager->m_cache_file_resource_gestalt_index != -1) {
-                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_render_access.m_resource_thread_access_lock;
+                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_resource_thread_access_lock;
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
                 if (restricted_region_mirror_locked_for_current_thread(3)) {

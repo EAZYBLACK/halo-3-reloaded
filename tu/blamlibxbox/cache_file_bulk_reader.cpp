@@ -17,7 +17,7 @@
 #include <string.h>
 #include "cseries/cseries.h"
 #include "cache/cache_file_tag_resource_runtime.h"
-#include "cache/cache_file_tag_resource_runtime_manager_storage.h"
+#include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "main/main.h"
 #include "cache/cache_file_bulk_reader.h"
 #include "cache/cache_file_codec_work.h"
@@ -52,8 +52,8 @@ static __forceinline void cache_file_bulk_reader_set_io_status(c_asynchronous_io
     _InterlockedExchange(&marker->io_status, status);
 }
 
-// @address 0x94d28 ?pump_io@c_cache_file_tag_resource_runtime_manager_storage@@QAAXXZ
-void c_cache_file_tag_resource_runtime_manager_storage::pump_io()
+// @address 0x94d28 ?pump_io@c_cache_file_tag_resource_runtime_manager@@QAAXXZ
+void c_cache_file_tag_resource_runtime_manager::pump_io()
 {
     g_cache_file_io_arena.update_with_quantum_entanglement(false);
     c_cache_file_async_decompression_task *request = &m_decompression_task;
@@ -232,8 +232,8 @@ static __forceinline long cache_file_bulk_reader_first_slot(unsigned long mask)
     return 31 - _CountLeadingZeros(mask & -mask);
 }
 
-// @address 0x1c34f0 ?resource_stream_async@c_cache_file_tag_resource_runtime_manager_storage@@QAAEJEJJV?$c_basic_buffer@X@@PAVc_asynchronous_io_marker@@@Z
-unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream_async(
+// @address 0x1c34f0 ?resource_stream_async@c_cache_file_tag_resource_runtime_manager@@QAAEJEJJV?$c_basic_buffer@X@@PAVc_asynchronous_io_marker@@@Z
+unsigned char c_cache_file_tag_resource_runtime_manager::resource_stream_async(
     long index, unsigned char high_priority, long offset, long size, c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker)
 {
     bool success = false;
@@ -243,13 +243,13 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
             + (index & 0xffff);
         if (entry->resource_handle_salt == (index >> 16))
         {
-            if (m_streaming_enabled)
+            if (m_cache_streaming_data)
             {
                 unsigned char alternate = false;
                 unsigned long result = 0xFFFFFFFF;
-                if (m_element_set.m_file_location_table->find_direct(entry->location_index, offset, size, &alternate, &result))
+                if (m_uber_location_table.m_file_location_table->get_streaming_location_cached_offset(entry->location_index, offset, size, &alternate, &result))
                 {
-                    success = tag_resource_cache_new_copy_resource_data(&m_resource_cache.m_cache, index, alternate != 0, result, size, buffer);
+                    success = tag_resource_cache_new_copy_resource_data(&m_threaded_tag_resource_cache, index, alternate != 0, result, size, buffer);
                     if (success)
                         cache_file_bulk_reader_set_io_status(marker, 1);
                 }
@@ -261,21 +261,21 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
                 long absolute_index = index & 0xffff;
                 bool loaded = bit_vector_test(bits->required_resources_bitvector.begin(), absolute_index) ||
                     bit_vector_test(bits->streamed_resources_bitvector.begin(), absolute_index);
-                if (!m_streaming_enabled || high_priority || loaded)
+                if (!m_cache_streaming_data || high_priority || loaded)
                 {
                     long sel = entry->location_index;
                     s_indirect_cache_file_read_request request;
                     request.storage = buffer;
                     unsigned char alternate;
                     unsigned long result;
-                    if (m_element_set.m_file_location_table->find_with_offset(sel, offset, size, &alternate, &result))
+                    if (m_uber_location_table.m_file_location_table->get_streaming_location_io_offset(sel, offset, size, &alternate, &result))
                     {
                         long location;
                         if (alternate)
-                            location = tag_resource_fixed_array_get_second_handle(&m_element_set, sel);
+                            location = cache_file_resource_uber_location_table_get_optional_location_handle(&m_uber_location_table, sel);
                         else
-                            location = cache_file_resource_get_first_handle_datum(&m_element_set, sel);
-                        request.location_identifier = m_window_allocator.get_page_position(location);
+                            location = cache_file_resource_uber_location_table_get_pageable_location_handle(&m_uber_location_table, sel);
+                        request.location_identifier = m_resource_location_handler.get_location_indirect_identifier(location);
                         request.offset = result;
                         request.unaligned_read_size = size;
                         request.used_storage_size = size;

@@ -17,14 +17,13 @@ extern "C" void main_render_first_frame(void);   // TU2 (12070) 0x21d980
 extern "C" void main_render_draw_loading_screen();
 
 class c_tag_resource_page_table_io_listener;
-struct s_main_render_address_interface;
+class c_tag_resource_address_cache_control_interface;
 class c_tag_resource_cache_controller;
-typedef c_tag_resource_cache_controller s_main_render_resource_controller;
 struct c_tag_resource_collector;
 
 extern "C" void main_render_submit_model_section(c_tag_resource_collector *target, unsigned long tag_handle, long section_index);
-extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_resource_controller *controller, long external_handle, long optional,
-	s_main_render_address_interface *address, c_tag_resource_page_table_io_listener *listener, bool *load);
+extern "C" void tag_resource_cache_controller_demand_resource(c_tag_resource_cache_controller *controller, long external_handle, long optional,
+	c_tag_resource_address_cache_control_interface *address_cache_control, c_tag_resource_page_table_io_listener *listener, bool *load);
 void main_render_game();
 
 

@@ -17,7 +17,7 @@
 #include "cache/cache_file_globals.h"
 #include "render/render.h"
 
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 
 #ifdef HALO3_64BIT
 namespace
@@ -84,8 +84,8 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
     }
 #endif
     const long thread_index = get_current_thread_index();
-    const auto &resource_cache = g_geometry_globals.manager->m_threaded_tag_resource_cache;
-    const auto *render_cache = resource_cache.m_render_access.m_per_thread_access_cache[thread_index];
+    const auto &resource_cache = g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
+    const auto *render_cache = resource_cache.m_per_thread_access_cache[thread_index];
 
 #ifdef HALO3_64BIT
     auto &cache = g_bitmap_format_cache;
@@ -124,7 +124,7 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
         {
             if (out_datum)
             {
-                const auto *geometry_cache = resource_cache.m_geometry_storage.m_per_thread_access_cache[thread_index];
+                const auto *geometry_cache = resource_cache.m_per_thread_access_cache[thread_index];
                 *out_datum = geometry_cache->m_cached_resource_snapshots[absolute_index];
             }
             *out_entry = cached.bitmap;
@@ -150,7 +150,7 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
         ? static_cast<const s_bitmap_hardware_texture_block *>(render_cache->m_cached_resources[absolute_index]) : nullptr;
     if (out_datum)
     {
-        const auto *geometry_cache = resource_cache.m_geometry_storage.m_per_thread_access_cache[thread_index];
+        const auto *geometry_cache = resource_cache.m_per_thread_access_cache[thread_index];
         *out_datum = geometry_cache->m_cached_resource_snapshots[absolute_index];
     }
     if (!block)

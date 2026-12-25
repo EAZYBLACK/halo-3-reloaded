@@ -26,8 +26,8 @@ struct s_tag_resource_cache_external_access_wrapped_array {
         m_elements = elements;
     }
 };
-struct s_tag_resource_cache_external_access_wrapped_flags : public c_wrapped_flags {
-    __forceinline s_tag_resource_cache_external_access_wrapped_flags() {}
+struct c_tag_resource_cache_controller_flags : public c_wrapped_flags {
+    __forceinline c_tag_resource_cache_controller_flags() {}
 };
 
 
@@ -90,14 +90,14 @@ public:
     void prepare_for_disposal_from_old_map(c_tag_resource_address_cache_control_interface *old_map);
     c_allocation_base *m_tracking_data_allocator;
     void *m_tracking_allocation_base;
-    union { s_data_array *m_resources; c_smart_data_array<s_tag_resource_control_datum> m_resource_control_data; };
-    s_tag_resource_cache_external_access_wrapped_flags m_optional_resources;
-    s_tag_resource_cache_external_access_wrapped_flags m_usable_resources;
-    s_tag_resource_cache_external_access_wrapped_flags m_potentially_active_resources;
-    s_tag_resource_cache_external_access_wrapped_flags m_pages_ready_resources;
-    s_tag_resource_cache_external_access_wrapped_flags m_pending_resources;
-    s_tag_resource_cache_external_access_wrapped_flags m_last_published_deferred_resources;
-    s_tag_resource_cache_external_access_wrapped_flags m_demanded_deferred_resources;
+    c_smart_data_array<s_tag_resource_control_datum> m_resource_control_data;
+    c_tag_resource_cache_controller_flags m_optional_resources;
+    c_tag_resource_cache_controller_flags m_usable_resources;
+    c_tag_resource_cache_controller_flags m_potentially_active_resources;
+    c_tag_resource_cache_controller_flags m_pages_ready_resources;
+    c_tag_resource_cache_controller_flags m_pending_resources;
+    c_tag_resource_cache_controller_flags m_last_published_deferred_resources;
+    c_tag_resource_cache_controller_flags m_demanded_deferred_resources;
     c_tag_resource_page_table_control_interface *m_resource_page_table;
     c_tag_resource_runtime_listener *m_resource_listener;
     c_tag_resource_cache_file_datum_handler *m_resource_datum_handler;
@@ -116,7 +116,7 @@ public:
         m_demanded_deferred_resources.set_bits((void *)0, 0);
         m_last_published_deferred_resources.set_bits((void *)0, 0);
         m_pending_resources.set_bits((void *)0, 0);
-        tag_resource_cache_external_access_data_make_invalid(m_resources);
+        tag_resource_cache_external_access_data_make_invalid(m_resource_control_data);
         m_tracking_data_allocator->deallocate(m_tracking_allocation_base);
         m_resource_listener = 0;
     }
@@ -152,7 +152,7 @@ class c_tag_resource_cache_new {
     friend void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new *cache);
     friend void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
         c_io_result *flag_receiver);
-    friend void tag_resource_cache_new_update(c_tag_resource_cache_new *cache);
+    friend void tag_resource_cache_new_idle(c_tag_resource_cache_new *cache);
     friend void tag_resource_cache_new_allocate_necessary_space(c_tag_resource_cache_new *cache, bool force);
     friend void tag_resource_cache_new_try_to_buyback_memory_blocking(c_tag_resource_cache_new *cache, unsigned long size);
     void attempt_to_resize(bool force);
@@ -163,11 +163,12 @@ public:
     c_tag_resource_cache_new();
     __forceinline void prepare_for_disposal_from_old_map();
     __forceinline void unsetup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *iterator);
-    __forceinline void unsetup_bulk_tracked_pages(struct s_cache_file_tag_resource_set_iterator *iterator);
-    __forceinline void setup_bulk_tracked_pages(struct s_cache_file_tag_resource_set_iterator *iterator);
+    __forceinline void unsetup_bulk_tracked_pages(struct c_cache_file_resource_location_setup_iterator *iterator);
+    __forceinline void setup_bulk_tracked_pages(struct c_cache_file_resource_location_setup_iterator *iterator);
     __forceinline void setup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *iterator);
     __forceinline void enable_optional_resources(bool enable) { m_enable_optional_resources = enable; }
-    bool resource_is_locked_externally(long resource_handle);
+    bool page_is_locked_externally(long resource_handle);
+    void prepare_resource_for_delete_internal(long resource_handle);
     c_tag_resource_cache_new *m_published_resource_interface;
     c_tag_resource_page_table_io_listener m_page_table_io_listener;
     c_tag_resource_page_table m_cache_page_table;

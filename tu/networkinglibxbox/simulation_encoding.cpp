@@ -109,7 +109,7 @@ const long_point3d wiggle_table[14] =
 
 static __forceinline bool simulation_encoding_thread_has_resource_access()
 {
-    return g_geometry_globals.manager->m_threaded_tag_resource_cache.m_render_access.m_per_thread_acquired_access_cache[get_current_thread_index()] != 0;
+    return g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_acquired_access_cache[get_current_thread_index()] != 0;
 }
 
 

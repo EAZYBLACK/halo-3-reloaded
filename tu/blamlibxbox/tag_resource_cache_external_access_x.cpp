@@ -1,7 +1,7 @@
 // blamlibxbox/tag_resource_cache_external_access_x.obj: from the records 0x21d1c8
 // @compiler xdk5632
 // @flags /TP /O2 /Oc /noGL
-// @address 0x22dd10 tag_resource_cache_new_setup_bulk_tracked_resources
+// @address 0x22dd10 tag_resource_cache_new_begin_tracking_resource
 #include <stddef.h>
 #include <stdlib.h>
 #include "cache/tag_resource_cache_address_cache.h"
@@ -40,13 +40,13 @@ static __forceinline void tag_resource_cache_external_access_add_page_reference(
     cache->m_cache_inverse_page_table.m_resource_handle_storage[slot->m_first_resource_handle_index + slot->m_used_resource_handle_count] = handle;
     ++slot->m_used_resource_handle_count;
 }
-extern "C" void tag_resource_cache_new_setup_bulk_tracked_resources(c_tag_resource_cache_new *cache, long resource)
+extern "C" void tag_resource_cache_new_begin_tracking_resource(c_tag_resource_cache_new *cache, long resource)
 {
     c_tag_resource_cache_controller *controller = &cache->m_cache_controller;
     long handle = tag_resource_cache_external_access_make_internal_handle(resource, false);
     controller->begin_tracking_resource(handle, false);
     if (cache->m_resource_datum_handler->any_pageable_data(resource)) {
-        tag_resource_cache_external_access_add_page_reference(cache, cache->m_resource_datum_handler->get_required_page_index(resource), handle);
+        tag_resource_cache_external_access_add_page_reference(cache, cache->m_resource_datum_handler->get_pageable_location_handle(resource), handle);
     }
     void *address = tag_resource_cache_external_access_get_permanent_resource_root_address(controller, handle);
     c_tag_resource_address_cache *addresses = &cache->m_cache_address_cache;
@@ -54,7 +54,7 @@ extern "C" void tag_resource_cache_new_setup_bulk_tracked_resources(c_tag_resour
     if (cache->m_resource_datum_handler->any_optional_data(resource)) {
         long optional_handle = tag_resource_cache_external_access_make_internal_handle(resource, true);
         controller->begin_tracking_resource(optional_handle, false);
-        tag_resource_cache_external_access_add_page_reference(cache, cache->m_resource_datum_handler->get_optional_page_index(resource), optional_handle);
+        tag_resource_cache_external_access_add_page_reference(cache, cache->m_resource_datum_handler->get_optional_location_handle(resource), optional_handle);
         void *optional_address = tag_resource_cache_external_access_get_permanent_resource_root_address(controller, optional_handle);
         addresses->initialize_resource_address(optional_handle, optional_address);
     }

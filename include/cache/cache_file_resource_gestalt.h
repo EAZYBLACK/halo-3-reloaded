@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
+#include "cache/tag_resource_external_access_state.h"
+#include "cache/cache_file_resource_span_table.h"
 #include "tag_files/tag_resource_interop_location_types.h"
 
 struct s_cache_file_zone_resource_usage
@@ -79,9 +81,9 @@ struct s_cache_file_resource_layout_table
 {
     c_typed_tag_block<s_tag_persistent_identifier> codec_definitions;
     c_typed_tag_block<s_cache_file_resource_shared_file> shared_files;
-    c_typed_tag_block<long> file_locations;
+    c_typed_tag_block<s_cache_file_resource_file_location> file_locations;
     c_typed_tag_block<s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables;
-    c_typed_tag_block<long> default_locations;
+    c_typed_tag_block<s_cache_file_resource_sections_location> default_locations;
 };
 // the 'play' tag
 struct s_cache_file_resource_layout_table_definition
@@ -107,6 +109,15 @@ struct s_cache_file_tag_parentage
     short resource_owner_index;
     c_cache_file_tag_resource_runtime_typed_tag_block<long> parent_indices;
     c_cache_file_tag_resource_runtime_typed_tag_block<long> child_indices;
+};
+// What the tools worked out in advance about which resources are needed together: see tag_resource_external_access_state.h.
+struct s_cache_file_resource_prediction_table
+{
+    c_typed_tag_block<long> quanta;
+    c_typed_tag_block<s_tag_resource_prediction_atom> atoms;
+    c_typed_tag_block<long> molecule_atoms;
+    c_typed_tag_block<s_tag_resource_prediction_molecule> molecules;
+    c_typed_tag_block<s_tag_resource_prediction_molecule_key> molecule_keys;
 };
 struct s_cache_file_resource_gestalt
 {
@@ -149,8 +160,7 @@ struct s_cache_file_resource_gestalt
     s_tag_block resource_layouts;
     s_tag_block resource_properties;
     c_cache_file_tag_resource_runtime_typed_tag_block<s_cache_file_tag_parentage> parentages;
-    c_typed_tag_block<long> external_access_blocks[4];
-    c_typed_tag_block<long> external_access_list;
+    s_cache_file_resource_prediction_table prediction_table;
     long campaign_id;
     long map_id;
 };
@@ -174,7 +184,7 @@ STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, designer_zone_manifests) =
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, dvd_always_streaming_zone_manifests) == 0xa0, resource_access_masks_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, default_bsp_zone_manifests) == 0xac, resource_gestalt_mask0_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, naive_control_data) == 0x13c, resource_gestalt_fixup_information_offset);
-STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, external_access_blocks) == 0x1d0, resource_gestalt_external_access_offset);
+STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, prediction_table) == 0x1d0, resource_gestalt_external_access_offset);
 
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, parentages) == 0x1c4, resource_gestalt_dependencies_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, bsp_game_attachments) == 0x170, resource_bsp_attachments_offset);

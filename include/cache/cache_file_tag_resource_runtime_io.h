@@ -4,8 +4,8 @@
 #include "cseries/async_types.h"
 #include "cache/cache_files_windows_async.h"
 
-class c_cache_file_tag_resource_runtime_manager_storage;
+class c_cache_file_tag_resource_runtime_manager;
 
-extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(c_cache_file_tag_resource_runtime_manager_storage *manager, short progress, const char *path);
+extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(c_cache_file_tag_resource_runtime_manager *manager, short progress, const char *path);
 
 #endif // CACHE_CACHE_FILE_TAG_RESOURCE_RUNTIME_IO_H

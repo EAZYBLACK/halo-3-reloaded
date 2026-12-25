@@ -476,18 +476,18 @@ unsigned long c_online_marketplace_purchase_task::start(void *overlapped)
 
 
 // std::sort_heap over 24-byte elements
-static __forceinline void main_game_pop_heap(s_cache_file_tag_resource_relocation *first,
-    s_cache_file_tag_resource_relocation *last, s_cache_file_tag_resource_sort_predicate predicate)
+static __forceinline void main_game_pop_heap(s_rollover_entry_estimated *first,
+    s_rollover_entry_estimated *last, c_rollover_address_ordering predicate)
 {
     if (1 < last - first)
     {
-        s_cache_file_tag_resource_relocation value = *(last - 1);
+        s_rollover_entry_estimated value = *(last - 1);
         *(last - 1) = *first;
         cache_file_tag_resource_sort_adjust_heap(first, 0, (last - 1) - first, value, predicate);
     }
 }
-extern "C" void main_game_sort_heap(s_cache_file_tag_resource_relocation *first,
-    s_cache_file_tag_resource_relocation *last, s_cache_file_tag_resource_sort_predicate predicate)
+extern "C" void main_game_sort_heap(s_rollover_entry_estimated *first,
+    s_rollover_entry_estimated *last, c_rollover_address_ordering predicate)
 {
     for (; 1 < last - first; --last)
         main_game_pop_heap(first, last, predicate);
@@ -535,7 +535,7 @@ extern "C" void game_dispose_from_old_structure_bsp(int flags)
 // @address 0x1a8d70 scenario_unload
 extern "C" void scenario_unload(void)
 {
-    cache_file_tag_resource_reset_active_state();
+    scenario_resources_unload_active_zone_set();
     scenario_tags_unload();
     global_scenario_index = -1;
     global_scenario = 0;
@@ -565,10 +565,10 @@ extern "C" void main_game_change(const game_options *options)
 // @address 0x1a9588 scenario_switch_to_null_zone_set
 extern "C" void scenario_switch_to_null_zone_set(void)
 {
-    c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+    c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
     manager->m_cache_pages_for_next_map = true;
     if (manager->m_active_game_mode == 3) {
-        manager->m_last_ui_prefetch_state = manager->m_zone_names.m_first;
+        manager->m_last_ui_prefetch_state = manager->m_prefetching_state.active_prefetch;
     } else {
         manager->m_last_game_prefetch_state.insertion_point_index = -1;
         long index = cache_file_table_of_contents.open_map_file_index;
@@ -586,7 +586,7 @@ extern "C" void scenario_switch_to_null_zone_set(void)
     state.new_designer_zone_mask = 0;
     state.new_cinematic_zone_mask = 0;
     scenario_modify_zone_activation_internal(-1, game->active_structure_bsp_mask, 0, 0, &state, 0, true);
-    cache_file_tag_resource_reset_active_state();
+    scenario_resources_unload_active_zone_set();
 }
 
 
@@ -613,7 +613,7 @@ extern "C" bool main_game_internal_open_caches(const game_options *options)
     {
         c_wrapped_array<const s_cache_file_tag_resource_vtable *> resources(g_cache_file_tag_resource_vtable_list, g_cache_file_tag_resource_vtable_count);
         c_cache_file_runtime_decompressor_registry resolver;
-        g_geometry_globals.manager->initialize_for_new_map((tag_header *)header, game_mode, zone_tag_index,
+        g_resource_runtime_manager.m_live_object->initialize_for_new_map((tag_header *)header, game_mode, zone_tag_index,
             resources, &resolver);
     }
     return success;
@@ -640,7 +640,7 @@ static __forceinline void scenario_language_pack_unload(void)
 
 void main_game_internal_close_caches(void)
 {
-    cache_file_tag_resource_runtime_manager_dispose_from_old_map(g_geometry_globals.manager);
+    cache_file_tag_resource_runtime_manager_dispose_from_old_map(g_resource_runtime_manager.m_live_object);
     sound_cache_flush_all_sound_guaranteed();
     xbox_sound_cache_globals.sounds->valid = false;
     scenario_language_pack_unload();
@@ -930,7 +930,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
                     out_state.pending_cinematic_zone_mask |= entry->cinematic_zone_flags;
                     out_state.pending_designer_zone_mask |= entry->required_designer_zone_flags;
                     long zone_data = scenario_zone_set_name_get();
-                    cache_file_tag_resource_set_active_state(g_geometry_globals.manager, global_scenario_index, zone_data, &out_state);
+                    cache_file_tag_resource_runtime_manager_set_zone_state(g_resource_runtime_manager.m_live_object, global_scenario_index, zone_data, &out_state);
 #if !defined(_XBOX) || defined(__clang__)
                     // A failed initial zone can still unwind the entire map.
                     advance = scenario_try_commit_zone_resources(true);

@@ -134,7 +134,7 @@ static void main_loading_dispose() { assert(++exit_step == 10); }
 
 static int attempts, succeed_at, halts;
 struct c_cache_file_tag_resource_runtime_manager {};
-static struct { c_cache_file_tag_resource_runtime_manager *manager; } g_geometry_globals;
+static struct { c_cache_file_tag_resource_runtime_manager *manager; } g_resource_runtime_manager;
 struct c_io_result {
     bool finished = false;
     bool succeeded() const { return finished && attempts == succeed_at; }

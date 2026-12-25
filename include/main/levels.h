@@ -33,7 +33,7 @@ extern "C" char *levels_get_real_physical_path(long campaign_id, long map_id, ch
 extern "C" char *levels_path_find_dlc_level_datum(const char *path, char *result);
 extern "C" bool levels_legendary_dlc_maps_available();
 extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, s_level_datum *result);
-extern "C" unsigned char levels_is_index_in_range(const c_cache_file_resource_uber_location_table *set, long index);
+extern "C" unsigned char cache_file_resource_uber_location_table_usable_location(const c_cache_file_resource_uber_location_table *set, long index);
 extern "C" void levels_get_campaign_map_ids(long campaign_id, long *map_ids, long *count);
 extern "C" void levels_update(void);
 struct s_levels_enumeration_task;

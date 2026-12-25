@@ -23,10 +23,10 @@ public:
     virtual c_wrapped_array<const s_tag_resource_interop_location> get_interop_locations(long resource_handle) = 0;
     virtual bool any_pageable_data(long resource_handle) = 0;
     virtual bool any_optional_data(long resource_handle) = 0;
-    virtual long get_required_page_index(long resource_handle) = 0;
-    virtual long get_optional_page_index(long resource_handle) = 0;
-    virtual unsigned long get_pageable_offset(long resource_handle) = 0;
-    virtual unsigned long get_optional_offset(long resource_handle) = 0;
+    virtual long get_pageable_location_handle(long resource_handle) = 0;
+    virtual long get_optional_location_handle(long resource_handle) = 0;
+    virtual unsigned long get_pageable_location_offset(long resource_handle) = 0;
+    virtual unsigned long get_optional_location_offset(long resource_handle) = 0;
 #if !defined(_XBOX) || defined(__clang__)
     virtual bool is_optional(long resource_handle) = 0;
 #endif

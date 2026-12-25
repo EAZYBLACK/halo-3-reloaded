@@ -34,11 +34,11 @@ public:
  __forceinline void set_flag(long bit, bool value) { if (value) m_resource_datum->m_flags |= (1 << bit); else m_resource_datum->m_flags &= ~(1 << bit); }
  __forceinline long get_reservation() const { return m_resource_datum->m_reservation; }
  __forceinline void set_reservation(long reservation) { short &value = m_resource_datum->m_reservation; value = (short)reservation; }
- __forceinline bool is_unreferenced() const { return get_reservation() == 0 && test_flag(3); }
+ __forceinline bool should_actually_prefetch() const { return get_reservation() == 0 && test_flag(3); }
  __forceinline bool address_is_pinned() const { return m_resource_datum->m_pin_count > 0; }
  __forceinline bool address_is_locked() const;
- __forceinline unsigned long get_page_size() const;
- __forceinline bool is_ready() const { return get_state() >= 3; }
+ __forceinline unsigned long get_file_size() const;
+ __forceinline bool is_usable() const { return get_state() >= 3; }
  __forceinline long get_state() const { return m_resource_datum->m_state; }
  __forceinline void set_state(long state) { m_resource_datum->m_state = (unsigned char)state; }
  __forceinline long get_absolute_internal_index() const { return m_handle & 0xffff; }
@@ -69,38 +69,26 @@ class c_tag_resource_cache_file_reader
 {
 public:
  virtual void update_io_state() = 0;
- virtual void wait_for_io() = 0;
+ virtual void spinning_for_blocking_io() = 0;
  virtual bool request_data(c_indirect_cache_file_bulk_read_iterator *iterator) = 0;
  virtual bool request_data_async(const s_indirect_cache_file_read_request *request, c_synchronized_long *bytes_read, c_asynchronous_io_marker *marker) = 0;
 };
-struct s_cache_file_tag_resource_window
-{
-    char *m_start;
-    long m_size;
-    char *get_end() const { return m_start + m_size; }
-    unsigned long available(const c_basic_buffer<void> &window) const
-    {
-        return static_cast<char *>(window.m_address) - m_size - m_start;
-    }
-    void advance(long size) { m_start += size; m_size -= size; }
-};
-
 class c_tag_resource_page_range_allocator
 {
 public:
-    virtual bool set_window(c_basic_buffer<void> window, c_basic_buffer<void> *out_buffer) { return false; }
-    virtual bool resize(c_basic_buffer<void> *buffer, unsigned long minimum_size, unsigned long requested_size, long flags) = 0;
-    virtual void allocate(c_basic_buffer<void> *buffer, unsigned long size);
-    virtual void get_window(s_cache_file_tag_resource_window *out) {}
-    virtual void reset_window(s_cache_file_tag_resource_window *out) = 0;
-    virtual void set_locked_window(c_basic_buffer<void> window) {}
-    virtual void lock_window() {}
+    virtual bool try_to_grab_restore_range(c_basic_buffer<void> window, c_basic_buffer<void> *out_buffer) { return false; }
+    virtual bool try_to_resize_contiguous_range(c_basic_buffer<void> *buffer, unsigned long minimum_size, unsigned long requested_size, long flags) = 0;
+    virtual void shrink_for_buyback(c_basic_buffer<void> *in_out_range, unsigned long new_size);
+    virtual void reclaim_stolen_memory(c_basic_buffer<void> *out) {}
+    virtual void release_allocation(c_basic_buffer<void> *out) = 0;
+    virtual void make_range_writeable(c_basic_buffer<void> window) {}
+    virtual void make_range_read_only() {}
 };
 
 class c_tag_resource_cache_file_prefetch_set
 {
 public:
-    virtual bool page_is_necessary(long handle) = 0;
+    virtual bool should_prefetch_location(long handle) = 0;
 };
 
 class c_tag_resource_cache_file_datum_handler;
@@ -115,16 +103,11 @@ public:
  class c_tag_resource_lruv_cache
  {
  public:
-     __forceinline c_tag_resource_lruv_cache() : m_buffer() {}
+     __forceinline c_tag_resource_lruv_cache() : m_lruv_data() {}
      long m_allocation_alignment;
      c_tag_resource_page_range_allocator *m_storage_allocator;
      s_lruv_cache *m_lruv_cache;
-     // The allocator writes its current window into the LRU buffer's storage.
-     union
-     {
-         struct { c_basic_buffer<void> m_buffer; };
-         s_cache_file_tag_resource_window m_lruv_data;
-     };
+     c_basic_buffer<void> m_lruv_data;
  public:
      bool resize(unsigned long minimum_size, unsigned long extra_size, long flags, bool allow_partial, bool *out_full_size);
      __forceinline void initialize_for_new_map(long maximum_block_count, unsigned long page_size_bits,
@@ -133,7 +116,7 @@ public:
  };
  s_data_array *m_resource_page_data;
  c_tag_resource_lruv_cache m_resource_page_lruv_cache;
- s_data_array *m_async_requests;
+ s_data_array *m_pending_resource_requests;
  c_wrapped_flags m_ready_pages_flags;
  c_wrapped_flags m_pinned_pages_flags;
  c_tag_resource_cache_file_reader *m_cache_file_reader;
@@ -143,10 +126,10 @@ public:
  void *m_tracking_allocation_base;
  c_tag_resource_page_table_control_interface m_page_table_control_interface;
  c_data_iterator<s_tag_resource_page_datum> m_pending_state;
- bool m_async_requests_idle;
- unsigned long m_required_bytes;
- unsigned long m_loaded_bytes;
- bool m_include_unreferenced;
+ bool finished_pending_iteration;
+ unsigned long m_total_prefetch_bytes;
+ unsigned long m_current_prefetch_bytes;
+ bool m_prefetching_can_run;
 public:
  void initialize_for_new_map(unsigned long maximum_page_count, c_tag_resource_cache_file_reader *reader,
      c_tag_resource_cache_file_datum_handler *datum_handler, c_tag_resource_cache_file_location_handler *page_allocator,
@@ -174,7 +157,7 @@ public:
   s_tag_resource_page_datum *pages = (s_tag_resource_page_datum *)m_resource_page_data->data;
   return c_tag_resource_page_datum(handle, &pages[datum_index_to_absolute_index(handle)], m_resource_location_handler, m_published_resource_interface);
  }
- void *allocate_page_storage(long handle, unsigned long *out_size);
+ void *allocate_page_data(long handle, unsigned long *out_size);
  __forceinline void set_page_state(long handle, long state) {
   c_tag_resource_page_datum page = get_resource_page_from_handle(handle);
   long old_state = page.get_state();
@@ -197,7 +180,7 @@ public:
 };
 
 typedef char tag_resource_page_include_unreferenced_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_page_table, m_include_unreferenced) == 0x60))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_page_table, m_prefetching_can_run) == 0x60))) ? 1 : -1];
 typedef char tag_resource_page_table_size[(sizeof(void *) != 4 || ((sizeof(c_tag_resource_page_table) == 0x64))) ? 1 : -1];
 
 template<bool (c_tag_resource_page_table::*t_request_proc)(long, const s_indirect_cache_file_read_request *)>

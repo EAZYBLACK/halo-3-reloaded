@@ -271,7 +271,7 @@ tu/blamlibxbox/light_volumes.cpp	310	light_volume_system_render	Light volume dra
 tu/blamlibxbox/loading.cpp	101	main_loading_get_action	Scenario loading order
 tu/blamlibxbox/looping_sound_manager.cpp	1904	process_looping_sounds	Looping sound playback
 tu/blamlibxbox/lruv_cache.cpp	74	simple_read_file_ex_completion_routine	Completing cache requests
-tu/blamlibxbox/main.cpp	589	main_update_resource_demands	Resource demands
+tu/blamlibxbox/main.cpp	589	tag_resource_cache_new_demand_optional_resources_internal	Resource demands
 tu/blamlibxbox/main_game.cpp	240	main_game_internal_pregame_load	Pregame loading
 tu/blamlibxbox/main_render.cpp	1077	main_render_process_messages	Render messages
 tu/blamlibxbox/main_screenshot.cpp	56	main_screenshot_start_capture	Screenshot capture
@@ -377,8 +377,8 @@ tu/blamlibxbox/synchronized_value.cpp	6	c_synchronized_long::set_bit	Atomic bit 
 tu/blamlibxbox/tag_resource_cache_access_cache.cpp	25	get_unaligned_size	Allocating resource cache arrays
 tu/blamlibxbox/tag_resource_cache_address_cache.cpp	77	c_tag_resource_address_cache::initialize_resource_address	Resource address setup
 tu/blamlibxbox/tag_resource_cache_control.cpp	616	c_tag_resource_cache_controller::all_pages_loaded	Resource page readiness
-tu/blamlibxbox/tag_resource_cache_external_access.cpp	954	s_tag_resource_cache_external_access_handle::add_value	External cache access
-tu/blamlibxbox/tag_resource_cache_external_access_x.cpp	43	tag_resource_cache_new_setup_bulk_tracked_resources	Tracking external resources
+tu/blamlibxbox/tag_resource_cache_external_access.cpp	954	c_tag_resource_cache_dynamic_predictor_atom_collector::add_value	External cache access
+tu/blamlibxbox/tag_resource_cache_external_access_x.cpp	43	tag_resource_cache_new_begin_tracking_resource	Tracking external resources
 tu/blamlibxbox/tag_resource_cache_paging.cpp	1472	tag_resource_cache_paging_decoder_get_byte	Reading compressed page bytes
 tu/blamlibxbox/tag_resource_cache_thread_lock.cpp	159	c_tag_resource_cache_thread_lock_lock_freeish::initialize_for_new_map	Cache lock setup
 tu/blamlibxbox/tag_resource_internals.cpp	50	tag_resource_fixup_cache_data_references	Resource reference fixups

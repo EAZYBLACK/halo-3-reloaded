@@ -552,7 +552,7 @@ extern "C" unsigned char main_events_pending(void)
         if (main_globals.reload_active_zone_set != 0) break;
         if (main_globals.modify_zone_activation != 0) break;
         bool busy = false;
-        c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+        c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
         if (manager != 0 && manager->m_dirty_prefetch_map_state != 0)
             busy = true;
         if (busy)
@@ -577,8 +577,6 @@ static __forceinline int main_status_vsnprintf(char *buffer, unsigned int size, 
     return result;
 }
 
-struct s_tag_resource_paging_controller;
-class c_tag_resource_page_table_control_interface;
 struct s_main_resource_paging_cache;
 extern "C" {
 
@@ -587,18 +585,18 @@ extern "C" {
 // @address 0x1170 ??_7c_tag_resource_cache_controller_demand_collector@@6B@
 
 
-// @address 0x14f9c8 main_update_resource_demands
-extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, c_fixed_or_dynamic_resource_predictor *tables,
+// @address 0x14f9c8 tag_resource_cache_new_demand_optional_resources_internal
+extern "C" void tag_resource_cache_new_demand_optional_resources_internal(c_tag_resource_cache_new *globals, c_fixed_or_dynamic_resource_predictor *tables,
     c_tag_resource_demand_callback *demand_interface)
 {
     if (!tag_resource_page_table_all_pending_pages_processed(&globals->m_cache_page_table))
         return;
-    c_tag_resource_page_table_control_interface *control_interface = (c_tag_resource_page_table_control_interface *)&globals->m_cache_address_cache;
+    c_tag_resource_address_cache_control_interface *address_cache_control = &globals->m_cache_address_cache.m_controller_interface;
     c_tag_resource_cache_controller *controller = &globals->m_cache_controller;
-    tag_resource_paging_controller_reset(controller, control_interface);
+    tag_resource_cache_controller_stagnate_deferred_resources(controller, address_cache_control);
     bool active = true;
     long first_count = demand_interface->get_maximum_priority_count();
-    long second_count = demand_interface->get_inactive_priority_count();
+    long second_count = demand_interface->get_cutoff_priority_count();
     long index = 0;
     while (true) {
         if (active ? index >= first_count : index >= second_count)
@@ -608,7 +606,7 @@ extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, 
         if (globals->m_enable_incremental_publish) {
             c_wrapped_flags flags;
             flags.set_bits(collector.m_demanded_resources, 0xffff);
-            tag_resource_cache_controller_demand_resource_list((s_tag_resource_paging_controller *)controller, &flags, control_interface,
+            tag_resource_cache_controller_demand_resource_list(controller, &flags, address_cache_control,
                 &globals->m_page_table_io_listener, &active);
         }
         index++;
@@ -2952,7 +2950,7 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_resources);
 #endif
-    cache_file_tag_resource_runtime_manager_idle(g_geometry_globals.manager);
+    cache_file_tag_resource_runtime_manager_idle(g_resource_runtime_manager.m_live_object);
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_other);
 #endif
@@ -3211,7 +3209,7 @@ void main_loop()
 }
 
 
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x8e66f0 g_rasterizer_device
 // @address 0x5be268 D3DDevice_Suspend
 // @address 0x481e80 ?main_halt_and_display_errors@@YAXXZ
@@ -3240,8 +3238,8 @@ void main_halt_and_display_errors()
     XShowDirtyDiscErrorUI(controller);
 }
 
-// @address 0x1ca660 ?report_page_failure@c_io_result@@UAAXXZ
-void c_io_result::report_page_failure()
+// @address 0x1ca660 ?set_fail_boat@c_io_result@@UAAXXZ
+void c_io_result::set_fail_boat()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3251,8 +3249,8 @@ void c_io_result::report_page_failure()
     m_page_failed = true;
 }
 
-// @address 0x1ca680 ?report_read_failure@c_io_result@@UAAXXZ
-void c_io_result::report_read_failure()
+// @address 0x1ca680 ?set_disk_failure@c_io_result@@UAAXXZ
+void c_io_result::set_disk_failure()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3262,8 +3260,8 @@ void c_io_result::report_read_failure()
     m_read_failed = true;
 }
 
-// @address 0x1ca6a0 ?report_hash_failure@c_io_result@@UAAXXZ
-void c_io_result::report_hash_failure()
+// @address 0x1ca6a0 ?set_checksum_failure@c_io_result@@UAAXXZ
+void c_io_result::set_checksum_failure()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3465,15 +3463,15 @@ void main_loop_process_global_state_changes()
     if (main_globals.reload_active_zone_set != 0)
         main_globals.reload_active_zone_set = 0;
     bool busy = false;
-    if (g_geometry_globals.manager != 0 && g_geometry_globals.manager->m_dirty_prefetch_map_state != 0)
+    if (g_resource_runtime_manager.m_live_object != 0 && g_resource_runtime_manager.m_live_object->m_dirty_prefetch_map_state != 0)
         busy = true;
-    c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+    c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
     if (busy && manager != 0 && manager->m_dirty_prefetch_map_state)
     {
-        manager->commit_active_zones();
+        manager->commit_zone_state();
         tag_resource_cache_new_gobble_up_memory(manager->get_resource_cache());
         manager->m_dirty_prefetch_map_state = false;
-        manager->get_resource_cache()->m_cache_page_table.m_include_unreferenced = true;
+        manager->get_resource_cache()->m_cache_page_table.m_prefetching_can_run = true;
         cache_file_tag_resource_runtime_manager_process_prefetching_requests(manager);
     }
     unlock_resources_and_resume_render_thread(lock);
@@ -3707,7 +3705,7 @@ unsigned long c_main_render_demand_callback::get_maximum_priority_count()
 }
 
 // @address 0x415240
-unsigned long c_main_render_demand_callback::get_inactive_priority_count()
+unsigned long c_main_render_demand_callback::get_cutoff_priority_count()
 {
     return 4;
 }
@@ -3717,12 +3715,12 @@ static __forceinline long main_demand_get_storage(c_cache_file_tag_resource_runt
 {
     if (enable_tag_resource_prediction)
     {
-        manager = g_geometry_globals.manager;
+        manager = g_resource_runtime_manager.m_live_object;
         if (manager->get_resource_cache()->m_cache_controller.m_optional_caching_enabled)
             return true;
     }
     else
-        manager = g_geometry_globals.manager;
+        manager = g_resource_runtime_manager.m_live_object;
     return false;
 }
 
@@ -3736,7 +3734,7 @@ extern "C" void main_render_predict_tag_resources()
     {
         c_main_render_demand_callback context(scenario_index, global_scenario_game_globals_index, global_zone_set_index, g_main_resource_demands_invalidated);
         c_fixed_or_dynamic_resource_predictor tables = { &manager->m_precomputed_resource_predictor, 0 };
-        main_update_resource_demands(manager->get_resource_cache(),
+        tag_resource_cache_new_demand_optional_resources_internal(manager->get_resource_cache(),
             tables.m_fixed_predictor ? &tables : 0,
             &context);
         g_main_resource_demands_invalidated = false;

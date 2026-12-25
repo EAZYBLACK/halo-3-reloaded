@@ -173,5 +173,5 @@ void c_tag_resource_address_cache::initialize_for_new_map(
     s_cached_resource_state empty_state = { NONE, 0, 0 };
     tag_resource_cache_address_cache_fill_array(&m_cached_access_datums, empty_state);
     tag_resource_cache_address_cache_fill_array<__int64>(&m_cached_resource_snapshots, -1);
-    m_controller_interface = this;
+    m_controller_interface.m_address_cache = this;
 }

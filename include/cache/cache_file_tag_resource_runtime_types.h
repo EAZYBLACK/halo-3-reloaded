@@ -14,9 +14,6 @@
 
 
 
-extern "C" void tag_resource_cache_initialize_hash_table(s_tag_resource_cache_external_access_hash_table *state,
-    c_wrapped_array<const long> list, c_wrapped_array<const long> a,
-    c_wrapped_array<const long> b, c_wrapped_array<const long> c, c_wrapped_array<const long> d);
 #if defined(_XBOX) && !defined(__clang__)
 class c_tag_resource_runtime_listener;
 class c_tag_resource_runtime_active_set;

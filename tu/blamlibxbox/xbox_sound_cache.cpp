@@ -21,7 +21,7 @@
 #include "memory/lruv_cache.h"
 #include "memory/lruv_cache_inline.h"
 #include "memory/data.h"
-#include "cache/cache_file_tag_resource_runtime_manager_storage.h"
+#include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "memory/lruv_block_types.h"
 #include "memory/lruv_block_header_types.h"
 #include "cache/cache_files.h"
@@ -155,7 +155,7 @@ void sound_cache_flush_all_sound_guaranteed(void)
         s_cache_sound_datum *sound = iterator.datum;
         while (xbox_sound_cache_sound_locked(iterator.iterator.index)) {
             async_idle();
-            get_geometry_runtime_manager()->pump_io();
+            g_resource_runtime_manager.m_live_object->pump_io();
 #if !defined(_XBOX) || defined(__clang__)
             // The timeout can release audio references, but the host still owns
             // the buffer and embedded marker until we consume its I/O packet.
@@ -318,7 +318,7 @@ static __forceinline unsigned char xbox_sound_cache_read_permutation_chunk(const
     const sound_definition *sound = (const sound_definition *)instance->definition;
     if (sound->resource_index != -1) {
         long chunk_resource_index = chunk->file_offset_internal;
-        success = get_geometry_runtime_manager()->resource_stream_async(sound->resource_index,
+        success = g_resource_runtime_manager.m_live_object->resource_stream_async(sound->resource_index,
             xbox_sound_cache_sound_class_is_high_priority(sound->sound_class), chunk_resource_index, size, buffer, marker);
     }
     return success;
