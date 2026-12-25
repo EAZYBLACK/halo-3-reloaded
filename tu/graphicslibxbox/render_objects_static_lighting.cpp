@@ -89,7 +89,6 @@
 #include "game/game_time_types.h"
 #include "effects/transparent_sort_layer_types.h"
 #include "render/render_objects_static_lighting_hierarchy_levels_types.h"
-#include "render/cinematic_light_entry_types.h"
 #include "render/render_objects_static_lighting_setup_types.h"
 #include "scenario/scenario.h"
 #include "cache/cache_files.h"
@@ -1076,18 +1075,18 @@ extern "C" void cinematic_sh_lighting_interface_apply_cinematic_lighting(long ob
     if (object_entry_index != -1)
     {
         lighting->cinematic_sh_light_index = object_entry_index;
-        s_cinematic_object_entry *entry = &cinematic->object_entries[object_entry_index];
-        real_vector3d *negated_key_color = &entry->lighting.shadow_direction;
+        s_sh_light_state *entry = &cinematic->sh_lights[object_entry_index];
+        real_vector3d *negated_key_color = &entry->final_render_lighting.shadow_direction;
         memcpy(negated_key_color, lighting, sizeof(*lighting));
-        s_geometry_sample *sample = &entry->lighting.lightprobe_sample;
-        float scale = entry->scale;
+        s_geometry_sample *sample = &entry->final_render_lighting.lightprobe_sample;
+        float scale = entry->sampled_lighting_scale;
         float k = scripted_exposure_game_globals->m_light_intensity_scale;
         float k2 = k;
         for (long i = 0; i < 9; i++)
         {
-            sample->light_probe_r[i] = sample->light_probe_r[i] * scale + entry->values0[i] * k;
-            sample->light_probe_g[i] = sample->light_probe_g[i] * scale + entry->values1[i] * k;
-            sample->light_probe_b[i] = sample->light_probe_b[i] * scale + entry->values2[i] * k2;
+            sample->light_probe_r[i] = sample->light_probe_r[i] * scale + entry->sh.r[i] * k;
+            sample->light_probe_g[i] = sample->light_probe_g[i] * scale + entry->sh.g[i] * k;
+            sample->light_probe_b[i] = sample->light_probe_b[i] * scale + entry->sh.b[i] * k2;
         }
         real_vector3d *key_color = &sample->m_dominant_light_dir;
         calculate_dominant_light_from_lightprobe(

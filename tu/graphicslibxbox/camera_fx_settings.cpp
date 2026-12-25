@@ -56,9 +56,9 @@ static __forceinline void camera_fx_settings_unlock_surface(c_rasterizer::e_surf
 }
 static __forceinline void camera_fx_settings_update_exposure_buffer(c_exposure &exposure, float target)
 {
-    exposure.samples[exposure.next_index] = target;
-    if (++exposure.next_index >= 60)
-        exposure.next_index = 0;
+    exposure.m_exposure_buffer[exposure.m_buffer_index] = target;
+    if (++exposure.m_buffer_index >= 60)
+        exposure.m_buffer_index = 0;
 }
 
 // @address 0x17b530 ?calculate_new_value@s_real_exposure_parameter@c_camera_fx_settings@@QBAXAAVc_exposure@@KMMMM@Z
@@ -66,28 +66,28 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
     float target, float adjustment, float minimum, float maximum) const
 {
     if (flags & 4) {
-        float adjusted = exposure.previous + adjustment;
+        float adjusted = exposure.m_prev_exposure + adjustment;
         char *pixels = 0;
         long pitch = 0;
         float measured = 0.0f;
-        if (exposure.surface != -1) {
-            c_rasterizer::e_surface surface = (c_rasterizer::e_surface)(exposure.surface + 42);
+        if (exposure.m_previous_render_target_index != -1) {
+            c_rasterizer::e_surface surface = (c_rasterizer::e_surface)(exposure.m_previous_render_target_index + 42);
             c_rasterizer::lock_surface_as_texture(surface, 16, &pixels, &pitch);
             measured = -half_to_real(*(unsigned short *)pixels);
             camera_fx_settings_unlock_surface(surface);
         }
         target = adjusted + measured;
     }
-    exposure.previous = exposure.current;
+    exposure.m_prev_exposure = exposure.m_exposure;
     target = MIN(MAX(target, minimum), maximum);
     s_scripted_exposure *globals = scripted_exposure_game_globals;
     if ((unsigned char)((~globals->m_flags >> 1) & 1))
         camera_fx_settings_update_exposure_buffer(exposure, target);
     bool instantly = (unsigned char)((~globals->m_flags >> 1) & 1) && (globals->m_flags & 1);
     if (instantly) {
-        exposure.current = (float)(0.1 * exposure.current + 0.9 * target);
+        exposure.m_exposure = (float)(0.1 * exposure.m_exposure + 0.9 * target);
     } else {
-        float current = exposure.current;
+        float current = exposure.m_exposure;
         if ((current < target && current < exposure.get_min_historic_exposure(auto_exposure_delay)) ||
             (current > target && current > exposure.get_max_historic_exposure(auto_exposure_delay))) {
             float blend = blend_speed;
@@ -95,11 +95,11 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
             if (blend > delta)
                 blend = delta;
             if (!c_screen_postprocess::x_editable_settings.m_auto_exposure_lock && (unsigned char)((~(scripted_exposure_game_globals)->m_flags >> 1) & 1))
-                exposure.current = (1.0f - blend) * current + blend * target;
+                exposure.m_exposure = (1.0f - blend) * current + blend * target;
         }
 #ifndef HALO3_64BIT
         else {
-            exposure.timer = 0.0f;
+            exposure.m_exposure_velocity = 0.0f;
         }
 #endif
     }
@@ -187,7 +187,7 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
         exposure->calculate_new_value(*self, flags, target, adjustment, minimum, maximum);
     else
         // The resolve arrives two rendered frames later. Keep its exposure paired with the sample.
-        self->previous = self->current;
+        self->m_prev_exposure = self->m_exposure;
 #else
     exposure->calculate_new_value(*self, flags, target, adjustment, minimum, maximum);
 #endif
@@ -225,7 +225,7 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
         camera_fx_settings_update_real(exposure_scale, &self->m_self_illum_scale, exposure_scale->target);
     }
     s_scripted_exposure *globals = scripted_exposure_game_globals;
-    self->m_self_illum_exposure = camera_fx_settings_apply_global_exposure(globals, self->current, self->m_self_illum_preferred, self->m_self_illum_scale);
+    self->m_self_illum_exposure = camera_fx_settings_apply_global_exposure(globals, self->m_exposure, self->m_self_illum_preferred, self->m_self_illum_scale);
     return exposure;
 }
 
@@ -271,13 +271,13 @@ float c_exposure::get_min_historic_exposure(float seconds)
 {
   long count = (long)((float)tls_game_time_globals()->tick_rate * seconds);
   count = MIN(MAX(count, 1), 60);
-  long index = next_index - count;
+  long index = m_buffer_index - count;
   if (index < 0)
     index += 60;
   float result = FLT_MAX;
   for (long i = 0; i < count; i++) {
-    if (result > samples[index])
-      result = samples[index];
+    if (result > m_exposure_buffer[index])
+      result = m_exposure_buffer[index];
     index = (index + 1) % 60;
   }
   return result;
@@ -442,13 +442,13 @@ float c_exposure::get_max_historic_exposure(float seconds)
 {
   long count = (long)((float)tls_game_time_globals()->tick_rate * seconds);
   count = MIN(MAX(count, 1), 60);
-  long index = next_index - count;
+  long index = m_buffer_index - count;
   if (index < 0)
     index += 60;
   float result = -FLT_MAX;
   for (long i = 0; i < count; i++) {
-    if (!(result > samples[index]))
-      result = samples[index];
+    if (!(result > m_exposure_buffer[index]))
+      result = m_exposure_buffer[index];
     index = (index + 1) % 60;
   }
   return result;

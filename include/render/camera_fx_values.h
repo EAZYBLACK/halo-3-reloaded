@@ -9,27 +9,27 @@ extern "C" void *_blkmov(void *dst, const void *src, unsigned long size);
 
 class c_exposure {
 public:
-  long index0;
-  long surface;
-  float previous;
-  float current;
+  long m_render_target_index;           // where this frame measures its brightness
+  long m_previous_render_target_index;  // and where the frame before did, read back a frame later
+  float m_prev_exposure;
+  float m_exposure;
 #ifdef HALO3_64BIT
   unsigned long last_update_interval;
 #else
-  float timer;
+  float m_exposure_velocity;
 #endif
-  float samples[60];
-  long next_index;
+  float m_exposure_buffer[60];
+  long m_buffer_index;
 public:
   void set_exposure(float exposure)
   {
 #ifdef HALO3_64BIT
       this->last_update_interval = ~0ul;
 #else
-      this->timer = 0.0f;
+      this->m_exposure_velocity = 0.0f;
 #endif
-      this->current = exposure;
-      float *history = this->samples;
+      this->m_exposure = exposure;
+      float *history = this->m_exposure_buffer;
       history[0] = exposure;
       _blkmov(history + 1, history, 236);
   }

@@ -353,7 +353,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
                 memset(out, 0, sizeof(*out));
         }
         {
-            s_startup_pool_memory_usage *out = &usage->overflow;
+            s_startup_pool_memory_usage *out = &usage->overflow_pool_memory_usage;
             c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool);
             if (memory)
             {
@@ -385,7 +385,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
             out->memory_usage_fraction = havok_memory_runtime_pool_memory_fraction(memory);
             out->debug_memory_size = 0;
             out->bucket_count = 16;
-            memset(out->records, 0, sizeof(out->records));
+            memset(out->buckets, 0, sizeof(out->buckets));
         }
         {
             s_startup_pool_memory_usage *out = &usage->startup_pool_memory_usage;

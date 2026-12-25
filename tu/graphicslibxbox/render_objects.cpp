@@ -1098,7 +1098,7 @@ extern "C" long lighting_interface_setup_object_lighting_for_entry_point(const r
         {
             long index = lighting->cinematic_sh_light_index;
             if (index >= 0 && index < globals->sh_light_count)
-                entry = &globals->object_entries[index].lighting;
+                entry = &globals->sh_lights[index].final_render_lighting;
             if (entry)
             {
                 float scale = 1.0f;

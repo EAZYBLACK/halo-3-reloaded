@@ -502,8 +502,8 @@ extern "C" long screen_postprocess_downsample_generate(long source, c_camera_fx_
             if (c_screen_postprocess::x_editable_settings.m_allow_debug_display && c_screen_postprocess::x_editable_settings.m_downsample > 2)
                 result = blur;
             else {
-                fx->surface = fx->index0;
-                fx->index0 = g_postprocess_frame_index;
+                fx->m_previous_render_target_index = fx->m_render_target_index;
+                fx->m_render_target_index = g_postprocess_frame_index;
                 g_postprocess_frame_index++;
                 if (g_postprocess_frame_index >= 8)
                     g_postprocess_frame_index = 0;
@@ -519,10 +519,10 @@ extern "C" long screen_postprocess_downsample_generate(long source, c_camera_fx_
                 c_rasterizer::set_sampler_address_mode(
                     1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
                 screen_postprocess_xenon_set_sampler_filter_mode_1(2);
-                c_screen_postprocess::copy(35, (c_rasterizer::e_surface)(blur), (c_rasterizer::e_surface)(fx->index0 + 42),
+                c_screen_postprocess::copy(35, (c_rasterizer::e_surface)(blur), (c_rasterizer::e_surface)(fx->m_render_target_index + 42),
                     (c_rasterizer::e_sampler_filter_mode)(2), (c_rasterizer::e_sampler_address_mode)(1), fx->m_auto_exposure_sensitivity,
                     1.0f, 1.0f, 1.0f, 0);
-                c_rasterizer::resolve_surface((c_rasterizer::e_surface)(fx->index0 + 42), 0, 0, 0, 0);
+                c_rasterizer::resolve_surface((c_rasterizer::e_surface)(fx->m_render_target_index + 42), 0, 0, 0, 0);
             }
         }
     }
@@ -945,7 +945,7 @@ extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_ra
 static __forceinline float screen_postprocess_xenon_get_display_exposure_stops(const c_camera_fx_values *fx)
 {
     s_scripted_exposure *globals = scripted_exposure_game_globals;
-    return (1.0f - globals->m_exposure_blend) * fx->current + globals->m_exposure_stops * globals->m_exposure_blend + globals->m_exposure_bias +
+    return (1.0f - globals->m_exposure_blend) * fx->m_exposure + globals->m_exposure_stops * globals->m_exposure_blend + globals->m_exposure_bias +
         fx->m_exposure_boost + g_postprocess_exposure_offset;
 }
 // @address 0x194310 screen_postprocess_render_view

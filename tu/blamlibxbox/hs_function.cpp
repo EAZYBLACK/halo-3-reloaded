@@ -16417,11 +16417,11 @@ extern "C" void cinematic_lighting_rebuild_all_evaluate(short function_index, lo
 {
     s_cinematic_light_globals *globals = g_cinematic_light_globals;
     for (long index = 0; index < globals->sh_light_count; ++index) {
-        s_sh_light_state *entry = &globals->object_sh_entries[index];
+        s_sh_light_state *entry = &globals->sh_lights[index];
         entry->sampled_lighting_scale = 1.0f;
-        memset(entry->sh_r, 0, sizeof(entry->sh_r));
-        memset(entry->sh_g, 0, sizeof(entry->sh_g));
-        memset(entry->sh_b, 0, sizeof(entry->sh_b));
+        memset(entry->sh.r, 0, sizeof(entry->sh.r));
+        memset(entry->sh.g, 0, sizeof(entry->sh.g));
+        memset(entry->sh.b, 0, sizeof(entry->sh.b));
         apply_cinematic_sh_lighting(entry, entry->cinematic_lighting_tag_index, &entry->camera_matrix);
     }
     hs_return(thread_index, 0);

@@ -423,7 +423,7 @@ float camera_fx_values_get_render_exposure(c_camera_fx_values *camera_fx_values)
 {
     float blend = scripted_exposure_game_globals->m_exposure_blend;
     double power = pow(2.0,
-        (double)((1.0f - blend) * camera_fx_values->current + scripted_exposure_game_globals->m_exposure_stops * blend + scripted_exposure_game_globals->m_exposure_bias +
+        (double)((1.0f - blend) * camera_fx_values->m_exposure + scripted_exposure_game_globals->m_exposure_stops * blend + scripted_exposure_game_globals->m_exposure_bias +
             camera_fx_values->m_exposure_boost + g_postprocess_exposure_offset));
     float scale = (float)power;
     return c_screen_postprocess::x_editable_settings.m_tone_curve_white_point * scale * 0.66943294f;
@@ -526,7 +526,7 @@ void c_rasterizer::disown_vertex_shader_constants(long start_register, long coun
 float render_player_view_compute_exposure_multiplier(c_camera_fx_values *camera_fx_values)
 {
     float blend = scripted_exposure_game_globals->m_exposure_blend;
-    float exposure = (1.0f - blend) * camera_fx_values->current + scripted_exposure_game_globals->m_exposure_stops * blend + scripted_exposure_game_globals->m_exposure_bias;
+    float exposure = (1.0f - blend) * camera_fx_values->m_exposure + scripted_exposure_game_globals->m_exposure_stops * blend + scripted_exposure_game_globals->m_exposure_bias;
     return (float)pow(2.0, (double)(camera_fx_values->m_self_illum_exposure - exposure));
 }
 

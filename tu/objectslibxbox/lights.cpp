@@ -41,7 +41,6 @@
 #include "cache/tag_resource_shortcut_cache_types.h"
 #include "physics/collision_bsp_types.h"
 #include "cache/restricted_memory.h"
-#include "render/cinematic_light_entry_types.h"
 #include "objects/light_sh_data_types.h"
 #include "physics/collision_bsp.h"
 #include "cache/cache_files.h"
@@ -426,14 +425,14 @@ void light_build_intermediate_geometry(const real_point3d *position, const real_
 
 
 // @address 0x2ce7a8 cinematic_light_globals_dynamic_light_destroy
-void cinematic_light_globals_dynamic_light_destroy(s_lights_reference_table *table, long index)
+void cinematic_light_globals_dynamic_light_destroy(s_cinematic_light_globals *globals, long index)
 {
-    s_lights_reference_entry *entry = &table->entries[index];
-    if (entry->light_index != -1)
+    s_cinematic_light_globals::s_dynamic_light_state *entry = &globals->dynamic_lights[index];
+    if (entry->light_datum_index != -1)
     {
-        if (datum_try_and_get((s_data_array *)light_data, entry->light_index) != 0)
-            light_delete_internal(entry->light_index, true);
-        entry->light_index = -1;
+        if (datum_try_and_get((s_data_array *)light_data, entry->light_datum_index) != 0)
+            light_delete_internal(entry->light_datum_index, true);
+        entry->light_datum_index = -1;
     }
 }
 
@@ -442,7 +441,7 @@ long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, lo
 {
     long result = -1;
     for (long entry_index = 0; entry_index < cinematic->sh_light_count; entry_index++) {
-        if (cinematic->object_entries[entry_index].object_index == object_index) {
+        if (cinematic->sh_lights[entry_index].object_index == object_index) {
             result = entry_index;
             break;
         }
@@ -453,26 +452,26 @@ long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, lo
             cinematic->sh_light_count++;
         } else {
             for (long entry_index = 0; entry_index < cinematic->sh_light_count; entry_index++) {
-                if (cinematic->object_entries[entry_index].object_index == -1) {
+                if (cinematic->sh_lights[entry_index].object_index == -1) {
                     result = entry_index;
                     break;
                 }
             }
         }
         if (result != -1) {
-            s_cinematic_object_entry *entry = &cinematic->object_entries[result];
+            s_sh_light_state *entry = &cinematic->sh_lights[result];
             object_datum *object = (object_datum *)object_header_get(object_index)->object;
             object->flags |= 0x01000000;
             entry->object_index = object_index;
-            float *scale = &entry->scale;
+            float *scale = &entry->sampled_lighting_scale;
             *scale = 1.0f;
-            s_cinematic_object_entry *entry2 = &cinematic->object_entries[result];
+            s_sh_light_state *entry2 = &cinematic->sh_lights[result];
             for (long i = 0; i < 9; i++)
-                entry2->values0[i] = 0.0f;
+                entry2->sh.r[i] = 0.0f;
             for (long i = 0; i < 9; i++)
-                entry->values1[i] = 0.0f;
+                entry->sh.g[i] = 0.0f;
             for (long i = 0; i < 9; i++)
-                entry->values2[i] = 0.0f;
+                entry->sh.b[i] = 0.0f;
         }
     }
     return result;
@@ -485,9 +484,9 @@ void cinematic_lights_destroy(void)
     int light_index_count = 0;
     s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
     if (cinematic->dynamic_light_count > 0) {
-        s_cinematic_light_entry *light_entry = cinematic->light_entries;
+        s_cinematic_light_globals::s_dynamic_light_state *light_entry = cinematic->dynamic_lights;
         do {
-            long light_index = light_entry->object_index;
+            long light_index = light_entry->light_datum_index;
             if (light_index != -1) {
                 int index = light_index & 0xffff;
                 s_data_array *array = (s_data_array *)light_data;
@@ -498,7 +497,7 @@ void cinematic_lights_destroy(void)
                         light_delete_internal(light_index, true);
                     }
                 }
-                light_entry->object_index = -1;
+                light_entry->light_datum_index = -1;
             }
             light_index_count++;
             light_entry++;
@@ -508,7 +507,7 @@ void cinematic_lights_destroy(void)
     int object_index_count = 0;
     cinematic->dynamic_light_count = 0;
     if (object_entry_count > 0) {
-        s_cinematic_object_entry *object_entry = cinematic->object_entries;
+        s_sh_light_state *object_entry = cinematic->sh_lights;
         do {
             long object_index = object_entry->object_index;
             if (object_index != -1) {
@@ -533,7 +532,7 @@ void cinematic_light_object_off(long object_index)
         s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
         long object_entry_index = lights_find_cinematic_object_entry(cinematic, object_index, false);
         if (object_entry_index != -1) {
-            s_cinematic_object_entry *object_entry = &cinematic->object_entries[object_entry_index];
+            s_sh_light_state *object_entry = &cinematic->sh_lights[object_entry_index];
             if (object_entry->object_index != -1) {
                 object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_entry->object_index, -1);
                 if (object != 0)
@@ -541,10 +540,9 @@ void cinematic_light_object_off(long object_index)
                 object_entry->object_index = -1;
             }
         }
-        s_cinematic_light_owners *owners = (s_cinematic_light_owners *)cinematic;
-        for (long light_entry_index = 0; light_entry_index < owners->light_entry_count; light_entry_index++) {
-            if (owners->light_entries[light_entry_index].object_index == object_index)
-                cinematic_light_globals_dynamic_light_destroy((s_lights_reference_table *)owners, light_entry_index);
+        for (long light_entry_index = 0; light_entry_index < cinematic->dynamic_light_count; light_entry_index++) {
+            if (cinematic->dynamic_lights[light_entry_index].object_index == object_index)
+                cinematic_light_globals_dynamic_light_destroy(cinematic, light_entry_index);
         }
     }
 }
@@ -596,9 +594,9 @@ void apply_cinematic_sh_lighting(s_sh_light_state *light, long definition_index,
         power = PIN(power, 0.0f, 1024.0f);
         sh_eval_cone_light(3, &forward, element->angle * 3.1415927f, element->coeff_a *power, element->coeff_b *power,
             element->coeff_c *power, red_coefficients, green_coefficients, blue_coefficients);
-        sh_add(light->sh_r, 3, light->sh_r, red_coefficients);
-        sh_add(light->sh_g, 3, light->sh_g, green_coefficients);
-        sh_add(light->sh_b, 3, light->sh_b, blue_coefficients);
+        sh_add(light->sh.r, 3, light->sh.r, red_coefficients);
+        sh_add(light->sh.g, 3, light->sh.g, green_coefficients);
+        sh_add(light->sh.b, 3, light->sh.b, blue_coefficients);
         ++index;
     } while (index < definition->sh_light_count);
 }
@@ -1441,24 +1439,24 @@ bool light_adjust_position_from_attachment(light_datum *light)
     return result;
 }
 
-static __forceinline long *lights_cinematic_light_slot_new(s_cinematic_light_owners *owners, long object_index)
+static __forceinline long *lights_cinematic_light_slot_new(s_cinematic_light_globals *globals, long object_index)
 {
     long *light_index;
-    long count = owners->light_entry_count;
+    long count = globals->dynamic_light_count;
     for (long entry_index = 0;; entry_index++) {
-        if (entry_index < owners->light_entry_count) {
-            if (owners->light_entries[entry_index].light_index == -1) {
-                light_index = &owners->light_entries[entry_index].light_index;
-                owners->light_entries[entry_index].object_index = object_index;
+        if (entry_index < globals->dynamic_light_count) {
+            if (globals->dynamic_lights[entry_index].light_datum_index == -1) {
+                light_index = &globals->dynamic_lights[entry_index].light_datum_index;
+                globals->dynamic_lights[entry_index].object_index = object_index;
                 break;
             }
         } else {
             if (count >= 16)
                 return 0;
-            light_index = &owners->light_entries[count].light_index;
-            owners->light_entries[count].object_index = object_index;
+            light_index = &globals->dynamic_lights[count].light_datum_index;
+            globals->dynamic_lights[count].object_index = object_index;
             *light_index = -1;
-            owners->light_entry_count++;
+            globals->dynamic_light_count++;
             break;
         }
     }
@@ -1473,7 +1471,7 @@ void cinematic_light_object_internal(long object_index, long marker_name, long l
     if (definition->sh_light_count > 0 || definition->scale != 1.0f) {
         long entry_index = lights_find_cinematic_object_entry(cinematic, object_index, true);
         if (entry_index != -1)
-            apply_cinematic_sh_lighting((s_sh_light_state *)&cinematic->object_entries[entry_index], lighting_index, matrix);
+            apply_cinematic_sh_lighting(&cinematic->sh_lights[entry_index], lighting_index, matrix);
     }
     real_point3d origin;
     object_marker marker;
@@ -1483,7 +1481,7 @@ void cinematic_light_object_internal(long object_index, long marker_name, long l
         origin = ((object_datum *)object_header_get(object_index)->object)->bounding_center;
     for (long attachment_index = 0; attachment_index < definition->attachment_count; attachment_index++) {
         const s_lights_attachment_definition *attachment = &definition->attachments[attachment_index];
-        long *light_index = lights_cinematic_light_slot_new((s_cinematic_light_owners *)cinematic, object_index);
+        long *light_index = lights_cinematic_light_slot_new(cinematic, object_index);
         if (light_index)
             *light_index = light_new_from_attachment(attachment, &origin, matrix, object_index, marker_name);
     }

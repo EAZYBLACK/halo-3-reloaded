@@ -19,7 +19,7 @@ struct s_2nd_overflow_pool_memory_usage
 {
     long memory_total;
     long memory_in_use;
-    union { int extra; long debug_memory; };
+    long maximum_allocations;
     int allocation_count;
     long debug_memory_size;
 };
@@ -31,7 +31,7 @@ struct s_runtime_pool_memory_usage
     long page_size;
     long current_page_free_bytes;
     float memory_usage_fraction;
-    union { char records[192]; s_bucket_stats buckets[16]; };
+    s_bucket_stats buckets[16];
     long debug_memory_size;
     long bucket_count;
 };
@@ -39,7 +39,7 @@ struct s_havok_memory_usage
 {
     s_runtime_pool_memory_usage runtime_pool_memory_usage;
     s_startup_pool_memory_usage startup_pool_memory_usage;
-    union { s_startup_pool_memory_usage overflow; s_startup_pool_memory_usage overflow_pool_memory_usage; };
+    s_startup_pool_memory_usage overflow_pool_memory_usage;
     s_2nd_overflow_pool_memory_usage second_overflow_pool_memory_usage;
 };
 

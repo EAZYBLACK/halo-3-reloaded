@@ -160,9 +160,9 @@ void c_fullscreen_view::render_blank_frame(const real_rgb_color *color)
 void c_camera_fx_values::set(const c_camera_fx_settings *settings)
 {
     this->set_exposure(settings->m_exposure.target);
-    this->index0 = -1;
-    this->surface = -1;
-    this->previous = 0.0f;
+    this->m_render_target_index = -1;
+    this->m_previous_render_target_index = -1;
+    this->m_prev_exposure = 0.0f;
     this->m_auto_exposure_sensitivity = settings->m_auto_exposure_sensitivity.target;
     this->m_exposure_anti_bloom = settings->m_exposure_anti_bloom.target;
     this->m_bloom_point = settings->m_bloom_point.target;

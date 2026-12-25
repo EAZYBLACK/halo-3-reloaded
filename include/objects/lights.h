@@ -62,8 +62,7 @@ class c_player_view;
 extern "C" void light_prepare_for_window(long light_index, long player_index, const real_matrix4x3 *camera, float scale);
 struct s_lights_attachment_definition;
 union real_euler_angles2d;
-struct s_lights_reference_table;
-extern "C" void cinematic_light_globals_dynamic_light_destroy(s_lights_reference_table *table, long index);
+extern "C" void cinematic_light_globals_dynamic_light_destroy(s_cinematic_light_globals *globals, long index);
 extern "C" void cinematic_light_direction_get_direction(const real_euler_angles2d *angles, const real_matrix4x3 *matrix, real_vector3d *result, real_vector3d *up);
 extern "C" long light_new_from_attachment(const s_lights_attachment_definition *definition, const real_point3d *origin,
     const real_matrix4x3 *matrix, long object_index, long marker_name);
