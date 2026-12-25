@@ -2345,7 +2345,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                         melee_allowed = false;
                                 }
                                 if (melee_allowed) {
-                                s_simulation_unit_melee_damage_target damage_target;
+                                s_unit_player_melee_damage_target damage_target;
                                 damage_target.global_material_type = -1;
                                 memset(&damage_target, 0, sizeof(damage_target));
                                 bool valid_a = false;

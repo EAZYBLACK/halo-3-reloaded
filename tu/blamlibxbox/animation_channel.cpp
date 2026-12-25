@@ -31,7 +31,6 @@
 #include "animations/animation_definitions.h"
 #include "animations/mixing_board/channels/animation_channel.h"
 #include "animations/mixing_board/channels/anim_computation_flags_types.h"
-#include "animations/animation_aiming_screen_bounds.h"
 #include "animations/animation_channel_events.h"
 #include "animations/animation_data.h"
 #include "animations/animation_definition_types.h"
@@ -837,7 +836,7 @@ void c_animation_channel::internal_apply_weighted_blend_screen_node_orientations
     else
         effective_node_mask = 0;
     compute_node_orientations_from_blend_screen(m_graph_index, animation_id, node_count, yaw, pitch,
-        (const s_animation_compute_orientations_aiming_screen_bounds *)bounds, weight, effective_node_mask, orientations);
+        (const animation_aiming_screen_bounds *)bounds, weight, effective_node_mask, orientations);
 }
 
 static __forceinline const c_model_animation *animation_channel17_get_blended_animation(

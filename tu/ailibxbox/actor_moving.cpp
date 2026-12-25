@@ -448,7 +448,7 @@ bool c_destination_orders::to_air_point(c_ai_point3d *point)
 void path_step_finish(long actor_index, short step_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    actor_path_point *step = &actor->path.steps[step_index];
+    path_step *step = &actor->path.steps[step_index];
     switch (step->type) {
     case 8:
         if (actor->unit_index != -1 && step->hint_ref.valid() && step->sector_ref.valid()) {
@@ -544,7 +544,7 @@ extern "C" void actor_moving_compute_reserved_hints(long actor_index, s_hint_pen
         actor_path *path = &member->path;
         for (short step_index = 0; step_index < path->step_count; step_index++)
         {
-            actor_path_point *step = &path->steps[step_index];
+            path_step *step = &path->steps[step_index];
             if (step->type != 5 || !step->hint_ref.valid())
                 continue;
 
@@ -713,7 +713,7 @@ bool actor_path_step_get_vector(long actor_index, short step_index, real_vector3
         actor_path *path = &actor->path;
         if (step_index >= 0 && step_index < path->step_count)
         {
-            actor_path_point *step = &path->steps[step_index];
+            path_step *step = &path->steps[step_index];
             real_vector3d step_vector;
             if (step_index == 0)
                 ai_vector_from_points3d(&actor->position.body_position, &step->point, &step_vector);
@@ -826,7 +826,7 @@ extern "C" bool actor_path_find_jump(long actor_index, float *distance_squared, 
         if (tr9 > 0) {
             int tr11;
             tr11 = 0;
-            actor_path_point *tr10;
+            path_step *tr10;
             for (;;) {
                 tr10 = &tr31->steps[tr11];
                 if (tr10->type != 1) {
@@ -3473,7 +3473,7 @@ e_movement_result actor_move_calculate_climbing_movement(
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     float step_distance = 3.4028234663852886e38f;
-    actor_path_point *step = NULL;
+    path_step *step = NULL;
     pathfinding_hint *hint = NULL;
     e_movement_result movement_result = _movement_result_none;
     real_vector3d facing = actor->facing_vector;

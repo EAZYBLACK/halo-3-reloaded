@@ -469,7 +469,7 @@ void channel_signal_complete(short channel_index) {
     platform_sound_source_signal_complete(channel->hardware_source_index);
 }
 
-struct s_sound_event_callbacks;
+struct s_sound_tracker;
 
 
 // @address 0x7f2f8c ?g_sound_data@@3V?$c_smart_data_array@Usound_datum@@@@A
@@ -1299,7 +1299,7 @@ bool sound_track_and_update(long sound_index, const s_sound_tracker *tracker, c_
         TAG_GET('snd!', const s_cache_file_sound_definition, sound->definition_index);
     if (tracker && sound_manager_sound_tracking_allowed())
     {
-        if (tracker->update(sound->source_identifier, sound->definition_index, sound->track_data, &sound->source.flags))
+        if (tracker->track_proc(sound->source_identifier, sound->definition_index, sound->track_data, &sound->source))
         {
             result = !sound_manager_flag_test16(sound->source.flags, 14);
         }
@@ -1515,10 +1515,10 @@ extern "C" unsigned char sound_update_tracking(long sound_index)
     bool result = true;
     sound_datum *sound = sound_manager_sound_get_view(sound_index);
     if (!sound_manager_flag_test16(sound->flags.m_flags, 0) && !sound_manager_flag_test16(sound->flags.m_flags, 5)
-        && sound->tracker && ((const s_sound_tracker *)sound->tracker)->update
+        && sound->tracker && sound->tracker->track_proc
         && !(sound->start_time > sound_manager_globals_view_get()->render_time && !sound_manager_globals_view_get()->paused))
         result = sound_track_and_update(
-            sound_index, (const s_sound_tracker *)sound->tracker, (c_flags<e_sound_datum_flag_bits, unsigned short,
+            sound_index, sound->tracker, (c_flags<e_sound_datum_flag_bits, unsigned short,
                 11> *)&sound->flags.m_flags);
     return result;
 }
@@ -1548,7 +1548,7 @@ void sound_stop_impulse(long sound_index)
     sound_datum *sound = sound_manager_sound_get_view(sound_index);
     if (sound->type != 0)
         return;
-    const s_sound_event_callbacks *callbacks = (const s_sound_event_callbacks *)sound->tracker;
+    const s_sound_tracker *callbacks = (const s_sound_tracker *)sound->tracker;
     if (callbacks && callbacks->on_scripted_stop_proc)
         callbacks->on_scripted_stop_proc(sound->source_identifier, sound_index);
     sound_manager_start_crossfade_fade_out(sound_index);
@@ -2574,7 +2574,7 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
             }
             ((signed char &)sound->controller_synch_id) = -1;
             if (impulse->valid_flags & (1 << 5)) {
-                sound->tracker = (const s_sound_event_callbacks *)impulse->sound_tracker;
+                sound->tracker = (const s_sound_tracker *)impulse->sound_tracker;
                 long size = (unsigned long)impulse->track_data_size > sizeof(sound->track_data) ? sizeof(sound->track_data)
                     : impulse->track_data_size;
                 memcpy(sound->track_data, impulse->track_data, size);
@@ -3789,9 +3789,9 @@ void refresh_listener(bool update_platform)
     }
 }
 
-static __forceinline const s_sound_event_callbacks *sound_manager_sound_get_update_callback(const sound_datum *sound)
+static __forceinline const s_sound_tracker *sound_manager_sound_get_update_callback(const sound_datum *sound)
 {
-    return (const s_sound_event_callbacks *)sound->tracker;
+    return (const s_sound_tracker *)sound->tracker;
 }
 
 static __forceinline bool sound_manager_sound_class_is_unscaled(short sound_class)
@@ -3950,7 +3950,7 @@ void channel_update_spatialization(short channel_index, real_decibel *gain, s_so
         output->first_person_gain_db += sound_class_get(definition->class_index)->speaker_gain_db;
     }
     if (!sound->flags.test(5)) {
-        const s_sound_event_callbacks *tracker = (const s_sound_event_callbacks *)sound->tracker;
+        const s_sound_tracker *tracker = (const s_sound_tracker *)sound->tracker;
         if (tracker && tracker->update_output_proc) {
             s_sound_output_parameters temporary;
             sound_manager_copy_output_parameters(&temporary, output);

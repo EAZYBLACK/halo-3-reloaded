@@ -4,7 +4,7 @@
 #include "sound/sound_source_types.h"
 
 struct s_sound_tracker;
-struct s_sound_tracking_data;
+struct s_sound_attachment_data;
 struct s_game_sound_deterministic_permutation;
 
 // Parameters describing a single game sound impulse.
@@ -14,7 +14,7 @@ struct s_game_sound_impulse_internal_parameters
     long playback_designator;
     long object_index;
     const s_sound_tracker *tracker;
-    const s_sound_tracking_data *attachment_data;
+    const s_sound_attachment_data *attachment_data;
     const s_game_sound_deterministic_permutation *deterministic_permutation;
     unsigned long valid_overrides;
     long override_playback_flags;

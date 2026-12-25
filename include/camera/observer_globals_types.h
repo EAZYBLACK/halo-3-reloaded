@@ -6,9 +6,8 @@
 #include "objects/object_reference_types.h"
 #include "camera/observer_command.h"
 #include "math/matrix_math_types.h"
-#include "render/render_player_view_observer_flags_types.h"
+#include "camera/observer_depth_of_field_types.h"
 
-struct s_observer_view_offset { float horizontal, vertical; };
 struct s_observer_result
 {
     real_point3d position;
@@ -17,9 +16,9 @@ struct s_observer_result
     union { real_vector3d forward; real_point3d forward_as_point; };
     real_vector3d up;
     float horizontal_field_of_view;
-    union { s_observer_depth_of_field depth_of_field; render_player_view_observer_flags flags; };
+    union { s_observer_depth_of_field depth_of_field; s_observer_depth_of_field flags; };
     float aspect_ratio;
-    s_observer_view_offset view_offset;
+    real_vector2d view_offset;
     float magic_crosshair_offset, vertical_field_of_view, field_of_view_scale;
 };
 typedef char observer_result_size[(sizeof(s_observer_result) == 0x70) ? 1 : -1];
@@ -36,7 +35,7 @@ struct s_observer_result_fields
     float horizontal_field_of_view;
     s_observer_depth_of_field depth_of_field;
     float aspect_ratio;
-    s_observer_view_offset view_offset;
+    real_vector2d view_offset;
     float magic_crosshair_offset, vertical_field_of_view, field_of_view_scale;
 };
 struct s_observer_camera_result
@@ -90,7 +89,7 @@ struct s_observer
     };
     real_point3d focus_position;
     real_vector3d focus_offset;
-    s_observer_view_offset view_offset;
+    real_vector2d view_offset;
     float focus_distance;
     float horizontal_field_of_view;
     real_vector3d forward;

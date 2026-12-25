@@ -74,7 +74,6 @@
 #include "camera/camera_scripting.h"
 #include "physics/impact.h"
 #include "effects/event_flags_types.h"
-#include "game/sound_tracking_data_types.h"
 #include "objects/cluster_reference.h"
 #include "cache/cache_files.h"
 #include "tag_files/string_ids.h"
@@ -783,7 +782,7 @@ static __forceinline void game_sound_animation_manager_handle_lipsync_data_endin
         channel->m_state_flags.m_storage &= ~4;
 }
 // @address 0x210750 on_stop_object_impulse_sound
-extern "C" void on_stop_object_impulse_sound(long object, long sound, long reason)
+extern "C" void on_stop_object_impulse_sound(long object, long sound, e_sound_event_stop_reason stop_reason)
 {
     object_datum *datum = (object_datum *)object_try_and_get_and_verify_type(object, ~0u);
     if (game_looping_sound_data->valid && datum && object_get(object)->animation.offset != -1)
@@ -798,10 +797,10 @@ extern "C" void on_stop_object_impulse_sound(long object, long sound, long reaso
 }
 // 0x200110: stops the object's impulse sound (when there is an object), then clears the scripted impulse that played this sound
 // @address 0x210858 on_stop_scripted_impulse_sound
-extern "C" void on_stop_scripted_impulse_sound(long object_index, long sound_index, long reason)
+extern "C" void on_stop_scripted_impulse_sound(long object_index, long sound_index, e_sound_event_stop_reason stop_reason)
 {
     if (object_index != -1)
-        on_stop_object_impulse_sound(object_index, sound_index, reason);
+        on_stop_object_impulse_sound(object_index, sound_index, stop_reason);
     for (long impulse_index = 0; impulse_index < k_maximum_scripted_impulse_sounds; impulse_index++)
     {
         s_scripted_impulse_sound *impulse = &g_game_sound_scripted_impulses[impulse_index];
@@ -1306,7 +1305,7 @@ long object_impulse_sound_new_internal(long object_index, long sound_index, e_so
     update_spatialization_if_first_person(object_index, (char *)spatialization_flags, 0);
     signed char spatialization_byte = *(unsigned char *)spatialization_flags;
     request.source.scale = volume;
-    void *handler = tracker->callbacks[0];
+    bool (*handler)(long, long, const void *, s_sound_source *) = tracker->track_proc;
     int spatialization_nibbles = spatialization_byte;
     request.source.volume_type_value = 0;
     request.source.flags = 0;
@@ -1317,7 +1316,7 @@ long object_impulse_sound_new_internal(long object_index, long sound_index, e_so
     if ((unsigned char)((long (*)(long, long, const s_sound_attachment_data *, s_sound_source *, float))handler)(
             object_index, sound_index, attachment, &request.source, volume) != 0) {
         request.object_index = object_index;
-        request.attachment_data = (const s_sound_tracking_data *)attachment;
+        request.attachment_data = (const s_sound_attachment_data *)attachment;
         request.playback_designator = playback_index;
         request.tracker = tracker;
         result = game_sound_impulse_new_internal(sound_index, &request);
@@ -1738,6 +1737,7 @@ extern "C" void game_sound_update_timeline(void)
 // @address 0x36504 scripted_sound_constant_pool_anchor
 // The gain aliases the first member of the pooled tracker constants below.
 
+// The functions keep their typed parameter block, so they are stored through the slot types.
 // Extend the existing gain window through the neighboring tracker tables.
 // @rdata 0x82036504..0x82036628
 static const s_sound_tracker_constant_pool k_game_sound_tracker_prefix = {
@@ -1745,21 +1745,21 @@ static const s_sound_tracker_constant_pool k_game_sound_tracker_prefix = {
     32, 0, 1, 26, 2, 23, 27, 0, 3, 16, 24, 30, 28, 11, 0, 13, 4, 7, 17,
     0, 25, 22, 31, 15, 29, 10, 12, 6, 0, 21, 14, 9, 5, 20, 8, 19, 18
     }, { 0x42df18dc, 0x3d088889 }, {
-    { { (void *)track_object_impulse_sound, (void *)object_impulse_playing_in_channel,
-        (void *)notify_object_impulse_sound, 0, (void *)on_stop_object_impulse_sound, 0, (void *)are_sound_attachments_equivalent, 0 } },
-    { { (void *)track_object_impulse_sound, (void *)object_impulse_playing_in_channel,
-        (void *)notify_object_impulse_sound, 0, (void *)on_stop_object_impulse_sound, 0, (void *)are_sound_attachments_equivalent,
-            (void *)object_identifiers_are_equal
-        }
-        }
-        ,
-    { { (void *)track_scripted_impulse_sound, (void *)object_impulse_playing_in_channel,
-        (void *)notify_object_impulse_sound, (void *)update_impulse_sound_output, (void *)on_stop_scripted_impulse_sound, 0, 0, 0 } }
+    { (bool (*)(long, long, const void *, s_sound_source *))track_object_impulse_sound, object_impulse_playing_in_channel,
+        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound, 0,
+        on_stop_object_impulse_sound, 0, (bool (*)(const void *, const void *))are_sound_attachments_equivalent, 0 },
+    { (bool (*)(long, long, const void *, s_sound_source *))track_object_impulse_sound, object_impulse_playing_in_channel,
+        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound, 0,
+        on_stop_object_impulse_sound, 0, (bool (*)(const void *, const void *))are_sound_attachments_equivalent, object_identifiers_are_equal },
+    { (bool (*)(long, long, const void *, s_sound_source *))track_scripted_impulse_sound, object_impulse_playing_in_channel,
+        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound,
+        (bool (*)(long, long, const void *, s_sound_output_parameters *))update_impulse_sound_output, on_stop_scripted_impulse_sound, 0, 0, 0 }
     }
 };
 static const s_sound_tracker k_game_sound_first_person_tracker = {
-    { (void *)track_scripted_impulse_sound, (void *)object_impulse_playing_in_channel,
-      (void *)notify_object_impulse_sound, (void *)update_impulse_sound_output, (void *)on_stop_object_impulse_sound, 0, 0, 0 }
+        (bool (*)(long, long, const void *, s_sound_source *))track_scripted_impulse_sound, object_impulse_playing_in_channel,
+        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound,
+        (bool (*)(long, long, const void *, s_sound_output_parameters *))update_impulse_sound_output, on_stop_object_impulse_sound, 0, 0, 0
 };
 // @rdata-end
 
@@ -1768,15 +1768,17 @@ static const s_sound_tracker k_game_sound_first_person_tracker = {
 const real_decibel k_scripted_sound_default_gain = { 0.0f };
 const real_decibel k_scripted_sound_default_decibels = { 0.0f };
 const s_sound_tracker k_object_impulse_sound_trackers[2] = {
-    { { (void *)track_object_impulse_sound, (void *)object_impulse_playing_in_channel,
-        (void *)notify_object_impulse_sound, 0, (void *)on_stop_object_impulse_sound, 0, (void *)are_sound_attachments_equivalent, 0 } },
-    { { (void *)track_object_impulse_sound, (void *)object_impulse_playing_in_channel,
-        (void *)notify_object_impulse_sound, 0, (void *)on_stop_object_impulse_sound, 0, (void *)are_sound_attachments_equivalent,
-        (void *)object_identifiers_are_equal } }
+    { (bool (*)(long, long, const void *, s_sound_source *))track_object_impulse_sound, object_impulse_playing_in_channel,
+        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound, 0,
+        on_stop_object_impulse_sound, 0, (bool (*)(const void *, const void *))are_sound_attachments_equivalent, 0 },
+    { (bool (*)(long, long, const void *, s_sound_source *))track_object_impulse_sound, object_impulse_playing_in_channel,
+        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound, 0,
+        on_stop_object_impulse_sound, 0, (bool (*)(const void *, const void *))are_sound_attachments_equivalent, object_identifiers_are_equal }
 };
 const s_sound_tracker k_scripted_impulse_sound_tracker = {
-    { (void *)track_scripted_impulse_sound, (void *)object_impulse_playing_in_channel,
-        (void *)notify_object_impulse_sound, (void *)update_impulse_sound_output, (void *)on_stop_scripted_impulse_sound, 0, 0, 0 }
+        (bool (*)(long, long, const void *, s_sound_source *))track_scripted_impulse_sound, object_impulse_playing_in_channel,
+        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound,
+        (bool (*)(long, long, const void *, s_sound_output_parameters *))update_impulse_sound_output, on_stop_scripted_impulse_sound, 0, 0, 0
 };
 #endif
 
@@ -2211,7 +2213,7 @@ long c_game_sound_impulse_parameters::submit_attached_sound(long object_index, s
     parameters.deterministic_permutation = m_deterministic_permutation;
     if (track_object_impulse_sound(object_index, definition_index, &attachment, &parameters.source)) {
         parameters.object_index = object_index;
-        parameters.attachment_data = (const s_sound_tracking_data *)&attachment;
+        parameters.attachment_data = (const s_sound_attachment_data *)&attachment;
         parameters.playback_designator = game_sound_find_platform_playback_by_label(playback_label);
         parameters.tracker = object_get_sound_tracker(definition_index, object_index);
         result = game_sound_impulse_new_internal(definition_index, &parameters);

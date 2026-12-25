@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 #include "sound/sound_source_types.h"
-#include "game/sound_tracking_data_types.h"
+#include "sound/game_sound_types.h"
 
 struct s_sound_effect_track_data
 {
@@ -29,7 +29,7 @@ struct s_sound_impulse_definition
 #endif
         struct
         {
-            s_sound_tracking_data tracking_data;
+            s_sound_attachment_data tracking_data;
             s_sound_effect_track_data effect_track_data;
         };
     };

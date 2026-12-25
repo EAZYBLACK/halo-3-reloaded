@@ -28,46 +28,17 @@ struct s_network_session_matchmaking_requested_hopper
     unsigned short identifier;
 };
 
-struct s_matchmaking_criteria_basic {
-    long search_stage;
-    long searching_skill_min;
-    long searching_skill_max;
-    long contacted_session_count;
-    long potential_session_count;
-    long search_queries_submitted;
-};
-
-struct s_matchmaking_criteria_ranked {
-    long state;
-    long map_load_progress_percentage;
-    long countdown_timer;
-    long current_veto_count;
-    long max_veto_count;
-    long current_game_map_index;
-    bool encountered_load_failure;
-};
 
 struct s_matchmaking_search_variant {
     long progress_type;
     union {
-        s_matchmaking_criteria_basic basic;
+        s_replicated_life_cycle_matchmaking_progress_searching_for_match basic;
         struct { long give_up_timer_seconds, give_up_timer_maximum_seconds, qos_listener_data_replies_sent; } mixed;
-        s_matchmaking_criteria_ranked ranked;
+        s_replicated_life_cycle_matchmaking_progress_configuring_match ranked;
         struct { bool countdown_running; long countdown; } flagged;
     };
 };
 
-struct s_matchmaking_settings_9 {
-    long party_skill_range_min;
-    long party_skill_range_max;
-    long searching_skill_range_min;
-    long searching_skill_range_max;
-    long searching_party_size_min;
-    long searching_party_size_max;
-    bool search_party_big_and_mixed;
-    long hopper_required_player_count;
-    long hopper_preferred_player_count;
-};
 
 // @address 0x42a180 ?matchmaking_game_list_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
 void matchmaking_game_list_encode_function(c_bitstream *stream, const void *data, long size)
@@ -276,7 +247,7 @@ bool matchmaking_search_preference_decode_function(c_bitstream *stream, void *da
 
 // 0x414520
 // @address 0x42b020 matchmaking_progress_decode_searching_for_match
-bool matchmaking_progress_decode_searching_for_match(c_bitstream *stream, s_matchmaking_criteria_basic *criteria)
+bool matchmaking_progress_decode_searching_for_match(c_bitstream *stream, s_replicated_life_cycle_matchmaking_progress_searching_for_match *criteria)
 {
     criteria->search_stage = stream->read_integer("search_stage", 2);
     criteria->searching_skill_min = stream->read_integer("searching_skill_min", 6);
@@ -294,7 +265,7 @@ bool matchmaking_progress_decode_searching_for_match(c_bitstream *stream, s_matc
 
 // 0x414670
 // @address 0x42b170 matchmaking_progress_decode_configuring_match
-bool matchmaking_progress_decode_configuring_match(c_bitstream *stream, s_matchmaking_criteria_ranked *criteria)
+bool matchmaking_progress_decode_configuring_match(c_bitstream *stream, s_replicated_life_cycle_matchmaking_progress_configuring_match *criteria)
 {
     criteria->state = stream->read_integer("state", 3);
     criteria->map_load_progress_percentage = stream->read_integer("map_load_progress_percentage", 7);
@@ -393,7 +364,7 @@ bool matchmaking_progress_decode_function(c_bitstream *stream, void *data, long 
 // @address 0x42b568 matchmaking_progress_search_criteria_encode_function
 void matchmaking_progress_search_criteria_encode_function(c_bitstream *stream, const void *data, long size)
 {
-    const s_matchmaking_settings_9 *settings = (const s_matchmaking_settings_9 *)data;
+    const s_replicated_life_cycle_matchmaking_progress_search_criteria *settings = (const s_replicated_life_cycle_matchmaking_progress_search_criteria *)data;
     stream->write_integer("party_skill_range_min", settings->party_skill_range_min, 6);
     stream->write_integer("party_skill_range_max", settings->party_skill_range_max, 6);
     stream->write_integer("searching_skill_range_min", settings->searching_skill_range_min, 6);
@@ -410,7 +381,7 @@ void matchmaking_progress_search_criteria_encode_function(c_bitstream *stream, c
 bool matchmaking_progress_search_criteria_decode_function(c_bitstream *stream, void *data, long size)
 {
     bool success = true;
-    s_matchmaking_settings_9 *criteria = (s_matchmaking_settings_9 *)data;
+    s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = (s_replicated_life_cycle_matchmaking_progress_search_criteria *)data;
     criteria->party_skill_range_min = stream->read_integer("party_skill_range_min", 6);
     criteria->party_skill_range_max = stream->read_integer("party_skill_range_max", 6);
     criteria->searching_skill_range_min = stream->read_integer("searching_skill_range_min", 6);

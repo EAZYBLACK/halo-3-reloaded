@@ -57,7 +57,7 @@ class c_player_view;
 #include "memory/data_types.h"
 #include "objects/object_placement.h"
 #include "rasterizer/rasterizer_video_mode_types.h"
-#include "render/render_player_view_observer_flags_types.h"
+#include "camera/observer_depth_of_field_types.h"
 #include "render/render_visibility_collection_globals.h"
 // @address 0x1638a0 ?get_player_render_camera_orientation@c_player_view@@SAXPAUreal_matrix4x3@@@Z
 // @address 0x163c00 render_player_view_compute_pixel_scale
@@ -894,12 +894,12 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     render_camera_build(camera, observer);
     if (observer)
     {
-        const render_player_view_observer_flags *const &source = &observer->flags;
-        render_player_view_observer_flags *const &destination = &m_observer_depth_of_field;
+        const s_observer_depth_of_field *const &source = &observer->flags;
+        s_observer_depth_of_field *const &destination = &m_observer_depth_of_field;
         *destination = *source;
     }
     else
-        m_observer_depth_of_field.depth_of_field[0] = 0;
+        m_observer_depth_of_field.flags = 0;
     real_rectangle2d bounds;
     render_camera_build_viewport_frustum_bounds(camera, &bounds);
     render_projection *projection = &rasterizer_projection;

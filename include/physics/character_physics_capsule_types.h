@@ -2,13 +2,13 @@
 #define PHYSICS_CHARACTER_PHYSICS_CAPSULE_TYPES_H
 
 #include <stddef.h>
-#include "physics/character_physics_shapes.h"
+#include "physics/physics_model_primitive.h"
 #include "phys/phys_collide.h"
 
 // Capsule tag block: properties followed by the runtime capsule shape.
 struct s_character_physics_capsule
 {
-    s_character_physics_shape_properties properties;
+    s_physics_model_primitive properties;
     phys_capsule_shape shape;
 };
 

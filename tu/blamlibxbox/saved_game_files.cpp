@@ -1913,10 +1913,6 @@ extern "C" void autosave_queue_generate_new_filename(e_saved_game_file_type file
     path->append_print("asq%016lX%s", timestamp, extension);
 }
 
-__forceinline s_blf_chunk_game_variant::s_blf_chunk_game_variant()
-{
-    header.setup('mpvr', sizeof(*this), 3, 1);
-}
 // @address 0x239a18 ??0s_blffile_game_variant@@QAA@XZ
 s_blffile_game_variant::s_blffile_game_variant()
 {

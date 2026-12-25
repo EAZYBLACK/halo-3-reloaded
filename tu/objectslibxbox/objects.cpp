@@ -170,7 +170,7 @@
 #include "objects/emblem_info.h"
 #include "objects/emblems.h"
 #include "game/game_engine_scoring_globals.h"
-#include "objects/object_broadphase_types.h"
+#include "objects/object_cluster_payload.h"
 #include "objects/objects_hierarchy_list.h"
 #include "effects/effect_node_attachment_types.h"
 #include "multithreading/message_queue.h"
@@ -3761,7 +3761,7 @@ void object_update_collision_culling(long object_index)
         if ((bool)((object->flags >> 9) & 1)) {
             s_object_cluster_payload payload;
             cluster_build_object_payload(object_index, &payload);
-            object_broadphase_set_handle_data(object_index, (const s_object_broadphase_handle_data *)&payload);
+            object_broadphase_set_handle_data(object_index, (const s_object_cluster_payload *)&payload);
             cluster_partition_update_payload(&tls_collideable_object_cluster_partition(), object_index, object->first_cluster_reference,
                 sizeof(payload), &payload);
         }
@@ -3780,7 +3780,7 @@ void object_update_visibility_culling(long object_index)
         s_object_cluster_payload payload;
         cluster_build_object_payload(object_index, &payload);
         if ((bool)((object->flags >> 9) & 1)) {
-            object_broadphase_set_handle_data(object_index, (const s_object_broadphase_handle_data *)&payload);
+            object_broadphase_set_handle_data(object_index, (const s_object_cluster_payload *)&payload);
             cluster_partition_update_payload(&tls_collideable_object_cluster_partition(), object_index, object->first_cluster_reference,
                 sizeof(payload), &payload);
         } else {
@@ -5106,9 +5106,9 @@ void object_reconnect_to_map(long object_index, bool broadphase, const s_locatio
         header->flags |= 0x40;
         if ((bool)((object->flags >> 9) & 1)) {
             if (broadphase)
-                object_broadphase_add_object(object_index, (const s_object_broadphase_handle_data *)&payload);
+                object_broadphase_add_object(object_index, (const s_object_cluster_payload *)&payload);
             else
-                object_broadphase_set_handle_data(object_index, (const s_object_broadphase_handle_data *)&payload);
+                object_broadphase_set_handle_data(object_index, (const s_object_cluster_payload *)&payload);
         }
     }
     object_connect_lights_recursive(object_index, false, true, false, false);

@@ -35,6 +35,7 @@ extern "C" void object_activation_regions_dispose(void);
 #include "objects/object_reference_types.h"
 #include "objects/object_types.h"
 #include "objects/multiplayer_object_types.h"
+#include "models/model_variant_types.h"
 
 struct object_marker {
     short node_index;
@@ -49,10 +50,6 @@ struct object_marker {
 };
 typedef object_marker s_object_marker;
 
-struct s_object_region_permutation {
-    long region;
-    long permutation;
-};
 
 // Initial state used when creating an object.
 struct object_placement_data {
@@ -75,7 +72,7 @@ struct object_placement_data {
     unsigned long change_color_override_mask;
     real_rgb_color change_color_overrides[4];
     long model_customization_override_count;
-    s_object_region_permutation model_customization_overrides[16];
+    s_model_customization_region model_customization_overrides[16];
     unsigned long disabled_regions;
     unsigned short destroyed_constraints;
     unsigned short loosened_constraints;
@@ -93,7 +90,6 @@ struct object_placement_data {
 typedef object_placement_data s_object_placement_data;
 
 typedef char obj_place_size_marker[(sizeof(object_marker) == 0x70) ? 1 : -1];
-typedef char obj_place_size_reg_perm[(sizeof(s_object_region_permutation) == 8) ? 1 : -1];
 typedef char obj_place_size_placement[(sizeof(object_placement_data) == 0x184) ? 1 : -1];
 typedef char obj_place_variant_name_offset[(offsetof(object_placement_data, variant_name) == 0xc) ? 1 : -1];
 typedef char obj_place_multiplayer_cinematic_object_offset[(offsetof(object_placement_data, multiplayer_cinematic_object) == 0x140) ? 1 : -1];

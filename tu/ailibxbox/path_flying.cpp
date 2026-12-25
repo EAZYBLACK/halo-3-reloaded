@@ -8,7 +8,7 @@
 #include "objects/object_header.h"
 #include "ai/firing_position_ref.h"
 #include "physics/collision_types.h"
-#include "ai/path_point_types.h"
+#include "ai/path_types.h"
 #include "ai/actor_firing_position.h"
 #include "ai/path_flying.h"
 #include "math/real_math_types.h"
@@ -359,7 +359,7 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
           while (count < 4)
           {
             short step = best_end_point_index > best_start_point_index ? 1 : -1;
-            path_point *point = &result->steps[count];
+            path_step *point = &result->steps[count];
             const real_point3d *position = path_flying_hint_point(hint, point_index);
             point->type = -1;
             point->hint_ref.clear();
@@ -373,7 +373,7 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
           }
           if (count < 4)
           {
-            path_point *point = &result->steps[count];
+            path_step *point = &result->steps[count];
             point->type = -1;
             point->hint_ref.clear();
             point->point.set(&destination);
@@ -519,7 +519,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     {
       result->steps_finish_path = false;
     }
-    path_point *entry = &result->steps[index];
+    path_step *entry = &result->steps[index];
     entry->type = -1;
     entry->hint_ref.clear();
     entry->point = ai_point2;

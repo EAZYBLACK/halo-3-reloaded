@@ -99,7 +99,7 @@ extern "C" {
 #include "physics/collisions_breakable_surface_types.h"
 #include "structures/structure_globals.h"
 #include "structures/structure_runtime_resources.h"
-#include "objects/object_broadphase_types.h"
+#include "objects/object_cluster_payload.h"
 #include "objects/object_header.h"
 #include "tag_files/tag_groups.h"
 #include "memory/static_arrays.h"
@@ -340,7 +340,7 @@ bool collision_test_point(s_collision_test_flags flags, const real_point3d *poin
                         for (long object_index = cluster_partition_get_first_datum_and_payload(
                             &tls_collideable_object_cluster_partition(), &iterator, cluster, 20, &payload_data);
                             object_index != -1; object_index = cluster_partition_get_next_datum_and_payload(&iterator, &payload_data)) {
-                            const s_object_broadphase_handle_data *payload = (const s_object_broadphase_handle_data *)payload_data;
+                            const s_object_cluster_payload *payload = (const s_object_cluster_payload *)payload_data;
                             if ((object_types & (1 << payload->object_type)) && !(cull_flags & payload->object_collision_cull_flags) &&
                                 point_in_sphere(point, &payload->bounding_sphere_center, payload->bounding_sphere_radius) &&
                                 object_index != first_ignore_object_index && object_index != second_ignore_object_index &&

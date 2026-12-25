@@ -80,7 +80,7 @@ long g_water_new_interaction_event_count = 0;
 #include "math/xenon_matrix_types.h"
 #include "gpu_particle/common_gpu.h"
 #include "geometry/geometry_material_types.h"
-#include "geometry/render_geometry_part_types.h"
+#include "geometry/render_geometry_parts.h"
 #include "geometry/render_geometry_mesh_types.h"
 #include "geometry/render_geometry_types.h"
 #include "cubemaps/cubemap_sample.h"
@@ -1231,10 +1231,10 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
     e_entry_point entry_point, const geometry_material *materials)
 {
     const s_mesh *mesh = &((const s_mesh *)render_geometry->meshes.address)[mesh_index];
-    const s_render_part *part = &((const s_render_part *)mesh->parts.address)[part_index];
+    const s_part *part = &((const s_part *)mesh->parts.address)[part_index];
     const unsigned short *first_indices = (const unsigned short *)mesh->water_indices_start.address;
 
-    if (!(part->flags[0] & 8) || materials[part->render_method_index].render_method.index == -1) {
+    if (!(part->flags & 8) || materials[part->render_method_index].render_method.index == -1) {
         return;
     }
 

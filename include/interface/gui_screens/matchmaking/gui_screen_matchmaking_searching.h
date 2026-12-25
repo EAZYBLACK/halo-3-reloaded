@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "cseries/cseries.h"
 #include "interface/c_gui_screen_widget.h"
-#include "interface/gui_screens/pregame_lobby/advanced_screen/hopper_statistics_types.h"
+#include "networking/session/network_session_parameter_matchmaking_types.h"
 #include "networking/logic/network_session_interface.h"
 #include "networking/logic/storage/dynamic_matchmaking_hopper_statistics_types.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
@@ -77,9 +77,9 @@ protected:
 public:
 
     const s_life_cycle_matchmaking_progress *get_current_matchmaking_progress() const { return &m_current_progress; }
-    const s_hopper_statistics *get_hopper_statistics() const
+    const s_matchmaking_single_hopper_statistics *get_hopper_statistics() const
     {
-        const s_hopper_statistics *statistics = 0;
+        const s_matchmaking_single_hopper_statistics *statistics = 0;
         if (m_statistics_current_hopper_id != 0xffff && m_statistics_current_hopper_id == network_squad_session_get_hopper())
             statistics = &m_statistics_current_statistics;
         return statistics;
@@ -99,7 +99,7 @@ public:
     unsigned long m_last_tip_update_time;
     long m_current_tip_index;
     unsigned short m_statistics_current_hopper_id;
-    s_hopper_statistics m_statistics_current_statistics;
+    s_matchmaking_single_hopper_statistics m_statistics_current_statistics;
     long m_ping_pong_last_progress_type;
     long m_last_searching_queries_submitted;
     long m_last_searching_pings_queued;

@@ -1,7 +1,7 @@
 #ifndef SOUND_SOUND_DATUM_H
 #define SOUND_SOUND_DATUM_H
 #include "sound/sound_source_types.h"
-#include "sound/sound_event_callbacks.h"
+#include "sound/sound_tracker.h"
 class c_sound_datum_flags
 {
 public:
@@ -20,7 +20,7 @@ struct sound_datum
     long playback_designator;
     long definition_index;
     long source_identifier;
-    const s_sound_event_callbacks *tracker;
+    const s_sound_tracker *tracker;
     s_sound_source source;
 #ifdef HALO3_64BIT
     __declspec(align(8)) char track_data[56];

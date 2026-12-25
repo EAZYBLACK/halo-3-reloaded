@@ -7,7 +7,7 @@
 #include <string.h>
 #include "sound/game_sound.h"
 #include "game/game_engine_multiplayer_sounds.h"
-#include "game/sound_tracking_data_types.h"
+#include "sound/game_sound_types.h"
 #include "sound/game_sound_impulse_parameters.h"
 #include "saved_games/game_state_lock.h"
 
@@ -23,7 +23,7 @@ s_game_engine_multiplayer_sound_queue g_game_engine_multiplayer_sound_queue;
 // @rdata 0x82036628..0x82036648
 const s_sound_tracker k_game_engine_multiplayer_sound_tracker =
 {
-    { 0, 0, 0, 0, (void *)game_engine_on_announcer_sound_stop_proc, 0, 0, 0 }
+    0, 0, 0, 0, game_engine_on_announcer_sound_stop_proc, 0, 0, 0
 };
 // @rdata-end
 

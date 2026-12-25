@@ -80,7 +80,7 @@ extern "C" void actor_handle_sound(long index, long speaker, long object, long p
  if (!actor_is_deaf(index) && datum_get<actor_datum>(actor_data,
      index)->position.body_location.cluster_reference.bsp_index != NONE) {
   switch (sound->type) {
-  case 0: actor_handle_speech(index, speaker, (ai_information_data *)sound->information); break;
+  case 0: actor_handle_speech(index, speaker, &sound->comm); break;
   case 1: actor_stimulus_heard_shooting(index, prop, speaker); break;
   case 2: break;
   case 3: ::prop_perceive(index, object, 3, _prop_stimulus_none, 0, -1, -1, -1); ::actor_initiate_combat(index); break;
@@ -324,7 +324,7 @@ void handle_intuition(long actor_index, long object_index, long prop_index, shor
  ai_sound_data sound;
  sound.type = 0;
  sound.volume = 1;
- ai_information_data *information = (ai_information_data *)sound.information;
+ ai_information_data *information = &sound.comm;
  information->information_type = 3;
  information->object_index = object_index;
  handle_sound(actor_index, object_index, 1, false, &sound);

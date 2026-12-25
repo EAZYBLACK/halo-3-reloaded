@@ -543,7 +543,7 @@ void c_juggernaut_engine::promote_to_simulation_authority() const
 // @address 0x303940 ?build_simulation_baseline@c_juggernaut_engine@@UBAXJPAX@Z
 void c_juggernaut_engine::build_simulation_baseline(long state_data_size, void *state_data) const
 {
-    s_juggernaut_simulation_state *snapshot = (s_juggernaut_simulation_state *)state_data;
+    s_juggernaut_engine_state_data *snapshot = (s_juggernaut_engine_state_data *)state_data;
     snapshot->juggernaut_delay_seconds = 0;
     snapshot->juggernaut_has_visited_zone = 0;
     snapshot->juggernaut_absolute_player_index = -1;
@@ -553,7 +553,7 @@ void c_juggernaut_engine::build_simulation_baseline(long state_data_size, void *
 
 void c_juggernaut_engine::build_simulation_update(unsigned long *update_flags, long player_index, void *state) const
 {
-    s_juggernaut_simulation_state *snapshot = (s_juggernaut_simulation_state *)state;
+    s_juggernaut_engine_state_data *snapshot = (s_juggernaut_engine_state_data *)state;
     unsigned int changed;
     int current_player;
     unsigned short state_word;
@@ -597,7 +597,7 @@ void c_juggernaut_engine::build_simulation_update(unsigned long *update_flags, l
 // @address 0x303aa0 ?apply_simulation_update@c_juggernaut_engine@@UBA_NKJPBX@Z
 bool c_juggernaut_engine::apply_simulation_update(unsigned long update_mask, long state_data_size, const void *state_data) const
 {
-    const s_juggernaut_simulation_state *state = (const s_juggernaut_simulation_state *)state_data;
+    const s_juggernaut_engine_state_data *state = (const s_juggernaut_engine_state_data *)state_data;
     bool result = true;
     unsigned long base_update_mask = update_mask & 63;
     if (base_update_mask != 0) {

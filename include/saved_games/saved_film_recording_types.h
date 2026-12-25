@@ -239,7 +239,7 @@ struct s_saved_film_manager_user_director_state
             float horizontal_field_of_view;
             s_observer_depth_of_field depth_of_field;
             float aspect_ratio;
-            s_observer_view_offset view_offset;
+            real_vector2d view_offset;
             float direction_error, vertical_field_of_view, field_of_view_scale;
         };
     };

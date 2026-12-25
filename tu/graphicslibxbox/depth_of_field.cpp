@@ -9,22 +9,14 @@
 #include "render/depth_of_field_types.h"
 #include "game/game_time_types.h"
 
-struct s_depth_of_field_focus {
-  int flags;
-  float near_focal_plane_distance;
-  float far_focal_plane_distance;
-  float focal_depth;
-  float blur_amount;
-};
 
 #include "cache/restricted_memory_layout.h"
 #include "cache/restricted_memory.h"
 
 
-
-
 #include "cache/restricted_memory_registration.h"
 #include "memory/tls_globals.h"
+#include "camera/observer_depth_of_field_types.h"
 // @address 0x4a790 k_depth_of_field_globals_name
 // @rdata 0x8204a790..0x8204a79c
 extern "C" {
@@ -110,7 +102,7 @@ void s_depth_of_field::dispose_from_old_map(void)
 }
 
 // @address 0x4615a0 depth_of_field_compute_blur_sigma
-extern "C" float depth_of_field_compute_blur_sigma(s_depth_of_field_focus *focus)
+extern "C" float depth_of_field_compute_blur_sigma(s_observer_depth_of_field *focus)
 {
     float distance = g_depth_of_field_game_globals->actual_blur;
     if (focus != 0 && (focus->flags & 1) != 0) distance = focus->blur_amount * 10.124f;

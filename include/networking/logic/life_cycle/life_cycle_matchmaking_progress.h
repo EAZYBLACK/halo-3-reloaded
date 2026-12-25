@@ -10,19 +10,6 @@ enum e_life_cycle_matchmaking_progress_type
 };
 
 
-struct s_matchmaking_search_criteria
-{
-    long party_skill_range_min;
-    long party_skill_range_max;
-    long searching_skill_range_min;
-    long searching_skill_range_max;
-    long searching_party_size_min;
-    long searching_party_size_max;
-    long search_party_big_and_mixed;
-    long hopper_required_player_count;
-    long hopper_preferred_player_count;
-};
-
 struct s_matchmaking_search_statistics
 {
     long progress_total;
@@ -46,7 +33,7 @@ struct s_life_cycle_matchmaking_progress
             long search_preference;
             union
             {
-                s_matchmaking_search_criteria search_criteria;
+                s_replicated_life_cycle_matchmaking_progress_search_criteria search_criteria;
                 s_replicated_life_cycle_matchmaking_progress_search_criteria replicated_search_criteria;
             };
             union

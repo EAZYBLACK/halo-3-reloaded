@@ -33,7 +33,7 @@
 #include "animations/animation_codec_interpolated_constants.h"
 #endif
 #include "animations/animation_blend_node_orientations.h"
-#include "animations/animation_aiming_screen_bounds.h"
+#include "animations/animation_definitions.h"
 #include "cseries/crt_math_rounding.h"
 
 // @flags /TP /O2 /Oc
@@ -1656,7 +1656,7 @@ template struct c_codec_decompressor<c_keyframe_codec<unsigned short, false> >;
 const real k_real_epsilon = 0.0001f;
 extern "C" void compute_node_orientations_from_blend_screen(long graph_index, c_animation_id animation_id,
     long node_count, real yaw, real pitch,
- const s_animation_compute_orientations_aiming_screen_bounds *const bounds, real weight, const flags256 *node_flags,
+ const animation_aiming_screen_bounds *const bounds, real weight, const flags256 *node_flags,
  real_orientation *orientations)
 {
  if (node_count != 0)

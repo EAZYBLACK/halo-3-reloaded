@@ -19,9 +19,9 @@ extern "C" const double k_depth_of_field_smoothstep_two;
 extern "C" const double literal_3_0;
 
 struct s_depth_of_field;
-struct s_depth_of_field_focus;
+struct s_observer_depth_of_field;
 extern "C" __declspec(thread) s_depth_of_field *g_depth_of_field_game_globals;
-extern "C" float depth_of_field_compute_blur_sigma(s_depth_of_field_focus *focus);
+extern "C" float depth_of_field_compute_blur_sigma(s_observer_depth_of_field *focus);
 
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

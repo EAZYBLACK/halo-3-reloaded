@@ -47,6 +47,7 @@
 #include "networking/tools/blf_end_of_file_types.h"
 #include "rasterizer/rasterizer.h"
 #include "game/game_results_network_statistics.h"
+#include "saved_games/saved_game_variant_file_types.h"
 
 struct s_blf_chunk_matchmaking_quality_data
 {
@@ -265,16 +266,6 @@ struct __declspec(align(4)) s_blf_chunk_multiplayer_matchmaking_options
         header.setup('mpmo', sizeof(*this), 2, 1);
     }
 };
-struct s_blf_chunk_multiplayer_game_variant
-{
-    s_blf_header header;
-    c_game_variant game_variant;
-
-    __forceinline s_blf_chunk_multiplayer_game_variant()
-    {
-        header.setup('mpvr', sizeof(*this), 3, 1);
-    }
-};
 #pragma pack(push, 2)
 struct s_multiplayer_player
 {
@@ -419,7 +410,7 @@ struct s_blffile_webstats_multiplayer_game_result
     s_blf_chunk_author author;
     s_blf_chunk_multiplayer_game_description game_description;
     s_blf_chunk_multiplayer_matchmaking_options matchmaking_options;
-    s_blf_chunk_multiplayer_game_variant variant;
+    s_blf_chunk_game_variant variant;
     s_blf_chunk_multiplayer_players players;
     s_blf_chunk_multiplayer_teams teams;
     s_blf_chunk_multiplayer_machines machines;

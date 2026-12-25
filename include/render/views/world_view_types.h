@@ -4,7 +4,7 @@
 #include "render/render_camera_types.h"
 #include "objects/cluster_reference.h"
 #include "render/render_view.h"
-#include "render/render_player_view_observer_flags_types.h"
+#include "camera/observer_depth_of_field_types.h"
 #include "render/render_simple_lights.h"
 #include "render/camera_fx_values.h"
 

@@ -1260,7 +1260,7 @@ extern "C" void impact_get_material_effects(long p0, long p1, const real_vector3
 
 struct s_effect_lightprobe_source;
 struct s_sound_tracker;
-struct s_sound_tracking_data;
+struct s_sound_attachment_data;
 struct s_game_sound_deterministic_permutation;
 static inline real_plane3d *impacts_plane_from_designator(const collision_bsp *bsp, long designator, real_plane3d *result)
 {

@@ -3,7 +3,7 @@
 #include "tag_files/tag_groups.h"
 #include <stddef.h>
 #include "physics/character_physics_definitions.h"
-#include "physics/character_physics_shapes.h"
+#include "physics/physics_model_primitive.h"
 #include "phys/phys_base.h"
 #include "physics/character_physics_definitions_internals.h"
 #ifdef HALO3_64BIT
@@ -20,7 +20,7 @@ static void unpack_character_sphere_block_64(s_tag_block *block)
     for (long i = 0; i < block->count; i++)
     {
         const char *src = src_base + (size_t)i * 0x70;
-        memcpy(&dst[i].properties, src + 0x00, sizeof(s_character_physics_shape_properties));
+        memcpy(&dst[i].properties, src + 0x00, sizeof(s_physics_model_primitive));
         float sphere_radius;
         memcpy(&sphere_radius, src + 0x30, sizeof(float));
         dst[i].sphere.set_shape_radius(sphere_radius);
@@ -44,7 +44,7 @@ static void unpack_character_pill_block_64(s_tag_block *block)
     for (long i = 0; i < block->count; i++)
     {
         const char *src = src_base + (size_t)i * 0x60;
-        memcpy(&dst[i].properties, src + 0x00, sizeof(s_character_physics_shape_properties));
+        memcpy(&dst[i].properties, src + 0x00, sizeof(s_physics_model_primitive));
         float pill_radius;
         memcpy(&pill_radius, src + 0x30, sizeof(float));
         dst[i].pill.set_shape_radius(pill_radius);

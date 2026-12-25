@@ -639,7 +639,7 @@ bool pureform_pathfind_to_firing_position(long actor_index, e_pureform pureform,
                             else if (actor_path_executing(actor_index)) {
                                 actor_path *corner_array = &actor->path;
                                 for (short i = 0; i < corner_array->step_count; i++) {
-                                    actor_path_point *corner = &corner_array->steps[i];
+                                    path_step *corner = &corner_array->steps[i];
                                     if (corner->type == 6)
                                         *p3 = true;
                                     else if (corner->sector_ref.valid()) {

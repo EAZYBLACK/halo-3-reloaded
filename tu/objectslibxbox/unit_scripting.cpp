@@ -588,7 +588,7 @@ void unit_scripting_set_current_vitality(long unit_index, float body_vitality, f
             unit->object.shield_vitality = shield_fraction;
             if (old_body_vitality > zero && !(body_fraction > zero))
             {
-                s_destroy_routine_response response;
+                s_damage_response_data response;
                 memset(&response, 0, sizeof(response));
                 object_deplete_body_internal(unit_index, 0, owner, &response, true, 0);
             }

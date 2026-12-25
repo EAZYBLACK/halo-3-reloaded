@@ -64,7 +64,7 @@
 enum e_character_data_index;
 class c_font_cache_base;
 enum e_font_index;
-struct s_font_cache_character_metrics;
+struct s_font_character;
 struct s_hash_table_bucket;
 struct s_hash_table;
 #include "memory/hashtable_types.h"
@@ -437,9 +437,9 @@ extern "C" void character_cache_delete_block_proc(void *client_data, long charac
 }
 
 
-// @address 0x201c50 ?character_data_allocate@@YA?AW4e_character_data_index@@PAVc_font_cache_base@@W4e_font_index@@PAUs_font_cache_character_metrics@@JPBX@Z
+// @address 0x201c50 ?character_data_allocate@@YA?AW4e_character_data_index@@PAVc_font_cache_base@@W4e_font_index@@PAUs_font_character@@JPBX@Z
 enum e_character_data_index character_data_allocate(class c_font_cache_base *font_cache, enum e_font_index character_key,
-    struct s_font_cache_character_metrics *metrics, long pixel_count, void const *pixels)
+    struct s_font_character *metrics, long pixel_count, void const *pixels)
 {
     long result = character_data_find(((long)character_key));
     if (result == -1) {
@@ -637,7 +637,7 @@ extern "C" int font_cache_compare_entry(unsigned int value, unsigned int *other)
 
 static __forceinline int font_cache_abs(int x) { return x < 0 ? -x : x; }
 
-extern "C" int font_cache_is_metrics_valid(s_font_cache_character_metrics *metrics)
+extern "C" int font_cache_is_metrics_valid(s_font_character *metrics)
 {
     bool valid = true;
     valid &= font_cache_abs(metrics->character_width) <= 0x100;
@@ -721,7 +721,7 @@ static const long k_font_character_swap_codes[] =
 // @address 0x7660dc k_font_cache_metrics_swap_definition
 font_cache_swap_definition k_font_cache_metrics_swap_definition =
 {
-    { (void *)"s_font_character", sizeof(s_font_cache_character_metrics), (void *)k_font_character_swap_codes },
+    { (void *)"s_font_character", sizeof(s_font_character), (void *)k_font_character_swap_codes },
     'bysw', 0
 };
 
@@ -748,7 +748,7 @@ static s_font_cache_swap_storage g_font_cache_swap_storage =
       'bysw', 0 },
     { { (void *)"s_font_package_character", sizeof(s_font_cache_page_entry), (void *)k_font_cache_page_entry_swap_codes },
       'bysw', 0 },
-    { { (void *)"s_font_character", sizeof(s_font_cache_character_metrics), (void *)k_font_character_swap_codes },
+    { { (void *)"s_font_character", sizeof(s_font_character), (void *)k_font_character_swap_codes },
       'bysw', 0 },
 };
 #endif
@@ -772,7 +772,7 @@ static __forceinline s_font_cache_swap_storage *font_cache_get_swap_storage()
     {
         { { (void *)"s_font_package", sizeof(s_font_cache_page_header), (void *)k_font_cache_page_swap_codes }, 'bysw', 0 },
         { { (void *)"s_font_package_character", sizeof(s_font_cache_page_entry), (void *)k_font_cache_page_entry_swap_codes }, 'bysw', 0 },
-        { { (void *)"s_font_character", sizeof(s_font_cache_character_metrics), (void *)k_font_character_swap_codes }, 'bysw', 0 }
+        { { (void *)"s_font_character", sizeof(s_font_character), (void *)k_font_character_swap_codes }, 'bysw', 0 }
     };
     return &storage;
 #else
@@ -796,7 +796,7 @@ extern "C" unsigned char font_cache_is_page_valid(void *data)
 
 
 static __forceinline long font_cache_read_page(
-    long page_index, unsigned long key, unsigned long flags, const s_font_cache_character_metrics **out_character, const void **out_pixels)
+    long page_index, unsigned long key, unsigned long flags, const s_font_character **out_character, const void **out_pixels)
 {
     const void *data = 0;
     long state = font_cache_try_and_get_page(page_index, flags, key, &data);
@@ -809,10 +809,10 @@ static __forceinline long font_cache_read_page(
             unsigned long offset = entries[index].offset;
             if (offset >= page->data_offset) {
                 unsigned long end = page->data_offset + page->data_size;
-                if (offset + sizeof(s_font_cache_character_metrics) <= end) {
-                    const s_font_cache_character_metrics *character = (const s_font_cache_character_metrics *)((const char *)page + offset);
-                    if ((unsigned char)font_cache_is_metrics_valid((s_font_cache_character_metrics *)character) &&
-                        offset + sizeof(s_font_cache_character_metrics) + character->packed_size <= end)
+                if (offset + sizeof(s_font_character) <= end) {
+                    const s_font_character *character = (const s_font_character *)((const char *)page + offset);
+                    if ((unsigned char)font_cache_is_metrics_valid((s_font_character *)character) &&
+                        offset + sizeof(s_font_character) + character->packed_size <= end)
                     {
                         *out_character = character;
                         *out_pixels = character + 1;
@@ -828,7 +828,7 @@ static __forceinline long font_cache_read_page(
 
 // @address 0x202180 font_cache_try_and_get_metrics
 extern "C" long font_cache_try_and_get_metrics(
-    unsigned long key, unsigned long flags, const s_font_cache_character_metrics **out_character, const void **out_pixels)
+    unsigned long key, unsigned long flags, const s_font_character **out_character, const void **out_pixels)
 {
     long result = 0;
     if (!g_font_globals.emergency_mode) {
@@ -841,10 +841,10 @@ extern "C" long font_cache_try_and_get_metrics(
             if (code >= k_keycap_first && code < k_keycap_first + k_keycap_color_count * k_keycap_stride &&
                 (key >> 16) < (unsigned long)table->font_count) {
                 const s_font_header *header = (const s_font_header *)((const char *)table + table->fonts[key >> 16].header_offset);
-                const s_font_cache_character_metrics *metrics = (const s_font_cache_character_metrics *)
+                const s_font_character *metrics = (const s_font_character *)
                     port_keycap_record(code, header->ascending_height + header->descending_height);
                 if (metrics) {
-                    static __declspec(thread) s_font_cache_character_metrics adjusted;
+                    static __declspec(thread) s_font_character adjusted;
                     adjusted = *metrics;
                     int asc = header->ascending_height;
                     int desc = header->descending_height;
@@ -978,10 +978,10 @@ static __forceinline unsigned char font_cache_validate_page(s_font_cache_page_he
             entry_valid &= character.character >= 0 && character.character <= 0xffff;
             unsigned long offset = entry->offset;
             entry_valid &= offset >= page->data_offset &&
-                offset + sizeof(s_font_cache_character_metrics) <= (unsigned long)(page->data_offset + page->data_size);
+                offset + sizeof(s_font_character) <= (unsigned long)(page->data_offset + page->data_size);
             if (entry_valid)
             {
-                s_font_cache_character_metrics *metrics = (s_font_cache_character_metrics *)((char *)page + offset);
+                s_font_character *metrics = (s_font_character *)((char *)page + offset);
                 font_cache_swap(&font_cache_get_swap_storage()->metrics.type, metrics);
                 if (!(unsigned char)font_cache_is_metrics_valid(metrics) || metrics->packed_size == 0 ||
                     (long)offset + metrics->packed_size > page->data_offset + page->data_size)
@@ -1011,7 +1011,7 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
     if (g_font_globals.package_file_header && font_id >= 0 && (unsigned long)font_id < 16)
         font_index = g_font_globals.package_file_header->font_mapping[font_id];
 
-    const s_font_cache_character_metrics *cached_character = 0;
+    const s_font_character *cached_character = 0;
     const void *pixels;
     long index = -1;
     long result = 0;
@@ -1038,7 +1038,7 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
             }
             else if (flags.test(1))
             {
-                const s_font_cache_character_metrics *metrics;
+                const s_font_character *metrics;
                 result = font_cache_try_and_get_metrics(key, flags.get_unsafe(), &metrics, &pixels);
                 if (result == 0)
                 {
@@ -1049,7 +1049,7 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
                 if (result == 2)
                 {
                     index = character_data_allocate((c_font_cache_base *)font_cache, (e_font_index)key,
-                        (s_font_cache_character_metrics *)metrics, metrics->packed_size, pixels);
+                        (s_font_character *)metrics, metrics->packed_size, pixels);
                     if (index != -1)
                         cached_character = &font_cache_character_data_get(index)->character;
                     else
@@ -1070,7 +1070,7 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
             if (out_index)
                 *(long *)out_index = index;
             if (out_character)
-                *(const s_font_cache_character_metrics **)out_character = cached_character;
+                *(const s_font_character **)out_character = cached_character;
         }
     }
     return result;

@@ -50,7 +50,7 @@ struct s_render_method_definition {
 
 
 #include "geometry/render_geometry_mesh_types.h"
-#include "geometry/render_geometry_part_types.h"
+#include "geometry/render_geometry_parts.h"
 #include "geometry/geometry_material_types.h"
 #include "models/model_variant_types.h"
 #include "models/model_types.h"
@@ -175,7 +175,7 @@ void predicted_resources_add_resources_from_render_geometry_parts(c_tag_resource
     if (group_index != -1) {
         s_mesh *group = &((s_mesh *)definition->meshes.address)[group_index];
         for (int i = 0; i < group->parts.count; i++) {
-            short element = ((s_render_part *)group->parts.address)[i].render_method_index;
+            short element = ((s_part *)group->parts.address)[i].render_method_index;
             if (element != -1) {
                 int value = ((geometry_material *)instance->address)[element].render_method.index;
                 if (value != -1) {
@@ -340,7 +340,7 @@ extern "C" void predicted_resources_add_materials_from_render_geometry_mesh(c_pr
     for (long instance_index = 0; instance_index < group->parts.count; ++instance_index)
     {
         const geometry_material *section =
-            &((const geometry_material *)sections->address)[((s_render_part *)group->parts.address)[instance_index].render_method_index];
+            &((const geometry_material *)sections->address)[((s_part *)group->parts.address)[instance_index].render_method_index];
         if (section->render_method.index != -1)
         {
             c_static_array<c_global_material_type, 4> materials;
@@ -385,7 +385,7 @@ extern "C" void predicted_resources_add_resources_from_model_instances(c_tag_res
                                 {
                                     if (instances.test(instance_index))
                                     {
-                                        short section_index = ((s_render_part *)group->parts.address)[instance_index].render_method_index;
+                                        short section_index = ((s_part *)group->parts.address)[instance_index].render_method_index;
                                         long shader_index = ((geometry_material *)render_model->materials.address)[section_index].render_method.index;
                                         if (shader_index != -1)
                                             visitor->visit(shader_index);

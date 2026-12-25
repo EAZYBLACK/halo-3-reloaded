@@ -68,12 +68,12 @@ inline long s_sound_effect_datum::get_identifier(long index) const
         return source_sound_identifier;
 }
 
-struct s_sound_event_callbacks;
+struct s_sound_tracker;
 struct sound_effect_manager_origin
 {
     char origin_context[40];
     long effect_index;
-    const s_sound_event_callbacks *handler;
+    const s_sound_tracker *handler;
 };
 
 template <typename t_type>

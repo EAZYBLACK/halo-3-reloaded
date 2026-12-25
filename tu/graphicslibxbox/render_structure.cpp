@@ -100,7 +100,7 @@ c_sorter<s_render_cluster_part, 512> g_cluster_sorted_order = {{0}, 0, g_render_
 #include "visibility/visible_items_types.h"
 #include "visibility/visible_items.h"
 #include "cseries/read_write_barrier.h"
-#include "geometry/render_geometry_part_types.h"
+#include "geometry/render_geometry_parts.h"
 #include "geometry/render_geometry_mesh_types.h"
 #include "scenario/scenario_lightmap_lighting_types.h"
 #include "rasterizer/rasterizer_stencil.h"
@@ -116,7 +116,6 @@ c_sorter<s_render_cluster_part, 512> g_cluster_sorted_order = {{0}, 0, g_render_
 #include "tag_files/tag_groups.h"
 
 #if !defined(_XBOX) || defined(__clang__)
-#include "geometry/render_geometry_parts.h"
 #include "main/main_render_prediction_types.h"
 #include "models/render_model_definitions.h"
 #include "platform/renderer.h"
@@ -1444,9 +1443,9 @@ void c_structure_renderer::update_water_structure_part_list(long *, long *)
         const s_render_geometry *geometry = (const s_render_geometry *)g_render_structure_globals.render_geometry[part->cluster_reference.bsp_index];
         const s_mesh *section = (const s_mesh *)tag_block_get_element_with_size(
             &geometry->meshes, part->mesh_index, sizeof(s_mesh));
-        const s_render_part *element = (const s_render_part *)tag_block_get_element_with_size(
-            &section->parts, part->part_index, sizeof(s_render_part));
-        if ((element->flags[0] & 8) != 0)
+        const s_part *element = (const s_part *)tag_block_get_element_with_size(
+            &section->parts, part->part_index, sizeof(s_part));
+        if ((element->flags & 8) != 0)
         {
 #if defined(_XBOX) && !defined(__clang__)
             g_water_cluster_part_indices[g_water_render_structure_part_count] = index;
@@ -1488,7 +1487,7 @@ static __forceinline s_scenario_lightmap_bsp_data *render_structure_get_lightmap
 // @address 0x185af0 select_instance_entry_point
 extern "C" long select_instance_entry_point(long mode, long bsp_index, const s_scenario_lightmap_bsp_data *structure_lighting,
                   const s_render_geometry *object_lighting, const s_mesh *render_object,
-                  const s_render_part *material_reference, const geometry_material *materials,
+                  const s_part *material_reference, const geometry_material *materials,
                   const s_render_instance_part *instance, const structure_instanced_geometry_instance *instance_render_lighting)
 {
     long result = mode;
@@ -1715,7 +1714,7 @@ static __forceinline real_plane3d *render_structure_matrix4x3_transform_plane(co
     result->d = plane->d * matrix->scale + dot_product3d(&result->normal, &matrix->position);
     return result;
 }
-static __forceinline bool render_part_has_render_method(const s_render_part *part, const geometry_material *materials)
+static __forceinline bool render_part_has_render_method(const s_part *part, const geometry_material *materials)
 {
     return part->type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
 }
@@ -1842,7 +1841,7 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
         render_method_submit_set_structure_data(true, bsp_index, invalid.option, instance_part->structure_instance_index,
             option, cubemap_index, option, cubemap_index, 1.0f, 0, instance_part->structure_instance_index, 0);
         const s_mesh *mesh = context.mesh;
-        const s_render_part *part = &((const s_render_part *)mesh->parts.address)[instance_part->part_index];
+        const s_part *part = &((const s_part *)mesh->parts.address)[instance_part->part_index];
         mode = select_instance_entry_point(mode, bsp_index, context.lightmap,
             geometry, mesh,
             part, materials,
@@ -1915,7 +1914,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                 ASSERT(mesh->parts.count > 0 && mesh->subparts.count > 0);
                 for (long part_index = 0; part_index < mesh->parts.count; part_index++)
                 {
-                    const s_render_part *part = (const s_render_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_render_part));
+                    const s_part *part = (const s_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_part));
                     if (cluster->part_bitvector && (cluster->part_bitvector[part_index >> 5] & (1 << (part_index & 31))) == 0)
                         continue;
                     ASSERT(part->render_method_index >= 0 &&
@@ -1987,7 +1986,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                 &render_geometry->meshes, list->mesh_index, sizeof(s_mesh));
             for (long part_index = 0; part_index < mesh->parts.count; part_index++)
             {
-                const s_render_part *part = (const s_render_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_render_part));
+                const s_part *part = (const s_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_part));
                 long render_method_index = materials[part->render_method_index].render_method.index;
                 ASSERT(part->render_method_index >= 0 &&
                     part->render_method_index < get_structure_bsp_for_rendering(structure_bsp_index)->materials.count);
@@ -2166,8 +2165,8 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
         long cubemap_index = c_dynamic_cubemap_sample::get_cluster_cubemap_index(cluster_part->cluster_reference);
         geometry = g_render_structure_globals.render_geometry[bsp_index];
         const s_mesh *mesh = (const s_mesh *)tag_block_get_element_with_size(&geometry->meshes, cluster_part->mesh_index, sizeof(s_mesh));
-        const s_render_part *part = (const s_render_part *)tag_block_get_element_with_size(&mesh->parts, cluster_part->part_index, sizeof(s_render_part));
-        if (!TEST_BIT(part->flags[0], 3))
+        const s_part *part = (const s_part *)tag_block_get_element_with_size(&mesh->parts, cluster_part->part_index, sizeof(s_part));
+        if (!TEST_BIT(part->flags, 3))
         {
             unsigned long *selection = 0;
             const geometry_material *material = &materials[part->render_method_index];

@@ -478,7 +478,7 @@ static bool bot_route_plan(s_bot_brain &brain, long my_unit, const real_point3d 
     if (clear && result.step_count > 0) {
         count = result.step_count;
         finished = result.steps_finish_path;
-        // The engine keeps its path_steps in the result as they are (path_point names the first two fields the
+        // The engine keeps its path_steps in the result as they are (path_step names the first two fields the
         // other way about), so they are read back as path_steps.
         memcpy(steps, result.steps, (size_t)count * sizeof(steps[0]));
     } else {

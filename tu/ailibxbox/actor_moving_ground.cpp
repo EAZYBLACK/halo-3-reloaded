@@ -51,7 +51,7 @@
 #include "ai/character_properties_types.h"
 #include "objects/object_definitions.h"
 
-// 28-byte movement leg at elem + 92 (actor_path_point)
+// 28-byte movement leg at elem + 92 (path_step)
 
 // movement state at actor + 0x72c: header bytes plus position blob indexed by `index * 28`
 
@@ -94,11 +94,11 @@ long actor_ground_path_step_movement(long actor_index, const real_vector3d *dire
     char index = movement->step_index;
     bool indices_equal = (movement->step_index == movement->step_count - 1);
     if (distance < limit) {
-        actor_path *element = (actor_path *)((actor_path_point *)movement + index);
-        actor_path_point *leg = 0;
+        actor_path *element = (actor_path *)((path_step *)movement + index);
+        path_step *leg = 0;
         bool advanced = false;
         result = true;
-        actor_path_point *positions = &element->steps[0];
+        path_step *positions = &element->steps[0];
         if (!indices_equal)
             leg = &element->steps[1];
         float zero = 0.0f;
@@ -120,7 +120,7 @@ long actor_ground_path_step_movement(long actor_index, const real_vector3d *dire
                 real_vector3d path_vector;
                 real_vector3d actor_vector;
                 if (index - 1 >= 0) {
-                    actor_path *element2 = (actor_path *)((actor_path_point *)movement + movement->step_index);
+                    actor_path *element2 = (actor_path *)((path_step *)movement + movement->step_index);
                     ai_vector_from_points3d(&element2->steps[-1].point, &element2->steps[0].point, &path_vector);
                 } else {
                     ai_vector_from_points3d(&movement->start_point, &element->steps[0].point, &path_vector);
@@ -128,7 +128,7 @@ long actor_ground_path_step_movement(long actor_index, const real_vector3d *dire
                 ai_vector_from_points3d(&actor->position.body_position, &element->steps[0].point, &actor_vector);
                 normalize3d(&path_vector);
                 if (!(dot_product3d(&path_vector, &actor_vector) < limit * 0.5f)) {
-                    actor_path_point *target = &element->steps[1];
+                    path_step *target = &element->steps[1];
                     result = false;
                     if ((unsigned short)target->type == 0xffff) {
                         actor_find_pathfinding_location(actor_index);
@@ -376,7 +376,7 @@ static __forceinline short actor_get_next_hint_step(long actor_index)
         actor_datum *actor = actor_ground_calc_actor_get(actor_index);
         actor_path *movement = &actor->path;
         for (short step_index = 0; step_index < movement->step_count; step_index++) {
-            actor_path_point *step = &movement->steps[step_index];
+            path_step *step = &movement->steps[step_index];
             if (step->type != -1) {
                 result = step_index;
                 break;
@@ -407,7 +407,7 @@ e_movement_result actor_move_calculate_ground_movement(
     e_movement_result result;
     bool on_final_step = false;
     bool hint_handled = false;
-    actor_path_point *current_step = 0;
+    path_step *current_step = 0;
     bool variable_up = false;
 
     real_vector3d facing_vector;
@@ -660,7 +660,7 @@ e_movement_result actor_move_calculate_ground_movement(
     if (actor->output_movement_type == 138 || actor->output_movement_type == 139 || actor->output_movement_type == 140) {
         short next_hint_step = actor_get_next_hint_step(actor_index);
         if (next_hint_step != -1) {
-            actor_path_point *step = &movement->steps[next_hint_step];
+            path_step *step = &movement->steps[next_hint_step];
             if ((step->type == 1 || step->type == 6 || step->type == 5) &&
                 actor_path_distance_remaining(actor_index, next_hint_step) < 1.0f &&
                 actor->aim_type < 4) {

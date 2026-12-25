@@ -108,7 +108,7 @@
 #include "interface/c_window_manager.h"
 #include "game/game_engine_event_data.h"
 #include "simulation/simulation_globals.h"
-#include "simulation/simulation_connection_statistics_types.h"
+#include "simulation/simulation_player_netdebug_data_types.h"
 #include "networking/transport/transport_security_globals.h"
 #include "networking/network_globals.h"
 #include "game/statborg_entry_types.h"
@@ -1926,7 +1926,7 @@ long game_engine_get_player_rating(long index)
 {
     long result = -1;
     long value = -1;
-    if (simulation_format_player_netdebug_data(index, &game_engine_globals->connection_statistics[index], &value))
+    if (simulation_format_player_netdebug_data(index, &game_engine_globals->player_netdebug_data[index], &value))
         result = value;
     return result;
 }

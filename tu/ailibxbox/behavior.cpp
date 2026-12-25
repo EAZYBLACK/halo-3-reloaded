@@ -234,11 +234,6 @@ struct cover_peek_state : c_behavior_state { short flags; short timer; short del
 #include "ai/prop_view.h"
 
 
-
-
-
-
-
 /* ---------------------------------------------------------------- objects, game time */
 
 /* ---------------------------------------------------------------- other records */
@@ -326,7 +321,6 @@ struct pursuit_member_state { char base[44]; long prop_ref_index; };
 #include "scenario/scenario_tag.h"
 #include "scenario/scenario.h"
 #include "ai/character_weapon_properties.h"
-struct formation_state : c_joint_behavior_data { short position_index, type; long ai_index; bool valid; long point_ref, point_ref_destination; };
 class c_fight_state_data : public c_behavior_state { public:  short firing_position_timer; short stop_timer; bool maneuver; bool disallow_crouch; bool
     use_current_position; bool ignore_lower_bound; };
 #include "ai/ai_player_tls.h"
@@ -604,7 +598,6 @@ static __forceinline float real_random_range(unsigned long *seed, float minimum,
 struct character_retreat_properties;
 
 
-
 struct child_entry;
 /* State extensions recovered from the development build. */
 namespace {
@@ -636,9 +629,6 @@ namespace {
 
 
 }
-
-
-
 
 
 static __forceinline float real_random(unsigned long *seed)
@@ -690,7 +680,6 @@ static __forceinline long game_time_seconds_to_ticks_round(float seconds)
 namespace {
 
 }
-
 
 
 typedef char behavior_child_entry_size[(sizeof(void *) != 4 || (sizeof(child_entry) == 40)) ? 1 : -1];
@@ -746,8 +735,6 @@ static __forceinline void joint_invitation_iterator_new(long actor_index, short 
     iterator->invitation_index = NONE;
     iterator->checking_clump = false;
 }
-
-
 
 
 static __forceinline void objective_task_request_search(short objective_index, short task_index)
@@ -821,7 +808,6 @@ static __forceinline prop_view *prop_view_from_ref(const prop_ref_datum *ref)
     }
     return view;
 }
-
 
 
 static __forceinline void natural_behavior_clear_layer_state(actor_datum *actor, short layer)
@@ -2933,7 +2919,7 @@ void behavior_vehicle_cover_control(long actor_index, c_behavior_state *state)
     if (vehicle_cover->finished != 0 && actor->path.step_index < actor->path.step_count) {
         long definition = *(long *)object_get_and_verify_type(actor->root_vehicle_index, 2);
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, definition);
-        actor_path_point *entry = &actor->path.steps[actor->path.step_index];
+        path_step *entry = &actor->path.steps[actor->path.step_index];
         float maximum_distance = 4.0f;
         if (properties->ai_cover_min_boost_distance > 0.0f)
             maximum_distance = properties->ai_cover_min_boost_distance;
@@ -3512,7 +3498,7 @@ long behavior_formation_activate(long actor_index, c_behavior_state *state)
 {
     long joint_index = NONE;
     bool success = false;
-    formation_state *data = (formation_state *)state;
+    c_formation_data *data = (c_formation_data *)state;
     joint_invitation_iterator iterator;
     joint_invitation_iterator_new(actor_index, 192, &iterator);
     invitation_data *invitation;
@@ -3568,8 +3554,6 @@ bool formation_get_position(long actor_index, short formation, short member_inde
 }
 
 
-
-
 static __forceinline real_vector2d *formation_vector_from_points(const real_point2d *a, const real_point2d *b, real_vector2d *vector)
 {
     vector->i = b->x - a->x;
@@ -3580,7 +3564,6 @@ static __forceinline float formation_dot_product(const real_vector2d *a, const r
 {
     return a->i * b->i + a->j * b->j;
 }
-
 
 
 // @address 0x54f670 ?formation_member_get_state@@YAPAVc_behavior_state@@PAUjoint_state_datum@@F@Z
@@ -3639,7 +3622,7 @@ bool formation_can_fire_on_target(long actor_index, short member_index, short fo
 void behavior_formation_control(long actor_index, c_behavior_state *behavior_state, joint_state_datum *joint_state)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    formation_state *data = (formation_state *)behavior_state;
+    c_formation_data *data = (c_formation_data *)behavior_state;
     if (joint_state->participants[0].actor_index != NONE) {
         actor_datum *leader = BEHAVIOR_DATUM_GET(actor_data, actor_datum, joint_state->participants[0].actor_index);
         const real_point2d *leader_position = &leader->position.body_position.xy;
@@ -4627,7 +4610,6 @@ void actor_request_search(long actor_index)
         objective_task_request_search(squad->objective_index, squad->task_index);
     }
 }
-
 
 
 // @address 0x554f78 ?behavior_search_sync_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
@@ -5960,7 +5942,6 @@ void behavior_destroy_obstacle_control(long actor_index, c_behavior_state *state
 }
 
 
-
 // @address 0x55bf58 ?behavior_destroy_obstacle_next@@YAFJPAVc_behavior_state@@0@Z
 short behavior_destroy_obstacle_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
 {
@@ -6055,8 +6036,6 @@ long behavior_emerge_activate(long actor_index, c_behavior_state *state)
     }
     return result;
 }
-
-
 
 
 // @address 0x55cc20 ?behavior_emerge_next@@YAFJPAVc_behavior_state@@0@Z
@@ -6633,8 +6612,6 @@ short behavior_search_get_desire(long search_actor_index, const s_behavior_input
 }
 
 
-
-
 static __forceinline bool behavior_is_allowed(long behavior, Behavior_header *header)
 {
  return header->disallowed != g_action_selection_nonce && (header->condition_flags & global_condition_flags) == global_condition_flags
@@ -6948,8 +6925,6 @@ short behavior_cure_isolation_next(long actor_index, c_behavior_state *state, c_
     }
     return result;
 }
-
-
 
 
 // @address 0x561288 ?behavior_cure_isolation_activate@@YA_NJPAVc_behavior_state@@@Z
@@ -7402,7 +7377,7 @@ short behavior_formation_select_actors(long actor_index, long joint_index, c_beh
 {
     short count = 0;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    formation_state *formation = (formation_state *)state;
+    c_formation_data *formation = (c_formation_data *)state;
     if (formation->ai_index != NONE) {
         ai_index_actor_iterator iterator;
         ai_index_actor_iterator_new(formation->ai_index, &iterator);
@@ -7634,7 +7609,6 @@ long pickup_find_passenger(long actor_index)
 }
 
 
-
 // @address 0x537f08 actor_is_firing_prolonged
 extern "C" unsigned char actor_is_firing_prolonged(long actor_index)
 {
@@ -7698,7 +7672,6 @@ extern "C" unsigned char actor_is_firing_prolonged(long actor_index)
 // @address 0x8b9ec8 ?g_precomputed_child_entries@@3PAPAUchild_entry@@A
 // @address 0x8beec8 ?g_precomputed_child_list_indices@@3PAY0BJ@Uprecomputed_child_list@@A
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z
-
 
 
 // @address 0xda9d8 ?behavior_self_preservation_next@@YAFJPAVc_behavior_state@@0@Z
@@ -7819,7 +7792,6 @@ short impulse_scary_target_retreat_get_impulse(long actor_index, c_behavior_stat
     }
     return result;
 }
-
 
 
 // @address 0xe1df8 ?proximity_melee_get_impulse@@YAFJPAVc_behavior_state@@@Z
@@ -9241,7 +9213,6 @@ bool behavior_posture_activate(long actor_index, c_behavior_state *state)
     }
     return result;
 }
-
 
 
 static __forceinline bool behavior13_vehicle_seat_count_test(long vehicle_index, short count)
@@ -11122,8 +11093,6 @@ short vehicle_entry_engage_get_impulse(long actor_index, c_behavior_state *state
         actor_attach_to_vehicle(actor_index, vehicle_index, false);
     return NONE;
 }
-
-
 
 
 static __forceinline float behavior_fast_vector_intersection_with_sphere(
@@ -13360,7 +13329,7 @@ bool behavior_formation_perform(long actor_index, c_behavior_state *state, joint
 {
     bool result = true;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    formation_state *data = (formation_state *)state;
+    c_formation_data *data = (c_formation_data *)state;
     joint_state_datum *joint = (joint_state_datum *)joint_state;
     if (joint->participants[0].actor_index == NONE) {
         result = false;
@@ -13460,7 +13429,7 @@ bool behavior_formation_perform(long actor_index, c_behavior_state *state, joint
                         if (joint->participants[member_index].status == 3) {
                             if (joint->participants[member_index].actor_index != actor_index) {
                                 short position_index = NONE;
-                                formation_state *member_state = (formation_state *)formation_member_get_state(joint_state, member_index);
+                                c_formation_data *member_state = (c_formation_data *)formation_member_get_state(joint_state, member_index);
                                 if (member_state)
                                     position_index = member_state->position_index;
                                 if (position_index != NONE) {
@@ -13893,10 +13862,6 @@ bool behavior_postombat_approach_perform(long actor_index, class c_behavior_stat
     }
     return result;
 }
-
-
-
-
 
 
 static __forceinline float behavior_pursuit_magnitude_squared(const real_vector3d *vector)

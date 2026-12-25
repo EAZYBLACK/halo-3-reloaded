@@ -6,7 +6,7 @@
 // @address 0x1d0f50 ?get_aabb_impl@c_mopp_bv_tree_shape@@UBAXABVphys_transform@@MAAVphys_aabb@@@Z
 // @address 0x1d1020 ?trace_ray_with_collector@c_mopp_bv_tree_shape@@UBAXABUphys_ray_input@@ABVphys_collision_proxy@@AAVphys_ray_hit_collector@@@Z
 #include "physics/physics_model_types.h"
-#include "physics/character_physics_shapes.h"
+#include "physics/physics_model_primitive.h"
 #include "physics/character_physics_shape_types.h"
 #include "physics/character_physics_capsule_types.h"
 #include "math/matrix_math_types.h"
@@ -147,10 +147,10 @@ public:
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
     }
 };
-struct physics_fixup_multi_sphere { s_character_physics_shape_properties properties; c_multi_sphere_shape shape; };
-struct physics_fixup_box { s_character_physics_shape_properties properties; c_box_shape shape; c_convex_transform_shape transform; };
-struct physics_fixup_triangle { s_character_physics_shape_properties properties; c_triangle_shape shape; };
-struct physics_fixup_convex { s_character_physics_shape_properties properties; c_convex_vertices_shape shape; };
+struct physics_fixup_multi_sphere { s_physics_model_primitive properties; c_multi_sphere_shape shape; };
+struct physics_fixup_box { s_physics_model_primitive properties; c_box_shape shape; c_convex_transform_shape transform; };
+struct physics_fixup_triangle { s_physics_model_primitive properties; c_triangle_shape shape; };
+struct physics_fixup_convex { s_physics_model_primitive properties; c_convex_vertices_shape shape; };
 struct physics_fixup_phantom { c_bv_shape bv_shape; c_phantom_shape phantom; };
 
 // Serialized extents agree with the corresponding canonical Havok layouts.
@@ -459,7 +459,7 @@ static __forceinline bool physics_model_definitions_is_collection(phys_shape *sh
         result = true;
     return result;
 }
-static __forceinline s_character_physics_shape_properties *physics_model_definitions_primitive(phys_shape *shape)
+static __forceinline s_physics_model_primitive *physics_model_definitions_primitive(phys_shape *shape)
 {
     if (shape->m_type == 25)
         shape = (phys_shape *)((phys_bounding_shape *)shape)->get_bounding_volume_shape();
@@ -472,7 +472,7 @@ static __forceinline s_character_physics_shape_properties *physics_model_definit
         else
             shape = (phys_shape *)((phys_convex_offset_shape *)shape)->get_child_shape();
     }
-    return (s_character_physics_shape_properties *)shape->m_user_data;
+    return (s_physics_model_primitive *)shape->m_user_data;
 }
 static __forceinline c_global_material_type physics_model_definitions_material_index(long name)
 {
@@ -506,7 +506,7 @@ long physics_model_compute_best_material_rigid_body(long model_index, long body_
     long material_name = 0;
     if (shape->m_type == 27)
         shape = (phys_shape *)((phys_bvh_tree_shape *)shape)->get_compound_shape();
-    s_character_physics_shape_properties *primitive;
+    s_physics_model_primitive *primitive;
     if (physics_model_definitions_is_collection(shape)) {
         const phys_shape_container *container = (phys_compound_shape *)shape;
         __declspec(align(16)) char buffer[512];
@@ -521,7 +521,7 @@ long physics_model_compute_best_material_rigid_body(long model_index, long body_
         if (!physics_model_definitions_material(material_name))
             material_name = material->fallback_name;
     }
-    global_material->m_index = primitive->runtime_material_type;
+    global_material->m_index = primitive->material_type;
     return material_name;
 }
 

@@ -49,7 +49,6 @@
 #include "networking/logic/storage/dynamic_matchmaking_hopper_statistics_types.h"
 #include "saved_games/content_catalogue.h"
 #include "interface/game_tag_parser.h"
-#include "interface/gui_screens/pregame_lobby/advanced_screen/hopper_statistics_types.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "game/game_results.h"
 #include "game/game_results_storage_types.h"
@@ -135,7 +134,7 @@ bool parse_xml_their_skill_range(void *context, wchar_t *buffer, long buffer_len
         c_static_wchar_string<1024> text;
         const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
         if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
                 text.print(L"%d-%d", criteria->searching_skill_range_min, criteria->searching_skill_range_max);
             }
@@ -157,7 +156,7 @@ bool parse_xml_their_skill_dynamic(void *context, wchar_t *buffer, long buffer_l
         c_static_wchar_string<1024> text;
         const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
         if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
                 long total = criteria->searching_skill_range_max;
                 long current = criteria->searching_skill_range_min;
@@ -185,7 +184,7 @@ bool parse_xml_their_size_minimum(void *context, wchar_t *buffer, long buffer_le
         c_static_wchar_string<1024> text;
         const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
         if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
                 text.print(game_engine_number_format(), criteria->searching_party_size_min);
             }
@@ -207,7 +206,7 @@ bool parse_xml_their_size_range(void *context, wchar_t *buffer, long buffer_leng
         c_static_wchar_string<1024> text;
         const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
         if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
                 text.print(L"%d-%d", criteria->searching_party_size_min, criteria->searching_party_size_max);
             }
@@ -229,7 +228,7 @@ bool parse_xml_their_size_dynamic(void *context, wchar_t *buffer, long buffer_le
         c_static_wchar_string<1024> text;
         const s_life_cycle_matchmaking_progress *progress = &screen->m_current_progress;
         if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3)) {
-            const s_matchmaking_search_criteria *criteria = &progress->search_criteria;
+            const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = &progress->search_criteria;
             if (criteria) {
                 long total = criteria->searching_party_size_max;
                 long current = criteria->searching_party_size_min;
@@ -278,7 +277,7 @@ static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long buf
             progress = current;
         if (progress) {
             long population;
-            const s_hopper_statistics *statistics = screen->get_hopper_statistics();
+            const s_matchmaking_single_hopper_statistics *statistics = screen->get_hopper_statistics();
             if (statistics && statistics->current_hopper_population >= 0)
                 population = statistics->current_hopper_population;
             else
@@ -619,7 +618,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long time)
     long state;
     c_gui_widget *roster = this->get_child_widget(_gui_list_widget, _matchmaking_searching_string_roster);
     c_gui_widget *bitmap = this->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_search_stage);
-    const s_hopper_statistics *statistics = get_hopper_statistics();
+    const s_matchmaking_single_hopper_statistics *statistics = get_hopper_statistics();
     long population = statistics && statistics->current_hopper_population > 0 ? statistics->current_hopper_population : -1;
     s_life_cycle_matchmaking_progress progress;
     network_life_cycle_get_matchmaking_progress(&progress);
@@ -918,7 +917,7 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
     if (screen) {
         c_static_wchar_string<1024> text;
         const s_life_cycle_matchmaking_progress *progress = screen->get_current_matchmaking_progress();
-        const s_matchmaking_search_criteria *criteria = 0;
+        const s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = 0;
         if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3))
             criteria = &progress->search_criteria;
         switch (parse_xml_stat) {
@@ -965,7 +964,7 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
         case _xml_stat_hopper_population:
             if (progress) {
                 long population;
-                const s_hopper_statistics *statistics = screen->get_hopper_statistics();
+                const s_matchmaking_single_hopper_statistics *statistics = screen->get_hopper_statistics();
                 if (statistics && statistics->current_hopper_population >= 0)
                     population = statistics->current_hopper_population;
                 else

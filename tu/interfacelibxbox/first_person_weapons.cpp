@@ -1747,7 +1747,7 @@ static __forceinline void first_person_weapons_compute_view_offset_matrix(long u
     const s_observer *observer = &g_observer_globals->observers[user_index];
     float tangent = tan(0.5f * observer->camera_result.vertical_field_of_view);
     float yaw = atan(0.0f);
-    float pitch = atan(tangent * observer->view_offset.vertical);
+    float pitch = atan(tangent * observer->view_offset.j);
     matrix3x3_rotation_from_angles(&view_matrix->rotation, -yaw, -pitch, 0.0f);
     view_matrix->position = *global_origin3d;
     // PC: drop the viewmodel slightly in Z when Crosshair Position is Centered (0 deg pitch) so the gun and muzzle

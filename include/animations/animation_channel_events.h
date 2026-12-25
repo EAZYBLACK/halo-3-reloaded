@@ -10,11 +10,11 @@ class c_animation_manager;
 class c_model_animation_graph;
 class c_model_animation;
 struct s_animation_event_data;
-struct s_animation_compute_orientations_aiming_screen_bounds;
+struct animation_aiming_screen_bounds;
 enum e_animation_playback_flag_bits;
 
 extern "C" void compute_node_orientations_from_blend_screen(long graph_index, c_animation_id animation_id, long node_count, float yaw, float pitch,
- const s_animation_compute_orientations_aiming_screen_bounds *bounds, float weight, const c_static_flags_no_init<255> *node_flags,
+ const animation_aiming_screen_bounds *bounds, float weight, const c_static_flags_no_init<255> *node_flags,
  real_orientation *orientations);
 
 #include "animations/animation_node_orientations.h"

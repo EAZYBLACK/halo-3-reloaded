@@ -14,7 +14,7 @@ struct s_multiplayer_customized_model_selection
     short flags;
     short padding;
     long unlocked_by_achievement;
-    c_typed_tag_block<s_object_region_permutation> customized_bits;
+    c_typed_tag_block<s_model_customization_region> customized_bits;
 };
 
 struct s_multiplayer_customized_model_region

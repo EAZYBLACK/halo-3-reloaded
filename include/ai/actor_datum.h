@@ -77,14 +77,6 @@ struct actor_danger_zone {
     short ticks;
 };
 
-// One 28-byte step of an actor's path (actor_path + 0x40).
-struct actor_path_point {
-    short type;                            // (-1 when absolute)
-    short flags;
-    c_sector_ref sector_ref;
-    c_hint_ref hint_ref;
-    c_ai_point3d point;
-};
 
 // The path the actor is following (actor_datum + 0x72c).
 struct actor_path {
@@ -100,7 +92,7 @@ struct actor_path {
     c_flags_no_init<long, short, 8> ignorable_object_flags;
     signed char step_count;
     signed char step_index;
-    actor_path_point steps[4];
+    path_step steps[4];
 };
 
 // One candidate turn of a ground vehicle (generate_turns / rate_turn / test_turn), and the turn a directional ground
@@ -612,7 +604,6 @@ typedef char actor_datum_off_path_failures[((int)&((actor_datum *)0)->path_failu
 typedef char actor_datum_off_persistent[((int)&((actor_datum *)0)->persistent_movement == 0x820) ? 1 : -1];
 typedef char actor_datum_off_obstacle[((int)&((actor_datum *)0)->deceleration_object_index == 0x850) ? 1 : -1];
 typedef char actor_datum_off_obstacle_ticks[((int)&((actor_datum *)0)->deceleration_ticks == 0x854) ? 1 : -1];
-typedef char actor_path_point_off_hint[((int)&((actor_path_point *)0)->hint_ref == 8) ? 1 : -1];
 typedef char actor_datum_off_jump_aim[((int)&((actor_datum *)0)->jump_alignment_vector == 0x83c) ? 1 : -1];
 typedef char actor_datum_off_jump_horizontal[((int)&((actor_datum *)0)->jump_target_horizontal_velocity == 0x844) ? 1 : -1];
 typedef char actor_datum_off_jump_vertical[((int)&((actor_datum *)0)->jump_target_vertical_velocity == 0x848) ? 1 : -1];
@@ -620,7 +611,6 @@ typedef char actor_datum_off_jump_vertical[((int)&((actor_datum *)0)->jump_targe
 typedef char actor_datum_size_stim[(sizeof(behavior_stimulus) == 8) ? 1 : -1];
 typedef char actor_datum_size_position[(sizeof(actor_position_data) == 0x34) ? 1 : -1];
 typedef char actor_datum_size_danger_zone[(sizeof(actor_danger_zone) == 0x58) ? 1 : -1];
-typedef char actor_datum_size_path_point[(sizeof(actor_path_point) == 0x1c) ? 1 : -1];
 typedef char actor_datum_size_path[(sizeof(actor_path) == 0xb0) ? 1 : -1];
 typedef char actor_datum_size_actor[(sizeof(actor_datum) == 0xa8c) ? 1 : -1];
 typedef char actor_datum_off_vehicle_turn_index[(offsetof(actor_datum, turn) + offsetof(turn_info, turn_index) == 0x874) ? 1 : -1];

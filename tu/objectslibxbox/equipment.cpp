@@ -478,7 +478,7 @@ static __forceinline void havok_component_wake_all_bodies_in_phantoms(c_havok_co
 // Note: accepted C bridge differs from other callers' response and argument types.
 static __forceinline void object_deplete_body(long object_index, const s_damage_owner *owner, unsigned char reporting_info)
 {
-    s_destroy_routine_response response;
+    s_damage_response_data response;
     memset(&response, 0, sizeof(response));
     object_deplete_body_internal(object_index, 0, owner, &response, true, reporting_info);
 }

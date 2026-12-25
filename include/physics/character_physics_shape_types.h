@@ -3,11 +3,11 @@
 
 #include <stddef.h>
 #include "phys/phys_collide.h"
-#include "physics/character_physics_shapes.h"
+#include "physics/physics_model_primitive.h"
 
 struct s_character_physics_pill
 {
-    s_character_physics_shape_properties properties;
+    s_physics_model_primitive properties;
     phys_capsule_shape shape;
 };
 typedef char character_physics_pill_shape_offset[(offsetof(s_character_physics_pill, shape) == 0x20) ? 1 : -1];
@@ -41,7 +41,7 @@ typedef char character_physics_dead_sphere_size[(sizeof(void *) != 4 || sizeof(s
 // standing and crouching sphere shapes, each padded to 0x20.
 struct s_character_physics_spheres
 {
-    s_character_physics_shape_properties properties;
+    s_physics_model_primitive properties;
     phys_sphere_shape standing_shape;
 #if !defined(_WIN64) && !defined(__LP64__)
     char standing_padding[0x20 - sizeof(phys_sphere_shape)];

@@ -43,7 +43,7 @@ public:
         const struct s_observer_result *observer, bool unused);
     s_render_game_state::s_player_window *m_window_game_state;
     float m_render_exposure, m_illum_render_scale;
-    render_player_view_observer_flags m_observer_depth_of_field;
+    s_observer_depth_of_field m_observer_depth_of_field;
     c_patchy_fog m_patchy_fog;
     real_point3d last_position;
     real_vector3d last_forward;

@@ -185,8 +185,8 @@ void sound_effect_on_origin_sound_stop(long sound_index, long sound_datum_index,
     {
         sound_effect_manager_sound_datum *sound = datum_get<sound_effect_manager_sound_datum>(g_sound_data, sound_datum_index);
         s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), sound->effect_index);
-        if (sound->tracker != 0 && sound->tracker->stop != 0)
-            sound->tracker->stop(sound_index, sound_datum_index, stop_reason);
+        if (sound->tracker != 0 && sound->tracker->on_stop_proc != 0)
+            sound->tracker->on_stop_proc(sound_index, sound_datum_index, stop_reason);
         if (stop_reason != _sound_event_stop_reason_ended)
         {
             effect->flags |= 2;
@@ -425,7 +425,7 @@ void sound_effects_update()
 
 // @address 0x36680 k_sound_effect_impulse_callbacks
 // @rdata 0x82036680..0x820366dc
-const s_sound_event_callbacks k_sound_effect_impulse_callbacks =
+const s_sound_tracker k_sound_effect_impulse_callbacks =
 {
     sound_effect_track_origin_sound,
     sound_effect_notify_origin_in_channel,

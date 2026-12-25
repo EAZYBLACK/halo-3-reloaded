@@ -497,7 +497,7 @@ void observer_result_compute_parameters(s_observer_result *result)
     float vertical_half = 0.5f * result->vertical_field_of_view;
     float vertical_tangent = observer_tangent(vertical_half);
     float horizontal_angle = observer_arctan(0.0f);
-    float vertical_angle = observer_arctan(vertical_tangent * result->view_offset.vertical);
+    float vertical_angle = observer_arctan(vertical_tangent * result->view_offset.j);
     real_vector3d original_forward = result->forward;
     {
         real_matrix3x3 rotation;
@@ -839,11 +839,11 @@ void observer_result_clear(s_observer_result *observer_result)
     result->up = *global_up3d;
     result->horizontal_field_of_view = g_observer_default_field_of_view;
     result->aspect_ratio = k_observer_default_aspect_ratio;
-    float *horizontal_offset = &result->view_offset.horizontal;
+    float *horizontal_offset = &result->view_offset.i;
     *horizontal_offset = 0.0f;
-    result->view_offset.vertical = 0.0f;
-    unsigned long *flags = &result->depth_of_field.flags;
-    *flags &= ~1UL;
+    result->view_offset.j = 0.0f;
+    int *flags = &result->depth_of_field.flags;
+    *flags &= ~1;
     observer_result_compute_parameters(observer_result);
 }
 

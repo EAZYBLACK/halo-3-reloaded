@@ -51,7 +51,6 @@
 #include "interface/c_controller.h"
 #include "simulation/simulation_world.h"
 #include "memory/bitstream.h"
-#include "simulation/simulation_connection_statistics_types.h"
 #include "simulation/watcher_machine_collection_types.h"
 #include "simulation/simulation_machine_update_entry_types.h"
 #include "simulation/simulation_view_reason_types.h"
@@ -1113,12 +1112,12 @@ static __forceinline float simulation_range_fraction(float value, const s_simula
 }
 
 // @address 0x3b68d0 simulation_format_player_netdebug_data
-bool simulation_format_player_netdebug_data(long index, const s_simulation_connection_statistics *statistics, long *result)
+bool simulation_format_player_netdebug_data(long index, const s_simulation_player_netdebug_data *statistics, long *result)
 {
     bool valid = false;
     long maximum_value = g_network_configuration.netdebug_bar_maximum_count;
     long value = maximum_value;
-    if (statistics->metrics[0] != 0 && g_simulation_globals.simulation_in_online_networked_session != 0) {
+    if (statistics->client_rtt_msec != 0 && g_simulation_globals.simulation_in_online_networked_session != 0) {
         valid = true;
     }
     for (unsigned long metric = 0; metric < 4; ++metric) {
@@ -1126,17 +1125,17 @@ bool simulation_format_player_netdebug_data(long index, const s_simulation_conne
         float measured;
         switch (metric) {
         case 0:
-            measured = (float)statistics->metrics[0];
+            measured = (float)statistics->client_rtt_msec;
             break;
         case 1:
-            measured = (float)statistics->metrics[1] * 0.1f;
+            measured = (float)statistics->client_packet_rate * 0.1f;
             break;
         case 2:
-            measured = (float)statistics->metrics[2] * 0.1f;
+            measured = (float)statistics->client_bandwidth_bps * 0.1f;
             measured *= 1024.0f;
             break;
         case 3:
-            measured = (float)statistics->metrics[3];
+            measured = (float)statistics->client_packet_loss;
             break;
         default:
             // match: 0x3b68d0: unreachable hint omits dead branch check
@@ -1508,10 +1507,10 @@ bool simulation_update_player_netdebug_data(long player_index, s_simulation_play
                                 ++client_count;
                         }
                         if (client_count > 0) {
-                            netdebug_data->values[4] = (short)network_bandwidth_compute_average(client_count, rtt);
-                            netdebug_data->values[5] = (short)network_bandwidth_compute_average(client_count, packet_rate);
-                            netdebug_data->values[6] = (short)network_bandwidth_compute_average(client_count, bandwidth);
-                            netdebug_data->values[7] = (short)network_bandwidth_compute_average(client_count, loss);
+                            netdebug_data->client_rtt_msec = (unsigned short)network_bandwidth_compute_average(client_count, rtt);
+                            netdebug_data->client_packet_rate = (unsigned short)network_bandwidth_compute_average(client_count, packet_rate);
+                            netdebug_data->client_bandwidth_bps = (unsigned short)network_bandwidth_compute_average(client_count, bandwidth);
+                            netdebug_data->client_packet_loss = (unsigned short)network_bandwidth_compute_average(client_count, loss);
                         }
                     } else {
                         long rtt;
@@ -1519,10 +1518,10 @@ bool simulation_update_player_netdebug_data(long player_index, s_simulation_play
                         long bandwidth;
                         long loss;
                         if (simulation_get_view_netdebug_data(world->get_client_view_by_machine_index(machine_index), &rtt, &packet_rate, &bandwidth, &loss)) {
-                            netdebug_data->values[4] = (short)rtt;
-                            netdebug_data->values[5] = (short)packet_rate;
-                            netdebug_data->values[6] = (short)bandwidth;
-                            netdebug_data->values[7] = (short)loss;
+                            netdebug_data->client_rtt_msec = (unsigned short)rtt;
+                            netdebug_data->client_packet_rate = (unsigned short)packet_rate;
+                            netdebug_data->client_bandwidth_bps = (unsigned short)bandwidth;
+                            netdebug_data->client_packet_loss = (unsigned short)loss;
                         }
                     }
                 }

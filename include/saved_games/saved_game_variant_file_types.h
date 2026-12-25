@@ -10,7 +10,7 @@ struct s_blf_chunk_game_variant
 {
     s_blf_header header;
     c_game_variant game_variant;
-    s_blf_chunk_game_variant();
+    __forceinline s_blf_chunk_game_variant() { header.setup('mpvr', sizeof(*this), 3, 1); }
 };
 
 struct s_blffile_game_variant : s_blffile_saved_game_file

@@ -42,7 +42,7 @@
 #include "render/views/patchy_fog.h"
 #include "render/views/world_view_types.h"
 #include "render/views/lightmap_shadows_view.h"
-#include "render/render_player_view_observer_flags_types.h"
+#include "camera/observer_depth_of_field_types.h"
 #include "math/real_math_trigonometry.h"
 // @address 0x7f0f88 ?global_scenario@@3PAUscenario@@A
 // @address 0x7f0f8c ?global_tag_instances@@3PBUcache_file_tag_instance@@B

@@ -14,11 +14,11 @@ bool matchmaking_requested_hopper_decode_function(c_bitstream *stream, void *dat
 void matchmaking_rematch_encode_function(c_bitstream *stream, const void *data, long size);
 bool matchmaking_rematch_decode_function(c_bitstream *stream, void *data, long size);
 
-struct s_matchmaking_criteria_basic;
-struct s_matchmaking_criteria_ranked;
+struct s_replicated_life_cycle_matchmaking_progress_searching_for_match;
+struct s_replicated_life_cycle_matchmaking_progress_configuring_match;
 
-extern "C" bool matchmaking_progress_decode_searching_for_match(c_bitstream *stream, s_matchmaking_criteria_basic *criteria);
-extern "C" bool matchmaking_progress_decode_configuring_match(c_bitstream *stream, s_matchmaking_criteria_ranked *criteria);
+extern "C" bool matchmaking_progress_decode_searching_for_match(c_bitstream *stream, s_replicated_life_cycle_matchmaking_progress_searching_for_match *criteria);
+extern "C" bool matchmaking_progress_decode_configuring_match(c_bitstream *stream, s_replicated_life_cycle_matchmaking_progress_configuring_match *criteria);
 extern "C" bool matchmaking_progress_search_criteria_decode_function(c_bitstream *stream, void *data, long size);
 
 extern "C" void matchmaking_hopper_encode_function(c_bitstream *stream, const void *data, long size);

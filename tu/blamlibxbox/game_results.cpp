@@ -1679,19 +1679,19 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
         if (player_update->exists)
         {
             if (player_update->statistics_valid)
-                game_results_apply_statistic_update(player_update->statistics, 51, results->statistics.values.player[index].statistics, 51);
+                game_results_apply_statistic_update(player_update->statistics, 51, results->statistics.player[index].statistics, 51);
             if (player_update->statistics_58_valid)
-                game_results_apply_statistic_update(player_update->statistics_58, 58, results->statistics.values.player[index].medals, 58);
+                game_results_apply_statistic_update(player_update->statistics_58, 58, results->statistics.player[index].medals, 58);
             if (player_update->statistics_49_valid)
             {
-                game_results_apply_statistic_update(player_update->statistics_49, 49, results->statistics.values.player[index].achievements, 49);
+                game_results_apply_statistic_update(player_update->statistics_49, 49, results->statistics.player[index].achievements, 49);
                 game_results_apply_achievement_update(index, player_update->statistics_49);
             }
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 if (player_update->damage[damage_index].valid)
                     game_results_apply_statistic_update(player_update->damage[damage_index].statistics, 5,
-                        results->statistics.values.player[index].damage_statistics[damage_index].statistics, 5);
+                        results->statistics.player[index].damage_statistics[damage_index].statistics, 5);
             }
         }
     }
@@ -1703,7 +1703,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
             const s_game_results_packet_player_vs_player_statistics *player_update = &update->player_vs_player_statistics[index][opponent];
             if (player_update->valid)
                 for (long statistic_index = 0; statistic_index < 2; ++statistic_index)
-                    game_results_apply_statistic_update(player_update->statistics, 2, results->statistics.values.player_vs_player[index][opponent], 2);
+                    game_results_apply_statistic_update(player_update->statistics, 2, results->statistics.player_vs_player[index][opponent], 2);
             player_vs_player_index++;
         }
     }
@@ -1711,7 +1711,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
     {
         const s_game_results_packet_team_statistics *team_update = &update->team_statistics[index];
         if (team_update->valid)
-            game_results_apply_statistic_update(team_update->statistics, 51, results->statistics.values.team[index].statistics, 51);
+            game_results_apply_statistic_update(team_update->statistics, 51, results->statistics.team[index].statistics, 51);
     }
     for (long index = 0; index < 16; ++index)
     {
@@ -1812,7 +1812,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         bool player_update_needed = false;
         game_results_calculate_statistics_update(
             game_results->statistics.player[absolute_player_index].game_statistics,
-            previous_state->statistics.values.player[absolute_player_index].game_statistics,
+            previous_state->statistics.player[absolute_player_index].game_statistics,
             51,
             &incremental_update->player_statistics[absolute_player_index].statistics_valid,
             incremental_update->player_statistics[absolute_player_index].statistics,
@@ -1820,7 +1820,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         player_update_needed |= incremental_update->player_statistics[absolute_player_index].statistics_valid;
         game_results_calculate_statistics_update(
             game_results->statistics.player[absolute_player_index].medals,
-            previous_state->statistics.values.player[absolute_player_index].medals,
+            previous_state->statistics.player[absolute_player_index].medals,
             58,
             &incremental_update->player_statistics[absolute_player_index].statistics_58_valid,
             incremental_update->player_statistics[absolute_player_index].statistics_58,
@@ -1828,7 +1828,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         player_update_needed |= incremental_update->player_statistics[absolute_player_index].statistics_58_valid;
         game_results_calculate_statistics_update(
             game_results->statistics.player[absolute_player_index].achievements,
-            previous_state->statistics.values.player[absolute_player_index].achievements,
+            previous_state->statistics.player[absolute_player_index].achievements,
             49,
             &incremental_update->player_statistics[absolute_player_index].statistics_49_valid,
             incremental_update->player_statistics[absolute_player_index].statistics_49,
@@ -1838,7 +1838,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         {
             game_results_calculate_statistics_update(
                 game_results->statistics.player[absolute_player_index].damage_statistics[damage_index].statistics,
-                previous_state->statistics.values.player[absolute_player_index].damage_statistics[damage_index].statistics,
+                previous_state->statistics.player[absolute_player_index].damage_statistics[damage_index].statistics,
                 5,
                 &incremental_update->player_statistics[absolute_player_index].damage[damage_index].valid,
                 incremental_update->player_statistics[absolute_player_index].damage[damage_index].statistics,
@@ -1855,7 +1855,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         {
             game_results_calculate_statistics_update(
                 game_results->statistics.player_vs_player[player_index][opponent_index],
-                previous_state->statistics.values.player_vs_player[player_index][opponent_index],
+                previous_state->statistics.player_vs_player[player_index][opponent_index],
                 2,
                 &incremental_update->player_vs_player_statistics[player_index][opponent_index].valid,
                 incremental_update->player_vs_player_statistics[player_index][opponent_index].statistics,
@@ -1868,7 +1868,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
     {
         game_results_calculate_statistics_update(
             game_results->statistics.team[team_index].statistics,
-            previous_state->statistics.values.team[team_index].statistics,
+            previous_state->statistics.team[team_index].statistics,
             51,
             &incremental_update->team_statistics[team_index].valid,
             incremental_update->team_statistics[team_index].statistics,

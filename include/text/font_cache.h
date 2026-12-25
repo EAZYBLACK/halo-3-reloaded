@@ -43,11 +43,11 @@ class c_synchronized_long;
 template<typename, typename, long> class c_flags;
 enum e_character_data_index;
 enum e_font_index;
-struct s_font_cache_character_metrics;
+struct s_font_character;
 struct s_font_cache_channel_block;
 struct font_cache_swap_definition;
 
-e_character_data_index character_data_allocate(c_font_cache_base *, e_font_index, s_font_cache_character_metrics *, long, const void *);
+e_character_data_index character_data_allocate(c_font_cache_base *, e_font_index, s_font_character *, long, const void *);
 void character_data_detach(c_font_cache_base *font_cache, e_character_data_index character_data_index);
 extern "C" long font_cache_try_and_get_character(void *, long, long, c_flags<long, unsigned long, 2>, void *, void *, void *);
 extern c_synchronized_long g_font_cache_initialized;

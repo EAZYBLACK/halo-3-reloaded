@@ -398,11 +398,11 @@ static bool looping_sound_parameters_equivalent(const void *, const void *)
 {
     return true;
 }
-static const s_sound_event_callbacks k_looping_sound_trackers = {
+static const s_sound_tracker k_looping_sound_trackers = {
     track_loop_track_sound, (void (*)(long, long, long, void *))looping_sound_in_channel, 0,
     looping_sound_update_output_properties, looping_sound_stop, 0, looping_sound_parameters_equivalent, 0
 };
-static const s_sound_event_callbacks k_looping_sound_detail_callbacks = {
+static const s_sound_tracker k_looping_sound_detail_callbacks = {
     (bool (*)(long, long, const void *, s_sound_source *))track_loop_detail_impulse_sound, 0, 0, 0, 0, 0,
     (bool (*)(const void *, const void *))are_detail_sounds_equivalent, 0
 };
@@ -1314,7 +1314,7 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                 sound->type = (signed char)type;
                 sound->playback_flags = loop->playback_flags;
                 sound->start_time = ((s_sound_manager_globals *)g_sound_manager_globals)->render_time;
-                sound->tracker = (const s_sound_event_callbacks *)&k_looping_sound_trackers;
+                sound->tracker = (const s_sound_tracker *)&k_looping_sound_trackers;
                 sound->fade_upper_time = 0;
                 sound->fade_lower_time = 0;
                 sound->override_voice_index = -1;

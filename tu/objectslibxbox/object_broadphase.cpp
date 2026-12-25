@@ -17,7 +17,7 @@
 #include "cache/restricted_memory_regions.h"
 #include "objects/objects.h"
 #include "objects/object_broadphase.h"
-#include "objects/object_broadphase_types.h"
+#include "objects/object_cluster_payload.h"
 #include "phys/phys_math.h"
 #include "phys/phys_typed_broadphase_handle_pair.h"
 #include "phys/phys_memory.h"
@@ -61,8 +61,8 @@ class phys_thread_memory;
 class phys_axis_sweep;
 struct s_object_broadphase;
 
-typedef char object_broadphase_handle_data_size[(sizeof(s_object_broadphase_handle_data) == 20) ? 1 : -1];
-typedef char object_broadphase_handle_data_cull_offset[(offsetof(s_object_broadphase_handle_data, object_collision_cull_flags) == 2) ? 1 : -1];
+typedef char object_broadphase_handle_data_size[(sizeof(s_object_cluster_payload) == 20) ? 1 : -1];
+typedef char object_broadphase_handle_data_cull_offset[(offsetof(s_object_cluster_payload, object_collision_cull_flags) == 2) ? 1 : -1];
 
 typedef char object_broadphase_sweep_nodes_offset[(offsetof(phys_axis_sweep, m_nodes) == 0x70) ? 1 : -1];
 
@@ -77,7 +77,7 @@ public:
         m_handle_id = 0;
         m_object_index = NONE;
     }
-    s_object_broadphase_handle_data m_payload;
+    s_object_cluster_payload m_payload;
     long m_object_index;
 };
 
@@ -237,8 +237,8 @@ static __forceinline object_datum *object_broadphase_aabb_datum(long object_inde
     return (object_datum *)object_header->datum;
 }
 
-// @address 0xf3a98 ?object_broadphase_set_handle_data@@YAXJPBUs_object_broadphase_handle_data@@@Z
-void object_broadphase_set_handle_data(long object_index, const s_object_broadphase_handle_data *data)
+// @address 0xf3a98 ?object_broadphase_set_handle_data@@YAXJPBUs_object_cluster_payload@@@Z
+void object_broadphase_set_handle_data(long object_index, const s_object_cluster_payload *data)
 {
     s_object_broadphase *broadphase = object_broadphase_get();
     if (broadphase->objects_in_broadphase)
@@ -341,8 +341,8 @@ void object_broaphase_load_from_game_state(long)
     *(void **)object_broadphase_get()->get_sweep() = g_object_broadphase_vtable_globals.sweep_vtable_pointer;
 }
 
-// @address 0x348e28 ?object_broadphase_add_object@@YAXJPBUs_object_broadphase_handle_data@@@Z
-void object_broadphase_add_object(long object_index, const s_object_broadphase_handle_data *data)
+// @address 0x348e28 ?object_broadphase_add_object@@YAXJPBUs_object_cluster_payload@@@Z
+void object_broadphase_add_object(long object_index, const s_object_cluster_payload *data)
 {
     if (object_broadphase_get()->objects_in_broadphase)
     {
@@ -432,7 +432,7 @@ bool object_broadphase_ray_cast(unsigned __int64 filter, unsigned long collision
 float c_object_broadphase_ray_cast_callback::add_broadphase_handle(const phys_broadphase_handle *broad_phase_handle, int cast_index)
 {
     const c_object_broadphase_handle *handle = static_cast<const c_object_broadphase_handle *>(broad_phase_handle);
-    const s_object_broadphase_handle_data *data = &handle->m_payload;
+    const s_object_cluster_payload *data = &handle->m_payload;
     long object_types = (m_flags.object_flags >> 1) & 0x3fff;
     if ((object_types & (1 << data->object_type)) != 0 &&
         (collision_compute_cull_flags(m_flags) & data->object_collision_cull_flags) == 0 &&
@@ -502,7 +502,7 @@ extern "C" void object_broadphase_add_all_objects(void)
             {
                 long object_index = iterator.get_index();
                 cluster_build_object_payload(object_index, &payload);
-                object_broadphase_add_object(object_index, (const s_object_broadphase_handle_data *)&payload);
+                object_broadphase_add_object(object_index, (const s_object_cluster_payload *)&payload);
             }
         }
     }

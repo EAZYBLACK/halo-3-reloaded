@@ -98,7 +98,7 @@ const float k_real_min = -FLT_MAX;
 #include "physics/havok_ray_collector.h"
 #include "physics/runtime_node_to_physics_model_rigid_body_index_mapping.h"
 #include "physics/havok_memory_globals.h"
-#include "physics/character_physics_shapes.h"
+#include "physics/physics_model_primitive.h"
 #include "physics/havok_penetration_collector.h"
 #include "math/real_constant_pool.h"
 #include "physics/havok_vehicle_physics_internals.h"
@@ -281,8 +281,8 @@ void phys_mat3_from_matrix3x3(class phys_mat3 * _sym_p0, struct real_matrix3x3 c
     havok_utilities_vector4_from_real_vector3d(&_sym_p0->m_column2, &matrix->up);
 }
 namespace {
-static __forceinline const s_character_physics_shape_properties *phys_shape_get_primitive(const phys_shape *shape) {
-    return (const s_character_physics_shape_properties *)shape->get_user_data();
+static __forceinline const s_physics_model_primitive *phys_shape_get_primitive(const phys_shape *shape) {
+    return (const s_physics_model_primitive *)shape->get_user_data();
 }
 }
 static __forceinline float havok_utilities_ray_dot_product3d(const real_vector3d *a, const real_vector3d *b) {
@@ -383,7 +383,7 @@ void c_penetration_collector::add_proxy_pair(const phys_collision_proxy &body_a,
         bool ignored = false;
         if (body_b.get_shape()->get_type_id() != 30 && body_b.get_shape()->get_user_data() != 0 &&
             (body_b.get_shape()->get_user_data() < 1 || body_b.get_shape()->get_user_data() > 16)) {
-            const s_character_physics_shape_properties *primitive = phys_shape_get_primitive(body_b.get_shape());
+            const s_physics_model_primitive *primitive = phys_shape_get_primitive(body_b.get_shape());
             ignored = primitive->phantom_block_index + 1 != 0;
         }
         if (!ignored) m_early_out = true;
@@ -1604,8 +1604,8 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
     } else {
         phys_ulong user_data = shape->get_user_data();
         if (user_data != 0 && (user_data < 1 || user_data > 16)) {
-            const s_character_physics_shape_properties *surface_data = (const s_character_physics_shape_properties *)user_data;
-            material->m_index = surface_data->runtime_material_type;
+            const s_physics_model_primitive *surface_data = (const s_physics_model_primitive *)user_data;
+            material->m_index = surface_data->material_type;
             *friction = surface_data->friction;
             *restitution = surface_data->restitution;
             return;
@@ -1762,7 +1762,7 @@ extern "C" bool calculate_havok_surface_collision(bool ignore_surface_side, bool
         invalid = true;
     } else if (component_index != -1 && body_b->get_shape()->get_type_id() != 30 && body_b->get_shape()->get_user_data() != 0 &&
         (body_b->get_shape()->get_user_data() < 1 || body_b->get_shape()->get_user_data() > 16)) {
-        const s_character_physics_shape_properties *primitive = phys_shape_get_primitive(body_b->get_shape());
+        const s_physics_model_primitive *primitive = phys_shape_get_primitive(body_b->get_shape());
         ignored = primitive->phantom_block_index != -1;
     }
     if (!invalid && !ignored && shape->get_type_id() == 3 && rigid_body) {

@@ -16,7 +16,7 @@ long sound_effect_manager_create_manual(long playback_index, float scale);
 void sound_effects_update();
 extern "C" void sound_effect_manager_stop_all(void);
 
-struct s_sound_event_callbacks;
+struct s_sound_tracker;
 struct s_sound_source;
 struct s_sound_effect_definition;
 
@@ -33,6 +33,6 @@ enum e_sound_effect_refresh_state
     _sound_effect_refresh_stop = 2
 };
 void sound_effect_update_components_internal(long effect_index, e_sound_effect_refresh_state refresh_state);
-extern "C" const s_sound_event_callbacks k_sound_effect_impulse_callbacks;
+extern "C" const s_sound_tracker k_sound_effect_impulse_callbacks;
 
 #endif // SOUND_SOUND_EFFECT_MANAGER_H

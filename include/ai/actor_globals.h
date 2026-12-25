@@ -5,6 +5,7 @@
 #include "math/real_math_types.h"
 #include "structures/cluster_bit_vectors.h"
 #include <stddef.h>
+#include "ai/event_handling_sound_types.h"
 
 struct ai_mission_critical_actor {
     long object_index;
@@ -15,17 +16,6 @@ struct ai_mission_critical_actor {
 };
 typedef ai_mission_critical_actor s_mission_critical;
 
-// Pending sound entry: ai_handle_spatial_effect reads 28-byte entries at globals + 0x40.
-struct s_ai_sound_slot {
-    short type;
-    short volume;
-    short count;
-    short pad6;
-    real_point3d position;
-    long time;
-    long expiration_time;
-};
-typedef char ai_sound_slot_size[(sizeof(s_ai_sound_slot) == 28) ? 1 : -1];
 
 // AI update state stored in thread-local storage.
 struct ai_globals_type {
@@ -55,7 +45,7 @@ struct ai_globals_type {
     long last_shout_time[2];
     unsigned short spatial_effects_first_index;
     unsigned short spatial_effects_last_index;
-    s_ai_sound_slot spatial_effects[32];
+    ai_sound_data spatial_effects[32];
     bool grenades_enabled;
     long infection_allowed_time;
     short mounted_weapon_unit_count;

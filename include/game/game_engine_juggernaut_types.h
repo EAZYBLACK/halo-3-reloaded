@@ -31,13 +31,5 @@ __forceinline s_juggernaut_globals &s_game_engine_globals::juggernaut()
     return *(s_juggernaut_globals *)multiplayer_globals_storage;
 }
 
-struct s_juggernaut_simulation_state {
-    s_game_engine_state_data global_state;
-    short juggernaut_absolute_player_index;
-    unsigned char juggernaut_delay_seconds;
-    unsigned char juggernaut_has_visited_zone;
-};
-
-typedef char juggernaut_simulation_player_offset[(offsetof(s_juggernaut_simulation_state, juggernaut_absolute_player_index) == 0x2c) ? 1 : -1];
 
 #endif // GAME_GAME_ENGINE_JUGGERNAUT_TYPES_H

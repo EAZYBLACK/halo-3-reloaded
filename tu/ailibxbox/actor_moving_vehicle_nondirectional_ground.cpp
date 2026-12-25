@@ -200,7 +200,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                     on_path = true;
                 if (on_path)
                 {
-                    actor_path_point *entry = &path->steps[path->step_index];
+                    path_step *entry = &path->steps[path->step_index];
                     if (entry->type == 1)
                     {
                         ai_point_get_position(&entry->point, &jump_point);

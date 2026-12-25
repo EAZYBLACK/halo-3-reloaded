@@ -1,7 +1,6 @@
 #ifndef AI_PATH_RESULT_H
 #define AI_PATH_RESULT_H
 #include <stddef.h>
-#include "ai/path_point_types.h"
 #include "ai/path_types.h"
 #include "math/real_math.h"
 
@@ -33,7 +32,7 @@ struct path_result
     short ignorable_object_flags;
     char step_count;
     char step_index;
-    path_point steps[4];
+    path_step steps[4];
     union { path_error_info error_info; struct { short error_stage; short error_num_thresholds; long error_failed_threshold[6]; }; };
 };
 typedef char path_destination_size[(sizeof(c_path_destination) == 0x24) ? 1 : -1];

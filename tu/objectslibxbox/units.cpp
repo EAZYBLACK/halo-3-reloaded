@@ -6596,7 +6596,7 @@ void unit_place(long unit_index, s_scenario_unit_datum *scenario_unit)
     if ((scenario_unit->flags & 1) != 0)
     {
         unit->unit.m_unit_flags.set(_unit_placed_here_dead_bit, true);
-        s_destroy_routine_response response;
+        s_damage_response_data response;
         memset(&response, 0, sizeof(response));
         response.suppress_damage_effects = true;
         object_deplete_body_internal(unit_index, 0, damage_owner_unknown(), &response, true, 0);

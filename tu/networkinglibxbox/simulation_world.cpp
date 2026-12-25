@@ -94,6 +94,7 @@
 #include "game/game_simulation_predicates.h"
 #include "networking/messages/network_message_handler_types.h"
 #include "networking/network_time_since_access.h"
+#include "networking/messages/network_messages_simulation.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "cseries/cseries.h"
 extern "C" void port_write_error(const char *text);
@@ -124,11 +125,6 @@ struct s_simulation_queued_update {
     s_simulation_queued_update *next_node;
 };
 
-struct s_simulation_player_acknowledgement {
-    unsigned long player_valid_mask;
-    unsigned long player_in_game_mask;
-    s_player_identifier player_identifiers[16];
-};
 
 // match: 0x3d3300, 0x3d2e60: compact lifecycle layout differs from the virtual database interface; see field-disputes.tsv.
 struct s_simulation_world_database_initialization {
@@ -1664,7 +1660,7 @@ void c_simulation_world::send_player_acknowledgements(bool force)
     if (view && view->established()) {
         unsigned long acknowledgement_type;
         s_machine_identifier machines[16];
-        s_simulation_player_acknowledgement message;
+        s_network_message_player_acknowledge message;
         if (((c_simulation_watcher *)m_watcher)->get_pending_acknowledgement(force,
             &acknowledgement_type, machines, &message.player_valid_mask, &message.player_in_game_mask, message.player_identifiers))
             view->send_message(_network_message_type_player_acknowledge, sizeof(message), &message, false);

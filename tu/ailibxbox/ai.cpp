@@ -2264,9 +2264,6 @@ extern "C" void actor_move_initialize(void)
     }
 }
 
-// sound ring slot (28 bytes): pending-AI-sound view of ai_sound_data-sized entries at ai_globals+64
-
-
 static __forceinline void ai_sound_discard_head(short tail,
     unsigned short *head) { long index = (short)*head; if (tail == index) *head = (index + 1) & 31; }
 static __forceinline real_vector3d *ai_sound_vector_from_points(const real_point3d *a, const real_point3d *b, real_vector3d *result)
@@ -2286,7 +2283,7 @@ extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *
     ai_globals_type *ring = ai_globals;
     unsigned char notify = true;
     short reusable_index = -1;
-    s_ai_sound_slot *slot = 0;
+    ai_sound_data *slot = 0;
     unsigned short raw_index = ring->spatial_effects_first_index;
     long current_index = (short)raw_index;
     float tick_rate = (float)game_time_globals->tick_rate;
@@ -2298,15 +2295,15 @@ extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *
     if (current_index != (short)ring->spatial_effects_last_index)
     {
         do {
-            s_ai_sound_slot *entry = &ring->spatial_effects[current_index];
+            ai_sound_data *entry = &ring->spatial_effects[current_index];
             bool matches = false;
             if (sound_type == ring->spatial_effects[current_index].type)
             {
                 real_vector3d displacement;
-                if (ai_sound_square(ai_sound_vector_from_points(&entry->position, position, &displacement)) < 1.0f)
+                if (ai_sound_square(ai_sound_vector_from_points(&entry->spatial.position, position, &displacement)) < 1.0f)
                     matches = true;
             }
-            if (ring->spatial_effects[current_index].time <= expire_cutoff)
+            if (ring->spatial_effects[current_index].spatial.last_tick <= expire_cutoff)
             {
                 ring->spatial_effects[current_index].type = -1;
                 if (current_index == (short)ring->spatial_effects_first_index)
@@ -2317,23 +2314,23 @@ extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *
             else if (matches)
             {
                 slot = &ring->spatial_effects[(short)raw_index];
-                short count = slot->count + 1;
-                slot->count = count;
+                short count = slot->spatial.count + 1;
+                slot->spatial.count = count;
                 long emit = notify;
-                if (slot->time >= notify_cutoff) emit = 0;
+                if (slot->spatial.last_tick >= notify_cutoff) emit = 0;
                 notify = (unsigned char)emit;
-                if (slot->time < average_cutoff)
-                    slot->position = *position;
+                if (slot->spatial.last_tick < average_cutoff)
+                    slot->spatial.position = *position;
                 else
                 {
-                    float previous_x = slot->position.x;
-                    float previous_y = slot->position.y;
-                    float previous_z = slot->position.z;
+                    float previous_x = slot->spatial.position.x;
+                    float previous_y = slot->spatial.position.y;
+                    float previous_z = slot->spatial.position.z;
                     float contribution = 1.0f / (float)count;
                     const float &previous_contribution = 1.0f - contribution;
-                    slot->position.x = position->x * contribution + previous_x * previous_contribution;
-                    slot->position.y = position->y * contribution + previous_y * previous_contribution;
-                    slot->position.z = position->z * contribution + previous_z * previous_contribution;
+                    slot->spatial.position.x = position->x * contribution + previous_x * previous_contribution;
+                    slot->spatial.position.y = position->y * contribution + previous_y * previous_contribution;
+                    slot->spatial.position.z = position->z * contribution + previous_z * previous_contribution;
 
                 }
                 break;
@@ -2357,12 +2354,12 @@ extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *
         slot = &ring->spatial_effects[new_index];
         slot->type = sound_type;
         slot->volume = volume;
-        slot->count = notify;
-        slot->position = *position;
-        slot->time = time;
+        slot->spatial.count = notify;
+        slot->spatial.position = *position;
+        slot->spatial.last_tick = time;
     }
     if ((unsigned char)notify)
-        handle_sound(-1, object_index, 2, true, (ai_sound_data *)slot);
+        handle_sound(-1, object_index, 2, true, slot);
 }
 
 

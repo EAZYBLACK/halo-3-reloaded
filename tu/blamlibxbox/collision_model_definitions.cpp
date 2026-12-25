@@ -19,7 +19,7 @@
 #include "tag_files/tag_groups.h"
 #include "structures/structure_bsp_tag.h"
 #include "physics/collision_model_definition_types.h"
-#include "structures/structure_instanced_geometry_types.h"
+#include "structures/structure_instanced_geometry_definition.h"
 #include "structures/structure_instanced_geometry.h"
 #include "memory/datum_index.h"
 #ifdef HALO3_64BIT
@@ -28,9 +28,9 @@
 #include "physics/physics_model_shape_internal.h"
 #endif
 
-typedef char instanced_geometry_resource_size[(sizeof(s_structure_instanced_geometry_resource) == 0xb8) ? 1 : -1];
-typedef char instanced_geometry_resource_collision_offset[(offsetof(s_structure_instanced_geometry_resource, bsp) == 0x14) ? 1 : -1];
-typedef char instanced_geometry_resource_mopp_offset[(offsetof(s_structure_instanced_geometry_resource, mopp_codes) == 0x80) ? 1 : -1];
+typedef char instanced_geometry_resource_size[(sizeof(structure_instanced_geometry_definition) == 0xb8) ? 1 : -1];
+typedef char instanced_geometry_resource_collision_offset[(offsetof(structure_instanced_geometry_definition, bsp) == 0x14) ? 1 : -1];
+typedef char instanced_geometry_resource_mopp_offset[(offsetof(structure_instanced_geometry_definition, mopp_codes) == 0x80) ? 1 : -1];
 
 #ifdef HALO3_64BIT
 static void unpack_collision_bsp_physics_block_64(s_tag_block *block)
@@ -103,14 +103,14 @@ bool structure_bsp_fixup_havok_definitions(long handle, void *list)
     s_structure_bsp_resources *resources = (s_structure_bsp_resources *)list;
     s_structure_bsp_resources *resources_alias = resources;
     for (int i = 0; i < resources->instanced_geometry_definitions.count; i = i + 1) {
-        s_structure_instanced_geometry_resource *entries = (s_structure_instanced_geometry_resource *)
+        structure_instanced_geometry_definition *entries = (structure_instanced_geometry_definition *)
             resources_alias->instanced_geometry_definitions.address;
         ::havok_mopp_code_definitions_fixup(&entries[i].mopp_codes);
     }
     for (int attachment_index = 0; attachment_index < definition->instanced_geometry_instances.count; attachment_index = attachment_index + 1) {
         structure_instanced_geometry_instance *instance = &((structure_instanced_geometry_instance *)
             definition->instanced_geometry_instances.address)[attachment_index];
-        s_structure_instanced_geometry_resource *entry = &((s_structure_instanced_geometry_resource *)
+        structure_instanced_geometry_definition *entry = &((structure_instanced_geometry_definition *)
             resources->instanced_geometry_definitions.address)[instance->definition_block_index];
         if (instance->physics_count > 0) {
             collision_bsp_physics_fixup((s_collision_bsp_physics_definition *)instance->bsp_physics.address, 0,

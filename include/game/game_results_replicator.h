@@ -4,7 +4,6 @@
 #include "game/game_results_player_data.h"
 #include "game/game_results_statistics_types.h"
 struct s_results_players { s_game_results_player_data player[16]; };
-struct s_results_statistics { union { char data[19424]; s_game_results_statistics values; }; };
 struct s_game_results_machine_data { union { char data[352]; s_entry machine[16]; }; };
 struct s_game_results_incremental
 {
@@ -15,7 +14,7 @@ struct s_game_results_incremental
     long finish_time;
     s_results_players players;
     s_game_results_teams teams;
-    s_results_statistics statistics;
+    s_game_results_statistics statistics;
     s_game_results_machine_data machines;
 };
 class c_simulation_view;

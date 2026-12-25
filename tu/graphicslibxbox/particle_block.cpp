@@ -95,7 +95,7 @@ struct particle_block_queue_system;
 #include "gpu_particle/particle_block_bounds_types.h"
 #include "gpu_particle/contrail_target_entry.h"
 #include "rasterizer/c_rasterizer_constant_table_ref.h"
-#include "render/render_player_view_observer_flags_types.h"
+#include "camera/observer_depth_of_field_types.h"
 #include "render/lighting_interface.h"
 #include "effects/particle_system.h"
 #include "effects/particle_emitter.h"

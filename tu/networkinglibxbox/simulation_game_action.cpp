@@ -141,12 +141,6 @@ struct s_simulation_grenade_initiate_event_data
     long grenade_type;
 };
 
-struct s_game_action_melee_event_data
-{
-    long clang_effect_index;
-    real_point3d position;
-    real_vector3d forward;
-};
 
 struct s_simulation_reload_event_data
 {
@@ -394,8 +388,6 @@ static __forceinline long simulation_game_action_breakable_group_count(long bsp_
     return groups;
 }
 // @address 0x3c0ab0 ?simulation_action_breakable_surfaces_create@@YAXXZ
-
-
 
 
 // @address 0x3c13d0 ?simulation_action_damage_section_response@@YAXJJJW4e_damage_section_response_type@@@Z
@@ -1676,7 +1668,7 @@ extern "C" void simulation_action_unit_melee_clang(long type, const real_point3d
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_in_range(mode) && simulation_game_action_not_idle(mode) && !game_is_playback())
     {
-        s_game_action_melee_event_data data;
+        s_simulation_unit_melee_clang_event_data data;
         memset(&data, 0, sizeof(data));
         data.clang_effect_index = type;
         data.position = *position;
@@ -1806,7 +1798,6 @@ extern "C" void simulation_request_drop_weapon(long unit_index, short set_index)
 }
 
 
-
 static __forceinline real_matrix3x3 *simulation_game_action_matrix3x3_from_forward_and_up(
     real_matrix3x3 *matrix, const real_vector3d *forward, const real_vector3d *up)
 {
@@ -1920,7 +1911,8 @@ extern "C" void simulation_request_unit_throw_release(
 extern "C" void simulation_request_unit_melee_damage(long unit_index,
     long damage_definition_index,
     long clang_damage_definition_index,
-    const s_simulation_unit_melee_damage_target *damage_target)
+    const s_unit_player_melee_damage_target *damage_target,
+    bool predicted)
 {
     if (simulation_query_local_predictive_control(unit_index, 1))
     {
@@ -1950,7 +1942,7 @@ extern "C" void simulation_request_unit_melee_damage(long unit_index,
         {
             event_data.impact_point = damage_target->impact_point;
             event_data.impact_normal = damage_target->impact_normal;
-            event_data.global_material_index = damage_target->global_material_type;
+            event_data.global_material_index = damage_target->global_material_type.m_index;
             event_data.scale = damage_target->scale;
             event_data.damage_reporting_info = damage_target->damage_reporting_info;
             if (damage_target->object_material_index != -1 && damage_target->object_material_index >= 0 && damage_target->object_material_index < 32)
@@ -1976,8 +1968,6 @@ extern "C" void simulation_request_unit_melee_damage(long unit_index,
             g_network_configuration.simulation_events[_simulation_event_type_unit_melee_damage].cancel_timer_milliseconds);
     }
 }
-
-
 
 
 // @address 0x3c2be8 ?simulation_request_player_editor@@YAXJW4e_player_editor_request_type@@_NJ@Z
@@ -2347,5 +2337,5 @@ typedef char simulation_projectile_impact_event_size[(sizeof(s_simulation_projec
 typedef char simulation_weapon_fire_event_size[(sizeof(s_simulation_weapon_fire_event_data) == 0x33c) ? 1 : -1];
 typedef char simulation_editor_event_size[(sizeof(s_player_editor_request_event_data) == 120) ? 1 : -1];
 typedef char simulation_grenade_release_event_size[(sizeof(s_game_action_grenade_release_data) == 60) ? 1 : -1];
-typedef char simulation_grenade_throw_size[(sizeof(s_simulation_unit_melee_damage_target) == 60) ? 1 : -1];
+typedef char simulation_grenade_throw_size[(sizeof(s_unit_player_melee_damage_target) == 60) ? 1 : -1];
 typedef char simulation_grenade_throw_event_size[(sizeof(s_simulation_unit_melee_damage_event_data) == 60) ? 1 : -1];

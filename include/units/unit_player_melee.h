@@ -20,8 +20,8 @@ struct s_unit_player_melee_damage_target {
     bool disable_death;
 };
 
-// Preserve the units.cpp caller's existing five-argument C-linkage view.
 extern "C" void simulation_request_unit_melee_damage(
-    long unit_index, long effect_index, long clang_effect_index, const s_unit_player_melee_damage_target *target, bool predicted);
+    long unit_index, long damage_definition_index, long clang_damage_definition_index,
+    const s_unit_player_melee_damage_target *damage_target, bool predicted);
 
 #endif // UNITS_UNIT_PLAYER_MELEE_H

@@ -22,7 +22,7 @@ enum { k_keycap_first = 0xe800, k_keycap_stride = 128 };
 // The character of the key a binding label names ("Enter", "F1", "Esc": port_input_kbm_control_label), or 0 when the
 // pack has no key for it (the caller writes the label as text instead).
 PORT_MS_ABI unsigned port_keycap_character(const char *label, enum e_port_keycap_color color);
-// Native s_font_cache_character_metrics immediately followed by packed ARGB4444 pixels: the baked strike nearest
+// Native s_font_character immediately followed by packed ARGB4444 pixels: the baked strike nearest
 // `line_height`, used for layout and as a fallback if the font atlas is unavailable.
 PORT_MS_ABI const void *port_keycap_record(unsigned character, int line_height);
 // The binding a keycap character names (0 for any other character). Its key is drawn with the label in capitals.

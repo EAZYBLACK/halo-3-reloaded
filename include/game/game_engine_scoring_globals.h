@@ -15,7 +15,6 @@
 #include "items/multiplayer_weapon_tracker.h"
 #include "game/game_engine_event_data.h"
 #include "simulation/game_interface/simulation_game_action.h"
-#include "simulation/simulation_connection_statistics_types.h"
 #include "simulation/simulation_player_netdebug_data_types.h"
 
 typedef c_map_variant s_game_engine_map_info;
@@ -209,11 +208,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
     c_game_statborg stats;
     s_player_navpoint_data player_navpoint_data[16];
     long last_netdebug_update_time;                /* game_engine_update broadcasts player updates every 3 s */
-    union
-    {
-        s_simulation_connection_statistics connection_statistics[16];
-        s_simulation_player_netdebug_data player_netdebug_data[16];
-    };
+    s_simulation_player_netdebug_data player_netdebug_data[16];
     c_multiplayer_candy_monitor_manager candy_monitor_manager;
 
     __forceinline c_multiplayer_candy_monitor_manager *get_candy_monitor_manager()
@@ -256,7 +251,6 @@ typedef char game_engine_editor_mode_offset[
     ((offsetof(s_game_engine_globals, runtime_map_variant) + offsetof(c_map_variant, m_game_engine_subtype)) == 0x194) ? 1 : -1];
 
 typedef char game_engine_globals_size[(sizeof(s_game_engine_globals) == 0x157f0) ? 1 : -1];
-typedef char game_engine_connection_statistics_offset[(offsetof(s_game_engine_globals, connection_statistics) == 0x10438) ? 1 : -1];
 
 
 typedef char game_engine_dead_player_records_offset[(offsetof(s_game_engine_globals, dead_player_records) == 0xf9a8) ? 1 : -1];

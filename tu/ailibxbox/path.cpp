@@ -28,7 +28,6 @@
 #include "ai/path_flying.h"
 #include "ai/path_smoothing.h"
 #include "ai/sector.h"
-#include "ai/path_point_types.h"
 struct path_state;
 struct path_debug_storage;
 struct path_state;

@@ -44,11 +44,11 @@ extern "C" bool simulation_get_machine_active_in_game(const s_machine_identifier
 extern "C" unsigned long simulation_world_get_acknowledged_player_mask(const c_simulation_world *w);
 extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates, long *updates_read);
 
-struct s_simulation_connection_statistics;
+struct s_simulation_player_netdebug_data;
 
 void simulation_prepare_to_load_saved_game(long);
 bool simulation_film_start_recording();
-extern "C" bool simulation_format_player_netdebug_data(long index, const s_simulation_connection_statistics *statistics, long *result);
+extern "C" bool simulation_format_player_netdebug_data(long index, const s_simulation_player_netdebug_data *statistics, long *result);
 bool saved_film_snippet_update_after_simulation_update(const simulation_update *update, s_simulation_update_metadata *);
 
 extern "C" bool g_simulation_authority_enabled;

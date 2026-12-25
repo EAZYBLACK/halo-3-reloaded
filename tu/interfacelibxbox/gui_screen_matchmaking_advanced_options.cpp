@@ -13,7 +13,7 @@
 #include "cseries/cseries.h"
 #include "interface/c_gui_screen_widget.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
-#include "interface/gui_screens/pregame_lobby/advanced_screen/hopper_statistics_types.h"
+#include "networking/session/network_session_parameter_matchmaking_types.h"
 #include "interface/user_interface_allocation.h"
 #include "networking/logic/logic_matchmaking_seeker_search_types.h"
 #include "networking/logic/storage/dynamic_matchmaking_hopper_statistics_types.h"
