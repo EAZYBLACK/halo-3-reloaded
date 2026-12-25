@@ -456,9 +456,9 @@ static void sync_virtual_bot_peer_properties(c_network_session *session)
         desired.peer_estimated_upstream_bandwidth_bps = 0xA00000;
         desired.peer_upstream_estimate_is_reliable = false;
         desired.peer_nat_type = 1; // Open
-        desired.connectivity_badness_rating = 100;
-        desired.host_badness_rating = 0;
-        desired.client_badness_rating = 100; // Worst host badness as belt-and-suspenders
+        desired.connectivity_badness_rating = 0;
+        desired.host_badness_rating = 100; // Never the best choice of host, as belt-and-suspenders
+        desired.client_badness_rating = 0;
         desired.peer_connectivity.peer_to_peer_connectivity_mask = valid_peer_mask;
         desired.peer_connectivity.peer_to_peer_probed_mask = valid_peer_mask;
         desired.peer_connectivity.latency_minimum_msec = 1;
