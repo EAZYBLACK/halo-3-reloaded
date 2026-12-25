@@ -143,7 +143,7 @@ static bool director_item(int team, const s_director_view &view, s_director_item
         const auto &tr = ge->multiplayer_weapons[i];
         if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8)
             continue;
-        if (bomb && (ge->bomb_weapon_flags[tr.multiplayer_weapon_identifier] & 4)) {
+        if (bomb && (ge->assault.bomb_flags[tr.multiplayer_weapon_identifier] & 4)) {
             if (plan_sites) continue;
             return false;
         }
@@ -171,7 +171,7 @@ static bool director_item(int team, const s_director_view &view, s_director_item
             continue;
         float distance;
         real_point3d site;
-        if (obj_nearest_area(ge->assault_goal_areas[d], item.pos, &site, &distance) && distance < nearest) {
+        if (obj_nearest_area(ge->ctf.goal_areas_by_team_designator[d], item.pos, &site, &distance) && distance < nearest) {
             nearest = distance;
             item.goal = site;
         }

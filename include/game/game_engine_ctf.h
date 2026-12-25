@@ -61,14 +61,14 @@ public:
     virtual bool sudden_death_proximity_check(long object_index, float radius) const;
     virtual bool verify_state() const;
 
-    static bool team_flag_is_at_home(e_multiplayer_team_designator team, long *flag_weapon_index);
+    static bool team_flag_is_away(e_multiplayer_team_designator team_designator, long *flag_weapon_index);
 };
 // Functions defined in tu/blamlibxbox/game_engine_ctf.cpp.
 
 struct s_chud_navpoint;
 
 bool ensure_all_flags_exist(void);
-bool ctf_engine_build_flag_nav_point(s_chud_navpoint *navpoint, long object_index, bool carried, bool at_home, bool away);
+bool ctf_engine_build_flag_nav_point(s_chud_navpoint *navpoint, long weapon_index, bool is_flag, bool enemy_flag, bool at_home);
 bool team_near_object(long object_index, float distance, bool include_all);
 
 struct game_engine_interface_state;

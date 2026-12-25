@@ -5648,8 +5648,8 @@ static void obj_choose_ctf(int abs, long my_handle, const real_point3d &my_pos, 
             own = &tr;
     }
     real_point3d home = my_pos;
-    const c_area *home_area = (des >= 0 && des < 9) ? obj_nearest_area(ge->assault_goal_areas[des], my_pos, &home) : 0;
-    bool own_away = (own && team >= 0 && team < 9 && (ge->flag_state[team] & 1) != 0);
+    const c_area *home_area = (des >= 0 && des < 9) ? obj_nearest_area(ge->ctf.goal_areas_by_team_designator[des], my_pos, &home) : 0;
+    bool own_away = (own && team >= 0 && team < 9 && (ge->ctf.flag_weapon_flags[team] & 1) != 0);
     if (held) {
         if (home_area) {
             // Own-flag-away discipline: when flag-at-home-to-score is active and our flag is away,
@@ -5705,7 +5705,7 @@ static void obj_choose_ctf(int abs, long my_handle, const real_point3d &my_pos, 
                     int c = (int)t->player_abs;
                     if (c >= 0 && c < 16 && g_obj_players[c].present) {
                         int cdes = (int)game_engine_team_index_to_team_designator((e_game_team)g_obj_players[c].team);
-                        if (cdes >= 0 && cdes < 9 && obj_nearest_area(ge->assault_goal_areas[cdes], fp, &t->dest))
+                        if (cdes >= 0 && cdes < 9 && obj_nearest_area(ge->ctf.goal_areas_by_team_designator[cdes], fp, &t->dest))
                             t->has_dest = true;
                     }
                     return;
@@ -5749,7 +5749,7 @@ static void obj_choose_ctf(int abs, long my_handle, const real_point3d &my_pos, 
         if (!own_away)
             obj_reported_position(abs, now_tick, *own, &post);
         else if (des >= 0 && des < 9)
-            obj_nearest_area(ge->assault_bomb_spawn_areas[des], my_pos, &post);
+            obj_nearest_area(ge->ctf.spawn_areas_by_team_designator[des], my_pos, &post);
         obj_task(t, _bot_task_guard, 1, post);
         t->radius = 9.0f;
         return;
@@ -5808,7 +5808,7 @@ static void obj_choose_assault(int abs, long my_handle, const real_point3d &my_p
                 continue;
             real_point3d c;
             float dist = 0.0f;
-            const c_area *a = obj_nearest_area(ge->assault_goal_areas[d], from, &c, &dist);
+            const c_area *a = obj_nearest_area(ge->assault.goal_areas_by_team_designator[d], from, &c, &dist);
             if (a && dist < best_d) {
                 best_d = dist;
                 best = a;
@@ -5832,7 +5832,7 @@ static void obj_choose_assault(int abs, long my_handle, const real_point3d &my_p
     // defenders right on site so a single grenade doesn't wipe all defusers; in theirs, guard until detonation.
     for (long i = 0; i < count; i++) {
         const s_multiplayer_weapon_tracker &tr = ge->multiplayer_weapons[i];
-        if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8 || (ge->bomb_weapon_flags[tr.multiplayer_weapon_identifier] & 4) == 0)
+        if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8 || (ge->assault.bomb_flags[tr.multiplayer_weapon_identifier] & 4) == 0)
             continue;
         real_point3d bomb, goal = my_pos;
         if (!obj_reported_position(abs, now_tick, tr, &bomb))
@@ -5859,7 +5859,7 @@ static void obj_choose_assault(int abs, long my_handle, const real_point3d &my_p
         return;
     }
     real_point3d assault_own_goal = my_pos;
-    bool has_assault_own_goal = (des >= 0 && des < 9 && obj_nearest_area(ge->assault_goal_areas[des], my_pos, &assault_own_goal) != 0);
+    bool has_assault_own_goal = (des >= 0 && des < 9 && obj_nearest_area(ge->assault.goal_areas_by_team_designator[des], my_pos, &assault_own_goal) != 0);
     const real_point3d *assault_def_ptr = has_assault_own_goal ? &assault_own_goal : 0;
     bool back = ours ? (theirs != 0 && obj_stays_back(abs, 0.34f, 1, assault_def_ptr)) : obj_stays_back(abs, 0.67f, 1, assault_def_ptr);
     if (ours && !back) {
@@ -5894,7 +5894,7 @@ static void obj_choose_assault(int abs, long my_handle, const real_point3d &my_p
         }
     }
     real_point3d post = my_pos;
-    const c_area *own_goal = (des >= 0 && des < 9) ? obj_nearest_area(ge->assault_goal_areas[des], my_pos, &post) : 0;
+    const c_area *own_goal = (des >= 0 && des < 9) ? obj_nearest_area(ge->assault.goal_areas_by_team_designator[des], my_pos, &post) : 0;
     if (!own_goal)
         return;
     if (theirs && theirs->owner_player_index != NONE) {

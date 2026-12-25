@@ -145,13 +145,43 @@ struct s_oddball_globals
     c_static_array<long, 5> ball_last_held_time;
 };
 
+// Capture the Flag and Assault share the area sets, the defensive side and the sudden death clock.
+struct s_ctf_shared_globals
+{
+    c_static_array<c_area_set<c_area, 3>, 9> goal_areas_by_team_designator;
+    c_static_array<c_area_set<c_area, 3>, 9> spawn_areas_by_team_designator;
+    bool suppress_reset_message;
+    bool object_returned_by_player;
+    long defensive_team_index;
+    long sudden_death_ticks;
+    long grace_period_ticks;
+    unsigned short helper_flags;
+    unsigned short flags;                       // bit 0: the sides take turns; bit 1: one neutral flag or bomb
+};
+struct s_ctf_globals : s_ctf_shared_globals
+{
+    long touch_return_timer[9];
+    short flag_reset_timer[9];
+    long player_emblem_for_flag[9];
+    unsigned char flag_weapon_flags[9];         // bit 0: the flag has left its stand
+    short failure_event_timer[9];
+    short timeout_return_second_counter[9];
+};
+struct s_assault_globals : s_ctf_shared_globals
+{
+    long arming_or_disarming_timer[9];
+    short bomb_reset_timer[9];
+    unsigned char bomb_flags[9];                // bit 0: the bomb has left its stand; bit 2: armed
+    long player_that_placed_bomb[9];
+    short assault_timeout_return_second_counter[9];
+};
+
 struct s_game_engine_globals                /* tls game_engine_globals */
 {
     __forceinline s_juggernaut_globals &juggernaut();
     __forceinline s_vip_globals &vip();
     __forceinline s_king_globals &king();
     __forceinline s_territories_globals &territories();
-    __forceinline c_area_set<c_area, 3> *assault_team_areas();
 
     long  flags;                            /* bit0: scoring leaders dirty; bit3: team activity valid */
     word allowable_team_designators;
@@ -176,27 +206,8 @@ struct s_game_engine_globals                /* tls game_engine_globals */
         s_oddball_globals oddball;
         // The remaining variant accessors use the shared storage.
         char multiplayer_globals_storage[0xf98c - 0xe18c];
-        struct
-        {
-            char ctf_state_prefix[0xf834 - 0xe18c]; // goal_areas + flag_spawn_areas + head scalars
-            unsigned char flag_state[9];
-        };
-        struct
-        {
-            c_static_array<c_area_set<c_area, 3>, 9> assault_goal_areas;
-            c_static_array<c_area_set<c_area, 3>, 9> assault_bomb_spawn_areas;
-            unsigned char assault_bomb_exploded;
-            long defensive_team;
-            long sudden_death_timer;
-            long ending_timer;
-            unsigned short assault_helper_flags;
-            unsigned short assault_variant_flags;
-            long bomb_arming_timers[9];
-            short bomb_reset_timers[9];
-            unsigned char bomb_weapon_flags[9];
-            long player_that_placed_bombs[9];
-            short timeout_return_second_counter[9];
-        };
+        s_ctf_globals ctf;
+        s_assault_globals assault;
     };
     short round_timer_in_seconds;
     float fade_to_black_amount[4];
@@ -219,7 +230,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
     long desired_state;                      /* (== 1 in game_engine_in_round) */
     byte game_engine_has_handled_game_end;
     long garbage_collect_speed;
-    unsigned long : 32;
+    unsigned short performance_flags;
     long game_engine_index;
     long multiplayer_weapon_count;
     s_multiplayer_weapon_tracker multiplayer_weapons[8];
@@ -254,7 +265,7 @@ typedef char game_engine_globals_size[(sizeof(s_game_engine_globals) == 0x157f0)
 
 
 typedef char game_engine_dead_player_records_offset[(offsetof(s_game_engine_globals, dead_player_records) == 0xf9a8) ? 1 : -1];
-typedef char game_engine_flag_state_offset[(offsetof(s_game_engine_globals, flag_state) == 0xf834) ? 1 : -1];
+typedef char game_engine_ctf_flag_weapon_flags_offset[(offsetof(s_game_engine_globals, ctf.flag_weapon_flags) == 0xf834) ? 1 : -1];
 typedef char game_engine_simulation_indices_offset[
     ((offsetof(s_game_engine_globals, runtime_map_variant) + offsetof(c_map_variant, m_gamestate_indices)) == 0xdfc4) ? 1 : -1];
 

@@ -528,13 +528,23 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
 }
 #undef SPAWN_INFLUENCER_PICK
 
-static __forceinline bool game_engine_spawn_influencer_designator_flag_is_away(e_multiplayer_team_designator designator)
+static __forceinline bool game_engine_spawn_influencer_designator_flag_is_at_home(e_multiplayer_team_designator designator)
 {
     bool result = false;
     long identifier = game_engine_globals->team_designator_to_team_index[designator];
     s_game_engine_globals *globals = game_engine_globals;
     if ((unsigned long)designator <= 8 && game_engine_multiplayer_weapon_get((short)identifier))
-        result = (globals->flag_state[identifier] & 1) == 0;
+        result = (globals->ctf.flag_weapon_flags[identifier] & 1) == 0;
+    return result;
+}
+static __forceinline bool game_engine_spawn_influencer_flag_is_at_home(e_game_team team)
+{
+    bool result = false;
+    if (current_game_engine_entry())
+    {
+        e_multiplayer_team_designator designator = game_engine_team_index_to_team_designator(team);
+        result = game_engine_spawn_influencer_designator_flag_is_at_home(designator);
+    }
     return result;
 }
 static __forceinline bool game_engine_spawn_influencer_flag_is_away(e_game_team team)
@@ -542,18 +552,8 @@ static __forceinline bool game_engine_spawn_influencer_flag_is_away(e_game_team 
     bool result = false;
     if (current_game_engine_entry())
     {
-        e_multiplayer_team_designator designator = game_engine_team_index_to_team_designator(team);
-        result = game_engine_spawn_influencer_designator_flag_is_away(designator);
-    }
-    return result;
-}
-static __forceinline bool game_engine_spawn_influencer_flag_is_home(e_game_team team)
-{
-    bool result = false;
-    if (current_game_engine_entry())
-    {
         long weapon_index;
-        result = c_ctf_engine::team_flag_is_at_home(game_engine_team_index_to_team_designator(team), &weapon_index);
+        result = c_ctf_engine::team_flag_is_away(game_engine_team_index_to_team_designator(team), &weapon_index);
     }
     return result;
 }
@@ -1555,9 +1555,9 @@ bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spaw
         if (engine->get_type() == 1)
         {
             e_game_team team = (e_game_team)game_engine_globals->team_designator_to_team_index[multiplayer->team_designator];
-            if (game_engine_spawn_influencer_flag_is_away(team))
+            if (game_engine_spawn_influencer_flag_is_at_home(team))
                 influencer->raw_weight += multiplayer->flag_at_home_respawn_influencer_weight;
-            else if (game_engine_spawn_influencer_flag_is_home(team))
+            else if (game_engine_spawn_influencer_flag_is_away(team))
                 influencer->raw_weight += multiplayer->flag_away_respawn_influencer_weight;
         }
         s_multiplayer_object_boundary_geometry_data geometry;

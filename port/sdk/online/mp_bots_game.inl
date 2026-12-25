@@ -338,7 +338,7 @@ static void game_world_tick(long now_tick)
         } else {
             // At home (a flag on its stand, a bomb or ball where it started) or dropped: the game's own flags say
             // which for a flag; anything else counts as dropped once it has been carried.
-            bool away = (ge->game_engine_index == _game_engine_ctf && it.id >= 0 && it.id < 9 && (ge->flag_state[it.id] & 1) != 0);
+            bool away = (ge->game_engine_index == _game_engine_ctf && it.id >= 0 && it.id < 9 && (ge->ctf.flag_weapon_flags[it.id] & 1) != 0);
             it.state = away ? 1 : 0;
             // What it rests on.
             real_point3d from = { it.pos.x, it.pos.y, it.pos.z + 0.3f };
@@ -354,7 +354,7 @@ static void game_world_tick(long now_tick)
             }
         }
         if (ge->game_engine_index == _game_engine_assault && it.id >= 0 && it.id <= 8)
-            it.armed = (ge->bomb_weapon_flags[it.id] & 4) != 0;
+            it.armed = (ge->assault.bomb_flags[it.id] & 4) != 0;
         g_world_live.item_count++;
     }
 }

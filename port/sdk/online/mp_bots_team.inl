@@ -112,7 +112,7 @@ static void team_watch_sector(s_bot_task *t, int self, const real_point3d &centr
 static const c_area *team_bomb_post(const real_point3d &pos, int *at, real_point3d *goal)
 {
     for (int d = 0; d < 9; ++d) {
-        auto &set = game_engine_globals->assault_goal_areas[d];
+        auto &set = game_engine_globals->assault.goal_areas_by_team_designator[d];
         c_area *area = nullptr;
         if (!set.exist() || !set.point_in_set(&pos, &area)) continue;
         if (!area) area = set.find_selected_area();
@@ -175,9 +175,9 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     f.time_left = world_time_left_ticks();
     const auto &origin = f.view.allies[self].pos;
     f.home = origin;
-    const c_area *home = obj_nearest_area(ge->assault_goal_areas[des], origin, &f.home);
+    const c_area *home = obj_nearest_area(ge->ctf.goal_areas_by_team_designator[des], origin, &f.home);
     if (!bomb) {
-        auto *stand = obj_nearest_area(ge->assault_bomb_spawn_areas[des], origin, &f.home);
+        auto *stand = obj_nearest_area(ge->ctf.spawn_areas_by_team_designator[des], origin, &f.home);
         if (stand) home = stand;
     }
     f.site = f.escape = f.home;
@@ -204,7 +204,7 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     for (long i = 0; i < ge->multiplayer_weapon_count && i < 8; ++i) {
         const auto &tr = ge->multiplayer_weapons[i];
         if (tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8 || tr.weapon_index == NONE) continue;
-        if (bomb && (ge->bomb_weapon_flags[tr.multiplayer_weapon_identifier] & 4)) {
+        if (bomb && (ge->assault.bomb_flags[tr.multiplayer_weapon_identifier] & 4)) {
             real_point3d pos, centre;
             if (!obj_tracker_pos(tr, &pos)) continue;
             int at = -1;
@@ -215,9 +215,9 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
                 live.defuse = area;
                 f.site = centre;
                 f.threat_object = tr.weapon_index;
-                team_bomb_clock(f, assault->m_bomb_fuse_time, ge->bomb_reset_timers[tr.multiplayer_weapon_identifier],
-                    ge->timeout_return_second_counter[tr.multiplayer_weapon_identifier], assault->m_bomb_disarming_time,
-                    ge->bomb_arming_timers[tr.multiplayer_weapon_identifier], rate);
+                team_bomb_clock(f, assault->m_bomb_fuse_time, ge->assault.bomb_reset_timer[tr.multiplayer_weapon_identifier],
+                    ge->assault.assault_timeout_return_second_counter[tr.multiplayer_weapon_identifier], assault->m_bomb_disarming_time,
+                    ge->assault.arming_or_disarming_timer[tr.multiplayer_weapon_identifier], rate);
             } else if (tr.multiplayer_weapon_identifier == side || tr.multiplayer_weapon_identifier == 8) {
                 f.delivery = f.planted = true;
                 f.item = {tr.multiplayer_weapon_identifier, -1, tr.weapon_index, centre, f.home};
@@ -226,20 +226,18 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
         }
         if (!bomb && tr.multiplayer_weapon_identifier == side) {
             f.base = home != nullptr;
-            if (!(ge->flag_state[side] & 1)) {
+            if (!(ge->ctf.flag_weapon_flags[side] & 1)) {
                 if (tr.owner_player_index == NONE && tr.owner_unit_index == NONE &&
                     obj_tracker_pos(tr, &f.home)) f.base = true;
                 f.site = f.home;
                 continue;
             }
             if (tr.owner_player_index == NONE && tr.owner_unit_index == NONE && obj_tracker_pos(tr, &f.site)) {
-                // The CTF touch and auto-reset timers occupy the same arrays
-                // as Assault's arming and reset timers (game_engine_ctf.cpp).
                 const auto *constants = game_engine_multiplayer_constants_try_and_get();
                 if (constants && constants->flag_reset_stop_distance > 0.0f)
                     live.touch_radius = constants->flag_reset_stop_distance;
-                team_flag_clock(f, (short)ctf->m_touch_return_time, ge->bomb_arming_timers[side],
-                    ctf->m_flag_reset_time, ge->bomb_reset_timers[side], rate);
+                team_flag_clock(f, (short)ctf->m_touch_return_time, ge->ctf.touch_return_timer[side],
+                    ctf->m_flag_reset_time, ge->ctf.flag_reset_timer[side], rate);
                 f.threat_object = tr.weapon_index;
                 continue;
             }
@@ -275,7 +273,7 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
         if (!bomb) {
             int dest = (int)game_engine_team_index_to_team_designator((e_game_team)g_obj_players[c].team);
             if (dest >= 0 && dest < 8 &&
-                obj_nearest_area(ge->assault_goal_areas[dest], f.site, &f.escape))
+                obj_nearest_area(ge->ctf.goal_areas_by_team_designator[dest], f.site, &f.escape))
                 f.flag_route = home && quarry->multiplayer_weapon_identifier == side;
         }
     }
