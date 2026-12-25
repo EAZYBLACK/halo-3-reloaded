@@ -119,6 +119,7 @@ def compile_probes(root):
     # account, TLS transport and storage are stand-ins. The server smoke test receives these bytes.
     live = (ROOT/"port/sdk/online/live.c").read_text(encoding="utf-8")
     c = root / "upload.c"
+    wire = (ROOT/"port/sdk/online/live_wire.h").as_posix()
     c.write_text('#define main recorder_main\n#include "' + source.as_posix() + '"\n#undef main\n' + r"""
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -145,8 +146,7 @@ static int live_http_request_raw(const char *method, const char *path, const u8 
     if (calls == 3) assert(!port_storage_data_write("wire.gz", gz, len));
     return 200;
 }
-""" + live[live.index("static const char *skip_ws"):live.index("static int json_read_string")]
-        + live[live.index("static int json_read_uint"):live.index("// ---- global Live state")]
+""" + f'#include "{wire}"\n'
         + live[live.index("#define LIVE_GZIP_BLOCK"):live.index("typedef struct {", live.index("static int live_gzip_compress"))]
         + live[live.index("static int diagnostics_queued;"):live.index("static void diagnostic_poll(u64 now)\n{")]
         + live[live.index("static int live_pack_recording"):live.index("static PORT_MS_ABI void bot_recording_upload_job")]
@@ -199,7 +199,8 @@ int main(int argc, char **argv) {
     return 0;
 }
 """)
-    subprocess.run([*flags, c, "-o", root/"upload.exe"], check=True)
+    # (Not every reader is used here.)
+    subprocess.run([*flags, "-Wno-unused-function", c, "-o", root/"upload.exe"], check=True)
 
 
 def reject(fn):
