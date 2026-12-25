@@ -2,33 +2,12 @@
 #define INTERFACE_GUI_START_MENU_HQ_SERVICE_RECORD_H
 
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
-#include "networking/logic/storage/network_http_buffer_downloader.h"
+#include "networking/logic/storage/network_http_blf_simple_downloader.h"
 
-struct s_service_record_motd_chunk
+struct s_message_of_the_day
 {
-    unsigned long text_size;
-    char text[512];
-};
-
-class c_service_record_motd_downloader
-{
-public:
-    __forceinline c_service_record_motd_downloader() :
-        m_last_attempt_index(m_downloader.get_attempt_index()),
-        m_last_chunk_data(0),
-        m_last_data_length(0)
-    {
-    }
-
-    __forceinline long get_data(const char **buffer, long *buffer_size) { return m_downloader.get_data(buffer, buffer_size); }
-    __forceinline long get_attempt_index() const { return m_downloader.get_attempt_index(); }
-    __forceinline c_http_buffer_downloader *buffer_downloader() { return &m_downloader; }
-private:
-    c_http_stored_buffer_downloader<2721> m_downloader;
-public:
-    long m_last_attempt_index;
-    const s_service_record_motd_chunk *m_last_chunk_data;
-    long m_last_data_length;
+    unsigned long message_text_length;
+    char message_text[512];
 };
 
 // The service-record update owns the downloader layout; campaign owns the
@@ -52,7 +31,7 @@ protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return true; }
 
 public:
-    c_service_record_motd_downloader m_motd_downloader;
+    c_http_blf_simple_downloader<s_message_of_the_day> m_motd_downloader;
     // The image downloader stores its own 0xf000-byte buffer: the saved-film pane models the same downloader as
     // c_http_stored_buffer_downloader<0xf000>, and nothing ever calls set_download_buffer, so the plain base
     // would have no buffer. Base plus buffer ends exactly at m_image_applied.

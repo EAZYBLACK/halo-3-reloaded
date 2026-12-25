@@ -12,11 +12,10 @@
 #include "networking/online/online_marketplace.h"
 #include "interface/c_window_manager.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
+#include "networking/online/online_url.h"
 #include "networking/session/network_session_interface_types.h"
 #include "cseries/language.h"
 #include "cseries/language_types.h"
-#include "networking/online/online_url_name_globals.h"
 #include "interface/c_deletable.h"
 #include "interface/c_gui_screen_widget.h"
 #include "interface/user_interface_window_manager.h"
@@ -41,29 +40,17 @@ c_http_stored_buffer_downloader<4096> c_player_marketplace::m_downloader;
 // @address 0x4bb758 c_player_marketplace::start_subscription_get_details
 bool c_player_marketplace::start_subscription_get_details(c_controller_interface *controller)
 {
-    s_network_http_buffer_url url;
+    c_url_string url;
     unsigned __int64 xuid = 0;
 
     m_subscription_info_valid = false;
-    url.m_untracked_cache_lifetime_seconds = 600;
     m_subscription_info_checked = _task_state_pending;
     short user_index = controller->get_user_index();
-    url.url_string[0] = 0;
-    url.m_service_type = 0;
-    url.cachable_type = 0;
-    url.m_request_type = 0;
     if (user_index >= 0 && user_index < 4)
         xuid = g_network_session_interface_local_users[user_index].xuid;
-
-    e_language language = get_current_language();
-    // TU2 (12070): the URL also names the title ("title=%s").
-    ((c_static_string<256> *)url.url_string)->print("/gameapi/UserGetBnetSubscription.ashx?title=%s&userId=%016I64X&locale=%s",
-        online_url_get_title_id(), xuid, get_language_suffix(language, false));
-    url.cachable_type = 0;
-    url.m_request_type = 1;
-    url.m_service_type = 2;
+    online_url_make_bnet_subscription_get_details(&url, xuid);
     m_downloader.reset();
-    http_buffer_downloader_set_url(&m_downloader, &url);
+    m_downloader.set_url(&url);
     return true;
 }
 
@@ -80,40 +67,20 @@ static __forceinline unsigned __int64 controller_get_live_xuid(c_controller_inte
 // @address 0x4bbda8 c_player_marketplace::start_asset_consume_pre_updating_website
 bool c_player_marketplace::start_asset_consume_pre_updating_website(c_controller_interface *controller)
 {
-    s_network_http_buffer_url url;
-    long asset_id = m_asset_to_consume.asset_id;
-    url.url_string[0] = 0;
-    url.m_service_type = 0;
-    url.cachable_type = 0;
-    url.m_untracked_cache_lifetime_seconds = 600;
-    url.m_request_type = 0;
-    ((c_static_string<256> *)url.url_string)->print("/gameapi/UserBeginConsume.ashx?title=%s&userId=%016I64X&consumableId=%08X",
-        online_url_get_title_id(), controller_get_live_xuid(controller), asset_id);
-    url.cachable_type = 0;
-    url.m_service_type = 2;
-    url.m_request_type = 1;
+    c_url_string url;
+    online_url_make_bnet_consume_begin(&url, controller_get_live_xuid(controller), m_asset_to_consume.asset_id);
     m_downloader.reset();
-    http_buffer_downloader_set_url(&m_downloader, &url);
+    m_downloader.set_url(&url);
     return true;
 }
 
 // @address 0x4bbe88 c_player_marketplace::start_asset_consume_post_updating_website
 bool c_player_marketplace::start_asset_consume_post_updating_website(c_controller_interface *controller)
 {
-    s_network_http_buffer_url url;
-    long asset_id = m_asset_to_consume.asset_id;
-    url.url_string[0] = 0;
-    url.m_service_type = 0;
-    url.cachable_type = 0;
-    url.m_untracked_cache_lifetime_seconds = 600;
-    url.m_request_type = 0;
-    ((c_static_string<256> *)url.url_string)->print("/gameapi/UserCompleteConsume.ashx?title=%s&userId=%016I64X&consumableId=%08X",
-        online_url_get_title_id(), controller_get_live_xuid(controller), asset_id);
-    url.cachable_type = 0;
-    url.m_service_type = 2;
-    url.m_request_type = 1;
+    c_url_string url;
+    online_url_make_bnet_consume_complete(&url, controller_get_live_xuid(controller), m_asset_to_consume.asset_id);
     m_downloader.reset();
-    http_buffer_downloader_set_url(&m_downloader, &url);
+    m_downloader.set_url(&url);
     return true;
 }
 

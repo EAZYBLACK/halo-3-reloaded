@@ -149,7 +149,7 @@ struct simulation_update;
 #include "game/player_mapping_types.h"
 #include "units/unit_types.h"
 #include "networking/tools/blf_header_types.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
+#include "networking/online/online_url.h"
 #include "saved_games/saved_game_item_metadata_packed.h"
 #include "sound/sound_class_definitions.h"
 #include "saved_games/content_item_types.h"
@@ -1072,11 +1072,7 @@ extern "C" void screenshots_uploader_memory_initialize(e_map_memory_configuratio
         __assume(&downloader != 0);
         new (&downloader) c_http_stored_buffer_downloader<1024>();
         uploader->m_screenshots_uploader_task = _screenshots_uploader_task_none;
-        uploader->m_screenshots_uploader_url.url_string[0] = 0;
-        uploader->m_screenshots_uploader_url.m_service_type = 0;
-        uploader->m_screenshots_uploader_url.cachable_type = 0;
-        uploader->m_screenshots_uploader_url.m_untracked_cache_lifetime_seconds = 0x258;
-        uploader->m_screenshots_uploader_url.m_request_type = 0;
+        new (&uploader->m_screenshots_uploader_url) c_url_string();
         c_screenshots_uploader **slot = &g_screenshots_uploader;
         *slot = uploader;
         uploader->m_content_item_index = -1;
@@ -1133,12 +1129,8 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
                         c_static_string<1024> headers;
                         blf_name.m_string[0] = 0;
                         headers.m_string[0] = 0;
-                        s_network_http_buffer_url *upload = &uploader->m_screenshots_uploader_url;
-                        ((c_static_string<256> *)upload->url_string)->print("/gameapi/FilesUploadBlind.ashx");
+                        online_url_make_upload_saved_screenshot(&uploader->m_screenshots_uploader_url);
                         result = 1;
-                        upload->m_service_type = 2;
-                        upload->cachable_type = 0;
-                        upload->m_request_type = result;
                         file_reference_get_name(&uploader->m_screenshot_file, 4, file_name, 256);
                         blf_name.print(k_custom_map_image_filename_format, file_name);
                         c_http_buffer_downloader *downloader = &uploader->m_http_uploader;
@@ -1153,14 +1145,14 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
                         memcpy(&downloader->m_http_post_source, uploader, sizeof(downloader->m_http_post_source));
                         downloader->m_http_post_source_set = true;
                         // TU2: the upload names the title first
-                        headers.append_print("title: \"%s\"\r\n", online_url_get_title_id());
+                        headers.append_print("title: \"%s\"\r\n", online_url_get_title_string());
                         __int64 xuid = 0;
                         short user_index = ((s_controller *)controller)->m_user_index;
                         if (user_index >= 0 && user_index < 4)
                             xuid = g_network_session_interface_local_users[user_index].xuid;
                         headers.append_print("userID: \"%016I64x\"\r\n", xuid);
                         headers.append_print("gameID: \"%d\"\r\n", 0);
-                        http_buffer_downloader_set_extra_headers(downloader, headers.m_string);
+                        downloader->set_extra_headers(headers.m_string);
                         screenshots_uploader_start_progress_spinner(uploader, 0);
                         uploader->m_screenshots_uploader_task = result; // _screenshots_uploader_task_upload
                     }
@@ -2331,9 +2323,9 @@ extern "C" void screenshots_uploader_update(c_screenshots_uploader *unused)
     if (uploader->m_screenshots_uploader_task == _screenshots_uploader_task_upload)
     {
         c_http_buffer_downloader *downloader = &uploader->m_http_uploader;
-        http_buffer_downloader_set_url(downloader, &uploader->m_screenshots_uploader_url);
-        downloader->get_data();
-        long status = network_http_buffer_downloader_get_public_status(downloader->m_internal_status);
+        downloader->set_url(&uploader->m_screenshots_uploader_url);
+        downloader->update();
+        long status = downloader->get_download_status();
         if (status != 2)
         {
             if ((unsigned long)(status - 3) <= 1)

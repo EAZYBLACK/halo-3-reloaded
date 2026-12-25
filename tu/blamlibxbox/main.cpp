@@ -2133,7 +2133,7 @@ bool c_spartan_program_handler::update_player_state(e_controller_index controlle
         &entry->player_stats.experience, &entry->player_stats.rank, &entry->player_stats.grade);
     entry->player_stats.games_completed = player->client.hopper_statistics.games_completed;
     e_experience_milestone milestone = _experience_milestone_none;
-    if (entry->player_stats.highest_skill != -1 && !g_network_configuration_state.download_failed && g_network_configuration_state.downloaded_data_valid) {
+    if (entry->player_stats.highest_skill != -1 && !g_network_configuration_globals.last_download_failed && g_network_configuration_globals.has_downloaded_network_configuration) {
         if (entry->player_stats.rank >= 7 && entry->player_stats.highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
             milestone = _experience_milestone_officer;
         else if (entry->player_stats.rank >= 5)

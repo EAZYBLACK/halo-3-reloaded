@@ -10,7 +10,7 @@
 #include "cseries/crt_xdk.h"
 #include "networking/logic/network_session_interface.h"
 #include "text/unicode.h"
-#include "game/multiplayer_game_hopper.h"
+#include "game/multiplayer_game_hopper_globals.h"
 #include "networking/logic/network_join.h"
 #include "networking/transport/transport_security.h"
 #include "networking/session/network_session_membership.h"
@@ -224,7 +224,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::ready_to_lockdown()
 {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *group = manager->get_group_session();
-    const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals);
+    const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
     s_network_session_matchmaking_composition composition;
     bool result = false;
     network_session_build_matchmaking_composition(group, &composition);
@@ -271,7 +271,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
 {
     c_network_session *group = get_manager()->get_group_session();
     c_network_session_parameters *parameters = group->get_session_parameters();
-    const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals);
+    const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
     s_replicated_life_cycle_matchmaking_progress progress;
     memset(&progress, 0, sizeof(progress));
     unsigned long contacted = 0;
@@ -444,7 +444,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                 if (!(m_flag_bits.test(1)) && (m_flag_bits.test(0)))
                 {
                     group->get_session_membership_for_update()->set_slot_counts(0,
-                        (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals)->get_maximum_player_count(), false);
+                        multiplayer_game_hoppers_get_current_hopper_configuration()->get_maximum_player_count(), false);
                     m_flag_bits.set(1, true);
                 }
                 if (!(m_flag_bits.test(2)))
@@ -549,7 +549,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::ready_to_start()
     c_network_session *group = get_manager()->get_group_session();
     if (group->m_session_membership.all_peers_established())
     {
-        const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals);
+        const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
         s_network_session_matchmaking_composition composition;
         network_session_build_matchmaking_composition(group, &composition);
         long player_count = composition.session_properties.player_count;
@@ -576,7 +576,7 @@ unsigned long c_life_cycle_state_handler_matchmaking_assemble_match::get_peer_ma
     if (network_session_build_matchmaking_composition(group, &composition) ==
         _network_session_matchmaking_composition_build_result_success)
     {
-        const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals);
+        const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
         if (hopper->is_team_based() && composition.session_properties.player_count > hopper->get_minimum_player_count() &&
             !this->pick_teams_for_group_internal(false, 0))
         {
@@ -687,7 +687,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::continue_assembling(
 {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *group = manager->get_group_session();
-    bool result = (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals) != 0;
+    bool result = multiplayer_game_hoppers_get_current_hopper_configuration() != 0;
     if (result && group->get_session_membership()->all_peers_established() &&
         !c_life_cycle_state_handler::session_has_minimum_player_count_to_start_game_in_hopper(group))
     {
@@ -706,7 +706,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::continue_assembling(
     if (result && !m_flag_bits.test(2) &&
         !m_flag_bits.test(5))
     {
-        const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals);
+        const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
         if (network_time_since(m_gather_start_time) / 1000 > hopper->get_gather_give_up_seconds()) {
 #if !defined(_XBOX) || defined(__clang__)
             // Some playlists give up before the human-only window ends. Don't

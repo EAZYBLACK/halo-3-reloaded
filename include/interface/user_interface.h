@@ -4,7 +4,7 @@
 // Functions defined in tu/interfacelibxbox/user_interface.cpp.
 
 extern bool g_user_interface_is_alpha;
-// TU2 (12070): 0x8e6935, guessed name; picks the "title" id of /gameapi/ URLs (see online_url_get_title_id)
+// TU2 (12070): 0x8e6935, guessed name; picks the "title" id of /gameapi/ URLs (see online_url_get_title_string)
 extern bool g_user_interface_is_alternate_title;
 extern bool g_eula_accepted;
 

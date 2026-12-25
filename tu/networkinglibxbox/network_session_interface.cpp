@@ -102,14 +102,13 @@ extern "C" void port_write_error(const char *text);
 #include "networking/transport/transport_qos_types.h"
 #include "networking/session/network_session_parameter_observer.h"
 #include "networking/network_time_types.h"
-#include "networking/logic/storage/network_http_buffer_url_api.h"
 #include "saved_games/saved_film_description.h"
 #include "networking/logic/life_cycle/life_cycle_session.h"
 #include "interface/controller_types.h"
 #include "networking/transport/transport_security_globals.h"
 #include "networking/network_globals.h"
 #include "networking/network_configuration.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
+#include "networking/online/online_url.h"
 #include "networking/logic/network_leaderboard_globals_types.h"
 #include "networking/logic/network_banhammer_controller_types.h"
 #include "cseries/read_write_barrier.h"
@@ -530,7 +529,6 @@ static __forceinline bool network_session_interface_get_observer(c_network_obser
   return result;
 }
 
-struct s_network_http_buffer_url;
 
 // 0x8a348
 // match: 0x4aff10: without __restrict the caller handle_global_start_button_press reloads controller->user_index (lwz 16(r31)) after this call
@@ -2451,19 +2449,11 @@ extern "C" void network_leaderboard_update_highest_skill(void)
         break;
       case 2:
         {
-          s_network_http_buffer_url url;
-          url.url_string[0] = 0;
-          url.m_service_type = 0;
-          url.cachable_type = 0;
-          url.m_untracked_cache_lifetime_seconds = 600;
-          url.m_request_type = 0;
-          ((c_static_string<256> *)url.url_string)->print("/gameapi/UserUpdatePlayerStats.ashx?title=%s&userId=%016I64X&highestSkill=%d", online_url_get_title_id(), user->xuid, user->highest_skill); // TU2: title
-          url.cachable_type = 0;
-          url.m_service_type = 2;
-          url.m_request_type = 1;
-          http_buffer_downloader_set_url(&user->downloader, &url);
-          user->downloader.get_data();
-          if (network_http_buffer_downloader_get_public_status(user->downloader.m_internal_status) != 1) {
+          c_url_string url;
+          online_url_make_update_user_highest_skill(&url, user->xuid, user->highest_skill);
+          user->downloader.set_url(&url);
+          user->downloader.update();
+          if (user->downloader.get_download_status() != 1) {
             e_hopper_load_status load_status = network_banhammer_loaded_for_controller((e_controller_index)user->controller_index, 0);
             _ReadWriteBarrier();
             if (load_status != _hopper_load_status_loaded) {

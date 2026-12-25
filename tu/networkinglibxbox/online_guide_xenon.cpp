@@ -786,8 +786,7 @@ extern "C" void online_guide_update_get_service_record(void)
         {
             c_online_service_record *session_data = 0;
             if (g_online_service_record_manager.xuid == g_online_guide_globals.xuid &&
-                network_http_buffer_downloader_get_public_status(
-                    g_online_service_record_manager.downloader.m_internal_status) == 2)
+                g_online_service_record_manager.downloader.get_download_status() == 2)
             {
                 session_data = &g_online_service_record_manager.current_service_record;
             }

@@ -21,9 +21,15 @@ extern "C++" {
 extern bool g_user_interface_is_alternate_title;
 
 // TU2 (12070): the "title" value of the /gameapi/ URLs: "1", or "2" when the alternate title flag is set
-static inline const char *online_url_get_title_id(void)
+static inline const char *online_url_get_title_string(void)
 {
     return g_user_interface_is_alternate_title ? g_online_url_name_globals.title_strings[2] : g_online_url_name_globals.title_strings[1];
+}
+
+// The start of the message-of-the-day file names, which the alternate title has its own of
+static inline const char *get_blue_disk_prefix(void)
+{
+    return g_user_interface_is_alternate_title ? "blue_" : "";
 }
 }
 

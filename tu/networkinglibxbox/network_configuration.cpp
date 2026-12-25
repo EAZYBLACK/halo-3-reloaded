@@ -4,7 +4,7 @@
 // @address 0xa47f8 ?append_print@?$c_static_string@$0BAA@@@QAAPADPBDZZ
 // @tu0-address 0x2114b0 network_configuration_get_player_class
 // @address 0x3bcec8 ?network_configuration_initialize_observer_constants@@YAXXZ
-// @address 0x3bd600 network_configuration_try_and_get_data
+// @address 0x3bd600 ?get_data_no_update@?$c_http_blf_simple_downloader@Us_network_configuration@@@@QAAJPAPBUs_network_configuration@@PAJ@Z
 // @address 0x50d180 parse_xml_lobby_film_max_players
 // @address 0x50d228 parse_xml_lobby_forge_max_players
 // @address 0x50d268 parse_xml_lobby_coop_max_players
@@ -24,10 +24,10 @@
 
 
 #include "networking/network_configuration_globals.h"
-// @address 0x7be270 g_network_configuration_state
+// @address 0x7be270 g_network_configuration_globals
 // Other compilers only: the Xbox link takes this object's constant-initialized .data words and its initializer from the image.
 #if !defined(_XBOX) || defined(__clang__)
-s_network_configuration_state g_network_configuration_state;
+c_network_configuration_globals g_network_configuration_globals;
 #endif
 #include "networking/network_configuration_dependencies.h"
 // @address 0x11fd830 g_network_configuration_update_version
@@ -47,8 +47,6 @@ long g_network_configuration_update_version;
 #include "simulation/simulation_queue_event_types.h"
 #include <string.h>
 #include "networking/online/online_url.h"
-#include "networking/logic/storage/network_http_buffer_url_api.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 
 // @address 0x59534 k_projectile_attached_minimum_relevance
 const float k_projectile_attached_minimum_relevance = 0.27f;
@@ -681,39 +679,6 @@ void network_configuration_initialize_observer_constants(void)
     block->observer.stream_parameters[3].overprobe_percentage = 2;
 }
 
-// 0x3a7200
-extern "C" long network_configuration_try_and_get_data(s_network_configuration_downloader *downloader, void **out_data, unsigned long *out_data_size)
-{
-    long size;
-    const char *data;
-    long result;
-    size = 0;
-    data = 0;
-    result = downloader->m_downloader.get_data(&data, &size);
-    if (result == 2 && data != 0)
-    {
-        if (downloader->m_last_retry_count != downloader->m_downloader.m_attempt_index)
-        {
-            // TU2: the 'netc' chunk is version 135 (TU0 125), the grown 0x206c-byte layout.
-            downloader->m_data = network_blf_buffer_reader_find_chunk(data, size, 0x6e657463, 135, _blf_file_authentication_none, &downloader->m_data_size);
-        }
-    }
-    else
-    {
-        downloader->m_data = 0;
-        downloader->m_data_size = 0;
-    }
-    if (out_data != 0)
-    {
-        *out_data = downloader->m_data;
-    }
-    if (out_data_size != 0)
-    {
-        *out_data_size = downloader->m_data != 0 ? downloader->m_data_size : 0;
-    }
-    return result;
-}
-
 // 0x4f32b8
 extern "C" bool parse_xml_lobby_film_max_players(void *, wchar_t *buffer, int size)
 {
@@ -738,7 +703,7 @@ extern "C" bool parse_xml_lobby_coop_max_players(void *, wchar_t *buffer, int si
 int network_configuration_get_player_class(s_player_profile_summary *profile)
 {
     int result = 0;
-    if (profile->highest_skill != -1 && !g_network_configuration_state.download_failed && g_network_configuration_state.downloaded_data_valid) {
+    if (profile->highest_skill != -1 && !g_network_configuration_globals.last_download_failed && g_network_configuration_globals.has_downloaded_network_configuration) {
         // TU2 (inlined in the NEW 0x221d38) checks the second rank table.
         if (profile->global_rank >= 7 && profile->highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
             result = 4;
@@ -1461,36 +1426,21 @@ static void apply_pc_broadband_network_configuration(s_network_configuration *co
 // @address 0x9f560 network_configuration_update
 extern "C" void network_configuration_update(void)
 {
-    bool changed = false;
-    if (g_network_configuration_update_version != network_session_interface_get_online_url_version()) {
-        g_network_configuration_update_version = network_session_interface_get_online_url_version();
-        changed = true;
+    if (online_url_has_changed(&g_network_configuration_update_version)) {
+        c_url_string url;
+        online_url_make_network_configuration(&url);
+        g_network_configuration_globals.downloader.set_url(&url);
     }
-    if (changed) {
-        s_network_http_buffer_url url;
-        url.url_string[0] = 0;
-        url.m_service_type = 0;
-        url.cachable_type = 0;
-        url.m_request_type = 0;
-        url.m_untracked_cache_lifetime_seconds = 0x258;
-        online_url_set_base_path((c_online_url_string *)&url);
-        ((c_static_string<256> *)url.url_string)->append_print("network_configuration_%03u.bin", 135);
-        url.m_request_type = 0;
-        url.cachable_type = 1;
-        http_buffer_downloader_set_url(&g_network_configuration_state.download.m_downloader, &url);
-    }
-    g_network_configuration_state.download.m_downloader.get_data();
-    if (g_network_configuration_state.last_processed_retry_count == g_network_configuration_state.download.m_downloader.m_attempt_index)
+    g_network_configuration_globals.downloader.update();
+    if (g_network_configuration_globals.attempt_index == g_network_configuration_globals.downloader.get_attempt_index())
         return;
-    // TU2 polls the downloader once more before reading the result.
-    g_network_configuration_state.download.m_downloader.get_data();
-    void *out_data;
-    unsigned long out_data_size;
-    switch (network_configuration_try_and_get_data(&g_network_configuration_state.download, &out_data, &out_data_size)) {
+    const s_network_configuration *out_data;
+    long out_data_size;
+    switch (g_network_configuration_globals.downloader.get_data(&out_data, &out_data_size)) {
     case 0:
     case 3:
     case 4:
-        g_network_configuration_state.download_failed = true;
+        g_network_configuration_globals.last_download_failed = true;
         break;
     case 2:
         if (out_data != 0
@@ -1503,17 +1453,17 @@ extern "C" void network_configuration_update(void)
             network_configuration_byte_swap(g_network_configuration);
 #endif
             apply_pc_broadband_network_configuration(&g_network_configuration);
-            g_network_configuration_state.download_failed = false;
-            g_network_configuration_state.downloaded_data_valid = true;
+            g_network_configuration_globals.last_download_failed = false;
+            g_network_configuration_globals.has_downloaded_network_configuration = true;
             break;
         }
-        g_network_configuration_state.download_failed = true;
+        g_network_configuration_globals.last_download_failed = true;
         break;
     case 1:
     default:
         return;
     }
-    g_network_configuration_state.last_processed_retry_count = g_network_configuration_state.download.m_downloader.m_attempt_index;
+    g_network_configuration_globals.attempt_index = g_network_configuration_globals.downloader.get_attempt_index();
 }
 
 // @address 0x3bb3e8 ?network_configuration_initialize_private@@YAX_N@Z

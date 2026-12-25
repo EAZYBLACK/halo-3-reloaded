@@ -312,7 +312,7 @@ real_vector2d g_interface_authoring_to_target_dimensions_scaling = { 1.0f, 1.0f 
 bool g_user_interface_is_alpha;
 
 // TU2 (12070): guessed name. Set by the NEW 0x486498 (called from user_interface_initialize_for_new_map) from a global
-// datasource; picks title id "2" instead of "1" for /gameapi/ URLs (online_url_get_title_id).
+// datasource; picks title id "2" instead of "1" for /gameapi/ URLs (online_url_get_title_string).
 // @address 0x8e6935 ?g_user_interface_is_alternate_title@@3_NA
 bool g_user_interface_is_alternate_title;
 

@@ -29,7 +29,6 @@
 #include "interface/game_tag_parser.h"
 #include "interface/c_gui_bitmap_widget.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 #include "networking/session/network_session_parameters.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "interface/user_interface_allocation.h"
@@ -384,13 +383,6 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
 }
 
 
-// @rdata 0x82045a48..0x82045a6c
-// @address 0x45a48 k_matchmaking_nightmap_url_path
-extern "C" {
-const char k_matchmaking_nightmap_url_path[36] = "dynamic_matchmaking_nightmap.jpg";
-}
-// @rdata-end
-
 // @address 0x4ddc60 ?update_nightmap@c_gui_screen_pregame_lobby_matchmaking@@AAAXXZ
 void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
 {
@@ -399,25 +391,11 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
 
     const char *buffer = 0;
     long buffer_size = 0;
-    bool changed = false;
-    if (m_url_key != network_session_interface_get_online_url_version())
+    if (online_url_has_changed(&m_url_key))
     {
-        changed = true;
-        m_url_key = network_session_interface_get_online_url_version();
-    }
-    if (changed)
-    {
-        s_network_http_buffer_url url;
-        url.url_string[0] = 0;
-        url.m_service_type = 0;
-        url.cachable_type = 0;
-        url.m_untracked_cache_lifetime_seconds = 600;
-        url.m_request_type = 0;
-        online_url_set_base_path((c_online_url_string *)&url);
-        ((c_static_string<256> *)url.url_string)->append_print(k_matchmaking_nightmap_url_path);
-        url.cachable_type = 2;
-        url.m_request_type = 1;
-        http_buffer_downloader_set_url(&m_nightmap_downloader, &url);
+        c_url_string url;
+        online_url_make_matchmaking_nightmap(&url);
+        m_nightmap_downloader.set_url(&url);
     }
     if (m_nightmap_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
     {

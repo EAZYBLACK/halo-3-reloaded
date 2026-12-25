@@ -38,7 +38,7 @@
 #include "networking/tools/network_blf.h"
 #include "game/game_results_team_data_types.h"
 #include "simulation/simulation_view_establishment_mode_types.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
+#include "networking/online/online_url.h"
 #include "networking/online/online_file_game_api_parser.h"
 #include "game/game_results_replicator.h"
 #include "networking/network_configuration_types.h"
@@ -68,7 +68,6 @@
 #include "interface/gui_screens/campaign/gui_screen_download_widget.h"
 #include "networking/tools/blf_authentication_types.h"
 #include "networking/online/online_files_globals.h"
-#include "networking/logic/storage/network_http_buffer_url_api.h"
 #include "game/game_results_incremental_update.h"
 #include "game/game_results_incremental_storage.h"
 #include "networking/network_time_since_access.h"
@@ -90,35 +89,6 @@ struct s_simulation_view_game_results_message
     long establishment_identifier;
     long update_number;
     s_game_results_incremental_update update;
-};
-
-struct s_simulation_view_download_url
-{
-public:
-    s_network_http_buffer_url value;
-    __forceinline s_simulation_view_download_url()
-    {
-        value.url_string[0] = 0;
-        value.m_service_type = 0;
-        value.cachable_type = 0;
-        value.m_untracked_cache_lifetime_seconds = 600;
-        value.m_request_type = 0;
-    }
-    __forceinline s_simulation_view_download_url(const char *name)
-    {
-        s_network_http_buffer_url &url = value;
-        strncpy(url.url_string, name, 256);
-        url.url_string[255] = 0;
-        url.m_service_type = 0;
-        url.cachable_type = 0;
-        url.m_untracked_cache_lifetime_seconds = 600;
-        url.m_request_type = 0;
-    }
-    __forceinline void set(const char *name)
-    {
-        s_simulation_view_download_url url(name);
-        memcpy(&value, &url.value, sizeof(value));
-    }
 };
 
 #pragma pack(push, 1)
@@ -1161,19 +1131,19 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
             if (data && size > 0)
             {
                 c_static_string<256> name;
-                s_simulation_view_download_url url;
+                c_url_string url;
                 char value[256];
                 c_online_file_game_api_parser parser((char *)data, size);
                 if (parser.read_string("InitialUrl: ", (char *)(value), sizeof(value)))
                     name.set(value);
-                url.set(name.get_string());
-                url.value.m_request_type = 1;
-                url.value.m_service_type = 2;
-                http_buffer_downloader_set_url(&screen->m_image_downloader, &url.value);
+                url.set(&c_url_string(name.get_string(), c_url_string::_cachable_type_no));
+                url.set_request_type(1);
+                url.set_service_type(2);
+                screen->m_image_downloader.set_url(&url);
                 // TU2: the content request carries a "title" header
                 c_static_string<1024> headers;
-                headers.append_print("title: \"%s\"\r\n", online_url_get_title_id());
-                http_buffer_downloader_set_extra_headers(&screen->m_image_downloader, headers.get_string());
+                headers.append_print("title: \"%s\"\r\n", online_url_get_title_string());
+                screen->m_image_downloader.set_extra_headers(headers.get_string());
                 screen->m_state = 2;
                 return;
             }
@@ -1188,14 +1158,14 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
     case 0:
     {
         c_static_string<256> name;
-        s_simulation_view_download_url url;
+        c_url_string url;
         name.print("/gameapi/FilesStageForDownload.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d&serverId=%s"
-            "&startPosition=%d&fromAutoQueue=%d&preview=%d", online_url_get_title_id(), // TU2: title
+            "&startPosition=%d&fromAutoQueue=%d&preview=%d", online_url_get_title_string(), // TU2: title
             screen->m_owner_xuid,screen->m_share_xuid, screen->m_slot_index, screen->m_server_identifier, 0, 0, 1);
-        url.set(name.get_string());
-        url.value.m_request_type = 1;
-        url.value.m_service_type = 2;
-        http_buffer_downloader_set_url(&screen->m_request_downloader, &url.value);
+        url.set(&c_url_string(name.get_string(), c_url_string::_cachable_type_no));
+        url.set_request_type(1);
+        url.set_service_type(2);
+        screen->m_request_downloader.set_url(&url);
         screen->m_state = 1;
     
         return;

@@ -115,24 +115,7 @@ enum e_life_cycle_state_handler_flags {
 
 // 0x94138
 
-#include "game/multiplayer_game_hopper_download_storage.h"
-#include "game/multiplayer_game_hopper.h"
-typedef char hopper_configuration_retry_mode_offset[
-    (sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, configuration_downloader)
-        + offsetof(c_http_buffer_downloader, m_automatic_retry_mode) == 0x690)) ? 1 : -1];
-typedef char hopper_description_retry_mode_offset[
-    (sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, description_downloader)
-        + offsetof(c_http_buffer_downloader, m_automatic_retry_mode) == 0x626c)) ? 1 : -1];
-typedef char hopper_game_set_retry_mode_offset[
-    (sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, game_set_downloader)
-        + offsetof(c_http_buffer_downloader, m_automatic_retry_mode) == 0xb3b4)) ? 1 : -1];
-typedef char hopper_game_variant_retry_mode_offset[
-    (sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, game_variant_downloader)
-        + offsetof(c_http_buffer_downloader, m_automatic_retry_mode) == 0xfef8)) ? 1 : -1];
-typedef char hopper_map_variant_retry_mode_offset[
-    (sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, map_variant_downloader)
-        + offsetof(c_http_buffer_downloader, m_automatic_retry_mode) == 0x1109c)) ? 1 : -1];
-
+#include "game/multiplayer_game_hopper_globals.h"
 class c_network_session_membership;
 
 
@@ -778,12 +761,11 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     s_life_cycle_globals::initialize_handler(globals,&globals->in_match,15,0x17,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->end_match_write_stats,16,0x17,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->post_match,17,0x17,0,0x120000000ULL);
-    s_hopper_update_globals *hopper = (s_hopper_update_globals *)&multiplayer_game_hopper_globals;
-    hopper->configuration_downloader.set_automatic_retries_enabled(true);
-    hopper->description_downloader.set_automatic_retries_enabled(true);
-    hopper->game_set_downloader.set_automatic_retries_enabled(true);
-    hopper->game_variant_downloader.set_automatic_retries_enabled(false);
-    hopper->map_variant_downloader.set_automatic_retries_enabled(false);
+    multiplayer_game_hopper_globals.configuration_downloader.set_automatic_retries_enabled(true);
+    multiplayer_game_hopper_globals.description_downloader.set_automatic_retries_enabled(true);
+    multiplayer_game_hopper_globals.game_set_downloader.set_automatic_retries_enabled(true);
+    multiplayer_game_hopper_globals.game_variant_downloader.set_automatic_retries_enabled(false);
+    multiplayer_game_hopper_globals.map_variant_downloader.set_automatic_retries_enabled(false);
     g_logic_qos_reply_manager_globals.live_service_qos.flags.bits = 0;
     g_logic_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index = -1;
     g_logic_qos_reply_manager_globals.live_service_qos.m_last_attempt_time = 0;

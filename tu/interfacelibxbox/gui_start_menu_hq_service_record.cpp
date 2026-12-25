@@ -31,7 +31,6 @@
 #include "interface/user_interface_allocation.h"
 #include "text/text_group.h"
 #include "interface/user_interface_controller.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 #include "interface/gui_model_widget_types.h"
 #include "interface/gui_start_menu_hq_service_record_externs.h"
 #include "cseries/language.h"
@@ -65,17 +64,6 @@
 // @address 0x4a91a8 ??_Ec_gui_start_menu_hq_service_record_pane@@UAAPAXI@Z
 // @address 0x55a910 ?controller_event_should_go_to_parent@c_gui_start_menu_hq_service_record@@MAA_NPBVc_controller_input_message@@@Z
 // @address 0x1c3400 ?controller_event_should_go_to_parent@c_gui_start_menu_hq_service_record_pane@@MAA_NPBVc_controller_input_message@@@Z
-
-// The same memory as c_url_string (networking/logic/storage/network_http_buffer_downloader.h), seen the way the code here uses it.
-struct s_service_record_url
-{
-    c_static_string<256> m_url_string;
-    long m_service_type;
-    long m_cachable_type;
-    long m_untracked_cache_lifetime_seconds;
-    long m_request_type;
-};
-
 
 typedef char gui_service_record_user_consume_pending_offset[(offsetof(c_player_marketplace, m_purchase_attempted_this_session) == 0x104c) ? 1 : -1];
 
@@ -225,54 +213,23 @@ bool c_gui_start_menu_hq_service_record_pane::try_and_get_render_data_emblem_inf
 void c_gui_start_menu_hq_service_record::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
-    bool motd_changed = false;
-    if (m_motd_tag != g_online_url_hopper_directory_key)
+    if (online_url_has_changed(&m_motd_tag))
     {
-        motd_changed = true;
-        m_motd_tag = g_online_url_hopper_directory_key;
+        c_url_string url;
+        online_url_make_message_of_the_day(&url);
+        m_motd_downloader.set_url(&url);
     }
-    if (motd_changed)
     {
-        s_service_record_url url;
-        url.m_service_type = 0;
-        url.m_cachable_type = 0;
-        url.m_untracked_cache_lifetime_seconds = 0x258;
-        url.m_request_type = 0;
-        online_url_set_base_path((c_online_url_string *)&url);
-        // TU2 (12070): the alternate title fetches "blue_motd.bin".
-        const char *prefix = g_user_interface_is_alternate_title ? "blue_" : "";
-        long language = get_current_language();
-        url.m_url_string.append_print("%s/%smotd.bin", get_language_suffix((e_language)language, false), prefix);
-        url.m_cachable_type = 2;
-        url.m_request_type = 1;
-        http_buffer_downloader_set_url(m_motd_downloader.buffer_downloader(), (const s_network_http_buffer_url *)&url);
-    }
-    long motd_status;
-    {
-        c_service_record_motd_downloader *motd_fetcher = &m_motd_downloader;
-        long motd_size = 0;
-        const char *motd_data = 0;
-        motd_status = motd_fetcher->get_data(&motd_data, &motd_size);
-        if (motd_status == 2 && motd_data != 0)
+        const s_message_of_the_day *motd;
+        long motd_status = m_motd_downloader.get_data(&motd, 0);
+        if (motd_status == 2 && motd != 0)
         {
-            if (motd_fetcher->m_last_attempt_index != motd_fetcher->get_attempt_index())
-                motd_fetcher->m_last_chunk_data = (const s_service_record_motd_chunk *)network_blf_buffer_reader_find_chunk(
-                    motd_data, motd_size, 0x6d6f7464, 1, _blf_file_authentication_none, (unsigned long *)&motd_fetcher->m_last_data_length);
-        }
-        else
-        {
-            motd_fetcher->m_last_chunk_data = 0;
-            motd_fetcher->m_last_data_length = 0;
-        }
-        const s_service_record_motd_chunk *motd_chunk = motd_fetcher->m_last_chunk_data;
-        if (motd_status == 2 && motd_chunk != 0)
-        {
-            unsigned long text_size = network_blf_payload_unsigned_long(motd_chunk->text_size);
+            unsigned long text_size = network_blf_payload_unsigned_long(motd->message_text_length);
             char motd_text[512];
             wchar_t wide_text[1028];
             if (text_size > 511)
                 text_size = 511;
-            memcpy(motd_text, motd_chunk->text, text_size);
+            memcpy(motd_text, motd->message_text, text_size);
             motd_text[text_size] = 0;
             ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)motd_text, (wchar_t *)((unsigned short *)wide_text),
                 (int)(text_size + 1), (long *)(0));
@@ -294,27 +251,11 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
     {
         long image_size = 0;
         const char *image_data = 0;
-        bool image_changed = false;
-        if (m_image_tag != g_online_url_hopper_directory_key)
+        if (online_url_has_changed(&m_image_tag))
         {
-            image_changed = true;
-            m_image_tag = g_online_url_hopper_directory_key;
-        }
-        if (image_changed)
-        {
-            s_service_record_url url;
-            url.m_service_type = 0;
-            url.m_cachable_type = 0;
-            url.m_untracked_cache_lifetime_seconds = 0x258;
-            url.m_request_type = 0;
-            online_url_set_base_path((c_online_url_string *)&url);
-            // TU2 (12070): the alternate title fetches "blue_motd_image.jpg".
-            const char *prefix = g_user_interface_is_alternate_title ? "blue_" : "";
-            long language = get_current_language();
-            url.m_url_string.append_print("%s/%smotd_image.jpg", get_language_suffix((e_language)language, false), prefix);
-            url.m_cachable_type = 2;
-            url.m_request_type = 1;
-            http_buffer_downloader_set_url(&m_image_downloader, (const s_network_http_buffer_url *)&url);
+            c_url_string url;
+            online_url_make_message_of_the_day_image(&url);
+            m_image_downloader.set_url(&url);
         }
         long image_status = m_image_downloader.get_data(&image_data, &image_size);
         if (image_status == 2 && image_data != 0)
@@ -431,7 +372,7 @@ static __forceinline void set_named_text_widget(c_gui_widget *screen, long name,
 static __forceinline long service_record_get_player_class(const s_player_profile_summary *profile)
 {
     long result = 0;
-    if (profile->highest_skill != -1 && !g_network_configuration_state.download_failed && g_network_configuration_state.downloaded_data_valid) {
+    if (profile->highest_skill != -1 && !g_network_configuration_globals.last_download_failed && g_network_configuration_globals.has_downloaded_network_configuration) {
         if (profile->global_rank >= 7 && profile->highest_skill >= g_network_configuration.skill_for_rank[7])
             result = 4;
         else if (profile->global_rank >= 5)

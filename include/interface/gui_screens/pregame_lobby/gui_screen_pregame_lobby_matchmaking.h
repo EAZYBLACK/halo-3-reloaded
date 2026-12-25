@@ -53,6 +53,5 @@ bool parse_xml_lobby_matchmaking_hopper(void *context, wchar_t *buffer, long buf
 bool parse_xml_lobby_matchmaking_hopper_population(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_lobby_matchmaking_total_population(void *context, wchar_t *buffer, long buffer_length);
 
-extern "C" const char k_matchmaking_nightmap_url_path[];
 
 #endif // INTERFACE_GUI_SCREENS_PREGAME_LOBBY_GUI_SCREEN_PREGAME_LOBBY_MATCHMAKING_H

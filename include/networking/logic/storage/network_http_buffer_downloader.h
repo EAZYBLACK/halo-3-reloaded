@@ -6,27 +6,52 @@
 #include <stddef.h>
 
 struct s_network_storage_cache_key;
-extern "C" long network_http_buffer_downloader_get_public_status(unsigned long internal_status);
 enum e_online_lsp_service_type;
 enum e_download_status;
-class c_http_buffer_downloader;
-extern "C" void http_buffer_downloader_update_cache_submit(c_http_buffer_downloader *downloader);
+
+enum e_automatic_retry_mode
+{
+    _automatic_retry_mode_none,
+    _automatic_retry_mode_failed,
+    _automatic_retry_mode_failed_or_file_not_found
+};
 
 // c_url_string has no March assert naming its header. Kept beside its by-value user
-// alongside the downloader that stores it by value.
+// alongside the downloader that stores it by value. online_url.h makes each address the game fetches.
 class c_url_string
 {
 public:
-    __forceinline c_url_string() : m_service_type(0), m_cachable_type(0), m_untracked_cache_lifetime_seconds(600), m_request_type(0) {}
-    c_url_string(const char *url, bool cachable);
-    void set(const c_url_string *url);
-    const char *get_string() const;
-    c_static_string<256> *get_url_string();
-    bool get_cachable() const;
-    void set_cachable(bool cachable);
-    e_online_lsp_service_type get_service_type() const;
-    void set_service_type(e_online_lsp_service_type service_type);
-    long get_untracked_cache_lifetime_seconds() const;
+    enum e_cachable_type
+    {
+        _cachable_type_no,
+        _cachable_type_on_success,
+        _cachable_type_on_success_and_failure
+    };
+    __forceinline c_url_string() : m_service_type(0), m_cachable_type(_cachable_type_no), m_untracked_cache_lifetime_seconds(600), m_request_type(0) {}
+    __forceinline c_url_string(const char *url, e_cachable_type cachable_type) :
+        m_url_string(url), m_service_type(0), m_cachable_type(cachable_type), m_untracked_cache_lifetime_seconds(600), m_request_type(0) {}
+    __forceinline void set(const c_url_string *url)
+    {
+        m_cachable_type = url->m_cachable_type;
+        m_url_string.set(url->get_string());
+        m_untracked_cache_lifetime_seconds = url->m_untracked_cache_lifetime_seconds;
+        m_service_type = url->m_service_type;
+        m_request_type = url->m_request_type;
+    }
+    __forceinline bool is_empty() const { return m_url_string.is_empty(); }
+    __forceinline bool is_equal(const c_url_string *url) const
+    {
+        return m_service_type == url->m_service_type && m_cachable_type == url->m_cachable_type &&
+            m_untracked_cache_lifetime_seconds == url->m_untracked_cache_lifetime_seconds &&
+            m_url_string.is_equal(url->get_string()) && m_request_type == url->m_request_type;
+    }
+    __forceinline const char *get_string() const { return m_url_string.get_string(); }
+    __forceinline c_static_string<256> *get_url_string() { return &m_url_string; }
+    __forceinline void set_cachable(e_cachable_type cachable_type) { m_cachable_type = cachable_type; }
+    __forceinline void set_untracked_cache_lifetime_seconds(long seconds) { m_untracked_cache_lifetime_seconds = seconds; }
+    __forceinline void set_service_type(long service_type) { m_service_type = service_type; }
+    __forceinline void set_request_type(long request_type) { m_request_type = request_type; }
+
     c_static_string<256> m_url_string;
     long m_service_type;
     long m_cachable_type;
@@ -39,7 +64,6 @@ public:
 // The URL and download status are queried independently.
 class c_http_buffer_downloader
 {
-    friend void http_buffer_downloader_update_cache_submit(c_http_buffer_downloader *downloader);
 public:
     enum e_internal_status
     {
@@ -58,9 +82,22 @@ public:
     c_http_buffer_downloader(char *buffer, long buffer_size);
     __forceinline virtual ~c_http_buffer_downloader() { reset(); }
     void reset();
-    void get_data();
+    // Moves the download on: from the cache, over the network, into the cache, or on to the next retry.
+    void update();
     long get_data(const char **buffer, long *buffer_size);
+    __forceinline long get_data_no_update(const char **buffer, long *buffer_size) const;
+    // Fetches another address: starts again if it differs from the current one.
+    void set_url(const c_url_string *url);
     void set_hash(const s_network_http_request_hash *hash);
+    // set_hash(NULL), as the callers that always clear it compile it.
+    __forceinline void clear_hash()
+    {
+        if (m_use_specified_hash == true)
+        {
+            reset();
+            m_use_specified_hash = false;
+        }
+    }
     // March: m_buffer = buffer; m_buffer_size = buffer_size.
     void set_download_buffer(char *buffer, long buffer_size);
     // March: if (source) { m_post_source = *source; m_http_post_source_set = true; }
@@ -68,11 +105,12 @@ public:
     void set_http_post_source(const c_http_post_source *source);
     // March: headers ? m_extra_headers.set(headers) : m_extra_headers.clear().
     void set_extra_headers(const char *headers);
-    __forceinline long get_download_status() const { return network_http_buffer_downloader_get_public_status(m_internal_status); }
+    __forceinline long get_download_status() const { return get_download_status_from_internal_status(m_internal_status); }
+    __forceinline bool is_submitting_to_cache() const { return m_internal_status == _internal_status_cache_submitting; }
     // Retry policy and progress are available to GUI consumers.
     __forceinline long get_attempt_index() const { return m_attempt_index; }
-    __forceinline void set_automatic_retries_enabled(bool enabled) { m_automatic_retry_mode = enabled ? 2 : 0; }
-    __forceinline void set_fixed_retries_enabled(bool enabled) { m_automatic_retry_mode = enabled ? 1 : 0; }
+    __forceinline void set_automatic_retries_enabled(bool enabled) { m_automatic_retry_mode = enabled ? _automatic_retry_mode_failed_or_file_not_found : _automatic_retry_mode_none; }
+    __forceinline void set_fixed_retries_enabled(bool enabled) { m_automatic_retry_mode = enabled ? _automatic_retry_mode_failed : _automatic_retry_mode_none; }
 private:
     void start_download();
     __forceinline void stop_download();
@@ -83,11 +121,10 @@ private:
     __forceinline void start_cache_submit(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash);
     void stop_cache_submit();
     void update_cache_submit();
-    // March maps 0 -> 0, 1/2/3 -> 1, 4/5 -> 2, 6 -> 3, 7 -> 4;
-    // network_http_buffer_downloader_get_public_status implements this status mapping.
-    static e_download_status get_download_status_from_internal_status(e_internal_status internal_status);
+    bool does_cache_entry_need_to_be_updated(const s_network_storage_cache_key *cache_key);
+    // 0 -> 0, 1/2/3 -> 1, 4/5 -> 2, 6 -> 3, 7 -> 4
+    static long get_download_status_from_internal_status(unsigned long internal_status);
 public:
-    // Fields remain accessible to the existing free owner helpers while those are adopted.
     c_url_string m_url;
     bool m_use_specified_hash;
     s_network_http_request_hash m_hash;
@@ -105,6 +142,16 @@ public:
     long m_next_retry_milliseconds;
     long m_attempt_index;
 };
+
+__forceinline long c_http_buffer_downloader::get_data_no_update(const char **buffer, long *buffer_size) const
+{
+    if (m_internal_status == _internal_status_succeeded || m_internal_status == _internal_status_cache_submitting)
+    {
+        *buffer = m_download_buffer;
+        *buffer_size = m_download_buffer_count;
+    }
+    return get_download_status_from_internal_status(m_internal_status);
+}
 
 template<long k_buffer_size>
 class c_http_stored_buffer_downloader : public c_http_buffer_downloader
@@ -128,12 +175,5 @@ typedef char http_buffer_downloader_headers_offset_check[(sizeof(void *) != 4 ||
 typedef char http_buffer_downloader_status_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_internal_status) == 0x668) )) ? 1 : -1];
 typedef char http_buffer_downloader_capacity_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_download_buffer_length) == 0x678) )) ? 1 : -1];
 typedef char http_buffer_downloader_retry_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_attempt_index) == 0x68c) )) ? 1 : -1];
-
-// Functions defined in tu/networkinglibxbox/network_http_buffer_downloader.cpp.
-
-extern "C" void http_buffer_downloader_set_extra_headers(c_http_buffer_downloader *downloader, const char *headers);
-extern "C" void http_buffer_downloader_update_cache_retrieve(c_http_buffer_downloader *downloader);
-extern "C" unsigned char http_buffer_downloader_does_cache_entry_need_to_be_updated(
-    c_http_buffer_downloader *downloader, const s_network_storage_cache_key *key);
 
 #endif

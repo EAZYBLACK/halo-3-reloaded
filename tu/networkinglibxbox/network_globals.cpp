@@ -688,7 +688,7 @@ static __forceinline network_globals_online_initialization_view &network_globals
     return interfaces;
 #endif
 }
-// @address 0x7be270 g_network_configuration_state
+// @address 0x7be270 g_network_configuration_globals
 
 static __forceinline void network_globals_register_message(c_network_message_type_collection *collection, e_network_message_type index, const char *name,
     long flags, long minimum_size, long maximum_size,
@@ -866,7 +866,7 @@ void network_initialize()
     if (initialize)
     {
         network_configuration_initialize_private(false);
-        g_network_configuration_state.download.m_downloader.m_automatic_retry_mode = 2;
+        g_network_configuration_globals.downloader.set_automatic_retries_enabled(true);
 #if defined(_XBOX) && !defined(__clang__)
         s_network_interfaces &interfaces = g_network_interfaces;
         c_network_link *&link = interfaces.link;

@@ -65,7 +65,6 @@
 #include <new>
 #include "interface/gui_roster_data.h"
 #include "interface/c_gui_screen_widget.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
 #include "networking/tools/blf_authentication_types.h"
 #include "networking/session/network_session_parameters_generic.h"
@@ -76,7 +75,6 @@
 #include "math/random_math_range.h"
 #include "game/game_engine_runtime_constants.h"
 #include "interface/user_interface_matchmaking_statistics.h"
-#include "networking/logic/storage/network_http_buffer_url_api.h"
 #include "interface/c_gui_list_item_widget.h"
 #include "interface/c_gui_list_widget.h"
 #include "interface/list_widget_definition.h"
@@ -536,42 +534,12 @@ static __forceinline bool gui_screen_matchmaking_searching_set_tip(long index)
     return result;
 }
 
-__forceinline long gui_screen_matchmaking_searching_tip_downloader::get_data(const s_matchmaking_tips **out)
-{
-    long size = 0;
-    const char *buffer = 0;
-    long status = downloader.get_data(&buffer, &size);
-    if (status == 2 && buffer != 0) {
-        if (last_attempt_index != downloader.m_attempt_index)
-            last_chunk_data = (const s_matchmaking_tips *)network_blf_buffer_reader_find_chunk(buffer, size, 0x6d6d7470, 1, _blf_file_authentication_none, &last_data_length);
-    } else {
-        last_chunk_data = 0;
-        last_data_length = 0;
-    }
-    *out = last_chunk_data;
-    return status;
-}
-
 // @address 0x4f2f00 ?update_tips@c_gui_screen_matchmaking_searching@@AAAXXZ
 void c_gui_screen_matchmaking_searching::update_tips()
 {
-    s_network_http_buffer_url url;
-    url.url_string[0] = 0;
-    url.m_service_type = 0;
-    url.cachable_type = 0;
-    url.m_untracked_cache_lifetime_seconds = 600;
-    url.m_request_type = 0;
-    online_url_set_base_path((c_online_url_string *)&url);
-    long language = g_current_language;
-    if (language == -1) {
-        language = (long)get_e_language_from_xbox_language(XTLGetLanguage());
-        g_current_language = (e_language)language;
-    }
-    const char *suffix = get_language_suffix((e_language)language, false);
-    ((c_static_string<256> *)url.url_string)->append_print("%s/matchmaking_tips.bin", suffix);
-    url.cachable_type = 2;
-    url.m_request_type = 1;
-    http_buffer_downloader_set_url(&m_tips_downloader.downloader, &url);
+    c_url_string url;
+    online_url_make_matchmaking_tips(&url);
+    m_tips_downloader.set_url(&url);
     if (network_life_cycle_is_squad_host()) {
         long interval = get_constants_datasource_integer(_matchmaking_searching_string_tip_cycle_time);
         if (GetTickCount() > m_last_tip_update_time + interval * 1000) {
@@ -594,7 +562,7 @@ void c_gui_screen_matchmaking_searching::update_tips()
         }
     }
     const s_matchmaking_tips *tips;
-    long status = m_tips_downloader.get_data(&tips);
+    long status = m_tips_downloader.get_data(&tips, 0);
     if (status == 2 && tips != 0 && network_blf_payload_long(tips->tip_count) > 0) {
         long tip_count = network_blf_payload_long(tips->tip_count);
         long tip_index = 0;
@@ -606,7 +574,7 @@ void c_gui_screen_matchmaking_searching::update_tips()
                 tip_index = *parameters->matchmaking_tip.get();
         }
         c_static_wchar_string<1024> text;
-        ::utf8_string_to_wchar_string((utf8 const *)tips->tips[tip_index % tip_count], (wchar_t *)((unsigned short *)text.m_string), 1024, (long *)(0));
+        ::utf8_string_to_wchar_string((utf8 const *)tips->tip_text[tip_index % tip_count], (wchar_t *)((unsigned short *)text.m_string), 1024, (long *)(0));
         gui_screen_widget_set_text_widget_text(this, _matchmaking_searching_string_tips, text.m_string);
     }
 }

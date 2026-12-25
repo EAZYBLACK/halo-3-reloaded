@@ -14,7 +14,6 @@
 #include "interface/utf8_types.h"
 #include "interface/hopper_category_id_types.h"
 #include "networking/tools/network_blf.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 #include "networking/logic/storage/hopper_load_status_types.h"
 #include "networking/logic/logic_matchmaking_seeker.h"
 #include "networking/session/network_session.h"
@@ -26,7 +25,6 @@
 #include "networking/logic/storage/network_http_buffer_downloader.h"
 #include "networking/logic/storage/network_http_blf_simple_downloader.h"
 #include "networking/logic/storage/dynamic_matchmaking_hopper_statistics_types.h"
-#include "networking/logic/storage/network_http_buffer_url_api.h"
 #include "networking/tools/blf_authentication_types.h"
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -343,34 +341,14 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
   unsigned short hopper = network_squad_session_get_hopper();
   unsigned long statistics_updated = false;
   if (network_life_cycle_is_squad_host()) {
-    s_network_http_buffer_url url;
-    url.url_string[0] = 0;
-    url.m_service_type = 0;
-    url.cachable_type = 0;
+    c_url_string url;
 #if !defined(_XBOX) || defined(__clang__)
-    url.m_untracked_cache_lifetime_seconds = 30;
-#else
-    url.m_untracked_cache_lifetime_seconds = 600;
+    url.set_untracked_cache_lifetime_seconds(30);
 #endif
-    url.m_request_type = 0;
-    online_url_set_base_path((c_online_url_string *)&url);
-    ((c_static_string<256> *)url.url_string)->append_print("dynamic_hopper_statistics.bin");
-    url.cachable_type = 2;
-    url.m_request_type = 1;
-    http_buffer_downloader_set_url(downloader->buffer_downloader(), &url);
-    long downloaded_size = 0;
-    const char *downloaded_data = 0;
-    long download_status = downloader->get_data(&downloaded_data, &downloaded_size);
-    if (download_status == 2 && downloaded_data != 0) {
-      if (downloader->m_last_attempt_index != downloader->get_attempt_index())
-        downloader->m_last_chunk_data = (const s_dynamic_matchmaking_hopper_statistics *)network_blf_buffer_reader_find_chunk(
-            downloaded_data, downloaded_size, 0x6d6d6873, 3, _blf_file_authentication_none,
-            (unsigned long *)&downloader->m_last_data_length);
-    } else {
-      downloader->m_last_chunk_data = 0;
-      downloader->m_last_data_length = 0;
-    }
-    const s_dynamic_matchmaking_hopper_statistics *hopper_statistics = downloader->m_last_chunk_data;
+    online_url_make_matchmaking_statistics(&url);
+    downloader->set_url(&url);
+    const s_dynamic_matchmaking_hopper_statistics *hopper_statistics;
+    downloader->get_data(&hopper_statistics, 0);
     if (hopper_statistics != 0)
       user_interface_matchmaking_cache_hopper_populations(hopper_statistics);
 #if !defined(_XBOX) || defined(__clang__)

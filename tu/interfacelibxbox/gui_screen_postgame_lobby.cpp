@@ -77,8 +77,6 @@ static __forceinline wchar_t *gui_screen_postgame_lobby_ustrncpy(wchar_t *dest,c
 
 // @address 0x7e3e7c g_lobby_location_manager
 class c_gui_screen_postgame_lobby;
-template<typename t_blf_type> class c_http_blf_simple_downloader;
-struct s_dynamic_matchmaking_hopper_statistics;
 
 
 

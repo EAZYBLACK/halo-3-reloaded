@@ -488,14 +488,14 @@ static __forceinline const short *life_cycle_handler_pre_game_requested_hopper_g
 static __forceinline unsigned short life_cycle_handler_pre_game_get_current_hopper_identifier()
 {
     unsigned short result = 0xFFFF;
-    if (multiplayer_game_hopper_globals.m_current_configuration != NULL)
-        result = multiplayer_game_hopper_globals.m_current_configuration->get_hopper_identifier();
+    if (multiplayer_game_hopper_globals.current_hopper_configuration != NULL)
+        result = multiplayer_game_hopper_globals.current_hopper_configuration->get_hopper_identifier();
     return result;
 }
 
 static __forceinline const c_hopper_configuration *life_cycle_handler_pre_game_get_current_hopper_configuration()
 {
-    return multiplayer_game_hopper_globals.m_current_configuration;
+    return multiplayer_game_hopper_globals.current_hopper_configuration;
 }
 
 static __forceinline bool life_cycle_handler_pre_game_all_player_experience_ratings_are_set(const c_network_session_membership *membership)
@@ -517,17 +517,17 @@ static __forceinline const s_network_session_matchmaking_hopper_custom_category 
     category_index)
 {
     const s_network_session_matchmaking_hopper_custom_category *result = NULL;
-    if (category_index < multiplayer_game_hopper_globals.m_configuration.hopper_category_count)
-        result = (const s_network_session_matchmaking_hopper_custom_category *)&multiplayer_game_hopper_globals.m_configuration.hopper_category[category_index];
+    if (category_index < multiplayer_game_hopper_globals.configuration_table.hopper_category_count)
+        result = (const s_network_session_matchmaking_hopper_custom_category *)&multiplayer_game_hopper_globals.configuration_table.hopper_category[category_index];
     return result;
 }
 
 static __forceinline unsigned short life_cycle_handler_pre_game_get_hopper_identifier(long hopper_index)
 {
     unsigned short result = 0xFFFF;
-    if (hopper_index < multiplayer_game_hopper_globals.m_configuration.hopper_configuration_count)
+    if (hopper_index < multiplayer_game_hopper_globals.configuration_table.hopper_configuration_count)
     {
-        result = multiplayer_game_hopper_globals.m_configuration.hopper_configurations[hopper_index].get_hopper_identifier();
+        result = multiplayer_game_hopper_globals.configuration_table.hopper_configurations[hopper_index].get_hopper_identifier();
         if (result == 0xFFFF)
             result = 0xFFFF;
     }

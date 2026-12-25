@@ -15,7 +15,7 @@
 #include <math.h>
 #include "networking/network_configuration_types.h"
 #include <string.h>
-#include "game/multiplayer_game_hopper.h"
+#include "game/multiplayer_game_hopper_globals.h"
 #include "networking/logic/logic_matchmaking_desirability.h"
 #include "networking/network_team_picker.h"
 #include "networking/logic/matchmaking_desirability_result_types.h"
@@ -427,7 +427,7 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
             result = _matchmaking_desirability_undesirable;
     }
     if (result == _matchmaking_desirability_desirable) {
-        hopper = (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals);
+        hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
         long minimum_count = hopper->get_minimum_player_count();
         long gather_count = gather->session_properties.player_count;
         total_count = gather_count + search_count;

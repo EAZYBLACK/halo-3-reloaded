@@ -4,7 +4,7 @@
 #include "shell/shell.h"
 #include "networking/tools/http_stream.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
+#include "networking/logic/storage/network_http_buffer_downloader.h"
 #include "tag_files/file_reference.h"
 #include <stddef.h>
 
@@ -23,7 +23,7 @@ struct c_screenshots_uploader
     e_controller_index m_controller_index;
     long m_screenshots_uploader_task; // e_screenshots_uploader_task
     unsigned long m_screenshot_upload_time;
-    s_network_http_buffer_url m_screenshots_uploader_url;
+    c_url_string m_screenshots_uploader_url;
     long m_content_item_index;
     s_file_reference m_screenshot_file;
     unsigned char m_progress_spinner_active;

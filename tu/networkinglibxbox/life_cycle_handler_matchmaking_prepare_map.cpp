@@ -24,7 +24,6 @@
 #include "networking/session/network_session_membership.h"
 #include "networking/session/network_session_types.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 #include "networking/online/online_url.h"
 #include "networking/logic/life_cycle/life_cycle_handler_matchmaking_prepare_map.h"
 #include "networking/session/network_session_parameter_matchmaking_types.h"
@@ -41,7 +40,7 @@ struct utf8;
 #include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"
 #include "networking/session/network_session_parameters.h"
 #include "networking/network_time_types.h"
-#include "game/multiplayer_game_hopper_download_storage.h"
+#include "game/multiplayer_game_hopper_globals.h"
 #include "game/multiplayer_game_hopper.h"
 #include "networking/network_configuration.h"
 #if !defined(_XBOX) || defined(__clang__)
@@ -51,10 +50,6 @@ extern "C" void port_matchmaking_note_disband(const char *where, int line);
 #define PORT_NOTE_DISBAND(where)
 #endif
 
-typedef char prepare_map_game_downloader_offset[(sizeof(void *) != 4 || ((offsetof(s_hopper_update_globals, game_variant_downloader) == 0xf878))) ? 1 : -1];
-typedef char prepare_map_map_downloader_offset[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, map_variant_downloader) == 0x10a1c)) ? 1 : -1];
-typedef char prepare_map_game_variant_offset[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, game_variant) == 0x1f9e8)) ? 1 : -1];
-typedef char prepare_map_map_variant_offset[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, map_variant) == 0x1fc50)) ? 1 : -1];
 
 typedef unsigned short wchar;
 
@@ -205,18 +200,14 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::exit(c_life_cycle_state
 
 
 namespace {
-static __forceinline s_hopper_update_globals &prepare_map_download_storage()
-{
-    return *(s_hopper_update_globals *)&multiplayer_game_hopper_globals;
-}
 static __forceinline long prepare_map_map_variant_download_status()
 {
     long status = 0;
-    if (prepare_map_download_storage().map_variant_failed)
+    if (multiplayer_game_hopper_globals.map_variant_failed)
         status = 3;
-    else if (prepare_map_download_storage().map_variant_valid)
+    else if (multiplayer_game_hopper_globals.map_variant_valid)
         status = 2;
-    else if (prepare_map_download_storage().map_variant_downloader.m_url.m_url_string.m_string[0])
+    else if (!multiplayer_game_hopper_globals.map_variant_downloader.get_url()->is_empty())
         status = 1;
     return status;
 }
@@ -371,11 +362,11 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_countdown(s_repl
 extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_game_variant_download(c_life_cycle_state_handler_matchmaking_prepare_map *handler)
 {
     long status = 0;
-    if (prepare_map_download_storage().game_variant_failed != 0)
+    if (multiplayer_game_hopper_globals.game_variant_failed != 0)
         status = 3;
-    else if (prepare_map_download_storage().game_variant_valid != 0)
+    else if (multiplayer_game_hopper_globals.game_variant_valid != 0)
         status = 2;
-    else if (prepare_map_download_storage().game_variant_downloader.m_url.m_url_string.m_string[0] != 0)
+    else if (!multiplayer_game_hopper_globals.game_variant_downloader.get_url()->is_empty())
         status = 1;
     bool result = false;
     if (status == 1)
@@ -385,8 +376,8 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_game_var
         c_network_session *group_session = (c_network_session *)handler->get_manager()->m_group_session;
         c_network_session_parameters *parameters = group_session->get_session_parameters();
         const s_network_session_matchmaking_hopper *hopper_map = parameters->m_parameters.matchmaking_hopper.get();
-        if (hopper_map->team_game == (prepare_map_download_storage().game_variant.flags & 1) &&
-            ((c_network_session_parameter_game_variant *)&parameters->m_parameters.game_variant)->set(&prepare_map_download_storage().game_variant))
+        if (hopper_map->team_game == (multiplayer_game_hopper_globals.game_variant.flags & 1) &&
+            ((c_network_session_parameter_game_variant *)&parameters->m_parameters.game_variant)->set(&multiplayer_game_hopper_globals.game_variant))
         {
             result = true;
             handler->m_flags.m_storage |= 8;
@@ -407,8 +398,8 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_map_vari
         c_network_session *group_session = (c_network_session *)handler->get_manager()->m_group_session;
         c_network_session_parameters *parameters = group_session->get_session_parameters();
         const s_game_hopper_picked_game_collection *picked_games = parameters->m_parameters.matchmaking_game_list.get();
-        if (parameters->m_parameters.map_variant.set(&prepare_map_download_storage().map_variant) &&
-            picked_games->games[game_index].map_id == prepare_map_download_storage().map_variant.map_id)
+        if (parameters->m_parameters.map_variant.set(&multiplayer_game_hopper_globals.map_variant) &&
+            picked_games->games[game_index].map_id == multiplayer_game_hopper_globals.map_variant.map_id)
         {
             handler->m_flags.m_storage |= 16;
             result = true;
@@ -438,16 +429,6 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::enter(c_life_cycle_stat
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
 }
 
-
-static __forceinline c_http_buffer_downloader *prepare_map_game_variant_downloader()
-{
-    return &prepare_map_download_storage().game_variant_downloader;
-}
-
-static __forceinline c_http_buffer_downloader *prepare_map_map_variant_downloader()
-{
-    return &prepare_map_download_storage().map_variant_downloader;
-}
 
 // @address 0x403208 ?update_game_and_map_download@c_life_cycle_state_handler_matchmaking_prepare_map@@AAAXPAUs_replicated_life_cycle_matchmaking_progress_configuring_match@@@Z
 void c_life_cycle_state_handler_matchmaking_prepare_map::update_game_and_map_download(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress)
@@ -644,16 +625,6 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
 }
 
 
-static __forceinline void prepare_map_initialize_http_url(s_network_http_buffer_url *url)
-{
-    url->url_string[0] = 0;
-    url->m_service_type = 0;
-    url->cachable_type = 0;
-    url->m_untracked_cache_lifetime_seconds = 600;
-    url->m_request_type = 0;
-    online_url_set_base_path((c_online_url_string *)url);
-}
-
 static __forceinline void prepare_map_close_download_session(c_network_session *group)
 {
     group->get_session_membership_for_update()->set_slot_counts(0, 0, false);
@@ -668,30 +639,22 @@ extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking
     const s_game_hopper_picked_game_collection *picked_games = parameters->m_parameters.matchmaking_game_list.get();
     if (game_index >= 0 && (unsigned long)game_index < 4)
     {
-        unsigned short hopper_id = hopper_map->hopper_identifier;
-        s_network_http_buffer_url game_url;
-        prepare_map_initialize_http_url(&game_url);
         const s_game_hopper_picked_game *game = &picked_games->games[game_index];
-        ((c_static_string<256> *)game_url.url_string)->append_print("%05u/%s_%03u.bin", hopper_id, game->game_variant_name, 10);
-        game_url.m_request_type = 0;
-        game_url.cachable_type = 1;
-        http_buffer_downloader_set_url(prepare_map_game_variant_downloader(), &game_url);
-        prepare_map_game_variant_downloader()->set_hash(&game->game_variant_hash);
-        prepare_map_game_variant_downloader()->get_data();
-        prepare_map_download_storage().game_variant_failed = 0;
-        prepare_map_download_storage().game_variant_valid = 0;
+        c_url_string game_url;
+        online_url_make_matchmaking_game_variant(&game_url, hopper_map->hopper_identifier, game->game_variant_name);
+        multiplayer_game_hopper_globals.game_variant_downloader.set_url(&game_url);
+        multiplayer_game_hopper_globals.game_variant_downloader.set_hash(&game->game_variant_hash);
+        multiplayer_game_hopper_globals.game_variant_downloader.update();
+        multiplayer_game_hopper_globals.game_variant_failed = false;
+        multiplayer_game_hopper_globals.game_variant_valid = false;
 
-        unsigned short map_hopper_id = hopper_map->hopper_identifier;
-        s_network_http_buffer_url map_url;
-        prepare_map_initialize_http_url(&map_url);
-        ((c_static_string<256> *)map_url.url_string)->append_print("%05u/map_variants/%s_%03u.bin", map_hopper_id, game->map_variant_name, 12);
-        map_url.cachable_type = 1;
-        map_url.m_request_type = 0;
-        http_buffer_downloader_set_url(prepare_map_map_variant_downloader(), &map_url);
-        prepare_map_map_variant_downloader()->set_hash(&game->map_variant_hash);
-        prepare_map_map_variant_downloader()->get_data();
-        prepare_map_download_storage().map_variant_failed = 0;
-        prepare_map_download_storage().map_variant_valid = 0;
+        c_url_string map_url;
+        online_url_make_matchmaking_map_variant(&map_url, hopper_map->hopper_identifier, game->map_variant_name);
+        multiplayer_game_hopper_globals.map_variant_downloader.set_url(&map_url);
+        multiplayer_game_hopper_globals.map_variant_downloader.set_hash(&game->map_variant_hash);
+        multiplayer_game_hopper_globals.map_variant_downloader.update();
+        multiplayer_game_hopper_globals.map_variant_failed = false;
+        multiplayer_game_hopper_globals.map_variant_valid = false;
         handler->flag_set(_matchmaking_prepare_map_game_variant_ready_bit, false);
         handler->flag_set(_matchmaking_prepare_map_map_variant_ready_bit, false);
         handler->flag_set(_matchmaking_prepare_map_request_next_game_and_map_bit, false);

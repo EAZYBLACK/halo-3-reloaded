@@ -92,7 +92,7 @@ enum e_life_cycle_matchmaking_find_match_role
 namespace {
 static __forceinline const c_hopper_configuration *matchmaking_start_get_current_hopper_configuration()
 {
-    return multiplayer_game_hopper_globals.m_current_configuration;
+    return multiplayer_game_hopper_globals.current_hopper_configuration;
 }
 static __forceinline float matchmaking_start_compute_gather_chance(long party_size)
 {
@@ -274,7 +274,7 @@ void c_life_cycle_state_handler_matchmaking_start::finish_group_session_creation
     // match: 0x3fd4e0: the simulation-protocol setter shares this campaign-difficulty COMDAT.
     ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&group_parameters->m_parameters.simulation_protocol)
         ->set((const e_campaign_difficulty_level *)&parameter_value.simulation_protocol);
-    long max_player_count = multiplayer_game_hopper_globals.m_current_configuration->get_maximum_player_count();
+    long max_player_count = multiplayer_game_hopper_globals.current_hopper_configuration->get_maximum_player_count();
     group_parameters->m_parameters.session_size.set_max_player_count(max_player_count);
     parameter_value.nonce = 0;
     transport_secure_random(8, (unsigned char *)&parameter_value.nonce);

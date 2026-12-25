@@ -1,5 +1,5 @@
 #include "networking/logic/life_cycle/life_cycle_matchmaking_quality.h"
-#include "game/multiplayer_game_hopper.h"
+#include "game/multiplayer_game_hopper_globals.h"
 // networkinglibxbox/life_cycle_handler_matchmaking_find_and_assemble_match.obj: from the records 0x3e53f8 0x3e5458 0x3e5520 0x3e5628 0x3e56f0 0x3e5888 0x3e5960 0x3e5a38 0x3e5c10 0x3e60a0
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -246,7 +246,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_gath
         update_advertised_session(&m_advertised_session_properties);
     }
     if (!flags.test(1) && flags.test(0)) {
-        group_membership->set_slot_counts(0, (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals)->get_maximum_player_count(), false);
+        group_membership->set_slot_counts(0, multiplayer_game_hoppers_get_current_hopper_configuration()->get_maximum_player_count(), false);
         flags.set(1, true);
     }
 }

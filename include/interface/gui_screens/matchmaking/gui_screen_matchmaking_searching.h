@@ -37,20 +37,7 @@ enum e_parse_xml_stat
 struct s_matchmaking_tips
 {
     long tip_count;
-    unsigned char tips[40][256];
-};
-
-struct gui_screen_matchmaking_searching_tip_downloader
-{
-    __forceinline gui_screen_matchmaking_searching_tip_downloader() :
-        downloader(), last_attempt_index(downloader.get_attempt_index()), last_chunk_data(0), last_data_length(0)
-    {
-    }
-    long get_data(const s_matchmaking_tips **data);
-    c_http_stored_buffer_downloader<10401> downloader;
-    long last_attempt_index;
-    const s_matchmaking_tips *last_chunk_data;
-    unsigned long last_data_length;
+    unsigned char tip_text[32][256];
 };
 
 class c_gui_screen_matchmaking_searching : public c_gui_screen_widget
@@ -95,7 +82,7 @@ public:
         };
     };
     c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_hopper_stats_downloader;
-    gui_screen_matchmaking_searching_tip_downloader m_tips_downloader;
+    c_http_blf_simple_downloader<s_matchmaking_tips> m_tips_downloader;
     unsigned long m_last_tip_update_time;
     long m_current_tip_index;
     unsigned short m_statistics_current_hopper_id;

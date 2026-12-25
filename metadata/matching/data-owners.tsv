@@ -172,7 +172,6 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82000fb0	-	0	0	k_main_time_camera_lag_name	0	blamlibxbox 360cache_release:main_time.obj
 0x82000fc4	-	0	0	??_7c_squad_session_qos_reply_manager@@6B@	0	networkinglibxbox 360cache_release:logic_qos_reply_manager.obj
 0x82000fd8	-	0	0	??_7c_tag_resource_paging_secondary_task@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x82000fec	-	0	0	k_banhammer_map_manifest_path	0	networkinglibxbox 360cache_release:network_banhammer.obj
 0x82001004	-	0	0	k_online_url_base_path_format	0	networkinglibxbox 360cache_release:online_url.obj
 0x82001018	-	0	0	k_online_default_hopper_name	0	networkinglibxbox 360cache_release:online_url.obj
 0x82001030	0x82076f74	1	1	__real@44800000	0	CIL library: CIL module
@@ -1968,8 +1967,6 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82045890	-	0	0	??_C@_0GF@JEIEOJD@POST?5?$CFs?5HTTP?11?40?$AN?6Content?9type?3?5@	0	networkinglibxbox 360cache_release:http_stream.obj
 0x820458f8	0x82072ab8	1	1	??_C@_0BG@HEJPMCNK@GET?5?$CFs?5HTTP?11?40?$AN?6?$CFs?$AN?6?$AA@	0	networkinglibxbox 360cache_release:http_stream.obj
 0x82045928	0x82072ae8	1	1	??_7c_http_post_stream@@6B@	0	networkinglibxbox 360cache_release:http_stream.obj
-0x820459c8	-	0	0	k_hopper_configuration_url_format	0	blamlibxbox 360cache_release:multiplayer_game_hopper.obj
-0x82045a48	-	0	0	k_matchmaking_nightmap_url_path	0	interfacelibxbox 360cache_release:gui_screen_pregame_lobby_matchmaking.obj
 0x82045ef8	-	0	0	k_fake_host_name_digits	0	networkinglibxbox 360cache_release:network_game_definitions.obj
 0x82046044	0x82071378	1	1	??_C@_0BJ@NFKCPMIA@XFriendsCreateEnumerator?$AA@	0	networkinglibxbox 360cache_release:online_friend_xenon.obj
 0x82046060	-	0	0	??_7c_online_find_friend_task@@6B@	0	networkinglibxbox 360cache_release:online_friend_xenon.obj
@@ -5826,7 +5823,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82f25c8c	-	0	0	?k_collision_test_structure_without_objects@@3Us_collision_test_flags@@A	0	blamlibxbox 360cache_release:collisions.obj
 0x82f25c94	-	0	0	?k_collision_test_structure_first_person@@3Us_collision_test_flags@@A	0	blamlibxbox 360cache_release:collisions.obj
 0x82f25ca0	-	0	0	g_game_engine_score_cache	0	blamlibxbox 360cache_release:game_engine_scoring.obj
-0x82f25da0	-	0	0	?multiplayer_game_hopper_globals@@3Us_multiplayer_game_hopper_global_storage@@A	0	blamlibxbox 360cache_release:multiplayer_game_hopper.obj
+0x82f25da0	-	0	0	?multiplayer_game_hopper_globals@@3Us_multiplayer_game_hopper_globals@@A	0	blamlibxbox 360cache_release:multiplayer_game_hopper.obj
 0x82f60528	0x82981aa0	1	1	?cie_cmf_curve_X@@3Vc_spectral_curve@@A	0	blamlibxbox 360cache_release:sky_math.obj
 0x82f62530	0x82983aa8	1	1	?cie_cmf_curve_Y@@3Vc_spectral_curve@@A	0	blamlibxbox 360cache_release:sky_math.obj
 0x82f64538	0x82985ab0	1	1	?cie_cmf_curve_Z@@3Vc_spectral_curve@@A	0	blamlibxbox 360cache_release:sky_math.obj

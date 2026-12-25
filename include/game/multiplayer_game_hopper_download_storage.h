@@ -219,19 +219,6 @@ struct s_hopper_configuration_table
   c_hopper_configuration hopper_configurations[32];
 };
 
-struct s_hopper_http_downloader : c_http_buffer_downloader
-{
-    __forceinline void clear_hash()
-    {
-        if (m_use_specified_hash == true)
-        {
-            reset();
-            m_use_specified_hash = false;
-        }
-    }
-
-};
-
 struct s_game_set_entry {
   long game_entry_weight;
   long minimum_player_count;
@@ -243,102 +230,11 @@ struct s_game_set_entry {
   char map_variant_file_name[32];
   s_network_http_request_hash map_variant_hash;
 };
-struct s_game_set { long game_entry_count; s_game_set_entry entries[1]; };
-
-struct s_hopper_game_set_table
-{
-    union
-    {
-        char data[0x3c0c];
-        s_game_set decoded;
-    };
-};
+struct s_game_set { long game_entry_count; s_game_set_entry entries[128]; };
 typedef char hopper_game_entry_size_check[(sizeof(s_game_set_entry) == 120) ? 1 : -1];
-typedef char hopper_game_set_table_size_check[(sizeof(s_hopper_game_set_table) == 0x3c0c) ? 1 : -1];
-
-#ifdef HALO3_64BIT
-struct s_hopper_update_parsed_tail
-{
-    int download_id;
-    void *data;
-    unsigned int size;
-};
-#endif
-
-struct s_hopper_update_globals
-{
-    const c_hopper_configuration *current_configuration;
-    long unused;
-    bool configuration_valid;
-    bool configuration_failed;
-    long configuration_download_id;
-    s_hopper_http_downloader configuration_downloader;   // (m_attempt_index at 0x069c)
-#ifdef HALO3_64BIT
-    char configuration_buffer[sizeof(c_http_stored_buffer_downloader<21813>) - sizeof(c_http_buffer_downloader)];
-    s_hopper_update_parsed_tail configuration_tail;
-#else
-    char configuration_buffer[0x5be4 - 0x06a0];
-#endif
-    bool description_valid;
-    bool description_failed;
-    long description_download_id;
-    s_hopper_http_downloader description_downloader;     // (m_attempt_index at 0x6278)
-#ifdef HALO3_64BIT
-    char description_buffer[sizeof(c_http_stored_buffer_downloader<19105>) - sizeof(c_http_buffer_downloader)];
-    s_hopper_update_parsed_tail description_tail;
-#else
-    char description_buffer[0xad2c - 0x627c];
-#endif
-    bool game_set_valid;
-    bool game_set_failed;
-    long game_set_download_id;
-    s_hopper_http_downloader game_set_downloader;        // (m_attempt_index at 0xb3c0)
-#ifdef HALO3_64BIT
-    char game_set_buffer[sizeof(c_http_stored_buffer_downloader<17569>) - sizeof(c_http_buffer_downloader)];
-#else
-    char game_set_buffer[0xf868 - 0xb3c4];
-#endif
-    long game_set_parsed_download_id;
-    void *game_set_parsed_data;
-    unsigned int game_set_parsed_size;
-#ifdef HALO3_64BIT
-    unsigned int game_set_parsed_tail_pad;
-#endif
-    bool game_variant_valid;
-    bool game_variant_failed;
-    s_hopper_http_downloader game_variant_downloader;    // (m_use_specified_hash at 0xf98c, m_internal_status at 0xfee0)
-#ifdef HALO3_64BIT
-    char game_variant_buffer[sizeof(c_http_stored_buffer_downloader<2817>) - sizeof(c_http_buffer_downloader)];
-    s_hopper_update_parsed_tail game_variant_tail;
-#else
-    char game_variant_buffer[0x10a18 - 0xff08];
-#endif
-    bool map_variant_valid;
-    bool map_variant_failed;
-    s_hopper_http_downloader map_variant_downloader;     // (m_use_specified_hash at 0x10b30, m_internal_status at 0x11084)
-#ifdef HALO3_64BIT
-    char map_variant_buffer[sizeof(c_http_stored_buffer_downloader<59693>) - sizeof(c_http_buffer_downloader)];
-    s_hopper_update_parsed_tail map_variant_tail;
-#else
-    char map_variant_buffer[0x1f9e8 - 0x110ac];
-#endif
-    c_game_variant game_variant;
-#ifdef HALO3_64BIT
-    __declspec(align(8)) c_map_variant map_variant;
-#else
-    c_map_variant map_variant;
-#endif
-    s_hopper_configuration_table configuration;
-    s_game_hopper_description_table description;
-    s_hopper_game_set_table game_set;
-};
+typedef char hopper_game_set_size_check[(sizeof(s_game_set) == 0x3c04) ? 1 : -1];
 
 typedef char hopper_description_size_check[(sizeof(s_game_hopper_description_table_entry) == 0x108) ? 1 : -1];
 typedef char hopper_description_table_size_check[(sizeof(s_game_hopper_description_table) == 0x4204) ? 1 : -1];
 typedef char hopper_configuration_entry_size_check[(sizeof(s_hopper_universal_configuration) == 0x260) ? 1 : -1];
-typedef char hopper_description_storage_offset_check[
-    (sizeof(void *) != 4 || offsetof(s_hopper_update_globals, description) == 0x32978) ? 1 : -1];
-typedef char hopper_game_set_storage_offset_check[
-    (sizeof(void *) != 4 || offsetof(s_hopper_update_globals, game_set) == 0x36b7c) ? 1 : -1];
-
 #endif

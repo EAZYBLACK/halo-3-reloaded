@@ -17,7 +17,7 @@ struct s_online_file_manifest_entry {
 };
 struct s_online_file_manifest {
     long entry_count;
-    s_online_file_manifest_entry entries[1];
+    s_online_file_manifest_entry entries[128];
 };
 class c_network_storage_manifest {
 public:

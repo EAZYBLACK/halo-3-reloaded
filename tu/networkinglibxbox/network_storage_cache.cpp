@@ -17,7 +17,6 @@
 #include "networking/logic/storage/network_storage_cache_key_types.h"
 #include "networking/logic/storage/network_storage_bitmap_load_task_types.h"
 #include "networking/tools/network_blf.h"
-#include "cseries/crt_format.h"
 #include "tag_files/files_windows_types.h"
 #include "networking/logic/storage/network_storage_manifest_internals.h"
 #include "networking/logic/storage/network_storage_cache_types.h"
@@ -30,6 +29,7 @@
 #include <ppcintrinsics.h>
 #include "tag_files/file_reference.h"
 #include "cseries/async_completion.h"
+#include "networking/online/online_url.h"
 #include "networking/logic/network_storage_cache_services.h"
 #include "interface/gui_custom_bitmap_storage_decode.h"
 #include "cseries/byte_swapping.h"
@@ -60,16 +60,6 @@ struct c_static_string41 {
     return length;
   }
   const char *append_print(const char *format, ...);
-};
-
-// clear the manifest's expiry and data, re-point its download at the base url
-struct s_network_storage_cache_url
-{
-    c_static_string<256> url_string;
-    long service_type;
-    long cachable_type;
-    long lifetime_seconds;
-    long request_type;
 };
 
 // 0x4a64e8: bitmap storage slot lookup + load
@@ -561,18 +551,10 @@ void c_network_storage_cache::clean_cache_directory()
 extern "C" void network_storage_manifest_reset(c_network_storage_manifest *manifest_state)
 {
     c_network_storage_manifest *manifest = manifest_state;
-    s_network_storage_cache_url url;
-    url.url_string.get_buffer()[0] = 0;
-    url.service_type = 0;
-    url.cachable_type = 0;
-    url.lifetime_seconds = 600;
-    url.request_type = 0;
-    online_url_set_base_path(&url);
-    url.url_string.append_print("manifest_%03u.bin", 1);
-    url.cachable_type = 0;
-    url.request_type = 0;
+    c_url_string url;
+    online_url_make_network_manifest(&url);
     manifest->m_next_refresh_time_milliseconds = 0;
-    http_buffer_downloader_set_url(manifest->m_downloader.buffer_downloader(), &url);
+    manifest->m_downloader.set_url(&url);
     manifest->m_downloader.reset();
     manifest->m_manifest = 0;
     manifest->m_manifest_download_error = false;

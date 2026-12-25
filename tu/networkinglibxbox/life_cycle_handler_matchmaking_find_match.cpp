@@ -32,7 +32,7 @@ class c_matchmaking_quality;
 #include "networking/online/online_xenon.h"
 #include "networking/logic/logic_matchmaking_composition_data_types.h"
 #include "networking/logic/network_join_queue_types.h"
-#include "game/hopper_skill_match_state_types.h"
+#include "game/multiplayer_game_hopper_globals.h"
 #include "game/multiplayer_game_hopper.h"
 #include "networking/logic/life_cycle/life_cycle_matchmaking_quality_legacy.h"
 #include "networking/network_time_since_access.h"
@@ -133,7 +133,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_leaving()
         }
         if ((m_flags.m_storage & 4) != 0 && (m_flags.m_storage & 2) == 0) {
             long elapsed_seconds = network_time_since(m_value) / 1000;
-            const s_hopper_skill_match_state *hopper = *(s_hopper_skill_match_state **)&multiplayer_game_hopper_globals;
+            const s_hopper_universal_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration()->get_hopper_configuration();
 
             if (online_get_nat_type() == _online_nat_type_strict) {
                 if (elapsed_seconds >= g_network_configuration.matchmaking_search_give_up_time_seconds) {

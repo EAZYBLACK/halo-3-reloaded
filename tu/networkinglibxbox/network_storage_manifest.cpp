@@ -155,22 +155,8 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
     if ((manifest->m_next_refresh_time_milliseconds != 0 && now > manifest->m_next_refresh_time_milliseconds) || network_storage_manifest_version_changed())
         network_storage_manifest_reset(manifest);
     if (!manifest->m_manifest) {
-        const void *data;
-        c_http_blf_simple_downloader<s_online_file_manifest> *downloader = &manifest->m_downloader;
-        const char *buffer;
-        long size = 0;
-        buffer = 0;
-        long status = downloader->get_data(&buffer, &size);
-        if (status == 2 && buffer) {
-            if (downloader->m_last_attempt_index != downloader->get_attempt_index())
-                downloader->m_last_chunk_data = static_cast<const s_online_file_manifest *>(network_blf_buffer_reader_find_chunk(buffer,
-                    (unsigned long)size, 0x6f6e666d, 1,
-                    _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length));
-        } else {
-            downloader->m_last_chunk_data = 0;
-            downloader->m_last_data_length = 0;
-        }
-        data = downloader->m_last_chunk_data;
+        const s_online_file_manifest *data;
+        long status = manifest->m_downloader.get_data(&data, 0);
         if (status == 2 && data) {
             manifest->m_manifest = (s_online_file_manifest *)data;
             manifest->m_manifest_download_error = false;

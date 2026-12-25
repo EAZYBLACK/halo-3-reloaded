@@ -1,5 +1,5 @@
 // blamlibxbox/multiplayer_game_hopper.obj: from the records 0x92b10 0x934a8 0x3c49a0 0x57aa80 0x57ac90 0x57ae00 0x57af18 0x57afa8 0x57b380 0x57b530 0x57b688 0x57b878 0x57b8e0 0x57b9b0 0x57ba88 0x57bb58 0x57bd80 0x57bea0 0x57c118 0x57c2d0 0x57c3d8 0x57c588 0x57c940 0x57cf28 0x57cf88 0x57de48 0x57df38 0x57e0f0 0x57e478 0x57e548 0x57e618
-#include "networking/online/online_url_version.h"
+#include "networking/online/online_url.h"
 #include "networking/online/online_cached_user.h"
 #include "networking/online/online_cached_user_globals.h"
 #include "networking/logic/network_banhammer.h"
@@ -40,7 +40,6 @@
 #include "networking/session/network_session_membership_types.h"
 #include "networking/network_configuration_types.h"
 #include "networking/tools/network_blf.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 #include "networking/logic/network_session_interface.h"
 #include "game/multiplayer_game_hopper_download_storage.h"
 #include "main/levels_globals.h"
@@ -53,14 +52,6 @@
 #include "networking/session/session_game_start_error_types.h"
 #include "networking/logic/network_session_interface_globals.h"
 #include "interface/controller_inline.h"
-
-struct s_hopper_request_descriptor {
-  c_static_string<256> name;
-  long first;
-  long second;
-  long timeout;
-  long fourth;
-};
 
 struct s_hopper_pick_filters { bool first; bool second; bool third; };
 
@@ -88,30 +79,6 @@ struct multiplayer_hopper_check {
     unsigned long match_access_bits;
     unsigned long match_live_access;
     unsigned long match_required_multiplayer_maps;
-};
-
-struct s_hopper_url_local : s_hopper_request_descriptor
-{
-    __forceinline s_hopper_url_local()
-    {
-        name.m_string[0] = 0;
-        first = 0;
-        second = 0;
-        timeout = 600;
-        fourth = 0;
-    }
-};
-
-struct s_hopper_http_url : s_network_http_buffer_url
-{
-    __forceinline s_hopper_http_url()
-    {
-        m_service_type = 0;
-        cachable_type = 0;
-        m_untracked_cache_lifetime_seconds = 600;
-        m_request_type = 0;
-        url_string[0] = 0;
-    }
 };
 
 struct s_multiplayer_game_hopper_manifest_file
@@ -166,12 +133,6 @@ static __forceinline long hopper_team_capacity(const s_unranked_teams_hopper_con
 }
 
 
-static __forceinline s_hopper_update_globals &hopper_update_globals()
-{
-    return *(s_hopper_update_globals *)&multiplayer_game_hopper_globals;
-}
-
-
 // @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 
 // @address 0xa3330 ?set_hash@c_http_buffer_downloader@@QAAXPBUs_network_http_request_hash@@@Z
@@ -189,24 +150,24 @@ void c_http_buffer_downloader::set_hash(const s_network_http_request_hash *hash)
 }
 
 
-// @address 0x3daed0 multiplayer_game_hopper_initialize_game_set_request
-extern "C" void multiplayer_game_hopper_initialize_game_set_request(s_hopper_request_descriptor *hopper_request_descriptor, unsigned short p1)
+// @address 0x3daed0 online_url_make_matchmaking_gameset
+extern "C" void online_url_make_matchmaking_gameset(c_url_string *url, unsigned short hopper_id)
 {
-  online_url_set_base_path(hopper_request_descriptor);
-  hopper_request_descriptor->name.append_print("%05u/game_set_%03u.bin", p1, 6);
-  hopper_request_descriptor->second = 1;
-  hopper_request_descriptor->fourth = 0;
+  create_title_url_base(url);
+  url->get_url_string()->append_print("%05u/game_set_%03u.bin", hopper_id, 6);
+  url->set_cachable(c_url_string::_cachable_type_on_success);
+  url->set_request_type(0);
 }
 
 // @address 0x2b81d8 multiplayer_game_hopper_catalog_load_status
 extern "C" long multiplayer_game_hopper_catalog_load_status(void)
 {
   long result = 0;
-  if (hopper_update_globals().configuration_failed)
+  if (multiplayer_game_hopper_globals.configuration_failed)
     result = 3;
-  else if (hopper_update_globals().configuration_valid)
+  else if (multiplayer_game_hopper_globals.configuration_valid)
     result = 2;
-  else if (network_http_buffer_downloader_get_public_status(hopper_update_globals().configuration_downloader.m_internal_status) == 1)
+  else if (multiplayer_game_hopper_globals.configuration_downloader.get_download_status() == 1)
     result = 1;
   return result;
 }
@@ -217,11 +178,11 @@ const c_hopper_configuration *multiplayer_game_hoppers_get_hopper_configuration(
   if (multiplayer_game_hoppers_get_current_hopper_configuration() &&
       multiplayer_game_hoppers_get_current_hopper_configuration()->get_hopper_identifier() == hopper_identifier)
     configuration = multiplayer_game_hoppers_get_current_hopper_configuration();
-  else if (hopper_update_globals().configuration.hopper_configuration_count != 0) {
-    long count = hopper_update_globals().configuration.hopper_configuration_count;
+  else if (multiplayer_game_hopper_globals.configuration_table.hopper_configuration_count != 0) {
+    long count = multiplayer_game_hopper_globals.configuration_table.hopper_configuration_count;
     for (long index = 0; index < count; ++index) {
-      if (hopper_update_globals().configuration.hopper_configurations[index].get_hopper_identifier() == hopper_identifier) {
-        configuration = &hopper_update_globals().configuration.hopper_configurations[index];
+      if (multiplayer_game_hopper_globals.configuration_table.hopper_configurations[index].get_hopper_identifier() == hopper_identifier) {
+        configuration = &multiplayer_game_hopper_globals.configuration_table.hopper_configurations[index];
         break;
       } else { continue; }
     }
@@ -230,47 +191,34 @@ const c_hopper_configuration *multiplayer_game_hoppers_get_hopper_configuration(
 }
 
 
-static __forceinline c_http_buffer_downloader *multiplayer_game_hopper_request_downloader()
-{
-  return &hopper_update_globals().game_set_downloader;
-}
-
 // @address 0x2b8068 multiplayer_game_hopper_set_active_hopper_and_request_game_set
 extern "C" bool multiplayer_game_hopper_set_active_hopper_and_request_game_set(unsigned short hopper_identifier, bool choose_fallback, const void *membership)
 {
-  s_hopper_request_descriptor descriptor;
-  descriptor.name.m_string[0] = 0;
-  descriptor.first = 0;
-  descriptor.second = 0;
-  descriptor.timeout = 600;
-  descriptor.fourth = 0;
+  c_url_string url;
   const c_hopper_configuration *configuration = multiplayer_game_hoppers_get_hopper_configuration(hopper_identifier);
   if (!configuration && choose_fallback) {
     long index;
-    for (index = 0; index < hopper_update_globals().configuration.hopper_configuration_count; ++index) {
-      configuration = &hopper_update_globals().configuration.hopper_configurations[index];
+    for (index = 0; index < multiplayer_game_hopper_globals.configuration_table.hopper_configuration_count; ++index) {
+      configuration = &multiplayer_game_hopper_globals.configuration_table.hopper_configurations[index];
       if (multiplayer_game_hopper_is_hopper_visible(configuration->get_hopper_identifier(), membership))
         break;
     }
-    if (index == hopper_update_globals().configuration.hopper_configuration_count)
-      configuration = &hopper_update_globals().configuration.hopper_configurations[0];
-    else if (!hopper_update_globals().configuration.hopper_configuration_count)
+    if (index == multiplayer_game_hopper_globals.configuration_table.hopper_configuration_count)
+      configuration = &multiplayer_game_hopper_globals.configuration_table.hopper_configurations[0];
+    else if (!multiplayer_game_hopper_globals.configuration_table.hopper_configuration_count)
       configuration = 0;
   }
   if (configuration) {
-    multiplayer_game_hopper_initialize_game_set_request(&descriptor, configuration->get_hopper_identifier());
-    http_buffer_downloader_set_url(multiplayer_game_hopper_request_downloader(), (const s_network_http_buffer_url *)&descriptor);
-    multiplayer_game_hopper_request_downloader()->set_hash(&configuration->m_configuration.game_set_hash);
+    online_url_make_matchmaking_gameset(&url, configuration->get_hopper_identifier());
+    multiplayer_game_hopper_globals.game_set_downloader.set_url(&url);
+    multiplayer_game_hopper_globals.game_set_downloader.set_hash(&configuration->m_configuration.game_set_hash);
   } else {
-    descriptor.name.m_string[0] = 0;
-    http_buffer_downloader_set_url(multiplayer_game_hopper_request_downloader(), (const s_network_http_buffer_url *)&descriptor);
-    if (hopper_update_globals().game_set_downloader.m_use_specified_hash == 1) {
-      multiplayer_game_hopper_request_downloader()->reset();
-      hopper_update_globals().game_set_downloader.m_use_specified_hash = 0;
-    }
+    url.get_url_string()->clear();
+    multiplayer_game_hopper_globals.game_set_downloader.set_url(&url);
+    multiplayer_game_hopper_globals.game_set_downloader.clear_hash();
   }
-  multiplayer_game_hopper_request_downloader()->get_data();
-  multiplayer_game_hopper_globals.m_current_configuration = configuration;
+  multiplayer_game_hopper_globals.game_set_downloader.update();
+  multiplayer_game_hopper_globals.current_hopper_configuration = configuration;
   return false;
 }
 
@@ -386,7 +334,7 @@ bool multiplayer_game_hoppers_pick_random_game_collection(long player_count, lon
   bool result = true;
   bool picked = false;
   memset(collection, 0, sizeof(*collection));
-  s_game_set *game_set = &hopper_update_globals().game_set.decoded;
+  s_game_set *game_set = &multiplayer_game_hopper_globals.game_set;
   if (game_set->game_entry_count <= 0) {
     result = false;
   } else {
@@ -438,7 +386,7 @@ bool multiplayer_game_hoppers_pick_random_game_collection(long player_count, lon
 extern "C" unsigned long port_multiplayer_game_hopper_playable_content_mask(void)
 {
   unsigned long mask = 0;
-  const s_game_set *game_set = &hopper_update_globals().game_set.decoded;
+  const s_game_set *game_set = &multiplayer_game_hopper_globals.game_set;
   for (long index = 0; index < game_set->game_entry_count; ++index) {
     const s_game_set_entry *entry = &game_set->entries[index];
     s_level_datum level;
@@ -841,9 +789,9 @@ extern "C" void multiplayer_game_hopper_client_modify_repeated_play_list(
 const utf8 *multiplayer_game_hopper_get_description(unsigned short hopper_identifier)
 {
   const utf8 *description = 0;
-  if (hopper_update_globals().description.hopper_description_count != 0) {
-    for (long index = 0; index < hopper_update_globals().description.hopper_description_count; ++index) {
-      const s_game_hopper_description_table_entry *entry = &hopper_update_globals().description.hopper_descriptions[index];
+  if (multiplayer_game_hopper_globals.description_table.hopper_description_count != 0) {
+    for (long index = 0; index < multiplayer_game_hopper_globals.description_table.hopper_description_count; ++index) {
+      const s_game_hopper_description_table_entry *entry = &multiplayer_game_hopper_globals.description_table.hopper_descriptions[index];
       if (entry->hopper_identifier == hopper_identifier) {
         description = entry->hopper_description;
         break;
@@ -1077,154 +1025,20 @@ extern "C" unsigned char multiplayer_game_set_decode(c_bitstream *stream, s_game
 }
 
 
-// 0x57e478: returns the state of the downloaded file and, once it is complete, the parsed 'mhcf' block from it
-// (parsed again only when the download changed)
-#define block (&((s_http_download<21813> *)storage)->parsed)
-// @address 0x2bb980 multiplayer_game_hopper_get_configuration_data
-extern "C" int multiplayer_game_hopper_get_configuration_data(char *storage, void **out_data, unsigned int *out_size)
-{
-  int status;
-  void *data;
-  unsigned int size;
+// Each reads the state of its download, and once it is complete the data in it, without moving the download on.
+// @address 0x2bb980 ?get_data_no_update@?$c_http_blf_simple_downloader@Us_hopper_configuration_table@@@@QAAJPAPBUs_hopper_configuration_table@@PAJ@Z
+// @address 0x2bba60 ?get_data_no_update@?$c_http_blf_simple_downloader@Us_game_hopper_description_table@@@@QAAJPAPBUs_game_hopper_description_table@@PAJ@Z
+// @address 0x2bbb40 ?get_data_no_update@?$c_http_blf_simple_downloader@Us_game_set@@@@QAAJPAPBUs_game_set@@PAJ@Z
+// @address 0x2bbc20 ?get_data_no_update@?$c_http_blf_simple_downloader@Vc_game_variant@@@@QAAJPAPBVc_game_variant@@PAJ@Z
+// @address 0x2bbd00 ?get_data_no_update@?$c_http_blf_simple_downloader@Vc_map_variant@@@@QAAJPAPBVc_map_variant@@PAJ@Z
 
-  size = 0;
-  data = 0;
-  // TU2: reads the downloader state without updating it; multiplayer_game_hopper_update updates the downloader first
-  {
-    const c_http_buffer_downloader *downloader = (const c_http_buffer_downloader *)storage;
-    if (downloader->m_internal_status == c_http_buffer_downloader::_internal_status_succeeded ||
-        downloader->m_internal_status == c_http_buffer_downloader::_internal_status_cache_submitting) {
-      data = downloader->m_download_buffer;
-      size = downloader->m_download_buffer_count;
-    }
-    status = network_http_buffer_downloader_get_public_status(downloader->m_internal_status);
-  }
-  if (status == multiplayer_game_hopper_download_complete && data != 0) {
-    if (block->download_id != ((c_http_buffer_downloader *)storage)->m_attempt_index) {
-      block->data = network_blf_buffer_reader_find_chunk((const char *)data, size, 0x6d686366, 11, _blf_file_authentication_none, (unsigned long *)&block->size);
-    }
-  }
-  else {
-    block->data = 0;
-    block->size = 0;
-  }
-  if (out_data != 0) {
-    *out_data = block->data;
-  }
-  if (out_size != 0) {
-    *out_size = block->data != 0 ? block->size : 0;
-  }
-  return status;
-}
-#undef block
-
-// 0x57e548: returns the state of the downloaded file and, once it is complete, the parsed 'mhdf' block from it
-// (parsed again only when the download changed)
-#define block (&((s_http_download<19105> *)storage)->parsed)
-// @address 0x2bba60 multiplayer_game_hopper_get_description_data
-extern "C" int multiplayer_game_hopper_get_description_data(char *storage, void **out_data, unsigned int *out_size)
-{
-  int status;
-  void *data;
-  unsigned int size;
-
-  size = 0;
-  data = 0;
-  // TU2: reads the downloader state without updating it; multiplayer_game_hopper_update updates the downloader first
-  {
-    const c_http_buffer_downloader *downloader = (const c_http_buffer_downloader *)storage;
-    if (downloader->m_internal_status == c_http_buffer_downloader::_internal_status_succeeded ||
-        downloader->m_internal_status == c_http_buffer_downloader::_internal_status_cache_submitting) {
-      data = downloader->m_download_buffer;
-      size = downloader->m_download_buffer_count;
-    }
-    status = network_http_buffer_downloader_get_public_status(downloader->m_internal_status);
-  }
-  if (status == multiplayer_game_hopper_download_complete && data != 0) {
-    if (block->download_id != ((c_http_buffer_downloader *)storage)->m_attempt_index) {
-      block->data = network_blf_buffer_reader_find_chunk((const char *)data, size, 0x6d686466, 3, _blf_file_authentication_none, (unsigned long *)&block->size);
-    }
-  }
-  else {
-    block->data = 0;
-    block->size = 0;
-  }
-  if (out_data != 0) {
-    *out_data = block->data;
-  }
-  if (out_size != 0) {
-    *out_size = block->data != 0 ? block->size : 0;
-  }
-  return status;
-}
-#undef block
-
-// 0x57e618: returns the state of the downloaded file and, once it is complete, the parsed 'gset' block from it
-// (parsed again only when the download changed)
-#define block (&((s_http_download<17569> *)storage)->parsed)
-// @address 0x2bbb40 multiplayer_game_hopper_get_game_set_data
-extern "C" int multiplayer_game_hopper_get_game_set_data(char *storage, void **out_data, unsigned int *out_size)
-{
-  int status;
-  void *data;
-  unsigned int size;
-
-  size = 0;
-  data = 0;
-  // TU2: reads the downloader state without updating it; multiplayer_game_hopper_update updates the downloader first
-  {
-    const c_http_buffer_downloader *downloader = (const c_http_buffer_downloader *)storage;
-    if (downloader->m_internal_status == c_http_buffer_downloader::_internal_status_succeeded ||
-        downloader->m_internal_status == c_http_buffer_downloader::_internal_status_cache_submitting) {
-      data = downloader->m_download_buffer;
-      size = downloader->m_download_buffer_count;
-    }
-    status = network_http_buffer_downloader_get_public_status(downloader->m_internal_status);
-  }
-  if (status == multiplayer_game_hopper_download_complete && data != 0) {
-    if (block->download_id != ((c_http_buffer_downloader *)storage)->m_attempt_index) {
-      block->data = network_blf_buffer_reader_find_chunk((const char *)data, size, 0x67736574, 6, _blf_file_authentication_none, (unsigned long *)&block->size);
-    }
-  }
-  else {
-    block->data = 0;
-    block->size = 0;
-  }
-  if (out_data != 0) {
-    *out_data = block->data;
-  }
-  if (out_size != 0) {
-    *out_size = block->data != 0 ? block->size : 0;
-  }
-  return status;
-}
-#undef block
-
-// ---------------------------------------------------------------------------
-// 0x57aa80: constructs the global multiplayer-game-hopper download storage at
-// 0x8315fc60 (five stored-buffer file downloaders, a zeroed hopper scratch
-// block and the embedded map variant)
-typedef char hopper_storage_description_valid_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_multiplayer_game_hopper_global_storage, m_description_valid)
-    == offsetof(s_hopper_update_globals, description_valid)))) ? 1 : -1];
-typedef char hopper_storage_game_set_valid_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_multiplayer_game_hopper_global_storage, m_game_set_valid)
-    == offsetof(s_hopper_update_globals, game_set_valid)))) ? 1 : -1];
-typedef char hopper_storage_game_variant_valid_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_multiplayer_game_hopper_global_storage, m_game_variant_valid)
-    == offsetof(s_hopper_update_globals, game_variant_valid)))) ? 1 : -1];
-typedef char hopper_storage_map_variant_valid_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_multiplayer_game_hopper_global_storage, m_map_variant_valid)
-    == offsetof(s_hopper_update_globals, map_variant_valid)))) ? 1 : -1];
-typedef char multiplayer_game_hopper_globals_size_check[(sizeof(void *) != 4 || ((sizeof(s_multiplayer_game_hopper_global_storage) == 0x3a788))) ? 1 : -1];
-
-// @address 0x2b7e58 ??0s_multiplayer_game_hopper_global_storage@@QAA@XZ
-s_multiplayer_game_hopper_global_storage::s_multiplayer_game_hopper_global_storage() :
-  s_multiplayer_game_hopper_global_storage_base(this)
+// @address 0x2b7e58 ??0s_multiplayer_game_hopper_globals@@QAA@XZ
+s_multiplayer_game_hopper_globals::s_multiplayer_game_hopper_globals() :
+  s_multiplayer_game_hopper_globals_base(this)
 {
 }
 
-s_multiplayer_game_hopper_global_storage multiplayer_game_hopper_globals;
+s_multiplayer_game_hopper_globals multiplayer_game_hopper_globals;
 // @address 0x2b8fa8 multiplayer_game_hopper_compute_skill_to_rank_up
 extern "C" long multiplayer_game_hopper_compute_skill_to_rank_up(long experience, long experience_penalty, long highest_skill)
 {
@@ -1299,7 +1113,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
     unsigned long playable_content_mask = 0;
     if (multiplayer_game_hopper_game_set_load_status() == 2)
     {
-        const s_game_set *game_set = &hopper_update_globals().game_set.decoded;
+        const s_game_set *game_set = &multiplayer_game_hopper_globals.game_set;
         for (long game_index = 0; game_index < game_set->game_entry_count; game_index++)
         {
             if (!game_set->entries[game_index].skip_after_veto)
@@ -1314,7 +1128,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
     unsigned long required_content_mask = 0;
     if (multiplayer_game_hopper_game_set_load_status() == 2)
     {
-        const s_game_set *game_set = &hopper_update_globals().game_set.decoded;
+        const s_game_set *game_set = &multiplayer_game_hopper_globals.game_set;
         for (long game_index = 0; game_index < game_set->game_entry_count; game_index++)
         {
             if (!game_set->entries[game_index].optional)
@@ -1776,35 +1590,6 @@ extern "C" {
 // @address 0x11fd834 g_hopper_last_manifest_version
 long g_hopper_last_manifest_version;
 }
-// @rdata 0x820459c8..0x820459e4
-static const char k_hopper_configuration_url_format[] = "matchmaking_hopper_%03u.bin";
-// @rdata-end
-
-
-typedef char hopper_chk_configuration_downloader[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, configuration_downloader) == 0x0010)) ? 1 : -1];
-typedef char hopper_chk_configuration_downloader_m_retry_count[
-    (sizeof(void *) != 4 || (((unsigned long)&((s_hopper_update_globals *)0)->configuration_downloader.m_attempt_index == 0x069c) )) ? 1 : -1];
-typedef char hopper_chk_description_downloader[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, description_downloader) == 0x5bec)) ? 1 : -1];
-typedef char hopper_chk_description_downloader_m_retry_count[
-    (sizeof(void *) != 4 || (((unsigned long)&((s_hopper_update_globals *)0)->description_downloader.m_attempt_index == 0x6278) )) ? 1 : -1];
-typedef char hopper_chk_game_set_downloader[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, game_set_downloader) == 0xad34)) ? 1 : -1];
-typedef char hopper_chk_game_set_downloader_m_retry_count[
-    (sizeof(void *) != 4 || (((unsigned long)&((s_hopper_update_globals *)0)->game_set_downloader.m_attempt_index == 0xb3c0) )) ? 1 : -1];
-typedef char hopper_chk_game_set_parsed_download_id[
-    (sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, game_set_parsed_download_id) == 0xf868)) ? 1 : -1];
-typedef char hopper_chk_game_variant_downloader[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, game_variant_downloader) == 0xf878)) ? 1 : -1];
-typedef char hopper_chk_game_variant_downloader_m_internal_status[
-    (sizeof(void *) != 4 || (((unsigned long)&((s_hopper_update_globals *)0)->game_variant_downloader.m_internal_status == 0xfee0) )) ? 1 : -1];
-typedef char hopper_chk_map_variant_downloader[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, map_variant_downloader) == 0x10a1c)) ? 1 : -1];
-typedef char hopper_chk_map_variant_downloader_m_internal_status[
-    (sizeof(void *) != 4 || (((unsigned long)&((s_hopper_update_globals *)0)->map_variant_downloader.m_internal_status == 0x11084) )) ? 1 : -1];
-typedef char hopper_chk_game_variant[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, game_variant) == 0x1f9e8)) ? 1 : -1];
-typedef char hopper_chk_map_variant[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, map_variant) == 0x1fc50)) ? 1 : -1];
-typedef char hopper_chk_configuration[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, configuration) == 0x2dce0)) ? 1 : -1];
-typedef char hopper_chk_description[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, description) == 0x32978)) ? 1 : -1];
-typedef char hopper_chk_game_set[(sizeof(void *) != 4 || (offsetof(s_hopper_update_globals, game_set) == 0x36b7c)) ? 1 : -1];
-
-
 static __forceinline const s_network_http_request_hash *hopper_configuration_get_game_set_hash(const c_hopper_configuration *configuration)
 {
     return &configuration->m_configuration.game_set_hash;
@@ -1824,7 +1609,7 @@ static __forceinline bool multiplayer_game_hopper_unpack_hopper_description(cons
     return success;
 }
 
-static __forceinline unsigned char multiplayer_game_hopper_unpack_game_set(const void *buffer, long buffer_size, s_hopper_game_set_table *game_set)
+static __forceinline unsigned char multiplayer_game_hopper_unpack_game_set(const void *buffer, long buffer_size, s_game_set *game_set)
 {
     unsigned char success = buffer != 0;
     if (success)
@@ -1832,7 +1617,7 @@ static __forceinline unsigned char multiplayer_game_hopper_unpack_game_set(const
         c_bitstream stream;
         bitstream_initialize(&stream, (const unsigned char *)buffer, buffer_size);
         stream.reset(3);
-        success = multiplayer_game_set_decode(&stream, &game_set->decoded);
+        success = multiplayer_game_set_decode(&stream, game_set);
     }
     return success;
 }
@@ -1872,82 +1657,61 @@ static __forceinline bool multiplayer_game_hopper_unpack_map_variant(const void 
 // @address 0xa2a30 multiplayer_game_hopper_update
 extern "C" void multiplayer_game_hopper_update(void)
 {
-    s_hopper_update_globals &globals = hopper_update_globals();
+    s_multiplayer_game_hopper_globals &globals = multiplayer_game_hopper_globals;
 
-    bool changed = false;
-    if (g_hopper_last_manifest_version != g_online_url_hopper_directory_key)
+    if (online_url_has_changed(&g_hopper_last_manifest_version))
     {
-        g_hopper_last_manifest_version = g_online_url_hopper_directory_key;
-        changed = true;
-    }
-    if (changed)
-    {
-        s_hopper_url_local url;
-        online_url_set_base_path(&url);
-        url.name.append_print(k_hopper_configuration_url_format, 11);
-        url.fourth = 0;
-        url.second = 1;
-        http_buffer_downloader_set_url(&globals.configuration_downloader, (const s_network_http_buffer_url *)&url);
-
-        online_url_set_base_path(&url);
-        e_language language = g_current_language;
-        if (language == -1)
-        {
-            language = get_e_language_from_xbox_language(XTLGetLanguage());
-            g_current_language = language;
-        }
-        url.name.append_print("%s/matchmaking_hopper_descriptions_%03u.bin", get_language_suffix((e_language)language, false), 3);
-        url.fourth = 0;
-        url.second = 2;
-        http_buffer_downloader_set_url(&globals.description_downloader, (const s_network_http_buffer_url *)&url);
+        c_url_string url;
+        online_url_make_matchmaking_hopper(&url);
+        globals.configuration_downloader.set_url(&url);
+        online_url_make_matchmaking_descriptions(&url);
+        globals.description_downloader.set_url(&url);
 
         globals.game_set_valid = false;
         globals.game_set_failed = false;
         globals.game_set_downloader.reset();
-        globals.game_set_parsed_download_id = globals.game_set_downloader.m_attempt_index;
-        if (globals.current_configuration != 0)
+        if (globals.current_hopper_configuration != 0)
         {
-            multiplayer_game_hopper_initialize_game_set_request(&url, globals.current_configuration->get_hopper_identifier());
-            http_buffer_downloader_set_url(&globals.game_set_downloader, (const s_network_http_buffer_url *)&url);
-            globals.game_set_downloader.set_hash(hopper_configuration_get_game_set_hash(globals.current_configuration));
+            online_url_make_matchmaking_gameset(&url, globals.current_hopper_configuration->get_hopper_identifier());
+            globals.game_set_downloader.set_url(&url);
+            globals.game_set_downloader.set_hash(hopper_configuration_get_game_set_hash(globals.current_hopper_configuration));
         }
         else
         {
-            url.name.m_string[0] = 0;
-            http_buffer_downloader_set_url(&globals.game_set_downloader, (const s_network_http_buffer_url *)&url);
+            url.get_url_string()->clear();
+            globals.game_set_downloader.set_url(&url);
             globals.game_set_downloader.clear_hash();
         }
     }
 
-    globals.configuration_downloader.get_data();
-    globals.description_downloader.get_data();
-    globals.game_set_downloader.get_data();
-    globals.game_variant_downloader.get_data();
-    globals.map_variant_downloader.get_data();
+    globals.configuration_downloader.update();
+    globals.description_downloader.update();
+    globals.game_set_downloader.update();
+    globals.game_variant_downloader.update();
+    globals.map_variant_downloader.update();
 
-    void *buffer;
-    unsigned long buffer_size;
+    long buffer_size;
 
-    long configuration_download_id = globals.configuration_downloader.m_attempt_index;
-    if (globals.configuration_download_id != configuration_download_id && network_life_cycle_can_download_files())
+    long configuration_attempt_index = globals.configuration_downloader.get_attempt_index();
+    if (globals.configuration_attempt_index != configuration_attempt_index && network_life_cycle_can_download_files())
     {
-        globals.configuration_downloader.get_data();
-        long status = multiplayer_game_hopper_get_configuration_data((char *)&globals.configuration_downloader, &buffer, (unsigned int *)&buffer_size);
+        const s_hopper_configuration_table *buffer;
+        long status = globals.configuration_downloader.get_data(&buffer, &buffer_size);
         if (status == 2)
         {
             const unsigned char *hopper_buffer = (const unsigned char *)buffer;
             bool unpacked = hopper_buffer != 0;
             unsigned short active_hopper = 0xffff;
-            if (globals.current_configuration != 0)
+            if (globals.current_hopper_configuration != 0)
             {
-                active_hopper = globals.current_configuration->get_hopper_identifier();
+                active_hopper = globals.current_hopper_configuration->get_hopper_identifier();
             }
             if (unpacked)
             {
                 c_bitstream stream;
                 bitstream_initialize(&stream, hopper_buffer, buffer_size);
                 stream.reset(3);
-                unpacked = multiplayer_game_hopper_decode(&stream, &globals.configuration);
+                unpacked = multiplayer_game_hopper_decode(&stream, &globals.configuration_table);
             }
             if (unpacked)
             {
@@ -1960,23 +1724,23 @@ extern "C" void multiplayer_game_hopper_update(void)
                 globals.configuration_valid = false;
                 globals.configuration_failed = true;
             }
-            globals.configuration_download_id = configuration_download_id;
+            globals.configuration_attempt_index = configuration_attempt_index;
         }
         else if (status != 1)
         {
             globals.configuration_failed = true;
-            globals.configuration_download_id = configuration_download_id;
+            globals.configuration_attempt_index = configuration_attempt_index;
         }
     }
 
-    long description_download_id = globals.description_downloader.m_attempt_index;
-    if (globals.description_download_id != description_download_id && network_life_cycle_can_download_files())
+    long description_attempt_index = globals.description_downloader.get_attempt_index();
+    if (globals.description_attempt_index != description_attempt_index && network_life_cycle_can_download_files())
     {
-        globals.description_downloader.get_data();
-        long status = multiplayer_game_hopper_get_description_data((char *)&globals.description_downloader, &buffer, (unsigned int *)&buffer_size);
+        const s_game_hopper_description_table *buffer;
+        long status = globals.description_downloader.get_data(&buffer, &buffer_size);
         if (status == 2)
         {
-            if (multiplayer_game_hopper_unpack_hopper_description(buffer, buffer_size, &globals.description))
+            if (multiplayer_game_hopper_unpack_hopper_description(buffer, buffer_size, &globals.description_table))
             {
                 globals.description_valid = true;
                 globals.description_failed = false;
@@ -1986,20 +1750,20 @@ extern "C" void multiplayer_game_hopper_update(void)
                 globals.description_valid = false;
                 globals.description_failed = true;
             }
-            globals.description_download_id = description_download_id;
+            globals.description_attempt_index = description_attempt_index;
         }
         else if (status != 1)
         {
             globals.description_failed = true;
-            globals.description_download_id = description_download_id;
+            globals.description_attempt_index = description_attempt_index;
         }
     }
 
-    long game_set_download_id = globals.game_set_downloader.m_attempt_index;
-    if (globals.game_set_download_id != game_set_download_id && network_life_cycle_can_download_files())
+    long game_set_attempt_index = globals.game_set_downloader.get_attempt_index();
+    if (globals.game_set_attempt_index != game_set_attempt_index && network_life_cycle_can_download_files())
     {
-        globals.game_set_downloader.get_data();
-        long status = multiplayer_game_hopper_get_game_set_data((char *)&globals.game_set_downloader, &buffer, (unsigned int *)&buffer_size);
+        const s_game_set *buffer;
+        long status = globals.game_set_downloader.get_data(&buffer, &buffer_size);
         if (status == 2)
         {
             if (multiplayer_game_hopper_unpack_game_set(buffer, buffer_size, &globals.game_set))
@@ -2012,23 +1776,23 @@ extern "C" void multiplayer_game_hopper_update(void)
                 globals.game_set_valid = false;
                 globals.game_set_failed = true;
             }
-            globals.game_set_download_id = game_set_download_id;
+            globals.game_set_attempt_index = game_set_attempt_index;
         }
         else if (status != 1)
         {
             globals.game_set_valid = false;
             globals.game_set_failed = true;
-            globals.game_set_download_id = game_set_download_id;
+            globals.game_set_attempt_index = game_set_attempt_index;
         }
     }
 
-    globals.game_variant_downloader.get_data();
-    long game_variant_status = network_http_buffer_downloader_get_game_variant(&globals.game_variant_downloader, &buffer, &buffer_size);
+    const c_game_variant *game_variant_buffer;
+    long game_variant_status = globals.game_variant_downloader.get_data(&game_variant_buffer, &buffer_size);
     if (game_variant_status == 2)
     {
-        if (globals.game_variant_downloader.m_internal_status != 4)
+        if (!globals.game_variant_downloader.is_submitting_to_cache())
         {
-            if (multiplayer_game_hopper_unpack_game_variant(buffer, buffer_size, &globals.game_variant))
+            if (multiplayer_game_hopper_unpack_game_variant(game_variant_buffer, buffer_size, &globals.game_variant))
             {
                 globals.game_variant_valid = true;
                 globals.game_variant_failed = false;
@@ -2038,24 +1802,24 @@ extern "C" void multiplayer_game_hopper_update(void)
                 globals.game_variant_valid = false;
                 globals.game_variant_failed = true;
             }
-            http_buffer_downloader_set_url(&globals.game_variant_downloader, &s_hopper_http_url());
+            globals.game_variant_downloader.set_url(&c_url_string());
             globals.game_variant_downloader.clear_hash();
         }
     }
-    else if (game_variant_status != 1 && globals.game_variant_downloader.m_internal_status != 4)
+    else if (game_variant_status != 1 && !globals.game_variant_downloader.is_submitting_to_cache())
     {
         globals.game_variant_failed = true;
-        http_buffer_downloader_set_url(&globals.game_variant_downloader, &s_hopper_http_url());
+        globals.game_variant_downloader.set_url(&c_url_string());
         globals.game_variant_downloader.clear_hash();
     }
 
-    globals.map_variant_downloader.get_data();
-    long map_variant_status = network_http_buffer_downloader_get_map_variant(&globals.map_variant_downloader, &buffer, &buffer_size);
+    const c_map_variant *map_variant_buffer;
+    long map_variant_status = globals.map_variant_downloader.get_data(&map_variant_buffer, &buffer_size);
     if (map_variant_status == 2)
     {
-        if (globals.map_variant_downloader.m_internal_status != 4)
+        if (!globals.map_variant_downloader.is_submitting_to_cache())
         {
-            if (multiplayer_game_hopper_unpack_map_variant(buffer, buffer_size, &globals.map_variant))
+            if (multiplayer_game_hopper_unpack_map_variant(map_variant_buffer, buffer_size, &globals.map_variant))
             {
                 globals.map_variant_valid = true;
                 globals.map_variant_failed = false;
@@ -2065,14 +1829,14 @@ extern "C" void multiplayer_game_hopper_update(void)
                 globals.map_variant_valid = false;
                 globals.map_variant_failed = true;
             }
-            http_buffer_downloader_set_url(&globals.map_variant_downloader, &s_hopper_http_url());
+            globals.map_variant_downloader.set_url(&c_url_string());
             globals.map_variant_downloader.clear_hash();
         }
     }
-    else if (map_variant_status != 1 && globals.map_variant_downloader.m_internal_status != 4)
+    else if (map_variant_status != 1 && !globals.map_variant_downloader.is_submitting_to_cache())
     {
         globals.map_variant_failed = true;
-        http_buffer_downloader_set_url(&globals.map_variant_downloader, &s_hopper_http_url());
+        globals.map_variant_downloader.set_url(&c_url_string());
         globals.map_variant_downloader.clear_hash();
     }
 }
@@ -2141,9 +1905,9 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
         failure = _session_game_start_error_network_configuration_unavailable;
 
     long configuration_status = 0;
-    if (g_network_configuration_state.download_failed)
+    if (g_network_configuration_globals.last_download_failed)
         configuration_status = 1;
-    else if (g_network_configuration_state.downloaded_data_valid)
+    else if (g_network_configuration_globals.has_downloaded_network_configuration)
         configuration_status = 2;
     if (!error && configuration_status == 0)
         error = _session_game_start_error_network_configuration_pending;
