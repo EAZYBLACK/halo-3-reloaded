@@ -158,7 +158,7 @@ long c_chud_equipment_effect_manager::get_zone_index(long datum_index)
 {
     long free_index = -1;
     long index;
-    for (index = 0; index < k_maximum_noisemaker_zones; index++)
+    for (index = 0; index < k_max_noisemaker_zone_count; index++)
     {
         s_noisemaker_zone *zone = &m_noisemaker_zones[index];
         if (!zone->valid && free_index == -1)
@@ -166,7 +166,7 @@ long c_chud_equipment_effect_manager::get_zone_index(long datum_index)
         if (zone->datum_index == datum_index)
             break;
     }
-    if (index == k_maximum_noisemaker_zones)
+    if (index == k_max_noisemaker_zone_count)
         return free_index;
     return index;
 }

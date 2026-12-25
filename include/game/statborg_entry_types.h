@@ -12,7 +12,7 @@ enum e_statborg_entry
     _statborg_entry_assists = 6,
     _statborg_entry_rounds_won = 7,
     _statborg_entry_territories_owned = 8,
-    _statborg_entry_territories_captures = 9,
+    _statborg_entry_territories_captured = 9,
     _statborg_entry_territories_ousts = 10,
     _statborg_entry_infection_round_time_as_human = 8,
     _statborg_entry_infection_round_infections = 9,

@@ -360,7 +360,7 @@ void c_content_catalogue::content_enumeration_success(_XCONTENT_DATA *xcontent_d
                     break;
                 }
                 case 1:
-                    item->create_from_enumeration(_game_content_type_savegame, this, data);
+                    item->create_from_enumeration(_game_content_dlc, this, data);
                     created = true;
                     break;
                 }
@@ -579,7 +579,7 @@ extern "C" void content_catalogue_close_all_dlc(bool allow_exceptions)
             if ((unsigned short)((scenario *)global_scenario)->type != 0)
                 campaign_ids[count] = _campaign_id_none;
             else
-                campaign_ids[count] = _campaign_id_pre_game_fallback;
+                campaign_ids[count] = _campaign_id_default;
             map_ids[count] = (e_map_id)((scenario *)global_scenario)->map_id;
             ++count;
         }
@@ -971,7 +971,7 @@ extern "C" int content_catalogue_retrieve_content_item_metadata_callback(s_conte
                     }
                 } else if (enumeration_task->state == 1) {
                     e_game_content_type type = content_catalogue_content_item_get_game_content_type(catalogue, content_item_index);
-                    if (type != _game_content_type_savegame && type != _game_content_personal_files
+                    if (type != _game_content_dlc && type != _game_content_personal_files
                         && !content_catalogue_content_item_retrieve_saved_game_metadata_internal(catalogue, enumeration_task->content_item_index)) {
                         wchar_t item_display_name[128];
                         content_catalogue_content_item_get_display_name(catalogue, enumeration_task->content_item_index,

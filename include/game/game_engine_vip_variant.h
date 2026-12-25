@@ -7,8 +7,8 @@
 enum e_vip_zone_order_settings
 {
     _vip_zone_order_random = 0,
-    _vip_zone_order_sequential = 1,
-    k_vip_zone_order_settings_count = 2
+    _vip_zone_order_sequence = 1,
+    k_number_of_vip_zone_order_settings = 2
 };
 
 // The base variant is followed by four padding bytes
@@ -53,8 +53,8 @@ public:
     short m_score_to_win_round;
     enum e_vip_flags {
         _vip_single_vip_bit = 0,
-        _vip_variant_destination_zones_enabled,
-        _vip_variant_end_round_on_vip_death,
+        _vip_destination_zones_enabled,
+        _vip_end_round_on_vip_death,
         k_number_of_vip_flags
     };
     c_flags_no_init<e_vip_flags, short, k_number_of_vip_flags> m_variant_flags;
@@ -68,7 +68,7 @@ public:
     signed char m_vip_suicide_points;
     unsigned char m_vip_selection;
     unsigned char m_zone_movement;
-    c_enum_no_init<e_vip_zone_order_settings, unsigned char, _vip_zone_order_random, k_vip_zone_order_settings_count> m_zone_order;
+    c_enum_no_init<e_vip_zone_order_settings, unsigned char, _vip_zone_order_random, k_number_of_vip_zone_order_settings> m_zone_order;
     unsigned short m_influence_radius;
     c_player_traits m_vip_team_traits;
     c_player_traits m_vip_influence_traits;

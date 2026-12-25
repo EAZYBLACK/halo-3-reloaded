@@ -2,6 +2,23 @@
 #define SOUND_SOUND_DATUM_H
 #include "sound/sound_source_types.h"
 #include "sound/sound_tracker.h"
+enum e_sound_datum_flag_bits
+{
+    _sound_delayed_bit = 0,
+    _sound_cached_bit = 1,
+    _sound_inaudible_bit = 2,
+    _sound_waiting_to_play_linked_permutations_bit = 3,
+    _sound_force_postponement_bit = 4,
+    _sound_stop_tracking_bit = 5,
+    _sound_finished_streaming_bit = 6,
+    _sound_fading_bit = 7,
+    _sound_calculated_transmission_bit = 8,
+    _sound_playing_bit = 9,
+    _sound_cinematic_outro_bit = 10,
+    _sound_stop_pending_bit = 11,
+    NUMBER_OF_SOUND_FLAGS = 12
+};
+
 class c_sound_datum_flags
 {
 public:

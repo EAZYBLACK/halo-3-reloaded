@@ -268,7 +268,7 @@ bool c_game_options_parameter_datasource::get_string_id_value(long element_handl
         switch (value_name)
         {
         case _string_id_global__value:
-            if (pair->type == _text_value_pair_parameter_string_id)
+            if (pair->type == _string_id_value)
             {
                 *value = pair->string_id_value;
                 result = true;
@@ -1817,7 +1817,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                         gui_screen_game_options_set_variant_author(this, message->m_controller);
                     break;
                 }
-                case _text_value_pair_parameter_string_id:
+                case _string_id_value:
                 {
                     long string_id_value;
                     if (datasource->get_string_id_value(handle, _string_id_global__value, &string_id_value)

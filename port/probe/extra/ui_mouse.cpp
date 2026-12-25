@@ -731,7 +731,7 @@ bool glyph_to_binding(wchar_t ch, e_event_type &type, e_controller_component &co
 {
     type = _event_type_button_press;
     switch (ch) {
-    case _unicode_private_font_icon_a_button:      component = _controller_component_none; return true;
+    case _unicode_private_font_icon_a_button:      component = _controller_component_button_a; return true;
     case _unicode_private_font_icon_b_button:      component = _controller_component_button_b; return true;
     case _unicode_private_font_icon_x_button:      component = _controller_component_button_x; return true;
     case _unicode_private_font_icon_y_button:      component = _controller_component_button_y; return true;
@@ -802,8 +802,8 @@ bool match_kbm_token(const wchar_t *s, int &len, e_event_type &type, e_controlle
     if (*s != L'[')
         return false;
     struct { const wchar_t *tok; e_controller_component comp; } const k_tokens[] = {
-        { L"[Enter]", _controller_component_none },
-        { L"[ENTER]", _controller_component_none },
+        { L"[Enter]", _controller_component_button_a },
+        { L"[ENTER]", _controller_component_button_a },
         { L"[Esc]",   _controller_component_button_b },
         { L"[ESC]",   _controller_component_button_b },
         { L"[F1]",    _controller_component_button_start },
@@ -1065,7 +1065,7 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
         }
     }
     if (item && event.action == port_ui_mouse_choose) {
-        controller_event(_event_type_button_press, _controller_component_none); // A
+        controller_event(_event_type_button_press, _controller_component_button_a); // A
         return true;
     }
     if (!item && inside && root != screen && event.action == port_ui_mouse_choose) {

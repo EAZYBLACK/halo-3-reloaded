@@ -677,7 +677,7 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
     }
     adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[team_designator], _statborg_entry_round_score, 1, 6);
     adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[team_designator], _statborg_entry_territories_owned, 1, 44);
-    adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[team_designator], _statborg_entry_territories_captures, 1, 45);
+    adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[team_designator], _statborg_entry_territories_captured, 1, 45);
     event2.cause_team_index = -1;
     event2.event_type = 9;
     event2.event = 1;
@@ -931,7 +931,7 @@ static __forceinline void territories_delete_territory_flag(long territory_index
 // @address 0x305710 ?initialize_for_new_round@c_territories_engine@@UBA_NXZ
 bool c_territories_engine::initialize_for_new_round() const
 {
-    territories_get_area_set()->initialize(1088, 8192, _multiplayer_team_designator_none);
+    territories_get_area_set()->initialize(1088, 8192, _multiplayer_team_designator_neutral);
     if (!territories_game_is_predicted())
     {
         territories_globals()->sudden_death_time_left = -1;

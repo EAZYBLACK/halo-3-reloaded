@@ -1840,7 +1840,7 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long objec
             TAG_GET('obje', const _object_definition, object_definition_index)
                 ->multiplayer_object.count() > 0;
         if (has_multiplayer_properties)
-            placement.multiplayer_placement_data.team_designator = _multiplayer_team_designator_none;
+            placement.multiplayer_placement_data.team_designator = _multiplayer_team_designator_neutral;
         long object_index = object_new(&placement);
         if (object_index != -1) {
             object_datum *object = object_get(object_index);

@@ -123,9 +123,9 @@ void c_life_cycle_state_handler_pre_game::clean_disallowed_parameters()
         return;
     s_network_session_parameter_map request;
     memset(&request, 0, sizeof(request));
-    request.campaign_id = _campaign_id_pre_game_fallback;
-    request.map_id = _map_id_pre_game_fallback;
-    levels_get_path(_campaign_id_pre_game_fallback, _map_id_pre_game_fallback, request.scenario_path, sizeof(request.scenario_path));
+    request.campaign_id = _campaign_id_default;
+    request.map_id = _map_id_first;
+    levels_get_path(_campaign_id_default, _map_id_first, request.scenario_path, sizeof(request.scenario_path));
     ((c_generic_network_session_parameter<s_network_session_parameter_map> *)&parameters->map)->request_change(&request);
 }
 

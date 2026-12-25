@@ -333,7 +333,7 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
     case _integer_value:
         result = variant->get_integer_game_engine_setting(game_parameter, &pair->integer_value);
         break;
-    case _text_value_pair_parameter_string_id:
+    case _string_id_value:
         result = variant->get_string_id_game_engine_setting(game_parameter, &pair->string_id_value);
         if (result)
             pair->text_label = pair->string_id_value;
@@ -356,7 +356,7 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
                 case _integer_value:
                     equal = value->integer_value == pair->integer_value;
                     break;
-                case _text_value_pair_parameter_string_id:
+                case _string_id_value:
                     equal = value->string_id_value == pair->string_id_value;
                     break;
                 default:

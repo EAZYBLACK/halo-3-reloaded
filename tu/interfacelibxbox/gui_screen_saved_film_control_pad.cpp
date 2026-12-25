@@ -443,7 +443,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
         void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
         if (memory)
         {
-            c_load_screen_message *message = new(memory) c_load_screen_message(_string_id_gui__saved_film_snippet, _saved_film_no_controller, get_render_window(), _string_id_gui__top_most);
+            c_load_screen_message *message = new(memory) c_load_screen_message(_string_id_gui__saved_film_snippet, k_any_controller, get_render_window(), _string_id_gui__top_most);
             if (message)
             {
                 ::user_interface_messaging_post(message);

@@ -24,7 +24,7 @@ public:
     void set(const s_game_engine_sandbox_variant_definition *variant_definition);
 
     char m_base_padding[4];
-    enum e_sandbox_variant_flags { _sandbox_variant_open_channel_voice = 0, k_number_of_sandbox_variant_flags = 1 };
+    enum e_sandbox_variant_flags { _sandbox_open_channel_voice = 0, k_number_of_sandbox_variant_flags = 1 };
     c_flags_no_init<e_sandbox_variant_flags, char, k_number_of_sandbox_variant_flags> m_variant_flags;
     enum e_sandbox_edit_mode_settings { _sandbox_edit_mode_all_players = 0, _sandbox_edit_mode_leader_only = 1, k_number_of_sandbox_edit_mode_settings = 2 };
     c_enum<e_sandbox_edit_mode_settings, char, 0, k_number_of_sandbox_edit_mode_settings> m_edit_mode;

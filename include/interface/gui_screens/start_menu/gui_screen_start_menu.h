@@ -48,7 +48,7 @@ public:
 #if !defined(_XBOX) || defined(__clang__)
 protected:
     // Shares the alert screens' body (0x4c0e90): alert-sized render data.
-    virtual e_render_data_size get_render_data_size() { return _render_data_size_alert; }
+    virtual e_render_data_size get_render_data_size() { return k_render_data_size_small; }
 public:
 #endif
     // Both loaders take a trailing bool; every caller passes 1 in it (online_guide_xenon,

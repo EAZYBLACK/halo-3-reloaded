@@ -23,7 +23,7 @@ public:
         m_seconds_remaining = 0;
         m_slider_target = _slider_target_unspecified;
         m_slider_pattern = _movement_pattern_linear;
-        m_parent_slider_type = _mixing_board_parent_slider_none;
+        m_parent_slider_type = _mixing_board_parent_slider_unused;
         m_parent_slider_index = -1;
     }
 
@@ -31,7 +31,7 @@ public:
     t_short_fixed<8> time_remaining() const { return m_seconds_remaining; }
     e_slider_target_positions get_target() const { return m_slider_target; }
     bool active() const { return m_slider_target != _slider_target_unspecified && m_seconds_remaining > 0; }
-    bool parent_slider_valid() const { return m_parent_slider_index != -1 && m_parent_slider_type != _mixing_board_parent_slider_none; }
+    bool parent_slider_valid() const { return m_parent_slider_index != -1 && m_parent_slider_type != _mixing_board_parent_slider_unused; }
     long get_parent_slider_index() const { return m_parent_slider_index; }
     c_enum<e_mixing_board_parent_slider_type, unsigned char, 0, 3> get_parent_slider_type() const { return m_parent_slider_type; }
 

@@ -34,9 +34,9 @@
 enum
 {
     _portal_facing_none = 0,
-    _portal_facing_away,
-    _portal_facing_toward,
-    _portal_facing_both,
+    _portal_facing_below,
+    _portal_facing_above,
+    _portal_facing_degenerate,
 };
 
 struct s_cluster_working_portals
@@ -601,17 +601,17 @@ static __forceinline long vpt_compute_portal_facing(s_transformed_portal_cache *
         if (clipped_point_count <= 0)
             facing = _portal_facing_none;
         else if (clipped_point_count < 3)
-            facing = _portal_facing_both;
+            facing = _portal_facing_degenerate;
         else if (distance < 0.0f)
-            facing = _portal_facing_away;
+            facing = _portal_facing_below;
         else
-            facing = _portal_facing_toward;
+            facing = _portal_facing_above;
     }
     else
     {
         *projection_origin_in_portal_flag = cache->projection_origin_in_portal((const cluster_portal *)portal, plane);
         if (*projection_origin_in_portal_flag || clipped_point_count > 0)
-            facing = _portal_facing_both;
+            facing = _portal_facing_degenerate;
         else
             facing = _portal_facing_none;
     }
@@ -645,8 +645,8 @@ s_transformed_portal *s_transformed_portal_cache::transform_portal(s_portal_refe
         transformed_portal->flags = portal->flags;
         if (transformed_portal->facing != _portal_facing_none)
         {
-            long point_index = transformed_portal->facing == _portal_facing_away ? clipped_point_count - 1 : 0;
-            long point_step = transformed_portal->facing == _portal_facing_away ? -1 : 1;
+            long point_index = transformed_portal->facing == _portal_facing_below ? clipped_point_count - 1 : 0;
+            long point_step = transformed_portal->facing == _portal_facing_below ? -1 : 1;
             transformed_portal->hull.points = point_stack.allocate(128);
             transformed_portal->hull.point_count = (short)clipped_point_count;
             if (clipped_point_count > 0)
@@ -660,7 +660,7 @@ s_transformed_portal *s_transformed_portal_cache::transform_portal(s_portal_refe
                 vpt_rectangle2d_enclose_point(&transformed_portal->hull.bounds, point);
                 transformed_portal->nearest_z = vpt_real_min(transformed_portal->nearest_z, -clipped_point->z);
             }
-            if (transformed_portal->facing == _portal_facing_both)
+            if (transformed_portal->facing == _portal_facing_degenerate)
             {
                 if (origin_in_portal)
                 {
@@ -804,9 +804,9 @@ bool build_working_portal_stack_traverse_portals(short projection_index, s_worki
                         bool one_way = (transformed_portal->flags & 2) != 0;
                         bool one_way_reversed = (transformed_portal->flags & 16) != 0;
                         bool above = transformed_portal->cluster_indices[1] == cluster_reference.cluster_index;
-                        if ((transformed_portal->facing == _portal_facing_away && !above && !one_way)
-                            || (transformed_portal->facing == _portal_facing_toward && above && !one_way_reversed)
-                            || (transformed_portal->facing == _portal_facing_both
+                        if ((transformed_portal->facing == _portal_facing_below && !above && !one_way)
+                            || (transformed_portal->facing == _portal_facing_above && above && !one_way_reversed)
+                            || (transformed_portal->facing == _portal_facing_degenerate
                                 && ((!one_way && !one_way_reversed) || (one_way && above) || (one_way_reversed && !above))))
                         {
                             if (vpt_rectangle_intersects(&working_portal->hull.bounds, &transformed_portal->hull.bounds)

@@ -525,7 +525,7 @@ void game_sound_initialize()
     game_looping_sound_data = data_new("object looping sounds", 1024, 28, 0, (c_allocation_base *)&g_game_looping_sound_data_allocator);
     g_game_sound_globals = (s_game_sound_globals *)g_game_sound_globals_allocator.reserve_memory("game sound globals", 0, 344, 0);
     g_game_sound_scripted_impulses = (s_game_sound_impulse_datum *)g_game_sound_scripted_impulses_allocator.reserve_memory(
-        "game sound scripted impulses", 0, sizeof(s_game_sound_impulse_datum) * k_maximum_scripted_impulse_sounds, 0);
+        "game sound scripted impulses", 0, sizeof(s_game_sound_impulse_datum) * k_game_sound_maximum_scripted_sounds, 0);
 }
 
 void game_sound_dispose()
@@ -566,7 +566,7 @@ void __tls_set_g_ai_players_allocator(void *new_address)
 static __forceinline long game_sound_scripted_impulse_find(long definition_index)
 {
     long result = -1;
-    for (long index = 0; index < k_maximum_scripted_impulse_sounds; index++) {
+    for (long index = 0; index < k_game_sound_maximum_scripted_sounds; index++) {
         if (g_game_sound_scripted_impulses[index].sound_definition_index == definition_index) {
             result = index;
             break;
@@ -772,7 +772,7 @@ extern "C" void on_stop_scripted_impulse_sound(long object_index, long sound_dat
 {
     if (object_index != -1)
         on_stop_object_impulse_sound(object_index, sound_datum_index, stop_reason);
-    for (long impulse_index = 0; impulse_index < k_maximum_scripted_impulse_sounds; impulse_index++)
+    for (long impulse_index = 0; impulse_index < k_game_sound_maximum_scripted_sounds; impulse_index++)
     {
         s_game_sound_impulse_datum *impulse = &g_game_sound_scripted_impulses[impulse_index];
         if (impulse->sound_impulse_index == sound_datum_index)
@@ -1342,7 +1342,7 @@ long scripted_sound_create_internal(long definition_index, const s_game_sound_de
 {
     long existing_index = -1;
     long free_index = -1;
-    for (long index = 0; index < k_maximum_scripted_impulse_sounds; index++) {
+    for (long index = 0; index < k_game_sound_maximum_scripted_sounds; index++) {
         s_game_sound_impulse_datum *impulse = &g_game_sound_scripted_impulses[index];
         if (impulse->sound_definition_index == definition_index) {
             if (impulse->unit_source == 0) {
@@ -1428,7 +1428,7 @@ extern "C" void scripted_sound_mark_as_outro(long definition_index)
 {
     long impulse_index = -1;
     s_game_sound_impulse_datum *impulses = g_game_sound_scripted_impulses;
-    for (long index = 0; index < k_maximum_scripted_impulse_sounds; index++)
+    for (long index = 0; index < k_game_sound_maximum_scripted_sounds; index++)
     {
         if (impulses[index].sound_definition_index == definition_index)
         {
@@ -1614,7 +1614,7 @@ void notify_object_impulse_sound(long object_index, const s_sound_attachment_dat
 // @address 0x20fcb0 ?game_sound_impulses_update@@YAXXZ
 void game_sound_impulses_update(void)
 {
-    for (long index = 0; index < k_maximum_scripted_impulse_sounds; index++) {
+    for (long index = 0; index < k_game_sound_maximum_scripted_sounds; index++) {
         s_game_sound_impulse_datum *impulse = &g_game_sound_scripted_impulses[index];
         if (impulse->unit_source != 0) {
             bool valid = true;
@@ -1887,7 +1887,7 @@ void game_sound_initialize_for_new_map()
         memcpy(&globals->listeners[1], &globals->listeners[0], sizeof(globals->listeners) - sizeof(s_game_sound_listener));
         globals->dialog_ducker_stop_tick = 0;
         globals->portal_occlusions.set_all(game_sound_quantize_occlusion(0.0f));
-        memset(g_game_sound_scripted_impulses, -1, sizeof(s_game_sound_impulse_datum) * k_maximum_scripted_impulse_sounds);
+        memset(g_game_sound_scripted_impulses, -1, sizeof(s_game_sound_impulse_datum) * k_game_sound_maximum_scripted_sounds);
         globals->global_environment_parameters.global_environment_values[0] = 1.0f;
         globals->global_environment_parameters.global_environment_values[1] = 1.0f;
         globals->global_environment_parameters.global_environment_values[2] = 1.0f;

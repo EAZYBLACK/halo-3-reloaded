@@ -41,7 +41,7 @@ enum e_rasterizer_vertex_format
     _rasterizer_vertex_format_short_vector4d_normalized = 10,
     _rasterizer_vertex_format_word_vector2d_normalized = 11,
     _rasterizer_vertex_format_word_vector4d_normalized = 12,
-    _rasterizer_vertex_format_udec3 = 13,
+    _rasterizer_vertex_format_10_11_11 = 13,
     _rasterizer_vertex_format_10_11_11_normalized = 14,
     _rasterizer_vertex_format_real16_vector2d = 15,
     _rasterizer_vertex_format_real16_vector4d = 16,

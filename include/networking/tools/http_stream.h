@@ -12,7 +12,7 @@ class c_http_post_source
 public:
     enum e_contents_source
     {
-        _contents_source_none,
+        _contents_source_not_set_yet,
         _contents_source_buffer,
         _contents_source_file
     };

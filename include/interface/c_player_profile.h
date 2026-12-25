@@ -143,7 +143,7 @@ struct s_player_profile_controls
 {
     s_player_profile_controls() :
         button_preset(_button_preset_standard),
-        joystick_preset(joystick_preset_default),
+        joystick_preset(_joystick_preset_standard),
         look_sensitivity(0)
     {
     }

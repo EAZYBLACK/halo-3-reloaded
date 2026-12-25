@@ -29,8 +29,8 @@ typedef char guide_menu_sound_check[
      GUIDE_MENU_SAME(GUIDE_SOUND_RIGHT_BUMPER, _ui_global_sound_effect_button_right_shoulder) &&
      GUIDE_MENU_SAME(GUIDE_SOUND_LEFT_TRIGGER, _ui_global_sound_effect_button_left_trigger) &&
      GUIDE_MENU_SAME(GUIDE_SOUND_RIGHT_TRIGGER, _ui_global_sound_effect_button_right_trigger) &&
-     // effect 18 (the header's _ui_sound_screen_in_progress) is what gui_screen_spartan_rank_dialog_initialize plays
-     GUIDE_MENU_SAME(GUIDE_SOUND_RANK_UP, _ui_sound_screen_in_progress) && GUIDE_SOUND_PARTY_UP == 19 && GUIDE_SOUNDS > 0)
+     // effect 18 (the header's _ui_global_sound_effect_rank_up) is what gui_screen_spartan_rank_dialog_initialize plays
+     GUIDE_MENU_SAME(GUIDE_SOUND_RANK_UP, _ui_global_sound_effect_rank_up) && GUIDE_SOUND_PARTY_UP == 19 && GUIDE_SOUNDS > 0)
         ? 1
         : -1];
 #undef GUIDE_MENU_SAME

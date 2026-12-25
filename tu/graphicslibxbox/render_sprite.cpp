@@ -24,16 +24,16 @@ struct D3DDevice;
 
 enum
 {
-    _sprite_input_in_view_space_bit = 0,
-    _sprite_mirror_horizontal_bit = 1,
-    _sprite_mirror_vertical_bit = 2,
+    _build_sprite_viewer_space_bit = 0,
+    _build_sprite_u_mirror_bit = 1,
+    _build_sprite_v_mirror_bit = 2,
 };
 
 enum
 {
-    _sprite_orientation_screen_facing = 0,
-    _sprite_orientation_parallel,
-    _sprite_orientation_perpendicular,
+    _build_sprite_normal = 0,
+    _build_sprite_parallel,
+    _build_sprite_perpendicular,
 };
 
 
@@ -110,7 +110,7 @@ static void build_sprite_transform_input(unsigned long flags, const real_point3d
     // match: 0x47e7d8: non-null direction outputs settle link-time schedule ties
     __assume(transformed_direction != NULL);
     const render_projection *projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
-    if (TEST_BIT(flags, _sprite_input_in_view_space_bit))
+    if (TEST_BIT(flags, _build_sprite_viewer_space_bit))
     {
         *transformed_origin = *untransformed_origin;
         if (untransformed_direction)
@@ -133,7 +133,7 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
     // match: 0x47e7d8: non-null origin settles link-time schedule ties
     __assume(origin != NULL);
     const render_camera *camera = c_player_view::get_global_player_view()->get_rasterizer_camera();
-    if (orientation == _sprite_orientation_screen_facing)
+    if (orientation == _build_sprite_normal)
     {
         basis->forward.i = 1.0f;
         basis->forward.j = 0.0f;
@@ -142,7 +142,7 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
         basis->left.j = 1.0f;
         basis->left.k = 0.0f;
     }
-    else if (orientation == _sprite_orientation_parallel)
+    else if (orientation == _build_sprite_parallel)
     {
         basis->forward = *direction;
         normalize3d(&basis->forward);
@@ -155,7 +155,7 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
         left->k = k;
         normalize3d(left);
     }
-    else if (orientation == _sprite_orientation_perpendicular)
+    else if (orientation == _build_sprite_perpendicular)
     {
         const real_vector3d *axis = &camera->up;
         float dot = dot_product3d(direction, axis);
@@ -178,7 +178,7 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
 static void build_sprite_scale(short orientation, unsigned long flags, const real_point3d *origin, const bitmap_data *bitmap, float *scale)
 {
     const render_projection *projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
-    if (orientation == _sprite_orientation_screen_facing && *scale == 0.0f)
+    if (orientation == _build_sprite_normal && *scale == 0.0f)
         *scale = -origin->z / projection->world_to_screen_size.i;
     *scale *= (float)bitmap->width;
 }
@@ -188,7 +188,7 @@ void build_sprite(long bitmap_group_index, short orientation, short sequence_ind
     float rotation, float scale, unsigned long flags, real_argb_color *color)
 {
     // Antenna sprites use a parallel basis without rotation or mirroring.
-    orientation = _sprite_orientation_parallel;
+    orientation = _build_sprite_parallel;
     sprite_index = 0;
     rotation = 0.0f;
     flags = 0;
@@ -227,9 +227,9 @@ void build_sprite(long bitmap_group_index, short orientation, short sequence_ind
         float temp = x * rotation_sine;
         x = x * rotation_cosine - y * rotation_sine;
         y = y * rotation_cosine + temp;
-        if (TEST_BIT(flags, _sprite_mirror_horizontal_bit))
+        if (TEST_BIT(flags, _build_sprite_u_mirror_bit))
             x = -x;
-        if (TEST_BIT(flags, _sprite_mirror_vertical_bit))
+        if (TEST_BIT(flags, _build_sprite_v_mirror_bit))
             y = -y;
 
         real_point3d vertex_point;

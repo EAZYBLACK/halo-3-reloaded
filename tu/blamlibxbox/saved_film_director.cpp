@@ -100,7 +100,7 @@ void c_saved_film_director::update(float elapsed_time)
                             item = _string_id_gui__pause_film;
                         else
                             item = _string_id_gui__play_film;
-                        user_interface_play_sound(_ui_sound_dialog, -1);
+                        user_interface_play_sound(_ui_global_sound_effect_button_x, -1);
                         message->set_focus_on_load_by_name(_string_id_gui__button_list, _string_id_gui__item, item);
                         user_interface_messaging_post(message);
                         menu_open = true;

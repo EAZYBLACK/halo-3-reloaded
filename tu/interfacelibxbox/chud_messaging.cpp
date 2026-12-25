@@ -107,10 +107,10 @@ void c_chud_messaging_manager::set_state_text_from_buffer(const wchar_t *text, l
     s_state_message *entry = &m_state_messages[index];
     if (entry->valid && chud_strings_equal(entry->text, text))
     {
-        ustrnzcpy_inline(entry->text, text, k_chud_message_length);
+        ustrnzcpy_inline(entry->text, text, k_normal_message_buffer_size);
         return;
     }
-    ustrnzcpy_inline(entry->text, text, k_chud_message_length);
+    ustrnzcpy_inline(entry->text, text, k_normal_message_buffer_size);
     entry->precached = 0;
     entry->active_ticks = value;
     entry->valid = entry->text[0] != 0;
@@ -379,7 +379,7 @@ extern "C" long chud_messaging_manager_get_new_medal_index(c_chud_messaging_mana
     long index = -1;
     long oldest_time = game_time_globals->time + 1;
     long oldest_index = -1;
-    for (long medal_index = 0; medal_index < k_chud_message_medal_count; medal_index++)
+    for (long medal_index = 0; medal_index < k_medal_count; medal_index++)
     {
         s_chud_medal_message *medal = &manager->m_medals[medal_index];
         if (!medal->valid)
@@ -407,7 +407,7 @@ void c_chud_messaging_manager::post(const wchar_t *buffer, e_chud_message_contex
     {
         long message_index = get_new_message_index();
         s_normal_message *message = &m_normal_messages[message_index];
-        ustrnzcpy_inline(message->text, buffer, k_chud_message_length);
+        ustrnzcpy_inline(message->text, buffer, k_normal_message_buffer_size);
         message->precached = false;
         message->valid = true;
         message->post_time = game_time_get();
@@ -500,7 +500,7 @@ extern "C" bool chud_strings_equal(const wchar_t *string_a, const wchar_t *strin
 // @address 0x491e40 ?clear_messages@c_chud_messaging_manager@@QAAXXZ
 void c_chud_messaging_manager::clear_messages()
 {
-    for (long message_index = 0; message_index < k_chud_message_count; message_index++)
+    for (long message_index = 0; message_index < k_normal_message_count; message_index++)
     {
         s_normal_message *message = &m_normal_messages[message_index];
         message->valid = false;

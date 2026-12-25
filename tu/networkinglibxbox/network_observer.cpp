@@ -148,8 +148,8 @@ public:
 #endif
 enum
 {
-    _observer_qos_attempted_bit = 3,
-    _observer_qos_succeeded_bit = 4,
+    _observer_qos_complete_bit = 3,
+    _observer_qos_successful_bit = 4,
 };
 
 static __forceinline c_network_session *network_observer_life_cycle_get_squad_session(void)
@@ -2619,18 +2619,18 @@ void c_network_observer::update_observer_qos(long observer_index)
         }
     }
 
-    if (TEST_BIT(observer->flags, _observer_qos_attempted_bit) && !TEST_BIT(observer->flags, _observer_qos_succeeded_bit) &&
+    if (TEST_BIT(observer->flags, _observer_qos_complete_bit) && !TEST_BIT(observer->flags, _observer_qos_successful_bit) &&
         observer->state == _observer_state_connected)
     {
-        SET_BIT(observer->flags, _observer_qos_attempted_bit, false);
+        SET_BIT(observer->flags, _observer_qos_complete_bit, false);
     }
-    if (TEST_BIT(observer->flags, _observer_qos_attempted_bit) && TEST_BIT(observer->flags, _observer_qos_succeeded_bit) &&
+    if (TEST_BIT(observer->flags, _observer_qos_complete_bit) && TEST_BIT(observer->flags, _observer_qos_successful_bit) &&
         observer->state == _observer_state_dead)
     {
-        SET_BIT(observer->flags, _observer_qos_succeeded_bit, false);
+        SET_BIT(observer->flags, _observer_qos_successful_bit, false);
     }
 
-    if (!qos_in_progress && observer->qos_attempt_index == -1 && !TEST_BIT(observer->flags, _observer_qos_attempted_bit))
+    if (!qos_in_progress && observer->qos_attempt_index == -1 && !TEST_BIT(observer->flags, _observer_qos_complete_bit))
     {
         if (observer->state == _observer_state_connected)
         {
@@ -2655,8 +2655,8 @@ void c_network_observer::update_observer_qos(long observer_index)
         else if (observer->state == _observer_state_dead)
         {
             quality_statistics_notify_established_connectivity(observer_index, false);
-            SET_BIT(observer->flags, _observer_qos_succeeded_bit, false);
-            SET_BIT(observer->flags, _observer_qos_attempted_bit, true);
+            SET_BIT(observer->flags, _observer_qos_successful_bit, false);
+            SET_BIT(observer->flags, _observer_qos_complete_bit, true);
         }
     }
 
@@ -2667,7 +2667,7 @@ void c_network_observer::update_observer_qos(long observer_index)
         {
             observer->qos_result.data_block = 0;
             observer->qos_result.data_block_size = 0;
-            SET_BIT(observer->flags, _observer_qos_succeeded_bit, true);
+            SET_BIT(observer->flags, _observer_qos_successful_bit, true);
         }
         if (!observer->is_bad_client && !observer->badness_reported_connectivity)
         {
@@ -2676,7 +2676,7 @@ void c_network_observer::update_observer_qos(long observer_index)
         }
         transport_qos_delete(observer->qos_attempt_index);
         observer->qos_attempt_index = -1;
-        SET_BIT(observer->flags, _observer_qos_attempted_bit, true);
+        SET_BIT(observer->flags, _observer_qos_complete_bit, true);
     }
 }
 

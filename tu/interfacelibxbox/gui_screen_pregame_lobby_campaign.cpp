@@ -247,8 +247,8 @@ bool c_gui_screen_pregame_lobby_campaign::handle_list_item_chosen(
             {
             case _string_id_global__level:
             {
-                e_campaign_id campaign_id = _campaign_id_pre_game_fallback;
-                e_map_id map_id = _map_id_pre_game_fallback;
+                e_campaign_id campaign_id = _campaign_id_default;
+                e_map_id map_id = _map_id_first;
                 network_life_cycle_session_get_map(&campaign_id, &map_id);
                 c_load_campaign_select_level_screen_message *load = (c_load_campaign_select_level_screen_message *)user_interface_malloc_tracked(
                     sizeof(c_load_campaign_select_level_screen_message), 0, 0);
@@ -275,7 +275,7 @@ bool c_gui_screen_pregame_lobby_campaign::handle_list_item_chosen(
                     e_campaign_difficulty_level difficulty = user_interface_game_settings_get_campaign_difficulty();
                     e_window_index window = get_render_window();
                     new (load) c_load_campaign_select_difficulty_screen_message(
-                        controller, window, name, 2, _campaign_id_pre_game_fallback, _map_id_none, difficulty);
+                        controller, window, name, 2, _campaign_id_default, _map_id_none, difficulty);
                     load->set_parent_screen_index(m_screen_index);
                     ::user_interface_messaging_post(load);
                 }

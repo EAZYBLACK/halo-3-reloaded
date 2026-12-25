@@ -562,7 +562,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     e_controller_index controller = message->m_controller;
                                     e_window_index window = this->get_render_window();
                                     c_load_screen_message *posted = new (load) c_load_campaign_select_difficulty_screen_message(
-                                        controller, window, name, 0, _campaign_id_pre_game_fallback, _map_id_pre_game_fallback, difficulty);
+                                        controller, window, name, 0, _campaign_id_default, _map_id_first, difficulty);
                                     load->set_parent_screen_index(this->m_screen_index);
                                     ::user_interface_messaging_post(posted);
                                 }

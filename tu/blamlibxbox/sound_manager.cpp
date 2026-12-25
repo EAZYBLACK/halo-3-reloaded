@@ -144,11 +144,11 @@ enum e_sound_promotion_result {
 // 0x1a53c8: how much a sound's class keeps its priority at a distance
 #include "sound/sound_class_definitions.h"
 
-enum e_sound_manager_gain_scale_type
+enum e_sound_gain_scale_type
 {
-    _sound_manager_gain_scale_linear,
-    _sound_manager_gain_scale_power,
-    _sound_manager_gain_scale_inverse_power,
+    _sound_gain_scale_linear,
+    _sound_gain_scale_power,
+    _sound_gain_scale_inverse_power,
 };
 enum e_sound_fade_mode
 {
@@ -156,11 +156,6 @@ enum e_sound_fade_mode
     _sound_fade_mode_inverse_power = 2,
 };
 enum e_sound_cache_miss_mode { _sound_cache_miss_mode_discard, _sound_cache_miss_mode_postpone };
-enum e_sound_manager_impulse_flag_bits {
-    _sound_manager_impulse_next_chunk_queued_bit = 3,
-    _sound_manager_impulse_finished_bit = 6,
-    _sound_manager_impulse_started_bit = 9,
-};
 
 
 static __forceinline bool kind_matches(const s_cache_file_sound_codec *kind)
@@ -669,7 +664,7 @@ void sound_stop(long sound_index, e_sound_event_stop_reason stop_reason)
     }
     else
     {
-        sound->flags.set(11, true);
+        sound->flags.set(_sound_stop_pending_bit, true);
         sound->pending_stop_reason = stop_reason;
     }
 }
@@ -750,20 +745,20 @@ static inline float sound_manager_real_decibels_to_gain(real_decibel decibels)
     return (float)exp((double)(decibels.to_real() * 0.115129255f));
 }
 static __forceinline real_decibel sound_manager_real_decibel_interpolate(
-    e_sound_manager_gain_scale_type scale_type, real_decibel lower, real_decibel upper, float fraction)
+    e_sound_gain_scale_type scale_type, real_decibel lower, real_decibel upper, float fraction)
 {
     float lower_gain = sound_manager_real_decibels_to_gain(lower);
     float upper_gain = sound_manager_real_decibels_to_gain(upper);
     float curve;
     switch (scale_type)
     {
-    case _sound_manager_gain_scale_linear:
+    case _sound_gain_scale_linear:
         curve = fraction;
         break;
-    case _sound_manager_gain_scale_power:
+    case _sound_gain_scale_power:
         curve = lower_gain < upper_gain ? sqrtf(fraction) : sqrtf(1.0f - fraction);
         break;
-    case _sound_manager_gain_scale_inverse_power:
+    case _sound_gain_scale_inverse_power:
         curve = lower_gain < upper_gain ? 1.0f - sqrtf(1.0f - fraction) : 1.0f - sqrtf(fraction);
         break;
     }
@@ -775,7 +770,7 @@ real_decibel sound_calculate_fade_db(long sound_index)
 {
     sound_datum *sound = sound_manager_sound_get(sound_index);
     real_decibel result = k_maximum_sound_gain_db;
-    if (sound->flags.test(7))
+    if (sound->flags.test(_sound_fading_bit))
     {
         if (sound->fade_lower_time == -1 || sound->fade_upper_time == -1)
         {
@@ -792,13 +787,13 @@ real_decibel sound_calculate_fade_db(long sound_index)
         switch (sound->fade_mode)
         {
         case 0:
-            result = sound_manager_real_decibel_interpolate(_sound_manager_gain_scale_linear, lower, upper, fraction);
+            result = sound_manager_real_decibel_interpolate(_sound_gain_scale_linear, lower, upper, fraction);
             break;
         case 1:
-            result = sound_manager_real_decibel_interpolate(_sound_manager_gain_scale_power, lower, upper, fraction);
+            result = sound_manager_real_decibel_interpolate(_sound_gain_scale_power, lower, upper, fraction);
             break;
         case 2:
-            result = sound_manager_real_decibel_interpolate(_sound_manager_gain_scale_inverse_power, lower, upper, fraction);
+            result = sound_manager_real_decibel_interpolate(_sound_gain_scale_inverse_power, lower, upper, fraction);
             break;
         }
         result = pin_gain_db(result);
@@ -813,14 +808,14 @@ void sound_start_fade(short mode, sound_event_fade_reason reason, float seconds,
     if (fade_in_sound_index != -1)
     {
         sound_datum *sound = sound_manager_sound_get(fade_in_sound_index);
-        if (sound->flags.test(7))
+        if (sound->flags.test(_sound_fading_bit))
             sound->fade_db_reference = sound_calculate_fade_db(fade_in_sound_index);
         else
             sound->fade_db_reference = k_minimum_sound_gain_db;
         sound->fade_mode = mode;
         sound->fade_lower_time = -1;
         sound->fade_upper_time = (long)(seconds * 1000.0f);
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
     if (fade_out_sound_index != -1)
     {
@@ -829,12 +824,12 @@ void sound_start_fade(short mode, sound_event_fade_reason reason, float seconds,
         sound->fade_mode = mode;
         sound->fade_upper_time = -1;
         sound->fade_lower_time = (long)(seconds * 1000.0f);
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
 }
 
 // @address 0x1b77f8 ?sound_calculate_fade_db_value@@YA?AUreal_decibel@@W4e_sound_manager_gain_scale_type@@MM@Z
-real_decibel sound_calculate_fade_db_value(e_sound_manager_gain_scale_type, float time, float time_till_end)
+real_decibel sound_calculate_fade_db_value(e_sound_gain_scale_type, float time, float time_till_end)
 {
     float fv1 = fabs(time / time_till_end);
     fv1 = PIN(fv1, 0.0f, 1.0f);
@@ -1530,7 +1525,7 @@ static __forceinline void sound_manager_start_crossfade_fade_out(long fade_out_s
     sound->fade_mode = _sound_fade_mode_inverse_power;
     sound->fade_lower_time = 300;
     sound->fade_upper_time = -1;
-    sound->flags.set(7, true);
+    sound->flags.set(_sound_fading_bit, true);
 }
 
 // @address 0x1b3580 ?sound_stop_impulse@@YAXJ@Z
@@ -1978,7 +1973,7 @@ static __forceinline void sound_manager_sound_start_fade_out(short mode, float s
         sound->fade_mode = mode;
         sound->fade_lower_time = (long)(seconds * 1000.0f);
         sound->fade_upper_time = -1;
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
 }
 /* channel_get_state */
@@ -2003,9 +1998,9 @@ void refresh_sounds(void)
             : &g_sound_cache_file_gestalt.sound_gestalt->promotions[definition->promotion_index];
         if (sound->playing_channel_index != -1 && sound_manager_channel_get_view(sound->playing_channel_index)->paused)
             continue;
-        if (sound->flags.test(11))
+        if (sound->flags.test(_sound_stop_pending_bit))
             sound_stop(sound_index, (e_sound_event_stop_reason)sound->pending_stop_reason);
-        else if (sound->flags.test(9) && sound->flags.test(6)
+        else if (sound->flags.test(_sound_playing_bit) && sound->flags.test(_sound_finished_streaming_bit)
             && sound_manager_channel_get_state(sound->playing_channel_index) <= 1)
             sound_stop_and_notify(sound_index, _sound_stopped_ended);
         else if (promotion && sound->promotion_rule_index != -1 && sound->promotion_rule_index < promotion->runtime_active_promotion_index
@@ -2026,19 +2021,19 @@ void refresh_sounds(void)
                 &sound->source, 0.0f, sound_manager_sound_source_get_maximum_distance(&sound->source, sound->definition_index), 0);
             if (listener_index == -1)
             {
-                if (!sound->flags.test(2))
+                if (!sound->flags.test(_sound_inaudible_bit))
                 {
                     sound_manager_sound_start_fade_out(0, 2.0f, sound_index);
-                    sound->flags.set(2, true);
+                    sound->flags.set(_sound_inaudible_bit, true);
                 }
             }
             else
             {
                 sound->listener_index = (signed char)listener_index;
-                if (sound->flags.test(2))
+                if (sound->flags.test(_sound_inaudible_bit))
                 {
                     sound_start_fade(0, (sound_event_fade_reason)0, k_sound_manager_audible_fade_in_seconds, sound_index, -1);
-                    sound->flags.set(2, false);
+                    sound->flags.set(_sound_inaudible_bit, false);
                 }
             }
         }
@@ -2347,7 +2342,7 @@ inline real_decibel sound_definition_map_gain_db(const s_cache_file_sound_defini
     real_decibel upper = sound_manager_sound_definition_get_scale_gain_upper_bound(cache_file_sound_definition);
     real_decibel lower = sound_manager_sound_definition_get_scale_gain_lower_bound(cache_file_sound_definition);
     return gain + sound_manager_master_gain_db(cache_file_sound_definition->class_index)
-        + sound_manager_real_decibel_interpolate(_sound_manager_gain_scale_linear, lower, upper, scale);
+        + sound_manager_real_decibel_interpolate(_sound_gain_scale_linear, lower, upper, scale);
 }
 
 // @address 0x14ade0 ?channel_queue_sound@@YAXFPAUs_cache_file_sound_permutation@@F@Z
@@ -2598,7 +2593,7 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
             sound->fade_lower_time = 0;
             if (delay > 100 && !sound_manager_source_flag_test(&sound->source, 8) && !sound_manager_source_flag_test(&sound->source, 11)) {
                 sound->start_time = sound_manager_globals_view_get()->render_time + delay;
-                sound->flags.set(0, true);
+                sound->flags.set(_sound_delayed_bit, true);
             } else {
                 sound->start_time = sound_manager_globals_view_get()->render_time;
             }
@@ -2641,7 +2636,7 @@ void prioritize_sounds(void)
                     sound->start_time = g_sound_manager_globals->render_time;
                     sound->playing_channel_index = channel_index;
                 }
-                if (!sound->flags.test(5) && sound->tracker && sound->tracker->notify_channel_proc)
+                if (!sound->flags.test(_sound_stop_tracking_bit) && sound->tracker && sound->tracker->notify_channel_proc)
                     sound->tracker->notify_channel_proc(sound->source_identifier, sound->definition_index, sound_index, sound->track_data);
                 continue;
             }
@@ -2657,7 +2652,7 @@ void prioritize_sounds(void)
                 continue;
             s_cache_file_sound_definition *definition =
                 (s_cache_file_sound_definition *)global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(sound->definition_index)].definition;
-            short cache_miss_mode = sound->flags.test(4) ? 1 : sound_class_get(definition->class_index)->cache_miss_mode;
+            short cache_miss_mode = sound->flags.test(_sound_force_postponement_bit) ? 1 : sound_class_get(definition->class_index)->cache_miss_mode;
             switch (cache_miss_mode)
             {
             case _sound_cache_miss_mode_discard:
@@ -2953,9 +2948,9 @@ void touch_channels(s_game_sound_obstruction_parameters *out_obstruction_paramet
         if (channel->sound_index != -1 && !channel->paused && channel_touch((short)channel_index))
         {
             sound_datum *sound = datum_get<sound_datum>(g_sound_data, channel->sound_index);
-            bool spatial = sound->source.current_spatialization == 1 && !sound->flags.test(2)
+            bool spatial = sound->source.current_spatialization == 1 && !sound->flags.test(_sound_inaudible_bit)
                 && !sound_manager_source_test(&sound->source, 7) && !sound_manager_source_test(&sound->source, 0);
-            bool ambient = sound->source.current_spatialization == 0 && !sound->flags.test(2)
+            bool ambient = sound->source.current_spatialization == 0 && !sound->flags.test(_sound_inaudible_bit)
                 && sound_manager_source_test(&sound->source, 12) &&
                     structure_bsp_is_active(sound->source.location.cluster_reference.bsp_index);
             if (spatial)
@@ -3027,7 +3022,7 @@ void sound_stop_all(long game_state_proc_flags)
                 const s_cache_file_sound_definition *definition = TAG_GET('snd!', const s_cache_file_sound_definition,
                     sound->definition_index);
                 long sound_class = definition->class_index;
-                if (!sound->flags.test(10) || !keep_attached_sounds) {
+                if (!sound->flags.test(_sound_cinematic_outro_bit) || !keep_attached_sounds) {
                     if (sound_manager_sound_class_is_dialog(sound_class)) {
                         if (sound_class != 38)
                             should_stop = false;
@@ -3257,7 +3252,7 @@ void sound_render(void)
     SetEvent(synchronization->sync_event[5].handle);
 }
 
-static __forceinline bool sound_manager_impulse_flag_test(const sound_datum *sound, e_sound_manager_impulse_flag_bits bit)
+static __forceinline bool sound_manager_impulse_flag_test(const sound_datum *sound, e_sound_datum_flag_bits bit)
 {
     bool result = sound->flags.test(bit) != 0;
     return result;
@@ -3434,11 +3429,11 @@ static __forceinline void sound_manager_impulse_advance_chunk(short channel_inde
         sound_set_playing_permutation(channel->sound_index, sound->definition_index, sound->pitch_range_index, sound->permutation_index,
             next_chunk);
         sound_manager_impulse_make_permutation_ready(sound);
-        sound->flags.set(_sound_manager_impulse_next_chunk_queued_bit, true);
+        sound->flags.set(_sound_waiting_to_play_linked_permutations_bit, true);
     }
     else
     {
-        sound->flags.set(_sound_manager_impulse_finished_bit, true);
+        sound->flags.set(_sound_finished_streaming_bit, true);
         channel_signal_complete(channel_index);
     }
 }
@@ -3533,7 +3528,7 @@ static __forceinline void sound_manager_impulse_start(short channel_index, sound
         c_sound_playback_controller *controller = sound_manager_impulse_get_controller(sound);
         sound->controller_synch_id = controller->synchronized_sound_ready((signed char)-1);
     }
-    sound->flags.set(_sound_manager_impulse_started_bit, true);
+    sound->flags.set(_sound_playing_bit, true);
 }
 
 static __forceinline void sound_manager_impulse_update_gain(
@@ -3573,7 +3568,7 @@ void update_channel_for_impulse_sound(short channel_index, real_decibel fade_db,
     {
         sound_manager_impulse_apply_doppler(definition, sound, channel_output_parameters, &properties);
     }
-    if (!sound_manager_impulse_flag_test(sound, _sound_manager_impulse_started_bit))
+    if (!sound_manager_impulse_flag_test(sound, _sound_playing_bit))
     {
         sound_manager_impulse_start(channel_index, sound, permutation, gain_db, &properties);
     }
@@ -3581,20 +3576,20 @@ void update_channel_for_impulse_sound(short channel_index, real_decibel fade_db,
     {
         sound_manager_impulse_update_gain(channel_index, gain_db, channel->playing_permutation, &properties);
     }
-    if (!sound_manager_impulse_flag_test(sound, _sound_manager_impulse_finished_bit))
+    if (!sound_manager_impulse_flag_test(sound, _sound_finished_streaming_bit))
     {
-        if (sound_manager_impulse_flag_test(sound, _sound_manager_impulse_next_chunk_queued_bit) && channel->queued_permutation == 0 &&
+        if (sound_manager_impulse_flag_test(sound, _sound_waiting_to_play_linked_permutations_bit) && channel->queued_permutation == 0 &&
             sound_manager_impulse_make_permutation_ready(sound))
         {
             sound_manager_impulse_queue_permutation(channel_index, sound, permutation);
-            sound->flags.set(_sound_manager_impulse_next_chunk_queued_bit, false);
+            sound->flags.set(_sound_waiting_to_play_linked_permutations_bit, false);
         }
-        if (!sound_manager_impulse_flag_test(sound, _sound_manager_impulse_next_chunk_queued_bit))
+        if (!sound_manager_impulse_flag_test(sound, _sound_waiting_to_play_linked_permutations_bit))
         {
             sound_manager_impulse_advance_chunk(channel_index, channel, sound, permutation);
         }
         bool prefetch = sound_manager_sound_class_prefetches_next_chunk(definition->class_index);
-        if (prefetch && sound_manager_impulse_flag_test(sound, _sound_manager_impulse_next_chunk_queued_bit))
+        if (prefetch && sound_manager_impulse_flag_test(sound, _sound_waiting_to_play_linked_permutations_bit))
         {
             sound_manager_impulse_prefetch_next_chunk(sound, permutation);
         }
@@ -3826,10 +3821,10 @@ void update_channels(void)
                 sound_stop_and_notify((unsigned long)channel->sound_index, _sound_stopped_fade_out);
             } else {
                 sound_datum *fade_sound = sound_manager_sound_get(channel->sound_index);
-                if (fade_sound->flags.test(7)
+                if (fade_sound->flags.test(_sound_fading_bit)
                     && fade_sound->fade_upper_time > fade_sound->fade_lower_time
                     && g_sound_manager_globals->render_time >= fade_sound->fade_upper_time)
-                    fade_sound->flags.set(7, false);
+                    fade_sound->flags.set(_sound_fading_bit, false);
                 if (channel->hardware_source_index != -1) {
                     long sound_class =
                         ((const s_cache_file_sound_definition *)global_tag_instances[
@@ -3925,8 +3920,8 @@ void channel_update_spatialization(short channel_index, real_decibel *in_out_fad
             if (elapsed > 1000)
                 channel->transition_start_tick = 0;
             else {
-                forward = sound_calculate_fade_db_value(_sound_manager_gain_scale_power, (float)elapsed, 1000.0f);
-                reverse = sound_calculate_fade_db_value(_sound_manager_gain_scale_power,
+                forward = sound_calculate_fade_db_value(_sound_gain_scale_power, (float)elapsed, 1000.0f);
+                reverse = sound_calculate_fade_db_value(_sound_gain_scale_power,
                     (float)(now - channel->transition_start_tick), -1000.0f);
             }
         }
@@ -3949,7 +3944,7 @@ void channel_update_spatialization(short channel_index, real_decibel *in_out_fad
         const s_cache_file_sound_definition *definition = TAG_GET('snd!', const s_cache_file_sound_definition, sound->definition_index);
         out_output_parameters->first_person_gain_db += sound_class_get(definition->class_index)->speaker_gain_db;
     }
-    if (!sound->flags.test(5)) {
+    if (!sound->flags.test(_sound_stop_tracking_bit)) {
         const s_sound_tracker *tracker = (const s_sound_tracker *)sound->tracker;
         if (tracker && tracker->update_output_proc) {
             s_sound_output_parameters temporary;

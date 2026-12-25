@@ -6276,7 +6276,7 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
     data->change_color_override_mask = 0;
     data->ai_state_type = -1;
     char *policy = &data->bsp_placement_policy;
-    *policy = _scenario_object_bsp_placement_default;
+    *policy = _object_bsp_placement_policy_always;
     object_datum *owner = (object_datum *)object_try_and_get_and_verify_type(creator_object_index, ~0UL);
     if (owner)
     {

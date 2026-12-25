@@ -11,7 +11,6 @@ enum e_user_interface_sound_effect
     _ui_global_sound_effect_button_a = 3,
     _ui_global_sound_effect_button_b = 4,
     _ui_global_sound_effect_button_x = 5,
-    _ui_sound_dialog = 5,
     _ui_global_sound_effect_button_y = 6,
     _ui_global_sound_effect_button_start = 7,
     _ui_global_sound_effect_button_back = 8,
@@ -19,7 +18,7 @@ enum e_user_interface_sound_effect
     _ui_global_sound_effect_button_right_shoulder = 10,
     _ui_global_sound_effect_button_left_trigger = 11,
     _ui_global_sound_effect_button_right_trigger = 12,
-    _ui_sound_screen_in_progress = 18,
+    _ui_global_sound_effect_rank_up = 18,
     _ui_global_sound_effect_matchmaking_party_up = 19
 };
 

@@ -4,7 +4,7 @@
 enum e_game_content_type
 {
     _game_content_type_unknown = -1,
-    _game_content_type_savegame = 0,
+    _game_content_dlc = 0,
     _game_content_map_variant = 1,
     _game_content_personal_files = 2,
     _game_content_game_variant_ctf = 3,

@@ -42,31 +42,31 @@ public:
         m_stereo_gains[1][1] = 1.0f;
     }
     __forceinline void attenuate_all_speakers(float volume) {
-        e_xaudio_output_speaker speakers[] = {_xaudio_output_speaker_front_left, _xaudio_output_speaker_front_right,
-            _xaudio_output_speaker_front_center, _xaudio_output_speaker_low_frequency, _xaudio_output_speaker_back_left,
-            _xaudio_output_speaker_back_right};
+        e_voice_speaker_channel speakers[] = {_voice_speaker_channel_front_left, _voice_speaker_channel_front_right,
+            _voice_speaker_channel_front_center, _voice_speaker_channel_low_frequency, _voice_speaker_channel_back_left,
+            _voice_speaker_channel_back_right};
         update_volumes(speakers, volume);
     }
     __forceinline void attenuate_front_speakers(float volume) {
-        e_xaudio_output_speaker speakers[] = { _xaudio_output_speaker_front_left, _xaudio_output_speaker_front_right };
+        e_voice_speaker_channel speakers[] = { _voice_speaker_channel_front_left, _voice_speaker_channel_front_right };
         update_volumes(speakers, volume);
     }
     __forceinline void attenuate_rear_speakers(float volume) {
-        e_xaudio_output_speaker speakers[] = { _xaudio_output_speaker_back_left, _xaudio_output_speaker_back_right };
+        e_voice_speaker_channel speakers[] = { _voice_speaker_channel_back_left, _voice_speaker_channel_back_right };
         update_volumes(speakers, volume);
     }
     __forceinline void attenuate_center_speakers(float volume) {
-        e_xaudio_output_speaker speakers[] = { _xaudio_output_speaker_front_center, _xaudio_output_speaker_low_frequency };
+        e_voice_speaker_channel speakers[] = { _voice_speaker_channel_front_center, _voice_speaker_channel_low_frequency };
         update_volumes(speakers, volume);
     }
     __forceinline void attenuate_lfe_channel(float volume) {
-        e_xaudio_output_speaker speakers[] = { _xaudio_output_speaker_low_frequency };
+        e_voice_speaker_channel speakers[] = { _voice_speaker_channel_low_frequency };
         update_volumes(speakers, volume);
     }
     __forceinline void set_stereo_pan(float left, float right) {
-        e_xaudio_output_speaker left_speakers[] = { _xaudio_output_speaker_front_right, _xaudio_output_speaker_back_right };
+        e_voice_speaker_channel left_speakers[] = { _voice_speaker_channel_front_right, _voice_speaker_channel_back_right };
         update_volumes(left_speakers, left);
-        e_xaudio_output_speaker right_speakers[] = { _xaudio_output_speaker_front_left, _xaudio_output_speaker_back_left };
+        e_voice_speaker_channel right_speakers[] = { _voice_speaker_channel_front_left, _voice_speaker_channel_back_left };
         update_volumes(right_speakers, right);
     }
     __forceinline void set_left_stereo_pan(float left, float right) {
@@ -80,7 +80,7 @@ public:
     __forceinline void set_equal_power_stereo_pan(float left, float right);
     void set_speaker_volumes(long channel_count, s_xaudio_platform_output *output);
 private:
-    void update_volumes(c_wrapped_array<e_xaudio_output_speaker> speakers, float volume);
+    void update_volumes(c_wrapped_array<e_voice_speaker_channel> speakers, float volume);
     void combine_speaker_output(s_xaudio_platform_output *output, unsigned long speaker_offset, unsigned long speaker_stride, float volume_a, float volume_b);
 };
 // @address 0x338bc k_mono_spatial_attenuation
@@ -176,20 +176,20 @@ void c_sound_speaker_mixer::set_speaker_volumes(long channel_count, s_xaudio_pla
         break;
     case 4: {
         const float one = 1.0f;
-        output->get_channel_speaker(0, channel_count, _xaudio_output_speaker_front_right) = one;
-        output->get_channel_speaker(1, channel_count, _xaudio_output_speaker_front_left) = one;
-        output->get_channel_speaker(2, channel_count, _xaudio_output_speaker_back_right) = one;
-        output->get_channel_speaker(3, channel_count, _xaudio_output_speaker_back_left) = one;
+        output->get_channel_speaker(0, channel_count, _voice_speaker_channel_front_right) = one;
+        output->get_channel_speaker(1, channel_count, _voice_speaker_channel_front_left) = one;
+        output->get_channel_speaker(2, channel_count, _voice_speaker_channel_back_right) = one;
+        output->get_channel_speaker(3, channel_count, _voice_speaker_channel_back_left) = one;
         break;
     }
     case 6: {
         const float one = 1.0f;
-        output->get_channel_speaker(0, channel_count, _xaudio_output_speaker_front_right) = one;
-        output->get_channel_speaker(1, channel_count, _xaudio_output_speaker_front_left) = one;
-        output->get_channel_speaker(2, channel_count, _xaudio_output_speaker_back_right) = one;
-        output->get_channel_speaker(3, channel_count, _xaudio_output_speaker_back_left) = one;
-        output->get_channel_speaker(4, channel_count, _xaudio_output_speaker_front_center) = one;
-        output->get_channel_speaker(5, channel_count, _xaudio_output_speaker_low_frequency) = one;
+        output->get_channel_speaker(0, channel_count, _voice_speaker_channel_front_right) = one;
+        output->get_channel_speaker(1, channel_count, _voice_speaker_channel_front_left) = one;
+        output->get_channel_speaker(2, channel_count, _voice_speaker_channel_back_right) = one;
+        output->get_channel_speaker(3, channel_count, _voice_speaker_channel_back_left) = one;
+        output->get_channel_speaker(4, channel_count, _voice_speaker_channel_front_center) = one;
+        output->get_channel_speaker(5, channel_count, _voice_speaker_channel_low_frequency) = one;
         break;
     }
     default:
@@ -197,7 +197,7 @@ void c_sound_speaker_mixer::set_speaker_volumes(long channel_count, s_xaudio_pla
         __assume(0);
     }
 }
-inline void c_sound_speaker_mixer::update_volumes(c_wrapped_array<e_xaudio_output_speaker> speakers, float volume) {
+inline void c_sound_speaker_mixer::update_volumes(c_wrapped_array<e_voice_speaker_channel> speakers, float volume) {
     long speaker_index = 0;
     long speaker_count = speakers.count();
     for (; speaker_index < speaker_count; ++speaker_index) {
@@ -250,12 +250,12 @@ static __forceinline void sound_xaudio_xenon_mix_master_initialize_channel_volum
 }
 
 static __forceinline void sound_xaudio_xenon_mix_master_mono_speakers(c_wrapped_array<float> speakers) {
-    speakers[_xaudio_output_speaker_front_right] = 0.5f;
-    speakers[_xaudio_output_speaker_front_left] = 0.5f;
-    speakers[_xaudio_output_speaker_front_center] = 0.0f;
-    speakers[_xaudio_output_speaker_low_frequency] = 0.0f;
-    speakers[_xaudio_output_speaker_back_right] = 0.0f;
-    speakers[_xaudio_output_speaker_back_left] = 0.0f;
+    speakers[_voice_speaker_channel_front_right] = 0.5f;
+    speakers[_voice_speaker_channel_front_left] = 0.5f;
+    speakers[_voice_speaker_channel_front_center] = 0.0f;
+    speakers[_voice_speaker_channel_low_frequency] = 0.0f;
+    speakers[_voice_speaker_channel_back_right] = 0.0f;
+    speakers[_voice_speaker_channel_back_left] = 0.0f;
 }
 
 // @address 0x29a350

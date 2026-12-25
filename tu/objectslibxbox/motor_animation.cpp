@@ -142,11 +142,6 @@ struct s_motor_program_data { e_motor_program program; };
 
 struct s_motor_task_block { c_motor_task tasks[4]; };
 
-enum e_motor_enter_seat_weapon_flags {
-    _motor_enter_seat_weapon_flag_support = 3,
-    _motor_enter_seat_weapon_flag_must_be_readied = 13,
-};
-
 struct s_motor_enter_seat_node_orientations {
     real_quaternion rotation;
     real_point3d position;
@@ -1163,13 +1158,13 @@ static __forceinline const weapon_definition *motor_enter_seat_weapon_definition
     biped_datum *weapon = motor_enter_seat_object_get(weapon_index);
     return (const weapon_definition *)tag_get('weap', weapon->object.definition_index);
 }
-static __forceinline bool motor_enter_seat_weapon_must_be_readied(long weapon_index)
-{
-    return (motor_enter_seat_weapon_definition_get(weapon_index)->flags & (1 << _motor_enter_seat_weapon_flag_must_be_readied)) != 0;
-}
 static __forceinline bool motor_enter_seat_weapon_is_support_weapon(long weapon_index)
 {
-    return (motor_enter_seat_weapon_definition_get(weapon_index)->flags & (1 << _motor_enter_seat_weapon_flag_support)) != 0;
+    return (motor_enter_seat_weapon_definition_get(weapon_index)->flags & (1 << _weapon_support_bit)) != 0;
+}
+static __forceinline bool motor_enter_seat_weapon_must_be_readied(long weapon_index)
+{
+    return (motor_enter_seat_weapon_definition_get(weapon_index)->flags & (1 << _weapon_must_be_readied_bit)) != 0;
 }
 static __forceinline void motor_enter_seat_object_reset_interpolation(long object_index)
 {
@@ -1196,7 +1191,7 @@ bool motor_task_enter_seat_internal(long unit_index, long parent_unit_index, sho
     if (force_entry || unit_can_enter_seat(unit_index, parent_unit_index, seat_index, NULL, NULL, NULL)) {
         biped_datum *unit = motor_enter_seat_object_get(unit_index);
         if (unit->object.parent_object_index == NONE) {
-            if (motor_enter_seat_mover_get_physics_mode(unit_index) == c_character_physics_component::_mode_sentinel)
+            if (motor_enter_seat_mover_get_physics_mode(unit_index) == c_character_physics_component::_mode_posture)
                 motor_animation_posture_exit_end(unit_index, motor_animation_default_ground_mode(unit_index), 226, 226, 12);
             if (((1 << motor_enter_seat_object_get_type(unit_index)) & 1) != 0 && motor_enter_seat_object_get(unit_index)->biped.physics.is_sentinel_mode())
                 biped_enter_default_physics(unit_index);
@@ -1226,9 +1221,9 @@ bool motor_task_enter_seat_internal(long unit_index, long parent_unit_index, sho
                 action_submit(unit_index, _action_secondary_weapon_drop);
                 long weapon_index = motor_enter_seat_unit_inventory_get_weapon(unit_index, motor_enter_seat_object_get(unit_index)->unit.current_weapon_index);
                 if (weapon_index != NONE) {
-                    bool must_be_readied = motor_enter_seat_weapon_must_be_readied(weapon_index);
-                    if (must_be_readied || !unit_can_use_weapon_in_seat(unit_index, NONE, weapon_index)) {
-                        if (must_be_readied || motor_enter_seat_weapon_is_support_weapon(weapon_index)) {
+                    bool is_support_weapon = motor_enter_seat_weapon_is_support_weapon(weapon_index);
+                    if (is_support_weapon || !unit_can_use_weapon_in_seat(unit_index, NONE, weapon_index)) {
+                        if (is_support_weapon || motor_enter_seat_weapon_must_be_readied(weapon_index)) {
                             action_request request;
                             motor_animation_clear_action_request(&request);
                             request.type = _action_primary_weapon_drop;
@@ -1463,7 +1458,7 @@ c_motor_task *motor_task_set_ping(long mover_index, e_motor_task task_type, e_ac
                     channel, 226, damage_impulse_name, damage_direction, damage_part, actual_direction, actual_part))
         {
             if (((1 << object_header_get(mover_index)->object_type) & 0x1003) && motor_resource == _motor_resource_overlay)
-                motor_animation_unit_animation_get(object)->flag_bits.set(_motor_animation_unit_flag_overlay, true);
+                motor_animation_unit_animation_get(object)->flag_bits.set(_unit_animation_playing_soft_ping, true);
             resources |= (1 << motor_resource);
             interruptions |= (1 << motor_resource);
             played = true;

@@ -42,7 +42,7 @@ s_weighted_atmosphere_parameters c_atmosphere_fog_interface::m_default_parameter
 enum
 {
     k_atmosphere_vertex_constant_register = 234,
-    k_atmosphere_disabled = -3
+    _atmosphere_disabled = -3
 };
 
 struct s_atmosphere_constant_tag
@@ -327,14 +327,14 @@ extern "C" void get_sun_constants_from_sky(long scenario_sky_index, real_linear_
 void c_atmosphere_fog_interface::disable_atmosphere()
 {
     D3DDevice *device = c_rasterizer::get_device();
-    if (device != NULL && c_atmosphere_fog_interface::m_last_custom_index != k_atmosphere_disabled)
+    if (device != NULL && c_atmosphere_fog_interface::m_last_custom_index != _atmosphere_disabled)
     {
         s_atmosphere_constant_tag &tag = atmosphere_vertex_constant_tag();
         D3DVECTOR4 *constant = &device->m_Constants.VertexShaderF[k_atmosphere_vertex_constant_register];
         constant->x = 0.0f;
         constant->y = 0.0f;
         constant->z = 0.0f;
-        c_atmosphere_fog_interface::m_last_custom_index = k_atmosphere_disabled;
+        c_atmosphere_fog_interface::m_last_custom_index = _atmosphere_disabled;
         constant->w = -1.0f;
         c_rasterizer::get_device()->m_Pending.m_Mask[tag.index] |= tag.mask;
     }

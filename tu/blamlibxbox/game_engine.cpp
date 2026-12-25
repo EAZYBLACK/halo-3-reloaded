@@ -2212,7 +2212,7 @@ void game_engine_initialize_for_new_map(void)
     for (long i = 0; i < 64; i++)
         game_engine_globals->dead_player_records[i].player_index = -1;
     memset(game_engine_globals->teleporter_globals, 0, sizeof(game_engine_globals->teleporter_globals));
-    ((c_area_set<c_teleporter_area, 32> *)game_engine_globals->teleporter_globals)->initialize(0x440, 112, _multiplayer_team_designator_none);
+    ((c_area_set<c_teleporter_area, 32> *)game_engine_globals->teleporter_globals)->initialize(0x440, 112, _multiplayer_team_designator_neutral);
     game_engine_globals->game_time_at_last_respawn = 0;
     game_engine_globals->respawn_count_current_tick = 0;
     game_engine_fix_spawn_influencers(&game_globals->options); // TU2

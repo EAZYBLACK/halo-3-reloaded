@@ -165,7 +165,7 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
   }
   cache->m_storage.m_write_size=out-cache->m_storage.m_write_buffer;
   cache->m_storage.m_write_handle = async_write_buffer_to_file("cache1:\\webcache\\dir_001", cache->m_storage.m_write_buffer,
-        cache->m_storage.m_write_size, _async_category_cache_files, _async_priority_blocking_generic,
+        cache->m_storage.m_write_size, _async_category_background_copy, _async_priority_blocking_generic,
       (void *)5, &cache->m_storage.m_write_overlapped, &cache->m_storage.m_write_ready);
   cache->m_storage.m_dirty=false;
  }

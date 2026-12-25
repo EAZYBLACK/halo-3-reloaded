@@ -250,13 +250,13 @@ e_network_read_result c_replication_scheduler::read_from_packet(long *packet_seq
                 {
                     switch (block->block_type)
                     {
-                    case _replication_entity_allocation_simulation_queue:
+                    case _network_memory_block_forward_simulation_queue_element:
                     {
                         void *element = *(void **)block->block_data;
                         simulation_get_world()->simulation_queue_free((s_simulation_queue_element *)element);
                         break;
                     }
-                    case _replication_entity_allocation_gamestate_entity:
+                    case _network_memory_block_forward_gamestate_element:
                     {
                         long entity_index = *(long *)block->block_data;
                         replication_scheduler_simulation_gamestate_entity_delete(entity_index);

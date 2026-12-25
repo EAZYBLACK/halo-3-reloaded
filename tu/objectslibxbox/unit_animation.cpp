@@ -871,10 +871,10 @@ bool unit_animation_allows_gunner_control(long unit_index)
 void unit_animation_setup_mixing_board(c_animation_manager *animation_manager)
 {
     unit_animation_link_component_to_slider(animation_manager, 1, 2, 2, _mixing_board_parent_slider_regular);
-    unit_animation_link_component_to_slider(animation_manager, 3, 0, 3, _mixing_board_parent_slider_inverse);
+    unit_animation_link_component_to_slider(animation_manager, 3, 0, 3, _mixing_board_parent_slider_invert);
     unit_animation_link_component_to_slider(animation_manager, 3, 1, 3, _mixing_board_parent_slider_regular);
     unit_animation_link_component_to_slider(animation_manager, 0, 3, 0, _mixing_board_parent_slider_regular);
-    unit_animation_link_component_to_slider(animation_manager, 3, 2, 4, _mixing_board_parent_slider_inverse);
+    unit_animation_link_component_to_slider(animation_manager, 3, 2, 4, _mixing_board_parent_slider_invert);
     unit_animation_link_component_to_slider(animation_manager, 3, 3, 4, _mixing_board_parent_slider_regular);
     unit_animation_link_component_to_slider(animation_manager, 0, 4, 1, _mixing_board_parent_slider_regular);
 }

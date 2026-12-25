@@ -627,7 +627,7 @@ static __forceinline void animation_channel_clear(c_animation_channel *state)
 void c_animation_channel::initialize(void)
 {
     m_parent_slider_index = -1;
-    m_parent_slider_type = _mixing_board_parent_slider_none;
+    m_parent_slider_type = _mixing_board_parent_slider_unused;
     m_initialized = true;
     animation_channel_clear(this);
     reset();

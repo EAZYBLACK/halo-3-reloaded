@@ -111,7 +111,7 @@ struct s_volume_sample { real_point3d sample_position; float radiance_transfer_m
 struct s_sampling_surface { unsigned short first_structure_surface_to_triangle_mapping_index, structure_surface_to_triangle_mapping_count; };
 struct s_sampling_surface_reference { unsigned short triangle, cluster; };
 enum e_sampling_instance_lightmap_policy {
-    _sampling_instance_lightmap_policy_per_pixel_separate = 0,
+    _instanced_geometry_lightmapping_policy_per_pixel_separate_bitmap = 0,
     _instanced_geometry_lightmapping_policy_per_vertex,
     _instanced_geometry_lightmapping_policy_single_probe,
     _instanced_geometry_lightmapping_policy_per_pixel_shared_bitmap,
@@ -1130,7 +1130,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                         {
                             switch (instance->lightmapping_policy)
                             {
-                            case _sampling_instance_lightmap_policy_per_pixel_separate:
+                            case _instanced_geometry_lightmapping_policy_per_pixel_separate_bitmap:
                             case _instanced_geometry_lightmapping_policy_per_pixel_shared_bitmap:
                                 if (instance->lightmap_texcoord_block_index >= 0 &&
                                     instance->lightmap_texcoord_block_index < render_geometry->per_instance_lightmap_texcoords.count)

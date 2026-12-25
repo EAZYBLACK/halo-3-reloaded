@@ -244,7 +244,7 @@ static bool bot_ctf_carrier_slower_than_normal(void)
     const c_game_engine_ctf_variant *v = 0;
     if (base && base->can_be_cast_to(_game_engine_type_ctf, (const void **)&v) && v) {
         e_player_speed_setting sp = v->get_carrier_traits()->get_movement_traits()->m_speed_setting;
-        if (sp >= _e_player_speed_setting_default) // 100% or faster: don't juggle!
+        if (sp >= k_default_player_speed) // 100% or faster: don't juggle!
             return false;
     }
     return true;

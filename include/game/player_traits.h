@@ -10,7 +10,7 @@ struct s_game_engine_player_traits;
 enum e_damage_resistance_percentage_setting
 {
     _damage_resistance_unchanged = 0,
-    _e_damage_resistance_percentage_setting_default = 4,
+    k_default_damage_resistance_percentage = 4,
     _damage_resistance_10_percent = 1,
     _damage_resistance_50_percent = 2,
     _damage_resistance_90_percent = 3,
@@ -26,7 +26,7 @@ enum e_damage_resistance_percentage_setting
 enum e_shield_recharge_rate_percentage_setting
 {
     _shield_recharge_rate_unchanged = 0,
-    _e_shield_recharge_rate_percentage_setting_default = 7,
+    k_default_shield_recharge_rate_percentage = 7,
     _shield_recharge_rate_negative_25_percent = 1,
     _shield_recharge_rate_negative_10_percent = 2,
     _shield_recharge_rate_negative_5_percent = 3,
@@ -40,27 +40,27 @@ enum e_shield_recharge_rate_percentage_setting
 enum e_vampirism_percentage_setting
 {
     _vampirism_unchanged = 0,
-    _e_vampirism_percentage_setting_default = 1
+    k_default_vampirism_percentage = 1
 };
 enum e_headshot_immunity_setting
 {
     _headshot_immunity_unchanged = 0,
-    _e_headshot_immunity_setting_default = 2
+    k_default_headshot_immunity = 2
 };
 enum e_shield_multiplier_setting
 {
     _shield_multiplier_unchanged = 0,
-    _e_shield_multiplier_setting_default = 2
+    k_default_shield_multiplier = 2
 };
 enum e_grenade_count_setting
 {
     _grenade_count_unchanged = 0,
-    _e_grenade_count_setting_default = 1
+    k_default_grenade_count_setting = 1
 };
 enum e_damage_modifier_percentage_setting
 {
     _damage_modifier_unchanged = 0,
-    _e_damage_modifier_percentage_setting_default = 6,
+    k_default_damage_modifier_percentage = 6,
     _damage_modifier_0_percent = 1,
     _damage_modifier_25_percent = 2,
     _damage_modifier_50_percent = 3,
@@ -76,23 +76,23 @@ enum e_damage_modifier_percentage_setting
 enum e_recharging_grenades_setting
 {
     _recharging_grenades_unchanged = 0,
-    _e_recharging_grenades_setting_default = 2
+    k_default_recharging_grenades_setting = 2
 };
 enum e_infinite_ammo_setting
 {
     _infinite_ammo_unchanged = 0,
-    _e_infinite_ammo_setting_default = 1
+    k_default_infinite_ammo_setting = 1
 };
 enum e_weapon_pickup_setting
 {
     _weapon_pickup_unchanged = 0,
     _weapon_pickup_disallowed = 2,
-    _e_weapon_pickup_setting_default = 1
+    k_default_weapon_pickup_setting = 1
 };
 enum e_player_speed_setting
 {
     _player_speed_unchanged = 0,
-    _e_player_speed_setting_default = 5,
+    k_default_player_speed = 5,
     _player_speed_25_percent = 1,
     _player_speed_50_percent = 2,
     _player_speed_75_percent = 3,
@@ -106,7 +106,7 @@ enum e_player_speed_setting
 enum e_player_gravity_setting
 {
     _player_gravity_unchanged = 0,
-    _e_player_gravity_setting_default = 3,
+    k_default_player_gravity = 3,
     _player_gravity_50_percent = 1,
     _player_gravity_75_percent = 2,
     _player_gravity_150_percent = 4,
@@ -115,12 +115,12 @@ enum e_player_gravity_setting
 enum e_vehicle_usage_setting
 {
     _vehicle_use_unchanged = 0,
-    _e_vehicle_usage_setting_default = 3
+    k_vehicle_use_default = 3
 };
 enum e_active_camo_setting
 {
     _active_camo_unchanged = 0,
-    _e_active_camo_setting_default = 1,
+    k_default_active_camo_setting = 1,
     _active_camo_poor = 2,
     _active_camo_good = 3,
     _active_camo_invisible = 4
@@ -128,28 +128,28 @@ enum e_active_camo_setting
 enum e_waypoint_setting
 {
     _waypoint_unchanged = 0,
-    _e_waypoint_setting_default = 2,
+    k_default_waypoint_setting = 2,
     _waypoint_allies = 2,
     _waypoint_all = 3
 };
 enum e_aura_setting {
     _aura_unchanged = 0,
-    _e_aura_setting_default = 1
+    k_default_aura_setting = 1
 };
 enum e_forced_change_color_setting
 {
     _forced_change_color_unchanged = 0,
-    _e_forced_change_color_setting_default = 1
+    k_default_forced_change_color_setting = 1
 };
 enum e_motion_tracker_setting
 {
     _motion_tracker_unchanged = 0,
-    _e_motion_tracker_setting_default = 3
+    k_default_motion_tracker_setting = 3
 };
 enum e_motion_tracker_range_setting
 {
     _motion_tracker_range_unchanged = 0,
-    _e_motion_tracker_range_setting_default = 3,
+    k_default_motion_tracker_range_setting = 3,
     _motion_tracker_range_10m = 1,
     _motion_tracker_range_15m = 2,
     _motion_tracker_range_25m = 3,
@@ -186,11 +186,11 @@ public:
             && (unsigned)m_shield_multiplier_setting == (unsigned)traits->m_shield_multiplier_setting;
     }
     __forceinline void initialize() {
-        m_damage_resistance_percentage_setting = _e_damage_resistance_percentage_setting_default;
-        m_shield_recharge_rate_percentage_setting = _e_shield_recharge_rate_percentage_setting_default;
-        m_vampirism_percentage_setting = _e_vampirism_percentage_setting_default;
-        m_headshot_immunity_setting = _e_headshot_immunity_setting_default;
-        m_shield_multiplier_setting = _e_shield_multiplier_setting_default;
+        m_damage_resistance_percentage_setting = k_default_damage_resistance_percentage;
+        m_shield_recharge_rate_percentage_setting = k_default_shield_recharge_rate_percentage;
+        m_vampirism_percentage_setting = k_default_vampirism_percentage;
+        m_headshot_immunity_setting = k_default_headshot_immunity;
+        m_shield_multiplier_setting = k_default_shield_multiplier;
         memset(m_padding, 0, sizeof(m_padding));
     }
     __forceinline void set_damage_resistance_percentage_setting(long setting, bool force) {
@@ -261,13 +261,13 @@ public:
             && (unsigned)m_weapon_pickup_setting == (unsigned)traits->m_weapon_pickup_setting;
     }
     __forceinline void initialize() {
-        m_damage_modifier_percentage_setting = _e_damage_modifier_percentage_setting_default;
+        m_damage_modifier_percentage_setting = k_default_damage_modifier_percentage;
         m_initial_primary_weapon_absolute_index = -1;
         m_initial_secondary_weapon_absolute_index = -1;
-        m_initial_grenade_count_setting = _e_grenade_count_setting_default;
-        m_recharging_grenades_setting = _e_recharging_grenades_setting_default;
-        m_infinite_ammo_setting = _e_infinite_ammo_setting_default;
-        m_weapon_pickup_setting = _e_weapon_pickup_setting_default;
+        m_initial_grenade_count_setting = k_default_grenade_count_setting;
+        m_recharging_grenades_setting = k_default_recharging_grenades_setting;
+        m_infinite_ammo_setting = k_default_infinite_ammo_setting;
+        m_weapon_pickup_setting = k_default_weapon_pickup_setting;
     }
     __forceinline void clear() {
         m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
@@ -334,9 +334,9 @@ public:
         else if (force) m_vehicle_usage_setting = _vehicle_use_unchanged;
     }
     __forceinline void initialize() {
-        m_speed_setting = _e_player_speed_setting_default;
-        m_gravity_setting = _e_player_gravity_setting_default;
-        m_vehicle_usage_setting = _e_vehicle_usage_setting_default;
+        m_speed_setting = k_default_player_speed;
+        m_gravity_setting = k_default_player_gravity;
+        m_vehicle_usage_setting = k_vehicle_use_default;
         m_padding = 0;
     }
     __forceinline void clear() {
@@ -382,10 +382,10 @@ public:
         else if (force) m_forced_change_color_setting = _forced_change_color_unchanged;
     }
     __forceinline void initialize() {
-        m_active_camo_setting = _e_active_camo_setting_default;
-        m_waypoint_setting = _e_waypoint_setting_default;
-        m_aura_setting = _e_aura_setting_default;
-        m_forced_change_color_setting = _e_forced_change_color_setting_default;
+        m_active_camo_setting = k_default_active_camo_setting;
+        m_waypoint_setting = k_default_waypoint_setting;
+        m_aura_setting = k_default_aura_setting;
+        m_forced_change_color_setting = k_default_forced_change_color_setting;
     }
     __forceinline void clear() {
         m_active_camo_setting = _active_camo_unchanged;
@@ -412,8 +412,8 @@ public:
             && (unsigned)m_motion_tracker_range_setting == (unsigned)traits->m_motion_tracker_range_setting;
     }
     __forceinline void initialize() {
-        m_motion_tracker_setting = _e_motion_tracker_setting_default;
-        m_motion_tracker_range_setting = _e_motion_tracker_range_setting_default;
+        m_motion_tracker_setting = k_default_motion_tracker_setting;
+        m_motion_tracker_range_setting = k_default_motion_tracker_range_setting;
     }
     __forceinline void clear() {
         m_motion_tracker_setting = _motion_tracker_unchanged;

@@ -455,7 +455,7 @@ void biped_initialize_character_physics_move_input(long biped_index, s_character
     case c_character_physics_component::_mode_dead:
         motor_system_biped_input_initialize_dead(physics_input, physics, relaxed);
         break;
-    case c_character_physics_component::_mode_sentinel:
+    case c_character_physics_component::_mode_posture:
     case c_character_physics_component::_mode_climbing: {
         unsigned short component_index = (unsigned short)biped->object.havok_component_index;
         const c_havok_component *component =
@@ -484,7 +484,7 @@ void biped_initialize_character_physics_move_input(long biped_index, s_character
 static __forceinline bool motor_system_biped_is_sentinel_mode(const c_character_physics_component *physics)
 {
     c_character_physics_component::e_mode mode = physics->get_mode();
-    return mode == c_character_physics_component::_mode_sentinel
+    return mode == c_character_physics_component::_mode_posture
         || mode == c_character_physics_component::_mode_climbing;
 }
 
@@ -810,7 +810,7 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
     *crouching = was_crouching;
     bool running_melee = crouch_biped_is_running_invisible_crouched_uber_melee(biped_index);
 
-    if (biped->biped.physics.get_mode() != c_character_physics_component::_mode_sentinel && !running_melee && !game_time_get_paused())
+    if (biped->biped.physics.get_mode() != c_character_physics_component::_mode_posture && !running_melee && !game_time_get_paused())
     {
         if ((!was_crouching && crouch_control) || (was_crouching && !crouch_control && crouch_requested))
         {
@@ -1029,7 +1029,7 @@ static __forceinline void motor_system_biped_input_snap_facing(c_character_physi
     case c_character_physics_component::_mode_dead:
         component->get_mode_dead()->snap_facing(forward, up, physics_input);
         break;
-    case c_character_physics_component::_mode_sentinel:
+    case c_character_physics_component::_mode_posture:
     case c_character_physics_component::_mode_climbing:
     case c_character_physics_component::_mode_melee:
         break;
@@ -1192,7 +1192,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         motor_system_biped_update_input_initialize_melee(physics_input, component, movement, &target_position, &target_velocity, radius, target_radius, distance);
         break;
     }
-    case c_character_physics_component::_mode_sentinel:
+    case c_character_physics_component::_mode_posture:
     case c_character_physics_component::_mode_climbing: {
         real_point3d position;
         real_vector3d velocity;
@@ -1264,7 +1264,7 @@ bool motor_system_biped_physics_preupdate_moving(long biped_index, s_character_p
             case c_character_physics_component::_mode_dead:
                 physics->get_mode_dead()->snap_facing(&biped->object.forward, &biped->object.up, physics_input);
                 break;
-            case c_character_physics_component::_mode_sentinel:
+            case c_character_physics_component::_mode_posture:
             case c_character_physics_component::_mode_climbing:
             case c_character_physics_component::_mode_melee:
                 break;

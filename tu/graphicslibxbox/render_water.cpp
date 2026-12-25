@@ -264,10 +264,10 @@ struct s_render_water_ripple_definition
 
 enum
 {
-    _water_ripple_drift_bit = 0,
-    _water_ripple_pendulum_bit,
-    _water_ripple_foam_bit,
-    _water_ripple_foam_game_unit_bit,
+    ripple_behavior_flag_drift = 0,
+    ripple_behavior_flag_pendulum,
+    ripple_behavior_flag_foam,
+    ripple_behavior_flag_foam_unit,
 };
 
 
@@ -1525,10 +1525,10 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
             ripple->foam_fade_distance = definition->foam_fade_distance;
             ripple->foam_life = definition->foam_duration;
             ripple->foam_duration = definition->foam_duration;
-            ripple->flag_drift = (float)TEST_BIT(definition->behavior_flag, _water_ripple_drift_bit);
-            ripple->flag_pendulum = (float)TEST_BIT(definition->behavior_flag, _water_ripple_pendulum_bit);
-            ripple->flag_foam = (float)TEST_BIT(definition->behavior_flag, _water_ripple_foam_bit);
-            ripple->flag_foam_game_unit = (float)TEST_BIT(definition->behavior_flag, _water_ripple_foam_game_unit_bit);
+            ripple->flag_drift = (float)TEST_BIT(definition->behavior_flag, ripple_behavior_flag_drift);
+            ripple->flag_pendulum = (float)TEST_BIT(definition->behavior_flag, ripple_behavior_flag_pendulum);
+            ripple->flag_foam = (float)TEST_BIT(definition->behavior_flag, ripple_behavior_flag_foam);
+            ripple->flag_foam_game_unit = (float)TEST_BIT(definition->behavior_flag, ripple_behavior_flag_foam_unit);
             ripple->func_rise = (float)definition->func_rise;
             ripple->func_descend = (float)definition->func_descend;
             ripple->func_pattern = (float)definition->func_pattern;

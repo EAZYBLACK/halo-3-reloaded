@@ -1024,12 +1024,12 @@ static __forceinline float chud_draw_text_scalar(long string_id, s_chud_render_d
         float result = 0.0f;
         switch (string_id)
         {
-        case _chud_render_scalar_output_a: result = render->chud_scalar_output_abcd.i; break;
-        case _chud_render_scalar_output_b: result = render->chud_scalar_output_abcd.j; break;
-        case _chud_render_scalar_output_c: result = render->chud_scalar_output_abcd.k; break;
-        case _chud_render_scalar_output_d: result = render->chud_scalar_output_abcd.l; break;
-        case _chud_render_scalar_output_e: result = render->chud_scalar_output_ef.i; break;
-        case _chud_render_scalar_output_f: result = render->chud_scalar_output_ef.j; break;
+        case _string_id_global__chud_out_a: result = render->chud_scalar_output_abcd.i; break;
+        case _string_id_global__chud_out_b: result = render->chud_scalar_output_abcd.j; break;
+        case _string_id_global__chud_out_c: result = render->chud_scalar_output_abcd.k; break;
+        case _string_id_global__chud_out_d: result = render->chud_scalar_output_abcd.l; break;
+        case _string_id_global__chud_out_e: result = render->chud_scalar_output_ef.i; break;
+        case _string_id_global__chud_out_f: result = render->chud_scalar_output_ef.j; break;
         }
     return result;
 }
@@ -2434,10 +2434,10 @@ extern "C" void chud_render_data_fetch_color_output(long user_index, short color
         case 6: chud_expand_pixel32(user->scoreboard_friendly_color, result); break;
         case 7: chud_expand_pixel32(user->scoreboard_enemy_color, result); break;
         case 8: chud_expand_pixel32(user->arming_meter_color, result); break;
-        case _chud_render_color_output_real_a: chud_draw_expand_argb_color(&user->player_colors[0], result); break;
-        case _chud_render_color_output_real_b: chud_draw_expand_argb_color(&user->player_colors[1], result); break;
-        case _chud_render_color_output_real_c: chud_draw_expand_argb_color(&user->player_colors[2], result); break;
-        case _chud_render_color_output_real_d: chud_draw_expand_argb_color(&user->player_colors[3], result); break;
+        case _widget_render_color_output_metagame_p1: chud_draw_expand_argb_color(&user->player_colors[0], result); break;
+        case _widget_render_color_output_metagame_p2: chud_draw_expand_argb_color(&user->player_colors[1], result); break;
+        case _widget_render_color_output_metagame_p3: chud_draw_expand_argb_color(&user->player_colors[2], result); break;
+        case _widget_render_color_output_metagame_p4: chud_draw_expand_argb_color(&user->player_colors[3], result); break;
         }
     }
     if (user->invincible_theta > 0.0f)

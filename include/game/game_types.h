@@ -22,7 +22,7 @@ enum e_multiplayer_team_designator {
     _multiplayer_team_designator_defender = 0,
     _multiplayer_team_designator_attacker = 1,
     k_multiplayer_team_designator_count = 8,
-    _multiplayer_team_designator_none = 8,
+    _multiplayer_team_designator_neutral = 8,
     _multiplayer_team_designator_invalid = 9
 };
 
@@ -32,19 +32,18 @@ enum e_campaign_difficulty_level {
     _campaign_difficulty_level_normal = 1,
     _campaign_difficulty_level_hard = 2,
     _campaign_difficulty_level_impossible = 3,
-    k_number_of_campaign_difficulty_levels = 4,
     k_campaign_difficulty_levels_count = 4,
     campaign_difficulty_count = 5
 };
 
 enum e_campaign_id {
-    _campaign_id_pre_game_fallback = 1,
+    _campaign_id_default = 1,
     _campaign_id_none = -1,
 };
 
 enum e_map_id {
     _map_id_mainmenu = 0x10231971,
-    _map_id_pre_game_fallback = 0xbbd,
+    _map_id_first = 0xbbd,
     _map_id_none = -1,
 };
 

@@ -155,8 +155,8 @@ static unsigned char g_input_abstraction_button_frames[k_number_of_controllers][
 // GAME-CHANGES "Keyboard and mouse": the keyboard and mouse's own button per game action
 // (input_abstraction_keyboard.h), controller 0's, updated each frame from what its bindings hold
 // (port_input_keyboard_actions), with their input frames as g_input_abstraction_button_frames counts the controller's.
-static c_abstract_button g_input_abstraction_keyboard_buttons[k_input_action_count];
-static unsigned char g_input_abstraction_keyboard_frames[k_input_action_count];
+static c_abstract_button g_input_abstraction_keyboard_buttons[NUMBER_OF_CONTROL_BUTTONS];
+static unsigned char g_input_abstraction_keyboard_frames[NUMBER_OF_CONTROL_BUTTONS];
 static unsigned long g_input_abstraction_keyboard_time;
 static unsigned long g_input_abstraction_trace_keys = ~0ul, g_input_abstraction_trace_pad = ~0ul;
 
@@ -229,7 +229,7 @@ static void input_abstraction_reset_keyboard()
 {
     memset(g_input_abstraction_keyboard_buttons, 0, sizeof(g_input_abstraction_keyboard_buttons));
     memset(g_input_abstraction_keyboard_frames, 0, sizeof(g_input_abstraction_keyboard_frames));
-    for (long action_index = 0; action_index < k_input_action_count; action_index++)
+    for (long action_index = 0; action_index < NUMBER_OF_CONTROL_BUTTONS; action_index++)
     {
         g_input_abstraction_keyboard_buttons[action_index].set_accessor(-1);
         g_input_abstraction_keyboard_buttons[action_index].unlock();
@@ -246,7 +246,7 @@ static void input_abstraction_update_keyboard(const port_input_kbm_state *keys)
     const long elapsed = g_input_abstraction_keyboard_time != 0 ? (long)(now - g_input_abstraction_keyboard_time) : 0;
     const unsigned long milliseconds = (unsigned long)PIN(elapsed, 0, 100);
     g_input_abstraction_keyboard_time = now != 0 ? now : 1;
-    for (long action_index = 0; action_index < k_input_action_count; action_index++)
+    for (long action_index = 0; action_index < NUMBER_OF_CONTROL_BUTTONS; action_index++)
     {
         c_abstract_button &button = g_input_abstraction_keyboard_buttons[action_index];
         const bool down = ((keys->down >> action_index) & 1) != 0;
@@ -292,7 +292,7 @@ void input_abstraction_trace_actions(long controller_index)
         return;
     const s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
     unsigned long keys = 0, pad = 0;
-    for (long action_index = 0; action_index < k_input_action_count; action_index++)
+    for (long action_index = 0; action_index < NUMBER_OF_CONTROL_BUTTONS; action_index++)
     {
         if (g_input_abstraction_keyboard_buttons[action_index].m_down_frames)
             keys |= 1ul << action_index;
@@ -305,7 +305,7 @@ void input_abstraction_trace_actions(long controller_index)
     g_input_abstraction_trace_pad = pad;
     const s_gamepad_input_preferences *preferences =
         &input_abstraction_globals.player_controller_settings[controller_index].preferences;
-    port_input_keyboard_trace_actions(keys, pad, preferences->control_to_gamepad_button_mapping, k_input_action_count);
+    port_input_keyboard_trace_actions(keys, pad, preferences->control_to_gamepad_button_mapping, NUMBER_OF_CONTROL_BUTTONS);
 }
 #endif
 
@@ -339,7 +339,7 @@ void input_abstraction_dispose(void)
 void input_abstraction_initialize_for_new_map(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    for (long action_index = 0; action_index < k_input_action_count; action_index++)
+    for (long action_index = 0; action_index < NUMBER_OF_CONTROL_BUTTONS; action_index++)
         g_input_abstraction_keyboard_buttons[action_index].unlock();
 #endif
     for (e_controller_index controller_index = first_controller();
@@ -387,7 +387,7 @@ void input_abstraction_update(void)
         const gamepad_state *gamepad = input_get_gamepad_state((short)controller_index);
         s_controller_look_settings *settings = &input_abstraction_globals.player_controller_settings[controller_index];
         s_game_input_state *input = &input_abstraction_globals.input_state[controller_index];
-        for (long action_index = 0; action_index < k_input_action_count; action_index++)
+        for (long action_index = 0; action_index < NUMBER_OF_CONTROL_BUTTONS; action_index++)
         {
             long button_index = settings->preferences.control_to_gamepad_button_mapping[action_index];
             input->button_remap[action_index] = (unsigned char)button_index;
@@ -656,7 +656,7 @@ void input_abstraction_get_default_preferences(s_gamepad_input_preferences *pref
     preferences->control_to_gamepad_button_mapping[25] = 14;
     preferences->control_to_gamepad_button_mapping[26] = 2;
     preferences->control_to_gamepad_button_mapping[27] = 10;
-    for (long action_index = 0; action_index < k_input_action_count; action_index++)
+    for (long action_index = 0; action_index < NUMBER_OF_CONTROL_BUTTONS; action_index++)
     {
     }
     preferences->joystick_controls = 0;

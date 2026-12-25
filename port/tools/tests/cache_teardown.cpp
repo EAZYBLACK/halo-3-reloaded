@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <cstring>
 
-static constexpr long NONE = -1, k_number_of_map_files = 15;
+static constexpr long NONE = -1, k_cached_map_files_count = 15;
 struct c_synchronized_long {
     long value;
     explicit c_synchronized_long(long v) : value(v) {}
@@ -16,7 +16,7 @@ struct s_cached_map_file {
     void *handle, *overlapped_handle;
 };
 static struct {
-    s_cached_map_file cached_map_files[k_number_of_map_files];
+    s_cached_map_file cached_map_files[k_cached_map_files_count];
     long open_map_file_index, locked_map_file_index, pending_map_file_index, pending_action;
 } cache_file_table_of_contents;
 static auto &file = cache_file_table_of_contents.cached_map_files[4];

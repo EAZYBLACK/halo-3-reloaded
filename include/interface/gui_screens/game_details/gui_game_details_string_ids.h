@@ -6,21 +6,21 @@
 // Rows of the game details info list, in the order of their heading strings.
 enum e_game_details_info_row
 {
-    _game_details_info_row_party_leader = 0,
-    _game_details_info_row_mode,
-    _game_details_info_row_status,
-    _game_details_info_row_level,
-    _game_details_info_row_difficulty,
-    _game_details_info_row_film,
-    _game_details_info_row_playlist,
-    _game_details_info_row_time_remaining,
-    _game_details_info_row_score_to_win,
-    _game_details_info_row_leading_score,
-    _game_details_info_row_game,
-    _game_details_info_row_game_variant,
-    _game_details_info_row_map,
-    _game_details_info_row_map_variant,
-    _game_details_info_row_teams,
+    e_gui_game_details_menu_datasource_strings_party_leader = 0,
+    e_gui_game_details_menu_datasource_strings_mode,
+    e_gui_game_details_menu_datasource_strings_status,
+    e_gui_game_details_menu_datasource_strings_level,
+    e_gui_game_details_menu_datasource_strings_difficulty,
+    e_gui_game_details_menu_datasource_strings_film,
+    e_gui_game_details_menu_datasource_strings_playlist,
+    e_gui_game_details_menu_datasource_strings_time_remaining,
+    e_gui_game_details_menu_datasource_strings_score_to_win,
+    e_gui_game_details_menu_datasource_strings_leading_score,
+    e_gui_game_details_menu_datasource_strings_game,
+    e_gui_game_details_menu_datasource_strings_game_variant,
+    e_gui_game_details_menu_datasource_strings_map,
+    e_gui_game_details_menu_datasource_strings_map_variant,
+    e_gui_game_details_menu_datasource_strings_teams,
     k_game_details_info_row_count
 };
 

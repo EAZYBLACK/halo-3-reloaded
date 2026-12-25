@@ -76,7 +76,7 @@ const s_game_results_mapping k_game_results_mapping[14] = {
     { _statborg_entry_infection_round_infections, _game_results_statistic_infection_infections, 10 },
     { _statborg_entry_infection_round_zombie_kills, _game_results_statistic_infection_zombie_kills, 10 },
     { _statborg_entry_territories_owned, _game_results_statistic_territories_owned, 8 },
-    { _statborg_entry_territories_captures, _game_results_statistic_territories_captured, 8 },
+    { _statborg_entry_territories_captured, _game_results_statistic_territories_captured, 8 },
     { _statborg_entry_territories_ousts, _game_results_statistic_territories_ousts, 8 },
 };
 }

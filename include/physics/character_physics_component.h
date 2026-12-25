@@ -25,7 +25,7 @@ public:
         _mode_ground = 1,
         _mode_flying = 2,
         _mode_dead = 3,
-        _mode_sentinel = 4,
+        _mode_posture = 4,
         _mode_climbing = 5,
         _mode_melee = 6,
 
@@ -50,7 +50,7 @@ public:
 
     __forceinline bool is_sentinel_mode() const {
         e_mode mode = get_mode();
-        return mode == _mode_sentinel || mode == _mode_climbing;
+        return mode == _mode_posture || mode == _mode_climbing;
     }
 
     // March: lbz 3(this); != 0

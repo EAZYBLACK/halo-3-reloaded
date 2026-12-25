@@ -43,7 +43,7 @@ bool c_http_stream::reset()
 }
 
 c_http_post_source::c_http_post_source() :
-    m_source_type(_contents_source_none),
+    m_source_type(_contents_source_not_set_yet),
     m_content_type("text/plain"),
     m_filename("blob"),
     m_contents_buffer(0),

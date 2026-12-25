@@ -794,7 +794,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     m_settings_read_retry_count = 0;
     m_next_settings_read_retry_time_milliseconds = 0;
     m_controls.button_preset = _button_preset_standard;
-    m_controls.joystick_preset = joystick_preset_default;
+    m_controls.joystick_preset = _joystick_preset_standard;
     m_controls.look_sensitivity = 0;
     memset(&m_camera, 0, sizeof(m_camera));
     memset(&m_campaign, 0, sizeof(m_campaign));
@@ -811,7 +811,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     set_controller_vibration_enabled(true, false);
     set_controller_auto_center_look(false, false);
     set_button_preset_inline(_button_preset_standard, false);
-    set_joystick_preset_inline(joystick_preset_default, false);
+    set_joystick_preset_inline(_joystick_preset_standard, false);
     set_look_sensitivity_inline((e_look_sensitivity)2, false);
     set_camera_attached_horizontal_inline(0, false);
     set_camera_panning_inline(0, false);

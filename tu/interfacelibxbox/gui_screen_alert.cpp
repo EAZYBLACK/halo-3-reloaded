@@ -149,5 +149,5 @@ bool c_gui_alert_screen_widget::handle_controller_input_message(const c_controll
 // @address 0x4d8d40 ?get_render_data_size@c_gui_alert_screen_widget@@MAA?AW4e_render_data_size@@XZ
 e_render_data_size c_gui_alert_screen_widget::get_render_data_size()
 {
-    return _render_data_size_alert;
+    return k_render_data_size_small;
 }

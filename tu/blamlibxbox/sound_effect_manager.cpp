@@ -311,7 +311,7 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
     track_data->sound_effect_index = sound_effect_index;
     impulse_definition->sound_tracker = &g_sound_effect_origin_tracker;
     impulse_definition->valid_flags |= 1 << _sound_impulse_tracking_valid_bit;
-    if (impulse_definition->valid_flags & (1 << _sound_impulse_playback_valid_bit))
+    if (impulse_definition->valid_flags & (1 << _sound_impulse_controller_valid_bit))
         sound_effect->playback_controller_index = sound_playback_controller_find_add_reference(impulse_definition->controller_identifier);
     else
     {
@@ -320,7 +320,7 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
         if (sound_effect->playback_controller_index != -1)
         {
             impulse_definition->controller_identifier = identifier;
-            impulse_definition->valid_flags |= 1 << _sound_impulse_playback_valid_bit;
+            impulse_definition->valid_flags |= 1 << _sound_impulse_controller_valid_bit;
         }
     }
 }

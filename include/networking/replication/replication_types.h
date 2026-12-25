@@ -40,8 +40,8 @@ typedef char replication_allocation_block_data_offset[(sizeof(void *) != 4 || ((
 // Known s_replication_allocation_block::block_type values.
 enum e_replication_entity_allocation_type
 {
-    _replication_entity_allocation_simulation_queue = 11,
-    _replication_entity_allocation_gamestate_entity = 12
+    _network_memory_block_forward_simulation_queue_element = 11,
+    _network_memory_block_forward_gamestate_element = 12
 };
 
 // Entity creation/update metadata carried in the incoming request's 16-byte payload.

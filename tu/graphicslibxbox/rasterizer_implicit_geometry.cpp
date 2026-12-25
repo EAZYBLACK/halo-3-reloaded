@@ -52,9 +52,9 @@ bool g_use_motion_blur_alpha_blend_mode;
 
 enum
 {
-    _implicit_geometry_cylinder = 0,
-    _implicit_geometry_sphere,
-    _implicit_geometry_box,
+    _implicit_type_cylinder = 0,
+    _implicit_type_sphere,
+    _implicit_type_box,
     k_implicit_geometry_sphere_bands = 32,
     k_implicit_geometry_box_sides = 4
 };
@@ -170,7 +170,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *user_data
                 _vertex_type_implicit_geometry, _transfer_vertex_none, _entry_point_static_lighting_sh, true);
         }
 
-        BOOL not_box = primitive->type != _implicit_geometry_box;
+        BOOL not_box = primitive->type != _implicit_type_box;
         real_vector4d color;
         color.x = primitive->color.red;
         color.y = primitive->color.green;
@@ -196,7 +196,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *user_data
 
         // declared at this scope so it keeps its own stack slot apart from the sphere loop temps
         real_vector4d box_texture_constant;
-        if (primitive->type == _implicit_geometry_cylinder)
+        if (primitive->type == _implicit_type_cylinder)
         {
             float top_offset = primitive->parameters[1];
             float bottom_offset = primitive->parameters[2];
@@ -231,7 +231,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *user_data
                 ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_rasterizer_implicit_vertex));
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
         }
-        else if (primitive->type == _implicit_geometry_sphere)
+        else if (primitive->type == _implicit_type_sphere)
         {
             for (long band = 0; band < k_implicit_geometry_sphere_bands; band++)
             {

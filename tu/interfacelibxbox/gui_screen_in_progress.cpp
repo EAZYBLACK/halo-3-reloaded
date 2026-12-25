@@ -208,7 +208,7 @@ void c_gui_spartan_milestone::update_player_strip()
 bool c_gui_spartan_milestone::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    if (message->get_event_type() == _event_type_button_press && message->get_component() == _controller_component_none &&
+    if (message->get_event_type() == _event_type_button_press && message->get_component() == _controller_component_button_a &&
         GetTickCount() > m_allow_dismiss_time)
     {
         transition_out_with_transition_type(0, _screen_transition_type_normal);
@@ -223,7 +223,7 @@ bool c_gui_spartan_milestone::handle_controller_input_message(const c_controller
 void c_gui_spartan_rank::initialize()
 {
     c_gui_screen_widget::initialize();
-    ::user_interface_play_sound(_ui_sound_screen_in_progress, m_definition.sound_override_reference_index);
+    ::user_interface_play_sound(_ui_global_sound_effect_rank_up, m_definition.sound_override_reference_index);
 }
 
 // @address 0x4d9a38 ?update@c_gui_spartan_rank@@UAAXK@Z

@@ -534,7 +534,7 @@ static __forceinline float chud_slot_distance_squared(const real_point3d *a, con
 long c_chud_equipment_effect_manager::sensor_get_noisemaker_zone(const real_point3d *sensor_origin, bool use_flash_radius)
 {
     long index;
-    for (index = 0; index < k_maximum_noisemaker_zones; index++)
+    for (index = 0; index < k_max_noisemaker_zone_count; index++)
     {
         const s_noisemaker_zone *zone = &m_noisemaker_zones[index];
         if (zone->valid)
@@ -544,7 +544,7 @@ long c_chud_equipment_effect_manager::sensor_get_noisemaker_zone(const real_poin
                 break;
         }
     }
-    if (index >= k_maximum_noisemaker_zones)
+    if (index >= k_max_noisemaker_zone_count)
         return -1;
     return index;
 }

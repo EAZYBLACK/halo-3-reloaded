@@ -123,7 +123,7 @@ c_mixing_board_definition g_mixing_board_definition_list[3] = {
 class c_model_animation;
 struct s_animation_goal_settings;
 
-enum { k_mixing_board_facial_component_type = 4 };
+enum { _mixing_board_facial_animation_channel = 4 };
 
 
 enum {
@@ -243,14 +243,14 @@ t_short_fixed<13> c_animation_manager::get_slider_value_from_chain(long slider_i
 {
  const c_mixing_board_slider *slider = animation_manager_get_mixing_board_slider(this, slider_index);
  t_short_fixed<13> value = slider->get_value();
- if (parent_slider_type == _mixing_board_parent_slider_inverse)
+ if (parent_slider_type == _mixing_board_parent_slider_invert)
   value = t_short_fixed<13>(t_short_fixed<13>::k_fixed_one) - value;
  while (slider->parent_slider_valid())
  {
   long parent_slider_index = slider->get_parent_slider_index();
   e_mixing_board_parent_slider_type parent_type = slider->get_parent_slider_type();
   slider = animation_manager_get_mixing_board_slider(this, parent_slider_index);
-  if (parent_type == _mixing_board_parent_slider_inverse)
+  if (parent_type == _mixing_board_parent_slider_invert)
    value *= t_short_fixed<13>(t_short_fixed<13>::k_fixed_one) - slider->get_value();
   else
    value *= slider->get_value();
@@ -1298,7 +1298,7 @@ extern "C" int animation_manager_render_time_node_orientations_requested(c_anima
     {
         c_mixing_board_component_iterator<c_facial_animation_channel> iterator;
         c_facial_animation_channel *channel;
-        iterator.setup(manager->get_mixing_board_buffer(), definition, k_mixing_board_facial_component_type);
+        iterator.setup(manager->get_mixing_board_buffer(), definition, _mixing_board_facial_animation_channel);
         while (iterator.next(&channel))
         {
             if (channel->valid() && animation_manager_facial_needs_update(channel))
@@ -1366,7 +1366,7 @@ bool c_animation_manager::update_mixing_board_components(void (*event_callback)(
   }
   c_mixing_board_component_iterator<c_facial_animation_channel> facial_iterator;
   c_facial_animation_channel *facial;
-  facial_iterator.setup(get_mixing_board_buffer(), definition, k_mixing_board_facial_component_type);
+  facial_iterator.setup(get_mixing_board_buffer(), definition, _mixing_board_facial_animation_channel);
   while (facial_iterator.next(&facial))
   {
    if (!((const c_channel_base *)facial)->valid())
@@ -1495,7 +1495,7 @@ void c_animation_manager::get_mixing_board_render_time_node_orientations(const r
     {
         c_mixing_board_component_iterator<c_facial_animation_channel> iterator;
         c_facial_animation_channel *channel;
-        iterator.setup(get_mixing_board_buffer(), definition, k_mixing_board_facial_component_type);
+        iterator.setup(get_mixing_board_buffer(), definition, _mixing_board_facial_animation_channel);
         while (iterator.next(&channel))
         {
             if (channel->valid())
@@ -1532,7 +1532,7 @@ bool c_animation_manager::get_current_foot_tracking_state(
                     const s_foot_lock_cycle *v = &f->lock_sequences[j];
                     if (test_value_in_range_with_wrapping(position, (float)v->begin_locking, (float)v->lock, count, fraction))
                     {
-                        *state = _foot_tracking_plant;
+                        *state = k_foot_tracking_locking;
                         *target_frame = v->lock;
                         if (v->lock < v->begin_locking && position <= v->lock)
                             *target_frame = (short)m_state_channel.get_frame_index();
@@ -1540,7 +1540,7 @@ bool c_animation_manager::get_current_foot_tracking_state(
                     }
                     else if (test_value_in_range_with_wrapping(position, (float)v->lock, (float)v->begin_unlocking, count, fraction))
                     {
-                        *state = _foot_tracking_on;
+                        *state = k_foot_tracking_locked;
                         *target_frame = v->lock;
                         *fraction = 1.0f;
                         if (v->begin_unlocking < v->lock && position <= v->begin_unlocking)
@@ -1549,7 +1549,7 @@ bool c_animation_manager::get_current_foot_tracking_state(
                     }
                     else if (test_value_in_range_with_wrapping(position, (float)v->begin_unlocking, (float)v->unlock, count, fraction))
                     {
-                        *state = _foot_tracking_unplant;
+                        *state = k_foot_tracking_unlocking;
                         *target_frame = v->lock;
                         *fraction = 1.0f - *fraction;
                         if (v->unlock < v->begin_unlocking && position <= v->unlock)
@@ -1558,7 +1558,7 @@ bool c_animation_manager::get_current_foot_tracking_state(
                     }
                     else if (test_value_in_range_with_wrapping(position, (float)v->unlock, (float)v->begin_locking, count, fraction))
                     {
-                        *state = _foot_tracking_none;
+                        *state = k_foot_tracking_unlocked;
                         *target_frame = v->lock;
                         *fraction = 0.0f;
                         if (v->begin_locking < v->unlock && position <= v->begin_locking)
@@ -1831,7 +1831,7 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
         const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
         if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
-          object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_none);
+          object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_neutral);
           object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
           object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
           if (properties->game_engine_symmetric_placement != 0) {
@@ -1940,7 +1940,7 @@ for (long index = first; index < scenario_count; index++) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
         if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
-          object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_none);
+          object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_neutral);
           object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
           object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
           if (properties->game_engine_symmetric_placement != 0) {

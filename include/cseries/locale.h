@@ -39,7 +39,7 @@ enum e_locale
     _locale_taiwan = 33,
     _locale_great_britain = 34,
     _locale_united_states = 35,
-    _locale_default = _locale_united_states
+    k_locale_default = _locale_united_states
 };
 
 #endif // CSERIES_LOCALE_H

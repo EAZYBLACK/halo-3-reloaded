@@ -1511,7 +1511,7 @@ void effect_initialize_lighting_samples(long effect_index, const s_effect_creati
 void effect_create_lighting_samples(effect_datum *effect, const s_effect_creation_data *creation_data)
 {
     const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-    bool lightprobe = (definition->flags >> _effect_definition_lightprobe_bit) & 1;
+    bool lightprobe = (definition->flags >> _effect_samples_lightmap_bit) & 1;
     bool lightprobe_always = (definition->flags >> _effect_samples_diffuse_texture_bit) & 1;
     if (lightprobe || lightprobe_always) {
         if ((unsigned long)(((s_data_array *)g_effect_lightprobe_slot_data)->actual_count + 1)
@@ -3570,7 +3570,7 @@ static __forceinline e_geometry_sample_result effect_sample_lighting(const real_
     const effect_definition *definition, s_geometry_sample *sample)
 {
     e_geometry_sample_result result = geometry_sampler_sample(*point, *direction, true, -1,
-        definition->flags.test(_effect_definition_lightprobe_bit), true, *sample);
+        definition->flags.test(_effect_samples_lightmap_bit), true, *sample);
     if (result != _geometry_sample_result_sampled)
         result = effect_sample_lightprobes(point, (s_geometry_sample *)sample);
     return result;
@@ -5064,7 +5064,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 } else {
                     effect_start(effect_index);
                     float time_step =
-                        (definition->flags.test(_effect_definition_force_looping_bit) && !effect->is_looping())
+                        (definition->flags.test(_effect_instant_bit) && !effect->is_looping())
                         ? k_effect_non_looping_death_delay
                         : 0.0f;
                     effect_update(effect_index, time_step);

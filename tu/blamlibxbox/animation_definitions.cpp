@@ -775,7 +775,7 @@ c_animation_id c_model_animation_graph::find_damage_animation(long mode_name, lo
  e_foot_tracking_state c_model_animation_graph::find_foot_tracking_default_state(long foot_index, long mode_name) const
 {
     long defaults = 0;
-    e_foot_tracking_state result = _foot_tracking_none;
+    e_foot_tracking_state result = k_foot_tracking_unlocked;
     long search_mode = mode_name;
     bool found = false;
     for (long attempt = 0; !found && attempt < 2; ++attempt) {
@@ -796,7 +796,7 @@ c_animation_id c_model_animation_graph::find_damage_animation(long mode_name, lo
         defaults = member->default_setting;
     }
     if (defaults == 1)
-        result = _foot_tracking_on;
+        result = k_foot_tracking_locked;
     return result;
 }
 

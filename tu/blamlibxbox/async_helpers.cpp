@@ -835,7 +835,7 @@ extern "C" long async_read_position_overlapped(void *handle, void *buffer, long 
     task.offset = 0;
     task.progress = progress;
     task.size = 0x3000;
-    return async_task_add_ex((e_async_priority)priority, (s_async_task *)&task, _async_category_cache_files, async_read_position_overlapped_callback,
+    return async_task_add_ex((e_async_priority)priority, (s_async_task *)&task, _async_category_background_copy, async_read_position_overlapped_callback,
         (c_synchronized_long *)done, 0);
 }
 

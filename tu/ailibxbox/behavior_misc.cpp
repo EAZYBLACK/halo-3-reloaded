@@ -319,7 +319,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *data)
                 }
             }
             unit_start_running_blindly(actor->unit_index);
-            if (behavior_misc_actor_get_physics_mode(actor_index) != c_character_physics_component::_mode_sentinel)
+            if (behavior_misc_actor_get_physics_mode(actor_index) != c_character_physics_component::_mode_posture)
                 actor_exit_posture(actor_index);
             result = true;
         }

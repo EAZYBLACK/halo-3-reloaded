@@ -77,7 +77,7 @@ static __forceinline void game_engine_vip_traits_copy_limited(unsigned char *des
 }
 
 static __forceinline void game_engine_vip_traits_copy_limited(
-    c_enum_no_init<e_vip_zone_order_settings, unsigned char, _vip_zone_order_random, k_vip_zone_order_settings_count> *destination,
+    c_enum_no_init<e_vip_zone_order_settings, unsigned char, _vip_zone_order_random, k_number_of_vip_zone_order_settings> *destination,
     unsigned long value,
     unsigned long limit,
     unsigned char fallback)
@@ -111,8 +111,8 @@ void c_game_engine_vip_variant::decode(c_bitstream *packet)
     initialize();
     c_game_engine_base_variant::decode(packet);
     m_variant_flags.set(_vip_single_vip_bit, packet->read_bool("vip-single-vip"));
-    m_variant_flags.set(_vip_variant_destination_zones_enabled, packet->read_bool("vip-destination-zones-enabled"));
-    m_variant_flags.set(_vip_variant_end_round_on_vip_death, packet->read_bool("vip-end-round-on-vip-death"));
+    m_variant_flags.set(_vip_destination_zones_enabled, packet->read_bool("vip-destination-zones-enabled"));
+    m_variant_flags.set(_vip_end_round_on_vip_death, packet->read_bool("vip-end-round-on-vip-death"));
 
     unsigned short score = (unsigned short)packet->read_integer("vip-score-to-win-round", 10);
     if ((short)score < 0 || (short)score > 500)
@@ -251,8 +251,8 @@ void c_game_engine_vip_variant::initialize()
     game_engine_vip_traits_set_teams(&m_miscellaneous_options.m_flags.m_storage, true);
     m_variant_flags.m_storage = 0;
     m_variant_flags.set(_vip_single_vip_bit, false);
-    m_variant_flags.set(_vip_variant_destination_zones_enabled, false);
-    m_variant_flags.set(_vip_variant_end_round_on_vip_death, false);
+    m_variant_flags.set(_vip_destination_zones_enabled, false);
+    m_variant_flags.set(_vip_end_round_on_vip_death, false);
     m_score_to_win_round = 15;
     m_kill_points = 0;
     m_takedown_points = 0;
@@ -264,7 +264,7 @@ void c_game_engine_vip_variant::initialize()
     m_betrayal_points = 0;
     m_vip_selection = 0;
     m_zone_movement = 0;
-    m_zone_order = _vip_zone_order_sequential;
+    m_zone_order = _vip_zone_order_sequence;
     m_influence_radius = 0;
     game_engine_vip_traits_initialize_player(&m_vip_team_traits);
     game_engine_vip_traits_initialize_player(&m_vip_influence_traits);

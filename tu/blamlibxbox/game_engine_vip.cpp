@@ -195,7 +195,7 @@ static __forceinline bool game_engine_vip_player_has_unit(long player_index)
 static __forceinline bool game_engine_vip_team_has_vip(e_multiplayer_team_designator team_designator)
 {
     bool result;
-    if (team_designator != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_index[team_designator] != NONE)
+    if (team_designator != _multiplayer_team_designator_neutral && tls_game_engine_globals()->vip().vip_player_index[team_designator] != NONE)
         result = true;
     else
         result = false;
@@ -281,7 +281,7 @@ bool c_vip_engine::initialize_for_new_round() const
     s_game_engine_event_data event;
     if (vip_variant->get_destination_zones_enabled()) {
         c_area_set<c_destination_zone, 12> *zones = &tls_game_engine_globals()->vip().zones;
-        zones->initialize(1088, 0x8000, _multiplayer_team_designator_none);
+        zones->initialize(1088, 0x8000, _multiplayer_team_designator_neutral);
         zones->update();
         if (vip_game_is_authoritative()) {
             c_destination_zone *selected_zone = zones->find_selected_area();
@@ -391,7 +391,7 @@ void c_vip_engine::player_changed_teams(long player_index) const
         }
         long count = 0;
         e_game_team team_index = (e_game_team)player_get(player_index)->configuration.host.team_index;
-        if (game_engine_team_index_to_team_designator(team_index) != _multiplayer_team_designator_none) {
+        if (game_engine_team_index_to_team_designator(team_index) != _multiplayer_team_designator_neutral) {
             c_player_in_game_iterator iterator;
             iterator.begin();
             while (iterator.next()) {
@@ -416,7 +416,7 @@ void c_vip_engine::apply_game_engine_traits_for_player(long player_index, c_play
     if (!vip_game_in_progress())
         return;
     player_datum *player = player_get(player_index);
-    if (game_engine_team_index_to_team_designator((e_game_team)player->configuration.host.team_index) == _multiplayer_team_designator_none)
+    if (game_engine_team_index_to_team_designator((e_game_team)player->configuration.host.team_index) == _multiplayer_team_designator_neutral)
         return;
     e_multiplayer_team_designator team_designator;
     if (player_was_vip(player_index, &team_designator)) {
@@ -583,11 +583,11 @@ bool c_vip_engine::build_player_nav_point(long user_index, long target_player_in
 // 0x2ec4b0
 void c_vip_engine::get_hud_interface_state(long player_index, game_engine_interface_state *interface_state) const
 {
-    e_multiplayer_team_designator team_designator = _multiplayer_team_designator_none;
+    e_multiplayer_team_designator team_designator = _multiplayer_team_designator_neutral;
     game_engine_interface_state *state = interface_state;
     if (player_is_vip(player_index, &team_designator)) {
         state->variant_custom_flags |= 1;
-    } else if (team_designator != _multiplayer_team_designator_none) {
+    } else if (team_designator != _multiplayer_team_designator_neutral) {
         long vip_player_index = tls_game_engine_globals()->vip().vip_player_index[team_designator];
         bool vip_has_unit = vip_player_index != NONE && player_get(vip_player_index)->unit_index != NONE;
         if (vip_has_unit && player_in_multiplayer_object_boundary(player_index, vip_team_influence_boundary(team_designator)))
@@ -727,14 +727,14 @@ bool player_was_vip(long player_index, e_multiplayer_team_designator *out_team_d
         = game_engine_team_index_to_team_designator((e_game_team)player_get(player_index)->configuration.host.team_index);
     if (out_team_designator)
         *out_team_designator = designator;
-    return designator != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_index[designator] == player_index;
+    return designator != _multiplayer_team_designator_neutral && tls_game_engine_globals()->vip().vip_player_index[designator] == player_index;
 }
 
 // 0x2ecf20
 bool player_is_vip(long player_index, e_multiplayer_team_designator *out_team_designator)
 {
     if (out_team_designator)
-        *out_team_designator = _multiplayer_team_designator_none;
+        *out_team_designator = _multiplayer_team_designator_neutral;
     return player_index != NONE && player_was_vip(player_index, out_team_designator) && game_engine_vip_player_has_unit(player_index);
 }
 
@@ -743,7 +743,7 @@ static __forceinline bool vip_player_was_vip_inline(long player_index)
 {
     player_datum *player = (player_datum *)(tls_player_data()->data + (player_index & 0xffff) * sizeof(player_datum));
     e_multiplayer_team_designator team = game_engine_team_index_to_team_designator((e_game_team)player->configuration.host.team_index);
-    return team != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_index[team] == player_index;
+    return team != _multiplayer_team_designator_neutral && tls_game_engine_globals()->vip().vip_player_index[team] == player_index;
 }
 
 // @address 0x302910 ?randomly_choose_vip@@YAXW4e_multiplayer_team_designator@@@Z

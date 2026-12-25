@@ -5,7 +5,7 @@
 #include "cseries/cseries_wrapped.h"
 
 enum e_scenario_game_engine {
-    k_scenario_game_engine_count = 10
+    k_scenario_game_engine_type_count = 10
 };
 
 enum e_variant_placement_flags {
@@ -45,7 +45,7 @@ struct s_variant_multiplayer_object_properties_definition {
         cached_object_type = 0;
     }
 
-    c_flags<e_scenario_game_engine, unsigned short, k_scenario_game_engine_count> game_engine_flags;
+    c_flags<e_scenario_game_engine, unsigned short, k_scenario_game_engine_type_count> game_engine_flags;
     c_flags<e_variant_placement_flags, unsigned char, k_number_of_map_variant_placement_flags> flags;
     c_enum<e_variant_team_designator, unsigned char, 0, k_map_variant_team_designator_count> team_affiliation;
     unsigned char shared_storage;

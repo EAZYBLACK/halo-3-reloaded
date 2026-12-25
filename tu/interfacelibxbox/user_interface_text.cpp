@@ -780,7 +780,7 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
     unsigned long button;
     if (action != -1)
         button = preferences.preferences.control_to_gamepad_button_mapping[action];
-    else if (preferences.preferences.control_to_gamepad_button_mapping[_input_action_right_trigger] == _gamepad_analog_button_right_trigger)
+    else if (preferences.preferences.control_to_gamepad_button_mapping[_button_fire_primary] == _gamepad_analog_button_right_trigger)
         button = _gamepad_analog_button_left_trigger;
     else
         button = _gamepad_analog_button_right_trigger;

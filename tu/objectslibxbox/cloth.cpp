@@ -102,7 +102,7 @@ struct s_cloth_data_publisher
 };
 }
 
-enum { k_maximum_cloth_attachments = 6 };
+enum { k_maximum_attachments_per_cloth = 6 };
 
 // @address 0x36e3f0 ?devices_dispose_from_old_map@@YAXXZ
 void devices_dispose_from_old_map()
@@ -834,10 +834,10 @@ bool cloth_setup_attachments(long cloth_datum_index)
 {
     cloth_datum *cloth = datum_get<cloth_datum>(g_cloth_data, cloth_datum_index);
     cloth_definition *definition = TAG_GET('clwd', cloth_definition, cloth->definition_index);
-    long marker_indices[k_maximum_cloth_attachments] = { 0, 1, 2, 3 };
-    object_marker markers[k_maximum_cloth_attachments];
+    long marker_indices[k_maximum_attachments_per_cloth] = { 0, 1, 2, 3 };
+    object_marker markers[k_maximum_attachments_per_cloth];
     cloth->attachment_count = object_get_markers_by_string_id(
-        cloth->object_index, definition->marker_attach_name, markers, k_maximum_cloth_attachments);
+        cloth->object_index, definition->marker_attach_name, markers, k_maximum_attachments_per_cloth);
     long axis = 2;
     if (definition->flags & 2)
         axis = 0;
@@ -873,7 +873,7 @@ bool cloth_setup_attachments(long cloth_datum_index)
             attachment->vertex_index = vertex_index;
         }
     }
-    if (cloth->attachment_count < k_maximum_cloth_attachments && definition->secondary_axis_attach_name != 0)
+    if (cloth->attachment_count < k_maximum_attachments_per_cloth && definition->secondary_axis_attach_name != 0)
     {
         cloth_vertex_attachment *attachment = &cloth->attachments[cloth->attachment_count];
         attachment->marker_index = marker_indices[cloth->attachment_count];

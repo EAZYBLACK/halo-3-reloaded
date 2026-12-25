@@ -169,7 +169,7 @@ int ascii_stricmp(const char *first, const char *second)
 
 e_locale get_e_locale_from_xbox_locale(long xbox_locale)
 {
-    e_locale result = _locale_default;
+    e_locale result = k_locale_default;
     switch (xbox_locale) {
     case XC_LOCALE_AUSTRALIA: result = _locale_australia; break;
     case XC_LOCALE_AUSTRIA: result = _locale_austria; break;
@@ -206,7 +206,7 @@ e_locale get_e_locale_from_xbox_locale(long xbox_locale)
     case XC_LOCALE_SWITZERLAND: result = _locale_switzerland; break;
     case XC_LOCALE_TAIWAN: result = _locale_taiwan; break;
     case XC_LOCALE_GREAT_BRITAIN: result = _locale_great_britain; break;
-    case XC_LOCALE_UNITED_STATES: result = _locale_default; break;
+    case XC_LOCALE_UNITED_STATES: result = k_locale_default; break;
     }
     return result;
 }
@@ -472,7 +472,7 @@ e_language get_e_language_from_xbox_language(unsigned long xbox_language)
     case _locale_chile:
     case _locale_colombia:
     case _locale_mexico:
-    case _locale_default:
+    case k_locale_default:
       return _language_mexican_spanish;
     default:
       return _language_spanish;

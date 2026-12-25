@@ -10,11 +10,11 @@
 enum e_effect_definition_flags
 {
     _effect_force_use_own_lightprobe_bit = 7,
-    _effect_definition_lightprobe_bit = 10,
+    _effect_samples_lightmap_bit = 10,
     _effect_samples_diffuse_texture_bit = 11,
     _effect_can_penetrate_walls_bit = 5,
     _effect_cannot_be_restarted_bit = 6,
-    _effect_definition_force_looping_bit = 8,
+    _effect_instant_bit = 8,
     _effect_must_be_deterministic_bit = 9,
     _effect_deleted_when_inactive_bit = 0,
     _effect_parallel_events_bit = 1,

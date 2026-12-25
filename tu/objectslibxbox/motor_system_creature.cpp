@@ -119,7 +119,7 @@ bool motor_system_creature_physics_update(long creature_index, s_character_physi
     case c_character_physics_component::_mode_dead:
         component->get_mode_dead()->snap_facing(&creature->object.forward, &creature->object.up, physics_input);
         break;
-    case c_character_physics_component::_mode_sentinel:
+    case c_character_physics_component::_mode_posture:
     case c_character_physics_component::_mode_climbing:
     case c_character_physics_component::_mode_melee:
         break;

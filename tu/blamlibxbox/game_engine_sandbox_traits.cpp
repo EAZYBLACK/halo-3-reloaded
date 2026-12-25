@@ -60,11 +60,11 @@ static __forceinline void game_engine_sandbox_traits_set_respawn_time(c_game_eng
 }
 static __forceinline bool game_engine_sandbox_traits_get_open_channel_voice(const c_game_engine_sandbox_variant *variant)
 {
-    return variant->m_variant_flags.test(c_game_engine_sandbox_variant::_sandbox_variant_open_channel_voice);
+    return variant->m_variant_flags.test(c_game_engine_sandbox_variant::_sandbox_open_channel_voice);
 }
 static __forceinline void game_engine_sandbox_traits_set_open_channel_voice(c_game_engine_sandbox_variant *variant, bool enabled)
 {
-    variant->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_variant_open_channel_voice, enabled);
+    variant->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_open_channel_voice, enabled);
 }
 static __forceinline const c_player_traits *game_engine_sandbox_traits_get_player_traits(const c_game_engine_sandbox_variant *variant)
 {

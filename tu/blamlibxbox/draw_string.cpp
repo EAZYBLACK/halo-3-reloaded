@@ -66,19 +66,19 @@ class c_font_cache_base;
 
 enum
 {
-    _utf32_font_change_character = 0xE300,
-    _utf32_color_change_character = 0xE301,
-    _utf32_style_plain_character = 0xE400,
-    _utf32_style_italic_character = 0xE401,
-    _utf32_style_bold_character = 0xE402,
-    _utf32_style_condense_character = 0xE403,
-    _utf32_style_underline_character = 0xE404,
-    _utf32_justification_left_character = 0xE405,
-    _utf32_justification_right_character = 0xE406,
-    _utf32_justification_center_character = 0xE407,
-    _utf32_font_restore_character = 0xE408,
-    _utf32_color_restore_character = 0xE409,
-    _utf32_justification_restore_character = 0xE40A,
+    _unicode_private_use_set_font = 0xE300,
+    _unicode_private_use_set_color = 0xE301,
+    _unicode_private_use_style_plain = 0xE400,
+    _unicode_private_use_style_italic = 0xE401,
+    _unicode_private_use_style_bold = 0xE402,
+    _unicode_private_use_style_condense = 0xE403,
+    _unicode_private_use_style_underline = 0xE404,
+    _unicode_private_use_justification_left = 0xE405,
+    _unicode_private_use_justification_right = 0xE406,
+    _unicode_private_use_justification_center = 0xE407,
+    _unicode_private_use_restore_font = 0xE408,
+    _unicode_private_use_restore_color = 0xE409,
+    _unicode_private_use_restore_justification = 0xE40A,
 };
 
 #include "render/render_globals.h"
@@ -529,7 +529,7 @@ bool c_draw_string::parse_string_new(e_font_id font_id, const utf32 *string, s_p
 static __forceinline bool draw_string_utf32_get_font_change_character_sequence(const utf32 *sequence, long *sequence_length, e_font_id *font)
 {
     *sequence_length = 0;
-    if (sequence[0].character == _utf32_font_change_character
+    if (sequence[0].character == _unicode_private_use_set_font
         && (sequence[1].character & 0xFF00) == 0xA100
         && (e_font_id)(sequence[1].character & 0xFF) >= 0 && (e_font_id)(sequence[1].character & 0xFF) < k_public_font_id_count)
     {
@@ -544,7 +544,7 @@ static __forceinline bool draw_string_utf32_get_color_change_character_sequence(
 {
     bool result;
     *sequence_length = 0;
-    if (sequence[0].character == _utf32_color_change_character
+    if (sequence[0].character == _unicode_private_use_set_color
         && (sequence[1].character & 0xFF00) == 0xB100
         && (sequence[2].character & 0xFF00) == 0xB100
         && (sequence[3].character & 0xFF00) == 0xB100
@@ -572,46 +572,46 @@ void c_draw_string::parse_string(s_parse_string_state *parse_string_state)
         parse_string_state->string_index++;
         switch (character.character)
         {
-        case _utf32_style_plain_character:
+        case _unicode_private_use_style_plain:
             set_style(_text_style_plain);
             token = _parsed_style_change;
             break;
-        case _utf32_style_italic_character:
+        case _unicode_private_use_style_italic:
             set_style(_text_style_italic);
             token = _parsed_style_change;
             break;
-        case _utf32_style_bold_character:
+        case _unicode_private_use_style_bold:
             set_style(_text_style_bold);
             token = _parsed_style_change;
             break;
-        case _utf32_style_condense_character:
+        case _unicode_private_use_style_condense:
             set_style(_text_style_condense);
             token = _parsed_style_change;
             break;
-        case _utf32_style_underline_character:
+        case _unicode_private_use_style_underline:
             set_style(_text_style_underline);
             token = _parsed_style_change;
             break;
-        case _utf32_justification_left_character:
+        case _unicode_private_use_justification_left:
             parse_string_state->previous_justification = parse_string_state->current_justification;
             parse_string_state->current_justification = _text_justification_left;
             token = _parsed_justification_change;
             break;
-        case _utf32_justification_right_character:
+        case _unicode_private_use_justification_right:
             parse_string_state->previous_justification = parse_string_state->current_justification;
             parse_string_state->current_justification = _text_justification_right;
             token = _parsed_justification_change;
             break;
-        case _utf32_justification_center_character:
+        case _unicode_private_use_justification_center:
             parse_string_state->previous_justification = parse_string_state->current_justification;
             parse_string_state->current_justification = _text_justification_center;
             token = _parsed_justification_change;
             break;
-        case _utf32_justification_restore_character:
+        case _unicode_private_use_restore_justification:
             parse_string_state->current_justification = parse_string_state->previous_justification;
             token = _parsed_justification_change;
             break;
-        case _utf32_font_change_character:
+        case _unicode_private_use_set_font:
         {
             long sequence_length;
             e_font_id font;
@@ -630,11 +630,11 @@ void c_draw_string::parse_string(s_parse_string_state *parse_string_state)
             }
             break;
         }
-        case _utf32_font_restore_character:
+        case _unicode_private_use_restore_font:
             parse_string_state->current_font = parse_string_state->previous_font;
             token = _parsed_font_change;
             break;
-        case _utf32_color_change_character:
+        case _unicode_private_use_set_color:
         {
             long sequence_length;
             unsigned long color;
@@ -652,7 +652,7 @@ void c_draw_string::parse_string(s_parse_string_state *parse_string_state)
             }
             break;
         }
-        case _utf32_color_restore_character:
+        case _unicode_private_use_restore_color:
             parse_string_state->modifier_color = *draw_string_global_real_argb_white;
             token = _parsed_color_change;
             break;

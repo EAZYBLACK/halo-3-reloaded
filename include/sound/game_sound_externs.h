@@ -39,7 +39,7 @@ struct s_game_sound_impulse_datum
 };
 typedef char scripted_impulse_sound_size[(sizeof(s_game_sound_impulse_datum) == 0x10) ? 1 : -1];
 
-enum { k_maximum_scripted_impulse_sounds = 32 };
+enum { k_game_sound_maximum_scripted_sounds = 32 };
 
 extern "C" {
 extern __declspec(thread) s_game_sound_impulse_datum *g_game_sound_scripted_impulses;

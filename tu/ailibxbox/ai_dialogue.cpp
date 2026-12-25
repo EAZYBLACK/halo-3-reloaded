@@ -1076,58 +1076,58 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
         result = false;
         switch (pattern)
         {
-        case _dialogue_object_any:
+        case _pattern_cause_type_none:
             if (pattern_specificity != 0)
                 *pattern_specificity = *pattern_specificity * ai_dialogue_vocalization_fallback_scale;
             result = true;
             break;
-        case _dialogue_object_player:
+        case _pattern_cause_type_player:
             if (unit != 0)
                 result = unit->unit.player_index + 1 != 0;
             break;
-        case _dialogue_object_actor:
+        case _pattern_cause_type_actor:
             result = actor != 0;
             break;
-        case _dialogue_object_living_biped:
+        case _pattern_cause_type_biped:
             result = object->object.type == 0 && (_rotl(object->object.damage_flags, 30) & 1) == 0;
             break;
-        case _dialogue_object_dead_biped:
+        case _pattern_cause_type_body:
             result = object->object.type == 0 && (_rotl(object->object.damage_flags, 30) & 1) != 0;
             break;
-        case _dialogue_object_vehicle:
+        case _pattern_cause_type_vehicle:
             result = object->object.type == 1 && vehicle_get_type(object_index) != 5;
             break;
-        case _dialogue_object_projectile:
+        case _pattern_cause_type_projectile:
             result = object->object.type - 5 == 0;
             break;
-        case _dialogue_object_actor_or_player:
+        case _pattern_cause_type_player_or_actor:
             if (actor != 0 || (unit != 0 && unit->unit.player_index != NONE))
                 result = true;
             break;
-        case _dialogue_object_turret:
+        case _pattern_cause_type_turret:
             if (unit != 0 && unit->object.type == 1)
             {
                 long root = ai_get_root_vehicle(object_index);
                 result = vehicle_get_type(root) - 5 == 0;
             }
             break;
-        case _dialogue_object_vehicle_occupant:
+        case _pattern_cause_type_unit_in_vehicle:
             if (unit != 0)
                 result = (short)unit->unit.parent_seat_index + 1 != 0;
             break;
-        case _dialogue_object_turret_occupant:
+        case _pattern_cause_type_unit_in_turret:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
             if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != 1)
                 break;
             result = vehicle_get_type(ai_get_root_vehicle(unit->object.parent)) - 5 == 0;
             break;
-        case _dialogue_object_deployed_turret:
+        case _pattern_cause_type_unit_carrying_turret:
             if (actor == 0)
                 break;
             result = actor->carrying_turret;
             break;
-        case _dialogue_object_driver:
+        case _pattern_cause_type_driver:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
             if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != 1)
@@ -1135,7 +1135,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             result = object_index - ((unit_datum *)datum_get<s_object_header>(headers,
                 unit->object.parent)->datum)->unit.motion_control_unit_index == 0;
             break;
-        case _dialogue_object_gunner:
+        case _pattern_cause_type_gunner:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
             if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != 1)
@@ -1143,7 +1143,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             result = object_index - ((unit_datum *)datum_get<s_object_header>(headers,
                 unit->object.parent)->datum)->unit.weapon_control_unit_index == 0;
             break;
-        case _dialogue_object_passenger:
+        case _pattern_cause_type_passenger:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
             if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != 1)
@@ -1153,14 +1153,14 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 result = parent->unit.motion_control_unit_index != object_index && parent->unit.weapon_control_unit_index != object_index;
             }
             break;
-        case _dialogue_object_postcombat:
+        case _pattern_cause_type_postcombat:
             if (actor == 0)
                 break;
             if (actor->clump_index == NONE)
                 break;
             result = pattern_clump_get(actor->clump_index)->behavior_current_state - 1 == 0;
             break;
-        case _dialogue_object_postcombat_winner:
+        case _pattern_cause_type_postcombat_won:
             if (actor == 0)
                 break;
             {
@@ -1170,7 +1170,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 result = pattern_clump_get(clump_index)->behavior_current_state == 1 && (short)clump_calculate_postombat_result(clump_index) == 1;
             }
             break;
-        case _dialogue_object_postcombat_loser:
+        case _pattern_cause_type_postcombat_lost:
             if (actor == 0)
                 break;
             {
@@ -1180,7 +1180,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 result = pattern_clump_get(clump_index)->behavior_current_state == 1 && (short)clump_calculate_postombat_result(clump_index) == 2;
             }
             break;
-        case _dialogue_object_player_spartan:
+        case _pattern_cause_type_player_masterchief:
             if (unit == 0)
                 break;
             {
@@ -1190,7 +1190,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 result = player_get_character_type(player_index) == 0;
             }
             break;
-        case _dialogue_object_player_elite:
+        case _pattern_cause_type_player_dervish:
             if (unit == 0)
                 break;
             {
@@ -1200,15 +1200,15 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 result = player_get_character_type(player_index) - 1 == 0;
             }
             break;
-        case _dialogue_object_heretic:
+        case _pattern_cause_type_heretic:
             if (actor != 0)
                 result = (short)actor->team_index - 6 == 0;
             break;
-        case _dialogue_object_scary:
+        case _pattern_cause_type_majorly_scary:
             if (actor != 0 && unit != 0)
                 result = actor_is_majorly_scary(unit->unit.actor_index);
             break;
-        case _dialogue_object_only_vehicle_operator:
+        case _pattern_cause_type_last_man_in_vehicle:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
             if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != 1)
@@ -1238,7 +1238,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 }
             }
             break;
-        case _dialogue_object_normal_dialogue:
+        case _pattern_cause_type_male:
             if (unit == 0)
                 break;
             {
@@ -1248,7 +1248,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 result = (((s_dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->flags & 1) == 0;
             }
             break;
-        case _dialogue_object_special_dialogue:
+        case _pattern_cause_type_female:
             if (unit == 0)
                 break;
             {
@@ -1258,7 +1258,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 result = (((s_dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->flags & 1) != 0;
             }
             break;
-        case _dialogue_object_grenade:
+        case _pattern_cause_type_grenade:
             if (object->object.type != 5)
                 break;
             {
@@ -1268,19 +1268,19 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             }
             result = true;
             break;
-        case _dialogue_object_speech_disabled:
+        case _pattern_cause_type_stealth:
             if (unit != 0)
                 result = (unit->unit.unit_flags >> 3) & 1;
             break;
-        case _dialogue_object_flood:
+        case _pattern_cause_type_flood:
             if (unit != 0)
                 result = unit->unit.team_index - 4 == 0;
             break;
-        case _dialogue_object_pureform:
+        case _pattern_cause_type_pureform:
             if (actor != 0)
                 result = ((1 << (short)actor->type) & 0x700000) != 0;
             break;
-        case _dialogue_object_player_with_empty_seat:
+        case _pattern_cause_type_player_in_empty_vehicle:
             if (unit == 0 || unit->unit.player_index == NONE)
                 break;
             {

@@ -26,7 +26,7 @@ enum e_matchmaking_session_search_query_flags
     _matchmaking_session_search_query_average_mu_excluded,
     _matchmaking_session_search_query_average_experience_excluded,
     _matchmaking_session_search_query_gamer_zone_excluded,
-    k_matchmaking_session_search_query_flag_count = 9
+    k_matchmaking_session_search_query_flags_count = 9
 };
 
 enum { _online_nat_type_none = _online_nat_type_unknown };
@@ -65,7 +65,7 @@ struct s_matchmaking_session_search_query
     long connection_threshold_ms;
     bool session_of_quitters;
     long search_preference;
-    c_flags<e_matchmaking_session_search_query_flags, short, k_matchmaking_session_search_query_flag_count> query_flags;
+    c_flags<e_matchmaking_session_search_query_flags, short, k_matchmaking_session_search_query_flags_count> query_flags;
     short pad52;
     long pad54;
 };

@@ -10,7 +10,7 @@ public:
     void initialize()
     {
         m_parent_slider_index = -1;
-        m_parent_slider_type = _mixing_board_parent_slider_none;
+        m_parent_slider_type = _mixing_board_parent_slider_unused;
         m_initialized = true;
         clear();
         m_frame_time = 0.0f;

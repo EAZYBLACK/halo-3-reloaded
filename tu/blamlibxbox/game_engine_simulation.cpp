@@ -247,7 +247,7 @@ void game_engine_promote_to_simulation_authority(void)
 
     c_area_set<c_teleporter_area, 32> *slot_table = (c_area_set<c_teleporter_area, 32> *)tls_game_engine_globals()->teleporter_globals;
     memset(slot_table, 0, sizeof(*slot_table));
-    slot_table->initialize(0x440, 112, _multiplayer_team_designator_none);
+    slot_table->initialize(0x440, 112, _multiplayer_team_designator_neutral);
     active_engine_for_gamestate()->promote_to_simulation_authority();
 
     long engine_state = tls_game_engine_globals()->current_state;

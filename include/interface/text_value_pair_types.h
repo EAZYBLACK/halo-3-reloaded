@@ -9,7 +9,7 @@ enum e_text_value_pair_parameter_type
 {
     _parameter_type_invalid = -1,
     _integer_value = 0,
-    _text_value_pair_parameter_string_id = 1,
+    _string_id_value = 1,
     _real_range_value = 2
 };
 

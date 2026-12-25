@@ -43,10 +43,10 @@ enum e_animation_graph_location {
 };
 
 enum e_mixing_board_parent_slider_type {
-    _mixing_board_parent_slider_none = 0,
+    _mixing_board_parent_slider_unused = 0,
     _mixing_board_parent_slider_regular = 1,
-    _mixing_board_parent_slider_inverse = 2,
-    k_mixing_board_parent_slider_type_count = 3
+    _mixing_board_parent_slider_invert = 2,
+    k_total_mixing_board_parent_slider_types = 3
 };
 
 // Which fields two channel settings differ in (names from motor_animation.cpp, the owner of the comparisons).
@@ -96,7 +96,7 @@ public:
     c_channel_base()
     {
         m_parent_slider_index = -1;
-        m_parent_slider_type = _mixing_board_parent_slider_none;
+        m_parent_slider_type = _mixing_board_parent_slider_unused;
         m_initialized = true;
         clear();
     }
@@ -115,7 +115,7 @@ public:
     __forceinline void initialize()
     {
         m_parent_slider_index = -1;
-        m_parent_slider_type = _mixing_board_parent_slider_none;
+        m_parent_slider_type = _mixing_board_parent_slider_unused;
         m_initialized = true;
         clear();
     }
@@ -132,7 +132,7 @@ public:
     __forceinline long get_graph_index() const { return m_graph_index; }
     __forceinline long get_parent_slider_index() const { return m_parent_slider_index; }
     __forceinline c_enum<e_mixing_board_parent_slider_type, unsigned char, 0, 3> get_parent_slider_type() const { return m_parent_slider_type; }
-    __forceinline bool parent_slider_valid() const { return m_parent_slider_index != -1 && m_parent_slider_type != _mixing_board_parent_slider_none; }
+    __forceinline bool parent_slider_valid() const { return m_parent_slider_index != -1 && m_parent_slider_type != _mixing_board_parent_slider_unused; }
     // Authored animations play at 30 frames per second.
     __forceinline float get_authored_rate() const { return 30.0f; }
 

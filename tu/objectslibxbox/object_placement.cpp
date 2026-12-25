@@ -233,9 +233,9 @@ bool object_definition_has_persistent_state(e_object_type object_type, long obje
 
 e_object_bsp_placement_policy get_runtime_object_placement_policy(const s_scenario_object_datum *scenario_object)
 {
-    int result = -1;
+    int result = _object_bsp_placement_policy_never;
     switch (scenario_object->bsp_placement_policy) {
-    case 0:
+    case _scenario_object_bsp_placement_default:
         switch ((signed char)scenario_object->object_identifier.m_source) {
         case 0:
         case 1:
@@ -243,11 +243,11 @@ e_object_bsp_placement_policy get_runtime_object_placement_policy(const s_scenar
             break;
         }
         break;
-    case 1:
-        result = 0;
+    case _scenario_object_bsp_placement_always:
+        result = _object_bsp_placement_policy_always;
         break;
-    case 2:
-        result = 2;
+    case _scenario_object_bsp_placement_manual_flags:
+        result = _object_bsp_placement_policy_manual_bsp_flags;
         break;
     }
     return (e_object_bsp_placement_policy)result;
@@ -1214,9 +1214,9 @@ static __forceinline bool scenario_object_managed_by_script(scenario *scenario_d
 }
 static __forceinline e_object_bsp_placement_policy scenario_object_runtime_placement_policy(const s_scenario_object_datum *scenario_object)
 {
-    int result = -1;
+    int result = _object_bsp_placement_policy_never;
     switch (scenario_object->bsp_placement_policy) {
-    case 0:
+    case _scenario_object_bsp_placement_default:
         switch ((signed char)scenario_object->object_identifier.m_source) {
         case 0:
             result = ((1 << scenario_object->object_identifier.get_type()) & 0x1c0f) == 0;
@@ -1226,11 +1226,11 @@ static __forceinline e_object_bsp_placement_policy scenario_object_runtime_place
             break;
         }
         break;
-    case 1:
-        result = 0;
+    case _scenario_object_bsp_placement_always:
+        result = _object_bsp_placement_policy_always;
         break;
-    case 2:
-        result = 2;
+    case _scenario_object_bsp_placement_manual_flags:
+        result = _object_bsp_placement_policy_manual_bsp_flags;
         break;
     }
     return (e_object_bsp_placement_policy)result;

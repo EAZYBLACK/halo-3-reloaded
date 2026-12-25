@@ -204,7 +204,7 @@ bool c_juggernaut_engine::initialize_for_new_map() const
 // @address 0x304128 ?initialize_for_new_round@c_juggernaut_engine@@UBA_NXZ
 bool c_juggernaut_engine::initialize_for_new_round() const
 {
-    get_juggernaut_spawn_state()->zones.initialize(0x440, 0x10000, _multiplayer_team_designator_none);
+    get_juggernaut_spawn_state()->zones.initialize(0x440, 0x10000, _multiplayer_team_designator_neutral);
     if (juggernaut_determinism_version() > 1)
         get_juggernaut_spawn_state()->juggernaut_player_index_at_game_update_start = -1;
 
@@ -885,7 +885,7 @@ void cycle_zones(bool emit_event)
 template<class t_area, long k_area_count>
 void c_area_set<t_area, k_area_count>::initialize(long type_mask, long match_flags, e_multiplayer_team_designator team_designator)
 {
-    m_team_designator = _multiplayer_team_designator_none;
+    m_team_designator = _multiplayer_team_designator_neutral;
     m_area_type_flags = 0x440;
     m_area_iteration_match_flags = match_flags;
     update_areas();

@@ -8,35 +8,35 @@
 
 enum e_input_action
 {
-    _input_action_jump = 0,
-    _input_action_switch_grenade,
-    _input_action_switch_weapon,
-    _input_action_action,
-    _input_action_reload_right,
-    _input_action_use,
-    _input_action_reload_left,
-    _input_action_pick_up_left,
-    _input_action_right_trigger,
-    _input_action_left_trigger,
-    _input_action_melee,
-    _input_action_throw_grenade,
-    _input_action_unknown12,
-    _input_action_crouch,
-    _input_action_zoom,
-    _input_action_unknown15,
-    _input_action_unknown16,
-    _input_action_unknown17,
-    _input_action_unknown18,
-    _input_action_unknown19,
-    _input_action_unknown20,
-    _input_action_unknown21,
-    _input_action_unknown22,
-    _input_action_unknown23,
-    _input_action_unknown24,
-    _input_action_unknown25,
-    _input_action_unknown26,
-    _input_action_skip_cinematic,
-    k_input_action_count
+    _button_jump = 0,
+    _button_switch_grenade,
+    _button_switch_weapon,
+    _button_action_weapon_primary,
+    _button_action_weapon_secondary,
+    _button_melee_attack,
+    _button_equipment,
+    _button_throw_grenade,
+    _button_fire_primary,
+    _button_fire_secondary,
+    _button_fire_tertiary,
+    _button_start,
+    _button_back,
+    _button_crouch,
+    _button_scope_zoom,
+    _button_lean_left,
+    _button_lean_right,
+    _button_integrated_flashlight,
+    _button_accept,
+    _button_cancel,
+    _button_machinima_lower_weapon_toggle,
+    _button_machinima_camera_enable_toggle,
+    _button_machinima_camera_control_toggle,
+    _button_machinima_camera_debug_toggle,
+    _button_lift_editor,
+    _button_drop_editor,
+    _button_push_to_talk,
+    _button_cinematic_skip,
+    NUMBER_OF_CONTROL_BUTTONS
 };
 
 // One abstract button of a controller's game input state.
@@ -128,7 +128,7 @@ struct s_gamepad_input_preferences
 {
     float yaw_rate;
     float pitch_rate;
-    unsigned char control_to_gamepad_button_mapping[k_input_action_count];
+    unsigned char control_to_gamepad_button_mapping[NUMBER_OF_CONTROL_BUTTONS];
     short joystick_controls;
     bool invert_look;
     bool invert_aircraft_control;
@@ -147,7 +147,7 @@ struct s_controller_look_settings
 struct s_game_input_state
 {
     c_abstract_button abstract_gamepad_buttons[16];
-    unsigned char button_remap[k_input_action_count];
+    unsigned char button_remap[NUMBER_OF_CONTROL_BUTTONS];
     point2d abstract_sticks[2];
     real_vector2d throttle;
     real_vector2d look;

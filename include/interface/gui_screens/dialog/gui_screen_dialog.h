@@ -43,7 +43,7 @@ class c_gui_dialog_screen_widget : public c_gui_screen_widget {
 public:
     c_gui_dialog_screen_widget(long name);
 protected:
-    virtual e_render_data_size get_render_data_size() { return _render_data_size_alert; }
+    virtual e_render_data_size get_render_data_size() { return k_render_data_size_small; }
 public:
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual void post_initialize();

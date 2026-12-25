@@ -899,9 +899,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _respawn_dmg_modifier_percentage:
         return _integer_value;
     case _respawn_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _respawn_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _respawn_initial_grenade_count:
         return _integer_value;
     case _respawn_recharging_grenades:
@@ -959,9 +959,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _player_dmg_modifier_percentage:
         return _integer_value;
     case _player_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _player_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _player_initial_grenade_count:
         return _integer_value;
     case _player_recharging_grenades:
@@ -989,9 +989,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _player_forced_change_colors:
         return _integer_value;
     case _game_variant_map_override_weapon_set:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _game_variant_map_override_vehicle_set:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _red_powerup_shld_dmg_resistance:
         return _integer_value;
     case _red_powerup_shld_multiplier:
@@ -1005,9 +1005,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _red_powerup_dmg_modifier_percentage:
         return _integer_value;
     case _red_powerup_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _red_powerup_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _red_powerup_initial_grenade_count:
         return _integer_value;
     case _red_powerup_recharging_grenades:
@@ -1047,9 +1047,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _blue_powerup_dmg_modifier_percentage:
         return _integer_value;
     case _blue_powerup_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _blue_powerup_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _blue_powerup_initial_grenade_count:
         return _integer_value;
     case _blue_powerup_recharging_grenades:
@@ -1089,9 +1089,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _yellow_powerup_dmg_modifier_percentage:
         return _integer_value;
     case _yellow_powerup_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _yellow_powerup_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _yellow_powerup_initial_grenade_count:
         return _integer_value;
     case _yellow_powerup_recharging_grenades:
@@ -1167,9 +1167,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _slayer_leader_dmg_modifier_percentage:
         return _integer_value;
     case _slayer_leader_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _slayer_leader_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _slayer_leader_initial_grenade_count:
         return _integer_value;
     case _slayer_leader_recharging_grenades:
@@ -1233,9 +1233,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _ball_carrier_dmg_modifier_percentage:
         return _integer_value;
     case _ball_carrier_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _ball_carrier_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _ball_carrier_initial_grenade_count:
         return _integer_value;
     case _ball_carrier_recharging_grenades:
@@ -1299,9 +1299,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _flag_carrier_dmg_modifier_percentage:
         return _integer_value;
     case _flag_carrier_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _flag_carrier_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _flag_carrier_initial_grenade_count:
         return _integer_value;
     case _flag_carrier_recharging_grenades:
@@ -1363,9 +1363,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _zombie_dmg_modifier_percentage:
         return _integer_value;
     case _zombie_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _zombie_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _zombie_initial_grenade_count:
         return _integer_value;
     case _zombie_recharging_grenades:
@@ -1405,9 +1405,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _first_zombie_dmg_modifier_percentage:
         return _integer_value;
     case _first_zombie_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _first_zombie_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _first_zombie_initial_grenade_count:
         return _integer_value;
     case _first_zombie_recharging_grenades:
@@ -1447,9 +1447,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _haven_defender_dmg_modifier_percentage:
         return _integer_value;
     case _haven_defender_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _haven_defender_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _haven_defender_initial_grenade_count:
         return _integer_value;
     case _haven_defender_recharging_grenades:
@@ -1489,9 +1489,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _last_human_dmg_modifier_percentage:
         return _integer_value;
     case _last_human_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _last_human_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _last_human_initial_grenade_count:
         return _integer_value;
     case _last_human_recharging_grenades:
@@ -1549,9 +1549,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _on_hill_dmg_modifier_percentage:
         return _integer_value;
     case _on_hill_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _on_hill_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _on_hill_initial_grenade_count:
         return _integer_value;
     case _on_hill_recharging_grenades:
@@ -1601,9 +1601,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _territory_defender_dmg_modifier_percentage:
         return _integer_value;
     case _territory_defender_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _territory_defender_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _territory_defender_initial_grenade_count:
         return _integer_value;
     case _territory_defender_recharging_grenades:
@@ -1643,9 +1643,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _territory_attacker_dmg_modifier_percentage:
         return _integer_value;
     case _territory_attacker_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _territory_attacker_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _territory_attacker_initial_grenade_count:
         return _integer_value;
     case _territory_attacker_recharging_grenades:
@@ -1717,9 +1717,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _vip_team_dmg_modifier_percentage:
         return _integer_value;
     case _vip_team_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _vip_team_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _vip_team_initial_grenade_count:
         return _integer_value;
     case _vip_team_recharging_grenades:
@@ -1759,9 +1759,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _vip_influence_dmg_modifier_percentage:
         return _integer_value;
     case _vip_influence_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _vip_influence_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _vip_influence_initial_grenade_count:
         return _integer_value;
     case _vip_influence_recharging_grenades:
@@ -1801,9 +1801,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _vip_dmg_modifier_percentage:
         return _integer_value;
     case _vip_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _vip_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _vip_initial_grenade_count:
         return _integer_value;
     case _vip_recharging_grenades:
@@ -1873,9 +1873,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _juggernaut_dmg_modifier_percentage:
         return _integer_value;
     case _juggernaut_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _juggernaut_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _juggernaut_initial_grenade_count:
         return _integer_value;
     case _juggernaut_recharging_grenades:
@@ -1915,9 +1915,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _assault_arming_dmg_modifier_percentage:
         return _integer_value;
     case _assault_arming_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _assault_arming_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _assault_arming_initial_grenade_count:
         return _integer_value;
     case _assault_arming_recharging_grenades:
@@ -1965,9 +1965,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _assault_carrier_dmg_modifier_percentage:
         return _integer_value;
     case _assault_carrier_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _assault_carrier_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _assault_carrier_initial_grenade_count:
         return _integer_value;
     case _assault_carrier_recharging_grenades:
@@ -2025,9 +2025,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _sandbox_editor_dmg_modifier_percentage:
         return _integer_value;
     case _sandbox_editor_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _sandbox_editor_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _sandbox_editor_initial_grenade_count:
         return _integer_value;
     case _sandbox_editor_recharging_grenades:
@@ -2067,9 +2067,9 @@ e_text_value_pair_parameter_type c_game_variant::get_expected_game_engine_settin
     case _template_dmg_modifier_percentage:
         return _integer_value;
     case _template_initial_primary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _template_initial_secondary_weapon:
-        return _text_value_pair_parameter_string_id;
+        return _string_id_value;
     case _template_initial_grenade_count:
         return _integer_value;
     case _template_recharging_grenades:
@@ -2276,13 +2276,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _respawn_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x11a));
       success = true;
     }
     break;
   case _respawn_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x11b));
       success = true;
     }
@@ -2456,13 +2456,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _player_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x13e));
       success = true;
     }
     break;
   case _player_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x13f));
       success = true;
     }
@@ -2546,13 +2546,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _game_variant_map_override_weapon_set:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = ((const c_game_engine_map_override_options *)&variant_flags)->get_weapon_set();
       success = true;
     }
     break;
   case _game_variant_map_override_vehicle_set:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       short index = S16(this, 0x152);
       int id = 1;
       if (index != -1) {
@@ -2600,13 +2600,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _red_powerup_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x15e));
       success = true;
     }
     break;
   case _red_powerup_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x15f));
       success = true;
     }
@@ -2726,13 +2726,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _blue_powerup_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x17a));
       success = true;
     }
     break;
   case _blue_powerup_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x17b));
       success = true;
     }
@@ -2852,13 +2852,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _yellow_powerup_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x196));
       success = true;
     }
     break;
   case _yellow_powerup_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x197));
       success = true;
     }
@@ -2998,13 +2998,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _first_zombie_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1e6));
       success = true;
     }
     break;
   case _first_zombie_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1e7));
       success = true;
     }
@@ -3046,13 +3046,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _haven_defender_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x202));
       success = true;
     }
     break;
   case _haven_defender_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x203));
       success = true;
     }
@@ -3130,13 +3130,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _last_human_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x21e));
       success = true;
     }
     break;
   case _last_human_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x21f));
       success = true;
     }
@@ -3237,7 +3237,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
   case _flag_carrier_initial_primary_weapon:
   case _zombie_initial_primary_weapon:
   case _on_hill_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1ca));
       success = true;
     }
@@ -3245,7 +3245,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
   case _flag_carrier_initial_secondary_weapon:
   case _zombie_initial_secondary_weapon:
   case _on_hill_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1cb));
       success = true;
     }
@@ -3307,13 +3307,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _territory_defender_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1c6));
       success = true;
     }
     break;
   case _territory_defender_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1c7));
       success = true;
     }
@@ -3331,13 +3331,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _territory_attacker_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1e2));
       success = true;
     }
     break;
   case _territory_attacker_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1e3));
       success = true;
     }
@@ -3477,13 +3477,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _vip_team_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1d0));
       success = true;
     }
     break;
   case _vip_team_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1d1));
       success = true;
     }
@@ -3515,13 +3515,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _vip_influence_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1ec));
       success = true;
     }
     break;
   case _vip_influence_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1ed));
       success = true;
     }
@@ -3589,13 +3589,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _vip_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x208));
       success = true;
     }
     break;
   case _vip_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x209));
       success = true;
     }
@@ -3787,7 +3787,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
   case _slayer_leader_initial_primary_weapon:
   case _ball_carrier_initial_primary_weapon:
   case _juggernaut_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1ce));
       success = true;
     }
@@ -3795,7 +3795,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
   case _slayer_leader_initial_secondary_weapon:
   case _ball_carrier_initial_secondary_weapon:
   case _juggernaut_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1cf));
       success = true;
     }
@@ -3918,13 +3918,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _assault_arming_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1ee));
       success = true;
     }
     break;
   case _assault_arming_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1ef));
       success = true;
     }
@@ -4064,13 +4064,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _assault_carrier_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1d2));
       success = true;
     }
     break;
   case _assault_carrier_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1d3));
       success = true;
     }
@@ -4307,13 +4307,13 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     }
     break;
   case _sandbox_editor_initial_primary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1c2));
       success = true;
     }
     break;
   case _sandbox_editor_initial_secondary_weapon:
-    if (sub == _text_value_pair_parameter_string_id) {
+    if (sub == _string_id_value) {
       value = game_engine_get_multiplayer_weapon_selection_name(S8(this, 0x1c3));
       success = true;
     }
@@ -4706,14 +4706,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x110))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _respawn_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x110))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -5001,14 +5001,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x134))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _player_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x134))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -5158,7 +5158,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_map_override_weapon_set:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       (&v->map_override_options)
           ->set_weapon_set_absolute_index(multiplayer_universal_data_get_weapon_set_absolute_index_from_string_id(value));
@@ -5166,7 +5166,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_map_override_vehicle_set:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       (&v->map_override_options)
           ->set_vehicle_set_absolute_index(multiplayer_universal_data_get_vehicle_set_absolute_index_from_string_id(value));
@@ -5240,14 +5240,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x154))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _red_powerup_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x154))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -5463,14 +5463,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x170))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _blue_powerup_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x170))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -5686,14 +5686,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x18c))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _yellow_powerup_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x18c))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -6133,7 +6133,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_initial_primary_weapon:
   case _ball_carrier_initial_primary_weapon:
   case _juggernaut_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c4))->set_initial_primary_weapon(value, true);
       result = true; break;
@@ -6142,7 +6142,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_initial_secondary_weapon:
   case _ball_carrier_initial_secondary_weapon:
   case _juggernaut_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c4))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -6594,7 +6594,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_initial_primary_weapon:
   case _zombie_initial_primary_weapon:
   case _on_hill_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c0))->set_initial_primary_weapon(value, true);
       result = true; break;
@@ -6603,7 +6603,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_initial_secondary_weapon:
   case _zombie_initial_secondary_weapon:
   case _on_hill_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c0))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -6958,14 +6958,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1dc))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _first_zombie_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1dc))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -7181,14 +7181,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1f8))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _haven_defender_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1f8))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -7404,14 +7404,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x214))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _last_human_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x214))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -7746,14 +7746,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1bc))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _territory_defender_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1bc))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -7971,14 +7971,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1d8))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _territory_attacker_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1d8))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -8146,13 +8146,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _vip_destination_zones_enabled:
     if (type == _integer_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_variant_destination_zones_enabled, value != 0);
+      ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_destination_zones_enabled, value != 0);
       result = true; break;
     }
     break;
   case _vip_end_round_on_vip_death:
     if (type == _integer_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_variant_end_round_on_vip_death, value != 0);
+      ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_end_round_on_vip_death, value != 0);
       result = true; break;
     }
     break;
@@ -8346,13 +8346,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_team_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_team_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_team_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
@@ -8548,13 +8548,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_influence_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_influence_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_influence_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
@@ -8750,13 +8750,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
@@ -9091,14 +9091,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1e4))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _assault_arming_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1e4))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -9336,14 +9336,14 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c8))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _assault_carrier_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c8))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -9539,7 +9539,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _sandbox_open_channel_voice:
     if (type == _integer_value) {
-      ((c_game_engine_sandbox_variant *)variant_storage)->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_variant_open_channel_voice, value != 0);
+      ((c_game_engine_sandbox_variant *)variant_storage)->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_open_channel_voice, value != 0);
       result = true; break;
     }
     break;
@@ -9624,13 +9624,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_initial_primary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       ((c_game_engine_sandbox_variant *)variant_storage)->m_player_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _sandbox_editor_initial_secondary_weapon:
-    if (type == _text_value_pair_parameter_string_id) {
+    if (type == _string_id_value) {
       ((c_game_engine_sandbox_variant *)variant_storage)->m_player_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }

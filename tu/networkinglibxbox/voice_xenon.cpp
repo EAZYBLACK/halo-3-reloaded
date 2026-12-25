@@ -947,12 +947,12 @@ bool voice_interface_set_player_processing_mode(long player_index, e_voice_proce
     if (current_mode != voice_processing_mode) {
         e_controller_index controller_index = voice_player_get_controller_index(player_index);
         bool local = controller_index != k_no_controller;
-        if (current_mode != _voice_processing_mode_none) {
+        if (current_mode != _voice_mode_inactive) {
             if (local) voice_xenon_local_stop(controller_index, current_mode);
             else voice_xenon_remote_stop(player_index, current_mode);
-            player_state->processing_mode = _voice_processing_mode_none;
+            player_state->processing_mode = _voice_mode_inactive;
         }
-        if (voice_processing_mode != _voice_processing_mode_none) {
+        if (voice_processing_mode != _voice_mode_inactive) {
             bool started = false;
             if (local) started = voice_xenon_local_start(controller_index, voice_processing_mode);
             else started = voice_xenon_remote_start(player_index, voice_processing_mode);
@@ -981,10 +981,10 @@ void voice_interface_update_remote_player_voice(long player_index) {
     unsigned char *p = &voice_player_get_state(player_index)->status_flags.m_storage;
     bool process = voice_should_process(player_index);
     if (process) {
-        bool success = voice_interface_set_player_processing_mode(player_index, _voice_processing_mode_chat);
+        bool success = voice_interface_set_player_processing_mode(player_index, _voice_mode_chat);
         voice_set_process_status(p, success);
     } else {
-        voice_interface_set_player_processing_mode(player_index, _voice_processing_mode_none);
+        voice_interface_set_player_processing_mode(player_index, _voice_mode_inactive);
         voice_set_process_status(p, false);
     }
 }
@@ -1392,10 +1392,10 @@ void voice_interface_update_local_player_voice(long player_index) {
         allowed = user_interface_controller_voice_allowed(controller_index) && !user_interface_any_controller_voice_not_allowed();
     bool process = voice_device_is_connected(controller_index) && !disabled && allowed;
     if (!process) {
-        voice_interface_set_player_processing_mode(player_index, _voice_processing_mode_none);
+        voice_interface_set_player_processing_mode(player_index, _voice_mode_inactive);
         voice_set_process_status(status_flags, false);
     } else {
-        bool processing = voice_interface_set_player_processing_mode(player_index, _voice_processing_mode_chat);
+        bool processing = voice_interface_set_player_processing_mode(player_index, _voice_mode_chat);
         voice_set_process_status(status_flags, processing);
     }
     SET_BIT(player->voice_flags, 1, disabled);

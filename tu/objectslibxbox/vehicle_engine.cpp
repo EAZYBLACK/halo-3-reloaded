@@ -15,9 +15,9 @@ const float k_fade_duration = 0.45f;
 enum
 {
  _vehicle_gear_none = -2,
- _vehicle_gear_neutral = -1,
+ _vehicle_gear_parking = -1,
  _vehicle_gear_reverse = 0,
- _vehicle_gear_first = 1,
+ _vehicle_gear_1st = 1,
 };
 
 static __forceinline float fade_elapsed(const s_vehicle_engine *fade)
@@ -109,7 +109,7 @@ short vehicle_engine_get_desired_gear(const s_vehicle_engine *engine, const s_ve
 static __forceinline float vehicle_get_gear_ratio(const s_vehicle_engine *engine, const s_vehicle_engine_definition *engine_definition, short gear_index)
 {
  float ratio = 0.0f;
- if (gear_index != _vehicle_gear_neutral) {
+ if (gear_index != _vehicle_gear_parking) {
   if (gear_index >= 0 && gear_index < engine_definition->gears.count)
    ratio = ((const s_vehicle_gear_definition *)engine_definition->gears.address)[gear_index].gear_ratio;
  } else
@@ -152,7 +152,7 @@ void vehicle_engine_update(long object_index, s_vehicle_engine *engine, const s_
   float gear_ratio = vehicle_get_gear_ratio(engine, engine_definition, engine->gear);
   float rpm_scale = PIN(engine->engine_angular_velocity, -0.5f * engine_definition->engine_max_angular_velocity, 1.5f * engine_definition->engine_max_angular_velocity) / engine_definition->engine_max_angular_velocity;
   bool change_direction;
-  if (desired_gear == _vehicle_gear_none || (desired_gear >= _vehicle_gear_first) == (engine->gear >= _vehicle_gear_first))
+  if (desired_gear == _vehicle_gear_none || (desired_gear >= _vehicle_gear_1st) == (engine->gear >= _vehicle_gear_1st))
    change_direction = false;
   else
    change_direction = true;
@@ -161,7 +161,7 @@ void vehicle_engine_update(long object_index, s_vehicle_engine *engine, const s_
   engine->cruising_to_loaded_transition = PIN(engine->cruising_to_loaded_transition, 0.0f, 1.0f);
   engine->shift_counter = MIN(engine->shift_counter + 1, 254);
 
-  if (change_direction || (engine->gear == _vehicle_gear_neutral && desired_gear != engine->gear)) {
+  if (change_direction || (engine->gear == _vehicle_gear_parking && desired_gear != engine->gear)) {
    shifted = vehicle_engine_shift(engine, (signed char)desired_gear, desired_gear);
   } else if (engine->desired_gear == _vehicle_gear_none && desired_gear == engine->gear) {
    engine->clutch_in_ticks = 0;

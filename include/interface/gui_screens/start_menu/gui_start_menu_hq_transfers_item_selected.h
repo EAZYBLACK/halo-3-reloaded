@@ -69,7 +69,7 @@ public:
     bool m_item_is_first_in_queue;
 
 protected:
-    virtual e_render_data_size get_render_data_size() { return _render_data_size_alert; }
+    virtual e_render_data_size get_render_data_size() { return k_render_data_size_small; }
 };
 
 typedef char gui_start_menu_hq_transfers_item_selected_size[

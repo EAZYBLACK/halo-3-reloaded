@@ -330,7 +330,7 @@ extern "C" bool looping_sound_music_iterator_next(game_sound_restore_iterator *m
 
 static __forceinline bool looping_sound_is_fading_out(const sound_datum *sound)
 {
-    bool result = sound->flags.test(7) && sound->fade_lower_time > sound->fade_upper_time;
+    bool result = sound->flags.test(_sound_fading_bit) && sound->fade_lower_time > sound->fade_upper_time;
     return result;
 }
 
@@ -648,7 +648,7 @@ static __forceinline void looping_sound_manager_start_fade(
     if (sound_index != -1)
     {
         sound_datum *sound = looping_sound_get_sound(sound_index);
-        if (sound->flags.test(7))
+        if (sound->flags.test(_sound_fading_bit))
         {
             sound->fade_db_reference = sound_calculate_fade_db(sound_index);
         }
@@ -661,7 +661,7 @@ static __forceinline void looping_sound_manager_start_fade(
         sound->fade_mode = (signed char)fade_type;
         sound->fade_lower_time = -1;
         sound->fade_upper_time = (long)(fade_time * 1000.0f);
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
     if (secondary_sound_index != -1)
     {
@@ -670,7 +670,7 @@ static __forceinline void looping_sound_manager_start_fade(
         sound->fade_mode = (signed char)fade_type;
         sound->fade_lower_time = (long)(fade_time * 1000.0f);
         sound->fade_upper_time = -1;
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
 }
 
@@ -1188,14 +1188,14 @@ static __forceinline void looping_sound_fadeout_start_fade(
     if (fade_in_sound_index != -1)
     {
         sound_datum *sound = looping_sound_get_sound(fade_in_sound_index);
-        if (sound->flags.test(7))
+        if (sound->flags.test(_sound_fading_bit))
             sound->fade_db_reference = sound_calculate_fade_db(fade_in_sound_index);
         else
             *(long *)&sound->fade_db_reference = (long)0xc2800000;
         sound->fade_mode = (signed char)mode;
         sound->fade_lower_time = -1;
         sound->fade_upper_time = (long)(seconds * 1000.0f);
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
     if (fade_out_sound_index != -1)
     {
@@ -1204,7 +1204,7 @@ static __forceinline void looping_sound_fadeout_start_fade(
         sound->fade_mode = (signed char)mode;
         sound->fade_upper_time = -1;
         sound->fade_lower_time = (long)(seconds * 1000.0f);
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
 }
 
@@ -1378,14 +1378,14 @@ static __forceinline void looping_sound_refresh_start_fade(
     if (fade_in_sound_index != -1)
     {
         sound_datum *sound = looping_sound_get_sound(fade_in_sound_index);
-        if (sound->flags.test(7))
+        if (sound->flags.test(_sound_fading_bit))
             sound->fade_db_reference = sound_calculate_fade_db(fade_in_sound_index);
         else
             *(long *)&sound->fade_db_reference = (long)0xc2800000;
         sound->fade_mode = (signed char)mode;
         sound->fade_lower_time = -1;
         sound->fade_upper_time = (long)(seconds * 1000.0f);
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
     if (fade_out_sound_index != -1)
     {
@@ -1394,7 +1394,7 @@ static __forceinline void looping_sound_refresh_start_fade(
         sound->fade_mode = (signed char)mode;
         sound->fade_upper_time = -1;
         sound->fade_lower_time = (long)(seconds * 1000.0f);
-        sound->flags.set(7, true);
+        sound->flags.set(_sound_fading_bit, true);
     }
 }
 
@@ -2312,7 +2312,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
         channel_properties_initialize_from_sound(channel_index, (const sound_datum *)sound, channel_output_parameters, &properties);
         if (loop->flags.test_bool(8))
             properties.playback.use_3d_radio = true;
-        if (!sound->flags.test(9))
+        if (!sound->flags.test(_sound_playing_bit))
         {
             s_cache_file_sound_permutation *permutation = looping_sound_channel_permutation_get(pitch_range, sound->permutation_index);
             properties.source.gain_db += looping_sound_channel_permutation_gain_get(permutation);
@@ -2320,16 +2320,16 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
             channel_queue_sound(channel_index, permutation, sound->chunk_index);
             if (loop_definition->flags & (1 << 5))
                 context->controller_synch_id = looping_sound_channel_synchronized_ready(controller);
-            sound->flags.set(9, true);
+            sound->flags.set(_sound_playing_bit, true);
         }
         else
         {
-            if (!sound->flags.test(6))
+            if (!sound->flags.test(_sound_finished_streaming_bit))
             {
                 if (sound->type == 2 || sound->type == 3 || sound->type == 1)
                 {
                     short state = looping_sound_channel_state_get(sound->playing_channel_index);
-                    if (!sound->flags.test(3) && (state != 5 || looping_sound_channel_state_change_pending(track, track_definition)))
+                    if (!sound->flags.test(_sound_waiting_to_play_linked_permutations_bit) && (state != 5 || looping_sound_channel_state_change_pending(track, track_definition)))
                     {
                         unsigned long *seed = looping_sound_channel_random_seed_get(loop_definition, track, context, main_sound);
                         short permutation_index = sound->permutation_index;
@@ -2353,11 +2353,11 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
                                     return;
                                 pitch_range = looping_sound_channel_pitch_range_get(
                                     looping_sound_channel_definition_get(sound->definition_index), sound->pitch_range_index);
-                                sound->flags.set(3, true);
+                                sound->flags.set(_sound_waiting_to_play_linked_permutations_bit, true);
                             }
                             else
                             {
-                                sound->flags.set(6, true);
+                                sound->flags.set(_sound_finished_streaming_bit, true);
                                 channel_signal_complete(channel_index);
                             }
                         }
@@ -2391,7 +2391,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
                             if (permutation_index != -1)
                             {
                                 sound_set_playing_permutation(channel->sound_index, sound->definition_index, sound->pitch_range_index, permutation_index, chunk_index);
-                                sound->flags.set(3, true);
+                                sound->flags.set(_sound_waiting_to_play_linked_permutations_bit, true);
                             }
                             else
                             {

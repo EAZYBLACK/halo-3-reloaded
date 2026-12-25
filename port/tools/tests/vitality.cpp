@@ -153,9 +153,9 @@ void absorption_matrix() {
     // Independent expectation in absolute vitality units, over a range of trait pairs.
     struct choice { int setting; float factor; };
     const choice outgoing[] = {{_damage_modifier_0_percent,0}, {_damage_modifier_50_percent,0.5f},
-                               {_e_damage_modifier_percentage_setting_default,1}, {_damage_modifier_200_percent,2}};
+                               {k_default_damage_modifier_percentage,1}, {_damage_modifier_200_percent,2}};
     const choice incoming[] = {{_damage_resistance_50_percent,0.5f},
-                               {_e_damage_resistance_percentage_setting_default,1},
+                               {k_default_damage_resistance_percentage,1},
                                {_damage_resistance_200_percent,2}};
     int count = 0;
     for (auto out : outgoing) for (auto in : incoming) {

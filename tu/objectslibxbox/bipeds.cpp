@@ -437,7 +437,7 @@ bool biped_get_movement_ground_direction(long biped_index, real_point3d *pathfin
         point_from_line3d(pathfinding_point_out, &biped->object.up, 0.05f, pathfinding_point_out);
         result = true;
     }
-    else if (mode == c_character_physics_component::_mode_sentinel)
+    else if (mode == c_character_physics_component::_mode_posture)
     {
         if (action_executing(biped_index, _action_hoist))
         {
@@ -1403,7 +1403,7 @@ void biped_enter_posture_physics(long biped_index, const real_point3d *origin, c
         else
             alignment = 0;
     }
-    biped->biped.physics.set_mode(c_character_physics_component::_mode_sentinel);
+    biped->biped.physics.set_mode(c_character_physics_component::_mode_posture);
     if (alignment)
         object_set_position_direct(biped_index, origin, alignment, &k_real_math_identity_matrix_storage.up, location, false);
     else
@@ -3244,7 +3244,7 @@ void biped_postprocess_node_matrices(long biped_index, long node_matrices_count,
                 unit_inventory_get_weapon_or_none(
                     biped_index, ((unit_datum *)object_get_and_verify_type(biped_index, 8195))->unit.current_weapon_index),
                 node_matrices_count, node_matrices);
-            animation_flags->set(_unit_animation_flag_weapon_ik, false);
+            animation_flags->set(_unit_animation_postpone_weapon_ik_until_interpolation_ends_bit, false);
         }
         c_aiming_channel *aiming_channel = animation->get_mixing_board_aiming_channel(4);
         bool aiming_ik = aiming_channel->valid();

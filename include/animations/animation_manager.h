@@ -52,10 +52,10 @@ enum e_goal_settings_comparison_bits {
 };
 
 enum e_foot_tracking_state {
-    _foot_tracking_none = 0,
-    _foot_tracking_plant = 1,
-    _foot_tracking_on = 2,
-    _foot_tracking_unplant = 3
+    k_foot_tracking_unlocked = 0,
+    k_foot_tracking_locking = 1,
+    k_foot_tracking_locked = 2,
+    k_foot_tracking_unlocking = 3
 };
 
 struct s_animation_goal_settings {

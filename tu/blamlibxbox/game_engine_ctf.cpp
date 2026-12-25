@@ -934,7 +934,7 @@ void c_ctf_engine::submit_nav_points(long user_index, long named_player_index) c
     {
         e_multiplayer_team_designator team_designator =
             game_engine_team_index_to_team_designator((e_game_team)player->configuration.host.team_index);
-        if (team_designator != _multiplayer_team_designator_none)
+        if (team_designator != _multiplayer_team_designator_neutral)
         {
             c_area_set<c_area, 3> *goal_areas = &ctf_globals_get()->goal_areas_by_team_designator[team_designator];
             for (c_area *area = goal_areas->begin(); area != goal_areas->end(); ++area)
@@ -1117,7 +1117,7 @@ void flag_reset(long weapon_index, bool defused)
         return;
     e_multiplayer_team_designator team_designator = game_engine_team_index_to_team_designator((e_game_team)team_index);
     if (neutral_flag_ctf())
-        team_designator = _multiplayer_team_designator_none;
+        team_designator = _multiplayer_team_designator_neutral;
     c_area *spawn_point;
     real_point3d spawn_position;
     if (get_flag_spawn_position(team_designator, &spawn_position, &spawn_point)) {
@@ -1439,7 +1439,7 @@ extern "C" bool player_in_enemy_area(long player_index, c_area **area)
     long team_index = ctf_player_get(player_index)->configuration.host.team_index;
     e_multiplayer_team_designator team_designator = game_engine_team_index_to_team_designator((e_game_team)team_index);
     for (long team = 0; team < 9; team++) {
-        if (team != team_designator && team != _multiplayer_team_designator_none) {
+        if (team != team_designator && team != _multiplayer_team_designator_neutral) {
             if (ctf_globals_get()->goal_areas_by_team_designator[team].player_in_set(player_index, area)) {
                 result = true;
                 break;
@@ -1627,7 +1627,7 @@ void create_flag(long flag_identifier)
     ctf_current_game_engine()->initialize_object_data(flag_identifier);
     e_multiplayer_team_designator team_designator = game_engine_team_index_to_team_designator((e_game_team)flag_identifier);
     if (neutral_flag_ctf())
-        team_designator = _multiplayer_team_designator_none;
+        team_designator = _multiplayer_team_designator_neutral;
     c_area *spawn_point;
     real_point3d spawn_position;
     if (get_flag_spawn_position(team_designator, &spawn_position, &spawn_point)) {

@@ -13,14 +13,14 @@ struct s_location;
 
 enum e_point_physics_definition_flags
 {
-    _point_physics_flamethrower_particle_collision_bit = 0,
-    _point_physics_collides_with_structures_bit,
-    _point_physics_collides_with_water_surface_bit,
-    _point_physics_uses_simple_wind_bit,
-    _point_physics_uses_damped_wind_bit,
+    _point_physics_unused_bit = 0,
+    _point_physics_structure_collisions_bit,
+    _point_physics_water_collisions_bit,
+    _point_physics_simple_wind_bit,
+    _point_physics_damped_wind_bit,
     _point_physics_no_gravity_bit,
 
-    k_point_physics_definition_flags_count
+    NUMBER_OF_POINT_PHYSICS_DEFINITION_FLAGS
 };
 
 // The 'pphy' tag. Point update uses flags, the runtime mass, density (with the air density, the

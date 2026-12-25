@@ -25,7 +25,7 @@ enum e_destination_flags
     _destination_hit_waypoint_bit = 4,
     _destination_perch_bit = 5,
     _destination_air_bit = 6,
-    k_destination_flags_count = 7
+    k_destination_flags = 7
 };
 
 // 0x68-byte movement orders (actor_datum + 0x6bc; March asserts `actor->control.path.destination_orders`).
@@ -66,7 +66,7 @@ public:
     __forceinline void set(e_destination_flags bit, bool val) { m_flags.set(bit, val); }
 
     short m_destination_type;
-    c_flags<e_destination_flags, short, k_destination_flags_count> m_flags;
+    c_flags<e_destination_flags, short, k_destination_flags> m_flags;
     union                                         // 0x04 per type (March clear() memsets each member)
     {
         struct

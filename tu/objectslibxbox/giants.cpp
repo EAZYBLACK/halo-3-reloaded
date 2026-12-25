@@ -345,7 +345,7 @@ void giant_clear_foot_tracking_data(long giant_index)
         foot->test_vector = *global_zero_vector3d;
         foot->target_point = *global_origin3d;
         foot->target_scale = 0.0f;
-        foot->state = _foot_tracking_none;
+        foot->state = k_foot_tracking_unlocked;
         foot->foot_flags.clear();
     }
 }
@@ -363,7 +363,7 @@ void giant_setup_foot_tracking_data(long giant_index)
         s_giant_foot_data *foot = &giant->foot_data[foot_index];
 
         foot->foot_marker_name = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_giant_foot_tracking_member)->foot_marker_name;
-        foot->state = _foot_tracking_none;
+        foot->state = k_foot_tracking_unlocked;
         foot->target_scale = 0.0f;
     }
 }
@@ -432,9 +432,9 @@ void giant_update_foot_tracking(long giant_index)
                 foot->target_scale = 1.0f;
                 foot->target_frame_index = (short)(long)manager->m_state_channel.m_frame_position;
             }
-            if (foot->state.get() != old_state && foot->state.get() == _foot_tracking_plant)
+            if (foot->state.get() != old_state && foot->state.get() == k_foot_tracking_locking)
                 foot->foot_flags.set(0, false);
-            if (old_state == _foot_tracking_none && foot->state.get() == _foot_tracking_on)
+            if (old_state == k_foot_tracking_unlocked && foot->state.get() == k_foot_tracking_locked)
                 foot->foot_flags.set(0, false);
             if (!TEST_BIT(foot->foot_flags.get_unsafe(), 0))
             {

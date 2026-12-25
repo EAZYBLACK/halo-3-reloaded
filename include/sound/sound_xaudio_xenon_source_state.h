@@ -4,13 +4,13 @@
 #include "sound/game_sound_definitions.h"
 #include "sound/sound_xaudio_xenon_3d_voice_types.h"
 
-enum e_xaudio_output_speaker {
-    _xaudio_output_speaker_front_left,
-    _xaudio_output_speaker_front_right,
-    _xaudio_output_speaker_front_center,
-    _xaudio_output_speaker_low_frequency,
-    _xaudio_output_speaker_back_left,
-    _xaudio_output_speaker_back_right
+enum e_voice_speaker_channel {
+    _voice_speaker_channel_front_left,
+    _voice_speaker_channel_front_right,
+    _voice_speaker_channel_front_center,
+    _voice_speaker_channel_low_frequency,
+    _voice_speaker_channel_back_left,
+    _voice_speaker_channel_back_right
 };
 
 struct s_xaudio_source_state {

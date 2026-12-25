@@ -6,7 +6,7 @@
 
 #define CHECK(test) do { if (!(test)) { std::fprintf(stderr, "Failed: %s\n", #test); std::exit(1); } } while (0)
 #define NUMBEROF(a) (sizeof(a) / sizeof((a)[0]))
-enum e_map_file_index { _map_file_index_mainmenu, k_number_of_map_files = 15, k_number_of_legacy_map_files = 16 };
+enum e_map_file_index { _first_ui_cached_map_file, k_cached_map_files_count = 15, k_maximum_cached_map_files_count = 16 };
 enum e_cache_file_shared_file_type { _shared_file_mainmenu, _shared_file_multiplayer, _shared_file_campaign };
 enum { NONE = -1, _async_category_none, _async_priority_blocking_generic, simple_yield_function };
 using FILETIME = int;
@@ -93,7 +93,7 @@ bool levels_path_is_dlc(const char *) { return false; }
 void content_catalogue_open_dlc(const char *, bool) {}
 long cached_map_files_find_map(const char *) { return NONE; }
 void cached_map_files_delete(e_map_file_index, e_map_file_index);
-void cache_files_delete_if_language_has_changed() { cached_map_files_delete(_map_file_index_mainmenu, k_number_of_map_files); }
+void cache_files_delete_if_language_has_changed() { cached_map_files_delete(_first_ui_cached_map_file, k_cached_map_files_count); }
 void cache_files_delete_if_build_number_has_changed() {}
 bool cached_map_file_read_header(long);
 bool cached_map_file_open_for_running_off_dvd(long i, const char *path)

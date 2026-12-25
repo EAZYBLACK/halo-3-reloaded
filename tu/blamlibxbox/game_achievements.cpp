@@ -93,7 +93,7 @@ bool game_conditions_allow_achievement(long game_options_absolute_player_index, 
             else
                 teams = 0;
             long difficulty = options->campaign_difficulty;
-            if (difficulty < 0 || difficulty >= k_number_of_campaign_difficulty_levels)
+            if (difficulty < 0 || difficulty >= k_campaign_difficulty_levels_count)
                 difficulty = -1;
             switch (achievement) {
             case _achievement_complete_mission_jungle:

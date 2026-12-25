@@ -7,13 +7,13 @@
 #include "game/game_time_types.h"
 #include "interface/chud/chud_message_context_types.h"
 
-enum { k_chud_message_medal_count = 4 };
-enum { k_chud_message_count = 5 };
-enum { k_chud_message_length = 96 };
+enum { k_medal_count = 4 };
+enum { k_normal_message_count = 5 };
+enum { k_normal_message_buffer_size = 96 };
 
 struct s_state_message
 {
-    wchar_t text[k_chud_message_length];
+    wchar_t text[k_normal_message_buffer_size];
     long : 32;
     long active_ticks;
     unsigned char precached;
@@ -26,8 +26,8 @@ struct s_state_message
 
 struct c_chud_messaging_manager
 {
-    s_chud_medal_message m_medals[k_chud_message_medal_count];
-    s_normal_message m_normal_messages[k_chud_message_count];
+    s_chud_medal_message m_medals[k_medal_count];
+    s_normal_message m_normal_messages[k_normal_message_count];
     s_state_message m_state_messages[4];
 
     __forceinline long get_new_message_index()
@@ -35,7 +35,7 @@ struct c_chud_messaging_manager
         long index = -1;
         long oldest_time = game_time_globals->time + 1;
         long oldest_index = -1;
-        for (long message_index = 0; message_index < k_chud_message_count; message_index++)
+        for (long message_index = 0; message_index < k_normal_message_count; message_index++)
         {
             s_normal_message *message = &m_normal_messages[message_index];
             if (!message->valid)

@@ -287,7 +287,7 @@ void c_character_physics_component::update_animation(s_character_physics_update_
     case _mode_melee:
         character_physics_melee_animation(physics_output, physics_input);
         return;
-    case _mode_sentinel:
+    case _mode_posture:
     case _mode_climbing:
         if (!get_mode_sentinel()->is_climbing())
             return;
@@ -393,7 +393,7 @@ void c_character_physics_component::set_mode(e_mode new_mode) {
         case _mode_flying: get_mode_flying()->dispose(); break;
         case _mode_dead: get_mode_dead()->dispose(); break;
         case _mode_melee: character_physics_mode_melee_datum_dispose((const s_melee_clamp_data *)m_character_physics_mode_datum_buffer, m_object_index); break;
-        case _mode_sentinel: case _mode_climbing: get_mode_sentinel()->dispose(m_object_index); break;
+        case _mode_posture: case _mode_climbing: get_mode_sentinel()->dispose(m_object_index); break;
         // match: 0x2c6f50: unreachable hint omits dead branch check
         default: __assume(0);
         }
@@ -404,7 +404,7 @@ void c_character_physics_component::set_mode(e_mode new_mode) {
     case _mode_flying: get_mode_flying()->initialize(); break;
     case _mode_dead: get_mode_dead()->initialize(); break;
     case _mode_melee: ((c_character_physics_mode_melee_datum *)m_character_physics_mode_datum_buffer)->initialize(); break;
-    case _mode_sentinel: case _mode_climbing: {
+    case _mode_posture: case _mode_climbing: {
         real_point3d origin;
         object_get_origin(m_object_index, &origin);
         get_mode_sentinel()->initialize(m_mode == _mode_climbing, &origin);
@@ -414,8 +414,8 @@ void c_character_physics_component::set_mode(e_mode new_mode) {
     default: __assume(0);
     }
     if (previous_mode != (e_mode)m_mode &&
-        (melee_rebuild || previous_mode == _mode_dead || m_mode == _mode_dead || previous_mode == _mode_sentinel ||
-            previous_mode == _mode_climbing || m_mode == _mode_sentinel || m_mode == _mode_climbing))
+        (melee_rebuild || previous_mode == _mode_dead || m_mode == _mode_dead || previous_mode == _mode_posture ||
+            previous_mode == _mode_climbing || m_mode == _mode_posture || m_mode == _mode_climbing))
         ::havok_object_rebuild(m_object_index, 0);
 }
 

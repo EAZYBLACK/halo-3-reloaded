@@ -95,11 +95,11 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
     translational_velocity->j += factor * (zero_current.j - translational_velocity->j);
     translational_velocity->i = translational_velocity->i + factor * (zero_current.i - translational_velocity->i);
     translational_velocity->k += factor * (zero_current.k - translational_velocity->k);
-    if (TEST_BIT(definition->flags, _point_physics_collides_with_structures_bit))
+    if (TEST_BIT(definition->flags, _point_physics_structure_collisions_bit))
     {
         test_flags.collision_flags |= 0x809;
     }
-    if (TEST_BIT(definition->flags, _point_physics_collides_with_water_surface_bit))
+    if (TEST_BIT(definition->flags, _point_physics_water_collisions_bit))
     {
         test_flags.collision_flags |= 0x802;
     }

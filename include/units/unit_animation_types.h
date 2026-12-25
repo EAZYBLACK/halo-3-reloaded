@@ -8,14 +8,14 @@
 // Unit animation state holding aiming bounds, root index, and saved weapon info.
 enum e_unit_animation_flags {
     _unit_animation_postpone_weapon_ik_until_interpolation_ends_bit = 0,
-    _unit_animation_flag_weapon_ik = 0,
     _unit_animation_showing_acceleration_bit = 1,
     _unit_animation_ignore_translation_bit = 2,
     _unit_animation_aiming_with_euler_screen_bit = 5,
     _unit_animation_has_euler_aiming_screen_bit = 6,
     _unit_animation_looking_with_euler_screen_bit = 7,
     _unit_animation_has_euler_looking_screen_bit = 8,
-    _unit_animation_playing_soft_ping = 9,   /* dev 7 */
+    _unit_animation_playing_soft_ping = 9,
+    _unit_animation_reattach_after_custom_animation_bit = 10,
     k_unit_animation_flags_count = 9
 };
 struct unit_aiming_screen_bounds { real_bounds yaw; real_bounds pitch; };

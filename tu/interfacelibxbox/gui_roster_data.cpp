@@ -311,7 +311,7 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
         if (value_name <= _string_id_gui__looking_for_player) {
             if (value_name != _string_id_gui__looking_for_player) {
                 if (value_name != _string_id_global__press_a_to_join) {
-                    if (value_name == _string_id_global__player_name && row->player_row_type == _player_row_player) {
+                    if (value_name == _string_id_global__player_name && row->player_row_type == _player_row_type_player) {
                         value->set(row->player_configuration.host.name);
                         result = true;
                     }
@@ -328,7 +328,7 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
         }
         else {
             if ((unsigned long)(value_name - _string_id_gui__player_found) != 0) {
-                if ((unsigned long)(value_name - _string_id_gui__player_found) == 8 && row->player_row_type == _player_row_player) {
+                if ((unsigned long)(value_name - _string_id_gui__player_found) == 8 && row->player_row_type == _player_row_type_player) {
                 unsigned char model_choice = row->player_configuration.client.appearance.player_model_choice;
                 c_static_wchar_string<1024> rank_name;
                 if (model_choice == 1)
@@ -524,7 +524,7 @@ void c_gui_squad_roster_data::update_press_a_to_join_slots()
 
         s_player_row *row = &m_players[m_player_count];
         memset(row, 0, sizeof(*row));
-        row->player_row_type = _player_row_joinable_controller;
+        row->player_row_type = _player_row_type_press_a_to_join;
         row->session_player_index = -1;
         row->skill = 0;
         row->experience = 0;
@@ -838,7 +838,7 @@ void c_gui_squad_roster_data::update()
             bool matchmaking = network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_setup_mode_matchmaking;
 
             c_gui_roster_data::s_player_row *row = add_player_internal(
-                c_gui_roster_data::_player_row_player,
+                c_gui_roster_data::_player_row_type_player,
                 player_index,
                 user_interface_session_get_player_identifier(player_index),
                 user_interface_session_get_player_data(player_index),

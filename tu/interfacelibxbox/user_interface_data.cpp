@@ -548,7 +548,7 @@ void c_gui_ordered_data::clear_disabled_elements()
 // @address 0x4b8f60 ?set_disabled_element@c_gui_ordered_data@@UAAXJJ@Z
 void c_gui_ordered_data::set_disabled_element(long string_id_column_name, long string_id_value)
 {
-    if (m_disabled_element_count + 1 >= 0 && (unsigned long)(m_disabled_element_count + 1) < k_maximum_ordered_elements)
+    if (m_disabled_element_count + 1 >= 0 && (unsigned long)(m_disabled_element_count + 1) < k_maximum_disabled_elements)
     {
         m_disabled_elements[m_disabled_element_count].name = string_id_column_name;
         m_disabled_elements[m_disabled_element_count].value = string_id_value;

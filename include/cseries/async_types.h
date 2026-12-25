@@ -27,7 +27,7 @@ enum e_async_priority
 
 enum e_async_category {
     _async_category_none = 0,
-    _async_category_cache_files = 1,
+    _async_category_background_copy = 1,
     _async_category_text = 7,
     _async_category_saved_games = 8,
     _async_category_online_files = 9

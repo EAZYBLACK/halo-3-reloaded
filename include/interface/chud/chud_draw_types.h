@@ -8,20 +8,10 @@
 
 enum e_chud_render_color_output
 {
-    _chud_render_color_output_real_a = 9,
-    _chud_render_color_output_real_b,
-    _chud_render_color_output_real_c,
-    _chud_render_color_output_real_d
-};
-
-enum e_chud_render_scalar_output
-{
-    _chud_render_scalar_output_a = 960,
-    _chud_render_scalar_output_b = 961,
-    _chud_render_scalar_output_c = 962,
-    _chud_render_scalar_output_d = 963,
-    _chud_render_scalar_output_e = 964,
-    _chud_render_scalar_output_f = 965,
+    _widget_render_color_output_metagame_p1 = 9,
+    _widget_render_color_output_metagame_p2,
+    _widget_render_color_output_metagame_p3,
+    _widget_render_color_output_metagame_p4
 };
 
 enum e_chud_draw_anchor

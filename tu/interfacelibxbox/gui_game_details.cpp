@@ -219,105 +219,105 @@ bool c_gui_game_details_info_datasource::get_string_id_value(long element_handle
 {
     bool result = false;
     switch (element_handle) {
-    case _game_details_info_row_party_leader:
+    case e_gui_game_details_menu_datasource_strings_party_leader:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__party_leader_heading;
         else
             *value = _string_id_gui__party_leader_info;
         result = true;
         break;
-    case _game_details_info_row_mode:
+    case e_gui_game_details_menu_datasource_strings_mode:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__mode_heading;
         else
             *value = _string_id_gui__mode_info;
         result = true;
         break;
-    case _game_details_info_row_status:
+    case e_gui_game_details_menu_datasource_strings_status:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__status_heading;
         else
             *value = _string_id_gui__status_info;
         result = true;
         break;
-    case _game_details_info_row_level:
+    case e_gui_game_details_menu_datasource_strings_level:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__level_heading;
         else
             *value = _string_id_gui__level_info;
         result = true;
         break;
-    case _game_details_info_row_difficulty:
+    case e_gui_game_details_menu_datasource_strings_difficulty:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__difficulty_heading;
         else
             *value = _string_id_gui__difficulty_info;
         result = true;
         break;
-    case _game_details_info_row_film:
+    case e_gui_game_details_menu_datasource_strings_film:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__film_heading;
         else
             *value = _string_id_gui__film_info;
         result = true;
         break;
-    case _game_details_info_row_playlist:
+    case e_gui_game_details_menu_datasource_strings_playlist:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__playlist_heading;
         else
             *value = _string_id_gui__playlist_info;
         result = true;
         break;
-    case _game_details_info_row_time_remaining:
+    case e_gui_game_details_menu_datasource_strings_time_remaining:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__time_remaining_heading;
         else
             *value = _string_id_gui__time_remaining_info;
         result = true;
         break;
-    case _game_details_info_row_score_to_win:
+    case e_gui_game_details_menu_datasource_strings_score_to_win:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__score_to_win_heading;
         else
             *value = _string_id_gui__score_to_win_info;
         result = true;
         break;
-    case _game_details_info_row_leading_score:
+    case e_gui_game_details_menu_datasource_strings_leading_score:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__leading_score_heading;
         else
             *value = _string_id_gui__leading_score_info;
         result = true;
         break;
-    case _game_details_info_row_game:
+    case e_gui_game_details_menu_datasource_strings_game:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__game_heading;
         else
             *value = _string_id_gui__game_info;
         result = true;
         break;
-    case _game_details_info_row_game_variant:
+    case e_gui_game_details_menu_datasource_strings_game_variant:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__game_variant_heading;
         else
             *value = _string_id_gui__game_variant_info;
         result = true;
         break;
-    case _game_details_info_row_map:
+    case e_gui_game_details_menu_datasource_strings_map:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__map_heading;
         else
             *value = _string_id_gui__map_info;
         result = true;
         break;
-    case _game_details_info_row_map_variant:
+    case e_gui_game_details_menu_datasource_strings_map_variant:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__map_variant_heading;
         else
             *value = _string_id_gui__map_variant_info;
         result = true;
         break;
-    case _game_details_info_row_teams:
+    case e_gui_game_details_menu_datasource_strings_teams:
         if (value_name == _string_id_global__name)
             *value = _string_id_gui__teams_heading;
         else
@@ -336,83 +336,83 @@ void c_gui_game_details_info_datasource::show_only_necessary_fields(const s_netw
   kind = game_data->game_details.game_mode;
   switch (kind) {
   case 0:
-    flags[_game_details_info_row_level] = 1;
-    flags[_game_details_info_row_difficulty] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_level] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_difficulty] = 1;
     break;
   case 1:
     if (game_data->game_details.game_state == 3) {
-      flags[_game_details_info_row_score_to_win] = 1;
-      flags[_game_details_info_row_leading_score] = 1;
-      flags[_game_details_info_row_time_remaining] = 1;
+      flags[e_gui_game_details_menu_datasource_strings_score_to_win] = 1;
+      flags[e_gui_game_details_menu_datasource_strings_leading_score] = 1;
+      flags[e_gui_game_details_menu_datasource_strings_time_remaining] = 1;
     }
-    flags[_game_details_info_row_playlist] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_playlist] = 1;
     break;
   case 2:
     if (game_data->game_details.game_state == 3) {
-      flags[_game_details_info_row_score_to_win] = 1;
-      flags[_game_details_info_row_leading_score] = 1;
-      flags[_game_details_info_row_time_remaining] = 1;
-      flags[_game_details_info_row_teams] = 1;
+      flags[e_gui_game_details_menu_datasource_strings_score_to_win] = 1;
+      flags[e_gui_game_details_menu_datasource_strings_leading_score] = 1;
+      flags[e_gui_game_details_menu_datasource_strings_time_remaining] = 1;
+      flags[e_gui_game_details_menu_datasource_strings_teams] = 1;
     }
-    flags[_game_details_info_row_game] = 1;
-    flags[_game_details_info_row_game_variant] = 1;
-    flags[_game_details_info_row_map] = 1;
-    flags[_game_details_info_row_map_variant] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_game] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_game_variant] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_map] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_map_variant] = 1;
     break;
   case 3:
-    flags[_game_details_info_row_map] = 1;
-    flags[_game_details_info_row_map_variant] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_map] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_map_variant] = 1;
     break;
   case 4:
-    flags[_game_details_info_row_film] = 1;
+    flags[e_gui_game_details_menu_datasource_strings_film] = 1;
     break;
   }
   clear_disabled_elements();
-  if (!flags[_game_details_info_row_level]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_level]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__level_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__level_info);
   }
-  if (!flags[_game_details_info_row_difficulty]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_difficulty]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__difficulty_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__difficulty_info);
   }
-  if (!flags[_game_details_info_row_film]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_film]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__film_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__film_info);
   }
-  if (!flags[_game_details_info_row_playlist]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_playlist]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__playlist_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__playlist_info);
   }
-  if (!flags[_game_details_info_row_time_remaining]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_time_remaining]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__time_remaining_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__time_remaining_info);
   }
-  if (!flags[_game_details_info_row_score_to_win]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_score_to_win]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__score_to_win_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__score_to_win_info);
   }
-  if (!flags[_game_details_info_row_leading_score]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_leading_score]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__leading_score_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__leading_score_info);
   }
-  if (!flags[_game_details_info_row_game]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_game]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__game_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__game_info);
   }
-  if (!flags[_game_details_info_row_game_variant]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_game_variant]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__game_variant_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__game_variant_info);
   }
-  if (!flags[_game_details_info_row_map]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_map]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__map_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__map_info);
   }
-  if (!flags[_game_details_info_row_map_variant]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_map_variant]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__map_variant_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__map_variant_info);
   }
-  if (!flags[_game_details_info_row_teams]) {
+  if (!flags[e_gui_game_details_menu_datasource_strings_teams]) {
     set_disabled_element(_string_id_global__name, _string_id_gui__teams_heading);
     set_disabled_element(_string_id_global__value, _string_id_gui__teams_info);
   }
@@ -970,7 +970,7 @@ void c_gui_game_details::initialize_datasource()
         s_player_configuration *configuration = &m_player_configuration_storage[i];
         memcpy(configuration, &details->players[i].configuration_data, sizeof(*configuration));
         roster
-            ->add_player_internal(c_gui_roster_data::_player_row_player, -1, &details->players[i].identifier,
+            ->add_player_internal(c_gui_roster_data::_player_row_type_player, -1, &details->players[i].identifier,
                 (const s_player_configuration *)configuration, k_no_controller, c_gui_roster_data::_voice_state_none, 0, false, false);
       }
       add_datasource(roster);

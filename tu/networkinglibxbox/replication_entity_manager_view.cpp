@@ -430,10 +430,10 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
                 if (block->block_data) {
                     if (!packet->read_only_for_consistency()) {
                         switch (block->block_type) {
-                        case _replication_entity_allocation_simulation_queue:
+                        case _network_memory_block_forward_simulation_queue_element:
                             simulation_get_world()->simulation_queue_free(*(s_simulation_queue_element **)block->block_data);
                             break;
-                        case _replication_entity_allocation_gamestate_entity:
+                        case _network_memory_block_forward_gamestate_element:
                             datum_delete(tls_simulation_gamestate_entity_data(), *(long *)block->block_data);
                             break;
                         }

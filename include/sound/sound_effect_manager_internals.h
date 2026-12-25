@@ -159,17 +159,13 @@ typedef char sound_effect_sound_datum_size[
 typedef char sound_effect_sound_datum_effect_offset[
     (sizeof(void *) != 4 || offsetof(sound_effect_manager_sound_datum, effect_index) == 0x8c) ? 1 : -1];
 
-enum e_sound_datum_flag_bits
-{
-    _sound_stop_tracking_bit = 5
-};
-
 enum e_sound_impulse_bit
 {
-    _sound_impulse_playback_valid_bit = 4,
+    _sound_impulse_controller_valid_bit = 4,
     _sound_impulse_tracking_valid_bit = 5
 };
 
+#include "sound/sound_datum.h"
 #include "sound/sound_impulse_definition.h"
 
 struct s_game_looping_sound_parameters

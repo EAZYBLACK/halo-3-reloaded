@@ -449,8 +449,8 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         if (!setup_valid) {
             if (!(campaign->valid && campaign->campaign_id >= 0
                 && campaign->difficulty >= 0 && campaign->difficulty < 4 && campaign->map_id >= 0)) {
-                request.campaign().campaign_id = _campaign_id_pre_game_fallback;
-                request.campaign().map_id = _map_id_pre_game_fallback;
+                request.campaign().campaign_id = _campaign_id_default;
+                request.campaign().map_id = _map_id_first;
                 request.campaign().difficulty = _campaign_difficulty_level_normal;
                 request.campaign().valid = 1;
                 global_preferences_update_last_game_setup(&request);
@@ -485,9 +485,9 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         if (map_name[0])
             map_set = network_squad_session_set_map((e_campaign_id)campaign_id, (e_map_id)map_id, map_name);
         if (!map_set) {
-            levels_get_path(_campaign_id_pre_game_fallback, _map_id_pre_game_fallback, map_name, 256);
+            levels_get_path(_campaign_id_default, _map_id_first, map_name, 256);
             if (map_name[0])
-                network_squad_session_set_map(_campaign_id_pre_game_fallback, _map_id_pre_game_fallback, map_name);
+                network_squad_session_set_map(_campaign_id_default, _map_id_first, map_name);
         }
         network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)difficulty);
         network_squad_session_set_campaign_metagame_scoring(metagame_scoring);

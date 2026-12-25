@@ -45,7 +45,7 @@ enum e_event_type {
 };
 
 enum e_controller_component {
-    _controller_component_none = 0,
+    _controller_component_button_a = 0,
     _controller_component_button_b = 1,
     _controller_component_button_x = 2,
     _controller_component_button_y = 3,

@@ -209,7 +209,7 @@ public:
                     dialog_click(event == _event_type_tab_left ? k_bind_prev : k_bind_next);
             } else if (event == _event_type_button_press) {
                 if (message->get_component() == _controller_component_button_b) dialog_click(k_bind_cancel);
-                if (message->get_component() == _controller_component_none) // A / Enter
+                if (message->get_component() == _controller_component_button_a) // A / Enter
                     dialog_click(dialog.mode == k_bind_pick ? k_bind_assign : k_bind_apply);
             }
             return true;

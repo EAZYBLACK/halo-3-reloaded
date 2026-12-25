@@ -26,9 +26,9 @@
 enum e_nondirectional_flying_movement_mode
 {
     _nondirectional_flying_movement_mode_none = NONE,
-    _nondirectional_flying_movement_mode_hold = 1,
-    _nondirectional_flying_movement_mode_steer = 2,
-    _nondirectional_flying_movement_mode_turn = 3
+    _movement_mode_stop_and_turn = 1,
+    _movement_mode_move_and_turn = 2,
+    _movement_mode_move_and_turn_independent = 3
 };
 
 
@@ -294,7 +294,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 else
                     point_from_line2d(&origin.xy, &right2d, -turning_radius, &center);
                 if (distance2d(&center, &target.xy) < turning_radius &&
-                    (actor->flying_turn_movement_mode != _nondirectional_flying_movement_mode_steer || !actor->destination_orders.m_flags.test(_destination_keep_moving_bit)))
+                    (actor->flying_turn_movement_mode != _movement_mode_move_and_turn || !actor->destination_orders.m_flags.test(_destination_keep_moving_bit)))
                 {
                     facing_destination = false;
                 }
@@ -316,7 +316,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             if (movement_length < properties->ai_sideslip_distance || !facing_destination ||
                 actor->destination_orders.m_flags.test(_destination_desired_facing_valid_bit) || TEST_BIT(actor->flags, 1))
             {
-                mode = _nondirectional_flying_movement_mode_turn;
+                mode = _movement_mode_move_and_turn_independent;
                 actor->flying_turn_finished = false;
                 actor->flying_turn_servo_to_target = true;
                 if (movement_length < radius)
@@ -330,13 +330,13 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                     actor_index, unit_index, &desired, desired_movement_vector, &avoidance, &throttle_scale, &avoidance_urgency, true);
                 if (!avoided)
                 {
-                    mode = _nondirectional_flying_movement_mode_turn;
+                    mode = _movement_mode_move_and_turn_independent;
                     actor->flying_turn_finished = false;
                     actor->flying_turn_servo_to_target = true;
                 }
                 else
                 {
-                    mode = _nondirectional_flying_movement_mode_steer;
+                    mode = _movement_mode_move_and_turn;
                     actor->flying_turn_finished = false;
                     if (!actor->destination_orders.m_flags.test(_destination_keep_moving_bit) && movement_length < properties->ai_decel_distance)
                     {
@@ -360,7 +360,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             }
 
             float urgency = 0.0f;
-            if (mode == _nondirectional_flying_movement_mode_steer)
+            if (mode == _movement_mode_move_and_turn)
             {
                 if (actor->scripted_turn_urgency != 0.0f)
                 {
@@ -378,19 +378,19 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 urgency = PIN(urgency, properties->min_urgency, 1.0f);
                 urgency = MAX(urgency, avoidance_urgency);
             }
-            else if (mode == _nondirectional_flying_movement_mode_hold)
+            else if (mode == _movement_mode_stop_and_turn)
             {
                 urgency = 1.0f;
             }
 
             real_vector3d steering_direction = desired;
-            if (mode == _nondirectional_flying_movement_mode_turn)
+            if (mode == _movement_mode_move_and_turn_independent)
                 stationary_steering_control(actor_index, unit_index, &actor->facing_vector, &desired, &desired);
             else
                 steering_control(actor_index, unit_index, &desired, urgency, &actor->facing_vector, &desired);
             actor->flying_turn_urgency = urgency;
 
-            if (mode == _nondirectional_flying_movement_mode_hold)
+            if (mode == _movement_mode_stop_and_turn)
             {
                 actor->flying_turn_servo_to_target = true;
             }
@@ -400,9 +400,9 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 real_vector2d steering_direction2d = steering_direction.xy;
                 normalize2d(&steering_direction2d);
                 speed *= actor_moving_vehicle_desired_speed(actor_index, unit_index, &origin.xy, &movement2d,
-                    &steering_direction2d, &facing2d, NULL, distance, mode != _nondirectional_flying_movement_mode_steer);
+                    &steering_direction2d, &facing2d, NULL, distance, mode != _movement_mode_move_and_turn);
                 actor_move_calculate_free(actor_index, true, &direction, &desired, &throttle);
-                if (mode == _nondirectional_flying_movement_mode_steer)
+                if (mode == _movement_mode_move_and_turn)
                 {
                     actor->flying_turn_servo_to_target = false;
                     if (!TEST_BIT(properties->flags, 2))
@@ -447,7 +447,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             }
 
             if (actor->smart_boost && TEST_BIT(actor->flags, 0) && !motor_animation_busy(unit_index) && distance > 0.0f &&
-                (mode == _nondirectional_flying_movement_mode_steer || mode == _nondirectional_flying_movement_mode_turn))
+                (mode == _movement_mode_move_and_turn || mode == _movement_mode_move_and_turn_independent))
             {
                 real_vector3d unit_velocity;
                 object_get_velocities(actor->unit_index, &unit_velocity, NULL);

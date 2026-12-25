@@ -1006,7 +1006,7 @@ void c_infection_engine::update() const
 bool c_infection_engine::initialize_for_new_round() const
 {
     if (infection_safe_havens_enabled())
-        game_engine_infection_round_state()->safe_havens.initialize(0x440, 0x1000, _multiplayer_team_designator_none);
+        game_engine_infection_round_state()->safe_havens.initialize(0x440, 0x1000, _multiplayer_team_designator_neutral);
 
     game_engine_infection_round_state()->emitted_last_man_standing_event = false;
     if (infection_is_authoritative()) {

@@ -63,7 +63,7 @@ static __forceinline unsigned char vertex_type_size(signed char type)
   case 7:
   case 9:
   case _rasterizer_vertex_format_word_vector2d_normalized:
-  case _rasterizer_vertex_format_udec3:
+  case _rasterizer_vertex_format_10_11_11:
   case _rasterizer_vertex_format_10_11_11_normalized:
   case _rasterizer_vertex_format_real16_vector2d:
   case _rasterizer_vertex_format_10_10_10_normalized:

@@ -314,7 +314,7 @@ typedef char weapons_flat_view_size[(sizeof(weapons_unit_datum_flat_view) == siz
 static __forceinline void weapons_initialize_base(c_channel_base *channel)
 {
     channel->m_parent_slider_index = -1;
-    channel->m_parent_slider_type = _mixing_board_parent_slider_none;
+    channel->m_parent_slider_type = _mixing_board_parent_slider_unused;
     channel->m_initialized = true;
     channel->clear();
 }
