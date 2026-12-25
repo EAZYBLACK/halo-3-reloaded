@@ -2346,7 +2346,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                 }
                                 if (melee_allowed) {
                                 s_unit_player_melee_damage_target damage_target;
-                                damage_target.global_material_type = -1;
+                                damage_target.global_material_type.m_index = -1;
                                 memset(&damage_target, 0, sizeof(damage_target));
                                 bool valid_a = false;
                                 bool valid_b = false;
@@ -2372,7 +2372,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                 damage_target.breakable_surface_set_index = (short)breakable_surface_a;
                                 damage_target.instanced_geometry_instance_index = variant_index;
                                 damage_target.surface_index = set_index;
-                                damage_target.global_material_type = material_index;
+                                damage_target.global_material_type.m_index = material_index;
                                 damage_target.damage_reporting_info = (unsigned char)reporting_info;
                                 damage_target.object_material_index = event_data->object_material_index;
                                 damage_target.impact_normal = event_data->impact_normal;

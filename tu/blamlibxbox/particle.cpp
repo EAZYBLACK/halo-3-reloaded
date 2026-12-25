@@ -9,7 +9,7 @@ __declspec(thread) s_data_array *g_light_volume_location_data;
 __declspec(thread) s_data_array *g_light_volume_data;
 // @address 0x1201fe4 g_light_volume_gpu_data
 __declspec(thread) s_data_array *g_light_volume_gpu_data;
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @flags /TP /O2
 #include "memory/data_types.h"
 #include "multithreading/thread_tls.h"
@@ -55,7 +55,7 @@ bool g_light_volume_last_allocation_succeeded[4];
 #include "effects/particle_location_runtime_types.h"
 #include "effects/beam_types.h"
 #include "effects/particle_movement_internals.h"
-#include "effects/particle_location_limits.h"
+#include "effects/effect_globals_definition.h"
 #include "effects/particle_definitions.h"
 #include "effects/particle_states.h"
 #include "math/random_math_range.h"
@@ -76,7 +76,6 @@ struct s_particle_impact_effect
 // @address 0xa53820 g_effect_reverse_event_queue
 #include "multithreading/interlocked_slist_push.h"
 
-struct s_particle_system_limits_owner;
 static __forceinline c_light_volume *light_volume_get(long index)
 {
     return &((c_light_volume *)((s_data_array *)g_light_volume_data)->data)[(unsigned short)index];
@@ -97,7 +96,7 @@ long light_volume_location_create(unsigned char type, long system_index, s_light
 {
     long result = -1;
     if ((unsigned long)(g_light_volume_location_data->actual_count + 1) <=
-        g_effect_budget_limits->table->blocks[_light_volume_location_budget].limits[type].budget) {
+        effect_globals->component_holdbacks[_effect_holdback_type_light_volume_location].holdbacks[type].m_budget) {
         long location_index = datum_new(g_light_volume_location_data);
         c_light_volume *previous = 0;
         long i = 0;
@@ -136,7 +135,7 @@ long light_volume_create(unsigned char type, long location, long definition, uns
 {
     long result = -1;
     if (((s_data_array *)g_light_volume_data)->actual_count + 1 <=
-        g_effect_budget_limits->table->blocks[_light_volume_budget].limits[type].budget) {
+        effect_globals->component_holdbacks[_effect_holdback_type_light_volume].holdbacks[type].m_budget) {
         long index = datum_new((s_data_array *)g_light_volume_data);
         c_light_volume *light_volume = light_volume_get(index);
         light_volume->m_parent_location_index = location;

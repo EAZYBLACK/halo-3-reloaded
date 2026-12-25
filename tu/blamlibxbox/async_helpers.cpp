@@ -47,7 +47,7 @@
 #include "cseries/async_buffer_file_access_types.h"
 #include "cseries/async_double_buffer.h"
 
-#include "cseries/async_read_context.h"
+#include "cseries/async_file_overlapped_windows.h"
 #include "cseries/async_io_error.h"
 #include "cache/cache_file_bulk_reader_callbacks.h"
 #include "tag_files/file_reference.h"
@@ -69,7 +69,7 @@ struct s_async_read_overlapped_task
     c_synchronized_long *progress;
     unsigned long total_bytes_read;
     s_async_read_context context;
-    s_async_read_completion completion;
+    s_simple_read_file_ex_overlapped_result completion;
     bool pending;
 };
 
@@ -511,14 +511,14 @@ extern "C" e_async_completion async_read_position_overlapped_callback(s_async_ta
         if (transfer_size > 0x20000UL)
             transfer_size = 0x20000UL;
         s_async_read_context *context = &read_task->context;
-        s_async_read_completion *completion = &read_task->completion;
+        s_simple_read_file_ex_overlapped_result *completion = &read_task->completion;
         context->offset = read_task->position;
         context->completion = completion;
         context->offset_high = 0;
-        completion->requested_size = transfer_size;
+        completion->bytes_requested = transfer_size;
         completion->done.set(0);
         bool success = ReadFileEx(read_task->handle, buffer, transfer_size, (OVERLAPPED *)context,
-            (LPOVERLAPPED_COMPLETION_ROUTINE)lruv_complete_request) != 0;
+            (LPOVERLAPPED_COMPLETION_ROUTINE)simple_read_file_ex_completion_routine) != 0;
         async_helpers_report_io_error(success);
         if (success)
         {
@@ -533,14 +533,14 @@ extern "C" e_async_completion async_read_position_overlapped_callback(s_async_ta
         if (!read_task->completion.done.peek())
             SleepEx(0, 1);
         long completed = read_task->completion.done.peek();
-        if (completed && !read_task->completion.error)
+        if (completed && !read_task->completion.error_code)
         {
                 read_task->total_bytes_read += read_task->completion.bytes_transferred;
                 read_task->position += read_task->completion.bytes_transferred;
                 if (read_task->progress)
                     read_task->progress->set(read_task->total_bytes_read);
                 if (read_task->total_bytes_read == read_task->size ||
-                    read_task->completion.requested_size != read_task->completion.bytes_transferred)
+                    read_task->completion.bytes_requested != read_task->completion.bytes_transferred)
                     return _async_completion_done;
                 read_task->pending = false;
                 result = _async_completion_retry;

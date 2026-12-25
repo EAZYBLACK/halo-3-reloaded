@@ -16,10 +16,10 @@ struct s_cached_map_file {
     void *handle, *overlapped_handle;
 };
 static struct {
-    s_cached_map_file files[k_number_of_map_files];
-    long active_file_index, pending_file_index, cached_map_file_index, cached_map_level;
-} xenon_game_state_globals;
-static auto &file = xenon_game_state_globals.files[4];
+    s_cached_map_file cached_map_files[k_number_of_map_files];
+    long open_map_file_index, locked_map_file_index, pending_map_file_index, pending_action;
+} cache_file_table_of_contents;
+static auto &file = cache_file_table_of_contents.cached_map_files[4];
 static int handles[4], closed[4], drained;
 static bool reenter;
 extern "C" void cached_map_file_close(long index);
@@ -170,7 +170,7 @@ void check_teardown()
     global_tag_instances = global_scenario = global_game_globals = &game;
     g_exposed_variable_list = s_exposed_variable::get_global_array();
     g_exposed_variable_list[1] = {&game, 1};
-    xenon_game_state_globals.active_file_index = 4;
+    cache_file_table_of_contents.open_map_file_index = 4;
     scenario_tags_unload();
     scenario_tags_unload();
     assert(releases == 2 && interops == 1 && waits == 1 && !g_cache_file_globals.header);

@@ -17,11 +17,11 @@ struct s_tag_resource_page_hash_pair
 struct s_tag_resource_page_location
 {
     unsigned long offset;
-    unsigned long size;
-    unsigned long uncompressed_size;
-    long hash_source_index;
-    bool validate_hash;
-    s_network_http_request_hash expected_hash;
+    unsigned long unaligned_read_size;
+    unsigned long used_storage_size;
+    long decompressor_identifier;
+    bool valid_checksum;
+    s_network_http_request_hash checksum;
 };
 
 // Paging uses one interface for locations, hashes, and synchronous request priorities, in this slot order.
@@ -36,7 +36,7 @@ public:
 };
 
 typedef char paging_page_location_size[(sizeof(s_tag_resource_page_location) == 40) ? 1 : -1];
-typedef char paging_page_location_hash_offset[(offsetof(s_tag_resource_page_location, expected_hash) == 17) ? 1 : -1];
+typedef char paging_page_location_hash_offset[(offsetof(s_tag_resource_page_location, checksum) == 17) ? 1 : -1];
 typedef char paging_page_hash_pair_size[(sizeof(s_tag_resource_page_hash_pair) == 64) ? 1 : -1];
 
 #endif

@@ -5,6 +5,7 @@
 #include "cseries/cseries.h"
 #include "memory/wrapped_array.h"
 #include "memory/basic_buffer.h"
+#include "cache/cache_file_decompressor.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
 #include "cache/tag_resource_external_access_state.h"
@@ -41,7 +42,6 @@ public:
 struct tag_header;
 struct s_cache_file_tag_resource_data;
 struct s_tag_resource_definition;
-struct c_cache_file_decompressor_registry;
 struct s_cache_file_resource_runtime_data_new;
 
 // Shared runtime interface and resource request storage.
@@ -102,93 +102,95 @@ public:
     virtual int deallocate(void *address) = 0;
 };
 
-class c_sound_cache_hash_source;
-struct s_cache_file_tag_resource_reader;
-struct s_cache_file_tag_resource_slot_source
-{
-    virtual bool is_empty() = 0;
-    virtual c_sound_cache_hash_source *get_hash_source() = 0;
-    virtual s_cache_file_tag_resource_reader *open(c_basic_buffer<void> buffer) = 0;
-#if defined(_XBOX) && !defined(__clang__)
-    // match: 0x1bf390: the slot 3 call sets only r4 (source); two more int parameters add li r5,0 / li r6,0
-    virtual void handle(c_sound_cache_hash_source *source) = 0;
-#else
-    // x86 thiscall: slot 3 is c_tag_resource_paging_task::reset_receiver(int, int, int), which pops three words
-    virtual void handle(c_sound_cache_hash_source *source, int slot = 0, int value = 0) = 0;
-#endif
-};
-struct s_cache_file_tag_resource_cursor;
-struct s_cache_file_tag_resource_memory_stream;
-struct s_tag_persistent_identifier;
+class c_cache_file_streamed_sublocation_decompressor;
+class c_cache_file_uncompressed_decompressor;
 struct s_cache_file_resource_streaming_sublocation_table;
-struct s_cache_file_tag_resource_cursor_storage
-{
-    __forceinline s_cache_file_tag_resource_cursor_storage() : object(0) {}
+struct s_cache_file_resource_file_location;
+struct s_cache_file_runtime_definition;
+struct s_indirect_cache_file_read_request;
 #ifdef HALO3_64BIT
-    char memory[48];
+enum { k_streaming_sublocation_decompressor_size = 48, k_uncompressed_decompressor_size = 32 };
 #else
-    char memory[24];
+enum { k_streaming_sublocation_decompressor_size = 24, k_uncompressed_decompressor_size = 16 };
 #endif
-    s_cache_file_tag_resource_cursor *object;
-};
-struct s_cache_file_tag_resource_stream_storage
-{
-    __forceinline s_cache_file_tag_resource_stream_storage() : object(0) {}
-#ifdef HALO3_64BIT
-    char memory[32];
-#else
-    char memory[16];
-#endif
-    s_cache_file_tag_resource_memory_stream *object;
-};
-class c_cache_file_tag_resource_runtime_listener_storage;
-// vtable 0x3bbd4: create (0x1af2b8) opens a reader over a buffer, release (0x1af3b0) drops the reader a slot handed out.
-struct c_cache_file_tag_resource_codec_service
-{
-    __forceinline c_cache_file_tag_resource_codec_service() : source_count(0), m_decompression_scratch_buffer(), busy(false) {}
 
-    void initialize(c_allocation_base *allocator, c_wrapped_array<const s_tag_persistent_identifier> codecs,
-        c_cache_file_decompressor_registry *resolver, c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> sources);
-    virtual s_cache_file_tag_resource_reader *create(unsigned long long position, long index, c_basic_buffer<void> buffer);
-    virtual void release(unsigned long long position, long index, c_sound_cache_hash_source *source);
+// Picks how a resource page is unpacked. A decompressor identifier of -1 is a page stored as it is, a set sign
+// bit marks a page whose parts are spread out in memory (the rest is its streaming sublocation table), and any
+// other value is one of the packing methods the map file lists.
+// vtable 0x3bbd4
+class c_cache_file_tag_resource_codec_service
+{
+public:
+    __forceinline c_cache_file_tag_resource_codec_service() :
+        m_actual_runtime_decompressor_count(0), m_decompression_scratch_buffer(), m_decompression_buffer_locked(false) {}
+
+    void initialize(c_allocation_base *allocator, c_wrapped_array<const s_tag_persistent_identifier> codec_definitions,
+        c_cache_file_decompressor_registry *decompressor_registry,
+        c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables);
     __forceinline void dispose_from_old_map(c_cache_file_tag_resource_runtime_listener_storage *allocator);
 
-    s_cache_file_tag_resource_slot_source *sources[127];
-    long source_count;
+    virtual c_cache_file_decompressor *begin_decompression(unsigned long long location_identifier, long decompressor_identifier,
+        c_basic_buffer<void> output_buffer);
+    virtual void dispose_decompressor(unsigned long long location_identifier, long decompressor_identifier,
+        c_cache_file_decompressor *decompressor);
+
+    c_cache_file_decompressor *begin_decompression(long decompressor_identifier, c_basic_buffer<void> output_buffer);
+    __forceinline c_cache_file_decompressor *create_decompressor(long decompressor_identifier);
+    __forceinline bool decompressor_available(long decompressor_identifier) const;
+    __forceinline void destruct_decompressors();
+
+    c_cache_file_decompressor_service *m_actual_runtime_decompressors[127];
+    long m_actual_runtime_decompressor_count;
     c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> m_sublocation_tables;
-    s_cache_file_tag_resource_cursor_storage m_streaming_sublocation_decompressor;
-    s_cache_file_tag_resource_stream_storage m_uncompressed_decompressor;
+    c_typed_opaque_data<c_cache_file_streamed_sublocation_decompressor, k_streaming_sublocation_decompressor_size, 2>
+        m_streaming_sublocation_decompressor;
+    c_typed_opaque_data<c_cache_file_uncompressed_decompressor, k_uncompressed_decompressor_size, 2> m_uncompressed_decompressor;
     c_basic_buffer<void> m_decompression_scratch_buffer;
-    bool busy;
+    bool m_decompression_buffer_locked;
 };
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, source_count) == 0x200, resource_state_source_count_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_sublocation_tables) == 0x204, resource_state_cursor_sources_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_streaming_sublocation_decompressor) == 0x20c, resource_state_cursor_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_uncompressed_decompressor) == 0x228, resource_state_stream_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_decompression_scratch_buffer) == 0x23c, resource_state_buffer_offset);
-struct s_cache_file_tag_resource_page_request
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_actual_runtime_decompressor_count) == 0x200, codec_service_decompressor_count_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_sublocation_tables) == 0x204, codec_service_sublocation_tables_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_streaming_sublocation_decompressor) == 0x20c, codec_service_sublocation_decompressor_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_uncompressed_decompressor) == 0x228, codec_service_uncompressed_decompressor_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_decompression_scratch_buffer) == 0x23c, codec_service_buffer_offset);
+
+// The one page being read and unpacked in the background.
+class c_cache_file_async_decompression_task
 {
-    __forceinline s_cache_file_tag_resource_page_request() : task_id(-1) {}
+public:
+    __forceinline c_cache_file_async_decompression_task() : m_task_id(-1) {}
 
-    __forceinline bool is_ready() const
+    __forceinline bool can_queue_task() const { return m_task_id == -1; }
+    __forceinline bool task_finished() const
     {
-        const volatile long &request_id = task_id;
-        return request_id != -1 && task_done;
+        const volatile long &task_id = m_task_id;
+        return task_id != -1 && m_task_done;
     }
+    __forceinline void update()
+    {
+        const volatile long &task_id = m_task_id;
+        if (!m_task_done && task_id != -1) {
+            long task_done = m_task_done_async.peek();
+            if (task_done) {
+                m_task_done = 1;
+            }
+        }
+    }
+    bool initiate_decompression_task(c_cache_file_tag_resource_codec_service *codec_service, const s_cache_file_runtime_definition *shared_file,
+        const s_cache_file_resource_file_location *file_location, const s_indirect_cache_file_read_request &read_request,
+        c_synchronized_long *out_bytes_read_progress, c_asynchronous_io_marker *task_io_marker);
+    void cleanup_decompression_task(c_cache_file_tag_resource_codec_service *codec_service);
 
-    long task_id;
-    unsigned char task_done;
-    c_synchronized_long done;
-    c_synchronized_long task_abort_signal;
-    c_asynchronous_io_marker *marker;
-    bool success;
-    long active_decompressor_identifier;
-    c_sound_cache_hash_source *active_decompressor;
-    c_basic_buffer<void> active_decompression_buffer;
+    long m_task_id;
+    unsigned char m_task_done;
+    c_synchronized_long m_task_done_async;
+    c_synchronized_long m_task_abort_signal;
+    c_asynchronous_io_marker *m_task_io_marker;
+    bool m_task_success;
+    long m_active_decompressor_identifier;
+    c_cache_file_decompressor *m_active_decompressor;
+    c_basic_buffer<void> m_active_decompression_buffer;
 };
-
-extern "C" void cache_file_bulk_reader_complete_request(
-    s_cache_file_tag_resource_page_request *request, c_cache_file_tag_resource_codec_service *state);
 
 // The legacy interface view has a four-byte vptr and four-byte member packing.
 #ifndef HALO3_64BIT
@@ -309,7 +311,7 @@ public:
     s_cache_file_resource_prefetch_map_state m_last_game_prefetch_state;
     c_cache_file_resource_rollover_table m_rollover_table;
     c_cache_file_tag_resource_codec_service m_codec_service;
-    s_cache_file_tag_resource_page_request m_page_cursor;
+    c_cache_file_async_decompression_task m_decompression_task;
     c_cache_file_resource_optional_cache_backend m_file_slots;
     long m_active_game_mode;
     bool m_cache_streaming_data;

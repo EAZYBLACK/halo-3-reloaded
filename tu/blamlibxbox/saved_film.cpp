@@ -159,8 +159,6 @@ struct simulation_update;
 #include <string.h>
 #include "memory/data_array_functions.h"
 #include "saved_games/iterator_types.h"
-#include "saved_games/saved_film_stream_compressor.h"
-#include "cache/tag_resource_paging_task.h"
 #include <new>
 // match: 0x1afa10: preserve existing optimization scope for relocated inline definitions
 #pragma optimize("t", on)
@@ -378,34 +376,8 @@ extern "C" int saved_film_history_record_manager_chapter_count(const s_saved_fil
     return count;
 }
 
-// @address 0x151cf8 ?is_receiver_null@c_tag_resource_paging_secondary_task@@UAAHXZ
-int c_tag_resource_paging_secondary_task::is_receiver_null()
-{
-    return context.decoder == 0;
-}
-
-// @address 0x151d10 ?process@c_tag_resource_paging_secondary_task@@UAAPAUs_saved_film_stream_compressor@@XZ
-s_saved_film_stream_compressor *c_tag_resource_paging_secondary_task::process()
-{
-    initialize_context(&context);
-    return context.decoder;
-}
-
-// @address 0x2c5018 ?initialize@s_saved_film_stream_compressor@@UAA_N_J@Z
-// @address 0x2c50b0 ?compress@s_saved_film_stream_compressor@@UAA_N_JPAX@Z
-// @address 0x2c51f0 ?finish@s_saved_film_stream_compressor@@UAA_NPAX@Z
-
-
-// match: 0x151d58: speed form keeps the explicit compare (size form folds clrrwi.)
+// match: speed form from here on
 #pragma optimize("t", on)
-// @address 0x151d58 ?initialize_context@c_tag_resource_paging_secondary_task@@UAAXPAX@Z
-void c_tag_resource_paging_secondary_task::initialize_context(void *context)
-{
-    s_tag_resource_paging_owner *owner = static_cast<s_tag_resource_paging_owner *>(context);
-    void *storage = align_pointer(owner->storage, 3);
-    owner->decoder = new (storage) s_saved_film_stream_compressor;
-}
-
 // @address 0x1afa10 global_preferences_get_xbox_live_private_privacy_setting
 extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void)
 {

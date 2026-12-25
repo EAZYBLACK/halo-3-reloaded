@@ -231,8 +231,8 @@ public:
     s_cache_file_resource_prefetch_map_state m_first_cursor;
     s_cache_file_resource_prefetch_map_state m_second_cursor;
     c_cache_file_resource_rollover_table m_relocations;
-    c_cache_file_tag_resource_codec_service m_page_storage;
-    s_cache_file_tag_resource_page_request m_page_cursor;
+    c_cache_file_tag_resource_codec_service m_codec_service;
+    c_cache_file_async_decompression_task m_decompression_task;
     c_cache_file_resource_optional_cache_backend m_optional_cache_backend;
     long m_game_mode;
     bool m_streaming_enabled;

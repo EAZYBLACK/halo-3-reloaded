@@ -479,7 +479,7 @@ static __forceinline bool observer_director_saved_film_ready()
     }
     return result;
 }
-// @address 0x2a58b8 ?update_changing_cameras@c_observer_director@@TODO
+// @address 0x2a58b8 ?update_changing_cameras@c_observer_director@@QAAXPAUs_game_input_state@@@Z
 void c_observer_director::update_changing_cameras(s_game_input_state *input)
 {
     long camera_type = get_camera()->get_type();

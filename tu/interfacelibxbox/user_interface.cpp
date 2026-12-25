@@ -504,7 +504,7 @@ extern "C" bool attract_mode_should_start(void)
     bool in_main_menu = game_active && game->options.game_mode == 3;
     if (in_main_menu) {
         bool copy_idle = true;
-        if (cache_files_windows_get_active_copy_progress(0))
+        if (cache_files_copy_in_progress_internal(0))
             copy_idle = false;
         if (copy_idle) {
             if (!user_interface_squad_exists()) {

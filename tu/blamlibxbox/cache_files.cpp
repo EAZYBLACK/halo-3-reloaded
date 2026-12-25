@@ -355,10 +355,10 @@ static void cache_files_release_tag_storage()
 // @address 0x1b1798 scenario_tags_unload
 extern "C" void scenario_tags_unload(void)
 {
-    if (xenon_game_state_globals.active_file_index != -1)
+    if (cache_file_table_of_contents.open_map_file_index != -1)
     {
         cache_file_block_until_not_busy();
-        xenon_game_state_globals.active_file_index = -1;
+        cache_file_table_of_contents.open_map_file_index = -1;
     }
     cache_file_reset_security_globals();
     g_cache_file_globals.tags_loaded = false;
@@ -522,26 +522,6 @@ extern "C" void cache_file_builder_security_clean_header(s_cache_file_header *he
     header->trailing_fields[2] = 0;
     header->trailing_fields[3] = 0;
 }
-static __forceinline void cache_files_header_construct(s_cache_file_header *header)
-{
-    header->source_path[0] = 0;
-    header->build[0] = 0;
-    header->name[0] = 0;
-    header->tag_path[0] = 0;
-    header->creator_name[0] = 0;
-    header->ranges[0].start = 0;
-    header->ranges[0].size = 0;
-    header->ranges[1].start = 0;
-    header->ranges[1].size = 0;
-    header->ranges[2].start = 0;
-    header->ranges[2].size = 0;
-    header->ranges[3].start = 0;
-    header->ranges[3].size = 0;
-    header->ranges[4].start = 0;
-    header->ranges[4].size = 0;
-    header->ranges[5].start = 0;
-    header->ranges[5].size = 0;
-}
 // @address 0x1b1020 cache_files_verify_header_rsa_signature
 extern "C" unsigned char cache_files_verify_header_rsa_signature(const s_cache_file_header *header)
 {
@@ -549,7 +529,7 @@ extern "C" unsigned char cache_files_verify_header_rsa_signature(const s_cache_f
     if (header->header_signature == k_cache_file_header_signature && header->footer_signature == k_cache_file_footer_signature)
     {
         s_cache_file_header copy;
-        cache_files_header_construct(&copy);
+        cache_file_header_construct(&copy);
         memcpy(&copy, header, sizeof(copy));
         cache_file_builder_security_clean_header(&copy);
         cache_file_header_to_disk(&copy);
@@ -796,9 +776,9 @@ static __forceinline void global_preferences_invalidate_maps()
 }
 static __forceinline void cache_file_close()
 {
-    if (xenon_game_state_globals.active_file_index != -1) {
+    if (cache_file_table_of_contents.open_map_file_index != -1) {
         cache_file_block_until_not_busy();
-        xenon_game_state_globals.active_file_index = -1;
+        cache_file_table_of_contents.open_map_file_index = -1;
     }
 }
 // @address 0x2069e8 scenario_tags_apply_sound_fixes

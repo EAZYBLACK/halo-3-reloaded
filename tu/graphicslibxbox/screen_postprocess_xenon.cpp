@@ -701,7 +701,7 @@ c_rasterizer::e_surface c_screen_postprocess::postprocess_bloom_buffer(c_rasteri
     }
     return (c_rasterizer::e_surface)bloom;
 }
-// @address 0x461608 ?get_current_depth_of_field_parameters@s_depth_of_field@@TODO
+// @address 0x461608 ?get_current_depth_of_field_parameters@s_depth_of_field@@QBA_NPBUs_observer_depth_of_field@@PAM11PEIAM@Z
 bool s_depth_of_field::get_current_depth_of_field_parameters(const s_observer_depth_of_field *source, float *center,
     // match: 0x461608: pointer __restrict qualifier prevents alias reload
     float *inv_scale, float *half_width, float *__restrict value) const

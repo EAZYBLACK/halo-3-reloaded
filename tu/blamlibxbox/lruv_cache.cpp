@@ -7,7 +7,7 @@
 // @address 0x1114b8 ?lruv_block_new_at_index@@YAJPAUs_lruv_cache@@JJPAUs_lruv_cache_hole@@J@Z
 // @address 0x111610 lruv_block_initialize
 // @address 0x151a78 lruv_block_new
-// @address 0x297a70 lruv_complete_request
+// @address 0x297a70 simple_read_file_ex_completion_routine
 // @address 0x297aa8 ?lruv_new@@YAPAUs_lruv_cache@@PBDJJJPAXP6AX1J_N@ZP6A_N1J@ZP6AE1J@ZPAVc_allocation_base@@J@Z
 // @address 0x297bd8 ?lruv_setup@@YAXPAUs_lruv_cache@@PBDJPAXP6AX2J_N@ZP6A_N2J@ZP6AE2J@ZPAVc_allocation_base@@J@Z
 // @address 0x297c80 ?lruv_delete@@YAXPAUs_lruv_cache@@@Z
@@ -33,6 +33,7 @@
 #include "memory/lruv_cache_types.h"
 
 #include "memory/lruv_cache_internal.h"
+#include "cseries/async_file_overlapped_windows.h"
 
 struct s_lruv_cache_hole
 {
@@ -71,13 +72,14 @@ void lruv_idle(s_lruv_cache *cache)
     internal_critical_section_leave(critical_section);
 }
 
-extern "C" void lruv_complete_request(long result_a, long result_b, s_lruv_completion_context *context)
+extern "C" void simple_read_file_ex_completion_routine(
+    unsigned long error_code, unsigned long bytes_transferred, s_async_read_context *context)
 {
-    s_lruv_completion *completion = context->completion;
+    s_simple_read_file_ex_overlapped_result *completion = context->completion;
     if (completion)
     {
-        completion->result_a = result_a;
-        completion->result_b = result_b;
+        completion->error_code = error_code;
+        completion->bytes_transferred = bytes_transferred;
         completion->done.set(1);
     }
 }

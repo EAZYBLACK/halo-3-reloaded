@@ -1,7 +1,7 @@
 #ifndef TAG_FILES_TAG_RESOURCE_CACHE_PAGING_H
 #define TAG_FILES_TAG_RESOURCE_CACHE_PAGING_H
 
-#include "cache/tag_resource_paging_task.h"
+#include "cache/cache_file_decompressor.h"
 
 // Functions defined in tu/blamlibxbox/tag_resource_cache_paging.cpp.
 
@@ -64,24 +64,15 @@ extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_res
 
 class c_tag_resource_page_datum;
 struct s_tag_resource_page_hash_pair;
-struct s_tag_resource_paging_fiber;
-struct tag_resource_cache_paging_decoder_state;
 
 extern "C" void tag_resource_page_handle_lruv_delete(void *context, long handle, bool release);
 extern "C" unsigned char tag_resource_page_datum_is_unavailable(const c_tag_resource_page_datum *page);
 extern "C" int tag_resource_page_compute_hash(const char *data, unsigned long size, bool salted, s_tag_resource_page_hash_pair *pair);
 extern "C" void tag_resource_page_table_flush_page_data(c_tag_resource_page_table *table, unsigned int handle);
 extern "C" void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
-extern "C" void tag_resource_paging_fiber_dispose(s_tag_resource_paging_fiber *context);
-extern "C" int tag_resource_cache_paging_decoder_get_byte(tag_resource_cache_paging_decoder_state *state);
 extern "C" bool tag_resource_page_table_reserve_page_data(c_tag_resource_page_table *table,
     long handle,
     c_tag_resource_page_table_io_listener *listener);
-extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_resource_cache_paging_decoder_state *state);
-extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_resource_cache_paging_decoder_state *state);
-extern "C" void __stdcall tag_resource_cache_paging_decoder_handle_fiber(void *decoder_state);
-extern "C" void tag_resource_cache_paging_decoder_initialize_literal_table(tag_resource_cache_paging_decoder_state *state, int *a, int *b, int *c);
-extern "C" void tag_resource_cache_paging_decoder_decode_stream(tag_resource_cache_paging_decoder_state *state);
 
 template<typename> class c_basic_buffer;
 class c_tag_resource_page_datum;
@@ -89,8 +80,5 @@ class c_tag_resource_page_datum;
 extern "C" void tag_resource_page_handle_pending_flags(c_io_result *pending_flag_receiver, c_tag_resource_page_datum page_datum);
 extern "C" void tag_resource_page_table_restore_page(c_tag_resource_page_table *table, long handle, c_basic_buffer<void> buffer, bool verify,
     c_tag_resource_page_table_io_listener *listener);
-extern c_tag_resource_paging_secondary_task g_tag_resource_paging_secondary_context;
-extern "C" void *tag_resource_paging_get_task_context(void);
-extern "C" void *tag_resource_paging_get_secondary_context(void);
 
 #endif // TAG_FILES_TAG_RESOURCE_CACHE_PAGING_H

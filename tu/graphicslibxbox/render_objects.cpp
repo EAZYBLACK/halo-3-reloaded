@@ -350,7 +350,7 @@ extern "C" void structure_compute_cluster_distances(s_cluster_reference source, 
   globals_end[-1].cluster_marker_initialized = false;
 }
 
-// @address 0x1758d0 ?get_atmosphere_setting@c_atmosphere_fog_interface@@TODO
+// @address 0x1758d0 ?get_atmosphere_setting@c_atmosphere_fog_interface@@SAPAUc_atmosphere_setting@@Us_cluster_reference@@PAPBD@Z
 c_atmosphere_setting *c_atmosphere_fog_interface::get_atmosphere_setting(s_cluster_reference reference, const char **out_name)
 {
   c_atmosphere_setting *result = 0;
@@ -1295,7 +1295,7 @@ static __forceinline s_object_marker_globals *render_objects_get_subpart_state()
     return &g_object_marker_globals[render_objects_thread_index() - 1];
 }
 
-// @address 0x186188 ?expand_sky_object@c_visibility_collection@@TODO
+// @address 0x186188 ?expand_sky_object@c_visibility_collection@@SAXJ@Z
 void c_visibility_collection::expand_sky_object(long render)
 {
     if (c_visible_items::m_items.skies.m_count != 0)

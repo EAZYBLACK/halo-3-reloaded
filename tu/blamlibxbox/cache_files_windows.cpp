@@ -1,5 +1,6 @@
 // blamlibxbox/cache_files_windows.obj: from the records 0x81ac8 0x81c70 0x81dc8 0x81e90 0x81f88 0x84310 0x1b3790 0x1f3018 0x1f31c0 0x1f3228 0x1f33e8 0x1f3500 0x1f36d8 0x1f3828 0x1f38b8 0x1f39b8 0x1f3a00 0x1f3b00 0x1f3bf8 0x1f3df8 0x1f43d0 0x1f4460 0x1f44c8 0x1f4530 0x1f4698 0x1f46e8 0x1f4778 0x1f5280 0x1f5390 0x1f54c8 0x1f5750 0x1f5828 0x1f5970 0x1f5aa0 0x1f5af0 0x1f5c40 0x1f5ca8 0x1f5d50 0x70b8c0 0x1f4848
 #include "cache/cache_files_windows_async.h"
+#include "cache/cache_file_codec_work.h"
 #include "cache/cache_file_byte_swap.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "cache/cache_file_lifecycle.h"
@@ -41,7 +42,6 @@
 #include "shell/utility_drive.h"
 #include "math/real_constant_pool_access.h"
 #include "saved_games/game_state_procs_externs.h"
-#include "interface/gui_custom_bitmap_storage_hash_types.h"
 #include "multithreading/synchronized_value.h"
 #include "saved_games/game_state_xenon_types.h"
 #include "cache/cache_files_pending_load_types.h"
@@ -115,11 +115,11 @@ struct s_async_close_file_task : s_async_task
     __forceinline s_async_close_file_task() {}
 };
 
-enum e_cache_file_level
+enum e_cache_file_shared_file_type
 {
-    _cache_file_level_mainmenu = 0,
-    _cache_file_level_multiplayer = 1,
-    _cache_file_level_campaign = 2
+    _shared_file_mainmenu = 0,
+    _shared_file_multiplayer = 1,
+    _shared_file_campaign = 2
 };
 
 struct s_cache_files_windows_copy_task : s_async_task
@@ -135,11 +135,6 @@ struct s_cache_files_windows_write_header_task : s_async_task
 struct s_cache_files_windows_create_task : s_create_file_task
 {
     __forceinline s_cache_files_windows_create_task() {}
-};
-
-struct s_cache_files_windows_copy_request : s_cache_files_windows_cached_map
-{
-    __forceinline s_cache_files_windows_copy_request() {}
 };
 
 static __forceinline s_file_handle cache_files_windows_handle_from_slot(void *handle)
@@ -187,45 +182,45 @@ extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(s_
 
 // 0x1f31c0
 
-// @address 0x203690 ?finish@s_cache_files_windows_stream_state@@UAA_NPAV?$c_basic_buffer@X@@@Z
-bool s_cache_files_windows_stream_state::finish(c_basic_buffer<void> *result)
+// @address 0x203690 ?finish@c_cache_file_copy_fake_decompressor@@UAA_NPAV?$c_basic_buffer@X@@@Z
+bool c_cache_file_copy_fake_decompressor::finish(c_basic_buffer<void> *out_decompressed_buffer)
 {
-  unsigned char done = cache_files_windows_test_wait_request(this);
-  while (done == 0) {
-    done = cache_files_windows_test_wait_request(this);
+  bool done = check_for_doneness();
+  while (!done) {
+    done = check_for_doneness();
   }
-  result->m_address = 0;
-  result->m_size = 0;
-  return valid;
+  out_decompressed_buffer->m_address = 0;
+  out_decompressed_buffer->m_size = 0;
+  return m_running_success;
 }
 
-// @address 0x2036f8 cache_files_windows_test_wait_request
-extern "C" unsigned char cache_files_windows_test_wait_request(s_cache_files_windows_stream_state *request)
+// @address 0x2036f8 ?check_for_doneness@c_cache_file_copy_fake_decompressor@@QAA_NXZ
+bool c_cache_file_copy_fake_decompressor::check_for_doneness()
 {
-  if (request->io_pending.peek() != 0) {
-    if (request->completion.result.done.peek() == 0)
+  if (m_copy_in_progress.peek() != 0) {
+    if (m_overlapped_result.done.peek() == 0)
       SleepEx(0,1);
-    if (request->completion.result.done.peek() != 0) {
-      request->io_pending.set(0);
+    if (m_overlapped_result.done.peek() != 0) {
+      m_copy_in_progress.set(0);
 #if !defined(_XBOX) || defined(__clang__)
       // Resume offsets and the running checksum must cover the same complete writes.
-      if (request->completion.result.result_a != 0 || request->completion.result.result_b != request->completion.size)
-        request->valid = false;
+      if (m_overlapped_result.error_code != 0 || m_overlapped_result.bytes_transferred != m_overlapped_result.bytes_requested)
+        m_running_success = false;
       else {
         __lwsync();
-        _InterlockedExchangeAdd(&request->bytes_done.value, request->completion.size);
+        _InterlockedExchangeAdd(&m_copy_bytes_progress.value, m_overlapped_result.bytes_requested);
       }
 #else
-      if ((unsigned long)request->completion.result.result_a == 0) {
-        long size=request->completion.result.result_b;
-        request->valid &= ((size - request->completion.size) == 0);
+      if ((unsigned long)m_overlapped_result.error_code == 0) {
+        long size=m_overlapped_result.bytes_transferred;
+        m_running_success &= ((size - m_overlapped_result.bytes_requested) == 0);
         __lwsync();
-        _InterlockedExchangeAdd(&request->bytes_done.value,size);
+        _InterlockedExchangeAdd(&m_copy_bytes_progress.value,size);
       }
 #endif
     }
   }
-  return request->io_pending.peek() == 0;
+  return m_copy_in_progress.peek() == 0;
 }
 
 // 0x1f36d8
@@ -256,8 +251,8 @@ extern "C" long cache_file_read_ex(long index, long offset, long size, void *buf
     c_synchronized_long *bytes_read, c_synchronized_long *done)
 #endif
 {
-    long file_offset = xenon_game_state_globals.files[xenon_game_state_globals.active_file_index].header.map_file_offsets[index];
-    void *file_handle = xenon_game_state_globals.files[xenon_game_state_globals.active_file_index].handle;
+    long file_offset = cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].header.map_file_offsets[index];
+    void *file_handle = cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].handle;
     long result = -1;
     if (file_offset != -1) {
 #if !defined(_XBOX) || defined(__clang__)
@@ -311,8 +306,8 @@ unsigned char g_cache_files_enabled;
 bool g_cache_file_should_read_from_maps_directory;
 #endif
 
-// @address 0x203ee0 cache_files_windows_is_caching_enabled
-extern "C" bool cache_files_windows_is_caching_enabled()
+// @address 0x203ee0 cache_files_running_off_dvd
+extern "C" bool cache_files_running_off_dvd()
 {
     return CACHE_FILES_OVERRIDE || (CACHE_FILES_ENABLED && !g_utility_drive_mounted);
 }
@@ -408,7 +403,7 @@ s_cache_file_copy_globals cache_file_copy_globals;
 }
 
 #if !defined(_XBOX) || defined(__clang__)
-static bool g_cache_files_windows_stopping;
+static bool g_cache_files_stopping;
 #endif
 
 // @address 0x204930 cache_files_copy_stop
@@ -417,13 +412,13 @@ extern "C" void cache_files_copy_stop(const char *path)
     long status = cache_files_get_file_status(path);
     if (status == 2 || status == 1)
     {
-        if (map_names_are_equal(path, cache_file_copy_globals.m_cached_maps[0].name.m_string))
+        if (map_names_are_equal(path, cache_file_copy_globals.current_request.map_name.m_string))
         {
-            cache_files_windows_cancel_active_copy();
+            cache_files_copy_halt();
         }
-        else if (map_names_are_equal(path, cache_file_copy_globals.m_cached_maps[1].name.m_string))
+        else if (map_names_are_equal(path, cache_file_copy_globals.pending_request.map_name.m_string))
         {
-            cache_file_copy_globals.m_cached_maps[1].level = 0;
+            cache_file_copy_globals.pending_request.action = 0;
         }
     }
 }
@@ -439,7 +434,7 @@ extern "C" long cache_files_get_current_load_action(const char *path)
     current_name.m_string[0] = 0;
     canonicalize_map_path(cache_file_copy_globals.copying_map_file_path.m_string, &current_name);
     if (::csstricmp((char const *)(path_name.m_string), (char const *)(current_name.m_string)) == 0)
-        result = cache_file_copy_globals.m_cached_maps[0].level;
+        result = cache_file_copy_globals.current_request.action;
     return result;
 }
 
@@ -452,9 +447,9 @@ extern "C" long cache_files_get_pending_load_action(const char *path)
     canonicalize_map_path(path, &path_name);
     c_static_string<256> cached_name;
     cached_name.m_string[0] = 0;
-    canonicalize_map_path(cache_file_copy_globals.m_cached_maps[1].name.m_string, &cached_name);
+    canonicalize_map_path(cache_file_copy_globals.pending_request.map_name.m_string, &cached_name);
     if (::csstricmp((char const *)(path_name.m_string), (char const *)(cached_name.m_string)) == 0)
-        result = cache_file_copy_globals.m_cached_maps[1].level;
+        result = cache_file_copy_globals.pending_request.action;
     return result;
 }
 
@@ -505,7 +500,7 @@ s_failed_map *result=0;
 c_static_string<256> canonical_path;
 canonicalize_map_path(path,&canonical_path);
 for(unsigned long i=0;i<8;i++) {
-s_failed_map *failed_map=&xenon_game_state_globals.failed_maps[i];
+s_failed_map *failed_map=&cache_file_table_of_contents.failed_maps[i];
 if(strcmp(canonical_path.m_string,failed_map->map_name.m_string)==0) { result=failed_map; break; }
 }
 return result;
@@ -523,7 +518,7 @@ void cache_file_map_has_failed(const char *path, long load_action)
     if (!failed_map)
     {
         unsigned long offset = 0;
-        s_failed_map *candidate = xenon_game_state_globals.failed_maps;
+        s_failed_map *candidate = cache_file_table_of_contents.failed_maps;
         do
         {
             if (candidate->map_name.m_string[0] == 0)
@@ -537,7 +532,7 @@ void cache_file_map_has_failed(const char *path, long load_action)
             }
             offset += sizeof(s_failed_map);
             candidate++;
-        } while (offset < sizeof(xenon_game_state_globals.failed_maps));
+        } while (offset < sizeof(cache_file_table_of_contents.failed_maps));
 
         if (!failed_map)
             return;
@@ -551,38 +546,34 @@ void cache_file_map_has_failed(const char *path, long load_action)
     find_failed_map(path);
 }
 
-// @address 0x77de9c g_cache_files_windows_stream_state
-// PC build only: on Xbox open() is the shared ICF body at 0x42d380 (li r3,1; blr: returns true) and game_state_procs
+// @address 0x77de9c g_copy_decompressor
+// PC build only: on Xbox begin() is the shared ICF body at 0x42d380 (li r3,1; blr: returns true) and game_state_procs
 // constructs the object.
 #if !defined(_XBOX) || defined(__clang__)
-#ifdef HALO3_64BIT
-bool s_cache_files_windows_stream_state::open(c_basic_buffer<void> source_position)
-#else
-bool s_cache_files_windows_stream_state::open(unsigned __int64 source_position)
-#endif
+bool c_cache_file_copy_fake_decompressor::begin(c_basic_buffer<void> output_buffer)
 {
     return true;
 }
 
-s_cache_files_windows_stream_state g_cache_files_windows_stream_state;
+c_cache_file_copy_fake_decompressor g_copy_decompressor;
 #endif
 
 
-// @address 0x205810 cache_files_windows_get_active_copy_progress
-extern "C" bool cache_files_windows_get_active_copy_progress(float *progress_out)
+// @address 0x205810 cache_files_copy_in_progress_internal
+extern "C" bool cache_files_copy_in_progress_internal(float *progress_out)
 {
     bool result = false;
     float progress = 0.0f;
     if (cache_file_copy_globals.copy_state != 0) {
-        if (cache_file_copy_globals.copy_state < _cache_file_copy_stream_finished) {
+        if (cache_file_copy_globals.copy_state < _cache_copy_state_finish_copy_from_thread) {
             progress = 0.0f;
         } else {
-            if (g_cache_files_windows_stream_state.active) {
-                unsigned long done = g_cache_files_windows_stream_state.bytes_done.value;
+            if (g_copy_decompressor.m_overall_copy_in_progress) {
+                unsigned long done = g_copy_decompressor.m_copy_bytes_progress.value;
                 __lwsync();
 
                 progress = (float)done / (float)cache_file_copy_globals.source_file_size;
-            } else if (cache_file_copy_globals.copy_state > _cache_file_copy_chunk_copied) {
+            } else if (cache_file_copy_globals.copy_state > _cache_copy_state_verify_copy_map_data) {
                 progress = 1.0f;
             } else if (cache_file_copy_globals.source_file_size != 0) {
                 progress = (float)cache_file_copy_globals.total_copy_bytes_transferred / (float)cache_file_copy_globals.source_file_size;
@@ -590,7 +581,7 @@ extern "C" bool cache_files_windows_get_active_copy_progress(float *progress_out
         }
         result = true;
     } else {
-        if (cache_file_copy_globals.m_cached_maps[1].name.m_string[0] != 0)
+        if (cache_file_copy_globals.pending_request.map_name.m_string[0] != 0)
             result = true;
         progress = 0.0f;
     }
@@ -612,25 +603,25 @@ extern "C" float cache_files_individual_map_progress(const char *path)
     if (status == 3) {
         result = real_constant_pool_one();
     } else if (status == 2 && map_names_are_equal(cache_file_copy_globals.copying_map_file_path.m_string, path)) {
-        cache_files_windows_get_active_copy_progress(&progress);
+        cache_files_copy_in_progress_internal(&progress);
         result = progress;
     }
     return result;
 }
 
-// @address 0x205a58 cache_files_windows_cancel_active_copy
-void cache_files_windows_cancel_active_copy(void)
+// @address 0x205a58 cache_files_copy_halt
+void cache_files_copy_halt(void)
 {
     long countdown = cache_file_copy_globals.copy_state;
     if (countdown == 0)
         return;
-    unsigned char at_limit = (countdown >= _cache_file_copy_cancel);
+    unsigned char at_limit = (countdown >= _cache_copy_state_halt);
     if (at_limit != 0)
         return;
     __lwsync();
     _InterlockedExchange(&cache_file_copy_globals.copy_abort_signal.value, 1);
-    cache_file_copy_globals.finish_reason = _cache_file_copy_cancelled;
-    cache_file_copy_globals.copy_state = _cache_file_copy_cancel;
+    cache_file_copy_globals.finish_reason = _cache_copy_finish_reason_cancelled;
+    cache_file_copy_globals.copy_state = _cache_copy_state_halt;
 }
 
 
@@ -641,9 +632,9 @@ GetSystemTimeAsFileTime(&time);
 memcpy(date, &time, sizeof(*date));
 }
 
-static __forceinline s_cached_map_file *cache_files_windows_map_file_get(long index)
+static __forceinline s_cached_map_file *cached_map_file_get(long index)
 {
-s_cached_map_file *result=&xenon_game_state_globals.files[index];
+s_cached_map_file *result=&cache_file_table_of_contents.cached_map_files[index];
 return result;
 }
 
@@ -657,8 +648,8 @@ cache_files_windows_current_file_time(&current_date);
 if(best_index==-1) result=true;
 else if(new_index==-1) result=false;
 else {
-s_cached_map_file *best=cache_files_windows_map_file_get(best_index);
-s_cached_map_file *next=cache_files_windows_map_file_get(new_index);
+s_cached_map_file *best=cached_map_file_get(best_index);
+s_cached_map_file *next=cached_map_file_get(new_index);
 if(CompareFileTime((const FILETIME *)&best->header.slot_modification_date, (const FILETIME *)&current_date)>0) result=false;
 else if(CompareFileTime((const FILETIME *)&next->header.slot_modification_date, (const FILETIME *)&current_date)>0) result=true;
 else if ((unsigned long)::cached_map_file_get_size((e_map_file_index)best_index) <
@@ -668,7 +659,8 @@ else if(CompareFileTime((const FILETIME *)&next->header.slot_modification_date, 
 return result;
 }
 
-static __forceinline bool cache_files_windows_map_files_enabled()
+// cache_files_running_off_dvd as inlined here: maps are read straight from the disc.
+static __forceinline bool cache_files_windows_running_off_dvd()
 {
     bool enabled = CACHE_FILES_OVERRIDE || (CACHE_FILES_ENABLED && !g_utility_drive_mounted);
     return enabled;
@@ -689,12 +681,12 @@ enum e_map_file_index cached_map_files_find_free_map(long size, short type)
     default: __assume(0);
     }
     for (long index = first; index <= last; ++index) {
-        if (xenon_game_state_globals.active_file_index != index && xenon_game_state_globals.pending_file_index != index) {
+        if (cache_file_table_of_contents.open_map_file_index != index && cache_file_table_of_contents.locked_map_file_index != index) {
             if (::cached_map_file_get_size((e_map_file_index)index) >= (unsigned long)size && new_slot_is_better_fit(best,
         index)) best = index;
         }
     }
-    if (cache_files_windows_map_files_enabled()) cached_map_file_close(best);
+    if (cache_files_windows_running_off_dvd()) cached_map_file_close(best);
     return (e_map_file_index)best;
 }
 
@@ -703,11 +695,6 @@ enum e_map_file_index cached_map_files_find_free_map(long size, short type)
 
 // 0x1f3bf8
 
-
-static __forceinline bool cache_files_windows_override_enabled()
-{
-    return CACHE_FILES_OVERRIDE || (CACHE_FILES_ENABLED && !g_utility_drive_mounted);
-}
 
 static __forceinline bool cache_files_windows_file_handle_valid(void *file_handle)
 {
@@ -723,9 +710,9 @@ extern "C" bool cached_map_file_open(s_cached_map_file *file, const char *path)
     file->overlapped_handle = (void *)-1;
 #endif
     bool result = false;
-    unsigned long access = cache_files_windows_override_enabled() ? 1 : 11;
-    e_file_open_disposition disposition = (e_file_open_disposition)(cache_files_windows_override_enabled() ? 0 : 3);
-    unsigned long attributes = cache_files_windows_override_enabled() ? 1 : 17;
+    unsigned long access = cache_files_windows_running_off_dvd() ? 1 : 11;
+    e_file_open_disposition disposition = (e_file_open_disposition)(cache_files_windows_running_off_dvd() ? 0 : 3);
+    unsigned long attributes = cache_files_windows_running_off_dvd() ? 1 : 17;
     c_synchronized_long done(0);
     s_create_file_task task;
     async_create_file(path, access, disposition, attributes, _async_category_none,
@@ -787,7 +774,7 @@ static __forceinline long cache_files_windows_async_close_file(
 // @address 0x205f00 cached_map_file_close
 extern "C" void cached_map_file_close(long index)
 {
-    s_cached_map_file *file = cache_files_windows_map_file_get(index);
+    s_cached_map_file *file = cached_map_file_get(index);
 #if !defined(_XBOX) || defined(__clang__)
     // Closing can yield to idle callbacks. Detach first so a nested close
     // cannot retire this slot twice or clear a newly opened map's header.
@@ -831,12 +818,12 @@ extern "C" void cached_map_file_close(long index)
 }
 
 
-static __forceinline const cache_files_windows_range *cache_files_windows_range_find(long x)
+static __forceinline const s_map_file_table *find_map_file_table_entry(long x)
 {
-  const cache_files_windows_range *result = 0;
+  const s_map_file_table *result = 0;
   for (unsigned long i = 0; i < 5; i++) {
-    const cache_files_windows_range *range = &k_cache_file_ranges[i];
-    if (x >= range->minimum && x <= range->maximum) {
+    const s_map_file_table *range = &g_map_file_table[i];
+    if (x >= range->map_file_index_start && x <= range->map_file_index_end) {
       result = range;
       break;
     }
@@ -847,9 +834,9 @@ static __forceinline const cache_files_windows_range *cache_files_windows_range_
 unsigned long cached_map_file_get_size(enum e_map_file_index index)
 {
   long result = 0;
-  const cache_files_windows_range *range = cache_files_windows_range_find(((long)index));
+  const s_map_file_table *range = find_map_file_table_entry(((long)index));
   if (range)
-    result = range->value;
+    result = range->size;
   return (unsigned long)(result);
 }
 
@@ -869,7 +856,7 @@ void cached_map_file_get_path(e_map_file_index index, char *path, unsigned int s
 {
     // match: 0x206080: strncpy gets li r5,256 and the terminator is stb 0xff(path); without it size stays in r29 and path+size-1 is computed
     __assume(size == 256);
-    const cache_files_windows_range *range = cache_files_windows_range_find(index);
+    const s_map_file_table *range = find_map_file_table_entry(index);
     strncpy(path, "", size);
     path[size - 1] = 0;
     if (range)
@@ -893,8 +880,8 @@ extern "C" void copy_and_strip_suffix(const char *src, char *dst)
     ::csstrnlwr((char *)(dst), 256);
 }
 
-// @address 0x91f88 cache_files_windows_is_external_map_path
-extern "C" bool cache_files_windows_is_external_map_path(const char *path)
+// @address 0x91f88 levels_path_is_dlc
+extern "C" bool levels_path_is_dlc(const char *path)
 {
     return strstr(path, ":\\") != NULL && strstr(path, cache_files_map_directory()) == NULL;
 }
@@ -907,7 +894,7 @@ extern "C" void canonicalize_map_path(const char *path, c_static_string<256> *bu
     const char *name;
     const char *last;
 
-    if (cache_files_windows_is_external_map_path(path)) {
+    if (levels_path_is_dlc(path)) {
         // TU2: a map redirected into a map pack keeps its own (map directory) name as its canonical path
         char unredirected_path[256];
         unredirected_path[0] = 0;
@@ -945,49 +932,49 @@ extern "C" bool map_names_are_equal(const char *path_a, const char *path_b)
 
 static __forceinline void cache_files_windows_report_io_error(bool success) { if (!success) g_last_io_error = GetLastError(); }
 
-// @address 0x2034e8 ?read@s_cache_files_windows_stream_state@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
-bool s_cache_files_windows_stream_state::read(c_basic_buffer<void> source, c_basic_buffer<void> *out)
+// @address 0x2034e8 ?decompress_buffer@c_cache_file_copy_fake_decompressor@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
+bool c_cache_file_copy_fake_decompressor::decompress_buffer(c_basic_buffer<void> input_buffer, c_basic_buffer<void> *out_decompressed_buffer)
 {
-    unsigned char done = cache_files_windows_test_wait_request(this);
-    while (done == 0) {
-        done = cache_files_windows_test_wait_request(this);
+    bool done = check_for_doneness();
+    while (!done) {
+        done = check_for_doneness();
     }
-    if (valid != 0) {
-        long offset = bytes_done.peek();
-        s_lruv_completion_context *context = &overlapped;
-        s_cache_files_windows_completion *write_completion = &completion;
-        long size = (long)source.m_size;
+    if (m_running_success != 0) {
+        long offset = m_copy_bytes_progress.peek();
+        s_async_read_context *context = &m_overlapped;
+        s_simple_read_file_ex_overlapped_result *overlapped_result = &m_overlapped_result;
+        long size = (long)input_buffer.m_size;
         context->offset = offset;
-        context->completion = &write_completion->result;
+        context->completion = overlapped_result;
         context->offset_high = 0;
-        write_completion->size = size;
-        write_completion->result.done.set(0);
-        c_basic_buffer<void> destination = buffer;
-        memcpy((void *)destination.m_address, source.m_address, source.m_size);
-        bool success = WriteFileEx(file_handle, (const void *)destination.m_address, size, (OVERLAPPED *)context,
-        (LPOVERLAPPED_COMPLETION_ROUTINE)lruv_complete_request) != 0;
+        overlapped_result->bytes_requested = size;
+        overlapped_result->done.set(0);
+        c_basic_buffer<void> destination = m_copy_buffer;
+        memcpy((void *)destination.m_address, input_buffer.m_address, input_buffer.m_size);
+        bool success = WriteFileEx(m_output_file, (const void *)destination.m_address, size, (OVERLAPPED *)context,
+        (LPOVERLAPPED_COMPLETION_ROUTINE)simple_read_file_ex_completion_routine) != 0;
         if (success) {
-            io_pending.set(1);
+            m_copy_in_progress.set(1);
         } else {
             cache_files_windows_report_io_error(success);
-            valid = 0;
+            m_running_success = 0;
         }
-        done = cache_files_windows_test_wait_request(this);
-        while (done == 0) {
-            done = cache_files_windows_test_wait_request(this);
+        done = check_for_doneness();
+        while (!done) {
+            done = check_for_doneness();
         }
-        if (valid != 0) {
+        if (m_running_success != 0) {
             union { unsigned __int64 value; struct { unsigned long high, low; } words; } hash;
             hash.value = 0;
-            *out = source;
+            *out_decompressed_buffer = input_buffer;
             unsigned long count = (unsigned long)size >> 3;
             for (unsigned long i = 0; i < count; i++) {
-                hash.value ^= ((const unsigned __int64 *)source.m_address)[i];
+                hash.value ^= ((const unsigned __int64 *)input_buffer.m_address)[i];
             }
-            checksum = checksum ^ hash.words.high ^ hash.words.low;
+            m_running_checksum = m_running_checksum ^ hash.words.high ^ hash.words.low;
         }
     }
-    return valid;
+    return m_running_success;
 }
 
 // 0x1f33e8
@@ -998,15 +985,15 @@ extern "C" void cache_files_initialize(void)
     // The disc is already on disk. Use the engine's direct, read-only handles
     // instead of reserving 15 Xbox copy slots in each PC data directory.
     CACHE_FILES_OVERRIDE = true;
-    g_cache_files_windows_stopping = false;
+    g_cache_files_stopping = false;
 #else
     CACHE_FILES_OVERRIDE = !CACHE_FILES_ENABLED || !g_utility_drive_mounted;
 #endif
-    memset(&xenon_game_state_globals, 0, sizeof(xenon_game_state_globals));
+    memset(&cache_file_table_of_contents, 0, sizeof(cache_file_table_of_contents));
     memset(&cache_file_copy_globals, 0, sizeof(cache_file_copy_globals));
-    xenon_game_state_globals.active_file_index = -1;
-    xenon_game_state_globals.pending_file_index = -1;
-    xenon_game_state_globals.cached_map_file_index = -1;
+    cache_file_table_of_contents.open_map_file_index = -1;
+    cache_file_table_of_contents.locked_map_file_index = -1;
+    cache_file_table_of_contents.pending_map_file_index = -1;
     cache_file_copy_globals.copy_task_is_done.set(1);
     cache_file_copy_globals.copy_task_id = -1;
     cache_file_copy_globals.copying_to_map_file_index = -1;
@@ -1024,14 +1011,14 @@ extern "C" bool cache_file_open(const char *path, s_cache_file_header *header)
     bool result = false;
     // TU2: an external (storage device) map is always reopened, so a stale handle from an earlier mount
     // is closed first
-    if (cache_files_windows_is_external_map_path(path) && cache_files_windows_is_caching_enabled())
+    if (levels_path_is_dlc(path) && cache_files_running_off_dvd())
     {
         long stale_file_index = cached_map_files_find_map(path);
         if (stale_file_index != -1)
             cached_map_file_close(stale_file_index);
     }
     long file_index = cached_map_files_find_map(path);
-    if (cache_files_windows_is_external_map_path(path))
+    if (levels_path_is_dlc(path))
         content_catalogue_open_dlc(path, true);
     bool enabled = CACHE_FILES_OVERRIDE || (CACHE_FILES_ENABLED && !g_utility_drive_mounted);
     if (enabled)
@@ -1042,13 +1029,13 @@ extern "C" bool cache_file_open(const char *path, s_cache_file_header *header)
 #if !defined(_XBOX) || defined(__clang__)
             // Direct opens bypass the copy allocator. Respect its active and
             // pending owners before replacing the old map's three handles.
-            while (file_index == xenon_game_state_globals.active_file_index ||
-                   file_index == xenon_game_state_globals.pending_file_index)
+            while (file_index == cache_file_table_of_contents.open_map_file_index ||
+                   file_index == cache_file_table_of_contents.locked_map_file_index)
                 ++file_index;
-            if (xenon_game_state_globals.cached_map_file_index == file_index)
+            if (cache_file_table_of_contents.pending_map_file_index == file_index)
             {
-                xenon_game_state_globals.cached_map_file_index = NONE;
-                xenon_game_state_globals.cached_map_level = NONE;
+                cache_file_table_of_contents.pending_map_file_index = NONE;
+                cache_file_table_of_contents.pending_action = NONE;
             }
             cached_map_file_close(file_index);
 #endif
@@ -1058,8 +1045,8 @@ extern "C" bool cache_file_open(const char *path, s_cache_file_header *header)
     }
     if (file_index != -1)
     {
-        xenon_game_state_globals.active_file_index = file_index;
-        *header = xenon_game_state_globals.files[file_index].header;
+        cache_file_table_of_contents.open_map_file_index = file_index;
+        *header = cache_file_table_of_contents.cached_map_files[file_index].header;
         result = true;
     }
     return result;
@@ -1069,43 +1056,23 @@ extern "C" {
 
 
 }
-static __forceinline void cache_files_windows_header_construct(s_cache_file_header *header)
-{
-    header->source_path[0] = 0;
-    header->build[0] = 0;
-    header->name[0] = 0;
-    header->tag_path[0] = 0;
-    header->creator_name[0] = 0;
-    header->ranges[0].start = 0;
-    header->ranges[0].size = 0;
-    header->ranges[1].start = 0;
-    header->ranges[1].size = 0;
-    header->ranges[2].start = 0;
-    header->ranges[2].size = 0;
-    header->ranges[3].start = 0;
-    header->ranges[3].size = 0;
-    header->ranges[4].start = 0;
-    header->ranges[4].size = 0;
-    header->ranges[5].start = 0;
-    header->ranges[5].size = 0;
-}
-static __forceinline e_map_file_index cached_map_file_index_from_level(long level)
+static __forceinline e_map_file_index cached_map_file_get_shared_index(long level)
 {
     e_map_file_index index = _map_file_index_none;
     switch (level)
     {
-    case _cache_file_level_mainmenu: index = _map_file_index_mainmenu; break;
-    case _cache_file_level_multiplayer: index = _map_file_index_shared; break;
-    case _cache_file_level_campaign: index = _map_file_index_single_player_shared; break;
+    case _shared_file_mainmenu: index = _map_file_index_mainmenu; break;
+    case _shared_file_multiplayer: index = _map_file_index_shared; break;
+    case _shared_file_campaign: index = _map_file_index_single_player_shared; break;
     }
     return index;
 }
-static __forceinline s_cached_map_file *cached_map_file_get_for_level(long level)
+static __forceinline s_cached_map_file *cached_map_file_get_shared(long level)
 {
     s_cached_map_file *file = 0;
-    e_map_file_index index = cached_map_file_index_from_level(level);
+    e_map_file_index index = cached_map_file_get_shared_index(level);
     if (index != _map_file_index_none)
-        file = cache_files_windows_map_file_get(index);
+        file = cached_map_file_get(index);
     return file;
 }
 static __forceinline bool cache_files_windows_read_header(const char *path, s_cache_file_header *header)
@@ -1137,12 +1104,12 @@ extern "C" void cached_map_files_open_all(bool *success_out)
     for (long level = 0; level < 3; level++)
         level_loaded[level] = true;
 
-    if (!cache_files_windows_override_enabled())
+    if (!cache_files_windows_running_off_dvd())
     {
         cached_map_files_delete(k_number_of_map_files, k_number_of_legacy_map_files);
         for (long index = 0; index < 15; index++)
         {
-            s_cached_map_file *file = &xenon_game_state_globals.files[index];
+            s_cached_map_file *file = &cache_file_table_of_contents.cached_map_files[index];
             bool found = false;
             bool valid = false;
             c_synchronized_long read_done(0);
@@ -1223,7 +1190,7 @@ extern "C" void cached_map_files_open_all(bool *success_out)
                 if (verify_header)
                 {
                     s_cache_file_header read_header;
-                    cache_files_windows_header_construct((&read_header));
+                    cache_file_header_construct((&read_header));
                     valid = cache_files_windows_read_header((&file->header)->source_path, &read_header);
                     if (valid)
                         valid = memcmp((&file->header)->digest.hashes,
@@ -1242,7 +1209,7 @@ extern "C" void cached_map_files_open_all(bool *success_out)
                             valid = level_loaded[level];
                             if (valid)
                             {
-                                s_cached_map_file *level_file = cached_map_file_get_for_level(level);
+                                s_cached_map_file *level_file = cached_map_file_get_shared(level);
                                 valid = CompareFileTime(
                                     (const FILETIME *)&(&level_file->header)->creation_date,
                                     (const FILETIME *)&file->header.shared_creation_date[level]) == 0;
@@ -1263,9 +1230,9 @@ extern "C" void cached_map_files_open_all(bool *success_out)
                 memset(&file->header, 0, sizeof(file->header));
                 switch (index)
                 {
-                case _cache_file_level_mainmenu: level_loaded[0] = false; break;
-                case _cache_file_level_multiplayer: level_loaded[1] = false; break;
-                case _cache_file_level_campaign: level_loaded[2] = false; break;
+                case _shared_file_mainmenu: level_loaded[0] = false; break;
+                case _shared_file_multiplayer: level_loaded[1] = false; break;
+                case _shared_file_campaign: level_loaded[2] = false; break;
                 }
             }
         }
@@ -1274,7 +1241,7 @@ extern "C" void cached_map_files_open_all(bool *success_out)
     {
         for (long index = 0; index < 15; index++)
         {
-            s_cached_map_file *file = &xenon_game_state_globals.files[index];
+            s_cached_map_file *file = &cache_file_table_of_contents.cached_map_files[index];
             file->handle = (void *)-1;
             file->overlapped_handle = (void *)-1;
         }
@@ -1282,12 +1249,12 @@ extern "C" void cached_map_files_open_all(bool *success_out)
         const struct
         {
             const char *path;
-            e_cache_file_level level;
+            e_cache_file_shared_file_type level;
         } levels[] =
         {
-            { "levels\\ui\\mainmenu\\mainmenu", _cache_file_level_mainmenu },
-            { "levels\\shared\\shared\\shared", _cache_file_level_multiplayer },
-            { "levels\\shared\\shared\\campaign", _cache_file_level_campaign },
+            { "levels\\ui\\mainmenu\\mainmenu", _shared_file_mainmenu },
+            { "levels\\shared\\shared\\shared", _shared_file_multiplayer },
+            { "levels\\shared\\shared\\campaign", _shared_file_campaign },
         };
         const long level_count = NUMBEROF(levels);
         for (long index = 0; index < level_count; index++)
@@ -1300,8 +1267,8 @@ extern "C" void cached_map_files_open_all(bool *success_out)
 }
 
 // @rdata 0x820398d8..0x82039960
-// @address 0x398d8 k_cache_file_ranges
-const cache_files_windows_range k_cache_file_ranges[5] =
+// @address 0x398d8 g_map_file_table
+const s_map_file_table g_map_file_table[5] =
 {
     { 0, 0, 0x4100000 },
     { 1, 1, 0xbe00000 },
@@ -1313,11 +1280,6 @@ static const long k_cache_copy_priorities[7] = { 0, 2, 2, 2, 2, 2, 2 };
 static const long k_cache_copy_buffer_sizes[7] = { 0x40000, 0x100000, 0x100000, 0x100000, 0x100000, 0x100000, 0x100000 };
 // @rdata-end
 
-
-
-
-
-class c_sound_cache_hash_source;
 
 
 static __forceinline long cache_files_windows_async_create_file(
@@ -1385,7 +1347,7 @@ static __forceinline long cache_files_windows_async_write_header(void *handle, c
     return async_task_add_ex(priority, &task, _async_category_cache_files, async_validify_file_callback, done, true);
 }
 
-static __forceinline long cache_files_windows_failure_count(const char *path)
+static __forceinline long cache_file_get_failed_count(const char *path)
 {
     s_failed_map *failed_map = find_failed_map(path);
     long failure_count = 0;
@@ -1394,22 +1356,22 @@ static __forceinline long cache_files_windows_failure_count(const char *path)
     return failure_count;
 }
 
-static __forceinline bool cache_files_windows_map_failed_too_often(const char *path)
+static __forceinline bool cache_files_has_map_terminal_failure(const char *path)
 {
     long maximum_failures = 3;
-    return cache_files_windows_failure_count(path) >= maximum_failures;
+    return cache_file_get_failed_count(path) >= maximum_failures;
 }
 
-static __forceinline void cache_files_windows_clear_failed_map(const char *path)
+static __forceinline void cache_file_map_clear_failure(const char *path)
 {
     s_failed_map *failed_map = find_failed_map(path);
     if (failed_map != 0)
         memset(failed_map, 0, sizeof(*failed_map));
 }
 
-static __forceinline bool cache_files_windows_request_pending()
+static __forceinline bool pending_cache_file_request()
 {
-    return cache_file_copy_globals.m_cached_maps[1].name.m_string[0] != 0;
+    return cache_file_copy_globals.pending_request.map_name.m_string[0] != 0;
 }
 
 static __forceinline unsigned long cache_files_windows_realtime_checksum(const void *buffer, long length)
@@ -1429,33 +1391,28 @@ static __forceinline unsigned long cache_files_windows_realtime_checksum(const v
     return checksum.words.high ^ checksum.words.low;
 }
 
-static __forceinline void cache_files_windows_stream_begin(
-    s_cache_files_windows_stream_state *source, s_file_handle file_handle, long offset, long checksum, bool flag,
-        c_basic_buffer<void> buffer)
+__forceinline void c_cache_file_copy_fake_decompressor::setup(s_file_handle handle, long initial_offset, long running_checksum,
+    bool running_success, c_basic_buffer<void> copy_buffer)
 {
-    source->checksum = checksum;
-    source->valid = flag;
-    source->file_handle = file_handle.handle;
-    __lwsync();
-    _InterlockedExchange(&source->bytes_done.value, offset);
-    source->buffer = buffer;
-    __lwsync();
-    _InterlockedExchange(&source->io_pending.value, 0);
+    m_running_checksum = running_checksum;
+    m_running_success = running_success;
+    m_output_file = handle.handle;
+    m_copy_bytes_progress.set(initial_offset);
+    m_copy_buffer = copy_buffer;
+    m_copy_in_progress.set(0);
 }
 
-static __forceinline void cache_files_windows_stream_end(s_cache_files_windows_stream_state *source, volatile long *offset, long *checksum)
+__forceinline void c_cache_file_copy_fake_decompressor::teardown(volatile long *out_copy_progress, long *out_running_checksum)
 {
-    long unused_progress = source->io_pending.value;
+    long unused_progress = m_copy_in_progress.value;
     __lwsync();
-    source->buffer.m_address = 0;
-    source->buffer.m_size = 0;
-    source->active = false;
-    long streamed = source->bytes_done.value;
-    __lwsync();
-    *offset = streamed;
-    // match: 0x204da8: volatile completion read is required; stream-begin writes stay nonvolatile for scheduling.
-    const volatile long &completed_checksum = source->checksum;
-    *checksum = completed_checksum;
+    m_copy_buffer.m_address = 0;
+    m_copy_buffer.m_size = 0;
+    m_overall_copy_in_progress = false;
+    *out_copy_progress = m_copy_bytes_progress.peek();
+    // match: 0x204da8: volatile completion read is required; setup's writes stay nonvolatile for scheduling.
+    const volatile long &running_checksum = m_running_checksum;
+    *out_running_checksum = running_checksum;
 }
 
 
@@ -1464,52 +1421,52 @@ extern "C" bool cache_file_copy_do_action()
 {
     bool success = true;
     long next_state = cache_file_copy_globals.copy_state;
-    long priority = k_cache_copy_priorities[cache_file_copy_globals.m_cached_maps[0].level];
+    long priority = k_cache_copy_priorities[cache_file_copy_globals.current_request.action];
     switch (cache_file_copy_globals.copy_state)
     {
-    case _cache_file_copy_idle:
-        if (cache_files_windows_request_pending())
+    case _cache_copy_state_idle:
+        if (pending_cache_file_request())
         {
-            if (!cache_files_windows_map_failed_too_often(cache_file_copy_globals.m_cached_maps[1].name.m_string)
-                && cache_files_get_file_status(cache_file_copy_globals.m_cached_maps[1].name.m_string) != 3)
+            if (!cache_files_has_map_terminal_failure(cache_file_copy_globals.pending_request.map_name.m_string)
+                && cache_files_get_file_status(cache_file_copy_globals.pending_request.map_name.m_string) != 3)
             {
-                canonicalize_map_path(cache_file_copy_globals.m_cached_maps[1].name.m_string,
+                canonicalize_map_path(cache_file_copy_globals.pending_request.map_name.m_string,
                     &cache_file_copy_globals.copying_map_file_path);
-                memcpy(&cache_file_copy_globals.m_cached_maps[0], &cache_file_copy_globals.m_cached_maps[1],
-                    sizeof(cache_file_copy_globals.m_cached_maps[0]));
+                memcpy(&cache_file_copy_globals.current_request, &cache_file_copy_globals.pending_request,
+                    sizeof(cache_file_copy_globals.current_request));
                 // TU2: an external map's storage is made ready first
-                next_state = cache_files_windows_is_external_map_path(cache_file_copy_globals.copying_map_file_path.m_string)
-                    ? _cache_file_copy_make_source_ready : _cache_file_copy_open_source;
+                next_state = levels_path_is_dlc(cache_file_copy_globals.copying_map_file_path.m_string)
+                    ? _cache_copy_state_mount_dlc : _cache_copy_state_create_source_file;
             }
         }
-        memset(&cache_file_copy_globals.m_cached_maps[1], 0, sizeof(cache_file_copy_globals.m_cached_maps[1]));
-        cache_file_copy_globals.finish_reason = _cache_file_copy_pending;
+        memset(&cache_file_copy_globals.pending_request, 0, sizeof(cache_file_copy_globals.pending_request));
+        cache_file_copy_globals.finish_reason = _cache_copy_finish_reason_invalid;
         break;
-    case _cache_file_copy_make_source_ready:
+    case _cache_copy_state_mount_dlc:
         content_catalogue_open_dlc(cache_file_copy_globals.copying_map_file_path.m_string, true);
-        next_state = _cache_file_copy_open_source;
+        next_state = _cache_copy_state_create_source_file;
         break;
-    case _cache_file_copy_open_source:
+    case _cache_copy_state_create_source_file:
         cache_file_copy_globals.copy_task_id = cache_files_windows_async_create_file(
             cache_file_copy_globals.copying_map_file_path.m_string, _async_category_cache_files, (e_async_priority)priority,
             (s_file_handle *)&cache_file_copy_globals.source_file_handle,
             (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done);
-        next_state = _cache_file_copy_source_opened;
+        next_state = _cache_copy_state_verify_create_source_file;
         break;
-    case _cache_file_copy_source_opened:
+    case _cache_copy_state_verify_create_source_file:
         success = cache_files_windows_file_handle_valid(cache_file_copy_globals.source_file_handle);
-        next_state = _cache_file_copy_read_header;
+        next_state = _cache_copy_state_read_dvd_header;
         break;
-    case _cache_file_copy_read_header:
+    case _cache_copy_state_read_dvd_header:
         memset(&cache_file_copy_globals.copy_file_header, 0, sizeof(cache_file_copy_globals.copy_file_header));
         cache_file_copy_globals.copy_task_id = async_read_header(cache_file_copy_globals.source_file_handle,
             &cache_file_copy_globals.copy_file_header, sizeof(cache_file_copy_globals.copy_file_header), 0, 1, priority,
             (c_synchronized_long *)&cache_file_copy_globals.copy_bytes_transferred,
             (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done, false);
         next_state = cache_file_copy_globals.copy_task_id != -1
-            ? _cache_file_copy_verify_header : _cache_file_copy_read_header;
+            ? _cache_copy_state_verify_read_dvd_header : _cache_copy_state_read_dvd_header;
         break;
-    case _cache_file_copy_verify_header:
+    case _cache_copy_state_verify_read_dvd_header:
         cache_file_header_to_host(&cache_file_copy_globals.copy_file_header);
         cache_files_windows_current_file_time(&cache_file_copy_globals.copy_file_header.slot_modification_date);
         strncpy(cache_file_copy_globals.copy_file_header.source_path, cache_file_copy_globals.copying_map_file_path.m_string, 256);
@@ -1521,25 +1478,25 @@ extern "C" bool cache_file_copy_do_action()
         if (success)
         {
             unsigned long mismatch_mask;
-            if (!file_compare_last_modification_dates(&cache_file_copy_globals.copy_file_header, &mismatch_mask))
+            if (!cached_map_file_dependencies_loaded(&cache_file_copy_globals.copy_file_header, &mismatch_mask))
                 success = false;
         }
-        next_state = _cache_file_copy_get_size;
+        next_state = _cache_copy_state_get_dvd_file_size;
         break;
-    case _cache_file_copy_get_size:
+    case _cache_copy_state_get_dvd_file_size:
         cache_file_copy_globals.copy_task_id = async_get_file_size(
             cache_files_windows_handle_from_slot(cache_file_copy_globals.source_file_handle),
             (unsigned long *)&cache_file_copy_globals.source_file_size, _async_category_cache_files, (e_async_priority)priority,
             (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done);
-        next_state = _cache_file_copy_verify_size;
+        next_state = _cache_copy_state_verify_get_dvd_file_size;
         break;
-    case _cache_file_copy_verify_size:
+    case _cache_copy_state_verify_get_dvd_file_size:
         success = cache_file_copy_globals.source_file_size != (unsigned long)-1;
         success = success && cache_file_copy_globals.source_file_size > sizeof(cache_file_copy_globals.copy_file_header);
         cache_file_copy_globals.running_realtime_checksum = 0;
-        next_state = _cache_file_copy_create_destination;
+        next_state = _cache_copy_state_find_free_map_and_clear_header;
         break;
-    case _cache_file_copy_create_destination:
+    case _cache_copy_state_find_free_map_and_clear_header:
         {
             s_cache_file_header *header = &cache_file_copy_globals.copy_file_header;
             long free_map = cached_map_files_find_free_map(header->size, header->scenario_type);
@@ -1549,91 +1506,91 @@ extern "C" bool cache_file_copy_do_action()
                 cache_file_copy_globals.nuke_cache_file_success = 0;
                 cache_file_copy_globals.copy_task_id = cache_map_file_nuke(free_map, 1, priority,
                     &cache_file_copy_globals.nuke_cache_file_success, &cache_file_copy_globals.copy_task_is_done);
-                next_state = _cache_file_copy_destination_created;
+                next_state = _cache_copy_state_verify_find_free_map_and_clear_header;
             }
         }
         break;
-    case _cache_file_copy_destination_created:
+    case _cache_copy_state_verify_find_free_map_and_clear_header:
 #if !defined(_XBOX) || defined(__clang__)
         // transfer_size still describes the source header read.
         success = cache_file_copy_globals.nuke_cache_file_success != 0;
 #else
         success = cache_file_copy_globals.copy_bytes_transferred.peek() == sizeof(cache_file_copy_globals.copy_file_header);
 #endif
-        next_state = _cache_file_copy_flush_destination;
+        next_state = _cache_copy_state_flush_clear_header;
         break;
-    case _cache_file_copy_flush_destination:
+    case _cache_copy_state_flush_clear_header:
         cache_file_copy_globals.copy_task_id = cache_files_windows_async_flush_file(
-            xenon_game_state_globals.files[cache_file_copy_globals.copying_to_map_file_index].handle, _async_category_cache_files,
+            cache_file_table_of_contents.cached_map_files[cache_file_copy_globals.copying_to_map_file_index].handle, _async_category_cache_files,
             (e_async_priority)priority, (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done);
-        next_state = _cache_file_copy_begin_stream;
+        next_state = _cache_copy_state_prepare_copy_thread;
         break;
-    case _cache_file_copy_begin_stream:
+    case _cache_copy_state_prepare_copy_thread:
         cache_file_copy_globals.copy_bytes_transferred.set(0);
         cache_file_copy_globals.total_copy_bytes_transferred = sizeof(cache_file_copy_globals.copy_file_header);
         cache_file_copy_globals.copy_start_time_ms = GetTickCount();
-        next_state = _cache_file_copy_stream;
+        next_state = _cache_copy_state_kick_off_copy_thread;
         break;
-    case _cache_file_copy_stream:
+    case _cache_copy_state_kick_off_copy_thread:
         {
-            long buffer_size = k_cache_copy_buffer_sizes[cache_file_copy_globals.m_cached_maps[0].level];
+            long buffer_size = k_cache_copy_buffer_sizes[cache_file_copy_globals.current_request.action];
             cache_file_copy_allocate_buffer(buffer_size);
         }
         if (cache_file_copy_globals.buffer != 0)
         {
             __lwsync();
             _InterlockedExchange(&cache_file_copy_globals.copy_abort_signal.value, 0);
-            cache_files_windows_stream_begin(&g_cache_files_windows_stream_state,
+            g_copy_decompressor.setup(
                 cache_files_windows_handle_from_slot((void
-        *)xenon_game_state_globals.files[cache_file_copy_globals.copying_to_map_file_index].handle),
+        *)cache_file_table_of_contents.cached_map_files[cache_file_copy_globals.copying_to_map_file_index].handle),
                 cache_file_copy_globals.total_copy_bytes_transferred, cache_file_copy_globals.running_realtime_checksum, success,
                 c_basic_buffer<void>(cache_file_copy_globals.buffer,
                     cache_file_copy_globals.buffer_size / 2));
-            g_cache_files_windows_stream_state.active = success;
+            g_copy_decompressor.m_overall_copy_in_progress = success;
             long second_half = cache_file_copy_globals.buffer_size / 2;
-            cache_file_copy_globals.copy_task_id = gui_custom_bitmap_storage_queue_async_read((e_async_priority)priority,
+            cache_file_copy_globals.copy_task_id = async_decompress_file_section((e_async_priority)priority,
                 cache_file_copy_globals.source_file_handle, (unsigned long)cache_file_copy_globals.total_copy_bytes_transferred,
                 cache_file_copy_globals.source_file_size - (unsigned long)cache_file_copy_globals.total_copy_bytes_transferred,
-                (const s_gui_custom_bitmap_storage_hash *)0,
+                (const s_network_http_request_hash *)0,
                 c_basic_buffer<void>(cache_file_copy_globals.buffer + second_half, second_half),
-                &g_cache_files_windows_stream_state, c_basic_buffer<void>(),
+                &g_copy_decompressor, c_basic_buffer<void>(),
                 &cache_file_copy_globals.copy_finished_success, &cache_file_copy_globals.copy_abort_signal,
                 (c_synchronized_long *)0, &cache_file_copy_globals.copy_task_is_done);
-            next_state = _cache_file_copy_stream_finished;
+            next_state = _cache_copy_state_finish_copy_from_thread;
         }
         else
         {
-            next_state = _cache_file_copy_stream;
+            next_state = _cache_copy_state_kick_off_copy_thread;
         }
         break;
-    case _cache_file_copy_stream_finished:
+    case _cache_copy_state_finish_copy_from_thread:
         {
-            cache_files_windows_stream_end(&g_cache_files_windows_stream_state, &cache_file_copy_globals.total_copy_bytes_transferred,
+            g_copy_decompressor.teardown(&cache_file_copy_globals.total_copy_bytes_transferred,
                 &cache_file_copy_globals.running_realtime_checksum);
             if ((unsigned long)cache_file_copy_globals.total_copy_bytes_transferred >= cache_file_copy_globals.source_file_size)
             {
                 success = cache_file_checksum_to_host(cache_file_copy_globals.running_realtime_checksum)
                     == cache_file_copy_globals.copy_file_header.realtime_checksum;
-                next_state = _cache_file_copy_flush_complete;
+                next_state = _cache_copy_state_flush_after_copy;
             }
             else
             {
                 long armed_value = cache_file_copy_globals.copy_abort_signal.value;
                 __lwsync();
                 success = armed_value != 0;
-                next_state = _cache_file_copy_stream;
+                next_state = _cache_copy_state_kick_off_copy_thread;
             }
         }
         break;
-    case _cache_file_copy_begin_copy:
+    case _cache_copy_state_start_copying_map_data:
         cache_file_copy_globals.copy_bytes_transferred.set(0);
         cache_file_copy_globals.total_copy_bytes_transferred = sizeof(cache_file_copy_globals.copy_file_header);
         cache_file_copy_globals.copy_start_time_ms = GetTickCount();
-        next_state = _cache_file_copy_copy_chunk;
+        next_state = _cache_copy_state_copy_map_data;
         break;
-    case _cache_file_copy_copy_chunk:
+    case _cache_copy_state_copy_map_data:
         {
-            long buffer_size = k_cache_copy_buffer_sizes[cache_file_copy_globals.m_cached_maps[0].level];
+            long buffer_size = k_cache_copy_buffer_sizes[cache_file_copy_globals.current_request.action];
             cache_file_copy_allocate_buffer(buffer_size);
         }
         if (cache_file_copy_globals.buffer != 0)
@@ -1645,19 +1602,19 @@ extern "C" bool cache_file_copy_do_action()
                 : cache_file_copy_globals.buffer_size;
             cache_file_copy_globals.copy_task_id = cache_files_windows_async_copy_position(
                 cache_file_copy_globals.source_file_handle,
-                (void *)xenon_game_state_globals.files[cache_file_copy_globals.copying_to_map_file_index].handle,
+                (void *)cache_file_table_of_contents.cached_map_files[cache_file_copy_globals.copying_to_map_file_index].handle,
                 cache_file_copy_globals.buffer, cache_file_copy_globals.intended_copy_bytes_transferred,
                 cache_file_copy_globals.total_copy_bytes_transferred, cache_file_copy_globals.total_copy_bytes_transferred, true,
                 (e_async_priority)priority, &cache_file_copy_globals.copy_bytes_transferred,
                 (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done);
-            next_state = _cache_file_copy_chunk_copied;
+            next_state = _cache_copy_state_verify_copy_map_data;
         }
         else
         {
-            next_state = _cache_file_copy_copy_chunk;
+            next_state = _cache_copy_state_copy_map_data;
         }
         break;
-    case _cache_file_copy_chunk_copied:
+    case _cache_copy_state_verify_copy_map_data:
         success = cache_file_copy_globals.intended_copy_bytes_transferred == cache_file_copy_globals.copy_bytes_transferred.peek();
         cache_file_copy_globals.running_realtime_checksum ^= cache_files_windows_realtime_checksum(
             cache_file_copy_globals.buffer, cache_file_copy_globals.copy_bytes_transferred.peek());
@@ -1668,23 +1625,23 @@ extern "C" bool cache_file_copy_do_action()
             {
                 success = cache_file_checksum_to_host(cache_file_copy_globals.running_realtime_checksum)
                     == cache_file_copy_globals.copy_file_header.realtime_checksum;
-                next_state = _cache_file_copy_flush_complete;
+                next_state = _cache_copy_state_flush_after_copy;
             }
             else
             {
-                next_state = _cache_file_copy_copy_chunk;
+                next_state = _cache_copy_state_copy_map_data;
             }
         }
         break;
-    case _cache_file_copy_flush_complete:
+    case _cache_copy_state_flush_after_copy:
         cache_file_copy_globals.copy_task_id = cache_files_windows_async_flush_file(
-            xenon_game_state_globals.files[cache_file_copy_globals.copying_to_map_file_index].handle, _async_category_cache_files,
+            cache_file_table_of_contents.cached_map_files[cache_file_copy_globals.copying_to_map_file_index].handle, _async_category_cache_files,
             (e_async_priority)priority, (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done);
-        next_state = _cache_file_copy_write_header;
+        next_state = _cache_copy_state_write_header;
         break;
-    case _cache_file_copy_write_header:
+    case _cache_copy_state_write_header:
         {
-            s_cached_map_file *file = cache_files_windows_map_file_get(cache_file_copy_globals.copying_to_map_file_index);
+            s_cached_map_file *file = cached_map_file_get(cache_file_copy_globals.copying_to_map_file_index);
             cache_files_windows_current_file_time(&cache_file_copy_globals.copy_file_header.slot_modification_date);
             cache_file_copy_globals.validify_cache_file_success = 0;
             cache_file_header_to_disk(&cache_file_copy_globals.copy_file_header);
@@ -1693,65 +1650,65 @@ extern "C" bool cache_file_copy_do_action()
                 cached_map_file_get_size((e_map_file_index)cache_file_copy_globals.copying_to_map_file_index), true,
                 (bool *)&cache_file_copy_globals.validify_cache_file_success, (e_async_priority)priority,
                 (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done);
-            next_state = _cache_file_copy_header_written;
+            next_state = _cache_copy_state_verify_write_header;
         }
         break;
-    case _cache_file_copy_header_written:
+    case _cache_copy_state_verify_write_header:
         cache_file_header_to_host(&cache_file_copy_globals.copy_file_header);
         success = cache_file_copy_globals.validify_cache_file_success;
-        next_state = _cache_file_copy_complete;
+        next_state = _cache_copy_state_mark_file_as_loaded;
         break;
-    case _cache_file_copy_complete:
+    case _cache_copy_state_mark_file_as_loaded:
         cache_file_copy_globals.finish_reason = success;
-        next_state = _cache_file_copy_cancel;
+        next_state = _cache_copy_state_halt;
         break;
-    case _cache_file_copy_cancel:
+    case _cache_copy_state_halt:
 #if !defined(_XBOX) || defined(__clang__)
         // Cancellation skips stream_finished. Idle has waited for the worker,
         // so detach its view before the copy buffer can return to the allocator.
-        if (g_cache_files_windows_stream_state.active)
-            cache_files_windows_stream_end(&g_cache_files_windows_stream_state, &cache_file_copy_globals.total_copy_bytes_transferred,
+        if (g_copy_decompressor.m_overall_copy_in_progress)
+            g_copy_decompressor.teardown(&cache_file_copy_globals.total_copy_bytes_transferred,
                 &cache_file_copy_globals.running_realtime_checksum);
 #endif
-        next_state = _cache_file_copy_close_source;
+        next_state = _cache_copy_state_close_source_file;
         break;
-    case _cache_file_copy_close_source:
+    case _cache_copy_state_close_source_file:
         if (cache_files_windows_file_handle_valid(cache_file_copy_globals.source_file_handle))
             cache_file_copy_globals.copy_task_id = cache_files_windows_async_close_source(
                 cache_file_copy_globals.source_file_handle, _async_category_none,
             _async_priority_blocking_generic,
                 (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done);
-        next_state = _cache_file_copy_finish;
+        next_state = _cache_copy_state_finish;
         break;
-    case _cache_file_copy_finish:
+    case _cache_copy_state_finish:
         {
-            s_cache_files_windows_copy_request request;
-            memcpy(&request, &cache_file_copy_globals.m_cached_maps[0], sizeof(request));
+            s_cache_copy_request request;
+            memcpy(&request, &cache_file_copy_globals.current_request, sizeof(request));
             switch (cache_file_copy_globals.finish_reason)
             {
-            case _cache_file_copy_succeeded:
-                memcpy(&cache_files_windows_map_file_get(cache_file_copy_globals.copying_to_map_file_index)->header,
+            case _cache_copy_finish_reason_copied:
+                memcpy(&cached_map_file_get(cache_file_copy_globals.copying_to_map_file_index)->header,
                     &cache_file_copy_globals.copy_file_header, sizeof(cache_file_copy_globals.copy_file_header));
                 memset(&cache_file_copy_globals.copy_file_header, 0, sizeof(cache_file_copy_globals.copy_file_header));
-                cache_files_windows_clear_failed_map(request.name.m_string);
+                cache_file_map_clear_failure(request.map_name.m_string);
                 break;
-            case _cache_file_copy_failed:
+            case _cache_copy_finish_reason_failed:
 #if !defined(_XBOX) || defined(__clang__)
                 // Otherwise the status lookup treats the retry as a priority
                 // change to the failed copy, which is about to be discarded.
                 cache_file_copy_globals.copying_map_file_path.m_string[0] = 0;
 #endif
-                if (!cache_files_windows_map_failed_too_often(request.name.m_string))
-                    cache_files_copy_map(request.name.m_string, request.level);
+                if (!cache_files_has_map_terminal_failure(request.map_name.m_string))
+                    cache_files_copy_map(request.map_name.m_string, request.action);
                 break;
             }
             cache_file_copy_release_buffer();
             cache_file_copy_globals.copying_to_map_file_index = -1;
             memset(&cache_file_copy_globals.copy_file_header, 0, sizeof(cache_file_copy_globals.copy_file_header));
-            memset(&cache_file_copy_globals.m_cached_maps[0], 0, sizeof(cache_file_copy_globals.m_cached_maps[0]));
+            memset(&cache_file_copy_globals.current_request, 0, sizeof(cache_file_copy_globals.current_request));
             cache_file_copy_globals.copying_map_file_path.m_string[0] = 0;
             cache_file_copy_globals.source_file_handle = (void *)-1;
-            next_state = _cache_file_copy_idle;
+            next_state = _cache_copy_state_idle;
         }
         break;
     default:
@@ -1772,9 +1729,9 @@ extern "C" bool cache_file_copy_do_action()
     {
         cache_file_copy_release_buffer();
         cache_file_map_has_failed(cache_file_copy_globals.copying_map_file_path.m_string,
-        cache_file_copy_globals.m_cached_maps[0].level);
-        cache_file_copy_globals.copy_state = _cache_file_copy_cancel;
-        cache_file_copy_globals.finish_reason = _cache_file_copy_failed;
+        cache_file_copy_globals.current_request.action);
+        cache_file_copy_globals.copy_state = _cache_copy_state_halt;
+        cache_file_copy_globals.finish_reason = _cache_copy_finish_reason_failed;
     }
     return success;
 }
@@ -1784,22 +1741,22 @@ extern "C" bool cache_file_copy_do_action()
 // before unloading the map can call the resize listener or recycle the buffer.
 void cache_files_windows_stop_copying()
 {
-    if (g_cache_files_windows_stopping)
+    if (g_cache_files_stopping)
         return;
-    g_cache_files_windows_stopping = true;
+    g_cache_files_stopping = true;
     s_cache_file_copy_globals &load = cache_file_copy_globals;
-    memset(&load.m_cached_maps[1], 0, sizeof(load.m_cached_maps[1]));
-    cache_files_windows_cancel_active_copy();
+    memset(&load.pending_request, 0, sizeof(load.pending_request));
+    cache_files_copy_halt();
     // Run only the existing cancel, close and finish states. A source close
     // may already be in flight. Never submit another one or retry a failed map.
-    while (load.copy_state != _cache_file_copy_idle)
+    while (load.copy_state != _cache_copy_state_idle)
     {
         if (!load.copy_task_is_done.peek())
         {
             async_task_change_priority(load.copy_task_id, _async_priority_blocking_generic);
             internal_async_yield_until_done(&load.copy_task_is_done, simple_yield_function, 0, 0, 0, 0);
         }
-        load.finish_reason = _cache_file_copy_cancelled;
+        load.finish_reason = _cache_copy_finish_reason_cancelled;
         cache_file_copy_do_action();
     }
 }
@@ -1808,10 +1765,10 @@ void cache_files_windows_stop_copying()
 // At terminal shutdown their consumers are gone and async close is still alive.
 void cache_files_windows_dispose_files()
 {
-    xenon_game_state_globals.active_file_index = NONE;
-    xenon_game_state_globals.pending_file_index = NONE;
-    xenon_game_state_globals.cached_map_file_index = NONE;
-    xenon_game_state_globals.cached_map_level = NONE;
+    cache_file_table_of_contents.open_map_file_index = NONE;
+    cache_file_table_of_contents.locked_map_file_index = NONE;
+    cache_file_table_of_contents.pending_map_file_index = NONE;
+    cache_file_table_of_contents.pending_action = NONE;
     for (long i = 0; i < k_number_of_map_files; ++i)
         cached_map_file_close(i);
     asynchronous_io_arena_dispose();
@@ -1823,7 +1780,7 @@ void cache_files_windows_dispose_files()
 extern "C" long cache_files_copy_map(const char *path, long level)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (g_cache_files_windows_stopping)
+    if (g_cache_files_stopping)
         return 0;
 #endif
     long result = 0;
@@ -1833,9 +1790,9 @@ extern "C" long cache_files_copy_map(const char *path, long level)
     if (status == 0)
     {
         bool request = false;
-        if (!cache_files_windows_is_caching_enabled())
+        if (!cache_files_running_off_dvd())
         {
-            if (!cache_files_windows_request_pending() || level >= cache_file_copy_globals.m_cached_maps[1].level)
+            if (!pending_cache_file_request() || level >= cache_file_copy_globals.pending_request.action)
                 request = true;
         }
         else
@@ -1844,22 +1801,22 @@ extern "C" long cache_files_copy_map(const char *path, long level)
         }
         if (request)
         {
-            memset(&cache_file_copy_globals.m_cached_maps[1], 0, sizeof(cache_file_copy_globals.m_cached_maps[1]));
-            cache_file_copy_globals.m_cached_maps[1].name.set(canonical_path.get_string());
-            cache_file_copy_globals.m_cached_maps[1].level = level;
+            memset(&cache_file_copy_globals.pending_request, 0, sizeof(cache_file_copy_globals.pending_request));
+            cache_file_copy_globals.pending_request.map_name.set(canonical_path.get_string());
+            cache_file_copy_globals.pending_request.action = level;
             result = 1;
         }
     }
     else if (status == 2)
     {
-        if (map_names_are_equal(canonical_path.get_string(), cache_file_copy_globals.m_cached_maps[0].name.m_string))
-            cache_file_copy_globals.m_cached_maps[0].level = level;
+        if (map_names_are_equal(canonical_path.get_string(), cache_file_copy_globals.current_request.map_name.m_string))
+            cache_file_copy_globals.current_request.action = level;
         result = 1;
     }
     else if (status == 1)
     {
-        if (map_names_are_equal(canonical_path.get_string(), cache_file_copy_globals.m_cached_maps[1].name.m_string))
-            cache_file_copy_globals.m_cached_maps[1].level = level;
+        if (map_names_are_equal(canonical_path.get_string(), cache_file_copy_globals.pending_request.map_name.m_string))
+            cache_file_copy_globals.pending_request.action = level;
         result = 1;
     }
     else if (status == 3)
@@ -1867,11 +1824,11 @@ extern "C" long cache_files_copy_map(const char *path, long level)
         result = 1;
     }
 
-    if (cache_file_copy_globals.m_cached_maps[0].name.m_string[0] != 0
-        && cache_files_windows_request_pending()
-        && cache_file_copy_globals.m_cached_maps[1].level >= cache_file_copy_globals.m_cached_maps[0].level)
+    if (cache_file_copy_globals.current_request.map_name.m_string[0] != 0
+        && pending_cache_file_request()
+        && cache_file_copy_globals.pending_request.action >= cache_file_copy_globals.current_request.action)
     {
-        cache_files_windows_cancel_active_copy();
+        cache_files_copy_halt();
     }
     return result;
 }
@@ -1913,11 +1870,11 @@ extern "C" long cache_files_get_file_status(const char *path)
     canonicalize_map_path(path, &canonical_path);
     if (cached_map_files_find_map(canonical_path.get_string()) != NONE)
         return 3;
-    if (cache_files_windows_map_failed_too_often(path))
+    if (cache_files_has_map_terminal_failure(path))
         return 4;
     if (cache_files_get_current_load_action(path) != NONE)
         return 2;
-    if (!cache_files_windows_is_caching_enabled() && cache_files_get_pending_load_action(path) != NONE)
+    if (!cache_files_running_off_dvd() && cache_files_get_pending_load_action(path) != NONE)
         return 1;
     return 0;
 }
@@ -1926,55 +1883,55 @@ extern "C" long cache_files_get_file_status(const char *path)
 extern "C" void cache_files_copy_do_work(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (g_cache_files_windows_stopping)
+    if (g_cache_files_stopping)
         return;
 #endif
-    if (!cache_files_windows_override_enabled())
+    if (!cache_files_windows_running_off_dvd())
     {
         if (cache_file_copy_globals.copy_task_is_done.peek() != 0)
             cache_file_copy_do_action();
         return;
     }
 
-    s_cache_files_windows_cached_map *request = &cache_file_copy_globals.m_cached_maps[1];
-    if (request->name.m_string[0] == 0)
+    s_cache_copy_request *request = &cache_file_copy_globals.pending_request;
+    if (request->map_name.m_string[0] == 0)
         return;
 
-    s_failed_map *failed_map = find_failed_map(request->name.m_string);
+    s_failed_map *failed_map = find_failed_map(request->map_name.m_string);
     bool failed_too_often = failed_map && failed_map->count >= 3;
-    if (!failed_too_often && cache_files_get_file_status(request->name.m_string) != 3)
+    if (!failed_too_often && cache_files_get_file_status(request->map_name.m_string) != 3)
     {
-        long level = request->level;
-        if (xenon_game_state_globals.active_file_index != xenon_game_state_globals.cached_map_file_index)
+        long action = request->action;
+        if (cache_file_table_of_contents.open_map_file_index != cache_file_table_of_contents.pending_map_file_index)
         {
-            if (xenon_game_state_globals.cached_map_file_index != NONE)
+            if (cache_file_table_of_contents.pending_map_file_index != NONE)
             {
-                if (xenon_game_state_globals.cached_map_file_index == xenon_game_state_globals.pending_file_index
-                    || xenon_game_state_globals.cached_map_level > level)
+                if (cache_file_table_of_contents.pending_map_file_index == cache_file_table_of_contents.locked_map_file_index
+                    || cache_file_table_of_contents.pending_action > action)
                 {
                     memset(request, 0, sizeof(*request));
                     return;
                 }
-                cached_map_file_close(xenon_game_state_globals.cached_map_file_index);
-                xenon_game_state_globals.cached_map_file_index = NONE;
-                xenon_game_state_globals.cached_map_level = NONE;
+                cached_map_file_close(cache_file_table_of_contents.pending_map_file_index);
+                cache_file_table_of_contents.pending_map_file_index = NONE;
+                cache_file_table_of_contents.pending_action = NONE;
             }
         }
         else
         {
-            xenon_game_state_globals.cached_map_file_index = NONE;
-            xenon_game_state_globals.cached_map_level = NONE;
+            cache_file_table_of_contents.pending_map_file_index = NONE;
+            cache_file_table_of_contents.pending_action = NONE;
         }
 
         long index = cached_map_files_find_free_map(0, 1);
-        if (cached_map_file_open_for_running_off_dvd(index, request->name.m_string))
+        if (cached_map_file_open_for_running_off_dvd(index, request->map_name.m_string))
         {
-            xenon_game_state_globals.cached_map_file_index = index;
-            xenon_game_state_globals.cached_map_level = level;
+            cache_file_table_of_contents.pending_map_file_index = index;
+            cache_file_table_of_contents.pending_action = action;
         }
         else
         {
-            cache_file_map_has_failed(request->name.m_string, level);
+            cache_file_map_has_failed(request->map_name.m_string, action);
         }
     }
     memset(request, 0, sizeof(*request));

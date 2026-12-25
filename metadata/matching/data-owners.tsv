@@ -1414,11 +1414,11 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8202a6fc	0x8204a768	4	5	deflate_copyright	272	zlibxbox 360cache_release:deflate.obj
 0x8202a878	0x82076f08	1	1	__real@40f00000	0	CIL library: CIL module
 0x8202a928	-	0	0	tag_resource_cache_paging_code_length_order	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x8202a940	-	0	0	tag_resource_cache_paging_length_extra_bits	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x8202a9c0	-	0	0	tag_resource_cache_paging_length_base	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x8202aa40	-	0	0	tag_resource_cache_paging_distance_extra_bits	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x8202aac0	-	0	0	tag_resource_cache_paging_distance_base	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x8202ab40	-	0	0	tag_resource_cache_paging_bit_masks	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x8202a940	-	0	0	g_inflate_length_extra_bits	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x8202a9c0	-	0	0	g_inflate_length_base	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x8202aa40	-	0	0	g_inflate_distance_extra_bits	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x8202aac0	-	0	0	g_inflate_distance_base	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x8202ab40	-	0	0	g_inflate_bit_masks	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
 0x8202ae30	-	0	0	k_animation_codec_quantized_rotation_constants	0	blamlibxbox 360cache_release:animation_compute_orientations.obj
 0x8202ae50	-	0	0	k_animation_lowest_set_bit_table	0	blamlibxbox 360cache_release:animation_compute_orientations.obj
 0x8202aef0	-	0	0	DAT_8202a9a0	0	blamlibxbox 360cache_release:animation_compute_orientations.obj
@@ -1475,10 +1475,10 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x820397d8	-	0	0	k_xinput_button_masks	0	blamlibxbox 360cache_release:input_xinput.obj
 0x82039814	0x820536ac	1	1	?sound_sample_rate_samples_per_second@@3QBJB	0	blamlibxbox 360cache_release:sound_definitions.obj
 0x820398c8	0x820536cc	4	5	?k_sound_encoding_channel_counts@@3QBJB	20	blamlibxbox 360cache_release:sound_definitions.obj
-0x820398d8	0x8205373c	2	2	k_cache_file_ranges	0	blamlibxbox 360cache_release:cache_files_windows.obj
-0x820398dc	0x82053740	1	1	k_cache_file_ranges	4	blamlibxbox 360cache_release:cache_files_windows.obj
-0x820398e4	0x82053748	1	1	k_cache_file_ranges	12	blamlibxbox 360cache_release:cache_files_windows.obj
-0x820398ec	0x82053750	1	1	k_cache_file_ranges	20	blamlibxbox 360cache_release:cache_files_windows.obj
+0x820398d8	0x8205373c	2	2	g_map_file_table	0	blamlibxbox 360cache_release:cache_files_windows.obj
+0x820398dc	0x82053740	1	1	g_map_file_table	4	blamlibxbox 360cache_release:cache_files_windows.obj
+0x820398e4	0x82053748	1	1	g_map_file_table	12	blamlibxbox 360cache_release:cache_files_windows.obj
+0x820398ec	0x82053750	1	1	g_map_file_table	20	blamlibxbox 360cache_release:cache_files_windows.obj
 0x82039af8	-	0	0	k_main_game_map_memory_callbacks	0	blamlibxbox 360cache_release:main_game.obj
 0x82039ccc	0x820542c0	2	2	?PHYS_KEYCODE@@3QBDB	0	blamlibxbox 360cache_release:havok.obj
 0x82039ce4	0x820542d8	3	3	?PHYS_KEYVALUE@@3IB	0	blamlibxbox 360cache_release:havok.obj
@@ -1560,7 +1560,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8203c190	-	0	0	??_7c_tag_resource_cache_file_prefetch_set@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c190	-	0	0	??_7s_cache_file_tag_resource_graph_interface@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c194	-	0	0	??_7c_tag_resource_page_range_allocator@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
-0x8203c1b0	-	0	0	??_7s_cache_file_tag_resource_handler_table_resolver@@6B@	0	blamlibxbox 360cache_release:main_game.obj
+0x8203c1b0	-	0	0	??_7c_cache_file_runtime_decompressor_registry@@6B@	0	blamlibxbox 360cache_release:main_game.obj
 0x8203c1b4	-	0	0	??_7c_cache_file_resource_stoler@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c1b4	-	0	0	??_7c_physical_memory_contiguous_region_listener@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203c200	-	0	0	??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_tag_resource_runtime_active_set@@@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
@@ -1679,7 +1679,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8203e96c	-	1	1	??_7c_rumble_globals_allocator@@6B@	0	blamlibxbox 360cache_release:player_rumble.obj
 0x8203e974	0x82060cc8	1	1	??_C@_0BL@ONEEOFGH@campaign?5meta?9game?5globals?$AA@	0	blamlibxbox 360cache_release:campaign_metagame.obj
 0x8203e9d8	-	0	0	??_7c_minidump_provider_interface@@6B@	0	blamlibxbox 360cache_release:main.obj
-0x8203ea84	-	0	0	??_7c_cache_file_tag_resource_bulk_reader@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
+0x8203ea84	-	0	0	??_7c_synchronous_bulk_reader_stream@@6B@	0	blamlibxbox 360cache_release:cache_file_tag_resource_runtime.obj
 0x8203eab8	-	0	0	??_7s_tag_resource_cache_external_access_handle@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_external_access.obj
 0x8203eb74	-	0	0	??_7c_gui_saved_film_selected_item@@6B@	0	interfacelibxbox 360cache_release:gui_selected_items_saved_film.obj
 0x8203eb74	-	0	0	??_7c_gui_saved_screenshot_selected_item@@6B@	0	interfacelibxbox 360cache_release:gui_selected_items_saved_film.obj
@@ -1797,9 +1797,9 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82041c9c	-	0	0	??_7?$c_wrapped_array_allocation_description@Us_resource_state@@@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_address_cache.obj
 0x82041ca4	-	0	0	??_7?$c_wrapped_array_allocation_description@_J@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_address_cache.obj
 0x82041cac	-	0	0	??_7?$c_wrapped_array_allocation_description@Us_published_resources_state@c_tag_resource_address_cache@@@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_address_cache.obj
-0x82041cb4	-	0	0	??_7s_tag_resource_paging_stream@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x82041cc0	-	0	0	??_7s_tag_resource_flag_source@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x82041cd4	-	0	0	??_7s_saved_film_stream_compressor@@6B@	0	blamlibxbox 360cache_release:saved_film.obj
+0x82041cb4	-	0	0	??_7c_xor_cache_file_decompressor@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x82041cc0	-	0	0	??_7c_xor_cache_file_decompressor_service@@6B@	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x82041cd4	-	0	0	??_7c_eslib_cache_file_decompressor@@6B@	0	blamlibxbox 360cache_release:saved_film.obj
 0x82041d18	-	1	1	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@6B@	0	blamlibxbox 360cache_release:particle_system.obj
 0x82041d30	-	0	0	x_default_observer_result	0	graphicslibxbox 360cache_release:render_player_view.obj
 0x82041da0	-	1	1	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_system_data_array_allocator@@YAXPAX@Z@@6B@	0	blamlibxbox 360cache_release:particle_system.obj
@@ -4226,8 +4226,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x827b3a1c	-	0	0	g_flying_camera_min_field_of_view	0	blamlibxbox 360cache_release:flying_camera.obj
 0x827b3a20	-	0	0	g_flying_camera_max_field_of_view	0	blamlibxbox 360cache_release:flying_camera.obj
 0x827b3a88	-	0	0	?internal_assault_engine@@3Vc_assault_engine@@A	0	blamlibxbox 360cache_release:game_engine_assault.obj
-0x827b3a98	-	0	0	?g_tag_resource_paging_task_context@@3Us_tag_resource_flag_source@@A	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
-0x827b3ac8	-	0	0	?g_tag_resource_paging_secondary_context@@3Vc_tag_resource_paging_secondary_task@@A	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x827b3a98	-	0	0	?g_xor_cache_file_runtime_decompressor_service@@3Uc_xor_cache_file_decompressor_service@@A	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
+0x827b3ac8	-	0	0	?g_eslib_cache_file_runtime_decompressor_service@@3Vc_tag_resource_paging_secondary_task@@A	0	blamlibxbox 360cache_release:tag_resource_cache_paging.obj
 0x827bd354	-	1	1	?g_particle_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:particle_system.obj
 0x827bd370	-	1	1	?g_particle_system_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_system_data_array_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:particle_system.obj
 0x827bd380	-	1	1	?g_contrail_system_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_system_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:contrails.obj
@@ -5668,7 +5668,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82990800	0x828e4f48	1	1	?g_internal_font_cache_globals@@3Us_font_cache_globals@@A	0	blamlibxbox 360cache_release:font_cache.obj
 0x82990814	-	0	0	?g_font_cache_initialized@@3Vc_synchronized_long@@A	0	blamlibxbox 360cache_release:font_cache.obj
 0x82990818	-	0	0	?g_font_cache_channels@@3Us_font_cache_channel_block@@A	0	blamlibxbox 360cache_release:font_cache.obj
-0x829d0920	0x8296b488	1	1	?xenon_game_state_globals@@3Us_xenon_game_state_globals@@A	0	blamlibxbox 360cache_release:game_state_xenon.obj
+0x829d0920	0x8296b488	1	1	?cache_file_table_of_contents@@3Us_cache_file_table_of_contents@@A	0	blamlibxbox 360cache_release:game_state_xenon.obj
 0x829fe260	-	1	1	cache_file_copy_globals	0	blamlibxbox 360cache_release:cache_files_windows.obj
 0x82a015b8	0x8296f828	2	2	?x_global_array@s_exposed_variable@@0PAU1@A	0	blamlibxbox 360cache_release:cache_files.obj
 0x82a015bc	0x8296f82c	1	1	?x_global_array@s_exposed_variable@@0PAU1@A	4	blamlibxbox 360cache_release:cache_files.obj

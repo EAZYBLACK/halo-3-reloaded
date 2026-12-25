@@ -28,7 +28,7 @@ __declspec(thread) s_data_array *g_particle_location_data_array;
 #include "memory/datum_index.h"
 #include "memory/data_inline.h"
 #include "cache/restricted_memory_region_members.h"
-#include "effects/particle_location_limits.h"
+#include "effects/effect_globals_definition.h"
 namespace {
 struct c_particle_location_data_publisher {
     static __forceinline void publish(void *address)
@@ -52,7 +52,7 @@ static __forceinline const c_particle_system_definition *get_location_system_def
     return &event->particle_systems[system->m_particle_system_definition_index];
 }
 
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x11bcbdc g_particle_location_last_allocation_succeeded
 // 16 entries: indexed by the particle-system type byte shared with g_particle_system_last_allocation_succeeded,
 // which exactly fills 0x119a434..0x119a444; all bytes are zero in the shipped image.
@@ -80,7 +80,7 @@ extern "C" long particle_location_create(unsigned char type, long system_index, 
 {
     long result = -1;
     s_data_array *locations = (s_data_array *)g_particle_location_data_array;
-    if (locations->actual_count + 1 <= g_effect_budget_limits->table->blocks[_particle_location_budget].limits[type].budget) {
+    if (locations->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_particle_location].holdbacks[type].m_budget) {
         result = datum_new((s_data_array *)g_particle_location_data_array);
         c_particle_location *location = particle_location_get(result);
         location->m_emitter_list_head = -1;

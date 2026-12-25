@@ -1,7 +1,7 @@
 #ifndef SAVED_GAMES_GAME_STATE_XENON_EXTERNS_H
 #define SAVED_GAMES_GAME_STATE_XENON_EXTERNS_H
 
-struct s_xenon_game_state_globals;
+struct s_cache_file_table_of_contents;
 struct s_game_state_xenon_write_task;
 struct s_file_handle;
 

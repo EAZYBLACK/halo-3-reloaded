@@ -10,7 +10,7 @@
 //                  files and the utility-drive copies alike).
 //   header writes  A WriteFile of exactly 0x3000 bytes at offset 0 of a host-order header writes it in disk order
 //                  (from a scratch copy; the caller's buffer is untouched): the utility-drive map copy
-//                  (cache_file_copy_do_action, _cache_file_copy_write_header) keeps cache0:\ files in the
+//                  (cache_file_copy_do_action, _cache_copy_state_write_header) keeps cache0:\ files in the
 //                  same byte order as the disc, so its body bytes, copied verbatim, and its header agree.
 //   hashing        XHashMemoryUpdate over a 0x3000-byte host-order header hashes it in disk order (the digest and
 //                  RSA signature are over disk bytes): cache_files_verify_header_rsa_signature, scenario_tags_load's

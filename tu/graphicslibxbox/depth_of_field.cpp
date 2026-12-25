@@ -101,7 +101,7 @@ void s_depth_of_field::dispose_from_old_map(void)
 {
 }
 
-// @address 0x4615a0 ?get_depth_of_field_blur_sigma@s_depth_of_field@@TODO
+// @address 0x4615a0 ?get_depth_of_field_blur_sigma@s_depth_of_field@@SAMPBUs_observer_depth_of_field@@@Z
 float s_depth_of_field::get_depth_of_field_blur_sigma(const s_observer_depth_of_field *focus)
 {
     float distance = g_depth_of_field_game_globals->actual_blur;

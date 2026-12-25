@@ -92,16 +92,12 @@ class c_cache_file_tag_resource_location_handler;
 class c_indirect_cache_file_bulk_read_iterator;
 class c_indirect_cache_file_location_atlas;
 class c_physical_memory_allocation;
-class c_sound_cache_hash_source;
 class c_tag_resource_cache_new;
 class c_tag_resource_page_table_io_listener;
 class c_tag_resource_page_table;
 template <typename t_type> class c_wrapped_array;
 struct s_tag_resource_interop_type;
-struct s_cache_file_tag_resource_page_request;
-struct c_cache_file_tag_resource_codec_service;
-struct s_cache_file_tag_resource_cursor;
-struct s_cache_file_tag_resource_cursor_source;
+class c_cache_file_tag_resource_codec_service;
 struct s_cache_file_tag_resource_external_access_flush_view;
 struct s_tag_resource_cache_external_access_hash_table;
 struct s_cache_file_tag_resource_file_globals;
@@ -111,22 +107,9 @@ struct c_cache_file_resource_rollover_table;
 struct s_cache_file_tag_resource_sort_key_predicate;
 struct s_cache_file_tag_resource_sort_predicate;
 struct s_geometry_globals;
-struct s_sound_cache_hash_state;
 struct s_tag_persistent_identifier;
 
-// Maps each codec identifier of a resource layout table to its handler result.
-struct c_cache_file_decompressor_registry
-{
-    virtual void *resolve(const s_tag_persistent_identifier *codec) = 0;
-};
-
-// The resolver main_game_internal_open_caches hands to initialize_for_new_map:
-// runs every k_tag_resource_handler_table entry whose key equals the codec.
-struct s_cache_file_tag_resource_handler_table_resolver : c_cache_file_decompressor_registry
-{
-    virtual void *resolve(const s_tag_persistent_identifier *codec);
-};
-struct s_xenon_game_state_globals;
+struct s_cache_file_table_of_contents;
 
 #include "cache/cache_file_tag_resource_sort.h"
 extern "C" void cache_file_tag_resource_sort_push_heap_by_key(s_cache_file_tag_resource_relocation *first, long hole, long top,
@@ -142,8 +125,6 @@ extern "C" void cache_file_resource_rollover_table_handle_resize(
 extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_resource_page_table *table, long handle);
 extern "C" bool cache_file_is_ready(const char *path);
 extern "C" bool tag_resource_page_table_prefetching_is_idle(c_tag_resource_page_table *page_table);
-extern "C" void cache_file_bulk_reader_initialize_hash_state(s_sound_cache_hash_state *state, unsigned long read_size,
-    c_basic_buffer<void> buffer, c_sound_cache_hash_source *source, bool hash_enabled);
 extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_arena *arena, c_indirect_cache_file_location_atlas *atlas,
     c_indirect_cache_file_bulk_read_iterator *iterator, const void *request, unsigned long offset,
     unsigned long limit, const c_basic_buffer<void> *override_buffer, unsigned long *out_size, unsigned long *total_bytes);
@@ -153,18 +134,9 @@ extern "C" void tag_resource_cache_new_setup_bulk_tracked_resources(c_tag_resour
 extern "C" bool tag_resource_page_table_restore_pages(c_tag_resource_page_table *table, s_cache_file_tag_resource_page_reader *reader,
     c_tag_resource_page_table_io_listener *listener);
 extern "C" { extern const s_tag_resource_interop_type *k_tag_resource_interop_types[]; }
-struct s_cache_file_tag_resource_cursor_storage;
-extern "C" s_cache_file_tag_resource_cursor *cache_file_tag_resource_cursor_new(
-    s_cache_file_tag_resource_cursor_storage *storage, const s_cache_file_tag_resource_cursor_source *source);
 #if defined(_XBOX) && !defined(__clang__)
 #endif
 #include "memory/shared_resource_allocator.h"
-struct s_tag_resource_handler_entry
-{
-    const s_tag_persistent_identifier *key;
-    void *(*get_context)(void);
-};
-extern "C" { extern const s_tag_resource_handler_entry k_tag_resource_handler_table[2]; }
 extern "C" { extern c_asynchronous_io_arena g_cache_file_io_arena; }
 
 // Runtime cache construction and shared state.

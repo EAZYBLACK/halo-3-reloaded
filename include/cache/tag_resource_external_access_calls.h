@@ -4,14 +4,14 @@
 class c_tag_resource_page_table;
 class c_tag_resource_page_table_io_listener;
 struct s_tag_resource_cache_external_access_block_stack;
-struct s_tag_resource_paging_fiber;
+struct BStateSwitcher;
 
 #if !defined(_XBOX) || defined(__clang__)
 #include "cache/tag_resource_runtime_access.h"
 #else
 extern "C" void cache_file_resource_optional_cache_backend_free_memory(s_tag_resource_cache_external_access_block_stack *stack, long block_index, void *address);
 #endif
-extern "C" void tag_resource_paging_fiber_dispose(s_tag_resource_paging_fiber *context);
+extern "C" void tag_resource_paging_fiber_dispose(BStateSwitcher *context);
 extern "C" void tag_resource_page_table_flush_optional_pages(c_tag_resource_page_table *table);
 extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_table *table);
 // match: 0x22daa0: without noalias attempt_to_resize swaps its two size stack slots and grows its frame.

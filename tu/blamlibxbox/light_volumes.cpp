@@ -21,7 +21,7 @@
 #include "tag_files/tag_types.h"
 #include "effects/beams_globals.h"
 #include "cache/restricted_memory_registration.h"
-#include "effects/effect_budget_limits.h"
+#include "effects/effect_globals_definition.h"
 #include "effects/beam_types.h"
 #include "effects/beam_gpu.h"
 #include "cache/restricted_memory_layout.h"
@@ -63,7 +63,7 @@ bool g_beam_location_last_allocation_succeeded[4];
 bool g_beam_last_allocation_succeeded[4];
 }
 
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x1201ff8 g_beam_location_data
 
 
@@ -122,7 +122,7 @@ void c_beam_system::initialize_for_map()
 extern "C" long beam_system_create(unsigned char type, long effect_index, long handle, unsigned char pad8, long pad_a, long unused, unsigned char pad_1a)
 {
     long index = -1;
-    if (((s_data_array *)g_beam_system_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[5].limits[type].budget)
+    if (((s_data_array *)g_beam_system_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam_system].holdbacks[type].m_budget)
     {
         index = ::datum_new((s_data_array *)g_beam_system_data);
         c_beam_system *system = c_beam_system::get(index);
@@ -220,7 +220,7 @@ static __forceinline void beams_set_uninitialized(float *value)
 long c_beam::create(unsigned char type, long location, long definition, unsigned long seed)
 {
     long result = -1;
-    if (((s_data_array *)g_beam_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[7].limits[type].budget)
+    if (((s_data_array *)g_beam_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam].holdbacks[type].m_budget)
     {
         long index = ::datum_new((s_data_array *)g_beam_data);
         c_beam *volume = c_beam::get(index);
@@ -381,7 +381,7 @@ void c_beam_system::frame_advance_all(float dt)
 extern "C" long beam_location_create(unsigned char type, unsigned long handle, const real_matrix4x3 *matrix, unsigned long value)
 {
     long index = -1;
-    if (((s_data_array *)g_beam_location_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[6].limits[type].budget)
+    if (((s_data_array *)g_beam_location_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam_location].holdbacks[type].m_budget)
     {
         index = ::datum_new((s_data_array *)g_beam_location_data);
         c_beam_location *location = c_beam_location::get(index);

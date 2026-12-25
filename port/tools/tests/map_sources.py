@@ -15,8 +15,8 @@ def main():
         *definitions("cache_files.cpp", "cache_file_get_max_file_size"),
         *definitions("game_state_xenon.cpp", "cached_map_file_read_header"),
         *definitions("cache_files_windows.cpp", """
-            cache_files_windows_override_enabled
-            cache_files_windows_is_caching_enabled cached_map_files_open_all
+            cache_files_windows_running_off_dvd
+            cache_files_running_off_dvd cached_map_files_open_all
             cache_files_initialize cache_file_open cache_files_copy_do_work
         """),
     ]

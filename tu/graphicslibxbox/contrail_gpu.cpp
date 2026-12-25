@@ -1,6 +1,6 @@
 // graphicslibxbox/contrail_gpu.obj: from the records 0x14e2f8 0x14e468 0x14e5a0 0x14ffa8 0x45fee0 0x460f78 0x460fe0 0x460ff8 0x461058 0x461070 0x461120 0x461308 0x4614b0 0x461578 0x4616a0 0x461ca8 0x461f98 0x462038 0x462058 0x4620f8 0x462118 0x4621a0 0x4621b8 0x462350 0x4623e0 0x4624e8 0x462568 0x462640 0x462718 0x462b20 0x462c68 0x462f90 0x4632b0 0x4639d8 0x463a38 0x463ba0 0x463d58 0x463e18 0x463f88 0x4641b8 0x70a258 0x70a268 0x70a278 0x70a2d0 0x70a2e0 0x70a2f0 0x70c9d8 0x70c9f0 0x70ca08 0x70ca20 0x70ca38
 #include <xtl.h>
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x757664 g_gpu_particle_export_state
 // @address 0x1201e30 g_restricted_address
 // @address 0x1201f90 g_light_volume_system_data
@@ -173,7 +173,7 @@ struct s_contrail_gpu_overall_state {
 };
 typedef char contrail_gpu_overall_state_size[(sizeof(s_contrail_gpu_overall_state) == 0x1a0) ? 1 : -1];
 #include "gpu_particle/common_gpu.h"
-#include "effects/effect_budget_limits.h"
+#include "effects/effect_globals_definition.h"
 #include "gpu_particle/light_volume_gpu_state_types.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "render_methods/render_method_definitions.h"
@@ -715,7 +715,7 @@ extern "C" long contrail_gpu_row_create(unsigned long allocation_context, long o
 {
     long result = -1;
     if (((s_data_array *)g_contrail_gpu_row_data)->actual_count + 1
-        <= g_effect_budget_limits->table->blocks[_contrail_gpu_row_budget].limits[(unsigned char)allocation_context].budget) {
+        <= effect_globals->component_holdbacks[_effect_holdback_type_contrail_profile_row].holdbacks[(unsigned char)allocation_context].m_budget) {
         long index = ::datum_new((s_data_array *)g_contrail_gpu_row_data);
         c_contrail_gpu::s_row *row = datum_get<c_contrail_gpu::s_row>((s_data_array *)g_contrail_gpu_row_data, index);
         row->lifespan = 0.0f;
@@ -1409,7 +1409,7 @@ void c_contrail_gpu::queue_profile(unsigned long queue_context, const c_contrail
 {
     unsigned long allocation = queue_context & 0xff;
     unsigned long index = x_queued_buffer_system.next->count;
-    if (index + 1 <= g_effect_budget_limits->table->blocks[_contrail_gpu_profile_budget].limits[allocation].budget && profile_count < 128) {
+    if (index + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_contrail_queue].holdbacks[allocation].m_budget && profile_count < 128) {
         unsigned long profile_address = allocate_profile(queue_context, profile);
         if (profile_address != -1) {
             if (temporary)

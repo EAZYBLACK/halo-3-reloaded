@@ -43,16 +43,14 @@ static bool g_local_mod_resources;
 #include "saved_games/game_state_procs_externs.h"
 #include "saved_games/game_state_xenon.h"
 #include "cache/cache_file_bulk_reader.h"
-#include "cache/cache_file_tag_resource_bulk_reader.h"
+#include "cache/cache_file_codec_work.h"
 #include "tag_files/tag_resource_cache_external_access.h"
 #include "tag_files/tag_resource_cache_paging.h"
 #include "scenario/scenario.h"
 #include "cseries/async_helpers.h"
 #include "cache/tag_resource_cache_thread_lock.h"
 #include "memory/lruv_block_types.h"
-#include "cache/cache_file_bulk_reader_slot_bits_types.h"
 #include "memory/lruv_block_header_types.h"
-#include "interface/gui_custom_bitmap_storage_hash_types.h"
 #include "cache/cache_file_ancestor_list_types.h"
 #include "cache/tag_resource_shortcut_cache_types.h"
 #include "cache/async_io_file_types.h"
@@ -60,7 +58,6 @@ static bool g_local_mod_resources;
 #include "geometry/geometry_block_types.h"
 #include "cache/synchronization_semaphore_types.h"
 #include "cache/async_io_last_read_types.h"
-#include "cache/cache_file_bulk_reader_set_bits_types.h"
 #include "cache/critical_sections_types.h"
 #include "multithreading/read_write_lock.h"
 #include "memory/lruv_cache_types.h"
@@ -75,7 +72,7 @@ s_geometry_globals g_geometry_globals = { 0, 0, 0, (c_cache_file_tag_resource_al
 #include "memory/physical_memory_map.h"
 #include "cache/cache_file_resource_gestalt.h"
 // @address 0x8c3f05 g_utility_drive_mounted
-// @address 0x1bf0c0 ?write@s_cache_file_tag_resource_cursor@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
+// @address 0x1bf0c0 ?decompress_buffer@c_cache_file_streamed_sublocation_decompressor@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
 // @address 0x1c0210 ??0c_tag_resource_cache_new@@QAA@XZ
 // @address 0x1c4de0 ??$_Unguarded_partition@PAUs_cache_file_tag_resource_relocation@@Us_cache_file_tag_resource_sort_key_predicate@@@std@@YA?AU?$pair@PAUs_cache_file_tag_resource_relocation@@PAU1@@0@PAUs_cache_file_tag_resource_relocation@@0Us_cache_file_tag_resource_sort_key_predicate@@@Z
 // @address 0x1c5a58 ??$_Med3@PAUs_cache_file_tag_resource_relocation@@Us_cache_file_tag_resource_sort_key_predicate@@@std@@YAXPAUs_cache_file_tag_resource_relocation@@00Us_cache_file_tag_resource_sort_key_predicate@@@Z
@@ -103,14 +100,14 @@ s_geometry_globals g_geometry_globals = { 0, 0, 0, (c_cache_file_tag_resource_al
 // @address 0x22d040 tag_resource_fixed_array_get_second_handle
 // @address 0x1c3408 ?get_required_page_index@c_cache_file_tag_resource_datum_handler@c_cache_file_tag_resource_runtime_manager@@UAAJJ@Z
 // @address 0x1c3440 ?get_optional_page_index@c_cache_file_tag_resource_datum_handler@c_cache_file_tag_resource_runtime_manager@@UAAJJ@Z
-// @address 0x1c4480 cache_file_tag_resource_cursor_new
+// @address 0x1c4480 ??$construct@PBUs_cache_file_resource_streaming_sublocation_table@@@?$c_typed_opaque_data@Vc_cache_file_streamed_sublocation_decompressor@@$0BI@$01@@QAAPAVc_cache_file_streamed_sublocation_decompressor@@PBUs_cache_file_resource_streaming_sublocation_table@@@Z
 // @address 0x1c4730 cache_file_tag_resource_sort_by_key
 // @address 0x966c8 ?any_pageable_data@c_cache_file_tag_resource_datum_handler@c_cache_file_tag_resource_runtime_manager@@UAA_NJ@Z
 // @address 0x96918 ?any_optional_data@c_cache_file_tag_resource_datum_handler@c_cache_file_tag_resource_runtime_manager@@UAA_NJ@Z
 // @address 0x1befc0 ?allocate@c_cache_file_tag_resource_runtime_listener_storage@@UAAPAXIPBD@Z
 // @address 0x233de8 ?deallocate@c_cache_file_tag_resource_runtime_listener_storage@@UAAXPAX@Z
-// @address 0x1bf298 ?create@c_cache_file_tag_resource_codec_service@@UAAPAUs_cache_file_tag_resource_reader@@_KJV?$c_basic_buffer@X@@@Z
-// @address 0x1bf2a8 cache_file_tag_resource_open_reader
+// @address 0x1bf298 ?begin_decompression@c_cache_file_tag_resource_codec_service@@UAAPAVc_cache_file_decompressor@@_KJV?$c_basic_buffer@X@@@Z
+// @address 0x1bf2a8 ?begin_decompression@c_cache_file_tag_resource_codec_service@@QAAPAVc_cache_file_decompressor@@JV?$c_basic_buffer@X@@@Z
 // @address 0x1c5448 cache_file_tag_resource_sort_insertion_by_key
 // @address 0x1c4500 cache_file_tag_resource_sort_by_offset
 // @address 0x1c5650 cache_file_tag_resource_sort_heap_by_key
@@ -151,45 +148,7 @@ class c_tag_resource_address_cache_control_interface;
 
 #include "multithreading/thread_tls.h"
 #include "memory/bit_vectors.h"
-#include "cache/cache_file_tag_resource_memory_stream.h"
-struct s_cache_file_tag_resource_cursor_entry
-{
-    int start;
-    int length;
-    __forceinline int end() const { int result = length; result += start; return result; }
-};
-struct s_cache_file_tag_resource_cursor_source
-{
-    int unknown;
-    int count;
-    TAG_POINTER(s_cache_file_tag_resource_cursor_entry) entries;
-};
-struct s_cache_file_tag_resource_reader
-{
-    virtual bool set_buffer(c_basic_buffer<void> buffer) = 0;
-};
-struct s_cache_file_tag_resource_cursor : public s_cache_file_tag_resource_reader
-{
-    virtual bool set_buffer(c_basic_buffer<void> buffer) { m_buffer = buffer; return true; }
-    virtual bool write(c_basic_buffer<void> data, c_basic_buffer<void> *out);
-    virtual int is_at_end(c_basic_buffer<void> *out);
-    const s_cache_file_tag_resource_cursor_source *source;
-    c_basic_buffer<void> m_buffer;
-    long m_position;
-    long m_total_size;
-    __forceinline s_cache_file_tag_resource_cursor(const s_cache_file_tag_resource_cursor_source *owner) : m_buffer(c_basic_buffer<void>::_uninitialized)
-    {
-        source = owner;
-        memset(&m_buffer, 0, sizeof(m_buffer));
-        m_position = 0;
-        if (source->count == 0) {
-            m_total_size = 0;
-        } else {
-            s_cache_file_tag_resource_cursor_entry *end = source->entries + source->count;
-            m_total_size = end[-1].end();
-        }
-    }
-};
+#include "cache/cache_file_builtin_decompressors.h"
 #include "tag_files/tag_resource_internals_types.h"
 #include "tag_files/tag_vertex_buffers.h"
 struct s_cache_file_tag_interop_bulk_sizer
@@ -255,11 +214,6 @@ struct s_cache_file_bit_vector_target
     unsigned char cache_streaming_data;
 };
 #include <new>
-struct s_cache_file_resource_streaming_sublocation_table
-{
-    s_cache_file_tag_resource_cursor_source source;
-    long unknownc;
-};
 struct s_cache_file_tag_resource_sort_key_predicate
 {
     char m_unused;
@@ -328,7 +282,6 @@ struct s_cache_file_tag_resource_external_access_flush_view
 // 0x1b2fc8: when the active handle is set and the flag is clear, ask the slot's source (or the
 // default/fallback emptiness value) whether the resource still needs loading; if so, resolve the
 // datum's element and definition and hand them to the 0x1af400 worker
-class c_sound_cache_hash_source;
 #include "multithreading/synchronized_value.h"
 #include "cache/asynchronous_io_marker_types.h"
 #include "cache/cache_file_bulk_reader_types.h"
@@ -337,10 +290,7 @@ class c_sound_cache_hash_source;
 // 0x1b2f50: run one bulk read through the async io arena while the busy flag is held
 class c_indirect_cache_file_location_atlas;
 class c_indirect_cache_file_bulk_read_iterator;
-class c_sound_cache_hash_source;
-class c_sound_cache_bulk_reader;
 #include "cache/indirect_cache_file_bulk_read_iterator.h"
-#include "cache/cache_file_bulk_reader_state_types.h"
 // 0x1b3270: mark a tag and everything it depends on in the visitor's bit vector
 struct c_resource_owner_traversal
 {
@@ -511,22 +461,6 @@ __forceinline void c_cache_file_tag_resource_runtime_manager_storage::bind_file_
 inline c_tag_resource_cache_new::c_tag_resource_cache_new()
 {
 }
-static __forceinline void page_storage_first_allocation_reset(s_cache_file_tag_resource_cursor_storage *storage)
-{
-    if (storage->object != 0)
-        storage->object = 0;
-}
-static __forceinline void page_storage_second_allocation_reset(s_cache_file_tag_resource_stream_storage *storage)
-{
-    if (storage->object != 0)
-        storage->object = 0;
-}
-static __forceinline void page_storage_view_reset(c_cache_file_tag_resource_codec_service *page_storage)
-{
-    page_storage_second_allocation_reset(&page_storage->m_uncompressed_decompressor);
-    page_storage_first_allocation_reset(&page_storage->m_streaming_sublocation_decompressor);
-}
-
 namespace {
 static __forceinline void scenario_handle_tag_resource_unlock(long thread_index)
 {
@@ -689,72 +623,68 @@ void *c_cache_file_tag_resource_runtime_listener_storage::allocate(unsigned int 
 }
 // <<< 0x1aefe0
 
-// @address 0x1bf0b0 ?set_buffer@s_cache_file_tag_resource_memory_stream@@UAA_NV?$c_basic_buffer@X@@@Z
-bool s_cache_file_tag_resource_memory_stream::set_buffer(c_basic_buffer<void> buffer)
+// @address 0x1bf0b0 ?begin@c_cache_file_uncompressed_decompressor@@UAA_NV?$c_basic_buffer@X@@@Z
+bool c_cache_file_uncompressed_decompressor::begin(c_basic_buffer<void> output_buffer)
 {
-    m_buffer = buffer;
+    m_output_buffer = output_buffer;
     return true;
 }
 
-// @address 0x1befe8 ?write@s_cache_file_tag_resource_memory_stream@@UAAHV?$c_basic_buffer@X@@PAV2@@Z
-int s_cache_file_tag_resource_memory_stream::write(c_basic_buffer<void> data, c_basic_buffer<void> *written)
+// @address 0x1befe8 ?decompress_buffer@c_cache_file_uncompressed_decompressor@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
+bool c_cache_file_uncompressed_decompressor::decompress_buffer(c_basic_buffer<void> input_buffer, c_basic_buffer<void> *out_decompressed_buffer)
 {
     // match: 0x1befe8: reading the size through a reference schedules its lwz from the homed argument before mr r28,r5
-    const c_basic_buffer<void> &source = data;
+    const c_basic_buffer<void> &source = input_buffer;
     unsigned long size = source.m_size;
-    int result = false;
+    bool result = false;
     // match: 0x1befe8: a named stream pointer orders the final position add as add r11,size,position
-    s_cache_file_tag_resource_memory_stream *stream = this;
-    int &position = stream->m_position;
-    if (position + size <= m_buffer.m_size) {
-        c_basic_buffer<void> buffer = m_buffer;
+    c_cache_file_uncompressed_decompressor *decompressor = this;
+    int &position = decompressor->m_bytes_processed;
+    if (position + size <= m_output_buffer.m_size) {
+        c_basic_buffer<void> buffer = m_output_buffer;
         void *destination = buffer.get_range(position, size);
         memcpy(destination, source.m_address, size);
-        if (written)
-            *written = c_basic_buffer<void>(destination, size);
+        if (out_decompressed_buffer)
+            *out_decompressed_buffer = c_basic_buffer<void>(destination, size);
         result = true;
         position += size;
     }
     return result;
 }
 
-// @address 0x1bf070 ?is_at_end@s_cache_file_tag_resource_memory_stream@@UAAHPAV?$c_basic_buffer@X@@@Z
-int s_cache_file_tag_resource_memory_stream::is_at_end(c_basic_buffer<void> *out)
+// @address 0x1bf070 ?finish@c_cache_file_uncompressed_decompressor@@UAA_NPAV?$c_basic_buffer@X@@@Z
+bool c_cache_file_uncompressed_decompressor::finish(c_basic_buffer<void> *out_decompressed_buffer)
 {
-    if (out && (unsigned long)m_position == m_buffer.m_size)
+    if (out_decompressed_buffer && (unsigned long)m_bytes_processed == m_output_buffer.m_size)
     {
-        out->m_address = NULL;
-        out->m_size = 0;
+        out_decompressed_buffer->m_address = NULL;
+        out_decompressed_buffer->m_size = 0;
     }
-    return m_position == m_buffer.m_size;
+    return m_bytes_processed == m_output_buffer.m_size;
 }
 
-STATIC_ASSERT_ABI32(sizeof(s_cache_file_tag_resource_cursor) == 0x18, runtime_cursor_size);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_cursor, m_buffer) == 8, runtime_cursor_buffer_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_cursor, m_position) == 0x10, runtime_cursor_position_offset);
-
-// @address 0x1bf1b0 ?is_at_end@s_cache_file_tag_resource_cursor@@UAAHPAV?$c_basic_buffer@X@@@Z
-int s_cache_file_tag_resource_cursor::is_at_end(c_basic_buffer<void> *out)
+// @address 0x1bf1b0 ?finish@c_cache_file_streamed_sublocation_decompressor@@UAA_NPAV?$c_basic_buffer@X@@@Z
+bool c_cache_file_streamed_sublocation_decompressor::finish(c_basic_buffer<void> *out_decompressed_buffer)
 {
 
-    if (out != NULL && (unsigned long)m_position >= (unsigned long)m_total_size)
+    if (out_decompressed_buffer != NULL && (unsigned long)m_bytes_processed >= (unsigned long)m_sublocation_byte_end)
     {
-        out->m_address = NULL;
-        out->m_size = 0;
+        out_decompressed_buffer->m_address = NULL;
+        out_decompressed_buffer->m_size = 0;
     }
-    return (unsigned long)m_position >= (unsigned long)m_total_size;
+    return (unsigned long)m_bytes_processed >= (unsigned long)m_sublocation_byte_end;
 }
 
 
-// @address 0x1bf1f0 ?initialize@c_cache_file_tag_resource_codec_service@@QAAXPAVc_allocation_base@@V?$c_wrapped_array@$$CBUs_tag_persistent_identifier@@@@PAUc_cache_file_decompressor_registry@@V?$c_wrapped_array@$$CBUs_cache_file_resource_streaming_sublocation_table@@@@@Z
+// @address 0x1bf1f0 ?initialize@c_cache_file_tag_resource_codec_service@@QAAXPAVc_allocation_base@@V?$c_wrapped_array@$$CBUs_tag_persistent_identifier@@@@PAVc_cache_file_decompressor_registry@@V?$c_wrapped_array@$$CBUs_cache_file_resource_streaming_sublocation_table@@@@@Z
 void c_cache_file_tag_resource_codec_service::initialize(c_allocation_base *allocator,
-    c_wrapped_array<const s_tag_persistent_identifier> block, c_cache_file_decompressor_registry *resolver,
-    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> source)
+    c_wrapped_array<const s_tag_persistent_identifier> codec_definitions, c_cache_file_decompressor_registry *decompressor_registry,
+    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables)
 {
-    m_sublocation_tables = source;
-    source_count = block.count();
-    for (int index = 0; index < block.count(); ++index) {
-        sources[index] = static_cast<s_cache_file_tag_resource_slot_source *>(resolver->resolve(&block[index]));
+    m_sublocation_tables = streaming_sublocation_tables;
+    m_actual_runtime_decompressor_count = codec_definitions.count();
+    for (int index = 0; index < codec_definitions.count(); ++index) {
+        m_actual_runtime_decompressors[index] = decompressor_registry->find_decompressor_service(&codec_definitions[index]);
     }
     c_basic_buffer<void> buffer(c_basic_buffer<void>::_uninitialized);
     buffer.m_address = allocator->allocate(0x20000, "decompression buffer");
@@ -762,20 +692,58 @@ void c_cache_file_tag_resource_codec_service::initialize(c_allocation_base *allo
     this->m_decompression_scratch_buffer = buffer;
 }
 
-// @address 0x1bf390 ?release@c_cache_file_tag_resource_codec_service@@UAAX_KJPAVc_sound_cache_hash_source@@@Z
-void c_cache_file_tag_resource_codec_service::release(unsigned long long position, long index, c_sound_cache_hash_source *source)
+__forceinline c_cache_file_decompressor *c_cache_file_tag_resource_codec_service::create_decompressor(long decompressor_identifier)
 {
-    if (index == -1)
+    c_cache_file_decompressor *decompressor;
+    if (decompressor_identifier == -1)
     {
-        m_uncompressed_decompressor.object = 0;
+        decompressor = m_uncompressed_decompressor.construct();
+    }
+    else if ((decompressor_identifier & (long)0x80000000) == 0)
+    {
+        decompressor = m_actual_runtime_decompressors[decompressor_identifier]->create_decompressor();
+    }
+    else
+    {
+        const s_cache_file_resource_streaming_sublocation_table *sublocation_tables = m_sublocation_tables.begin();
+        decompressor = m_streaming_sublocation_decompressor.construct(&sublocation_tables[decompressor_identifier & 0x7fffffff]);
+    }
+    return decompressor;
+}
+
+__forceinline bool c_cache_file_tag_resource_codec_service::decompressor_available(long decompressor_identifier) const
+{
+    bool available;
+    if (decompressor_identifier == -1)
+        available = !m_uncompressed_decompressor.alive();
+    else if ((decompressor_identifier & (long)0x80000000) == 0)
+        available = m_actual_runtime_decompressors[decompressor_identifier]->decompressor_available();
+    else
+        available = !m_streaming_sublocation_decompressor.alive();
+    return available;
+}
+
+__forceinline void c_cache_file_tag_resource_codec_service::destruct_decompressors()
+{
+    m_uncompressed_decompressor.destruct_if_alive();
+    m_streaming_sublocation_decompressor.destruct_if_alive();
+}
+
+// @address 0x1bf390 ?dispose_decompressor@c_cache_file_tag_resource_codec_service@@UAAX_KJPAVc_cache_file_decompressor@@@Z
+void c_cache_file_tag_resource_codec_service::dispose_decompressor(unsigned long long location_identifier, long decompressor_identifier,
+    c_cache_file_decompressor *decompressor)
+{
+    if (decompressor_identifier == -1)
+    {
+        m_uncompressed_decompressor.destruct();
         return;
     }
-    if ((index & (long)0x80000000) == 0)
+    if ((decompressor_identifier & (long)0x80000000) == 0)
     {
-        sources[index]->handle(source);
+        m_actual_runtime_decompressors[decompressor_identifier]->dispose_decompressor(decompressor);
         return;
     }
-    m_streaming_sublocation_decompressor.object = 0;
+    m_streaming_sublocation_decompressor.destruct();
 }
 
 // @address 0x1bfa00 ?initialize@c_cache_file_resource_optional_cache_backend@@UAAXW4e_map_memory_configuration@@PAUs_optional_cache_user_memory_configuration@@@Z
@@ -1063,31 +1031,31 @@ void cache_file_tag_resource_runtime_manager_open_cache_file(
     if (pending)
     {
         long file_index = cached_map_files_find_map(path);
-        xenon_game_state_globals.pending_file_index = file_index;
+        cache_file_table_of_contents.locked_map_file_index = file_index;
         cache_file_tag_resource_definition_set_pending(&definition->file_index, &definition->flags, file_index);
     }
     {
         long file_index = cached_map_files_find_map(path);
-        if (game_state_xenon_is_file_valid(file_index))
-            definition->io_file_index = xenon_game_state_globals.files[file_index].bulk_read_handle;
+        if (cache_map_file_can_use_for_io(file_index))
+            definition->io_file_index = cache_file_table_of_contents.cached_map_files[file_index].bulk_read_handle;
     }
     {
         long file_index = cached_map_files_find_map(path);
-        if (game_state_xenon_is_file_valid(file_index))
-            definition->file_handle = xenon_game_state_globals.files[file_index].handle;
+        if (cache_map_file_can_use_for_io(file_index))
+            definition->file_handle = cache_file_table_of_contents.cached_map_files[file_index].handle;
     }
     {
         long file_index = cached_map_files_find_map(path);
-        if (game_state_xenon_is_file_valid(file_index))
-            definition->overlapped_handle = xenon_game_state_globals.files[file_index].overlapped_handle;
+        if (cache_map_file_can_use_for_io(file_index))
+            definition->overlapped_handle = cache_file_table_of_contents.cached_map_files[file_index].overlapped_handle;
     }
     if (shared_file != NULL && (shared_file->flags & 1) == 0)
         definition->file_offset = shared_file->io_offset;
     else
     {
         long file_index = cached_map_files_find_map(path);
-        if (game_state_xenon_is_file_valid(file_index))
-            definition->file_offset = xenon_game_state_globals.files[file_index].header.map_file_offsets[1];
+        if (cache_map_file_can_use_for_io(file_index))
+            definition->file_offset = cache_file_table_of_contents.cached_map_files[file_index].header.map_file_offsets[1];
     }
     definition->tag_data = (s_cache_file_tag_resource_file_header *)cache_file_try_to_get_shared_resource_usage(path);
 }
@@ -1213,7 +1181,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_dispose_files(c_cache_fi
     iterator.m_iterator.data = (s_data_array *)*definitions;
     while (iterator.next()) {
         if (datum_get<s_cache_file_runtime_definition>(*definitions, iterator.m_iterator.index)->flags & 1)
-            xenon_game_state_globals.pending_file_index = -1;
+            cache_file_table_of_contents.locked_map_file_index = -1;
         ::datum_delete(*definitions, iterator.m_iterator.index);
     }
     s_data_array *array = *definitions;
@@ -1278,7 +1246,7 @@ void s_cache_file_tag_resource_buffer::dispose()
 extern "C" int cache_file_tag_resource_runtime_dispose(s_geometry_globals *globals)
 {
     c_cache_file_tag_resource_runtime_manager *storage = g_geometry_globals.manager;
-    page_storage_view_reset(&storage->m_codec_service);
+    storage->m_codec_service.destruct_decompressors();
     s_geometry_storage_member *member = &storage->m_threaded_tag_resource_cache.m_geometry_storage;
     s_geometry_second_base *second = member;
     second->m_access_lock.~c_read_write_lock();
@@ -1291,16 +1259,8 @@ extern "C" int cache_file_tag_resource_runtime_dispose(s_geometry_globals *globa
     return result;
 }
 
-// @address 0x3c1d4 ??_7s_cache_file_tag_resource_cursor@@6B@
-// @address 0x1bf0b0 ?set_buffer@s_cache_file_tag_resource_cursor@@UAA_NV?$c_basic_buffer@X@@@Z
-
-extern "C" inline s_cache_file_tag_resource_cursor *cache_file_tag_resource_cursor_new(
-    s_cache_file_tag_resource_cursor_storage *storage, const s_cache_file_tag_resource_cursor_source *source)
-{
-    s_cache_file_tag_resource_cursor *object = new (align_pointer(storage->memory, 2)) s_cache_file_tag_resource_cursor(source);
-    storage->object = object;
-    return object;
-}
+// @address 0x3c1d4 ??_7c_cache_file_streamed_sublocation_decompressor@@6B@
+// @address 0x1bf0b0 ?begin@c_cache_file_streamed_sublocation_decompressor@@UAA_NV?$c_basic_buffer@X@@@Z
 
 static __forceinline c_basic_buffer<void> cache_file_tag_resource_buffer_range(const c_basic_buffer<void> &buffer, unsigned long offset, unsigned long size)
 {
@@ -1312,75 +1272,70 @@ static __forceinline c_basic_buffer<void> cache_file_tag_resource_buffer_range(c
 }
 
 // >>> 0x1af0e0
-// 0x1af0e0: the cursor's write: copies the part of a buffer that each entry covers to the entry's place in the
-// destination, and advances the cursor's position by the buffer's size
-bool s_cache_file_tag_resource_cursor::write(c_basic_buffer<void> data, c_basic_buffer<void> *out)
+// 0x1af0e0: copies the part of the input that each sublocation covers to the sublocation's place in the output,
+// and advances by the input's size
+bool c_cache_file_streamed_sublocation_decompressor::decompress_buffer(c_basic_buffer<void> input_buffer, c_basic_buffer<void> *out_decompressed_buffer)
 {
-    unsigned long size = data.m_size;
+    unsigned long size = input_buffer.m_size;
     unsigned long offset = 0;
-    for (long index = 0; index < source->count; index++)
+    for (long index = 0; index < m_sublocation_table->stream_locations.count(); index++)
     {
-        s_cache_file_tag_resource_cursor_entry *entry = &source->entries[index];
-        unsigned long position = m_position;
-        unsigned long start = MAX(entry->start, position);
-        unsigned long entry_end = entry->length + entry->start;
+        const s_tag_resource_streaming_sublocation *sublocation = &m_sublocation_table->stream_locations.begin()[index];
+        unsigned long position = m_bytes_processed;
+        unsigned long start = MAX(sublocation->memory_offset, position);
+        unsigned long sublocation_end = sublocation->memory_size + sublocation->memory_offset;
         unsigned long limit = position + size;
-        unsigned long end = entry_end > limit ? limit : entry_end;
+        unsigned long end = sublocation_end > limit ? limit : sublocation_end;
         if (start < end)
         {
-            c_basic_buffer<void> destination = m_buffer;
-            c_basic_buffer<void> entry_buffer = cache_file_tag_resource_buffer_range(destination, offset, entry->length);
-            c_basic_buffer<void> source = cache_file_tag_resource_buffer_range(data, start - position, end - start);
-            c_basic_buffer<void> target = cache_file_tag_resource_buffer_range(entry_buffer, start - entry->start, end - start);
+            c_basic_buffer<void> destination = m_output_buffer;
+            c_basic_buffer<void> sublocation_buffer = cache_file_tag_resource_buffer_range(destination, offset, sublocation->memory_size);
+            c_basic_buffer<void> source = cache_file_tag_resource_buffer_range(input_buffer, start - position, end - start);
+            c_basic_buffer<void> target = cache_file_tag_resource_buffer_range(sublocation_buffer, start - sublocation->memory_offset, end - start);
             memcpy(target.m_address, source.m_address, source.m_size);
         }
-        offset += entry->length;
+        offset += sublocation->memory_size;
     }
-    if (out)
-        *out = data;
-    m_position += size;
+    if (out_decompressed_buffer)
+        *out_decompressed_buffer = input_buffer;
+    m_bytes_processed += size;
     return true;
 }
 // <<< 0x1af0e0
 
 // >>> 0x1af2c8
-// 0x1af2c8: opens a reader over a buffer: slot -1 is a plain buffer stream, a set sign bit one of the cursors, any
-// other slot asks that slot's source
-// (the cursor is built by its out-of-line constructor)
+// 0x1af2c8: creates the decompressor for an identifier and gives it the output buffer
 
-// @address 0x3c1c8 ??_7s_cache_file_tag_resource_memory_stream@@6B@
+// @address 0x3c1c8 ??_7c_cache_file_uncompressed_decompressor@@6B@
 
-extern "C" s_cache_file_tag_resource_reader *cache_file_tag_resource_open_reader(
-    c_cache_file_tag_resource_codec_service *state, long slot, c_basic_buffer<void> buffer)
+c_cache_file_decompressor *c_cache_file_tag_resource_codec_service::begin_decompression(
+    long decompressor_identifier, c_basic_buffer<void> output_buffer)
 {
-    s_cache_file_tag_resource_reader *reader;
-    if (slot == -1)
+    c_cache_file_decompressor *decompressor;
+    if (decompressor_identifier == -1)
     {
-        s_cache_file_tag_resource_stream_storage *storage = &state->m_uncompressed_decompressor;
-        s_cache_file_tag_resource_memory_stream *stream = new (align_pointer(storage->memory, 2)) s_cache_file_tag_resource_memory_stream();
-        storage->object = stream;
-        reader = (s_cache_file_tag_resource_reader *)stream;
-        reader->set_buffer(buffer);
+        decompressor = m_uncompressed_decompressor.construct();
+        decompressor->begin(output_buffer);
     }
-    else if ((slot & (long)0x80000000) == 0)
+    else if ((decompressor_identifier & (long)0x80000000) == 0)
     {
-        reader = state->sources[slot]->open(buffer);
+        decompressor = m_actual_runtime_decompressors[decompressor_identifier]->begin_decompression(output_buffer);
     }
     else
     {
-        const s_cache_file_resource_streaming_sublocation_table *cursor_sources = state->m_sublocation_tables.begin();
-        reader = (s_cache_file_tag_resource_reader *)cache_file_tag_resource_cursor_new(&state->m_streaming_sublocation_decompressor, &cursor_sources[slot & 0x7fffffff].source);
-        reader->set_buffer(buffer);
+        const s_cache_file_resource_streaming_sublocation_table *sublocation_tables = m_sublocation_tables.begin();
+        decompressor = m_streaming_sublocation_decompressor.construct(&sublocation_tables[decompressor_identifier & 0x7fffffff]);
+        decompressor->begin(output_buffer);
     }
-    return reader;
+    return decompressor;
 }
 // <<< 0x1af2c8
 
 // >>> 0x1af2b8
-s_cache_file_tag_resource_reader *c_cache_file_tag_resource_codec_service::create(unsigned long long position, long index,
-    c_basic_buffer<void> buffer)
+c_cache_file_decompressor *c_cache_file_tag_resource_codec_service::begin_decompression(unsigned long long location_identifier,
+    long decompressor_identifier, c_basic_buffer<void> output_buffer)
 {
-    return cache_file_tag_resource_open_reader(this, index, buffer);
+    return begin_decompression(decompressor_identifier, output_buffer);
 }
 // <<< 0x1af2b8
 
@@ -1671,14 +1626,14 @@ extern "C" void cache_file_tag_resource_sort_push_heap_by_key(s_cache_file_tag_r
     first[hole] = value;
 }
 
-// @address 0x22b9a8 cache_file_tag_resource_find_ready_slot
-extern "C" long cache_file_tag_resource_find_ready_slot(const s_cache_file_bulk_reader_slot_set *set)
+// @address 0x22b9a8 ?find_next_output_packet_index@c_simple_io_pipe@@QBAJXZ
+long c_simple_io_pipe::find_next_output_packet_index() const
 {
     long result = -1;
     unsigned long i = 0;
-    const long ready_mask = set->mask_2;
-    for (; i < NUMBEROF(set->slots); ++i) {
-        if (TEST_BIT(ready_mask, i) && set->slots[i].bits.index == set->bits.offset) {
+    const long valid_packets = m_valid_packets;
+    for (; i < NUMBEROF(m_packets); ++i) {
+        if (TEST_BIT(valid_packets, i) && m_packets[i].identifier.sequence_id == m_identifiers.next_write_id) {
             result = i;
             break;
         }
@@ -1771,20 +1726,20 @@ unsigned char c_cache_file_resource_file_location_table::find_with_offset(
 bool c_cache_file_resource_file_location_table::find_span(long list_index, unsigned long offset, long unused, unsigned long *result)
 {
     bool found = false;
-    const s_cache_file_resource_shared_page *page = &shared_pages.begin()[list_index];
+    const s_cache_file_resource_streaming_sublocation_table *page = &streaming_sublocation_tables.begin()[list_index];
     unsigned long packed = 0;
     for (long i = 0; i < page->stream_locations.count(); i++)
     {
-        const s_cache_file_span *span = &page->stream_locations.begin()[i];
-        if (offset < span->offset)
+        const s_tag_resource_streaming_sublocation *span = &page->stream_locations.begin()[i];
+        if (offset < span->memory_offset)
             break;
-        if (offset - span->offset < span->size)
+        if (offset - span->memory_offset < span->memory_size)
         {
-            *result = packed - span->offset + offset;
+            *result = packed - span->memory_offset + offset;
             found = true;
             break;
         }
-        packed += span->size;
+        packed += span->memory_size;
     }
     return found;
 }
@@ -2697,27 +2652,28 @@ void *c_tag_resource_cache_file_datum_handler::get_permanent_resource_root_addre
     return result;
 }
 
-// @address 0x35f40 k_tag_resource_handler_table
+// @address 0x35f40 k_runtime_decompressor_table
 #if !defined(_XBOX) || defined(__clang__)
-// Codec identifiers of the two tag-resource paging handlers.
-static const s_tag_persistent_identifier k_tag_resource_paging_codec_identifier = { { 0x047adbec, 0x4bca4ea4, 0x9fc876f4, 0x520c8518 } };
-static const s_tag_persistent_identifier k_tag_resource_paging_secondary_codec_identifier = { { 0x7eda2ab4, 0x80cf4905, 0x9343a8bd, 0xa0c7b36c } };
-const s_tag_resource_handler_entry k_tag_resource_handler_table[2] = {
-    { &k_tag_resource_paging_codec_identifier, tag_resource_paging_get_task_context },
-    { &k_tag_resource_paging_secondary_codec_identifier, tag_resource_paging_get_secondary_context }
+// The two packing methods the game itself knows: xor and deflate.
+static const s_tag_persistent_identifier k_xor_cache_file_codec_identifier = { { 0x047adbec, 0x4bca4ea4, 0x9fc876f4, 0x520c8518 } };
+static const s_tag_persistent_identifier k_eslib_cache_file_codec_identifier = { { 0x7eda2ab4, 0x80cf4905, 0x9343a8bd, 0xa0c7b36c } };
+const s_cache_file_runtime_decompressor_table_entry k_runtime_decompressor_table[2] = {
+    { &k_xor_cache_file_codec_identifier, get_xor_cache_file_runtime_decompressor_service },
+    { &k_eslib_cache_file_codec_identifier, get_eslib_cache_file_runtime_decompressor_service }
 };
 #endif
 
-// @address 0x230d60 ?resolve@s_cache_file_tag_resource_handler_table_resolver@@UAAPAXPBUs_tag_persistent_identifier@@@Z
-void *s_cache_file_tag_resource_handler_table_resolver::resolve(const s_tag_persistent_identifier *codec)
+// @address 0x230d60 ?find_decompressor_service@c_cache_file_runtime_decompressor_registry@@UAAPAVc_cache_file_decompressor_service@@PBUs_tag_persistent_identifier@@@Z
+c_cache_file_decompressor_service *c_cache_file_runtime_decompressor_registry::find_decompressor_service(
+    const s_tag_persistent_identifier *decompressor_identifier)
 {
-    void *context = NULL;
+    c_cache_file_decompressor_service *decompressor_service = NULL;
     for (unsigned long index = 0; index < 2; index++)
     {
-        if (std::equal(codec->data, codec->data + 4, k_tag_resource_handler_table[index].key->data))
-            context = k_tag_resource_handler_table[index].get_context();
+        if (std::equal(decompressor_identifier->data, decompressor_identifier->data + 4, k_runtime_decompressor_table[index].identifier->data))
+            decompressor_service = k_runtime_decompressor_table[index].get_decompressor_service_proc();
     }
-    return context;
+    return decompressor_service;
 }
 
 extern "C" long tag_resource_fixed_array_get_second_handle(const c_cache_file_resource_uber_location_table *set, long index)
@@ -3012,7 +2968,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_process_prefetching_requ
             if (handle != -1)
             {
                 if (datum_get<s_cache_file_runtime_definition>(cache_file_tag_resource_definitions(manager), handle)->flags & 1)
-                    xenon_game_state_globals.pending_file_index = -1;
+                    cache_file_table_of_contents.locked_map_file_index = -1;
                 datum_delete((s_data_array *)cache_file_tag_resource_definitions(manager), handle);
                 manager->m_zone_names.m_zone_set_index = -1;
                 manager->m_zone_names.m_first.map_name.clear();
@@ -3212,7 +3168,7 @@ extern "C" bool cache_file_tag_resource_runtime_manager_try_to_open_shared_file(
 // play-list entries that are not deferred
 static __forceinline bool cache_file_tag_resource_active_game_state_file_valid()
 {
-    long file_index = xenon_game_state_globals.active_file_index;
+    long file_index = cache_file_table_of_contents.open_map_file_index;
     return file_index >= 0 && (file_index >= 0 ? file_index < 15 : false);
 }
 // @address 0x1c1f60 cache_file_tag_resource_runtime_manager_initialize_files
@@ -3232,19 +3188,19 @@ extern "C" void cache_file_tag_resource_runtime_manager_initialize_files(c_cache
     bool bound = false;
     if (cache_file_tag_resource_active_game_state_file_valid())
     {
-        definition->io_file_index = xenon_game_state_globals.files[xenon_game_state_globals.active_file_index].bulk_read_handle;
+        definition->io_file_index = cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].bulk_read_handle;
         bound = true;
     }
     if (bound && cache_file_tag_resource_active_game_state_file_valid())
-        definition->file_offset = xenon_game_state_globals.files[xenon_game_state_globals.active_file_index].header.map_file_offsets[1];
+        definition->file_offset = cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].header.map_file_offsets[1];
     if (cache_file_tag_resource_active_game_state_file_valid())
-        definition->file_handle = xenon_game_state_globals.files[xenon_game_state_globals.active_file_index].handle;
+        definition->file_handle = cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].handle;
     if (cache_file_tag_resource_active_game_state_file_valid())
-        definition->overlapped_handle = xenon_game_state_globals.files[xenon_game_state_globals.active_file_index].overlapped_handle;
+        definition->overlapped_handle = cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].overlapped_handle;
     char *tag_data = NULL;
     if (cache_file_tag_resource_active_game_state_file_valid())
     {
-        s_cached_map_file *file = &xenon_game_state_globals.files[xenon_game_state_globals.active_file_index];
+        s_cached_map_file *file = &cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index];
         if (file->header.valid_shared_resource_usage)
             tag_data = (char *)file->header.trailing_fields;
     }
@@ -3253,7 +3209,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_initialize_files(c_cache
 #if !defined(_XBOX) || defined(__clang__)
     // Slot -1 is the active map. The other slots can be signed shared files.
     g_local_mod_resources = bound && port_mod_map_is_overlay(
-        xenon_game_state_globals.files[xenon_game_state_globals.active_file_index].header.source_path);
+        cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].header.source_path);
 #endif
 
     for (long i = 0; i < block->count(); i++)
@@ -3343,91 +3299,65 @@ extern "C" void cache_file_tag_resource_runtime_manager_idle(c_cache_file_tag_re
     }
 }
 
-// @address 0x1bf3e0 cache_file_async_decompression_task_initiate_decompression_task
-extern "C" bool cache_file_async_decompression_task_initiate_decompression_task(s_cache_file_tag_resource_page_request *request,
-    c_cache_file_tag_resource_codec_service *state, s_cache_file_runtime_definition *definition, s_cache_file_resource_file_location *element,
-    const s_indirect_cache_file_read_request *query, c_synchronized_long *bytes_read, c_asynchronous_io_marker *marker)
+// @address 0x1bf3e0 ?initiate_decompression_task@c_cache_file_async_decompression_task@@QAA_NPAVc_cache_file_tag_resource_codec_service@@PBUs_cache_file_runtime_definition@@PBUs_cache_file_resource_file_location@@ABUs_indirect_cache_file_read_request@@PAVc_synchronized_long@@PAVc_asynchronous_io_marker@@@Z
+bool c_cache_file_async_decompression_task::initiate_decompression_task(c_cache_file_tag_resource_codec_service *codec_service,
+    const s_cache_file_runtime_definition *shared_file, const s_cache_file_resource_file_location *file_location,
+    const s_indirect_cache_file_read_request &read_request, c_synchronized_long *out_bytes_read_progress, c_asynchronous_io_marker *task_io_marker)
 {
-    request->marker = marker;
-    long slot = query->hash_source_index;
-    request->active_decompressor_identifier = slot;
-    c_sound_cache_hash_source *source;
-    if (slot == -1)
-    {
-        s_cache_file_tag_resource_stream_storage *stream_storage = &state->m_uncompressed_decompressor;
-        char *memory = stream_storage->memory;
-        s_cache_file_tag_resource_memory_stream *stream = (s_cache_file_tag_resource_memory_stream *)new (
-            align_pointer(memory, 2)) s_cache_file_tag_resource_memory_stream();
-        stream_storage->object = stream;
-        source = (c_sound_cache_hash_source *)stream;
-    }
-    else if ((slot & (long)0x80000000) == 0)
-    {
-        source = state->sources[slot]->get_hash_source();
-    }
-    else
-    {
-        const s_cache_file_resource_streaming_sublocation_table *cursor_sources = state->m_sublocation_tables.begin();
-        source = (c_sound_cache_hash_source *)cache_file_tag_resource_cursor_new(&state->m_streaming_sublocation_decompressor, &cursor_sources[slot & 0x7fffffff].source);
-    }
-    request->active_decompressor = source;
-    state->busy = true;
-    request->active_decompression_buffer = state->m_decompression_scratch_buffer;
-    request->success = false;
-    request->task_done = 0;
-    request->task_abort_signal.set(0);
-    const s_gui_custom_bitmap_storage_hash *expected_hash = query->validate_hash ? &query->expected_hash : NULL;
-    c_basic_buffer<void> destination(query->storage, 0, query->uncompressed_size);
-    request->task_id = gui_custom_bitmap_storage_queue_async_read(
+    m_task_io_marker = task_io_marker;
+    long decompressor_identifier = read_request.decompressor_identifier;
+    m_active_decompressor_identifier = decompressor_identifier;
+    m_active_decompressor = codec_service->create_decompressor(decompressor_identifier);
+    codec_service->m_decompression_buffer_locked = true;
+    m_active_decompression_buffer = codec_service->m_decompression_scratch_buffer;
+    m_task_success = false;
+    m_task_done = 0;
+    m_task_abort_signal.set(0);
+    const s_network_http_request_hash *verify_decompression_hash = read_request.valid_checksum ? &read_request.checksum : NULL;
+    c_basic_buffer<void> output_buffer(read_request.storage, 0, read_request.used_storage_size);
+    m_task_id = async_decompress_file_section(
         _async_priority_predicted,
-        (void *)definition->overlapped_handle,
-        (definition->file_offset + element->file_offset + query->offset),
-        query->size,
-        expected_hash,
-        request->active_decompression_buffer,
-        request->active_decompressor,
-        destination,
-        &request->success,
-        &request->task_abort_signal,
-        bytes_read,
-        &request->done);
-    if (request->task_id != -1)
+        (void *)shared_file->overlapped_handle,
+        (shared_file->file_offset + file_location->file_offset + read_request.offset),
+        read_request.unaligned_read_size,
+        verify_decompression_hash,
+        m_active_decompression_buffer,
+        m_active_decompressor,
+        output_buffer,
+        &m_task_success,
+        &m_task_abort_signal,
+        out_bytes_read_progress,
+        &m_task_done_async);
+    if (m_task_id != -1)
     {
-        c_asynchronous_io_marker *marker_arg = request->marker;
+        c_asynchronous_io_marker *marker = m_task_io_marker;
         __lwsync();
-        _InterlockedExchange(&marker_arg->io_status, 2);
+        _InterlockedExchange(&marker->io_status, 2);
     }
     else
-        cache_file_bulk_reader_complete_request(request, state);
-    return request->task_id != -1;
+        cleanup_decompression_task(codec_service);
+    return m_task_id != -1;
 }
-bool c_cache_file_tag_resource_runtime_manager_storage::request_data_async(const s_indirect_cache_file_read_request *query,
-    c_synchronized_long *bytes_read_counter, c_asynchronous_io_marker *bulk_reader_marker)
+bool c_cache_file_tag_resource_runtime_manager_storage::request_data_async(const s_indirect_cache_file_read_request *request,
+    c_synchronized_long *out_bytes_read_progress, c_asynchronous_io_marker *task_io_marker)
 {
 #if defined(_XBOX) && !defined(__clang__)
     bool result;
 #else
     bool result = false;
 #endif
-    if (m_page_cursor.task_id != -1 || m_page_storage.busy)
+    if (!m_decompression_task.can_queue_task() || m_codec_service.m_decompression_buffer_locked)
         return result;
-    long slot = query->hash_source_index;
-    c_cache_file_tag_resource_codec_service *state = &m_page_storage;
-    bool ready;
-    if (slot == -1)
-        ready = state->m_uncompressed_decompressor.object == 0;
-    else if ((slot & (long)0x80000000) == 0)
-        ready = state->sources[slot]->is_empty();
-    else
-        ready = state->m_streaming_sublocation_decompressor.object == 0;
-    if (!ready)
+    long decompressor_identifier = request->decompressor_identifier;
+    c_cache_file_tag_resource_codec_service *codec_service = &m_codec_service;
+    if (!codec_service->decompressor_available(decompressor_identifier))
         return result;
-    s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(
-        m_window_allocator.m_file_location_table, (long)query->location_identifier);
-    result = cache_file_async_decompression_task_initiate_decompression_task(&m_page_cursor, state,
-        cache_file_tag_resource_get_slot_definition(this, element->shared_file_index),
-        element, query,
-        bytes_read_counter, bulk_reader_marker);
+    s_cache_file_resource_file_location *file_location = cache_file_resource_get_element_by_datum(
+        m_window_allocator.m_file_location_table, (long)request->location_identifier);
+    result = m_decompression_task.initiate_decompression_task(codec_service,
+        cache_file_tag_resource_get_slot_definition(this, file_location->shared_file_index),
+        file_location, *request,
+        out_bytes_read_progress, task_io_marker);
     return result;
 }
 
@@ -3475,94 +3405,84 @@ extern "C" bool asynchronous_io_arena_open_file(c_asynchronous_io_arena *arena, 
 #endif
 }
 
-// @address 0x22b700 asynchronous_io_arena_handle_bulk_reads
+// @address 0x22b700 cache_file_read_multiple_requests_synchronous
 
-// @address 0x3ea84 ??_7c_cache_file_tag_resource_bulk_reader@@6B@
+// @address 0x3ea84 ??_7c_synchronous_bulk_reader_stream@@6B@
 
-extern "C" void asynchronous_io_arena_handle_bulk_reads(c_asynchronous_io_arena *p0, c_indirect_cache_file_location_atlas *p1,
-    c_cache_file_tag_resource_codec_service *p2, c_indirect_cache_file_bulk_read_iterator *p3, c_basic_buffer<void> p4)
+extern "C" void cache_file_read_multiple_requests_synchronous(c_asynchronous_io_arena *io_arena, c_indirect_cache_file_location_atlas *location_atlas,
+    c_cache_file_tag_resource_codec_service *codec_service, c_indirect_cache_file_bulk_read_iterator *read_iterator, c_basic_buffer<void> decompression_buffer)
 {
     unsigned long total_bytes;
-    int out_100;
-    c_basic_buffer<void> read_buffer(c_basic_buffer<void>::_uninitialized);
-    s_indirect_cache_file_read_request req;
-    char pad_260[12];
-    s_sound_cache_hash_state hash_state;
-    char pad_417[111];
+    int request_index;
+    c_basic_buffer<void> output_buffer(c_basic_buffer<void>::_uninitialized);
+    s_indirect_cache_file_read_request request;
 
-    p3->reset();
+    read_iterator->reset();
     total_bytes = 0;
-    req.storage.m_address = 0;
-    req.storage.m_size = 0;
-    bool cont = p3->next(&req, &out_100);
-    if (!cont)
+    request.storage.m_address = 0;
+    request.storage.m_size = 0;
+    bool valid = read_iterator->next(&request, &request_index);
+    if (!valid)
         return;
     unsigned long magic = 0x1fffffff;
     do {
         long result = 5;
-        if (req.hash_source_index == -1) {
-            unsigned long count = (req.size + magic) >> 29;
+        if (request.decompressor_identifier == -1) {
+            unsigned long count = (request.unaligned_read_size + magic) >> 29;
             unsigned long i = 0;
             if (count != 0) {
                 do {
-                    result = cache_file_read_single_request_synchronous(p0, p1, p3, &req, (i & 7) << 29, 0x20000000, 0, 0, &total_bytes);
+                    result = cache_file_read_single_request_synchronous(io_arena, location_atlas, read_iterator, &request, (i & 7) << 29, 0x20000000, 0, 0, &total_bytes);
                     i++;
                 } while (i < count);
             }
         } else {
-            bool ready = false;
+            bool success = false;
             result = 3;
-            read_buffer.m_address = req.storage.m_address;
-            read_buffer.m_size = req.uncompressed_size;
-            c_sound_cache_hash_source *source = (c_sound_cache_hash_source *)p2->create(req.location_identifier, req.hash_source_index, read_buffer);
-            c_cache_file_tag_resource_bulk_reader reader;
+            output_buffer.m_address = request.storage.m_address;
+            output_buffer.m_size = request.used_storage_size;
+            c_cache_file_decompressor *decompressor = codec_service->begin_decompression(
+                request.location_identifier, request.decompressor_identifier, output_buffer);
+            c_synchronous_bulk_reader_stream read_stream;
             int z = 1;
-            c_asynchronous_io_marker *marker = reader.m_markers;
+            c_asynchronous_io_marker *marker = read_stream.m_io_markers;
             do {
                 z--;
                 marker->io_status = 0;
                 ++marker;
             } while (z >= 0);
-            reader.m_io_arena = p0;
-            reader.m_atlas = p1;
-            reader.m_iterator = p3;
-            reader.m_request = &req;
-            unsigned long *total_ptr = &total_bytes;
-            reader.m_pending_requests = 0;
-            reader.m_total_bytes = total_ptr;
-            cache_file_bulk_reader_initialize_hash_state(&hash_state, req.size, p4, source, req.validate_hash);
-            while (true) {
-                bool done = (hash_state.read_failed != 0) || (hash_state.read_completed != 0);
-                if (done)
-                    break;
-                if (hash_state.read_failed == 0)
-                    cache_file_bulk_reader_update_reads(&hash_state, &reader);
-                if (hash_state.read_failed == 0 && hash_state.read_completed == 0)
-                    cache_file_bulk_reader_update_hash(&hash_state);
-                if (hash_state.read_failed != 0)
-                    cache_file_bulk_reader_finish_pending_reads(&hash_state, &reader);
-            }
-            if (hash_state.read_completed != 0) {
-                if (req.validate_hash == 0 || cache_file_bulk_reader_test_expected_hash(&hash_state, &req.expected_hash))
-                    ready = true;
+            read_stream.m_io_arena = io_arena;
+            read_stream.m_location_atlas = location_atlas;
+            read_stream.m_read_iterator = read_iterator;
+            read_stream.m_master_read_request = &request;
+            unsigned long *total_io_size = &total_bytes;
+            read_stream.m_io_markers_in_use = 0;
+            read_stream.m_total_io_size = total_io_size;
+            c_cache_file_decompression_task decompression_task(
+                request.unaligned_read_size, decompression_buffer, decompressor, request.valid_checksum);
+            while (!decompression_task.done())
+                decompression_task.run_decompression_loop(&read_stream);
+            if (decompression_task.m_decompression_finished != 0) {
+                if (request.valid_checksum == 0 || decompression_task.finish_and_verify_hash(&request.checksum))
+                    success = true;
                 else
                     result = 4;
             }
-            if (ready)
+            if (success)
                 result = 0;
-            p2->release(req.location_identifier, req.hash_source_index, source);
+            codec_service->dispose_decompressor(request.location_identifier, request.decompressor_identifier, decompressor);
         }
-        p3->finished(out_100, result);
-        cont = p3->next(&req, &out_100);
-    } while (cont);
+        read_iterator->finished(request_index, result);
+        valid = read_iterator->next(&request, &request_index);
+    } while (valid);
 }
 bool c_cache_file_tag_resource_runtime_manager_storage::request_data(c_indirect_cache_file_bulk_read_iterator *iterator)
 {
-    c_cache_file_tag_resource_codec_service *state = &m_page_storage;
-    state->busy = true;
+    c_cache_file_tag_resource_codec_service *codec_service = &m_codec_service;
+    codec_service->m_decompression_buffer_locked = true;
     c_indirect_cache_file_location_atlas *atlas = this;
-    asynchronous_io_arena_handle_bulk_reads(&g_cache_file_io_arena, atlas, state, iterator, state->m_decompression_scratch_buffer);
-    m_page_storage.busy = false;
+    cache_file_read_multiple_requests_synchronous(&g_cache_file_io_arena, atlas, codec_service, iterator, codec_service->m_decompression_scratch_buffer);
+    m_codec_service.m_decompression_buffer_locked = false;
     return true;
 }
 
@@ -3762,21 +3682,21 @@ bool c_cache_file_tag_resource_location_handler::get_page_location(long handle, 
     const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(m_file_location_table, handle);
 
     location->offset = 0;
-    location->size = element->file_size;
+    location->unaligned_read_size = element->file_size;
     unsigned char flags = element->flags;
     if (TEST_BIT(flags, 5))
     {
-        location->expected_hash = element->hash;
-        location->validate_hash = true;
+        location->checksum = element->hash;
+        location->valid_checksum = true;
     }
     else if (TEST_BIT(flags, 0))
     {
-        location->expected_hash = element->hash;
-        location->validate_hash = true;
+        location->checksum = element->hash;
+        location->valid_checksum = true;
     }
     else
     {
-        location->validate_hash = false;
+        location->valid_checksum = false;
     }
 
     if (element->streaming_sublocation_table_index == NONE)
@@ -3785,16 +3705,16 @@ bool c_cache_file_tag_resource_location_handler::get_page_location(long handle, 
         // An imported page can retain its original digest. Keep all shared
         // page checks, and the normal read, decompression and conversion path.
         if (g_local_mod_resources && element->shared_file_index == -1)
-            location->validate_hash = false;
+            location->valid_checksum = false;
 #endif
-        location->uncompressed_size = element->memory_size;
+        location->used_storage_size = element->memory_size;
         long file_index = element->codec_index;
-        location->hash_source_index = file_index != NONE ? file_index & 0x7fffffff : NONE;
+        location->decompressor_identifier = file_index != NONE ? file_index & 0x7fffffff : NONE;
     }
     else
     {
-        location->uncompressed_size = m_file_location_table->m_file_location_table->shared_pages.begin()[element->streaming_sublocation_table_index].total_memory_size;
-        location->hash_source_index = element->streaming_sublocation_table_index | 0x80000000;
+        location->used_storage_size = m_file_location_table->m_file_location_table->streaming_sublocation_tables.begin()[element->streaming_sublocation_table_index].total_memory_size;
+        location->decompressor_identifier = element->streaming_sublocation_table_index | 0x80000000;
     }
     return true;
 }
@@ -3806,7 +3726,7 @@ long c_cache_file_tag_resource_location_handler::get_page_size(unsigned int hand
     const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(m_file_location_table, handle);
     if (element->streaming_sublocation_table_index == NONE)
         return element->memory_size;
-    return m_file_location_table->m_file_location_table->shared_pages.begin()[element->streaming_sublocation_table_index].total_memory_size;
+    return m_file_location_table->m_file_location_table->streaming_sublocation_tables.begin()[element->streaming_sublocation_table_index].total_memory_size;
 }
 static __forceinline void cache_file_tag_resource_window_extend_start(c_basic_buffer<void> *window, unsigned long size)
 {
@@ -3917,7 +3837,7 @@ template<class _RanIt,
 _STD_END
 __forceinline void c_cache_file_tag_resource_codec_service::dispose_from_old_map(c_cache_file_tag_resource_runtime_listener_storage *allocator)
 {
-    source_count = 0;
+    m_actual_runtime_decompressor_count = 0;
     allocator->deallocate(m_decompression_scratch_buffer.m_address);
     cache_file_tag_resource_buffer_clear(&m_decompression_scratch_buffer);
 }
@@ -3987,7 +3907,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_dispose_from_old_map(c_c
     data_dispose(manager->m_runtime_locations);
     cache_file_tag_resource_shared_files_clear(&manager->m_shared_files);
     c_cache_file_tag_resource_runtime_listener_storage *allocator = &manager->m_listener_storage;
-    manager->m_page_storage.dispose_from_old_map(allocator);
+    manager->m_codec_service.dispose_from_old_map(allocator);
     manager->m_window_allocator.m_file_location_table = NULL;
     manager->m_datum_handler.dispose_from_old_map();
     allocator->deallocate(manager->m_interop_buffer.m_address);
@@ -4169,7 +4089,7 @@ template <typename t_layout_table_owner>
 __forceinline void c_cache_file_tag_resource_runtime_manager_storage::initialize_layout_table(
     const t_layout_table_owner *owner, c_cache_file_decompressor_registry *codec_resolver)
 {
-    m_page_storage.initialize(
+    m_codec_service.initialize(
         &m_listener_storage, owner->layout_table.codec_definitions, codec_resolver, owner->layout_table.streaming_sublocation_tables);
     m_shared_files.initialize(owner->layout_table.streaming_sublocation_tables, owner->layout_table.file_locations, owner->layout_table.default_locations);
 }
@@ -4375,9 +4295,9 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
 }
 
 
-STATIC_ASSERT(offsetof(s_cache_file_resource_shared_page, stream_locations) == 4, resource_shared_page_subpages_offset);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_page_request, done) == 8, resource_request_done_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_page_request, active_decompressor_identifier) == 0x18, resource_request_slot_offset);
+STATIC_ASSERT(offsetof(s_cache_file_resource_streaming_sublocation_table, stream_locations) == 4, resource_shared_page_subpages_offset);
+STATIC_ASSERT(offsetof(c_cache_file_async_decompression_task, m_task_done_async) == 8, resource_request_done_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_async_decompression_task, m_active_decompressor_identifier) == 0x18, resource_request_slot_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager_storage, m_locked_window) == 0x2acf0, resource_locked_window_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager_storage, m_region) == 0x2b0b4, resource_region_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager_storage, m_streaming_enabled) == 0x8b61c, resource_streaming_enabled_offset);
@@ -4393,12 +4313,11 @@ STATIC_ASSERT(offsetof(s_cache_file_tag_resource_file_header, pages) == 0x28, re
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_file_header, zone_count) == 0x2328, resource_file_zone_count_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_file_header, insertion_point_usages) == 0x232c, resource_insertion_point_usages_offset);
 STATIC_ASSERT(sizeof(s_cache_file_insertion_point_resource_usage) == 0xac, cache_file_insertion_point_resource_usage_size);
-STATIC_ASSERT(offsetof(s_cache_file_bulk_reader_slot_set, slots) == 8, resource_bulk_slots_offset);
 STATIC_ASSERT(offsetof(s_tag_resource_page_datum, buffer) == 0xc, resource_page_entry_buffer_offset);
 STATIC_ASSERT_ABI32(sizeof(c_tag_resource_page_table) == 0x64, resource_page_table_size);
 STATIC_ASSERT_ABI32(sizeof(c_tag_resource_cache_controller) == 0x64, resource_controller_size);
 
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, busy) == 0x244, runtime_page_busy_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, m_decompression_buffer_locked) == 0x244, runtime_page_busy_offset);
 STATIC_ASSERT_ABI32(sizeof(c_cache_file_tag_resource_codec_service) == 0x248, runtime_page_state_size);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_file_location_table, m_handle_count) == 0x10, runtime_fixed_array_handle_count_offset);
 

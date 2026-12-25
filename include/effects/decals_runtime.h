@@ -1,7 +1,7 @@
 #include "effects/decal_message_queue_tls.h"
 #ifndef EFFECTS_DECALS_RUNTIME_H
 #define EFFECTS_DECALS_RUNTIME_H
-#include "effects/effect_budget_limits.h"
+#include "effects/effect_globals_definition.h"
 #include "math/real_math_types.h"
 #include "rasterizer/rasterizer.h"
 struct s_visibility_globals;

@@ -18,7 +18,7 @@
 #include "cutscene/cinematic_globals_types.h"
 #include "effects/particle_effect_data_array_types.h"
 
-struct s_particle_system_limits_owner;
+struct s_effect_globals_definition;
 #include "camera/observer_globals_types.h"
 class c_particle_system;
 #include "cache/restricted_memory_regions.h"

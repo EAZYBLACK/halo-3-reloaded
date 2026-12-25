@@ -49,6 +49,7 @@ public:
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual void initialize_datasource();
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
+    static long m_next_load_target_slot_index; // the slot to select once the list has loaded, or -1
     unsigned __int64 m_owner_xuid;
     unsigned __int64 m_share_xuid;
     s_file_share_enumerator_state m_enumerator;

@@ -44,7 +44,7 @@
 #include "effects/particle_system_definitions.h"
 #include "geometry/geometry_sampling_types.h"
 #include "geometry/geometry_sampling.h"
-#include "effects/effect_budget_limits.h"
+#include "effects/effect_globals_definition.h"
 #include "math/random_math.h"
 #include "math/real_math_constants.h"
 #include "effects/editable_property.h"
@@ -70,7 +70,7 @@
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x22578 k_real_zero_storage
 
 // @address 0x11bcbf8 g_particle_emitter_type_created
@@ -265,7 +265,7 @@ static __forceinline c_particle_emitter_gpu *particle_emitter_gpu_get(long index
 extern "C" long particle_emitter_new(unsigned char type, long location_index, long unit_index)
 {
     long result = -1;
-    if (g_particle_emitter_data->actual_count + 1 <= g_effect_budget_limits->table->blocks[23].limits[type].budget)
+    if (g_particle_emitter_data->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_particle_emitter].holdbacks[type].m_budget)
     {
         long index = datum_new((s_data_array *)g_particle_emitter_data);
         c_particle_emitter *emitter = particle_emitter_get(index);
@@ -441,7 +441,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
     if (definition->is_cpu())
     {
         if ((unsigned long)(g_particle_data->actual_count + 1)
-            > (unsigned long)g_effect_budget_limits->table->blocks[24].limits[type & 0xff].budget)
+            > (unsigned long)effect_globals->component_holdbacks[_effect_holdback_type_cpu_particle].holdbacks[type & 0xff].m_budget)
             return;
         long index = datum_new(g_particle_data);
         if (index == -1)

@@ -337,7 +337,7 @@ extern "C" unsigned long rasterizer_pack_vector_dhenn3(const float *vector)
     return packed.v;
 }
 
-// @address 0x4716a0 ?calculate_stride@c_vertex_declaration_table@@TODO
+// @address 0x4716a0 ?calculate_stride@c_vertex_declaration_table@@SAJJJ@Z
 long c_vertex_declaration_table::calculate_stride(long declaration_type, long declaration_index)
 {
     const D3DVERTEXELEMENT9 *elements;

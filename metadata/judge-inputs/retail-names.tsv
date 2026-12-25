@@ -2023,7 +2023,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x1bc6e0	100	exact	-	0x8217ad08	100	?set_bit@c_synchronized_long@@QAAJJ_N@Z	c_synchronized_long::set_bit	blamlibxbox 360cache_release	synchronized_value.obj	
 0x1bc748	272	pairs-file	-	0x82175008	248	?physical_memory_resize_region_initialize@@YAXXZ	physical_memory_resize_region_initialize	blamlibxbox 360cache_release	physical_memory_map.obj	
 0x1bc928	392	callee	-	0x82175160	300	?_physical_memory_malloc@@YAPAXW4memory_stage@@PBDJK1J@Z	_physical_memory_malloc	blamlibxbox 360cache_release	physical_memory_map.obj	
-0x1bcab0	104	exact	-	0x82175290	104	?physical_memory_initialize@@YAPAXKPAXK@Z	physical_memory_initialize	blamlibxbox 360cache_release	physical_memory_map.obj	
+0x1bcab0	104	exact	-	0x82175290	104	?physical_memory_system_malloc@@YAPAXKPAXK@Z	physical_memory_system_malloc	blamlibxbox 360cache_release	physical_memory_map.obj	
 0x1bcb18	28	exact	-	0x82193038	28	?allocate@c_physical_memory_allocation@@UAAPAXIPBD@Z	c_physical_memory_allocation::allocate	blamlibxbox 360cache_release	cache_file_tag_resource_runtime.obj	
 0x1bd3e8	104	exact	-	0x8240bda8	104	?print@?$c_static_string@$0BAE@@@QAAPBDPBDZZ	?print@?$c_static_string@$0BAE@@@QAAPBDPBDZZ	networkinglibxbox 360cache_release	simulation.obj	
 0x1bd4b8	212	manual	-	0x8242bdc0	212	?append_print@?$c_static_string@$0EIE@@@QAAPADPBDZZ	?$c_static_string::append_print	networkinglibxbox 360cache_release	network_banhammer.obj	

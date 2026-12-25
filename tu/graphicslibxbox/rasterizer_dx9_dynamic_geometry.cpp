@@ -1180,7 +1180,7 @@ extern "C" void rasterizer_draw_dynamic_screen_triangles(const rasterizer_dynami
 }
 #endif
 
-// @address 0x470428 ?draw_full_window_displacement@c_rasterizer@@TODO
+// @address 0x470428 ?draw_full_window_displacement@c_rasterizer@@SAXPBTrectangle2d@@Us_displacement_motion_blur_transforms@@_N@Z
 void c_rasterizer::draw_full_window_displacement(const rectangle2d *bounds, s_displacement_motion_blur_transforms transforms, bool motion_blur)
 {
     if (c_rasterizer::surface_valid((c_rasterizer::e_surface)52) || motion_blur)

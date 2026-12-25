@@ -360,7 +360,7 @@ void c_player_view::compute_visibility()
 
 
 
-// @address 0x17eba0 ?setup_targets_albedo@c_rasterizer@@TODO
+// @address 0x17eba0 ?setup_targets_albedo@c_rasterizer@@SAX_N@Z
 void c_rasterizer::setup_targets_albedo(bool unused)
 {
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
@@ -984,7 +984,7 @@ static __forceinline float render_player_view_plane_distance(const real_point3d 
 {
     return point->x * plane->normal.i + point->y * plane->normal.j + point->z * plane->normal.k - plane->distance;
 }
-// @address 0x1901a8 ?sort_plane_and_point@c_transparency_renderer@@TODO
+// @address 0x1901a8 ?sort_plane_and_point@c_transparency_renderer@@SAXPAXGGG0GG@Z
 void c_transparency_renderer::sort_plane_and_point(void *buffer, unsigned short first, unsigned short last,
     unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth)
 {
@@ -1132,7 +1132,7 @@ float c_first_person_view::m_fov_scale = 0.88f;
 float k_first_person_far_clip_scale = 3.2f;
 
 
-// @address 0x1807a8 ?override_projection@c_first_person_view@@TODO
+// @address 0x1807a8 ?override_projection@c_first_person_view@@QAAX_N@Z
 void c_first_person_view::override_projection(bool scale_far)
 {
     render_camera *camera = &rasterizer_camera;

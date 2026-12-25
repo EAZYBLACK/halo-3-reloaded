@@ -16,7 +16,6 @@
 #include "memory/data.h"
 #include "cseries/async_helpers.h"
 #include "cseries/async_queue.h"
-#include "cache/cache_files_windows_async.h"
 #include "networking/tools/network_blf.h"
 #include "interface/gui_custom_bitmap_storage_manager.h"
 #include "cseries/cseries.h"
@@ -31,8 +30,7 @@
 #include "memory/lruv_cache_internal.h"
 #include "cseries/byte_swapping.h"
 #include "networking/tools/blf_authentication_types.h"
-#include "cache/cache_file_bulk_reader_state_types.h"
-#include "cache/sound_cache_file_reader.h"
+#include "cache/cache_file_codec_work.h"
 
 struct s_gui_custom_bitmap_storage_callback_task
 {
@@ -53,26 +51,9 @@ struct s_custom_bitmap_chunk
 
 static c_screenshots_handler *g_screenshots_handler;
 
-struct s_gui_custom_bitmap_storage_read_task
+static __forceinline s_network_http_request_hash hash_or_empty(const s_network_http_request_hash *&hash)
 {
-    c_basic_buffer<void> destination;
-    s_gui_custom_bitmap_storage_hash expected_hash;
-    c_synchronized_long *progress;
-    c_synchronized_long *bytes_read;
-    bool *success;
-    bool hash_expected;
-    bool opened;
-    c_sound_cache_file_reader reader;
-    s_sound_cache_hash_state hash_state;
-
-    __forceinline s_gui_custom_bitmap_storage_read_task(c_basic_buffer<void> destination, void *handle, unsigned long base_offset,
-        unsigned long size, const s_gui_custom_bitmap_storage_hash *&hash, bool hash_expected, c_basic_buffer<void> buffer,
-        c_sound_cache_hash_source *source, bool *success, c_synchronized_long *progress, c_synchronized_long *bytes_read);
-};
-
-static __forceinline s_gui_custom_bitmap_storage_hash gui_custom_bitmap_storage_hash_or_empty(const s_gui_custom_bitmap_storage_hash *&hash)
-{
-    s_gui_custom_bitmap_storage_hash empty_hash;
+    s_network_http_request_hash empty_hash;
     if (!hash)
     {
         memset(&empty_hash, 0, sizeof(empty_hash));
@@ -81,14 +62,16 @@ static __forceinline s_gui_custom_bitmap_storage_hash gui_custom_bitmap_storage_
     return *hash;
 }
 
-__forceinline s_gui_custom_bitmap_storage_read_task::s_gui_custom_bitmap_storage_read_task(
-    c_basic_buffer<void> destination, void *handle, unsigned long base_offset,
-    unsigned long size, const s_gui_custom_bitmap_storage_hash *&hash, bool hash_expected, c_basic_buffer<void> buffer,
-    c_sound_cache_hash_source *source, bool *success, c_synchronized_long *progress, c_synchronized_long *bytes_read) :
-    destination(destination), expected_hash(gui_custom_bitmap_storage_hash_or_empty(hash)), progress(progress), bytes_read(bytes_read),
-    success(success), hash_expected(hash_expected), opened(false), reader(handle, base_offset, size)
+__forceinline s_async_decompress_file_section_task::s_async_decompress_file_section_task(
+    c_basic_buffer<void> uncompressed_output_buffer, void *file_handle, unsigned long offset,
+    unsigned long size, const s_network_http_request_hash *&verify_decompression_hash, bool valid_hash,
+    c_basic_buffer<void> decompression_scratch_buffer, c_cache_file_decompressor *decompressor, bool *out_decompression_success,
+    c_synchronized_long *in_abort_signal, c_synchronized_long *out_bytes_read) :
+    uncompressed_output_buffer(uncompressed_output_buffer), verify_decompression_hash(hash_or_empty(verify_decompression_hash)),
+    abort_signal(in_abort_signal), out_bytes_read(out_bytes_read), out_decompression_success(out_decompression_success),
+    valid_hash(valid_hash), initialized_decompression(false), async_task_read_stream(file_handle, offset, size),
+    decompression_job(size, decompression_scratch_buffer, decompressor, valid_hash)
 {
-    cache_file_bulk_reader_initialize_hash_state(&hash_state, size, buffer, source, hash_expected);
 }
 
 // @address 0x946a8 ?internal_critical_section_enter@@YAXJ@Z
@@ -245,22 +228,22 @@ long async_task_add_ex(e_async_priority priority, s_async_task *task, e_async_ca
 // match: 0x22c488: keeps memcpy out-of-line (bl + EXTRN memcpy:PROC); removal inlines the 280B copy and flips li/addi order
 #pragma function(memcpy)
 
-// @address 0x22c488 gui_custom_bitmap_storage_queue_async_read
-extern "C" long gui_custom_bitmap_storage_queue_async_read(e_async_priority priority, void *handle, unsigned long base_offset,
-    unsigned long size, const s_gui_custom_bitmap_storage_hash *expected_hash, c_basic_buffer<void> buffer,
-    c_sound_cache_hash_source *source, c_basic_buffer<void> destination, bool *success, c_synchronized_long *progress,
-    c_synchronized_long *bytes_read, c_synchronized_long *done)
+// @address 0x22c488 async_decompress_file_section
+extern "C" long async_decompress_file_section(e_async_priority priority, void *file_handle, unsigned long offset, unsigned long size,
+    const s_network_http_request_hash *verify_decompression_hash, c_basic_buffer<void> decompression_scratch_buffer,
+    c_cache_file_decompressor *decompressor, c_basic_buffer<void> uncompressed_output_buffer, bool *out_decompression_success,
+    c_synchronized_long *in_abort_signal, c_synchronized_long *out_bytes_read, c_synchronized_long *out_done)
 {
-    bool hash_expected = expected_hash != 0;
-    s_gui_custom_bitmap_storage_read_task task(
-        destination, handle, base_offset, size, expected_hash, hash_expected, buffer, source, success, progress, bytes_read);
+    bool valid_hash = verify_decompression_hash != 0;
+    s_async_decompress_file_section_task task(uncompressed_output_buffer, file_handle, offset, size, verify_decompression_hash, valid_hash,
+        decompression_scratch_buffer, decompressor, out_decompression_success, in_abort_signal, out_bytes_read);
 
     s_gui_custom_bitmap_storage_callback_task callback_task;
     memset(&callback_task, 0, sizeof(callback_task));
-    callback_task.callback = (long (*)(long, long))synchronous_bulk_reader_stream_read_finished;
+    callback_task.callback = (long (*)(long, long))async_decompress_file_section_callback;
     memcpy(callback_task.data, &task, sizeof(task));
     callback_task.data_size = sizeof(task);
-    return async_task_add_ex(priority, (s_async_task *)&callback_task, _async_category_none, async_simple_callback_task_callback, done, true);
+    return async_task_add_ex(priority, (s_async_task *)&callback_task, _async_category_none, async_simple_callback_task_callback, out_done, true);
 }
 
 // @address 0x233820 screenshots_handler_build_image

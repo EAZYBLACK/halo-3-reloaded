@@ -35,7 +35,7 @@
 #include "gpu_particle/common_gpu.h"
 #include "gpu_particle/gpu_particle_globals.h"
 #include "memory/data.h"
-#include "effects/particle_location_limits.h"
+#include "effects/effect_globals_definition.h"
 #include "render/render_lightmap_shadows_globals.h"
 #include "render/render.h"
 #include "game/particle_location_data_array_types.h"
@@ -90,7 +90,7 @@
 // @address 0x316420 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_data_array_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x4760f8 particle_emitter_gpu_set_storage_address
 // @address 0x4762f0 particle_emitter_gpu_initialize_for_game
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x85843c c_performance_throttles::m_current_throttles
 // @address 0x1201fa4 g_particle_emitter_gpu_proxy_data
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
@@ -175,7 +175,7 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
     unsigned char type = definition->get_type();
     if (definition->get_allowed_to_create() && definition->get_valid()) {
         if ((unsigned long)(g_particle_system_data_array->actual_count + 1) <=
-            g_effect_budget_limits->table->blocks[_particle_system_budget].limits[type].budget) {
+            effect_globals->component_holdbacks[_effect_holdback_type_particle_system].holdbacks[type].m_budget) {
             result = datum_new((s_data_array *)g_particle_system_data_array);
             c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, result);
             system->set_flag(2, false);

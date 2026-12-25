@@ -257,7 +257,7 @@ void c_rasterizer::set_using_albedo_sampler(bool using_albedo_sampler)
     set_pixel_shader_constant_bool(0, 1, &sampler_value);
 }
 
-// @address 0x18f978 ?surface_valid@c_rasterizer@@TODO
+// @address 0x18f978 ?surface_valid@c_rasterizer@@SA_NW4e_surface@1@@Z
 bool c_rasterizer::surface_valid(c_rasterizer::e_surface surface)
 {
     c_render_surface *handle = c_render_surfaces_interface::get_render_surface(surface);

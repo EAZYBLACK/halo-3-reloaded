@@ -7,7 +7,7 @@
 #define CHECK(test) do { if (!(test)) { std::fprintf(stderr, "Failed: %s\n", #test); std::exit(1); } } while (0)
 #define NUMBEROF(a) (sizeof(a) / sizeof((a)[0]))
 enum e_map_file_index { _map_file_index_mainmenu, k_number_of_map_files = 15, k_number_of_legacy_map_files = 16 };
-enum e_cache_file_level { _cache_file_level_mainmenu, _cache_file_level_multiplayer, _cache_file_level_campaign };
+enum e_cache_file_shared_file_type { _shared_file_mainmenu, _shared_file_multiplayer, _shared_file_campaign };
 enum { NONE = -1, _async_category_none, _async_priority_blocking_generic, simple_yield_function };
 using FILETIME = int;
 struct c_synchronized_long {
@@ -29,18 +29,18 @@ struct s_cached_map_file {
     char buffer[256];
 };
 struct {
-    s_cached_map_file files[15];
-    long active_file_index, pending_file_index, cached_map_file_index, cached_map_level;
-} xenon_game_state_globals;
-struct s_cache_files_windows_cached_map { struct { char m_string[128]; } name; long level; };
+    s_cached_map_file cached_map_files[15];
+    long open_map_file_index, locked_map_file_index, pending_map_file_index, pending_action;
+} cache_file_table_of_contents;
+struct s_cache_copy_request { struct { char m_string[128]; } map_name; long action; };
 struct {
     c_synchronized_long task_done;
     long task_id, copying_to_map_file_index;
-    s_cache_files_windows_cached_map m_cached_maps[2];
+    s_cache_copy_request current_request, pending_request;
 } cache_file_copy_globals;
 struct { struct { int *handler; } entries[1]; } g_optional_cache_globals;
 static int g_cache_file_copy_optional_cache_callback;
-static bool g_cache_files_windows_stopping, CACHE_FILES_OVERRIDE, offline;
+static bool g_cache_files_stopping, CACHE_FILES_OVERRIDE, offline;
 static bool CACHE_FILES_ENABLED = true, g_utility_drive_mounted = true;
 static int opens, deletes, checks, waits;
 static bool valid = true, reject_read;
@@ -77,10 +77,9 @@ bool cached_map_file_open(s_cached_map_file *, const char *)
 bool async_allocate_file_space(const char *, void *, unsigned long, __int64 *) { std::exit(1); }
 void cache_map_file_nuke(long, int, int, unsigned char *, c_synchronized_long *) { std::exit(1); }
 s_file_handle cache_files_windows_handle_from_slot(void *slot) { return {slot}; }
-void cache_files_windows_header_construct(s_cache_file_header *) {}
 bool cache_files_windows_read_header(const char *, s_cache_file_header *) { std::exit(1); }
 int CompareFileTime(const FILETIME *, const FILETIME *) { return 0; }
-s_cached_map_file *cached_map_file_get_for_level(long i) { return &xenon_game_state_globals.files[i]; }
+s_cached_map_file *cached_map_file_get_shared(long i) { return &cache_file_table_of_contents.cached_map_files[i]; }
 void cached_map_file_close(long i) { CHECK(i >= 3 && i < 15); }
 struct s_failed_map { int failure_count; };
 s_failed_map *find_failed_map(const char *) { return nullptr; }
@@ -88,7 +87,7 @@ long cache_files_get_file_status(const char *) { return 0; }
 long cached_map_files_find_free_map(long, short) { return 6; }
 void cache_file_copy_do_action() { std::exit(1); }
 void cache_file_map_has_failed(const char *, long) { std::exit(1); }
-bool cache_files_windows_is_external_map_path(const char *) { return false; }
+bool levels_path_is_dlc(const char *) { return false; }
 void content_catalogue_open_dlc(const char *, bool) {}
 long cached_map_files_find_map(const char *) { return NONE; }
 void cached_map_files_delete(e_map_file_index, e_map_file_index);
@@ -99,7 +98,7 @@ bool cached_map_file_open_for_running_off_dvd(long i, const char *path)
 {
     CHECK(i >= 0 && i < 15);
     ++opens;
-    auto &header = xenon_game_state_globals.files[i].header;
+    auto &header = cache_file_table_of_contents.cached_map_files[i].header;
     std::snprintf(header.source_path, sizeof(header.source_path), "%s", path);
     header.file_size = 4096;
     return cached_map_file_read_header(i);
@@ -112,29 +111,29 @@ int main()
     for (int mode = 0; mode < 2; ++mode) {
         offline = mode != 0;
         CACHE_FILES_OVERRIDE = false;
-        g_cache_files_windows_stopping = true;
+        g_cache_files_stopping = true;
         opens = deletes = checks = 0;
         cache_files_initialize();
-        CHECK(!g_cache_files_windows_stopping && deletes == 0);
+        CHECK(!g_cache_files_stopping && deletes == 0);
         CHECK(opens == 3 && checks == 3);
-        auto &state = xenon_game_state_globals;
-        CHECK(!std::strcmp(state.files[0].header.source_path, "levels\\ui\\mainmenu\\mainmenu"));
-        CHECK(!std::strcmp(state.files[1].header.source_path, "levels\\shared\\shared\\shared"));
-        CHECK(!std::strcmp(state.files[2].header.source_path, "levels\\shared\\shared\\campaign"));
+        auto &state = cache_file_table_of_contents;
+        CHECK(!std::strcmp(state.cached_map_files[0].header.source_path, "levels\\ui\\mainmenu\\mainmenu"));
+        CHECK(!std::strcmp(state.cached_map_files[1].header.source_path, "levels\\shared\\shared\\shared"));
+        CHECK(!std::strcmp(state.cached_map_files[2].header.source_path, "levels\\shared\\shared\\campaign"));
         CHECK(cache_file_get_max_file_size(1) == (offline ? 0x7fffffffUL : 0x9600000UL));
-        state.active_file_index = 3;
-        state.pending_file_index = 4;
+        state.open_map_file_index = 3;
+        state.locked_map_file_index = 4;
         s_cache_file_header header;
         CHECK(cache_file_open("maps/test.map", &header));
-        CHECK(state.active_file_index == 5 && !std::strcmp(header.source_path, "maps/test.map"));
+        CHECK(state.open_map_file_index == 5 && !std::strcmp(header.source_path, "maps/test.map"));
         CHECK(opens == 4 && checks == 4);
 
-        auto &request = cache_file_copy_globals.m_cached_maps[1];
-        std::snprintf(request.name.m_string, sizeof(request.name.m_string), "maps/next.map");
-        request.level = 1;
+        auto &request = cache_file_copy_globals.pending_request;
+        std::snprintf(request.map_name.m_string, sizeof(request.map_name.m_string), "maps/next.map");
+        request.action = 1;
         cache_files_copy_do_work();
-        CHECK(!request.name.m_string[0] && state.cached_map_file_index == 6);
-        CHECK(!std::strcmp(state.files[6].header.source_path, "maps/next.map"));
+        CHECK(!request.map_name.m_string[0] && state.pending_map_file_index == 6);
+        CHECK(!std::strcmp(state.cached_map_files[6].header.source_path, "maps/next.map"));
         CHECK(opens == 5 && checks == 5);
 
         // A truncated file must fail before validation, even with no mods enabled.

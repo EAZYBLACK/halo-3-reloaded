@@ -45,35 +45,6 @@ struct s_cache_file_digest
     s_network_http_request_hash hashes[3];
 };
 
-struct s_xenon_game_state_checksum_values
-{
-    void game_state_xenon_checksum_zero()
-    {
-        value[0] = 0;
-        value[1] = 0;
-        value[2] = 0;
-        value[3] = 0;
-        value[4] = 0;
-        value[5] = 0;
-        value[6] = 0;
-        value[7] = 0;
-        value[8] = 0;
-        value[9] = 0;
-        value[10] = 0;
-    }
-    long value[11];
-};
-struct s_xenon_game_state_checksums
-{
-    void game_state_xenon_checksum_zero()
-    {
-        count = 0;
-        values.game_state_xenon_checksum_zero();
-    }
-    long count;
-    s_xenon_game_state_checksum_values values;
-};
-
 // 0x3000 bytes; the 64-bit timestamp makes it 8-byte aligned.
 struct s_cache_file_header
 {
@@ -115,7 +86,9 @@ struct s_cache_file_header
     char creator_name[32];
     unsigned long expected_base_address;
     unsigned long xdk_version;
-    union { cache_file_allocation_range ranges[6]; s_xenon_game_state_checksums checksums; };
+    // In order: tags patched after loading, language-dependent read-only and read-write tags,
+    // language-neutral read-write, write-combined and read-only tags.
+    cache_file_allocation_range ranges[6];
     long content_hash_mask;
     unsigned __int64 signature_marker;
     s_cache_file_digest digest;
@@ -133,6 +106,28 @@ struct s_cache_file_header
     char header_padding[0x2b50];
     unsigned long footer_signature;
 };
+
+// The original header's constructor: the names and the six ranges start empty, the rest is left alone.
+__forceinline void cache_file_header_construct(s_cache_file_header *header)
+{
+    header->source_path[0] = 0;
+    header->build[0] = 0;
+    header->name[0] = 0;
+    header->tag_path[0] = 0;
+    header->creator_name[0] = 0;
+    header->ranges[0].start = 0;
+    header->ranges[0].size = 0;
+    header->ranges[1].start = 0;
+    header->ranges[1].size = 0;
+    header->ranges[2].start = 0;
+    header->ranges[2].size = 0;
+    header->ranges[3].start = 0;
+    header->ranges[3].size = 0;
+    header->ranges[4].start = 0;
+    header->ranges[4].size = 0;
+    header->ranges[5].start = 0;
+    header->ranges[5].size = 0;
+}
 
 typedef char cache_file_header_size_interop_type_fixup[(sizeof(s_cache_file_tag_interop_type_fixup) == 0x8) ? 1 : -1];
 typedef char cache_file_header_size_tags_header[(sizeof(s_cache_file_tags_header) == 0x28) ? 1 : -1];
@@ -168,7 +163,6 @@ typedef char cache_file_header_offset_trailing_fields[(offsetof(s_cache_file_hea
 typedef char cache_file_header_offset_footer[(offsetof(s_cache_file_header, footer_signature) == 0x2ffc) ? 1 : -1];
 
 typedef char cache_file_header_offset_valid_shared_resource_usage[(offsetof(s_cache_file_header, valid_shared_resource_usage) == 0x142) ? 1 : -1];
-typedef char cache_file_header_offset_checksums[(offsetof(s_cache_file_header, checksums) == 0x2f0) ? 1 : -1];
 
 typedef char cache_file_header_offset_string_id_count[(offsetof(s_cache_file_header, string_id_count) == 0x158) ? 1 : -1];
 typedef char cache_file_header_offset_string_id_data_count[(offsetof(s_cache_file_header, string_id_data_count) == 0x15c) ? 1 : -1];

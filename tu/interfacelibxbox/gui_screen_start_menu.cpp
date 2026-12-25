@@ -13,7 +13,7 @@
 #include "interface/controller_inline.h"
 #include "memory/tls_globals.h"
 #include "objects/object_reference_types.h"
-#include "interface/gui_file_share_selection.h"
+#include "interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share.h"
 #include "interface/gui_start_menu_externs.h"
 #include "interface/gui_data.h"
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
@@ -482,8 +482,8 @@ bool c_start_menu_screen_widget::load_start_menu_for_file_share(e_controller_ind
     {
         s_start_menu_breadcrumb breadcrumbs[8];
         long count = 0;
-        g_file_share_selected_slot = -1;
-        g_file_share_selected_slot = slot_index;
+        c_gui_start_menu_hq_service_record_file_share::m_next_load_target_slot_index = -1;
+        c_gui_start_menu_hq_service_record_file_share::m_next_load_target_slot_index = slot_index;
         bool is_file_share = gui_screen_start_menu_does_xuid_point_to_a_bungie_file_share(*xuid);
         s_start_menu_breadcrumb breadcrumb;
         breadcrumb.element_handle = slot_index;
@@ -549,7 +549,7 @@ bool c_start_menu_screen_widget::load_start_menu_for_service_record(e_controller
     {
         s_start_menu_breadcrumb breadcrumbs[8];
         long count = 0;
-        g_file_share_selected_slot = -1;
+        c_gui_start_menu_hq_service_record_file_share::m_next_load_target_slot_index = -1;
         s_start_menu_breadcrumb breadcrumb(_start_menu_string_start_menu_service_record, -1);
         breadcrumbs[count++] = breadcrumb;
         result = load_start_menu_internal(controller, identifier, xuid, identity, breadcrumbs, count, true, true);
@@ -636,7 +636,7 @@ bool c_start_menu_screen_widget::handle_global_start_button_press(const c_contro
             c_controller_interface *player_controller = controller_get(controller_index);
             player_controller->get_player_identifier(&identifier);
             xuid = gui_screen_start_menu_get_player_xuid(player_controller);
-            g_file_share_selected_slot = -1;
+            c_gui_start_menu_hq_service_record_file_share::m_next_load_target_slot_index = -1;
             result = load_start_menu_internal(controller_input_message->get_controller(),
                 &identifier, &xuid, 0, 0, 0, false, true);
         }

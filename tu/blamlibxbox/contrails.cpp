@@ -1,5 +1,5 @@
 // blamlibxbox/contrails.obj: from the records 0x14b590 0x14b6e8 0x14bb18 0x14bdd8 0x232ce8 0x2b4548 0x2b4620 0x2b46d8 0x2b4770 0x2b4840 0x2b4948 0x2b49b0 0x2b4a98 0x2b4b50 0x2b4c38 0x2b4d28 0x2b4ee8 0x2b4f50 0x2b4fa8 0x2b5090 0x2b5130 0x2b5200 0x2b52f0 0x2b5308 0x2b5558 0x2b5630 0x2b5830 0x2b5990 0x2b5b08 0x2b5d00 0x2b5d08 0x2b5e68 0x2b6018 0x2b60d0 0x2b6170 0x2b6190 0x2b6230 0x2b6250 0x2b62f0 0x2b6310 0x2b63b0 0x2b6ff8 0x45f268 0x45f2c8 0x45fd80 0x45fe20 0x461210 0x552d60
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x1201ff8 g_beam_location_data
 #include "effects/effect_runtime_storage.h"
 // @address 0x1201f90 g_light_volume_system_data
@@ -47,7 +47,7 @@
 #include "effects/particle.h"
 #include "effects/light_volume_types.h"
 #include "effects/light_volume_definition_types.h"
-#include "effects/particle_system_limits_owner_types.h"
+#include "effects/effect_globals_definition.h"
 #include "effects/transparent_sort_layer_types.h"
 #include "effects/event_status_types.h"
 #include "render/render_objects_static_lighting.h"
@@ -69,7 +69,6 @@
 #include "effects/effect_lightprobe_slot_data.h"
 
 
-#include "effects/effect_budget_limits.h"
 
 #include "effects/light_volume_states.h"
 
@@ -209,6 +208,11 @@ static __forceinline const c_light_volume_definition *light_volume_get_definitio
     return &definition->m_light_volumes.begin()[light_volume->m_definition_block_index];
 }
 
+float c_editable_property<c_light_volume_states>::evaluate(const c_light_volume_states *states) const
+{
+    return c_editable_property_base::evaluate(states);
+}
+
 static __forceinline void light_volume_evaluate_property(const c_light_volume_definition *definition,
     c_editable_property<c_light_volume_states> c_light_volume_definition::*property, long *value,
     const c_light_volume_states *states)
@@ -302,7 +306,7 @@ long c_contrail_system::create(unsigned char type, long definition_index, long o
 {
     long result = -1;
     if (g_contrail_system_data->actual_count + 1 <=
-        g_effect_budget_limits->table->blocks[_contrail_system_budget].limits[type].budget) {
+        effect_globals->component_holdbacks[_effect_holdback_type_contrail_system].holdbacks[type].m_budget) {
         long index = datum_new(g_contrail_system_data);
         c_contrail_system *system = get(index);
         system->definition_index = definition_index;
@@ -392,7 +396,7 @@ long c_contrail_location::create(unsigned char type, long parent, const real_mat
 {
     long result = -1;
     if (g_contrail_location_data->actual_count + 1 <=
-        g_effect_budget_limits->table->blocks[_contrail_location_budget].limits[type].budget) {
+        effect_globals->component_holdbacks[_effect_holdback_type_contrail_location].holdbacks[type].m_budget) {
         result = datum_new(g_contrail_location_data);
         c_contrail_location *location = get(result);
         location->m_next_sibling_index = -1;
@@ -509,7 +513,7 @@ void __tls_set_g_contrail_allocator(void *object)
 long c_contrail::create(unsigned char type, long parent, long definition_index, unsigned long seed)
 {
     long index = -1;
-    if (g_contrail_data_array->actual_count + 1 <= g_effect_budget_limits->table->blocks[_contrail_budget].limits[type].budget) {
+    if (g_contrail_data_array->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_contrail].holdbacks[type].m_budget) {
         index = datum_new(g_contrail_data_array);
         c_contrail *contrail = get(index);
         contrail->m_parent_location_index = parent;

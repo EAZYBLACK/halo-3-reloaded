@@ -15,20 +15,21 @@ struct s_cache_file_resource_sections_location
     short pageable_sublocation_table_index;
     short optional_sublocation_table_index;
 };
-struct s_cache_file_span
+// The parts of a resource that are loaded when it is streamed: they are read as one run and spread out in memory.
+struct s_tag_resource_streaming_sublocation
 {
-    unsigned long offset;
-    unsigned long size;
+    unsigned long memory_offset;
+    unsigned long memory_size;
+    __forceinline unsigned long end() const { unsigned long result = memory_size; result += memory_offset; return result; }
 };
-// A shared page: its total size (the runtime address once the page is resident) and its 16-byte subpage table.
-struct s_cache_file_resource_shared_page
+struct s_cache_file_resource_streaming_sublocation_table
 {
     long total_memory_size;
-    c_typed_tag_block<s_cache_file_span> stream_locations;
+    c_typed_tag_block<s_tag_resource_streaming_sublocation> stream_locations;
 };
 struct c_cache_file_resource_file_location_table
 {
-    c_wrapped_array<s_cache_file_resource_shared_page> shared_pages;
+    c_wrapped_array<s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables;
     long count;
     s_cache_file_resource_file_location *elements;
     long m_handle_count;

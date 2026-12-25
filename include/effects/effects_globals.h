@@ -28,7 +28,7 @@
 struct s_effect_intermediate_location;
 struct s_oriented_bounding_box;
 struct s_data_array;
-struct s_particle_system_limits_owner;
+struct s_effect_globals_definition;
 
 // Address tags stay in effects.cpp; these declarations emit no storage.
 extern "C" {

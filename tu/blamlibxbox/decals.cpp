@@ -96,7 +96,7 @@
 
 // @address 0x76b844 g_runtime_state_allocation
 // @address 0xa09f50 g_visibility_globals
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x3b08c k_real_math_origin3d
 // @address 0x3b08c k_real_math_zero_vector3d_storage
 // @address 0x83f61c g_rasterizer_current_z_buffer_mode
@@ -1212,7 +1212,7 @@ delta.i=b->x-a->x;
 delta.k=b->z-a->z;
     return sqrtf(delta.j*delta.j + delta.k*delta.k + delta.i*delta.i);
 }
-// @address 0x240c10 ?get_distance_fade@c_decal_system@@TODO
+// @address 0x240c10 ?get_distance_fade@c_decal_system@@QBAMXZ
 float c_decal_system::get_distance_fade() const
 {
     const s_decals_system_definition *definition = s_decals_system_definition::get(m_definition_index);
@@ -1531,7 +1531,7 @@ long c_decal::create(unsigned char type, long system_index, long definition_inde
 {
     bool preplaced = (decals_get_system(system_index)->m_flags & 1) != 0;
     unsigned long count = *decals_get_current_count_modifiable(preplaced);
-    if (count < decals_get_max_count(preplaced) && (preplaced || count + 1 <= g_effect_budget_limits->table->blocks[14].limits[type].budget))
+    if (count < decals_get_max_count(preplaced) && (preplaced || count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_decal].holdbacks[type].m_budget))
     {
         (*decals_get_current_count_modifiable(preplaced))++;
         long decal_index = datum_new(g_decal_array);
@@ -2180,7 +2180,7 @@ static __forceinline bool decals_system_get_left_handed(const c_decal_system *sy
 
 // @rdata 0x82025034
 static const float decals_degrees_to_radians = 0.017453292f;
-// @address 0x241be8 ?build_mesh_recursive@c_decal@@TODO
+// @address 0x241be8 ?build_mesh_recursive@c_decal@@QBA_NPAUs_decals_weld_buffers@@PAUs_decal_mesh_builder@@@Z
 bool c_decal::build_mesh_recursive(s_decals_weld_buffers *buffers, s_decal_mesh_builder *builder) const
 {
     const c_decal_system *system = decals_quad_get_system(this);
@@ -2369,9 +2369,9 @@ extern "C" bool decal_build_mesh(
             bool preplaced = (decals_quad_get_system(decal)->m_flags & 1) != 0;
             if (preplaced
                 || (g_decal_counts[preplaced].vertex_count + decal->m_vertex_count
-                    <= g_effect_budget_limits->table->blocks[15].limits[type].budget
+                    <= effect_globals->component_holdbacks[_effect_holdback_type_decal_vertex].holdbacks[type].m_budget
                     && g_decal_counts[preplaced].index_count
-                        + decal->m_index_count <= g_effect_budget_limits->table->blocks[16].limits[type].budget))
+                        + decal->m_index_count <= effect_globals->component_holdbacks[_effect_holdback_type_decal_index].holdbacks[type].m_budget))
             {
                 decal->m_vertex_allocation_index = ((c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer,
                     rasterizer_vertex_world> *)decal->get_vertex_allocator())
@@ -2534,7 +2534,7 @@ extern "C" long decal_system_create_at_index(unsigned char type, long system_ind
     system_index = NONE;
     unsigned long count = *decals_get_current_system_count(preplaced);
     if (count < (preplaced ? 448UL : 256UL)
-        && (preplaced || count + 1 <= g_effect_budget_limits->table->blocks[13].limits[(unsigned char)type].budget))
+        && (preplaced || count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_decal_system].holdbacks[(unsigned char)type].m_budget))
     {
         (*decals_get_current_system_count(preplaced))++;
         system_index = datum_new(g_decal_system_data);

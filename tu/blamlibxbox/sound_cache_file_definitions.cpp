@@ -71,7 +71,7 @@ void sound_pitch_range_set_runtime_permutation_flags(
 }
 
 void cache_file_sound_definitions_initialize_for_new_map() {
- g_sound_cache_file_gestalt.use_uncompressed_permutation_counts=cache_files_reset_in_progress();
+ g_sound_cache_file_gestalt.use_uncompressed_permutation_counts=cache_files_missing_utility_drive();
 #if !defined(_XBOX) || defined(__clang__)
  // Dialogue permutation retries advance the simulation RNG. Use the normal installed
  // map counts on both lockstep peers even if one local utility drive failed to mount.

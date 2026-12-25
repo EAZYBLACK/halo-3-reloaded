@@ -571,12 +571,12 @@ extern "C" void scenario_switch_to_null_zone_set(void)
         manager->m_last_ui_prefetch_state = manager->m_zone_names.m_first;
     } else {
         manager->m_last_game_prefetch_state.insertion_point_index = -1;
-        long index = xenon_game_state_globals.active_file_index;
+        long index = cache_file_table_of_contents.open_map_file_index;
         bool valid = true;
         if (index < 0 || index >= 15)
             valid = false;
         if (valid)
-            memcpy(manager->m_last_game_prefetch_state.map_name.get_buffer(), xenon_game_state_globals.files[index].header.source_path,
+            memcpy(manager->m_last_game_prefetch_state.map_name.get_buffer(), cache_file_table_of_contents.cached_map_files[index].header.source_path,
                 sizeof(manager->m_last_game_prefetch_state.map_name));
     }
     game_globals_storage *game = tls_game_globals();
@@ -591,7 +591,7 @@ extern "C" void scenario_switch_to_null_zone_set(void)
 
 
 struct tag_header;
-// @address 0x3c1b0 ??_7s_cache_file_tag_resource_handler_table_resolver@@6B@
+// @address 0x3c1b0 ??_7c_cache_file_runtime_decompressor_registry@@6B@
 
 // @address 0x1f3f90 main_game_internal_open_caches
 extern "C" bool main_game_internal_open_caches(const game_options *options)
@@ -612,7 +612,7 @@ extern "C" bool main_game_internal_open_caches(const game_options *options)
     if (zone_tag_index != -1)
     {
         c_wrapped_array<const s_cache_file_tag_resource_vtable *> resources(g_cache_file_tag_resource_vtable_list, g_cache_file_tag_resource_vtable_count);
-        s_cache_file_tag_resource_handler_table_resolver resolver;
+        c_cache_file_runtime_decompressor_registry resolver;
         g_geometry_globals.manager->initialize_for_new_map((tag_header *)header, game_mode, zone_tag_index,
             resources, &resolver);
     }
@@ -896,7 +896,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
             loading_basic_progress_enable(path);
         g_main_game_previous_game_mode = options->game_mode;
     }
-    if (cache_files_windows_is_external_map_path(path) != 0)
+    if (levels_path_is_dlc(path) != 0)
         content_catalogue_open_dlc(path, true);
     if ((unsigned long)load_status >= 2) {
         if ((unsigned long)load_status == 3)

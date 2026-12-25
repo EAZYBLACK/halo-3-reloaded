@@ -104,7 +104,7 @@ __declspec(thread) s_data_array *g_event_data;
 #include "game/players.h"
 #include "physics/collisions.h"
 #include "physics/collision_result_types.h"
-#include "effects/particle_system_limits_owner_types.h"
+#include "effects/effect_globals_definition.h"
 #include "effects/effects_particle_system_entry_types.h"
 #include "effects/event_flags_types.h"
 #include "effects/transparent_sort_layer_types.h"
@@ -129,7 +129,7 @@ const float k_random_word_normalization = 0.000015259022f;
 // @address 0x1201f0c g_director_globals
 // @address 0xa09f50 g_visibility_globals
 // @address 0x367a0 k_random_direction_table
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x1201f90 g_light_volume_system_data
 // @address 0x1201f94 g_beam_system_data
 // @address 0x1201fa4 g_particle_emitter_gpu_proxy_data
@@ -195,11 +195,10 @@ static const float k_effects_minimum_intensity = 0.0001f;
 #include "effects/particle_system_definitions.h"
 #include "effects/effect_message.h"
 #include "effects/effect_message_queue.h"
-#include "effects/effect_budget_limits.h"
 
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" {
-s_particle_system_limits_owner *g_effect_budget_limits;
+s_effect_globals_definition *effect_globals;
 }
 #endif
 
@@ -275,7 +274,6 @@ struct effect_marker_list {
 struct c_render_batch;
 struct s_damage_data;
 class c_decal_system;
-struct s_particle_system_limits_owner;
 struct data_array;
 class c_contrail;
 class c_contrail_profile;
@@ -495,7 +493,7 @@ __forceinline void c_particle_system::dispose_from_game() {
 static __forceinline void effects_add_render_message(const s_effect_message *message)
 {
     unsigned int count = g_effect_render_message_count + 1;
-    if (count <= g_effect_budget_limits->table->blocks[4].limits[message->m_priority].budget) {
+    if (count <= effect_globals->component_holdbacks[_effect_holdback_type_effect_message].holdbacks[message->m_priority].m_budget) {
         g_effect_render_message_count = count;
         ((t_message_queue<s_effect_message, 512> *)g_effect_message_queue)->try_add_message(message);
     }
@@ -969,7 +967,7 @@ extern "C" long event_allocate(const effect_definition *definition)
     long result = -1;
     event_datum *previous = 0;
     long start = deterministic ? 0 : 320;
-    if (bucket->allocated_events + event_count <= g_effect_budget_limits->table->blocks[1].limits[priority].budget) {
+    if (bucket->allocated_events + event_count <= effect_globals->component_holdbacks[_effect_holdback_type_event].holdbacks[priority].m_budget) {
         for (long i = 0; i < event_count; i++) {
             long event_index = datum_new_in_range(g_event_data, start, 320, !deterministic);
             bucket->allocated_events++;
@@ -1518,7 +1516,7 @@ void effect_create_lighting_samples(effect_datum *effect, const s_effect_creatio
     bool lightprobe_always = (definition->flags >> _effect_samples_diffuse_texture_bit) & 1;
     if (lightprobe || lightprobe_always) {
         if ((unsigned long)(((s_data_array *)g_effect_lightprobe_slot_data)->actual_count + 1)
-            <= g_effect_budget_limits->table->blocks[3].limits[definition->priority].budget) {
+            <= effect_globals->component_holdbacks[_effect_holdback_type_lightprobe].holdbacks[definition->priority].m_budget) {
             effect->lightprobe_index = datum_new((s_data_array *)g_effect_lightprobe_slot_data);
             g_effect_lightprobe_last_allocation_succeeded[definition->priority] = true;
         } else {
@@ -1589,10 +1587,10 @@ void effects_initialize_for_new_map(void)
     long *deterministic_location_count_address;
     particle_limits_definition_index = global_game_globals->effect_globals.index;
     if (particle_limits_definition_index != -1) {
-        g_effect_budget_limits = (s_particle_system_limits_owner *)global_tag_instances
+        effect_globals = (s_effect_globals_definition *)global_tag_instances
             [datum_index_to_absolute_index(particle_limits_definition_index)].definition;
     } else {
-        g_effect_budget_limits = 0;
+        effect_globals = 0;
     }
     effect_data = ::effect_data;
     effect_data->valid = 1;
@@ -1644,7 +1642,7 @@ void effects_dispose_from_old_map(void)
  c_contrail_system::dispose_from_map();
  c_particle_system::dispose_from_map();
  (::effect_data)->valid = 0;
- g_effect_budget_limits = 0;
+ effect_globals = 0;
  (g_event_data)->valid = 0;
  ((s_data_array *)g_effect_location_data)->valid = 0;
  ((s_data_array *)g_effect_lightprobe_slot_data)->valid = 0;
@@ -2186,7 +2184,7 @@ extern "C" void effect_send_event_restart_message(long effect_index, long event_
     s_effect_message message(effect_index, event_index, ((const effect_event_definition *)definition->events.address)[event->block_index].priority);
     message.m_type = s_effect_message::k_event_restarted;
     unsigned long count = g_effect_render_message_count + 1;
-    if (count <= g_effect_budget_limits->table->blocks[4].limits[message.m_priority].budget) {
+    if (count <= effect_globals->component_holdbacks[_effect_holdback_type_effect_message].holdbacks[message.m_priority].m_budget) {
         g_effect_render_message_count = count;
         ((t_message_queue<s_effect_message, 512> *)g_effect_message_queue)->try_add_message(&message);
     }
@@ -2468,8 +2466,8 @@ long effect_allocate(const s_effect_creation_data *creation_data)
             if (definition->events.count > 0) {
                 bool deterministic = (bool)(_rotl(definition->flags, 23) & 1);
                 s_effect_counts *counts = &g_effect_counts[deterministic];
-                const s_effect_limit_block *limit_blocks = g_effect_budget_limits->table->blocks;
-                if ((unsigned long)(counts->allocated_effects + 1) <= limit_blocks[x_effect_holdback_type].limits[definition->priority].budget) {
+                const s_effect_component_holdbacks *limit_blocks = effect_globals->component_holdbacks;
+                if ((unsigned long)(counts->allocated_effects + 1) <= limit_blocks[x_effect_holdback_type].holdbacks[definition->priority].m_budget) {
                     effect_index = datum_new_in_range(::effect_data, deterministic ? 0 : 320, 320, !deterministic);
                     counts->allocated_effects++;
                     g_effect_last_allocation_succeeded[definition->priority] = true;
@@ -2529,7 +2527,7 @@ extern "C" long light_volume_system_create(unsigned char limit_type, c_tag_index
 {
     long profile_index = -1;
     s_data_array *data = (s_data_array *)g_light_volume_system_data;
-    if ((unsigned long)(data->actual_count + 1) <= g_effect_budget_limits->table->blocks[17].limits[limit_type].budget) {
+    if ((unsigned long)(data->actual_count + 1) <= effect_globals->component_holdbacks[_effect_holdback_type_light_volume_system].holdbacks[limit_type].m_budget) {
         profile_index = datum_new(data);
         c_light_volume_system *profile = datum_get<c_light_volume_system>(g_light_volume_system_data, profile_index);
         profile->m_age = 0.0f;
@@ -3664,7 +3662,7 @@ static __forceinline unsigned char effects_system_test_render_flag(unsigned shor
     unsigned char result = (value >> 2) & 1;
     return result;
 }
-// @address 0x189620 ?submit_all@c_contrail_system@@TODO
+// @address 0x189620 ?submit_all@c_contrail_system@@SAXJJ@Z
 void c_contrail_system::submit_all(long user_index, long pass)
 {
     if (pass == 1) {
@@ -4398,9 +4396,10 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
             for (long index = 0; index < marker_count; index++) {
                 long limit_type = location_definition->priority;
                 if ((unsigned long)(g_effect_counts[deterministic].allocated_locations + 1) <=
-                    ((const s_effect_limit *)tag_block_get_element_with_size(
-                         &g_effect_budget_limits->table->blocks[2].tag_block, limit_type, sizeof(s_effect_limit)))
-                        ->budget)
+                    ((const s_effect_component_holdbacks::s_holdback *)tag_block_get_element_with_size(
+                         &effect_globals->component_holdbacks[_effect_holdback_type_location].m_holdbacks, limit_type,
+                         sizeof(s_effect_component_holdbacks::s_holdback)))
+                        ->m_budget)
                 {
                     g_effect_location_last_allocation_succeeded[limit_type] = true;
                     effects_location_new(effect, (short)location_block_index);

@@ -114,10 +114,9 @@ const int k_light_volume_render_keys[2] = { 0x8000b, 0x80001 };
 
 
 #include "effects/light_volume_gpu_types.h"
-#include "effects/particle_location_limits.h"
+#include "effects/effect_globals_definition.h"
 #include "gpu_particle/target_table_types.h"
-#include "effects/effect_budget_limits.h"
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 
 #include "effects/beam_types.h"
 #include "render_methods/render_method_data.h"
@@ -340,10 +339,10 @@ static __forceinline c_beam_gpu::s_row *beam_gpu_row_link_try_get(s_data_array *
         return 0;
     return row;
 }
-static __forceinline long beam_gpu_create_row(unsigned char platform, long next_index, const s_particle_system_limits_owner *limits)
+static __forceinline long beam_gpu_create_row(unsigned char platform, long next_index, const s_effect_globals_definition *limits)
 {
     long result;
-    if ((unsigned long)((s_data_array *)g_beam_gpu_row_data)->actual_count + 1 > limits->table->blocks[8].limits[platform].budget)
+    if ((unsigned long)((s_data_array *)g_beam_gpu_row_data)->actual_count + 1 > limits->component_holdbacks[_effect_holdback_type_beam_profile_row].holdbacks[platform].m_budget)
     {
         result = -1;
     }
@@ -377,7 +376,7 @@ long c_beam_gpu::create(unsigned char platform, long beam_index)
     unsigned long profile = 0;
     if (max_profiles != 0)
     {
-        const s_particle_system_limits_owner *limits = g_effect_budget_limits;
+        const s_effect_globals_definition *limits = effect_globals;
         do
         {
             long row_index = beam_gpu_create_row(platform, beam_gpu->m_row_head, limits);

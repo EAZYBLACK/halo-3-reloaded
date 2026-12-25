@@ -288,19 +288,18 @@ extern "C" {
 
 
 extern "C" {
-// @address 0x77de9c g_cache_files_windows_stream_state
+// @address 0x77de9c g_copy_decompressor
 }
 
 // @address 0x71de88 game_state_initialize_stream_state
 extern "C" void game_state_initialize_stream_state(void)
 {
-    g_cache_files_windows_stream_state.bytes_done.value = 0;
-    g_cache_files_windows_stream_state.io_pending.value = 0;
-    g_cache_files_windows_stream_state.completion.result.done.value = 0;
-    __lwsync();
-    _InterlockedExchange(&g_cache_files_windows_stream_state.completion.result.done.value, 0);
-    g_cache_files_windows_stream_state.buffer.m_address = 0;
-    g_cache_files_windows_stream_state.buffer.m_size = 0;
+    g_copy_decompressor.m_copy_bytes_progress.value = 0;
+    g_copy_decompressor.m_copy_in_progress.value = 0;
+    g_copy_decompressor.m_overlapped_result.done.value = 0;
+    g_copy_decompressor.m_overlapped_result.done.set(0);
+    g_copy_decompressor.m_copy_buffer.m_address = 0;
+    g_copy_decompressor.m_copy_buffer.m_size = 0;
     atexit(game_state_dispose_stream_state);
 }
 

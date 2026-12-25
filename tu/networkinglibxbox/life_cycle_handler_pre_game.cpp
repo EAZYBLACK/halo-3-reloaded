@@ -214,7 +214,7 @@ static __forceinline void life_cycle_handler_pre_game_network_leaderboard_refres
 static __forceinline void life_cycle_handler_pre_game_cache_file_map_clear_all_failures()
 {
     network_leaderboard_globals.refresh_requested = 1;
-    memset(xenon_game_state_globals.failed_maps, 0, sizeof(xenon_game_state_globals.failed_maps));
+    memset(cache_file_table_of_contents.failed_maps, 0, sizeof(cache_file_table_of_contents.failed_maps));
 }
 
 static __forceinline void life_cycle_handler_pre_game_session_interface_clear_peer_status_flags()

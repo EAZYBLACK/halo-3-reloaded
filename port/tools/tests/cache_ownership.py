@@ -68,7 +68,7 @@ def run(build, tmp):
 
     cleanup = [
         *definitions("cache_files_windows.cpp", """
-            cache_files_windows_file_handle_valid cache_files_windows_map_file_get
+            cache_files_windows_file_handle_valid cached_map_file_get
             cached_map_file_close cache_files_windows_dispose_files
         """),
         *definitions("cache_files.cpp", """

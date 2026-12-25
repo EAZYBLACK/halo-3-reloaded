@@ -21,6 +21,7 @@
 #include "memory/lruv_cache.h"
 #include "tag_files/tag_resource_cache_external_access.h"
 #include "tag_files/tag_resource_cache_paging.h"
+#include "cache/cache_file_eslib_codec.h"
 #include "tag_files/tag_groups.h"
 #include "memory/data.h"
 #include "main/loading.h"
@@ -100,77 +101,38 @@ typedef char paging_async_request_size[(sizeof(void *) != 4 || ((sizeof(s_tag_re
 
 #include "memory/lruv_cache_types.h"
 
-#pragma pack(push, 4)
-// The paging task's receiver: XOR-decodes page buffers with the task's key.
-struct s_tag_resource_paging_stream
+// Unpacks sections whose bytes were only xored with a fixed value.
+class c_xor_cache_file_decompressor : public c_cache_file_decompressor
 {
-#ifdef HALO3_64BIT
-    virtual bool initialize(c_basic_buffer<void> buffer);
-    virtual bool decode_buffer(c_basic_buffer<void> packed, s_tag_resource_page_buffer *output);
-#else
-    virtual bool initialize(unsigned __int64 buffer);
-    virtual bool decode_buffer(unsigned __int64 packed, s_tag_resource_page_buffer *output);
-#endif
-    virtual bool finish(s_tag_resource_page_buffer *output);
-    __forceinline s_tag_resource_paging_stream(signed char stream_key)
-    {
-        memset(&initial, 0, sizeof(initial) + sizeof(remaining));
-        key = stream_key;
-    }
+public:
+    __forceinline c_xor_cache_file_decompressor(signed char xor_value) : m_output_buffer(), m_buffer_left(), m_xor_value(xor_value) {}
 
-    union {
-        s_tag_resource_page_buffer initial;
-        unsigned __int64 initial_packed;
-    };
-    union {
-        s_tag_resource_page_buffer remaining;
-        unsigned __int64 remaining_packed;
-    };
-    signed char key;
+    virtual bool begin(c_basic_buffer<void> output_buffer);
+    virtual bool decompress_buffer(c_basic_buffer<void> input_buffer, c_basic_buffer<void> *out_decompressed_buffer);
+    virtual bool finish(c_basic_buffer<void> *out_decompressed_buffer);
+
+    c_basic_buffer<void> m_output_buffer;
+    c_basic_buffer<void> m_buffer_left;
+    signed char m_xor_value;
 };
-#pragma pack(pop)
-typedef char paging_stream_size[(sizeof(void *) != 4 || ((sizeof(s_tag_resource_paging_stream) == 24))) ? 1 : -1];
-typedef char paging_stream_remaining_size_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_paging_stream, remaining)
-    + offsetof(s_tag_resource_page_buffer, size) == 16))) ? 1 : -1];
-typedef char paging_stream_key_offset[(sizeof(void *) != 4 || ((offsetof(s_tag_resource_paging_stream, key) == 20))) ? 1 : -1];
+typedef char xor_decompressor_size[(sizeof(void *) != 4 || ((sizeof(c_xor_cache_file_decompressor) == 24))) ? 1 : -1];
+typedef char xor_decompressor_value_offset[(sizeof(void *) != 4 || ((offsetof(c_xor_cache_file_decompressor, m_xor_value) == 20))) ? 1 : -1];
 
-// The initializer constructs the 24-byte stream in this placement storage.
 #ifdef HALO3_64BIT
-struct s_tag_resource_flag_target { char storage[0x30]; s_tag_resource_paging_stream *object; };
+typedef c_single_instance_cache_file_decompressor_service<c_xor_cache_file_decompressor, 0x30, 2> c_xor_cache_file_decompressor_service_base;
 #else
-struct s_tag_resource_flag_target { char storage[0x18]; s_tag_resource_paging_stream *object; };
+typedef c_single_instance_cache_file_decompressor_service<c_xor_cache_file_decompressor, 0x18, 2> c_xor_cache_file_decompressor_service_base;
 #endif
-typedef char paging_stream_target_object_offset[(sizeof(void *) != 4 || offsetof(s_tag_resource_flag_target, object) == 24) ? 1 : -1];
 
-#include "cache/tag_resource_paging_task.h"
-
-struct s_tag_resource_flag_source : c_tag_resource_paging_task
+class c_xor_cache_file_decompressor_service : public c_xor_cache_file_decompressor_service_base
 {
-    __forceinline s_tag_resource_flag_source(unsigned char stream_key) : flag(stream_key) {}
-    virtual void initialize_context(void *context);
+public:
+    __forceinline c_xor_cache_file_decompressor_service(signed char xor_value) : m_xor_value(xor_value) {}
+    virtual void initialize_decompressor(t_decompressor_storage *decompressor_instance);
 
-    unsigned char flag;
+    signed char m_xor_value;
 };
-typedef char paging_stream_factory_key_offset[(sizeof(void *) != 4 || offsetof(s_tag_resource_flag_source, flag) == 0x28) ? 1 : -1];
-
-// 0x2aab20
-
-
-// 0x2ac2f8
-// 0x2af7d8
-#include "cache/tag_resource_paging_decoder.h"
-
-#include "saved_games/saved_film_stream_compressor.h"
-
-// 0x2af918
-typedef char paging_codec_fiber_offset[(sizeof(void *) != 4 || ((offsetof(s_tag_resource_paging_codec_stream, fiber) == 0x1818))) ? 1 : -1];
-typedef char paging_codec_window_offset[(sizeof(void *) != 4 || ((offsetof(s_tag_resource_paging_codec_stream, window) == 0x1828))) ? 1 : -1];
-typedef char paging_codec_status_offset[(sizeof(void *) != 4 || ((offsetof(s_tag_resource_paging_codec_stream, status) == 0x9830))) ? 1 : -1];
-typedef char paging_codec_size[(sizeof(void *) != 4 || ((sizeof(s_tag_resource_paging_codec_stream) == 0x9834))) ? 1 : -1];
-typedef char tag_resource_decoder_literal_lookup_offset[(offsetof(tag_resource_cache_paging_decoder_state, literal_lookup) == 356) ? 1 : -1];
-typedef char tag_resource_decoder_bytes_left_offset[
-    (sizeof(void *) != 4 || ((offsetof(tag_resource_cache_paging_decoder_state, bytes_left) == 6152))) ? 1 : -1];
+typedef char xor_decompressor_service_value_offset[(sizeof(void *) != 4 || offsetof(c_xor_cache_file_decompressor_service, m_xor_value) == 0x28) ? 1 : -1];
 
 struct s_tag_resource_sync_reader
 {
@@ -433,7 +395,7 @@ __forceinline unsigned long c_tag_resource_page_datum::get_page_size() const
     s_tag_resource_page_location location;
     unsigned long size = 0;
     if (m_resource_location_handler->get_page_location(m_handle, &location))
-        size = location.size;
+        size = location.unaligned_read_size;
     return size;
 }
 
@@ -830,136 +792,98 @@ void c_tag_resource_address_cache::dispose_resource_address(long handle, void *a
     m_required_resource_addresses.m_bit_storage[bit >> 5] &= ~(1 << (bit & 31));
 }
 
-// @address 0x2c4e08 ?initialize@s_tag_resource_paging_stream@@UAA_N_K@Z
-#ifdef HALO3_64BIT
-bool s_tag_resource_paging_stream::initialize(c_basic_buffer<void> buffer)
+// @address 0x2c4e08 ?begin@c_xor_cache_file_decompressor@@UAA_NV?$c_basic_buffer@X@@@Z
+bool c_xor_cache_file_decompressor::begin(c_basic_buffer<void> output_buffer)
 {
-    initial.data = (const char *)buffer.m_address;
-    initial.size = buffer.m_size;
-    remaining = initial;
-    return true;
-}
-
-bool s_tag_resource_paging_stream::decode_buffer(c_basic_buffer<void> packed, s_tag_resource_page_buffer *output)
-{
-    s_tag_resource_page_buffer input;
-    input.data = (const char *)packed.m_address;
-    input.size = packed.m_size;
+#if defined(_XBOX) && !defined(__clang__)
+    // match: 0x2c4e08: the buffer arrives in one register and is stored twice as a doubleword
+    *(unsigned __int64 *)&m_output_buffer = *(unsigned __int64 *)&output_buffer;
+    *(unsigned __int64 *)&m_buffer_left = *(unsigned __int64 *)&output_buffer;
 #else
-bool s_tag_resource_paging_stream::initialize(unsigned __int64 buffer)
-{
-    initial_packed = buffer;
-    remaining_packed = buffer;
+    m_output_buffer = output_buffer;
+    m_buffer_left = output_buffer;
+#endif
     return true;
 }
 
-// @address 0x2c4e20 ?decode_buffer@s_tag_resource_paging_stream@@UAA_N_KPAUs_tag_resource_page_buffer@@@Z
-bool s_tag_resource_paging_stream::decode_buffer(unsigned __int64 packed, s_tag_resource_page_buffer *output)
+// @address 0x2c4e20 ?decompress_buffer@c_xor_cache_file_decompressor@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
+bool c_xor_cache_file_decompressor::decompress_buffer(c_basic_buffer<void> input_buffer, c_basic_buffer<void> *out_decompressed_buffer)
 {
-    s_tag_resource_page_buffer input;
-    memcpy(&input, &packed, sizeof(input));
-#endif
-    unsigned int size = input.size;
-    s_tag_resource_page_buffer region = remaining;
-    char *destination = const_cast<char *>(region.data);
-    memcpy(destination, input.data, size);
-    int stream_key = key;
+    unsigned int size = input_buffer.m_size;
+    c_basic_buffer<void> region = m_buffer_left;
+    char *destination = (char *)region.m_address;
+    memcpy(destination, input_buffer.m_address, size);
+    int xor_value = m_xor_value;
     unsigned int count = size;
     unsigned char *cursor = (unsigned char *)destination;
     if (count != 0) {
         do {
             --count;
-            *cursor ^= stream_key;
+            *cursor ^= xor_value;
             ++cursor;
         } while (count != 0);
     }
-    remaining.data += size;
-    remaining.size -= size;
-    if (output) {
-        s_tag_resource_page_buffer result;
-        result.data = destination;
-        result.size = size;
-        *output = result;
+    m_buffer_left.m_address = (char *)m_buffer_left.m_address + size;
+    m_buffer_left.m_size -= size;
+    if (out_decompressed_buffer) {
+        c_basic_buffer<void> decompressed_buffer(destination, size);
+        *out_decompressed_buffer = decompressed_buffer;
     }
     return true;
 }
 
-// @address 0x2c4ec8 ?finish@s_tag_resource_paging_stream@@UAA_NPAUs_tag_resource_page_buffer@@@Z
-bool s_tag_resource_paging_stream::finish(s_tag_resource_page_buffer *output)
+// @address 0x2c4ec8 ?finish@c_xor_cache_file_decompressor@@UAA_NPAV?$c_basic_buffer@X@@@Z
+bool c_xor_cache_file_decompressor::finish(c_basic_buffer<void> *out_decompressed_buffer)
 {
-    if (remaining.size == 0) {
-        output->data = 0;
-        output->size = 0;
+    if (m_buffer_left.m_size == 0) {
+        out_decompressed_buffer->m_address = 0;
+        out_decompressed_buffer->m_size = 0;
     }
-    return remaining.size == 0;
+    return m_buffer_left.m_size == 0;
 }
 
-// @address 0x41cb4 ??_7s_tag_resource_paging_stream@@6B@
-// @address 0x41cc0 ??_7s_tag_resource_flag_source@@6B@
-// @address 0x2c4ef0 ?initialize_context@s_tag_resource_flag_source@@UAAXPAX@Z
-void s_tag_resource_flag_source::initialize_context(void *context)
+// @address 0x41cb4 ??_7c_xor_cache_file_decompressor@@6B@
+// @address 0x41cc0 ??_7c_xor_cache_file_decompressor_service@@6B@
+// @address 0x2c4ef0 ?initialize_decompressor@c_xor_cache_file_decompressor_service@@UAAXPAV?$c_typed_opaque_data@Vc_xor_cache_file_decompressor@@$0DA@$01@@@Z
+void c_xor_cache_file_decompressor_service::initialize_decompressor(t_decompressor_storage *decompressor_instance)
 {
-    s_tag_resource_flag_target *target = static_cast<s_tag_resource_flag_target *>(context);
-    // match: 0x2c4ef0: reading the key before the placement-new null test keeps the lbz ahead of the clrrwi
-    unsigned char stream_key = flag;
-    target->object = new (align_pointer(target->storage, 2)) s_tag_resource_paging_stream(stream_key);
+    // match: 0x2c4ef0: reading the value before the placement-new null test keeps the lbz ahead of the clrrwi
+    decompressor_instance->construct(m_xor_value);
 }
 
-// @address 0x7b3a98 ?g_tag_resource_paging_task_context@@3Us_tag_resource_flag_source@@A
-s_tag_resource_flag_source g_tag_resource_paging_task_context = s_tag_resource_flag_source(0x55);
+// @address 0x7b3a98 ?g_xor_cache_file_runtime_decompressor_service@@3Vc_xor_cache_file_decompressor_service@@A
+c_xor_cache_file_decompressor_service g_xor_cache_file_runtime_decompressor_service = c_xor_cache_file_decompressor_service(0x55);
 
-extern "C" {
-// @address 0x2c4f40 tag_resource_paging_get_task_context
-void *tag_resource_paging_get_task_context(void)
+// @address 0x2c4f40 get_xor_cache_file_runtime_decompressor_service
+extern "C" c_cache_file_decompressor_service *get_xor_cache_file_runtime_decompressor_service(void)
 {
-    return &g_tag_resource_paging_task_context;
-}
+    return &g_xor_cache_file_runtime_decompressor_service;
 }
 
-// @address 0x2c4f50 ?is_receiver_null@c_tag_resource_paging_task@@UAAHXZ
-int c_tag_resource_paging_task::is_receiver_null()
+// The xor service's instantiation:
+// @address 0x2c4f50 ?decompressor_available@?$c_single_instance_cache_file_decompressor_service@Vc_xor_cache_file_decompressor@@$0DA@$01@@UAA_NXZ
+// @address 0x2c4f60 ?create_decompressor@?$c_single_instance_cache_file_decompressor_service@Vc_xor_cache_file_decompressor@@$0DA@$01@@UAAPAVc_cache_file_decompressor@@XZ
+// @address 0x2c4fa0 ?begin_decompression@?$c_single_instance_cache_file_decompressor_service@Vc_xor_cache_file_decompressor@@$0DA@$01@@UAAPAVc_cache_file_decompressor@@V?$c_basic_buffer@X@@@Z
+// @address 0x2c5008 ?dispose_decompressor@?$c_single_instance_cache_file_decompressor_service@Vc_xor_cache_file_decompressor@@$0DA@$01@@UAAXPAVc_cache_file_decompressor@@@Z
+#ifdef HALO3_64BIT
+template class c_single_instance_cache_file_decompressor_service<c_xor_cache_file_decompressor, 0x30, 2>;
+#else
+template class c_single_instance_cache_file_decompressor_service<c_xor_cache_file_decompressor, 0x18, 2>;
+#endif
+
+// @address 0x7b3ac8 ?g_eslib_cache_file_runtime_decompressor_service@@3Vc_eslib_cache_file_decompressor_service@@A
+c_eslib_cache_file_decompressor_service g_eslib_cache_file_runtime_decompressor_service;
+
+// @address 0x2c5310 get_eslib_cache_file_runtime_decompressor_service
+extern "C" c_cache_file_decompressor_service *get_eslib_cache_file_runtime_decompressor_service(void)
 {
-    return receiver == 0;
+    return &g_eslib_cache_file_runtime_decompressor_service;
 }
 
-// @address 0x2c4f60 ?process@c_tag_resource_paging_task@@UAAPAVc_tag_resource_paging_receiver@@XZ
-c_tag_resource_paging_receiver *c_tag_resource_paging_task::process()
+// @address 0x151d58 ?initialize_decompressor@c_eslib_cache_file_decompressor_service@@UAAXPAV?$c_typed_opaque_data@Vc_eslib_cache_file_decompressor@@$0JJAA@$02@@@Z
+void c_eslib_cache_file_decompressor_service::initialize_decompressor(t_decompressor_storage *decompressor_instance)
 {
-    initialize_context(&context);
-    return receiver;
-}
-
-// @address 0x2c4fa0 ?process_and_handle@c_tag_resource_paging_task@@UAAPAVc_tag_resource_paging_receiver@@_K@Z
-c_tag_resource_paging_receiver *c_tag_resource_paging_task::process_and_handle(t_tag_resource_paging_buffer_param buffer)
-{
-    initialize_context(&context);
-    receiver->handle(buffer);
-    return receiver;
-}
-
-// @address 0x2c5008 ?reset_receiver@c_tag_resource_paging_task@@UAAXHHH@Z
-void c_tag_resource_paging_task::reset_receiver(int, int, int)
-{
-    receiver = 0;
-}
-
-// @address 0x7b3ac8 ?g_tag_resource_paging_secondary_context@@3Vc_tag_resource_paging_secondary_task@@A
-c_tag_resource_paging_secondary_task g_tag_resource_paging_secondary_context;
-
-extern "C" {
-// @address 0x2c5310 tag_resource_paging_get_secondary_context
-void *tag_resource_paging_get_secondary_context(void)
-{
-    return &g_tag_resource_paging_secondary_context;
-}
-
-}
-// @address 0x2c5320 ?process_and_handle@c_tag_resource_paging_secondary_task@@UAAPAUs_saved_film_stream_compressor@@_K@Z
-s_saved_film_stream_compressor *c_tag_resource_paging_secondary_task::process_and_handle(t_tag_resource_paging_buffer_param buffer)
-{
-    initialize_context(&context);
-    context.decoder->initialize(buffer);
-    return context.decoder;
+    decompressor_instance->construct();
 }
 
 extern "C" {
@@ -1280,250 +1204,220 @@ extern "C" void tag_resource_lruv_cache_allocate_buffer(c_tag_resource_page_tabl
     resource_lruv_resize_non_destructive(cache->m_lruv_cache, cache->m_buffer.m_size >> cache->m_allocation_alignment);
 }
 
-// @address 0x2c50b0 ?compress@s_saved_film_stream_compressor@@UAA_N_JPAX@Z
-#ifdef HALO3_64BIT
-bool s_saved_film_stream_compressor::compress(c_basic_buffer<void> data, void *result)
+__forceinline void BStateSwitcher::switch_to_primary(int status)
 {
-    char *initial = m_cursor;
-    s_tag_resource_page_buffer remaining;
-    remaining.data = (const char *)data.m_address;
-    remaining.size = data.m_size;
-    s_tag_resource_page_buffer *output = (s_tag_resource_page_buffer *)result;
-    long &status = m_stream.status;
-    if (status == 0 && remaining.size != 0)
-#else
-bool s_saved_film_stream_compressor::compress(__int64 data, void *result)
-{
-    char *initial = m_cursor;
-    union { unsigned __int64 packed_value; s_tag_resource_page_buffer buffer; } input;
-    input.packed_value = data;
-    s_tag_resource_page_buffer *output = (s_tag_resource_page_buffer *)result;
-    s_tag_resource_page_buffer remaining = input.buffer;
-    long &status = m_stream.status;
-    if (status == 0 && input.buffer.size != 0)
-#endif
-    {
-        s_tag_resource_paging_codec_stream *stream = &m_stream;
-        do
-        {
-            unsigned long processed = remaining.size;
-            unsigned long requested = m_available;
-            unsigned char flags = stream->flags & 63;
-            char *begin = m_begin;
-            char *cursor = m_cursor;
-            stream->processed = &processed;
-            stream->input = remaining.data;
-            stream->input_size = remaining.size;
-            stream->flags = flags;
-            stream->available = &requested;
-            if (!begin)
-                begin = cursor;
-            stream->begin = begin;
-            stream->cursor = cursor;
-            unsigned long &capacity = stream->capacity;
-            capacity = requested;
-            if (stream->fiber.fiber)
-                SwitchToFiber(stream->fiber.fiber);
-            remaining.data += processed;
-            remaining.size -= processed;
-            status = stream->fiber.result;
-            char *next = m_cursor + requested;
-            unsigned long available = m_available - requested;
-            m_cursor = next;
-            m_available = available;
-        } while (status == 0 && remaining.size != 0);
-    }
-    if (output && status >= 0)
-    {
-        char *end = m_cursor;
-        output->data = initial;
-        output->size = end - initial;
-    }
-    return status >= 0;
-}
-// @address 0x32d1c0 tag_resource_paging_fiber_initialize
-extern "C" int tag_resource_paging_fiber_initialize(s_tag_resource_paging_fiber *context, LPFIBER_START_ROUTINE start_routine, void *fiber_parameter)
-{
-    LPFIBER_START_ROUTINE fiber_proc = tag_resource_cache_paging_decoder_handle_fiber;
-    LPFIBER_START_ROUTINE *param_pointer = &start_routine;
-    tag_resource_paging_fiber_dispose(context);
-    if (context->stack == 0)
-    {
-        context->stack = GetCurrentFiber();
-        if ((uintptr_t)context->stack < 0x10000)
-            context->stack = ConvertThreadToFiber(0);
-        if (context->stack == 0)
-            return 0;
-    }
-    context->fiber = CreateFiber(0x8000, fiber_proc, fiber_parameter);
-    return context->fiber != 0;
-}
-// @address 0x32d258 tag_resource_paging_fiber_dispose
-extern "C" void tag_resource_paging_fiber_dispose(s_tag_resource_paging_fiber *context)
-{
-    if (context->fiber)
-    {
-        DeleteFiber(context->fiber);
-        context->fiber = 0;
-    }
-    if (context->stack)
-        context->stack = 0;
+    *(volatile int *)&mStatus = status;
+    void *primary_fiber = *(void *volatile *)&mpPrimaryFiber;
+    if (primary_fiber != 0)
+        SwitchToFiber(primary_fiber);
 }
 
-// @address 0x2c5018 ?initialize@s_saved_film_stream_compressor@@UAA_N_J@Z
-#ifdef HALO3_64BIT
-bool s_saved_film_stream_compressor::initialize(c_basic_buffer<void> buffer)
+// @address 0x32d1c0 ?init@BStateSwitcher@@QAAHP6AXPAX@Z0HHHH@Z
+int BStateSwitcher::init(void (__stdcall *init_function)(void *), void *init_function_data, int, int, int, int)
 {
-    m_begin = (char *)buffer.m_address;
-    m_input_size = buffer.m_size;
-    m_cursor = (char *)buffer.m_address;
-    m_available = buffer.m_size;
-#else
-bool s_saved_film_stream_compressor::initialize(__int64 buffer)
-{
-    input_packed[0] = buffer;
-    input_packed[1] = buffer;
-#endif
-    s_tag_resource_paging_codec_stream *stream = &m_stream;
-    tag_resource_paging_fiber_dispose(&stream->fiber);
-    stream->window_count = 0;
-    stream->error_count = 0;
-    stream->flags |= 32;
-#if !defined(_XBOX) || defined(__clang__)
-    // process_and_handle retains the decoder even if initialization fails.
-    // A zero status would make finish wait for a fiber that cannot run.
-    stream->status = 0;
-    stream->fiber.result = 0;
-    if (!tag_resource_paging_fiber_initialize(&stream->fiber, tag_resource_cache_paging_decoder_handle_fiber, stream))
+    LPFIBER_START_ROUTINE fiber_proc = BInflate::inflate_main_func;
+    LPFIBER_START_ROUTINE *param_pointer = &init_function;
+    deinit();
+    if (mpPrimaryFiber == 0)
     {
-        stream->status = -1;
+        mpPrimaryFiber = GetCurrentFiber();
+        if ((uintptr_t)mpPrimaryFiber < 0x10000)
+            mpPrimaryFiber = ConvertThreadToFiber(0);
+        if (mpPrimaryFiber == 0)
+            return 0;
+    }
+    mpFiber = CreateFiber(0x8000, fiber_proc, init_function_data);
+    return mpFiber != 0;
+}
+
+// @address 0x32d258 ?deinit@BStateSwitcher@@QAAXXZ
+void BStateSwitcher::deinit()
+{
+    if (mpFiber)
+    {
+        DeleteFiber(mpFiber);
+        mpFiber = 0;
+    }
+    if (mpPrimaryFiber)
+        mpPrimaryFiber = 0;
+}
+
+__forceinline int BInflate::decompress(const void *input, unsigned long *input_size, void *output, unsigned long *output_size,
+    unsigned char end_of_input_flag, void *output_start)
+{
+    mPInBufBytes = input_size;
+    mpInBuf = (const unsigned char *)input;
+    mInBufLeft = *input_size;
+    mFlags = (mFlags & (unsigned char)~(_inflate_eof | _inflate_buffered)) | end_of_input_flag;
+    mPOutBufBytes = output_size;
+    if (!output_start)
+        output_start = output;
+    mpOutBufStart = (unsigned char *)output_start;
+    mpOutBuf = (unsigned char *)output;
+    mOutBufLeft = *output_size;
+    if (mSSD.mpFiber)
+        SwitchToFiber(mSSD.mpFiber);
+    return mSSD.mStatus;
+}
+
+// @address 0x2c5018 ?begin@c_eslib_cache_file_decompressor@@UAA_NV?$c_basic_buffer@X@@@Z
+bool c_eslib_cache_file_decompressor::begin(c_basic_buffer<void> output_buffer)
+{
+#if defined(_XBOX) && !defined(__clang__)
+    // match: 0x2c5018: the buffer arrives in one register and is stored twice as a doubleword
+    *(unsigned __int64 *)&m_output_buffer = *(unsigned __int64 *)&output_buffer;
+    *(unsigned __int64 *)&m_buffer_left = *(unsigned __int64 *)&output_buffer;
+#else
+    m_output_buffer = output_buffer;
+    m_buffer_left = output_buffer;
+#endif
+    BInflate *inflate = &m_inflate;
+    inflate->mSSD.deinit();
+    inflate->mDictOfs = 0;
+    inflate->mNumEOFPadBytes = 0;
+    inflate->mFlags |= _inflate_use_fast_mem_cpy;
+#if !defined(_XBOX) || defined(__clang__)
+    // begin_decompression keeps the decompressor even if this fails.
+    // A zero result would make finish wait for a fiber that cannot run.
+    compression_result = 0;
+    inflate->mSSD.mStatus = 0;
+    if (!inflate->mSSD.init(BInflate::inflate_main_func, inflate, 0, 0x8000, 0x20000, 0))
+    {
+        compression_result = -1;
         return false;
     }
 #else
-    ((int (*)(s_tag_resource_paging_fiber *, LPFIBER_START_ROUTINE, void *, int, int, int, int))tag_resource_paging_fiber_initialize)(
-        &stream->fiber, tag_resource_cache_paging_decoder_handle_fiber, stream, 0, 0x8000, 0x20000, 0);
+    inflate->mSSD.init(BInflate::inflate_main_func, inflate, 0, 0x8000, 0x20000, 0);
 #endif
     return true;
 }
 
-// @address 0x2c51f0 ?finish@s_saved_film_stream_compressor@@UAA_NPAX@Z
-bool s_saved_film_stream_compressor::finish(void *result)
+// @address 0x2c50b0 ?decompress_buffer@c_eslib_cache_file_decompressor@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
+bool c_eslib_cache_file_decompressor::decompress_buffer(c_basic_buffer<void> input_buffer, c_basic_buffer<void> *out_decompressed_buffer)
 {
-    s_saved_film_stream_compressor *state = this;
-    s_tag_resource_page_buffer *output = static_cast<s_tag_resource_page_buffer *>(result);
-    long &status = state->m_stream.status;
-    char *initial = state->m_cursor;
-    if (status == 0)
+    char *decompressed_start = (char *)m_buffer_left.m_address;
+    c_basic_buffer<void> input_left = input_buffer;
+    int &result = compression_result;
+    if (result == 0 && input_buffer.m_size != 0)
     {
-        s_tag_resource_paging_codec_stream *stream = &state->m_stream;
+        BInflate *inflate = &m_inflate;
         do
         {
-            unsigned long requested = state->m_available;
-            unsigned char flags = (stream->flags & 63) | 128;
-            char *begin = state->m_begin;
-            char *cursor = state->m_cursor;
-            unsigned long processed = 0;
-            stream->processed = &processed;
-            stream->input = 0;
-            stream->input_size = 0;
-            stream->flags = flags;
-            stream->available = &requested;
-            if (!begin)
-                begin = cursor;
-            stream->begin = begin;
-            stream->cursor = cursor;
-            unsigned long &capacity = stream->capacity;
-            capacity = requested;
-            if (stream->fiber.fiber)
-                SwitchToFiber(stream->fiber.fiber);
-            status = stream->fiber.result;
-            if (status < 0)
-                break;
-            char *next = state->m_cursor + requested;
-            unsigned long remaining = state->m_available - requested;
-            state->m_cursor = next;
-            state->m_available = remaining;
-        } while (status != 1);
+            unsigned long input_size = input_left.m_size;
+            unsigned long output_size = m_buffer_left.m_size;
+            result = inflate->decompress(
+                input_left.m_address, &input_size, m_buffer_left.m_address, &output_size, 0, m_output_buffer.m_address);
+            input_left.m_address = (char *)input_left.m_address + input_size;
+            input_left.m_size -= input_size;
+            char *next = (char *)m_buffer_left.m_address + output_size;
+            unsigned long size_left = m_buffer_left.m_size - output_size;
+            m_buffer_left.m_address = next;
+            m_buffer_left.m_size = size_left;
+        } while (result == 0 && input_left.m_size != 0);
     }
-    if (output && status == 1)
+    if (out_decompressed_buffer && result >= 0)
     {
-        char *end = state->m_cursor;
-        output->data = initial;
-        output->size = end - initial;
+        char *decompressed_end = (char *)m_buffer_left.m_address;
+        out_decompressed_buffer->m_address = decompressed_start;
+        out_decompressed_buffer->m_size = decompressed_end - decompressed_start;
     }
-    tag_resource_paging_fiber_dispose(&state->m_stream.fiber);
-    return status == 1;
+    return result >= 0;
 }
 
-// @address 0x2c5390 tag_resource_paging_owner_dispose
-extern "C" void tag_resource_paging_owner_dispose(s_tag_resource_paging_owner *paging_owner)
+// @address 0x2c51f0 ?finish@c_eslib_cache_file_decompressor@@UAA_NPAV?$c_basic_buffer@X@@@Z
+bool c_eslib_cache_file_decompressor::finish(c_basic_buffer<void> *out_decompressed_buffer)
 {
-    s_saved_film_stream_compressor *decoder = paging_owner->decoder;
-    if (decoder != 0)
+    int &result = compression_result;
+    char *decompressed_start = (char *)m_buffer_left.m_address;
+    if (result == 0)
     {
-        s_tag_resource_paging_codec_stream *stream = &decoder->m_stream;
-        tag_resource_paging_fiber_dispose(&stream->fiber);
-        tag_resource_paging_fiber_dispose(&stream->fiber);
-        paging_owner->decoder = 0;
-    }
-}
-
-// @address 0x32a7c8 tag_resource_cache_paging_decoder_get_byte
-extern "C" int tag_resource_cache_paging_decoder_get_byte(tag_resource_cache_paging_decoder_state *state)
-{
-    while (--state->bytes_left < 0)
-    {
-        state->bytes_left++;
-        if ((state->end_of_stream & ~0x7fU) != 0)
+        BInflate *inflate = &m_inflate;
+        do
         {
-            state->error_count++;
+            unsigned long output_size = m_buffer_left.m_size;
+            unsigned long input_size = 0;
+            result = inflate->decompress(
+                0, &input_size, m_buffer_left.m_address, &output_size, _inflate_eof, m_output_buffer.m_address);
+            if (result < 0)
+                break;
+            char *next = (char *)m_buffer_left.m_address + output_size;
+            unsigned long size_left = m_buffer_left.m_size - output_size;
+            m_buffer_left.m_address = next;
+            m_buffer_left.m_size = size_left;
+        } while (result != _inflate_status_done);
+    }
+    if (out_decompressed_buffer && result == _inflate_status_done)
+    {
+        char *decompressed_end = (char *)m_buffer_left.m_address;
+        out_decompressed_buffer->m_address = decompressed_start;
+        out_decompressed_buffer->m_size = decompressed_end - decompressed_start;
+    }
+    m_inflate.mSSD.deinit();
+    return result == _inflate_status_done;
+}
+
+// The eslib service's instantiation:
+// @address 0x151cf8 ?decompressor_available@?$c_single_instance_cache_file_decompressor_service@Vc_eslib_cache_file_decompressor@@$0JJAA@$02@@UAA_NXZ
+// @address 0x151d10 ?create_decompressor@?$c_single_instance_cache_file_decompressor_service@Vc_eslib_cache_file_decompressor@@$0JJAA@$02@@UAAPAVc_cache_file_decompressor@@XZ
+// @address 0x2c5320 ?begin_decompression@?$c_single_instance_cache_file_decompressor_service@Vc_eslib_cache_file_decompressor@@$0JJAA@$02@@UAAPAVc_cache_file_decompressor@@V?$c_basic_buffer@X@@@Z
+// @address 0x95070 ?dispose_decompressor@?$c_single_instance_cache_file_decompressor_service@Vc_eslib_cache_file_decompressor@@$0JJAA@$02@@UAAXPAVc_cache_file_decompressor@@@Z
+template class c_single_instance_cache_file_decompressor_service<c_eslib_cache_file_decompressor,
+    k_eslib_cache_file_decompressor_storage_size, k_eslib_cache_file_decompressor_alignment_bits>;
+// @address 0x2c5390 ?destruct_if_alive@?$c_typed_opaque_data@Vc_eslib_cache_file_decompressor@@$0JJAA@$02@@QAAXXZ
+template void c_typed_opaque_data<c_eslib_cache_file_decompressor,
+    k_eslib_cache_file_decompressor_storage_size, k_eslib_cache_file_decompressor_alignment_bits>::destruct_if_alive();
+
+// @address 0x32a7c8 ?get_byte@BInflate@@QAAHXZ
+int BInflate::get_byte()
+{
+    while (--mInBufLeft < 0)
+    {
+        mInBufLeft++;
+        if ((mFlags & _inflate_eof) != 0)
+        {
+            mNumEOFPadBytes++;
             return 0xff;
         }
-        *state->position_a -= state->bytes_left;
-        *state->position_b -= state->consumed_b;
-        state->error = 0;
-        void *jump_buffer = state->jump_buffer;
-        if (jump_buffer != 0)
-        {
-            SwitchToFiber(jump_buffer);
-        }
+        *mPInBufBytes -= mInBufLeft;
+        *mPOutBufBytes -= mOutBufLeft;
+        mSSD.switch_to_primary(_inflate_status_more_input_or_room);
     }
-    return *state->read_pointer++;
+    return *mpInBuf++;
 }
 
-// @address 0x32a888 tag_resource_cache_paging_decoder_get_dword
-extern "C" int tag_resource_cache_paging_decoder_get_dword(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32a888 ?get_dword@BInflate@@QAAHXZ
+int BInflate::get_dword()
 {
-    int &bytes_left = state->bytes_left;
+    int &bytes_left = mInBufLeft;
     if ((bytes_left -= 4) < 0) {
         bytes_left += 4;
-        unsigned int result = tag_resource_cache_paging_decoder_get_byte(state);
-        result |= tag_resource_cache_paging_decoder_get_byte(state) << 8;
-        result |= tag_resource_cache_paging_decoder_get_byte(state) << 16;
-        result |= tag_resource_cache_paging_decoder_get_byte(state) << 24;
+        unsigned int result = get_byte();
+        result |= get_byte() << 8;
+        result |= get_byte() << 16;
+        result |= get_byte() << 24;
         return result;
     } else {
-        unsigned int *read_pointer = (unsigned int *)state->read_pointer;
+        unsigned int *read_pointer = (unsigned int *)mpInBuf;
         unsigned int result = __loadwordbytereverse(0, read_pointer);
-        state->read_words = read_pointer + 1;
+        mpInBuf = (const unsigned char *)(read_pointer + 1);
         return result;
     }
 }
 
 // @rdata 0x8202a940..0x8202abc4
-static const int tag_resource_cache_paging_length_extra_bits[32] = {
+static const int g_inflate_length_extra_bits[32] = {
     0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
     3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 0, 0, 0 };
-static const int tag_resource_cache_paging_length_base[32] = {
+static const int g_inflate_length_base[32] = {
     3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
     35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0, 0 };
-static const int tag_resource_cache_paging_distance_extra_bits[32] = {
+static const int g_inflate_distance_extra_bits[32] = {
     0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
     7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0, 0 };
-static const int tag_resource_cache_paging_distance_base[32] = {
+static const int g_inflate_distance_base[32] = {
     1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
     257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577, 0, 0 };
-static const unsigned long tag_resource_cache_paging_bit_masks[33] = {
+static const unsigned long g_inflate_bit_masks[33] = {
     0x00000000, 0x00000001, 0x00000003, 0x00000007, 0x0000000f, 0x0000001f, 0x0000003f, 0x0000007f,
     0x000000ff, 0x000001ff, 0x000003ff, 0x000007ff, 0x00000fff, 0x00001fff, 0x00003fff, 0x00007fff,
     0x0000ffff, 0x0001ffff, 0x0003ffff, 0x0007ffff, 0x000fffff, 0x001fffff, 0x003fffff, 0x007fffff,
@@ -1531,70 +1425,67 @@ static const unsigned long tag_resource_cache_paging_bit_masks[33] = {
     0xffffffff };
 // @rdata-end
 
-// @address 0x32a9e8 tag_resource_cache_paging_decoder_get_bits
-extern "C" unsigned long tag_resource_cache_paging_decoder_get_bits(tag_resource_cache_paging_decoder_state *state, int count)
+// @address 0x32a9e8 ?get_bits@BInflate@@QAAKH@Z
+unsigned long BInflate::get_bits(int count)
 {
-    unsigned long result = (unsigned long)(tag_resource_cache_paging_bit_masks[count] & state->bit_buffer);
-    state->bit_count -= count;
-    state->bit_buffer >>= count;
-    if (state->bit_count < 0) {
+    unsigned long result = (unsigned long)(g_inflate_bit_masks[count] & mBitBuf);
+    mBitBufLen -= count;
+    mBitBuf >>= count;
+    if (mBitBufLen < 0) {
         unsigned __int64 word;
-        if ((state->bytes_left -= 4) < 0) {
-            state->bytes_left += 4;
-            word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-            word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-            word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-            word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
+        if ((mInBufLeft -= 4) < 0) {
+            mInBufLeft += 4;
+            word = (unsigned int)get_byte();
+            word |= (unsigned int)(get_byte() << 8);
+            word |= (unsigned int)(get_byte() << 16);
+            word |= (unsigned int)(get_byte() << 24);
         } else {
-            unsigned int * read_pointer = state->read_words;
+            unsigned int *read_pointer = (unsigned int *)mpInBuf;
             unsigned int next_word = __loadwordbytereverse(0, read_pointer);
-            state->read_words = read_pointer + 1;
+            mpInBuf = (const unsigned char *)(read_pointer + 1);
             word = next_word;
         }
-        state->bit_count += 32;
-        state->bit_buffer |= word << state->bit_count;
+        mBitBufLen += 32;
+        mBitBuf |= word << mBitBufLen;
     }
     return result;
 }
 
-// @address 0x32a920 tag_resource_cache_paging_decoder_refill_bits
-extern "C" void tag_resource_cache_paging_decoder_refill_bits(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32a920 ?refill_bits@BInflate@@QAAXXZ
+void BInflate::refill_bits()
 {
     unsigned __int64 word;
-    if ((state->bytes_left -= 4) < 0) {
-        state->bytes_left += 4;
-        word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-        word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-        word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-        word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
+    if ((mInBufLeft -= 4) < 0) {
+        mInBufLeft += 4;
+        word = (unsigned int)get_byte();
+        word |= (unsigned int)(get_byte() << 8);
+        word |= (unsigned int)(get_byte() << 16);
+        word |= (unsigned int)(get_byte() << 24);
     } else {
-        unsigned int * read_pointer = state->read_words;
+        unsigned int *read_pointer = (unsigned int *)mpInBuf;
         unsigned int next_word = __loadwordbytereverse(0, read_pointer);
-        state->read_words = read_pointer + 1;
+        mpInBuf = (const unsigned char *)(read_pointer + 1);
         word = next_word;
     }
-    state->bit_count += 32;
-    state->bit_buffer |= word << state->bit_count;
+    mBitBufLen += 32;
+    mBitBuf |= word << mBitBufLen;
 }
 
-// @address 0x32a760 tag_resource_cache_paging_decoder_set_error_and_abort
-extern "C" void tag_resource_cache_paging_decoder_set_error_and_abort(tag_resource_cache_paging_decoder_state *state, int code)
+// @address 0x32a760 ?error@BInflate@@QAAXH@Z
+void BInflate::error(int status)
 {
-    if (code == 0)
-        code = -9;
-    *state->position_a -= state->bytes_left;
-    *state->position_b -= state->consumed_b;
-    state->error = code;
-    void *jump_buffer = state->jump_buffer;
-    if (jump_buffer != 0)
-        SwitchToFiber(jump_buffer);
+    if (status == 0)
+        status = -9;
+    *mPInBufBytes -= mInBufLeft;
+    *mPOutBufBytes -= mOutBufLeft;
+    mSSD.switch_to_primary(status);
     abort();
 }
 
-// @address 0x32aad0 tag_resource_cache_paging_decoder_get_symbol
-extern "C" long tag_resource_cache_paging_decoder_get_symbol(tag_resource_cache_paging_decoder_state *state, const int *short_lookup, const int *long_lookup)
+// @address 0x32aad0 ?get_symbol@BInflate@@QAAJPBH0@Z
+long BInflate::get_symbol(const int *short_lookup, const int *long_lookup)
 {
-    unsigned __int64 bits = state->bit_buffer;
+    unsigned __int64 bits = mBitBuf;
     int value = short_lookup[bits & 0xff];
     if (value < 0) {
         unsigned int bit_source = (unsigned int)(bits >> 8);
@@ -1605,24 +1496,24 @@ extern "C" long tag_resource_cache_paging_decoder_get_symbol(tag_resource_cache_
     }
     long result = value & 0xffff;
     unsigned int bit_count = value >> 16;
-    state->bit_count -= bit_count;
-    state->bit_buffer = bits >> bit_count;
-    if (state->bit_count < 0) {
+    mBitBufLen -= bit_count;
+    mBitBuf = bits >> bit_count;
+    if (mBitBufLen < 0) {
         unsigned __int64 word;
-        if ((state->bytes_left -= 4) < 0) {
-            state->bytes_left += 4;
-            word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-            word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-            word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-            word |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
+        if ((mInBufLeft -= 4) < 0) {
+            mInBufLeft += 4;
+            word = (unsigned int)get_byte();
+            word |= (unsigned int)(get_byte() << 8);
+            word |= (unsigned int)(get_byte() << 16);
+            word |= (unsigned int)(get_byte() << 24);
         } else {
-            unsigned int * read_pointer = state->read_words;
+            unsigned int *read_pointer = (unsigned int *)mpInBuf;
             unsigned int next_word = __loadwordbytereverse(0, read_pointer);
-            state->read_words = read_pointer + 1;
+            mpInBuf = (const unsigned char *)(read_pointer + 1);
             word = next_word;
         }
-        state->bit_count += 32;
-        state->bit_buffer |= word << state->bit_count;
+        mBitBufLen += 32;
+        mBitBuf |= word << mBitBufLen;
     }
     return result;
 }
@@ -1935,7 +1826,7 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
                 unsigned long priority = m_datum_handler->get_request_priority(page_handle);
                 *m_request_priorities.new_element() = ((unsigned __int64)priority << 32) | (unsigned long)request_index;
                 *m_request_results.new_element() = 5;
-                m_total_bytes += request->size;
+                m_total_bytes += request->unaligned_read_size;
                 result = true;
             }
             else
@@ -2087,118 +1978,109 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
     return complete;
 }
 
-// @address 0x32abe8 tag_resource_cache_paging_decoder_flush_window
-extern "C" void tag_resource_cache_paging_decoder_flush_window(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32abe8 ?flushDict@BInflate@@QAAXXZ
+void BInflate::flushDict()
 {
     int offset = 0;
-    int pending = state->window_count;
+    int pending = mDictOfs;
     while (pending != 0)
     {
-        int count = state->consumed_b;
+        int count = mOutBufLeft;
         if (pending < count)
             count = pending;
-        if ((state->end_of_stream & 0x20) != 0)
-            XMemCpy(state->output, state->window + offset, count);
+        if ((mFlags & _inflate_use_fast_mem_cpy) != 0)
+            XMemCpy(mpOutBuf, mDict + offset, count);
         else
-            memcpy(state->output, state->window + offset, count);
+            memcpy(mpOutBuf, mDict + offset, count);
         pending -= count;
         offset += count;
-        state->consumed_b -= count;
-        state->output += count;
-        if (state->consumed_b == 0)
+        mOutBufLeft -= count;
+        mpOutBuf += count;
+        if (mOutBufLeft == 0)
         {
-            *state->position_a -= state->bytes_left;
-            *state->position_b -= state->consumed_b;
-            state->error = 0;
-            void *jump_buffer = state->jump_buffer;
-            if (jump_buffer != 0)
-                SwitchToFiber(jump_buffer);
-            if (pending > 0 && state->consumed_b == 0)
+            *mPInBufBytes -= mInBufLeft;
+            *mPOutBufBytes -= mOutBufLeft;
+            mSSD.switch_to_primary(_inflate_status_more_input_or_room);
+            if (pending > 0 && mOutBufLeft == 0)
             {
-                *state->position_a -= state->bytes_left;
-                *state->position_b -= state->consumed_b;
-                state->error = -7;
-                jump_buffer = state->jump_buffer;
-                if (jump_buffer != 0)
-                    SwitchToFiber(jump_buffer);
+                *mPInBufBytes -= mInBufLeft;
+                *mPOutBufBytes -= mOutBufLeft;
+                mSSD.switch_to_primary(_inflate_status_output_full);
             }
         }
     }
-    state->window_count = 0;
+    mDictOfs = 0;
 }
 
-static __forceinline void tag_resource_cache_paging_decoder_yield(tag_resource_cache_paging_decoder_state *state, int code)
+__forceinline void BInflate::return_status(int status)
 {
-    int bytes_left = state->bytes_left;
-    *state->position_a -= bytes_left;
-    *state->position_b -= state->consumed_b;
-    state->error = code;
-    void *jump_buffer = state->jump_buffer;
-    if (jump_buffer != 0)
-        SwitchToFiber(jump_buffer);
+    int bytes_left = mInBufLeft;
+    *mPInBufBytes -= bytes_left;
+    *mPOutBufBytes -= mOutBufLeft;
+    mSSD.switch_to_primary(status);
 }
 
-static __forceinline void tag_resource_cache_paging_decoder_fail(tag_resource_cache_paging_decoder_state *state, int code)
+__forceinline void BInflate::error_inline(int status)
 {
-    tag_resource_cache_paging_decoder_yield(state, code);
+    return_status(status);
     abort();
     // match: 0x32afa8: drops the epilogue after abort(); without it the caller saves r25 not r26
     __assume(0);
 }
 
-// @address 0x32afa8 tag_resource_cache_paging_decoder_decode_stored_output
-extern "C" void tag_resource_cache_paging_decoder_decode_stored_output(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32afa8 ?raw_block_unbuffered@BInflate@@QAAXXZ
+void BInflate::raw_block_unbuffered()
 {
-    long discard = state->bit_count & 7;
-    state->bit_count -= discard;
-    state->bit_buffer >>= discard;
-    if (state->bit_count < 0)
-        tag_resource_cache_paging_decoder_refill_bits(state);
-    unsigned long length = tag_resource_cache_paging_decoder_get_bits(state, 16);
-    unsigned long complement = tag_resource_cache_paging_decoder_get_bits(state, 16);
+    long discard = mBitBufLen & 7;
+    mBitBufLen -= discard;
+    mBitBuf >>= discard;
+    if (mBitBufLen < 0)
+        refill_bits();
+    unsigned long length = get_bits(16);
+    unsigned long complement = get_bits(16);
     if ((unsigned short)~length != complement)
-        tag_resource_cache_paging_decoder_fail(state, -4);
-    if (length > (unsigned long)state->consumed_b)
-        tag_resource_cache_paging_decoder_fail(state, -7);
-    long buffered_bits = state->bit_count + 32;
+        error_inline(_inflate_status_bad_stored_block);
+    if (length > (unsigned long)mOutBufLeft)
+        error_inline(_inflate_status_output_full);
+    long buffered_bits = mBitBufLen + 32;
     while (length != 0)
     {
         if (buffered_bits != 0)
         {
-            *state->output++ = (unsigned char)state->bit_buffer;
-            state->consumed_b--;
+            *mpOutBuf++ = (unsigned char)mBitBuf;
+            mOutBufLeft--;
             buffered_bits -= 8;
             length--;
-            state->bit_buffer >>= 8;
+            mBitBuf >>= 8;
         }
         else
         {
-            while (state->bytes_left == 0)
+            while (mInBufLeft == 0)
             {
-                if ((state->end_of_stream & 0x80) != 0)
-                    tag_resource_cache_paging_decoder_fail(state, -4);
-                tag_resource_cache_paging_decoder_yield(state, 0);
+                if ((mFlags & _inflate_eof) != 0)
+                    error_inline(_inflate_status_bad_stored_block);
+                return_status(_inflate_status_more_input_or_room);
             }
-            unsigned long count = state->bytes_left;
+            unsigned long count = mInBufLeft;
             if (length < count)
                 count = length;
-            XMemCpy(state->output, state->read_pointer, count);
+            XMemCpy(mpOutBuf, mpInBuf, count);
             length -= count;
-            state->consumed_b -= count;
-            state->output += count;
-            state->read_pointer += count;
-            state->bytes_left -= count;
+            mOutBufLeft -= count;
+            mpOutBuf += count;
+            mpInBuf += count;
+            mInBufLeft -= count;
         }
     }
     while (buffered_bits < 32)
     {
-        state->bit_buffer |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << buffered_bits);
+        mBitBuf |= (unsigned int)(get_byte() << buffered_bits);
         buffered_bits += 8;
     }
-    state->bit_count = buffered_bits - 32;
+    mBitBufLen = buffered_bits - 32;
 }
 
-static __forceinline uintptr_t tag_resource_cache_paging_prefetch(uintptr_t address, uintptr_t limit)
+static __forceinline uintptr_t inflate_prefetch(uintptr_t address, uintptr_t limit)
 {
     uintptr_t base = address & -128;
     uintptr_t end = base + 0x180;
@@ -2223,38 +2105,38 @@ static __forceinline uintptr_t tag_resource_cache_paging_prefetch(uintptr_t addr
     }
     return limit;
 }
-// @address 0x32b240 tag_resource_cache_paging_decoder_decode_huffman_window
-extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32b240 ?decompress_block_buffered@BInflate@@QAAXXZ
+void BInflate::decompress_block_buffered()
 {
     unsigned int extra = 7;
-    unsigned char *read_pointer = state->read_pointer;
-    unsigned __int64 bits = state->bit_buffer;
-    int bit_count = state->bit_count;
-    int bytes_left = state->bytes_left;
-    int window_count = state->window_count;
+    const unsigned char *read_pointer = mpInBuf;
+    unsigned __int64 bits = mBitBuf;
+    int bit_count = mBitBufLen;
+    int bytes_left = mInBufLeft;
+    int window_count = mDictOfs;
     uintptr_t read_aligned = (uintptr_t)read_pointer & -128;
     __dcbt(0x180, (void *)read_aligned);
     uintptr_t read_end = read_aligned + 0x200;
-    uintptr_t window_aligned = (uintptr_t)&state->window[window_count] & -128;
+    uintptr_t window_aligned = (uintptr_t)&mDict[window_count] & -128;
     __dcbt(0x180, (void *)window_aligned);
     uintptr_t window_end = window_aligned + 0x200;
-    unsigned char *window = state->window;
+    unsigned char *window = mDict;
     for (;;)
     {
-        read_end = tag_resource_cache_paging_prefetch((uintptr_t)read_pointer, read_end);
-        window_end = tag_resource_cache_paging_prefetch((uintptr_t)(window + window_count), window_end);
+        read_end = inflate_prefetch((uintptr_t)read_pointer, read_end);
+        window_end = inflate_prefetch((uintptr_t)(window + window_count), window_end);
         int sym;
         unsigned int len;
         for (;;)
         {
             unsigned long next = (unsigned long)(bits >> extra);
-            int node = state->literal_lookup[bits & 0xff];
+            int node = mLookUp1[bits & 0xff];
             if (node < 0)
             {
                 unsigned long rest = (unsigned long)(bits >> 8);
                 do
                 {
-                    node = state->literal_long_lookup[(int)(rest & 1) - node - 1];
+                    node = mTree1[(int)(rest & 1) - node - 1];
                     rest >>= 1;
                 } while (node < 0);
             }
@@ -2264,13 +2146,13 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
                 break;
             if (len != extra)
                 next = (unsigned long)(bits >> len);
-            int node2 = state->literal_lookup[next & 0xff];
+            int node2 = mLookUp1[next & 0xff];
             if (node2 < 0)
             {
                 unsigned long rest2 = next >> 8;
                 do
                 {
-                    node2 = state->literal_long_lookup[(int)(rest2 & 1) - node2 - 1];
+                    node2 = mTree1[(int)(rest2 & 1) - node2 - 1];
                     rest2 >>= 1;
                 } while (node2 < 0);
             }
@@ -2283,13 +2165,13 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
                 window_count++;
                 if (window_count == 0x8000)
                 {
-                    state->window_count = 0x8000;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    tag_resource_cache_paging_decoder_flush_window(state);
-                    window_count = state->window_count;
-                    read_pointer = state->read_pointer;
-                    bytes_left = state->bytes_left;
+                    mDictOfs = 0x8000;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    flushDict();
+                    window_count = mDictOfs;
+                    read_pointer = mpInBuf;
+                    bytes_left = mInBufLeft;
                 }
                 sym = sym2;
                 break;
@@ -2303,30 +2185,30 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
                 window_count++;
                 if (window_count == 0x8000)
                 {
-                    state->window_count = 0x8000;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    tag_resource_cache_paging_decoder_flush_window(state);
-                    window_count = state->window_count;
-                    read_pointer = state->read_pointer;
-                    bytes_left = state->bytes_left;
+                    mDictOfs = 0x8000;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    flushDict();
+                    window_count = mDictOfs;
+                    read_pointer = mpInBuf;
+                    bytes_left = mInBufLeft;
                 }
                 window[window_count++] = (unsigned char)sym2;
                 if (window_count == 0x8000)
                 {
-                    state->window_count = 0x8000;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    tag_resource_cache_paging_decoder_flush_window(state);
-                    window_count = state->window_count;
-                    read_pointer = state->read_pointer;
-                    bytes_left = state->bytes_left;
+                    mDictOfs = 0x8000;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    flushDict();
+                    window_count = mDictOfs;
+                    read_pointer = mpInBuf;
+                    bytes_left = mInBufLeft;
                 }
                 next_count = window_count;
             }
             else
             {
-                state->window[window_count + 1] = (unsigned char)sym2;
+                mDict[window_count + 1] = (unsigned char)sym2;
                 next_count = window_count + 2;
             }
             window_count = next_count;
@@ -2336,16 +2218,16 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
                 if ((bytes_left -= 4) < 0)
                 {
                     bytes_left += 4;
-                    state->window_count = window_count;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                    window_count = state->window_count;
-                    read_pointer = state->read_pointer;
-                    bytes_left = state->bytes_left;
+                    mDictOfs = window_count;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    word = (unsigned int)get_byte();
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                    window_count = mDictOfs;
+                    read_pointer = mpInBuf;
+                    bytes_left = mInBufLeft;
                 }
                 else
                 {
@@ -2364,16 +2246,16 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
             if ((bytes_left -= 4) < 0)
             {
                 bytes_left += 4;
-                state->window_count = window_count;
-                state->read_pointer = read_pointer;
-                state->bytes_left = bytes_left;
-                word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                window_count = state->window_count;
-                read_pointer = state->read_pointer;
-                bytes_left = state->bytes_left;
+                mDictOfs = window_count;
+                mpInBuf = read_pointer;
+                mInBufLeft = bytes_left;
+                word = (unsigned int)get_byte();
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                window_count = mDictOfs;
+                read_pointer = mpInBuf;
+                bytes_left = mInBufLeft;
             }
             else
             {
@@ -2385,20 +2267,20 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
         }
         if (sym == 0x100)
         {
-            state->window_count = window_count;
-            state->read_pointer = read_pointer;
-            state->bytes_left = bytes_left;
-            state->bit_buffer = bits;
-            state->bit_count = bit_count;
+            mDictOfs = window_count;
+            mpInBuf = read_pointer;
+            mInBufLeft = bytes_left;
+            mBitBuf = bits;
+            mBitBufLen = bit_count;
             return;
         }
-        int length = tag_resource_cache_paging_length_base[sym - 0x101];
+        int length = g_inflate_length_base[sym - 0x101];
         if (sym >= 0x109)
         {
-            int extra_bits = tag_resource_cache_paging_length_extra_bits[sym - 0x101];
+            int extra_bits = g_inflate_length_extra_bits[sym - 0x101];
             unsigned long low = (unsigned long)bits;
             bit_count -= extra_bits;
-            unsigned long mask = tag_resource_cache_paging_bit_masks[extra_bits];
+            unsigned long mask = g_inflate_bit_masks[extra_bits];
             int extra_length = (int)(mask & low);
             bits >>= extra_bits;
             if (bit_count < 0)
@@ -2407,16 +2289,16 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
                 if ((bytes_left -= 4) < 0)
                 {
                     bytes_left += 4;
-                    state->window_count = window_count;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                    window_count = state->window_count;
-                    read_pointer = state->read_pointer;
-                    bytes_left = state->bytes_left;
+                    mDictOfs = window_count;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    word = (unsigned int)get_byte();
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                    window_count = mDictOfs;
+                    read_pointer = mpInBuf;
+                    bytes_left = mInBufLeft;
                 }
                 else
                 {
@@ -2428,13 +2310,13 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
             }
             length += extra_length;
         }
-        int distance_node = state->distance_lookup[bits & 0xff];
+        int distance_node = mLookUp2[bits & 0xff];
         if (distance_node < 0)
         {
             unsigned long distance_rest = (unsigned long)(bits >> 8);
             do
             {
-                distance_node = state->distance_long_lookup[(int)(distance_rest & 1) - distance_node - 1];
+                distance_node = mTree2[(int)(distance_rest & 1) - distance_node - 1];
                 distance_rest >>= 1;
             } while (distance_node < 0);
         }
@@ -2448,16 +2330,16 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
             if ((bytes_left -= 4) < 0)
             {
                 bytes_left += 4;
-                state->window_count = window_count;
-                state->read_pointer = read_pointer;
-                state->bytes_left = bytes_left;
-                word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                window_count = state->window_count;
-                read_pointer = state->read_pointer;
-                bytes_left = state->bytes_left;
+                mDictOfs = window_count;
+                mpInBuf = read_pointer;
+                mInBufLeft = bytes_left;
+                word = (unsigned int)get_byte();
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                window_count = mDictOfs;
+                read_pointer = mpInBuf;
+                bytes_left = mInBufLeft;
             }
             else
             {
@@ -2467,9 +2349,9 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
             bit_count += 32;
             bits |= (unsigned __int64)word << bit_count;
         }
-        int distance_extra = tag_resource_cache_paging_distance_extra_bits[distance_sym];
+        int distance_extra = g_inflate_distance_extra_bits[distance_sym];
         bit_count -= distance_extra;
-        unsigned long distance_mask = tag_resource_cache_paging_bit_masks[distance_extra];
+        unsigned long distance_mask = g_inflate_bit_masks[distance_extra];
         int distance_low = (int)(distance_mask & (unsigned long)bits);
         bits >>= distance_extra;
         if (bit_count < 0)
@@ -2478,16 +2360,16 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
             if ((bytes_left -= 4) < 0)
             {
                 bytes_left += 4;
-                state->window_count = window_count;
-                state->read_pointer = read_pointer;
-                state->bytes_left = bytes_left;
-                word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                window_count = state->window_count;
-                read_pointer = state->read_pointer;
-                bytes_left = state->bytes_left;
+                mDictOfs = window_count;
+                mpInBuf = read_pointer;
+                mInBufLeft = bytes_left;
+                word = (unsigned int)get_byte();
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                window_count = mDictOfs;
+                read_pointer = mpInBuf;
+                bytes_left = mInBufLeft;
             }
             else
             {
@@ -2497,22 +2379,22 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
             bit_count += 32;
             bits |= (unsigned __int64)word << bit_count;
         }
-        int dist = tag_resource_cache_paging_distance_base[distance_sym] + distance_low;
+        int dist = g_inflate_distance_base[distance_sym] + distance_low;
         if (dist > window_count || length + window_count >= 0x8000)
         {
             for (; length > 0; length--)
             {
-                window[window_count] = state->window[(window_count - dist) & 0x7fff];
+                window[window_count] = mDict[(window_count - dist) & 0x7fff];
                 window_count++;
                 if (window_count == 0x8000)
                 {
-                    state->window_count = 0x8000;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    tag_resource_cache_paging_decoder_flush_window(state);
-                    window_count = state->window_count;
-                    read_pointer = state->read_pointer;
-                    bytes_left = state->bytes_left;
+                    mDictOfs = 0x8000;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    flushDict();
+                    window_count = mDictOfs;
+                    read_pointer = mpInBuf;
+                    bytes_left = mInBufLeft;
                 }
             }
             continue;
@@ -2534,7 +2416,7 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_reso
         XMemCpy(dest, src, length);
     }
 }
-static __forceinline int tag_resource_cache_paging_decode_literal(const int *lookup, const int *nodes, unsigned int bits)
+static __forceinline int inflate_look_up_symbol(const int *lookup, const int *nodes, unsigned int bits)
 {
     int node = lookup[bits & 0x3ff];
     bits >>= 10;
@@ -2546,27 +2428,27 @@ static __forceinline int tag_resource_cache_paging_decode_literal(const int *loo
     return node;
 }
 
-// @address 0x32b9a8 tag_resource_cache_paging_decoder_decode_huffman_output
-extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32b9a8 ?decompress_block_unbuffered@BInflate@@QAAXXZ
+void BInflate::decompress_block_unbuffered()
 {
     // This block's fiber keeps the expanded root across input refills and yields.
     int literal_lookup[1024];
     for (int prefix = 0; prefix < 1024; ++prefix)
     {
-        int node = state->literal_lookup[prefix & 0xff];
+        int node = mLookUp1[prefix & 0xff];
         if (node < 0)
-            node = state->literal_long_lookup[((prefix >> 8) & 1) - node - 1];
+            node = mTree1[((prefix >> 8) & 1) - node - 1];
         if (node < 0)
-            node = state->literal_long_lookup[((prefix >> 9) & 1) - node - 1];
+            node = mTree1[((prefix >> 9) & 1) - node - 1];
         literal_lookup[prefix] = node;
     }
 
-    unsigned char *read_pointer = state->read_pointer;
-    unsigned __int64 bits = state->bit_buffer;
-    int bit_count = state->bit_count;
-    unsigned char *output = state->output;
-    int output_left = state->consumed_b;
-    int bytes_left = state->bytes_left;
+    const unsigned char *read_pointer = mpInBuf;
+    unsigned __int64 bits = mBitBuf;
+    int bit_count = mBitBufLen;
+    unsigned char *output = mpOutBuf;
+    int output_left = mOutBufLeft;
+    int bytes_left = mInBufLeft;
     uintptr_t read_aligned = (uintptr_t)read_pointer & -128;
     __dcbt(0x180, (void *)read_aligned);
     uintptr_t read_end = read_aligned + 0x200;
@@ -2576,14 +2458,14 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
     unsigned int extra = 7;
     for (;;)
     {
-        read_end = tag_resource_cache_paging_prefetch((uintptr_t)read_pointer, read_end);
-        output_end = tag_resource_cache_paging_prefetch((uintptr_t)output, output_end);
+        read_end = inflate_prefetch((uintptr_t)read_pointer, read_end);
+        output_end = inflate_prefetch((uintptr_t)output, output_end);
         int sym;
         unsigned int total_len;
         for (;;)
         {
             unsigned long next = (unsigned long)(bits >> extra);
-            int node = tag_resource_cache_paging_decode_literal(literal_lookup, state->literal_long_lookup, (unsigned int)bits);
+            int node = inflate_look_up_symbol(literal_lookup, mTree1, (unsigned int)bits);
             sym = (unsigned short)node;
             unsigned int len = node >> 16;
             total_len = len;
@@ -2591,7 +2473,7 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
                 break;
             if (len != extra)
                 next = (unsigned long)(bits >> len);
-            int node2 = tag_resource_cache_paging_decode_literal(literal_lookup, state->literal_long_lookup, next);
+            int node2 = inflate_look_up_symbol(literal_lookup, mTree1, next);
             int sym2 = (unsigned short)node2;
             extra = (unsigned int)(node2 >> 16);
             total_len = len + extra;
@@ -2600,11 +2482,11 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
                 if (--output_left < 0)
                 {
                     output_left++;
-                    state->output = output;
-                    state->consumed_b = output_left;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    tag_resource_cache_paging_decoder_fail(state, -7);
+                    mpOutBuf = output;
+                    mOutBufLeft = output_left;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    error_inline(_inflate_status_output_full);
                 }
                 *output++ = (unsigned char)sym;
                 sym = sym2;
@@ -2615,11 +2497,11 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
             if ((output_left -= 2) < 0)
             {
                 output_left += 2;
-                state->output = output;
-                state->consumed_b = output_left;
-                state->read_pointer = read_pointer;
-                state->bytes_left = bytes_left;
-                tag_resource_cache_paging_decoder_fail(state, -7);
+                mpOutBuf = output;
+                mOutBufLeft = output_left;
+                mpInBuf = read_pointer;
+                mInBufLeft = bytes_left;
+                error_inline(_inflate_status_output_full);
             }
             output[0] = (unsigned char)sym;
             output[1] = (unsigned char)sym2;
@@ -2630,18 +2512,18 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
                 if ((bytes_left -= 4) < 0)
                 {
                     bytes_left += 4;
-                    state->output = output;
-                    state->consumed_b = output_left;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                    output = state->output;
-                    output_left = state->consumed_b;
-                    read_pointer = state->read_pointer;
-                    bytes_left = state->bytes_left;
+                    mpOutBuf = output;
+                    mOutBufLeft = output_left;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    word = (unsigned int)get_byte();
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                    output = mpOutBuf;
+                    output_left = mOutBufLeft;
+                    read_pointer = mpInBuf;
+                    bytes_left = mInBufLeft;
                 }
                 else
                 {
@@ -2660,18 +2542,18 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
             if ((bytes_left -= 4) < 0)
             {
                 bytes_left += 4;
-                state->output = output;
-                state->consumed_b = output_left;
-                state->read_pointer = read_pointer;
-                state->bytes_left = bytes_left;
-                word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                output = state->output;
-                output_left = state->consumed_b;
-                read_pointer = state->read_pointer;
-                bytes_left = state->bytes_left;
+                mpOutBuf = output;
+                mOutBufLeft = output_left;
+                mpInBuf = read_pointer;
+                mInBufLeft = bytes_left;
+                word = (unsigned int)get_byte();
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                output = mpOutBuf;
+                output_left = mOutBufLeft;
+                read_pointer = mpInBuf;
+                bytes_left = mInBufLeft;
             }
             else
             {
@@ -2683,20 +2565,20 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
         }
         if (sym == 0x100)
         {
-            state->output = output;
-            state->consumed_b = output_left;
-            state->read_pointer = read_pointer;
-            state->bytes_left = bytes_left;
-            state->bit_buffer = bits;
-            state->bit_count = bit_count;
+            mpOutBuf = output;
+            mOutBufLeft = output_left;
+            mpInBuf = read_pointer;
+            mInBufLeft = bytes_left;
+            mBitBuf = bits;
+            mBitBufLen = bit_count;
             return;
         }
-        int length = tag_resource_cache_paging_length_base[sym - 0x101];
+        int length = g_inflate_length_base[sym - 0x101];
         if (sym >= 0x109)
         {
-            int extra_bits = tag_resource_cache_paging_length_extra_bits[sym - 0x101];
+            int extra_bits = g_inflate_length_extra_bits[sym - 0x101];
             bit_count -= extra_bits;
-            int extra_length = (int)(tag_resource_cache_paging_bit_masks[extra_bits] & (unsigned long)bits);
+            int extra_length = (int)(g_inflate_bit_masks[extra_bits] & (unsigned long)bits);
             bits >>= extra_bits;
             if (bit_count < 0)
             {
@@ -2704,18 +2586,18 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
                 if ((bytes_left -= 4) < 0)
                 {
                     bytes_left += 4;
-                    state->output = output;
-                    state->consumed_b = output_left;
-                    state->read_pointer = read_pointer;
-                    state->bytes_left = bytes_left;
-                    word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                    word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                    output = state->output;
-                    output_left = state->consumed_b;
-                    read_pointer = state->read_pointer;
-                    bytes_left = state->bytes_left;
+                    mpOutBuf = output;
+                    mOutBufLeft = output_left;
+                    mpInBuf = read_pointer;
+                    mInBufLeft = bytes_left;
+                    word = (unsigned int)get_byte();
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                    word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                    output = mpOutBuf;
+                    output_left = mOutBufLeft;
+                    read_pointer = mpInBuf;
+                    bytes_left = mInBufLeft;
                 }
                 else
                 {
@@ -2729,19 +2611,19 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
         }
         if (length > output_left)
         {
-            state->output = output;
-            state->consumed_b = output_left;
-            state->read_pointer = read_pointer;
-            state->bytes_left = bytes_left;
-            tag_resource_cache_paging_decoder_fail(state, -7);
+            mpOutBuf = output;
+            mOutBufLeft = output_left;
+            mpInBuf = read_pointer;
+            mInBufLeft = bytes_left;
+            error_inline(_inflate_status_output_full);
         }
-        int distance_node = state->distance_lookup[bits & 0xff];
+        int distance_node = mLookUp2[bits & 0xff];
         if (distance_node < 0)
         {
             unsigned long distance_rest = (unsigned long)(bits >> 8);
             do
             {
-                distance_node = state->distance_long_lookup[(int)(distance_rest & 1) - distance_node - 1];
+                distance_node = mTree2[(int)(distance_rest & 1) - distance_node - 1];
                 distance_rest >>= 1;
             } while (distance_node < 0);
         }
@@ -2755,18 +2637,18 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
             if ((bytes_left -= 4) < 0)
             {
                 bytes_left += 4;
-                state->output = output;
-                state->consumed_b = output_left;
-                state->read_pointer = read_pointer;
-                state->bytes_left = bytes_left;
-                word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                output = state->output;
-                output_left = state->consumed_b;
-                read_pointer = state->read_pointer;
-                bytes_left = state->bytes_left;
+                mpOutBuf = output;
+                mOutBufLeft = output_left;
+                mpInBuf = read_pointer;
+                mInBufLeft = bytes_left;
+                word = (unsigned int)get_byte();
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                output = mpOutBuf;
+                output_left = mOutBufLeft;
+                read_pointer = mpInBuf;
+                bytes_left = mInBufLeft;
             }
             else
             {
@@ -2776,9 +2658,9 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
             bit_count += 32;
             bits |= (unsigned __int64)word << bit_count;
         }
-        int distance_extra = tag_resource_cache_paging_distance_extra_bits[distance_sym];
+        int distance_extra = g_inflate_distance_extra_bits[distance_sym];
         bit_count -= distance_extra;
-        int distance_low = (int)(tag_resource_cache_paging_bit_masks[distance_extra] & (unsigned long)bits);
+        int distance_low = (int)(g_inflate_bit_masks[distance_extra] & (unsigned long)bits);
         bits >>= distance_extra;
         if (bit_count < 0)
         {
@@ -2786,18 +2668,18 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
             if ((bytes_left -= 4) < 0)
             {
                 bytes_left += 4;
-                state->output = output;
-                state->consumed_b = output_left;
-                state->read_pointer = read_pointer;
-                state->bytes_left = bytes_left;
-                word = (unsigned int)tag_resource_cache_paging_decoder_get_byte(state);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 8);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 16);
-                word |= (unsigned __int64)(unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << 24);
-                output = state->output;
-                output_left = state->consumed_b;
-                read_pointer = state->read_pointer;
-                bytes_left = state->bytes_left;
+                mpOutBuf = output;
+                mOutBufLeft = output_left;
+                mpInBuf = read_pointer;
+                mInBufLeft = bytes_left;
+                word = (unsigned int)get_byte();
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 8);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 16);
+                word |= (unsigned __int64)(unsigned int)(get_byte() << 24);
+                output = mpOutBuf;
+                output_left = mOutBufLeft;
+                read_pointer = mpInBuf;
+                bytes_left = mInBufLeft;
             }
             else
             {
@@ -2807,16 +2689,16 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
             bit_count += 32;
             bits |= (unsigned __int64)word << bit_count;
         }
-        int dist = tag_resource_cache_paging_distance_base[distance_sym] + distance_low;
+        int dist = g_inflate_distance_base[distance_sym] + distance_low;
         unsigned char *dest = output;
         unsigned char *src = output - dist;
-        if (src < state->output_base)
+        if (src < mpOutBufStart)
         {
-            state->output = output;
-            state->consumed_b = output_left;
-            state->read_pointer = read_pointer;
-            state->bytes_left = bytes_left;
-            tag_resource_cache_paging_decoder_fail(state, -6);
+            mpOutBuf = output;
+            mOutBufLeft = output_left;
+            mpInBuf = read_pointer;
+            mInBufLeft = bytes_left;
+            error_inline(-6);
         }
         if (length > dist)
         {
@@ -2843,9 +2725,8 @@ extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_reso
         output_left -= length;
     }
 }
-// @address 0x32cbf8 tag_resource_cache_paging_decoder_initialize_distance_table
-static __forceinline __declspec(noreturn) void tag_resource_cache_paging_code_length_fail(tag_resource_cache_paging_decoder_state *);
-static __forceinline void tag_resource_cache_paging_fill_table_32(const signed char *lengths, const unsigned long *counts, long *table, long *nodes)
+// @address 0x32cbf8 ?build_huffman_decoder_tables_32@BInflate@@QAAXPACPAH1@Z
+static __forceinline void inflate_fill_distance_table(const signed char *lengths, const unsigned long *counts, long *table, long *nodes)
 {
     long next_node = -1;
     for (unsigned long symbol = 0; symbol < 32; symbol++)
@@ -2909,14 +2790,11 @@ static __forceinline void tag_resource_cache_paging_fill_table_32(const signed c
         }
     }
 }
-extern "C" void tag_resource_cache_paging_decoder_initialize_distance_table(tag_resource_cache_paging_decoder_state *state, int *a, int *b, int *c)
+void BInflate::build_huffman_decoder_tables_32(signed char *lengths, int *root_table, int *sub_table)
 {
     int counts[17];
     int next_code[17];
     int codes[32];
-    signed char *lengths = (signed char *)a;
-    int *root_table = b;
-    int *sub_table = c;
     int i;
     for (i = 0; i < 17; i++)
         counts[i] = 0;
@@ -2953,29 +2831,31 @@ extern "C" void tag_resource_cache_paging_decoder_initialize_distance_table(tag_
             root_table[i] = 0;
         for (i = 0; i < 64; i++)
             sub_table[i] = 0;
-        tag_resource_cache_paging_fill_table_32(lengths, (const unsigned long *)codes, (long *)root_table, (long *)sub_table);
+        inflate_fill_distance_table(lengths, (const unsigned long *)codes, (long *)root_table, (long *)sub_table);
         return;
     }
-    tag_resource_cache_paging_code_length_fail(state);
+    error(_inflate_status_bad_code_lengths);
+    // match: 0x32cbf8: drops the epilogue after abort(); without it the add r9 operands swap
+    __assume(0);
 }
-// @address 0x32c1f0 tag_resource_cache_paging_decoder_decode_huffman_block
-extern "C" void tag_resource_cache_paging_decoder_decode_huffman_block(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32c1f0 ?decompress_block@BInflate@@QAAXXZ
+void BInflate::decompress_block()
 {
-    tag_resource_cache_paging_decoder_initialize_literal_table(state, (int *)state->literal_lengths, state->literal_lookup, state->literal_long_lookup);
-    tag_resource_cache_paging_decoder_initialize_distance_table(state, (int *)state->distance_lengths, state->distance_lookup, state->distance_long_lookup);
-    if ((state->end_of_stream & 0x40) != 0)
-        tag_resource_cache_paging_decoder_decode_huffman_window(state);
+    build_huffman_decoder_tables_288(mCodeSize1, mLookUp1, mTree1);
+    build_huffman_decoder_tables_32(mCodeSize2, mLookUp2, mTree2);
+    if ((mFlags & _inflate_buffered) != 0)
+        decompress_block_buffered();
     else
-        tag_resource_cache_paging_decoder_decode_huffman_output(state);
+        decompress_block_unbuffered();
 }
 
-// @address 0x32c830 tag_resource_cache_paging_decoder_handle_fiber
-extern "C" void WINAPI tag_resource_cache_paging_decoder_handle_fiber(void *decoder_state)
+// @address 0x32c830 ?inflate_main_func@BInflate@@SAXPAX@Z
+void __stdcall BInflate::inflate_main_func(void *inflate)
 {
-    tag_resource_cache_paging_decoder_decode_stream(static_cast<tag_resource_cache_paging_decoder_state *>(decoder_state));
+    static_cast<BInflate *>(inflate)->inflate_main();
 }
 
-static __forceinline void tag_resource_cache_paging_fill_table_288(const signed char *lengths, const unsigned long *counts, long *table, long *nodes)
+static __forceinline void inflate_fill_literal_table(const signed char *lengths, const unsigned long *counts, long *table, long *nodes)
 {
     long next_node = -1;
     for (unsigned long symbol = 0; symbol < 288; symbol++)
@@ -3037,15 +2917,12 @@ static __forceinline void tag_resource_cache_paging_fill_table_288(const signed 
         }
     }
 }
-// @address 0x32c838 tag_resource_cache_paging_decoder_initialize_literal_table
-extern "C" void tag_resource_cache_paging_decoder_initialize_literal_table(tag_resource_cache_paging_decoder_state *state, int *a, int *b, int *c)
+// @address 0x32c838 ?build_huffman_decoder_tables_288@BInflate@@QAAXPACPAH1@Z
+void BInflate::build_huffman_decoder_tables_288(signed char *lengths, int *root_table, int *sub_table)
 {
     int counts[17];
     int next_code[17];
     int codes[288];
-    signed char *lengths = (signed char *)a;
-    int *root_table = b;
-    int *sub_table = c;
     int i;
     for (i = 0; i < 17; i++)
         counts[i] = 0;
@@ -3082,13 +2959,15 @@ extern "C" void tag_resource_cache_paging_decoder_initialize_literal_table(tag_r
             root_table[i] = 0;
         for (i = 0; i < 576; i++)
             sub_table[i] = 0;
-        tag_resource_cache_paging_fill_table_288(lengths, (const unsigned long *)codes, (long *)root_table, (long *)sub_table);
+        inflate_fill_literal_table(lengths, (const unsigned long *)codes, (long *)root_table, (long *)sub_table);
         return;
     }
-    tag_resource_cache_paging_code_length_fail(state);
+    error(_inflate_status_bad_code_lengths);
+    // match: 0x32cbf8: drops the epilogue after abort(); without it the add r9 operands swap
+    __assume(0);
 }
 
-static __forceinline void tag_resource_cache_paging_fill_code_length_table(const signed char *lengths, const unsigned long *counts, long *table, long *nodes)
+static __forceinline void inflate_fill_code_length_table(const signed char *lengths, const unsigned long *counts, long *table, long *nodes)
 {
     long next_node = -1;
     for (unsigned long symbol = 0; symbol < 19; symbol++)
@@ -3144,9 +3023,8 @@ static __forceinline void tag_resource_cache_paging_fill_code_length_table(const
     }
 }
 
-// @address 0x32cf40 tag_resource_cache_paging_decoder_initialize_code_table
-extern "C" void tag_resource_cache_paging_decoder_initialize_code_table(
-    tag_resource_cache_paging_decoder_state *state, const signed char *lengths, long *table, long *nodes)
+// @address 0x32cf40 ?build_huffman_decoder_tables_19@BInflate@@QAAXPACPAH1@Z
+void BInflate::build_huffman_decoder_tables_19(signed char *lengths, int *table, int *nodes)
 {
     unsigned long counts[19];
     unsigned long next_code[18];
@@ -3180,72 +3058,67 @@ extern "C" void tag_resource_cache_paging_decoder_initialize_code_table(
         table[index] = 0;
     for (unsigned long index = 0; index < 38; index++)
         nodes[index] = 0;
-    tag_resource_cache_paging_fill_code_length_table(lengths, counts, table, nodes);
+    inflate_fill_code_length_table(lengths, counts, (long *)table, (long *)nodes);
     return;
     }
-    tag_resource_cache_paging_code_length_fail(state);
-}
-
-static __forceinline __declspec(noreturn) void tag_resource_cache_paging_code_length_fail(tag_resource_cache_paging_decoder_state *state)
-{
-    tag_resource_cache_paging_decoder_set_error_and_abort(state, -1);
+    error(_inflate_status_bad_code_lengths);
     // match: 0x32cbf8: drops the epilogue after abort(); without it the add r9 operands swap
     __assume(0);
 }
 
-// @address 0x32ad20 tag_resource_cache_paging_decoder_decode_stored_window
-extern "C" void tag_resource_cache_paging_decoder_decode_stored_window(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32ad20 ?raw_block_buffered@BInflate@@QAAXXZ
+void BInflate::raw_block_buffered()
 {
-    long discard = state->bit_count & 7;
-    state->bit_count -= discard;
-    state->bit_buffer >>= discard;
-    if (state->bit_count < 0)
-        tag_resource_cache_paging_decoder_refill_bits(state);
-    unsigned long length = tag_resource_cache_paging_decoder_get_bits(state, 16);
-    unsigned long complement = tag_resource_cache_paging_decoder_get_bits(state, 16);
+    long discard = mBitBufLen & 7;
+    mBitBufLen -= discard;
+    mBitBuf >>= discard;
+    if (mBitBufLen < 0)
+        refill_bits();
+    unsigned long length = get_bits(16);
+    unsigned long complement = get_bits(16);
     if ((unsigned short)~length != complement)
-        tag_resource_cache_paging_decoder_fail(state, -4);
-    long buffered_bits = state->bit_count + 32;
+        error_inline(_inflate_status_bad_stored_block);
+    long buffered_bits = mBitBufLen + 32;
     while (length != 0)
     {
         if (buffered_bits != 0)
         {
-            state->window[state->window_count++] = (unsigned char)state->bit_buffer;
-            if (state->window_count == 0x8000)
-                tag_resource_cache_paging_decoder_flush_window(state);
+            mDict[mDictOfs++] = (unsigned char)mBitBuf;
+            if (mDictOfs == 0x8000)
+                flushDict();
             buffered_bits -= 8;
             length--;
-            state->bit_buffer >>= 8;
+            mBitBuf >>= 8;
         }
         else
         {
-            while (state->bytes_left == 0)
+            while (mInBufLeft == 0)
             {
-                if ((state->end_of_stream & 0x80) != 0)
-                    tag_resource_cache_paging_decoder_fail(state, -4);
-                tag_resource_cache_paging_decoder_yield(state, 0);
+                if ((mFlags & _inflate_eof) != 0)
+                    error_inline(_inflate_status_bad_stored_block);
+                return_status(_inflate_status_more_input_or_room);
             }
-            unsigned long space = 0x8000 - state->window_count;
-            unsigned long count = state->bytes_left;
+            unsigned long space = 0x8000 - mDictOfs;
+            unsigned long count = mInBufLeft;
             if (length < count)
                 count = length;
             if (count < space)
                 space = count;
-            XMemCpy(state->window + state->window_count, state->read_pointer, space);
-            state->window_count += space;
-            state->read_pointer += space;
-            state->bytes_left -= space;
-            if (state->window_count == 0x8000)
-                tag_resource_cache_paging_decoder_flush_window(state);
+            XMemCpy(mDict + mDictOfs, mpInBuf, space);
+            mDictOfs += space;
+            mpInBuf += space;
+            mInBufLeft -= space;
+            if (mDictOfs == 0x8000)
+                flushDict();
             length -= space;
         }
     }
     while (buffered_bits < 32)
     {
-        state->bit_buffer |= (unsigned int)(tag_resource_cache_paging_decoder_get_byte(state) << buffered_bits);
+        mBitBuf |= (unsigned int)(get_byte() << buffered_bits);
         buffered_bits += 8;
     }
-    state->bit_count = buffered_bits - 32;
+    mBitBufLen = buffered_bits - 32;
 }
 
 
@@ -3362,37 +3235,37 @@ extern "C" void tag_resource_page_table_restore_page(c_tag_resource_page_table *
     }
 }
 
-// @address 0x32c278 tag_resource_cache_paging_decoder_decode_dynamic_tables
-extern "C" void tag_resource_cache_paging_decoder_decode_dynamic_tables(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32c278 ?dynamic_block@BInflate@@QAAXXZ
+void BInflate::dynamic_block()
 {
     unsigned char length_buffer[320];
-    XMemSet(state->literal_lengths, 0, sizeof(state->literal_lengths));
-    XMemSet(state->distance_lengths, 0, sizeof(state->distance_lengths));
-    XMemSet(state->code_lengths, 0, sizeof(state->code_lengths));
-    long literal_count = tag_resource_cache_paging_decoder_get_bits(state, 5) + 257;
+    XMemSet(mCodeSize1, 0, sizeof(mCodeSize1));
+    XMemSet(mCodeSize2, 0, sizeof(mCodeSize2));
+    XMemSet(mCodeSize3, 0, sizeof(mCodeSize3));
+    long literal_count = get_bits(5) + 257;
     if (literal_count > 286)
-        tag_resource_cache_paging_decoder_fail(state, -5);
-    long distance_count = tag_resource_cache_paging_decoder_get_bits(state, 5) + 1;
+        error_inline(_inflate_status_bad_tables);
+    long distance_count = get_bits(5) + 1;
     if (distance_count > 30)
-        tag_resource_cache_paging_decoder_fail(state, -5);
+        error_inline(_inflate_status_bad_tables);
     long total = literal_count + distance_count;
     long index = 0;
-    long count = tag_resource_cache_paging_decoder_get_bits(state, 4) + 4;
+    long count = get_bits(4) + 4;
     if (count > 0)
     {
         do
         {
-            state->code_lengths[k_deflate_code_length_order[index]] = (signed char)tag_resource_cache_paging_decoder_get_bits(state, 3);
+            mCodeSize3[k_deflate_code_length_order[index]] = (signed char)get_bits(3);
             index++;
         } while (index < count);
     }
-    tag_resource_cache_paging_decoder_initialize_code_table(state, state->code_lengths, (long *)state->code_table, (long *)state->code_nodes);
+    build_huffman_decoder_tables_19(mCodeSize3, mLookUp3, mTree3);
     index = 0;
     if (total > 0)
     {
         do
         {
-            long symbol = tag_resource_cache_paging_decoder_get_symbol(state, state->code_table, state->code_nodes);
+            long symbol = get_symbol(mLookUp3, mTree3);
             long extra = 0;
             unsigned char value;
             value = 0;
@@ -3400,7 +3273,7 @@ extern "C" void tag_resource_cache_paging_decoder_decode_dynamic_tables(tag_reso
             {
                 long next = index + 1;
                 if (next > total)
-                    tag_resource_cache_paging_decoder_fail(state, -5);
+                    error_inline(_inflate_status_bad_tables);
                 length_buffer[index] = (unsigned char)symbol;
                 index = next;
                 continue;
@@ -3408,24 +3281,24 @@ extern "C" void tag_resource_cache_paging_decoder_decode_dynamic_tables(tag_reso
             switch (symbol)
             {
             case _deflate_repeat_previous_length:
-                extra = tag_resource_cache_paging_decoder_get_bits(state, 2) + 3;
+                extra = get_bits(2) + 3;
                 if (index != 0)
                     value = length_buffer[index - 1];
                 else
                     value = 0;
                 break;
             case _deflate_repeat_zero_short:
-                extra = tag_resource_cache_paging_decoder_get_bits(state, 3) + 3;
+                extra = get_bits(3) + 3;
                 value = 0;
                 break;
             case _deflate_repeat_zero_long:
-                extra = tag_resource_cache_paging_decoder_get_bits(state, 7) + 11;
+                extra = get_bits(7) + 11;
                 value = 0;
                 break;
             }
             long next = extra + index;
             if (next > total)
-                tag_resource_cache_paging_decoder_fail(state, -5);
+                error_inline(_inflate_status_bad_tables);
             if (extra != 0)
             {
                 unsigned char *fill = &length_buffer[index];
@@ -3435,35 +3308,35 @@ extern "C" void tag_resource_cache_paging_decoder_decode_dynamic_tables(tag_reso
             }
         } while (index < total);
     }
-    XMemCpy(state->literal_lengths, length_buffer, literal_count);
-    XMemCpy(state->distance_lengths, length_buffer + literal_count, distance_count);
-    tag_resource_cache_paging_decoder_decode_huffman_block(state);
+    XMemCpy(mCodeSize1, length_buffer, literal_count);
+    XMemCpy(mCodeSize2, length_buffer + literal_count, distance_count);
+    decompress_block();
 }
 
-// @address 0x32c590 tag_resource_cache_paging_decoder_decode_block_header
-extern "C" void tag_resource_cache_paging_decoder_decode_block_header(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32c590 ?inflate_block@BInflate@@QAAXXZ
+void BInflate::inflate_block()
 {
-    switch (tag_resource_cache_paging_decoder_get_bits(state, 2))
+    switch (get_bits(2))
     {
     case 0:
-        if ((state->end_of_stream & 0x40) != 0)
-            tag_resource_cache_paging_decoder_decode_stored_window(state);
+        if ((mFlags & _inflate_buffered) != 0)
+            raw_block_buffered();
         else
-            tag_resource_cache_paging_decoder_decode_stored_output(state);
+            raw_block_unbuffered();
         return;
     case 1:
-        XMemSet(&state->literal_lengths[0], 8, _deflate_fixed_8bit_literal_count);
-        XMemSet(&state->literal_lengths[144], 9, _deflate_fixed_9bit_literal_count);
-        XMemSet(&state->literal_lengths[256], 7, _deflate_fixed_7bit_literal_count);
-        XMemSet(&state->literal_lengths[280], 8, _deflate_fixed_trailer_literal_count);
-        XMemSet(state->distance_lengths, 5, sizeof(state->distance_lengths));
-        tag_resource_cache_paging_decoder_decode_huffman_block(state);
+        XMemSet(&mCodeSize1[0], 8, _deflate_fixed_8bit_literal_count);
+        XMemSet(&mCodeSize1[144], 9, _deflate_fixed_9bit_literal_count);
+        XMemSet(&mCodeSize1[256], 7, _deflate_fixed_7bit_literal_count);
+        XMemSet(&mCodeSize1[280], 8, _deflate_fixed_trailer_literal_count);
+        XMemSet(mCodeSize2, 5, sizeof(mCodeSize2));
+        decompress_block();
         return;
     case 2:
-        tag_resource_cache_paging_decoder_decode_dynamic_tables(state);
+        dynamic_block();
         return;
     case 3:
-        tag_resource_cache_paging_decoder_fail(state, -3);
+        error_inline(_inflate_status_bad_block_type);
         return;
     }
 }
@@ -3491,34 +3364,31 @@ void c_tag_resource_page_table::lruv_move_tag_resource_page(long handle, unsigne
     page.m_resource_datum->buffer = new_buffer;
 }
 
-// @address 0x32c6f8 tag_resource_cache_paging_decoder_decode_stream
-extern "C" void tag_resource_cache_paging_decoder_decode_stream(tag_resource_cache_paging_decoder_state *state)
+// @address 0x32c6f8 ?inflate_main@BInflate@@QAAXXZ
+void BInflate::inflate_main()
 {
-    state->bit_buffer = (unsigned __int64)(unsigned int)tag_resource_cache_paging_decoder_get_dword(state);
-    state->bit_buffer |= (unsigned __int64)tag_resource_cache_paging_decoder_get_dword(state) << 32;
-    state->bit_count = 32;
+    mBitBuf = (unsigned __int64)(unsigned int)get_dword();
+    mBitBuf |= (unsigned __int64)get_dword() << 32;
+    mBitBufLen = 32;
     long bit;
     do
     {
-        bit = tag_resource_cache_paging_decoder_get_bits(state, 1);
-        tag_resource_cache_paging_decoder_decode_block_header(state);
+        bit = get_bits(1);
+        inflate_block();
     } while (bit == 0);
-    if ((state->end_of_stream & 0x40) != 0)
-        tag_resource_cache_paging_decoder_flush_window(state);
-    long discard = state->bit_count & 7;
-    state->bit_count -= discard;
-    state->bit_buffer >>= discard;
-    if (state->bit_count < 0)
-        tag_resource_cache_paging_decoder_refill_bits(state);
-    int *&position_a = state->position_a;
-    int bit_count = state->bit_count;
-    int adjust = ((bit_count + 32) >> 3) - state->error_count;
-    *state->position_a -= state->bytes_left;
-    *position_a -= adjust;
-    *state->position_b -= state->consumed_b;
-    state->error = 1;
-    void *jump_buffer = state->jump_buffer;
-    if (jump_buffer != 0)
-        SwitchToFiber(jump_buffer);
+    if ((mFlags & _inflate_buffered) != 0)
+        flushDict();
+    long discard = mBitBufLen & 7;
+    mBitBufLen -= discard;
+    mBitBuf >>= discard;
+    if (mBitBufLen < 0)
+        refill_bits();
+    unsigned long *&input_size = mPInBufBytes;
+    int bit_count = mBitBufLen;
+    int adjust = ((bit_count + 32) >> 3) - mNumEOFPadBytes;
+    *mPInBufBytes -= mInBufLeft;
+    *input_size -= adjust;
+    *mPOutBufBytes -= mOutBufLeft;
+    mSSD.switch_to_primary(_inflate_status_done);
     abort();
 }

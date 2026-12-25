@@ -77,6 +77,7 @@ struct D3DVertexShader;
 // @address 0x162590 ?combine_projection_and_view_matrix@@YAXPBUreal_matrix4x3@@QAY03$$CBMQAM@Z
 
 // @address 0x8e64cb c_rasterizer::g_use_alpha_to_coverage
+bool c_rasterizer::g_use_alpha_to_coverage;
 
 // @address 0x17fda0 rasterizer_set_alpha_test_enabled
 void rasterizer_set_alpha_test_enabled(unsigned char enable, int)

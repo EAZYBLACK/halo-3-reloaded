@@ -34,7 +34,7 @@
 #include "cseries/crt_xdk.h"
 #include "memory/data_iterator_noalias.h"
 #include "cache/indirect_cache_file_reader_types.h"
-#include "cache/cache_file_tag_resource_bulk_reader.h"
+#include "cache/cache_file_codec_work.h"
 
 struct s_xbox_sound_cache_iterator
 {
@@ -206,8 +206,8 @@ extern "C" bool cache_file_read_single_request_initiate(c_asynchronous_io_arena 
  s_indirect_cache_file_read_request partial_request=*request;
  partial_request.offset+=offset;
  partial_request.storage=override_buffer?*override_buffer:request->storage.slice(offset,limit);
- unsigned long bytes_to_read=limit>request->size-offset?request->size-offset:limit;
- partial_request.size=bytes_to_read;
+ unsigned long bytes_to_read=limit>request->unaligned_read_size-offset?request->unaligned_read_size-offset:limit;
+ partial_request.unaligned_read_size=bytes_to_read;
  if(override_buffer) *out_size=bytes_to_read;
  s_indirect_cache_file_read_request submission=partial_request;
  bool success=arena->submit_indirect_async_read(atlas,&submission,marker);
@@ -241,42 +241,42 @@ extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_are
     }
     return result;
 }
-// @address 0x22b5f0 ?start_read@c_cache_file_tag_resource_bulk_reader@@UAA_NV?$c_basic_buffer@X@@KPAKJ@Z
-bool c_cache_file_tag_resource_bulk_reader::start_read(
-    c_basic_buffer<void> buffer, unsigned long offset, unsigned long *out_size, long request_index)
+// @address 0x22b5f0 ?read@c_synchronous_bulk_reader_stream@@UAA_NV?$c_basic_buffer@X@@KPAKJ@Z
+bool c_synchronous_bulk_reader_stream::read(
+    c_basic_buffer<void> buffer, unsigned long offset, unsigned long *out_used_size, long read_index)
 {
-    bool result = cache_file_read_single_request_initiate(m_io_arena, m_atlas, m_iterator, m_request,
-        offset, buffer.m_size, &buffer, out_size, &m_markers[request_index]);
+    bool result = cache_file_read_single_request_initiate(m_io_arena, m_location_atlas, m_read_iterator, m_master_read_request,
+        offset, buffer.m_size, &buffer, out_used_size, &m_io_markers[read_index]);
     if (result)
     {
-        *m_total_bytes += *out_size;
-        m_pending_requests |= 1 << request_index;
+        *m_total_io_size += *out_used_size;
+        m_io_markers_in_use |= 1 << read_index;
     }
     return result;
 }
 
-// @address 0x22b680 ?read_complete@c_cache_file_tag_resource_bulk_reader@@UAA_NJPAKPA_N@Z
-bool c_cache_file_tag_resource_bulk_reader::read_complete(
-    long request_index, unsigned long *out_bytes_read, bool *out_success)
+// @address 0x22b680 ?read_finished@c_synchronous_bulk_reader_stream@@UAA_NJPAKPA_N@Z
+bool c_synchronous_bulk_reader_stream::read_finished(
+    long read_index, unsigned long *out_used_size, bool *out_actual_read_success)
 {
     bool result = false;
-    if ((m_pending_requests & (1 << request_index)) != 0)
+    if ((m_io_markers_in_use & (1 << read_index)) != 0)
     {
-        long status = m_markers[request_index].io_status;
+        long status = m_io_markers[read_index].io_status;
         __lwsync();
         if (status != 2)
         {
-            long final_status = m_markers[request_index].io_status;
+            long final_status = m_io_markers[read_index].io_status;
             result = true;
             __lwsync();
             if (final_status == 1)
             {
-                *out_bytes_read = m_markers[request_index].unaligned_requested_size;
-                *out_success = true;
+                *out_used_size = m_io_markers[read_index].unaligned_requested_size;
+                *out_actual_read_success = true;
             }
             else
             {
-                *out_success = false;
+                *out_actual_read_success = false;
             }
         }
     }

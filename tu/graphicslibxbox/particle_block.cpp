@@ -3,7 +3,7 @@
 #include "gpu_particle/shared_gpu_storage.h"
 #include "gpu_particle/target_table_types.h"
 #include "rasterizer/rasterizer_sampler_filter_state.h"
-// @address 0x8e6404 g_effect_budget_limits
+// @address 0x8e6404 effect_globals
 // @address 0x757664 g_gpu_particle_export_state
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
@@ -30,7 +30,7 @@
 #include "objects/widgets/widgets.h"
 #include "gpu_particle/particle_block_globals.h"
 #include "gpu_particle/contrail_gpu.h"
-#include "effects/effect_budget_limits.h"
+#include "effects/effect_globals_definition.h"
 struct s_data_array;
 struct particle_block_queue_system;
 #include "rasterizer/rasterizer_main_globals.h"
@@ -357,7 +357,7 @@ int particle_emitter_gpu_row_create(int type, int owner)
     type = (unsigned char)type;
     int result = -1;
     if (((s_data_array *)g_particle_emitter_gpu_data)->actual_count + 1
-        <= g_effect_budget_limits->table->blocks[_particle_gpu_row_budget].limits[type].budget) {
+        <= effect_globals->component_holdbacks[_effect_holdback_type_gpu_particle_row].holdbacks[type].m_budget) {
         long index = datum_new((s_data_array *)g_particle_emitter_gpu_data);
         s_particle_block_element *element = particle_block_get(index);
         element->lifespan = 0.0f;
@@ -392,10 +392,10 @@ static __forceinline c_light_volume_gpu::s_row *light_volume_gpu_row_try_get(s_d
         return 0;
     return link;
 }
-static __forceinline long light_volume_gpu_row_new(s_particle_system_limits_owner *limits, unsigned char type, long next_index)
+static __forceinline long light_volume_gpu_row_new(s_effect_globals_definition *limits, unsigned char type, long next_index)
 {
     long result;
-    if (g_light_volume_gpu_row_data->actual_count + 1 > limits->table->blocks[_light_volume_gpu_row_budget].limits[type].budget)
+    if (g_light_volume_gpu_row_data->actual_count + 1 > limits->component_holdbacks[_effect_holdback_type_light_volume_profile_row].holdbacks[type].m_budget)
         result = -1;
     else
     {
@@ -438,7 +438,7 @@ extern "C" long light_volume_gpu_create(unsigned char type, long light_volume_in
     unsigned long profile = 0;
     if (light_volume_definition->m_max_profile_count > 0)
     {
-        s_particle_system_limits_owner *limits = g_effect_budget_limits;
+        s_effect_globals_definition *limits = effect_globals;
         do
         {
             long row_index = light_volume_gpu_row_new(limits, type, gpu->m_row_head);
@@ -1723,7 +1723,7 @@ unsigned long c_particle_emitter_gpu::queue_particle(int priority, const c_parti
 {
     unsigned long allocation = (unsigned char)priority;
     unsigned long index = c_particle_emitter_gpu::x_queued_buffer_system.next->count;
-    if (index + 1 > g_effect_budget_limits->table->blocks[_particle_queued_gpu_budget].limits[allocation].budget) {
+    if (index + 1 > effect_globals->component_holdbacks[_effect_holdback_type_particle_queue].holdbacks[allocation].m_budget) {
         x_last_allocation_succeeded[allocation] = false;
         return -1;
     }

@@ -454,7 +454,7 @@ static bool levels_path_find_dlc_map_id(const char *path, long campaign_id, s_da
 extern "C" char *levels_path_find_dlc_level_datum(const char *path, char *result)
 {
     bool found = false;
-    if (cache_files_windows_is_external_map_path(path)) {
+    if (levels_path_is_dlc(path)) {
         internal_critical_section_enter(22);
         s_level_datum map;
         bool map_found = false;

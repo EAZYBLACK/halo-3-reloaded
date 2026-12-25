@@ -31,29 +31,29 @@
 #include "cseries/crt_xdk.h"
 #include "main/main_halt.h"
 #include "networking/logic/network_storage_cache_services.h"
-extern "C" bool cache_files_windows_is_external_map_path(const char *path);
+extern "C" bool levels_path_is_dlc(const char *path);
 // @address 0x206080 ?cached_map_file_get_path@@YAXW4e_map_file_index@@PADI@Z
 
 // @address 0x94f90 ?simple_yield_function@@YA_NPAVc_synchronized_long@@@Z
 // @address 0x5b4d08 CompareFileTime
-// @address 0x2037e8 ??0s_xenon_game_state_globals@@QAA@XZ
-s_xenon_game_state_globals::s_xenon_game_state_globals()
-    : s_xenon_game_state_globals_base(this)
+// @address 0x2037e8 ??0s_cache_file_table_of_contents@@QAA@XZ
+s_cache_file_table_of_contents::s_cache_file_table_of_contents()
+    : s_cache_file_table_of_contents_base(this)
 {
 }
 
-// @address 0x9d0920 ?xenon_game_state_globals@@3Us_xenon_game_state_globals@@A
-s_xenon_game_state_globals xenon_game_state_globals;
+// @address 0x9d0920 ?cache_file_table_of_contents@@3Us_cache_file_table_of_contents@@A
+s_cache_file_table_of_contents cache_file_table_of_contents;
 
-static __forceinline bool game_state_xenon_header_matches(long file_index)
+static __forceinline bool cached_map_file_is_runnable(long file_index)
 {
     unsigned long mismatch_mask;
     bool result = true;
-    if (!file_compare_last_modification_dates(
-            &xenon_game_state_globals.files[file_index].header, &mismatch_mask))
+    if (!cached_map_file_dependencies_loaded(
+            &cache_file_table_of_contents.cached_map_files[file_index].header, &mismatch_mask))
     {
 #if !defined(_XBOX) || defined(__clang__)
-        cache_file_mod_log(xenon_game_state_globals.files[file_index].header.name, "shared map timestamp mismatch");
+        cache_file_mod_log(cache_file_table_of_contents.cached_map_files[file_index].header.name, "shared map timestamp mismatch");
 #endif
         result = false;
     }
@@ -67,17 +67,17 @@ extern "C" bool cached_map_file_open_for_running_off_dvd(long file_index, const 
     char clean_path[256];
     clean_path[0] = 0;
     bool success = false;
-    s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
+    s_cached_map_file *file = &cache_file_table_of_contents.cached_map_files[file_index];
 
     canonicalize_map_path(path, clean_path);
     // TU2: an external map's content package is mounted before the map is opened
-    if (cache_files_windows_is_external_map_path(clean_path))
+    if (levels_path_is_dlc(clean_path))
         content_catalogue_open_dlc(clean_path, true);
 #if !defined(_XBOX) || defined(__clang__)
     cache_file_mod_log(clean_path, "opening direct");
 #endif
     if (cached_map_file_open((s_file_handle *)&file->handle, clean_path) && cached_map_file_read_header(file_index) &&
-        game_state_xenon_header_matches(file_index))
+        cached_map_file_is_runnable(file_index))
     {
         char *file_path = &file->header.source_path[0];
         strncpy(file_path, clean_path, sizeof(clean_path));
@@ -103,31 +103,31 @@ extern "C" char *cache_file_try_to_get_shared_resource_usage(const char *path)
 {
     char *result = NULL;
     long file_index = cached_map_files_find_map(path);
-    if (game_state_xenon_is_file_valid(file_index))
+    if (cache_map_file_can_use_for_io(file_index))
     {
-        s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
+        s_cached_map_file *file = &cache_file_table_of_contents.cached_map_files[file_index];
         if (file->header.valid_shared_resource_usage)
             result = (char *)file->header.trailing_fields;
     }
     return result;
 }
 
-static __forceinline bool game_state_xenon_file_index_valid(long file_index)
+static __forceinline bool cached_map_file_index_valid(long file_index)
 {
     return file_index >= 0 && file_index <= 14;
 }
 
-// @address 0x203cc0 game_state_xenon_is_file_valid
-bool game_state_xenon_is_file_valid(long file_index)
+// @address 0x203cc0 cache_map_file_can_use_for_io
+bool cache_map_file_can_use_for_io(long file_index)
 {
     bool result = false;
 
-    if (file_index != -1 && game_state_xenon_file_index_valid(file_index))
+    if (file_index != -1 && cached_map_file_index_valid(file_index))
     {
-        if (xenon_game_state_globals.files[file_index].header.source_path[0])
+        if (cache_file_table_of_contents.cached_map_files[file_index].header.source_path[0])
         {
-            if (file_index == xenon_game_state_globals.active_file_index ||
-                file_index == xenon_game_state_globals.pending_file_index ||
+            if (file_index == cache_file_table_of_contents.open_map_file_index ||
+                file_index == cache_file_table_of_contents.locked_map_file_index ||
                 file_index == 0 || file_index == 1 || file_index == 2)
                 result = true;
         }
@@ -142,10 +142,10 @@ extern "C" long cache_files_individual_map_size(const char *path)
 {
     long result = 0;
     long file_index = cached_map_files_find_map(path);
-    if (file_index != -1 && game_state_xenon_file_index_valid(file_index))
-        result = xenon_game_state_globals.files[file_index].header.size;
+    if (file_index != -1 && cached_map_file_index_valid(file_index))
+        result = cache_file_table_of_contents.cached_map_files[file_index].header.size;
     else if (cache_files_get_file_status(path) == 2 &&
-        cache_file_copy_globals.copy_state >= _cache_file_copy_create_destination)
+        cache_file_copy_globals.copy_state >= _cache_copy_state_find_free_map_and_clear_header)
         result = cache_file_copy_globals.source_file_size;
     return result;
 }
@@ -155,7 +155,7 @@ bool cached_map_file_read_header(long file_index)
 #if !defined(_XBOX) || defined(__clang__)
     c_synchronized_long done(0);
     c_synchronized_long bytes_read(0);
-    s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
+    s_cached_map_file *file = &cache_file_table_of_contents.cached_map_files[file_index];
     if (async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
             _async_priority_blocking_generic, &bytes_read, &done) == -1)
         return false;
@@ -164,7 +164,7 @@ bool cached_map_file_read_header(long file_index)
     c_synchronized_long done(0);
     c_synchronized_long bytes_read(0);
     char file_name[256];
-    s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
+    s_cached_map_file *file = &cache_file_table_of_contents.cached_map_files[file_index];
 
     cached_map_file_get_path((e_map_file_index)file_index, file_name, sizeof(file_name));
     async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
@@ -201,8 +201,8 @@ bool cached_map_file_read_header(long file_index)
 #endif
 }
 
-// @address 0x205b80 file_compare_last_modification_dates
-bool file_compare_last_modification_dates(const s_cache_file_header *snapshot, unsigned long *mismatch_mask)
+// @address 0x205b80 cached_map_file_dependencies_loaded
+bool cached_map_file_dependencies_loaded(const s_cache_file_header *snapshot, unsigned long *mismatch_mask)
 {
     bool all_match = true;
 
@@ -221,8 +221,8 @@ bool file_compare_last_modification_dates(const s_cache_file_header *snapshot, u
             case 2: file_index = 2; break;
             }
 
-            if (xenon_game_state_globals.files[file_index].header.source_path[0] &&
-                CompareFileTime(&xenon_game_state_globals.files[file_index].header.creation_date, &snapshot->shared_creation_date[slot]) ==
+            if (cache_file_table_of_contents.cached_map_files[file_index].header.source_path[0] &&
+                CompareFileTime(&cache_file_table_of_contents.cached_map_files[file_index].header.creation_date, &snapshot->shared_creation_date[slot]) ==
                     0)
                 match = true;
             if (!match)
@@ -245,7 +245,7 @@ long cached_map_files_find_map(const char *path)
     canonicalize_map_path(path, clean_path);
     for (long file_index = 0; file_index < 15; file_index++)
     {
-        if (csstricmp(clean_path, xenon_game_state_globals.files[file_index].header.source_path) == 0)
+        if (csstricmp(clean_path, cache_file_table_of_contents.cached_map_files[file_index].header.source_path) == 0)
         {
             result = file_index;
             break;
@@ -258,7 +258,7 @@ long cached_map_files_find_map(const char *path)
 extern "C" long cache_map_file_nuke(long file_index, long category, long priority, unsigned char *result, void *done)
 {
     s_async_task task;
-    s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
+    s_cached_map_file *file = &cache_file_table_of_contents.cached_map_files[file_index];
 
     memset(file->buffer, 0, sizeof(file->buffer));
     task.write_file.handle = file->handle;

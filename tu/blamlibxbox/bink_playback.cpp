@@ -765,7 +765,7 @@ extern "C" void bink_playback_start_internal(unsigned int flags)
         bink_globals.map_load_complete = false;
     else {
         bool ready = true;
-        if (cache_files_windows_get_active_copy_progress(0) != 0)
+        if (cache_files_copy_in_progress_internal(0) != 0)
             ready = false;
         bink_globals.map_load_complete = ready;
     }
@@ -787,7 +787,7 @@ extern "C" void bink_playback_start_internal(unsigned int flags)
     XMPOverrideBackgroundMusic();
     if ((flags & 0x400) != 0)
         XEnableScreenSaver(0);
-    cache_files_windows_get_active_copy_progress(0);
+    cache_files_copy_in_progress_internal(0);
 }
 // @address 0x220ef8 bink_playback_start
 extern "C" void bink_playback_start(const char *path, long index, unsigned long flags)

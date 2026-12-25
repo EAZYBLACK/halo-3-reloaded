@@ -203,8 +203,6 @@ struct s_tag_resource_cache_external_access_bit_set {
     long bits[1];
 };
 
-#include "saved_games/saved_film_stream_compressor.h"
-#include "cache/tag_resource_paging_task.h"
 
 #include "cache/tag_resource_cache_internal_handle.h"
 
@@ -1246,16 +1244,6 @@ extern "C" void tag_resource_cache_set_bit(s_tag_resource_cache_external_access_
     if (index != -1) {
         tag_resource_cache_external_access_bit_set(set->bits, index);
     }
-}
-
-// @address 0x95070 ?reset_receiver@c_tag_resource_paging_secondary_task@@UAAXHHH@Z
-void c_tag_resource_paging_secondary_task::reset_receiver(int, int, int) {
-    s_tag_resource_paging_owner *owner = &context;
-    s_saved_film_stream_compressor *decoder = owner->decoder;
-    s_tag_resource_paging_codec_stream *stream = &decoder->m_stream;
-    tag_resource_paging_fiber_dispose(&stream->fiber);
-    tag_resource_paging_fiber_dispose(&stream->fiber);
-    owner->decoder = 0;
 }
 
 // 0x21d3f8

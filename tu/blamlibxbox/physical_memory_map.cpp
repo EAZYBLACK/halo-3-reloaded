@@ -2,7 +2,7 @@
 // @flags /TP /O2 /Oc
 // @address 0x1bc858 physical_memory_stage_pop
 // @address 0x1bc928 ?_physical_memory_malloc@@YAPAXW4memory_stage@@PBDJK1J@Z
-// @address 0x1bcab0 physical_memory_initialize
+// @address 0x1bcab0 physical_memory_system_malloc
 #include "cache/physical_memory_map.h"
 #include "memory/physical_memory_map_types.h"
 // @address 0x7fbf98 physical_memory_globals
@@ -86,11 +86,11 @@ void * _physical_memory_malloc(enum memory_stage stage, char const * name, long 
     return result;
 }
 
-void physical_memory_initialize(void)
-
+// The size and address only ever have these values, so the original compiler built them in.
+void physical_memory_system_malloc(unsigned long size, void *address, unsigned long flags)
 {
   unsigned long page_size;
-  unsigned long flags;
+  unsigned long page_flags;
 
 #if !defined(_XBOX) || defined(__clang__)
   page_size = XMemGetPageSize(physical_memory_map_physical_address(0x05470000));
@@ -98,14 +98,14 @@ void physical_memory_initialize(void)
   page_size = XMemGetPageSize((const void *)0xa5470000);
 #endif
   if (page_size == 0x1000) {
-    flags = 0;
+    page_flags = 0;
   } else if (page_size == 0x10000) {
-    flags = 0x20000000;
+    page_flags = 0x20000000;
   } else if (page_size == 0x1000000) {
-    flags = 0x80000000;
+    page_flags = 0x80000000;
   } else {
-    flags = 0;
+    page_flags = 0;
   }
-  XPhysicalAlloc(0x1a790000,0x5470000,0,flags | 4);
+  XPhysicalAlloc(0x1a790000,0x5470000,0,page_flags | 4);
   return;
 }

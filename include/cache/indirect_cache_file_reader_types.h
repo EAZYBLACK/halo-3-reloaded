@@ -30,11 +30,12 @@ struct s_indirect_cache_file_read_request {
  s_indirect_cache_file_read_request() : storage(c_basic_buffer<void>::_uninitialized) {}
  c_basic_buffer<void> storage;
  unsigned __int64 location_identifier;
- unsigned long offset, size;
- unsigned long uncompressed_size;
- long hash_source_index;
- bool validate_hash;
- s_network_http_request_hash expected_hash;
+ unsigned long offset, unaligned_read_size;
+ unsigned long used_storage_size;
+ // -1: stored as is; sign bit set: a streaming sublocation table; otherwise one of the map's codecs
+ long decompressor_identifier;
+ bool valid_checksum;
+ s_network_http_request_hash checksum;
 };
 #include "cache/indirect_cache_file_bulk_read_iterator.h"
 

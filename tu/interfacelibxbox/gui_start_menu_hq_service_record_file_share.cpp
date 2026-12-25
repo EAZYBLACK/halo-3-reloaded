@@ -4,7 +4,6 @@
 #include "saved_games/saved_game_files.h"
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
 #include "interface/c_player_marketplace.h"
-#include "interface/gui_file_share_selection.h"
 // @flags /TP /O2 /Oc
 #include "interface/gui_widget_tree.h"
 #include "interface/user_interface_utilities.h"
@@ -1215,10 +1214,10 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
     if (list && data && data->get_current_item_count() > 0)
     {
         long selected_file = -1;
-        if (g_file_share_selected_slot != -1 && !m_enumerator.is_busy())
+        if (m_next_load_target_slot_index != -1 && !m_enumerator.is_busy())
         {
-            transfer_focus_to_list(list, g_file_share_selected_slot, false, false);
-            g_file_share_selected_slot = -1;
+            transfer_focus_to_list(list, m_next_load_target_slot_index, false, false);
+            m_next_load_target_slot_index = -1;
         }
         if (!data->get_integer_value(list->get_focused_element_handle(), _start_menu_string_map_id, &selected_file))
             selected_file = -1;
@@ -1247,8 +1246,8 @@ typedef char file_share_quota_bytes_offset[(sizeof(void *) != 4
 typedef char file_share_enumerator_slots_offset[(sizeof(void *) != 4
     || (offsetof(c_gui_start_menu_hq_service_record_file_share, m_enumerator) + offsetof(c_online_files_enumerator, m_online_files) == 23880)) ? 1 : -1];
 
-// @address 0x74fc94 g_file_share_selected_slot
-extern "C" { long g_file_share_selected_slot = -1; }
+// @address 0x74fc94 ?m_next_load_target_slot_index@c_gui_start_menu_hq_service_record_file_share@@2JA
+long c_gui_start_menu_hq_service_record_file_share::m_next_load_target_slot_index = -1;
 
 #if !defined(_XBOX) || defined(__clang__)
 #include "port_blam_menu.inl"
