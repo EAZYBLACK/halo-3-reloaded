@@ -36,19 +36,19 @@ extern c_color_game_tag_parser g_color_tag_parser;                              
 extern c_color_close_game_tag_parser g_color_close_tag_parser;                   // </color
 }
 
-extern c_magic_string_game_tag_parser g_build_number_tag_parser;                 // <build_number
-extern c_magic_string_game_tag_parser g_version_number_tag_parser;               // <version_number
-extern c_magic_string_game_tag_parser g_controller0_gamertag_tag_parser;         // <controller0_gamertag
-extern c_magic_string_game_tag_parser g_controller1_gamertag_tag_parser;         // <controller1_gamertag
-extern c_magic_string_game_tag_parser g_controller2_gamertag_tag_parser;         // <controller2_gamertag
-extern c_magic_string_game_tag_parser g_controller3_gamertag_tag_parser;         // <controller3_gamertag
-extern c_magic_string_game_tag_parser g_day_of_week_tag_parser;                  // <day_of_week
-extern c_magic_string_game_tag_parser g_day_tag_parser;                          // <day
-extern c_magic_string_game_tag_parser g_month_name_tag_parser;                   // <month_name
-extern c_magic_string_game_tag_parser g_month_tag_parser;                        // <month
-extern c_magic_string_game_tag_parser g_year_tag_parser;                         // <year
-extern c_magic_string_game_tag_parser g_time_hms_tag_parser;                     // <time_hms
-extern c_magic_string_game_tag_parser g_time_hm_tag_parser;                      // <time_hm
+extern c_magic_string_game_tag_parser g_build_number_parser;                 // <build_number
+extern c_magic_string_game_tag_parser g_version_number_parser;               // <version_number
+extern c_magic_string_game_tag_parser g_player0_gamertag_parser;         // <controller0_gamertag
+extern c_magic_string_game_tag_parser g_player1_gamertag_parser;         // <controller1_gamertag
+extern c_magic_string_game_tag_parser g_player2_gamertag_parser;         // <controller2_gamertag
+extern c_magic_string_game_tag_parser g_player3_gamertag_parser;         // <controller3_gamertag
+extern c_magic_string_game_tag_parser g_day_of_week_parser;                  // <day_of_week
+extern c_magic_string_game_tag_parser g_day_parser;                          // <day
+extern c_magic_string_game_tag_parser g_month_name_parser;                   // <month_name
+extern c_magic_string_game_tag_parser g_month_parser;                        // <month
+extern c_magic_string_game_tag_parser g_year_parser;                         // <year
+extern c_magic_string_game_tag_parser g_time_hours_mins_seconds_parser;                     // <time_hms
+extern c_magic_string_game_tag_parser g_time_hours_mins_parser;                      // <time_hm
 
 
 // String ids parse_month_name and parse_month look up in the global string list,

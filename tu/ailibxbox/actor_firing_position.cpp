@@ -119,8 +119,8 @@ typedef char dynamic_firing_set_firing_positions_offset[(offsetof(dynamic_firing
 
 firing_position_ref FP_REF_NONE = { -1, -1 };
 firing_position_ref FP_REF_CURRENT = { -2, -1 };
-// @address 0x8e69b1 g_current_firing_position_valid
-bool g_current_firing_position_valid;
+// @address 0x8e69b1 global_current_firing_position_definition_valid
+bool global_current_firing_position_definition_valid;
 // @address 0x8c3edc ?global_current_firing_position_definition@@3Ufiring_position_definition@@A
 firing_position_definition global_current_firing_position_definition;
 // @address 0x8e69b8 ?global_temporary_sort_firing_position_count@@3FA
@@ -174,7 +174,7 @@ firing_position_definition *firing_position_ref_get_definition(firing_position_r
           result = &block->firing_positions[index];
       }
     } else if (fp_ref_equals(handle, FP_REF_CURRENT)) {
-      if (g_current_firing_position_valid)
+      if (global_current_firing_position_definition_valid)
         result = &global_current_firing_position_definition;
     } else {
       long index = handle.firing_position_index;
@@ -1245,7 +1245,7 @@ bool firing_position_setup_current_definition(long actor_index)
    definition->flags = 0;
    definition->posture_flags_signed = 0;
    definition->flags |= 64;
-   g_current_firing_position_valid = true;
+   global_current_firing_position_definition_valid = true;
    result = true;
   }
  }

@@ -383,7 +383,7 @@ extern "C" void gui_screen_campaign_select_level_level_chosen_immediate(c_gui_sc
                 break;
             }
             case 1:
-                g_pregame_setup_manager.set_selected_item((e_controller_index)controller_index,
+                g_gui_pregame_setup_manager.set_selected_item((e_controller_index)controller_index,
             (const c_gui_selected_item *)&item, false, -1);
                 gui_screen_campaign_select_level_transition_out(screen, 0, true);
                 break;

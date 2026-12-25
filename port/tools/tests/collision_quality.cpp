@@ -118,7 +118,7 @@ static void cached_world() {
     havok_initialize_collision_dispatcher(&second);
     assert(near(second.m_expected_min_psi_dt, 1.0f / 30));
     assert(near(second.m_quality_info[discrete].m_create_contact, initial));
-    g_havok_monitor_globals = {};
+    g_havok_globals = {};
     auto fresh = pairs(true, time_data.ticks_per_second);
     havok_initialize_collision_dispatcher(&fresh);
     assert(near(fresh.m_expected_min_psi_dt, 1.0f / 60));

@@ -328,7 +328,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
         s_game_preferences_snapshot snapshot;
         snapshot.type = 1;
         snapshot.color = preferences->matchmaking_settings;
-        g_pregame_setup_manager.set_pending_setup(&snapshot);
+        g_gui_pregame_setup_manager.set_pending_setup(&snapshot);
         hopper_catalog_state = 2;
     }
     update_population();

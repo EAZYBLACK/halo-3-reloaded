@@ -365,7 +365,7 @@ void c_live_service_qos_manager::update()
     }
 }
 
-typedef char qos_reply_manager_globals_size_check[(sizeof(void *) != 4 || sizeof(s_qos_reply_manager_globals) == 0x27e0) ? 1 : -1];
+typedef char qos_reply_manager_globals_size_check[(sizeof(void *) != 4 || sizeof(s_logic_qos_reply_manager_globals) == 0x27e0) ? 1 : -1];
 
-s_qos_reply_manager_globals g_qos_reply_manager_globals;
+s_logic_qos_reply_manager_globals g_logic_qos_reply_manager_globals;
 

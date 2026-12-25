@@ -58,7 +58,7 @@
 #include "memory/datum_index.h"
 #include "objects/damage_reporting_types.h"
 
-// @address 0x33bfc k_game_engine_invalid_dead_point
+// @address 0x33bfc global_invalid_dead_point
 
 // @address 0x286c98 ?game_engine_player_nearby_item@@YAXJJ@Z
 // @address 0x2888e8 ?game_engine_player_changed_indices@@YAXJJ@Z
@@ -362,7 +362,7 @@ void game_engine_setup_player_for_respawn(long player_index)
     else
     {
         waypoint->last_living_location_valid = false;
-        waypoint->last_living_location = k_game_engine_invalid_dead_point;
+        waypoint->last_living_location = global_invalid_dead_point;
     }
     ::simulation_action_game_engine_player_update((short)player_index, 1);
     if (!notifications_game_is_predicted())
@@ -794,7 +794,7 @@ static const float k_kill_notification_airborne_time = 0.95f;
 // definition, while the Xbox build takes the bytes from the image splice (address tag above).
 // The words below are the shipped .rdata bytes for the link only.
 extern "C" {
-const real_point3d k_game_engine_invalid_dead_point = { 0.0f, 0.0f, 500.0f };
+const real_point3d global_invalid_dead_point = { 0.0f, 0.0f, 500.0f };
 }
 #endif
 static __forceinline long notifications_kill_seconds_to_ticks_round(float seconds)

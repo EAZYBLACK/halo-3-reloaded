@@ -334,8 +334,8 @@ static __forceinline bool team_designator_is_allowed(long designator)
 }
 
 
-// @address 0xa08ce0 g_game_engine_globals_message_queue
-s_list_globals g_game_engine_globals_message_queue;
+// @address 0xa08ce0 g_game_engine_globals_messages
+s_list_globals g_game_engine_globals_messages;
 
 
 static __forceinline s_pending_entry *list_reverse(s_pending_entry *list)
@@ -357,7 +357,7 @@ static __forceinline s_pending_entry *list_reverse(s_pending_entry *list)
 // @address 0x90000 process_game_engine_globals_messages
 void process_game_engine_globals_messages(void)
 {
-  s_pending_entry *list = (s_pending_entry *)InterlockedFlushSList(&g_game_engine_globals_message_queue.pending);
+  s_pending_entry *list = (s_pending_entry *)InterlockedFlushSList(&g_game_engine_globals_messages.pending);
   __lwsync();
   s_pending_entry *entry = list_reverse(list);
   while (entry) {
@@ -367,7 +367,7 @@ void process_game_engine_globals_messages(void)
       game_engine_globals->fade_to_black_cache_latch &= ~(1 << entry->bit);
     s_pending_entry *next = entry->next;
     __lwsync();
-    InterlockedPushEntrySList(&g_game_engine_globals_message_queue.free, entry);
+    InterlockedPushEntrySList(&g_game_engine_globals_messages.free, entry);
     entry = next;
   }
 }
@@ -1719,11 +1719,11 @@ void game_engine_update_talkers(void)
 /* natural 0x20cd78 */
 static __forceinline s_pending_entry *allocate_game_engine_message(void)
 {
-    s_pending_entry *message = (s_pending_entry *)InterlockedPopEntrySList(&g_game_engine_globals_message_queue.free);
+    s_pending_entry *message = (s_pending_entry *)InterlockedPopEntrySList(&g_game_engine_globals_messages.free);
     __lwsync();
     if (!message) {
         while (!message) {
-            message = (s_pending_entry *)InterlockedPopEntrySList(&g_game_engine_globals_message_queue.free);
+            message = (s_pending_entry *)InterlockedPopEntrySList(&g_game_engine_globals_messages.free);
             __lwsync();
         }
     }
@@ -1733,7 +1733,7 @@ static __forceinline void queue_game_engine_message(s_pending_entry *message)
 {
     __lwsync();
     if (message)
-        InterlockedPushEntrySList(&g_game_engine_globals_message_queue.pending, message);
+        InterlockedPushEntrySList(&g_game_engine_globals_messages.pending, message);
 }
 void post_game_engine_globals_message(e_game_engine_globals_message_type type, char bit, short value)
 {
@@ -2041,22 +2041,22 @@ void data_mine_insert_multiplayer_game_options(const char *reason, const c_game_
 static __forceinline void game_engine_initialize_message_queue(long limit)
 {
 #ifdef HALO3_64BIT
-    g_game_engine_globals_message_queue.pending = 0;
-    g_game_engine_globals_message_queue.pad804 = 0;
-    g_game_engine_globals_message_queue.free = 0;
-    g_game_engine_globals_message_queue.pad80c = 0;
+    g_game_engine_globals_messages.pending = 0;
+    g_game_engine_globals_messages.pad804 = 0;
+    g_game_engine_globals_messages.free = 0;
+    g_game_engine_globals_messages.pad80c = 0;
 #else
-    g_game_engine_globals_message_queue.pending_head = 0;
-    g_game_engine_globals_message_queue.free_head = 0;
+    g_game_engine_globals_messages.pending_head = 0;
+    g_game_engine_globals_messages.free_head = 0;
 #endif
     for (unsigned long index = 0; index < 128; index++)
-        g_game_engine_globals_message_queue.entries[index].next = 0;
-    g_game_engine_globals_message_queue.initialized = true;
-    g_game_engine_globals_message_queue.limit = limit;
-    if (g_game_engine_globals_message_queue.limit != 0) {
-        for (long index = g_game_engine_globals_message_queue.limit - 1; index >= 0; index--) {
+        g_game_engine_globals_messages.entries[index].next = 0;
+    g_game_engine_globals_messages.initialized = true;
+    g_game_engine_globals_messages.limit = limit;
+    if (g_game_engine_globals_messages.limit != 0) {
+        for (long index = g_game_engine_globals_messages.limit - 1; index >= 0; index--) {
             __lwsync();
-            InterlockedPushEntrySList(&g_game_engine_globals_message_queue.free, &g_game_engine_globals_message_queue.entries[index]);
+            InterlockedPushEntrySList(&g_game_engine_globals_messages.free, &g_game_engine_globals_messages.entries[index]);
         }
     }
 }

@@ -309,7 +309,7 @@ typedef bool (*network_messages_simulation_synchronous_decode_proc)(c_bitstream 
 typedef bool (*network_messages_simulation_synchronous_compare_proc)(long, void *, void *);
 typedef void (*network_messages_simulation_synchronous_dispose_proc)(long, void *);
 
-// @address 0x8e64ac g_network_message_type_collection
+// @address 0x8e64ac g_network_message_types
 
 static __forceinline void network_messages_simulation_synchronous_register_type(
     c_network_message_type_collection *message_collection,
@@ -339,7 +339,7 @@ static __forceinline void network_messages_simulation_synchronous_register_type(
 void network_message_types_register_simulation_synchronous(class c_network_message_type_collection * message_collection)
 {
     c_network_message_type_collection *volatile *home = &message_collection;
-    c_network_message_type_collection *collection = g_network_message_type_collection;
+    c_network_message_type_collection *collection = g_network_message_types;
 #ifdef HALO3_64BIT
     network_messages_simulation_synchronous_register_type(collection, 38, "synchronous-update", 0,
         sizeof(s_network_message_synchronous_update), sizeof(s_network_message_synchronous_update),

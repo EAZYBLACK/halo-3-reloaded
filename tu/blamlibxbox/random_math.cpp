@@ -1055,29 +1055,29 @@ const real_vector3d k_random_direction_table[1026] =
 // @address 0x222ec k_real_constant_pool
 // @address 0x22578 k_real_zero_storage
 
-// @address 0x8046c4 g_random_seed_use_count
-static long g_random_seed_use_count;
-// @address 0x8046c8 g_random_seed_storage
-static unsigned long g_random_seed_storage;
+// @address 0x8046c4 random_seed_allow_use_count
+static long random_seed_allow_use_count;
+// @address 0x8046c8 g_nondeterministic_random_seed
+unsigned long g_nondeterministic_random_seed;
 
 void random_seed_allow_use()
 {
-    ++g_random_seed_use_count;
+    ++random_seed_allow_use_count;
 }
 
 void random_seed_disallow_use()
 {
-    --g_random_seed_use_count;
+    --random_seed_allow_use_count;
 }
 
 bool random_seed_usable()
 {
-    return g_random_seed_use_count > 0;
+    return random_seed_allow_use_count > 0;
 }
 
 unsigned long *get_local_random_seed_address()
 {
-    return &g_random_seed_storage;
+    return &g_nondeterministic_random_seed;
 }
 
 // @address 0x12020bc g_deterministic_random_seed_ptr

@@ -54,8 +54,8 @@
 #include "cseries/pointer_utilities.h"
 
 extern "C" {
-// @address 0x7fc254 g_async_file_io_error
-unsigned long g_async_file_io_error;
+// @address 0x7fc254 g_last_io_error
+unsigned long g_last_io_error;
 // @address 0x8c3f05 g_utility_drive_mounted
 bool g_utility_drive_mounted;
 }
@@ -261,10 +261,10 @@ __forceinline bool c_async_double_buffer::readable() const
 
 
 static __forceinline unsigned long async_helpers_seek(void *handle,unsigned long position){long high=0;return SetFilePointer(handle,position,&high,0);}
-static __forceinline void async_helpers_report_io_error(bool success){if(!success)g_async_file_io_error=GetLastError();}
+static __forceinline void async_helpers_report_io_error(bool success){if(!success)g_last_io_error=GetLastError();}
 static __forceinline int async_helpers_read_file(void *handle, void *buffer, unsigned long size, unsigned long *bytes_read) {
     int success = ReadFile(handle, buffer, size, bytes_read, 0);
-    if (!success) g_async_file_io_error = GetLastError();
+    if (!success) g_last_io_error = GetLastError();
     return success;
 }
 
@@ -562,7 +562,7 @@ e_async_completion async_write_position_callback(s_async_task *task)
     long high = 0;
     if (SetFilePointer(write_task->handle, write_task->position, &high, 0) == -1)
     {
-        g_async_file_io_error = GetLastError();
+        g_last_io_error = GetLastError();
         result = _async_completion_done;
     }
     else
@@ -571,7 +571,7 @@ e_async_completion async_write_position_callback(s_async_task *task)
         unsigned long transfer_size = remaining <= 0x20000 ? remaining : 0x20000;
         char *source = write_task->source + write_task->written;
         if (WriteFile(write_task->handle, source, transfer_size, &bytes_written, 0) == 0)
-            g_async_file_io_error = GetLastError();
+            g_last_io_error = GetLastError();
         write_task->written += bytes_written;
         task->write_position.offset += bytes_written;
         if (write_task->source_size == write_task->written || bytes_written < transfer_size)
@@ -719,7 +719,7 @@ extern "C" e_async_completion close_file_callback(s_async_task *task_base)
 {
     s_async_callback_task *task = (s_async_callback_task *)task_base;
     if (CloseHandle(task->handle) == 0)
-        g_async_file_io_error = GetLastError();
+        g_last_io_error = GetLastError();
     if (g_utility_drive_mounted != 0)
         XFlushUtilityDrive();
     return _async_completion_done;
@@ -730,7 +730,7 @@ extern "C" e_async_completion close_file_no_stfs_flush_callback(s_async_task *ta
 {
     s_async_callback_task *task = (s_async_callback_task *)task_base;
     if (CloseHandle(task->handle) == 0)
-        g_async_file_io_error = GetLastError();
+        g_last_io_error = GetLastError();
     return _async_completion_done;
 }
 
@@ -747,7 +747,7 @@ extern "C" e_async_completion async_flush_file_callback(s_async_task *task_base)
 {
     s_async_callback_task *task = (s_async_callback_task *)task_base;
     if (FlushFileBuffers(task->handle) == 0)
-        g_async_file_io_error = GetLastError();
+        g_last_io_error = GetLastError();
     return _async_completion_done;
 }
 
@@ -795,7 +795,7 @@ extern "C" long async_write_buffer_to_file(const char *path, const void *buffer,
 static __forceinline bool async_helpers_async_usable()
 {
     bool result;
-    switch (g_thread_crashed[3].peek())
+    switch (g_crashed_thread_signal[3].peek())
     {
     case 1:
         result = false;
@@ -1507,7 +1507,7 @@ extern "C" int async_allocate_file_space(const char *path, void *handle, unsigne
             result = 1;
     }
     if ((unsigned char)result == 0)
-        g_async_file_io_error = GetLastError();
+        g_last_io_error = GetLastError();
     GetDiskFreeSpaceExA(path, &free_after, 0, 0);
     *free_space_used = free_before.QuadPart - free_after.QuadPart;
     return result;
@@ -1515,4 +1515,4 @@ extern "C" int async_allocate_file_space(const char *path, void *handle, unsigne
 
 
 // @address 0x5b5940 SetFileInformationByHandle
-// @address 0x96bb2c ?g_thread_crashed@@3PAVc_interlocked_long@@A
+// @address 0x96bb2c ?g_crashed_thread_signal@@3PAVc_interlocked_long@@A

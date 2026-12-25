@@ -646,7 +646,7 @@ extern float g_sound_master_gain[];
 extern bool g_sound_transmission_enabled;
 extern float g_texture_camera_exposure;
 extern float g_texture_camera_exposure_multiplier;
-extern float g_texture_camera_near_clip;
+extern float g_texture_camera_near_plane;
 extern unsigned long g_trilinear_threshold;
 extern float g_water_physics_flow_maximum;
 extern float g_water_physics_flow_minimum;
@@ -898,7 +898,7 @@ static hs_global_external s_hs_global_external_records[1261] = {
     { _hs_type_long_integer, 0 },
     { _hs_type_boolean, 0 },
     { _hs_type_boolean, &g_render_enable_screen_flashes },
-    { _hs_type_real, &g_texture_camera_near_clip },
+    { _hs_type_real, &g_texture_camera_near_plane },
     { _hs_type_real, &g_texture_camera_exposure },
     { _hs_type_real, &g_texture_camera_exposure_multiplier },
     { _hs_type_real, &global_z_near },

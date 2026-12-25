@@ -24,7 +24,7 @@ struct s_thread_system_globals;
 
 extern s_thread_system_globals g_thread_globals;
 extern c_interlocked_long g_thread_system_initialized;
-extern c_interlocked_long g_thread_should_exit[9];
+extern c_interlocked_long g_exit_thread_signal[9];
 void __tls_set_g_player_control_globals_allocator(void *field);
 void *havok_thread_user_data_get(long thread_index);
 void havok_next_thread_paramerters_get(long thread_index, long *out_thread_index, unsigned long *out_stack_size);
@@ -32,7 +32,7 @@ void havok_notify_thread_started(void *thread_handle, long thread_index, unsigne
 void havok_notify_thread_stopped(void *thread_handle);
 
 
-extern c_interlocked_long g_thread_crashed[9];
+extern c_interlocked_long g_crashed_thread_signal[9];
 
 __forceinline const char *get_thread_name_from_thread_id(unsigned long thread_id);
 

@@ -76,7 +76,7 @@ typedef void (*network_message_connect_encode_proc)(c_bitstream *,long,const voi
 typedef bool (*network_message_connect_decode_proc)(c_bitstream *,long,void *);
 typedef bool (*network_message_connect_compare_proc)(long,void *,void *);
 typedef void (*network_message_connect_dispose_proc)(long,void *);
-// @address 0x8e64ac g_network_message_type_collection
+// @address 0x8e64ac g_network_message_types
 static __forceinline void network_message_connect_register_type(c_network_message_type_collection *c, long id, const char *name, long flags,
     long size, long maximum, network_message_connect_encode_proc encode, network_message_connect_decode_proc decode,
     network_message_connect_compare_proc compare, network_message_connect_dispose_proc dispose)
@@ -89,7 +89,7 @@ static __forceinline void network_message_connect_register_type(c_network_messag
 // @address 0x408318 network_message_types_register_connect
 extern "C" void network_message_types_register_connect(c_network_message_type_collection *message_collection) {
  c_network_message_type_collection **home = &message_collection;
- c_network_message_type_collection *c=g_network_message_type_collection;
+ c_network_message_type_collection *c=g_network_message_types;
  network_message_connect_register_type(c,4,"connect-request",0,8,8,&c_network_message_connect_request::encode,&c_network_message_connect_request::decode,0,0);
  network_message_connect_register_type(c,5,"connect-refuse",0,8,8,&c_network_message_connect_refuse::encode,&c_network_message_connect_refuse::decode,0,0);
  network_message_connect_register_type(

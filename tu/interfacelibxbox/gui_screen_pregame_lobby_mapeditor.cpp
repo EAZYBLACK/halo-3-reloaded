@@ -30,7 +30,7 @@
 
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_lobby_mapeditor.h"
 
-// @address 0x11a8d98 ?g_pregame_setup_manager@Vc_gui_pregame_setup_manager@
+// @address 0x11a8d98 ?g_gui_pregame_setup_manager@Vc_gui_pregame_setup_manager@
 
 // 0x4c6820
 long c_gui_screen_pregame_lobby_mapeditor::get_lobby_header()
@@ -74,8 +74,8 @@ void c_gui_screen_pregame_lobby_mapeditor::post_initialize()
     memcpy(&copy.multiplayer_settings.map_variant.variant, &copy.map_editor_settings.map_variant,
         sizeof(c_map_variant) + 0x110);
     global_preferences_set_last_game_setup(&copy);
-    gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, 2);
-    gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, 3);
+    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, 2);
+    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, 3);
 }
 
 // @address 0x4dea80 ?update@c_gui_screen_pregame_lobby_mapeditor@@UAAXK@Z

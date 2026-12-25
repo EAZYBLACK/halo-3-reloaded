@@ -2,7 +2,7 @@
 // blamlibxbox/havok_component.obj: from the records 0x9ce30 0x9fde0 0xdf3f0 0xe2ec0 0xe8f68 0xe9ad8 0xeb010 0xeb078 0xec098 0xefac0 0xefba8 0xefbe8 0xf08c0 0xf1b10 0xfe330 0x104e40 0x104e90 0x104f30 0x1050d0 0x1051b8 0x105f00 0x106a50 0x106b50 0x106ef8 0x106f78 0x107060 0x107118 0x107888 0x108278 0x108328 0x109290 0x10c1d0 0x10f3f8 0x10f668 0x113e10 0x113f00 0x1ba760 0x1c1260 0x250438 0x2504e8 0x250618 0x250708 0x250980 0x250a20 0x250ac0 0x250c48 0x250d40 0x250ed0 0x250fd0 0x2510d0 0x251170 0x251388 0x251458 0x251568 0x2515d8 0x251648 0x251820 0x251958 0x251be0 0x251f00 0x252220 0x2522f0 0x2523e8 0x252550 0x252758 0x2528b8 0x2529d8 0x252c58 0x253a30 0x253c90 0x253d00 0x253e18 0x253e90 0x253fc8 0x254858 0x254928 0x254d30 0x254d48 0x255000 0x255318 0x2554f8 0x255b00 0x255d70 0x255e60 0x256388 0x2565d0 0x256920 0x256c90 0x257268 0x2575a8 0x257690 0x257ad0 0x257bd0 0x257cf8 0x257e80 0x258270 0x2583e8 0x258740 0x258890 0x258de0 0x259190 0x259678 0x259970 0x259b00 0x259b80 0x259ca8 0x259d38 0x36cb40 0x36d118 0x5f8090 0x5f8118 0x5f8258
 #include "math/random_math.h"
 #include "math/random_math_range.h"
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 #include "objects/object_reference_types.h"
 #include "math/real_math_types.h"
 #include "phys/phys_collision_listener.h"
@@ -1828,7 +1828,7 @@ extern "C" void havok_component_force_activate(c_havok_component *component, uns
                 g_havok_world->m_dynamics_step_info.m_solver_info.m_integrate_sleep_counter);
     }
 }
-static __forceinline bool havok_component_contact_point_removal_deferred() { return g_havok_monitor_globals.inside_simulation_step; }
+static __forceinline bool havok_component_contact_point_removal_deferred() { return g_havok_globals.inside_simulation_step; }
 // @address 0x115dc8 ?remove_contact_point@c_rigid_body@c_havok_component@@QAAXGJJJJ@Z
 void c_havok_component::c_rigid_body::remove_contact_point(
     unsigned short contact_id, long structure_bsp_index, long other_object_index, long rigid_body_index, long other_rigid_body_index)
@@ -2166,7 +2166,7 @@ extern "C" {
 }
 static __forceinline void havok_component_world_remove_constraint(phys_constraint *constraint)
 {
-    if (!g_havok_monitor_globals.broadphase_attachment_disabled)
+    if (!g_havok_globals.broadphase_attachment_disabled)
         g_havok_world->remove_constraint(constraint);
 }
 static __forceinline void havok_component_clear_contact_points(phys_array<c_havok_component::c_rigid_body::s_contact_point_buffer> &points)
@@ -4178,7 +4178,7 @@ static __forceinline void havok_component_chain_multiply(phys_quat *result,
 }
 static __forceinline void havok_component_chain_add_to_world(phys_constraint *constraint)
 {
-    if (!g_havok_monitor_globals.broadphase_attachment_disabled)
+    if (!g_havok_globals.broadphase_attachment_disabled)
         g_havok_world->add_world_constraint(constraint);
 }
 static __forceinline void *havok_component_chain_tag_element(const s_tag_block *block, long index, long size)

@@ -991,7 +991,7 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
             game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location = update->waypoint_position;
             if (fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location.x) < 0.0001f &&
                 fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location.y) < 0.0001f &&
-                fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location.z - k_game_engine_invalid_dead_point.z) < 0.0001f)
+                fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location.z - global_invalid_dead_point.z) < 0.0001f)
                 game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location_valid = false;
             else
                 game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location_valid = true;

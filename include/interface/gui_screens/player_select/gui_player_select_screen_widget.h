@@ -224,7 +224,7 @@ typedef char player_select_secondary_skulls_datasource_size[(sizeof(void *) != 4
 extern "C" void player_select_actions_datasource_update_actions(c_player_select_actions_datasource *datasource);
 extern "C" void player_select_actions_datasource_set_player(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,
     const s_player_configuration *configuration);
-extern "C" const long k_medal_description_string_ids[58];
+extern "C" const long g_game_results_medal_descriptions[58];
 
 short player_index_from_identifier(class c_game_results const * results, struct s_player_identifier const * identifier);
 bool parse_xml_target_player_implement_count(void *context, wchar_t *out, long size);
@@ -234,7 +234,7 @@ bool online_user_is_friend(e_controller_index controller_index, unsigned __int64
 // Skull title and description string ids: [0] titles, [1] descriptions.
 extern "C" const long k_primary_skull_string_ids[2][9];
 extern "C" const long k_secondary_skull_string_ids[2][5];
-extern "C" const long k_medal_name_string_ids[58];
+extern "C" const long g_game_results_medal_names[58];
 
 class c_gui_player_select_screen_widget;
 struct s_emblem_info;

@@ -79,7 +79,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_a
         }
         if (result == _life_cycle_state_transition_unchanged && group->is_host() && group->get_session_parameters()->m_parameters.session_mode.get() == 10) {
             squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
-            m_manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
+            m_manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
             result = _life_cycle_state_transition_change;
         }
     }

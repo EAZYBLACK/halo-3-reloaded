@@ -142,8 +142,8 @@ extern "C" {
 // @rdata 0x82026878..0x82026888
 const s_online_context k_network_join_squad_contexts[2] = { { 0, 22 }, { 1, 3 } };
 // @rdata-end
-// @address 0x75a7ac g_network_join_group_contexts
-s_online_context g_network_join_group_contexts[2] = { { 0, 22 }, { 1, 3 } };
+// @address 0x75a7ac g_squad_creation_contexts
+s_online_context g_squad_creation_contexts[2] = { { 0, 22 }, { 1, 3 } };
 }
 static __forceinline unsigned long network_join_time_get();
 static __forceinline long network_join_time_since(unsigned long);
@@ -163,7 +163,7 @@ static __forceinline bool network_join_alpha_allowed()
 }
 static __forceinline bool network_join_online_title_flag(long flag)
 {
-  unsigned char result = (g_qos_reply_manager_globals.live_service_qos.flags.bits >> flag) & 1;
+  unsigned char result = (g_logic_qos_reply_manager_globals.live_service_qos.flags.bits >> flag) & 1;
   if (result) return true;
   return false;
 }
@@ -407,12 +407,12 @@ void network_join_update()
             contexts = k_network_join_squad_contexts;
           } else {
             destination_session->m_session_type = _network_session_type_group;
-            contexts = g_network_join_group_contexts;
+            contexts = g_squad_creation_contexts;
             const s_network_session_matchmaking_hopper *hopper = source_parameters->m_parameters.matchmaking_hopper.get();
             long game_mode = online_constant_get_game_mode_by_xlast_index(hopper->xlast_index);
             long game_type = online_constant_get_game_type(hopper->is_ranked);
-            g_network_join_group_contexts[0].value = game_mode;
-            g_network_join_group_contexts[1].value = game_type;
+            g_squad_creation_contexts[0].value = game_mode;
+            g_squad_creation_contexts[1].value = game_type;
           }
           network_join_session_disconnect(destination_session);
           if (active_join_data->join_nonce == 0) {
@@ -513,12 +513,12 @@ void network_join_update()
             flags.set(_session_creation_uses_presence_bit, true);
           } else {
             destination_session->m_session_type = _network_session_type_group;
-            contexts = g_network_join_group_contexts;
+            contexts = g_squad_creation_contexts;
             const s_network_session_matchmaking_hopper *hopper = source_parameters->m_parameters.matchmaking_hopper.get();
             long game_mode = online_constant_get_game_mode_by_xlast_index(hopper->xlast_index);
             long game_type = online_constant_get_game_type(hopper->is_ranked);
-            g_network_join_group_contexts[0].value = game_mode;
-            g_network_join_group_contexts[1].value = game_type;
+            g_squad_creation_contexts[0].value = game_mode;
+            g_squad_creation_contexts[1].value = game_type;
             flags.set(_session_creation_uses_arbitration_bit, true);
             flags.set(_session_creation_flag_matchmaking, true);
           }

@@ -6,7 +6,7 @@
 #include "memory/memory_pool_types.h"
 
 typedef void (*pool_relocation_callback)(long reference, long offset);
-extern "C" pool_relocation_callback g_memory_pool_relocation_callbacks[];
+extern "C" pool_relocation_callback g_memory_pool_callbacks[];
 
 void memory_pool_dispose(s_memory_pool *pool);
 void memory_pool_block_free(s_memory_pool *pool, long offset);

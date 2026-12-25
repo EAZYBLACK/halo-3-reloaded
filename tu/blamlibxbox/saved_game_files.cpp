@@ -155,10 +155,10 @@ struct s_file_reference;
 // @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
 // @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
 extern "C" {
-// @address 0x8c3fcd g_saved_game_files_pending_dirty
-signed char g_saved_game_files_pending_dirty;
-// @address 0x8e49d4 g_saved_game_files_name_counters
-long g_saved_game_files_name_counters[14];
+// @address 0x8c3fcd g_saved_games_uniqify_seed_dirty
+signed char g_saved_games_uniqify_seed_dirty;
+// @address 0x8e49d4 g_saved_games_uniqify_seed
+long g_saved_games_uniqify_seed[14];
 
 
 // @address 0x905e38 g_global_preferences_storage
@@ -437,7 +437,7 @@ void saved_game_files_initialize(void)
                 value = globals->primary_file.data.saved_game_unique_name_numeral_seed[index];
             }
         }
-        g_saved_game_files_name_counters[index] = value;
+        g_saved_games_uniqify_seed[index] = value;
     }
     saved_film_manager_initialize();
 }
@@ -551,9 +551,9 @@ void saved_game_files_update(void)
     if (unsigned char *data = port_blam_take(&user, &size))
         port_blam_complete(saved_game_install_blam(user, data, size));
 #endif
-    if (g_saved_game_files_pending_dirty) {
+    if (g_saved_games_uniqify_seed_dirty) {
         for (long index = 0; index < 14; index++) {
-            long value = g_saved_game_files_name_counters[index];
+            long value = g_saved_games_uniqify_seed[index];
             if (!saved_game_files_requests_blocked()) {
                 if ((unsigned long)index <= 13) {
                     c_thread_globals_lock lock;
@@ -563,7 +563,7 @@ void saved_game_files_update(void)
                 }
             }
         }
-        g_saved_game_files_pending_dirty = 0;
+        g_saved_games_uniqify_seed_dirty = 0;
     }
 }
 
@@ -3427,7 +3427,7 @@ extern "C" void saved_game_files_uniquify_name(long controller_index, long file_
             if (suffix < name)
                 suffix = name;
 
-            long first_number = g_saved_game_files_name_counters[file_type] < 1 ? 1 : g_saved_game_files_name_counters[file_type];
+            long first_number = g_saved_games_uniqify_seed[file_type] < 1 ? 1 : g_saved_games_uniqify_seed[file_type];
             long number = first_number;
             bool wrapped = false;
             while (true) {
@@ -3450,9 +3450,9 @@ extern "C" void saved_game_files_uniquify_name(long controller_index, long file_
                 number++;
             }
 
-            if (g_saved_game_files_name_counters[file_type] != number) {
-                g_saved_game_files_name_counters[file_type] = number;
-                g_saved_game_files_pending_dirty = true;
+            if (g_saved_games_uniqify_seed[file_type] != number) {
+                g_saved_games_uniqify_seed[file_type] = number;
+                g_saved_games_uniqify_seed_dirty = true;
             }
         }
     }

@@ -238,7 +238,7 @@ void c_gui_screen_pregame_selection::set_initial_focused_category()
     }
     c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_category);
     if (list == 0 || datasource == 0) return;
-    long category = g_pregame_setup_manager.get_selected_item_category_id((e_gui_selected_item_type)m_selection_type);
+    long category = g_gui_pregame_setup_manager.get_selected_item_category_id((e_gui_selected_item_type)m_selection_type);
     long element_handle = datasource->get_first_element_handle();
     if (element_handle == -1) return;
     do {
@@ -1418,7 +1418,7 @@ static __forceinline bool gui_screen_pregame_selection_base_handle_list_item_cho
 
 static __forceinline c_gui_pregame_setup_manager *gui_screen_pregame_selection_setup_manager_get()
 {
-    return &g_pregame_setup_manager;
+    return &g_gui_pregame_setup_manager;
 }
 
 static __forceinline unsigned __int64 gui_screen_pregame_selection_controller_get_player_xuid(const c_controller_interface *controller)

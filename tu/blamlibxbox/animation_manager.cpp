@@ -462,8 +462,8 @@ static __forceinline const c_model_animation_graph *animation_manager_get_graph(
 
 // @address 0x764658 g_matched_animation_states
 static s_matched_animation_state g_matched_animation_states[4] = { { 0x15, 0x1be }, { 0x16, 0x1bf }, { 0x17, 0x1c0 }, { 0x18, 0x1c1 } };
-// @address 0x764678 g_matched_animation_state_names
-static long g_matched_animation_state_names[28] = {
+// @address 0x764678 g_looping_animation_list
+static long g_looping_animation_list[28] = {
     0x0c, 0x15, 0x16, 0x17, 0x18, 0x1d, 0x1e, 0x3f, 0x40, 0x41, 0x42, 0x19, 0x1a, 0x1b,
     0x1c, 0x5c, 0x5d, 0x5e, 0x5f, 0x1f, 0x4f, 0x4b, 0x4d, 0x62, 0x4a, 0x6a, 0x29a, 0x1de };
 
@@ -2187,7 +2187,7 @@ static __forceinline bool animation_manager_animation_loops(long state)
     bool result = false;
     for (long index = 0; index < 28; index++)
     {
-        if (state == g_matched_animation_state_names[index])
+        if (state == g_looping_animation_list[index])
         {
             result = true;
             break;

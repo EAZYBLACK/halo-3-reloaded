@@ -469,8 +469,8 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_pre_game::update_f
     case _network_session_mode_matchmaking_start:
     case _network_session_mode_matchmaking_searching:
     case _network_session_mode_matchmaking_slave:
-        manager->request_state_change(_life_cycle_state_matchmaking_start, sizeof(k_matchmaking_start_entry_data),
-            k_matchmaking_start_entry_data);
+        manager->request_state_change(_life_cycle_state_matchmaking_start, sizeof(k_default_matchmaking_start_data),
+            k_default_matchmaking_start_data);
         transition = _life_cycle_state_transition_change;
         break;
     }

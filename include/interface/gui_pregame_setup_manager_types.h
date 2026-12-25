@@ -43,5 +43,5 @@ private:
     s_gui_single_game_setup_storage m_storage_to_set_on_next_update;
     bool m_start_countdown_when_ready;
 };
-extern c_gui_pregame_setup_manager g_pregame_setup_manager;
+extern c_gui_pregame_setup_manager g_gui_pregame_setup_manager;
 #endif

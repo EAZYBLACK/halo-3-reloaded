@@ -581,14 +581,14 @@ bool c_player_select_medals_datasource::get_string_id_value(long index, long pro
             if (property == _player_select_string_medal_description) {
                 short value = m_medal_results[index].value_a;
                 if (value >= 0 && value < 58) {
-                    *out_value = k_medal_description_string_ids[value];
+                    *out_value = g_game_results_medal_descriptions[value];
                     result = true;
                 }
             }
         } else {
             short value = m_medal_results[index].value_a;
             if (value >= 0 && value < 58) {
-                *out_value = k_medal_name_string_ids[value];
+                *out_value = g_game_results_medal_names[value];
                 result = true;
             }
         }

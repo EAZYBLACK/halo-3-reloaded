@@ -1073,11 +1073,11 @@ void main_render_pregame(e_main_pregame_frame frame, const char *text)
     unlock_resources_and_resume_render_thread(lock);
 }
 
-// @address 0x8e608c g_effect_render_location_count
+// @address 0x8e608c g_effect_intermediate_location_count
 // @address 0x21d830 ?main_render_process_messages@@YAXXZ
 void main_render_process_messages()
 {
-    if (g_thread_crashed[2].peek() != 1) {
+    if (g_crashed_thread_signal[2].peek() != 1) {
         mr_message_queue<s_object_render_thread_message, 2048> *object_queue
             = (mr_message_queue<s_object_render_thread_message, 2048> *)g_object_message_queue;
         long object_message_count = object_queue->m_count.peek();
@@ -1085,7 +1085,7 @@ void main_render_process_messages()
             if (object_queue->m_valid.test_bit(object_message_index))
                 handle_object_render_message(&object_queue->m_messages[object_message_index], 0);
         }
-        g_effect_render_location_count = 0;
+        g_effect_intermediate_location_count = 0;
         ((t_message_queue<s_effect_message, 512> *)g_effect_message_queue)->process_messages(handle_effect_render_message, 0);
         mr_message_queue<c_decal_message_union, 256> *decal_queue = (mr_message_queue<c_decal_message_union, 256> *)g_decal_message_queue;
         long decal_message_count = decal_queue->m_count.peek();
@@ -1641,7 +1641,7 @@ void main_render_game()
     long &last_water_interaction = g_main_render_shader_state.last_water_interaction;
 #else
     long &gpr_allocation = g_rasterizer_gpr_allocation;
-    long &last_water_interaction = g_water_interaction_last_time;
+    long &last_water_interaction = g_last_ripple_add_time;
 #endif
     if (gpr_allocation != 4)
     {

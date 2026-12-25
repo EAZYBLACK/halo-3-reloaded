@@ -101,7 +101,7 @@ struct s_list_globals;
 struct s_game_engine_score_cache;
 void __tls_set_g_local_game_engine_globals_allocator(void *address);
 extern "C" s_game_engine_score_cache g_game_engine_score_cache[2];
-extern "C" s_list_globals g_game_engine_globals_message_queue;
+extern "C" s_list_globals g_game_engine_globals_messages;
 extern t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_local_game_engine_globals_allocator> g_local_game_engine_globals_allocator;
 extern t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),

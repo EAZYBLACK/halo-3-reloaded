@@ -245,7 +245,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_post_match::update
             transition = _life_cycle_state_transition_change;
             break;
         case _network_session_mode_matchmaking_start:
-            manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
+            manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
             transition = _life_cycle_state_transition_change;
             break;
         }

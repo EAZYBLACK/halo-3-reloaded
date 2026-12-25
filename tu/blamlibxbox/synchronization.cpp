@@ -32,8 +32,8 @@ struct s_event_definition
     unsigned char initial_state;
 };
 #include "multithreading/semaphore_definitions.h"
-// @address 0x76b1f8 g_critical_section_definitions
-static s_critical_section_definition g_critical_section_definitions[58] = {
+// @address 0x76b1f8 g_critical_section_definition
+static s_critical_section_definition g_critical_section_definition[58] = {
     { "CS:Event Logs", 0 },
     { "CS:Data Mine", 0 },
     { "CS:D3D_Device", 0 },
@@ -93,14 +93,14 @@ static s_critical_section_definition g_critical_section_definitions[58] = {
     { "CS:DSP-Radio", 0 },
     { "CS:Global Prefs", 0 },
 };
-// @address 0x76b3c8 g_mutex_definitions
-static s_mutex_definition g_mutex_definitions[3] = {
+// @address 0x76b3c8 g_mutex_definition
+static s_mutex_definition g_mutex_definition[3] = {
     { "MTX:AsyncFree", 0 },
     { "MTX:AsyncWork", 0 },
     { "MTX:DataMine", 0 },
 };
-// @address 0x76b3e0 g_event_definitions
-static s_event_definition g_event_definitions[7] = {
+// @address 0x76b3e0 g_event_definition
+static s_event_definition g_event_definition[7] = {
     { "EV:CSeriesEvent", 1, 0 },
     { "EV:UploadDebug", 1, 0 },
     { "EV:NetworkDebug", 1, 0 },
@@ -109,8 +109,8 @@ static s_event_definition g_event_definitions[7] = {
     { "EV:SoundRenderDeferredStart", 0, 0 },
     { "EV:SoundRenderDeferredComplete", 0, 1 },
 };
-// @address 0x76b418 g_semaphore_definitions
-static s_semaphore_definition g_semaphore_definitions[5] = {
+// @address 0x76b418 g_semaphore_definition
+static s_semaphore_definition g_semaphore_definition[5] = {
     { "S4:AsyncWork", 0, 25, 1 },
     { "S4:EventRW", 0, 9, 0 },
     { "S4:ResourceRW", 0, 9, 0 },
@@ -121,11 +121,11 @@ static s_semaphore_definition g_semaphore_definitions[5] = {
 
 static __forceinline bool synchronization_semaphore_uses_single_thread_reference(long semaphore_id)
 {
-    return g_semaphore_definitions[semaphore_id].universal_reference_count != 0;
+    return g_semaphore_definition[semaphore_id].universal_reference_count != 0;
 }
 long sempahore_get_max_signal_count(long semaphore_id)
 {
-    return g_semaphore_definitions[semaphore_id].maximum_count;
+    return g_semaphore_definition[semaphore_id].maximum_count;
 }
 
 static __forceinline s_synchronization_globals &synchronization_globals()
@@ -325,13 +325,13 @@ c_critical_section_scope::c_critical_section_scope(long critical_section, long t
 void initialize_synchronization_objects()
 {
     s_synchronization_globals &globals = synchronization_globals();
-    const s_critical_section_definition *critical_section_definitions = g_critical_section_definitions;
+    const s_critical_section_definition *critical_section_definitions = g_critical_section_definition;
     for (long critical_section_id = 0; critical_section_id < 58; ++critical_section_id) {
         RtlInitializeCriticalSectionAndSpinCount(&globals.critical_sections[critical_section_id].critical_section,
             critical_section_definitions[critical_section_id].spin_count);
         globals.critical_sections[critical_section_id].reset();
     }
-    const s_mutex_definition *mutex_definitions = g_mutex_definitions;
+    const s_mutex_definition *mutex_definitions = g_mutex_definition;
     for (long mutex_id = 0; mutex_id < 3; ++mutex_id) {
         globals.mutexes[mutex_id].handle
             = CreateMutexA(0, mutex_definitions[mutex_id].owned_by_main_thread, 0);
@@ -339,13 +339,13 @@ void initialize_synchronization_objects()
         synchronization_set_lock_count(&globals.mutexes[mutex_id],
             get_current_thread_index(), mutex_definitions[mutex_id].owned_by_main_thread != 0);
     }
-    const s_event_definition *event_definitions = g_event_definitions;
+    const s_event_definition *event_definitions = g_event_definition;
     for (long event_id = 0; event_id < 7; ++event_id) {
         globals.events[event_id].handle
             = CreateEventA(0, event_definitions[event_id].manual_reset, event_definitions[event_id].initial_state, 0);
         globals.events[event_id].reset();
     }
-    const s_semaphore_definition *semaphore_definitions = g_semaphore_definitions;
+    const s_semaphore_definition *semaphore_definitions = g_semaphore_definition;
     for (long semaphore_id = 0; semaphore_id < 5; ++semaphore_id) {
         globals.semaphores[semaphore_id].handle = CreateSemaphoreA(0,
             semaphore_definitions[semaphore_id].initial_count, semaphore_definitions[semaphore_id].maximum_count, 0);

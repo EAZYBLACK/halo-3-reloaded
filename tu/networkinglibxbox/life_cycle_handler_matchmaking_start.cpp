@@ -318,9 +318,9 @@ static __forceinline long matchmaking_start_network_time_since(long time)
 static __forceinline bool matchmaking_start_get_hopper_data(s_transport_qos_result *data)
 {
     bool result = false;
-    if (g_qos_reply_manager_globals.live_service_qos.flags.bits & 2)
+    if (g_logic_qos_reply_manager_globals.live_service_qos.flags.bits & 2)
     {
-        *data = g_qos_reply_manager_globals.live_service_qos.live_service_qos;
+        *data = g_logic_qos_reply_manager_globals.live_service_qos.live_service_qos;
         result = true;
     }
     return result;

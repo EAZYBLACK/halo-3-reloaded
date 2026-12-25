@@ -359,7 +359,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
             if (player_count >= 1 && player_count <= max_coop_players &&
                 user_interface_squad_get_local_player_count() == player_count)
             {
-                gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, 0);
+                gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, 0);
                 controller = user_interface_networking_get_saved_game_controller();
                 if (controller == _controller_index_none) {
                     m_use_saved_game_from_controller = _controller_index_none;

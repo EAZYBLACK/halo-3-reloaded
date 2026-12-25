@@ -101,7 +101,7 @@ public:
 __forceinline bool c_async_double_buffer::handle_write_state()
 {
     bool result = false;
-    bool usable = g_thread_crashed[3].peek() != 1;
+    bool usable = g_crashed_thread_signal[3].peek() != 1;
     if (usable)
     {
         unsigned long current_state = state;

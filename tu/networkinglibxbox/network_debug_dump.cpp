@@ -4,7 +4,7 @@
 #include "multithreading/synchronization_types.h"
 #include "multithreading/synchronized_value.h"
 #include "multithreading/threads.h"
-// @address 0x96bb08 g_thread_should_exit
+// @address 0x96bb08 g_exit_thread_signal
 #include "multithreading/thread_tls.h"
 #include "cseries/crt_xdk.h"
 #include "networking/transport/transport_globals.h"
@@ -209,7 +209,7 @@ c_synchronized_long g_network_debug_dump_thread_done = 1;
 extern "C" int network_debug_dump_update_upload_queue()
 {
     g_network_debug_dump_thread_done.set(0);
-    while (g_thread_should_exit[get_current_thread_index()] != 1)
+    while (g_exit_thread_signal[get_current_thread_index()] != 1)
     {
         if (!g_netdebug_globals.current_task.active)
         {

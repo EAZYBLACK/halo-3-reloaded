@@ -1178,10 +1178,10 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
 }
 
 extern "C" {
-// @address 0x750e50 g_shadow_fade_distance_scale
-float g_shadow_fade_distance_scale = 1.0f;
-// @address 0x750e58 g_shadow_reduce_distance_scale
-float g_shadow_reduce_distance_scale = 1.01f;
+// @address 0x750e50 shadow_fade_distance_scale
+float shadow_fade_distance_scale = 1.0f;
+// @address 0x750e58 shadow_reduce_distance_scale
+float shadow_reduce_distance_scale = 1.01f;
 }
 
 
@@ -1247,25 +1247,25 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
             long maximum_shadow_count = g_player_render_tuning.shadow_generate_count;
             if (render_quality_shadow_mode() != _port_shadow_quality_original)
                 maximum_shadow_count *= 2;
-            float reduce = g_shadow_reduce_distance_scale;
+            float reduce = shadow_reduce_distance_scale;
             if (shadow_count > maximum_shadow_count * 2)
-                g_shadow_fade_distance_scale *= 1.1f;
+                shadow_fade_distance_scale *= 1.1f;
             else if (shadow_count > maximum_shadow_count)
-                g_shadow_fade_distance_scale *= reduce;
+                shadow_fade_distance_scale *= reduce;
             else if (shadow_count < maximum_shadow_count - 1)
-                g_shadow_fade_distance_scale = g_shadow_fade_distance_scale * 0.99f + (1.0f - 0.99f);
-            if (!(g_shadow_fade_distance_scale > 1.0f))
-                g_shadow_fade_distance_scale = 1.0f;
+                shadow_fade_distance_scale = shadow_fade_distance_scale * 0.99f + (1.0f - 0.99f);
+            if (!(shadow_fade_distance_scale > 1.0f))
+                shadow_fade_distance_scale = 1.0f;
 #else
-            float reduce = g_shadow_reduce_distance_scale;
+            float reduce = shadow_reduce_distance_scale;
             if (shadow_count > g_player_render_tuning.shadow_generate_count * 2)
-                g_shadow_fade_distance_scale *= 1.1f;
+                shadow_fade_distance_scale *= 1.1f;
             else if (shadow_count > g_player_render_tuning.shadow_generate_count)
-                g_shadow_fade_distance_scale *= reduce;
+                shadow_fade_distance_scale *= reduce;
             else if (shadow_count < g_player_render_tuning.shadow_generate_count - 1)
-                g_shadow_fade_distance_scale = g_shadow_fade_distance_scale * 0.99f + (1.0f - 0.99f);
-            if (!(g_shadow_fade_distance_scale > 1.0f))
-                g_shadow_fade_distance_scale = 1.0f;
+                shadow_fade_distance_scale = shadow_fade_distance_scale * 0.99f + (1.0f - 0.99f);
+            if (!(shadow_fade_distance_scale > 1.0f))
+                shadow_fade_distance_scale = 1.0f;
 #endif
         }
     }

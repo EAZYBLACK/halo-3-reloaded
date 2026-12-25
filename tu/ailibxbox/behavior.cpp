@@ -710,7 +710,7 @@ precomputed_child_list g_precomputed_child_list_indices[197][25];
 long g_action_selection_nonce = NONE;
 // @address 0x74dfb8 ?g_current_actions_nonce@@3JA
 long g_current_actions_nonce = NONE;
-// @address 0x8e69b1 g_current_firing_position_valid
+// @address 0x8e69b1 global_current_firing_position_definition_valid
 struct s_activity_info;
 static __forceinline bool pursuit_discard_area(long object_index)
 {
@@ -9812,7 +9812,7 @@ bool fight_choose_fight_point(long actor_index, c_fight_state_data *state)
     }
     }
     if (context.consider_current_position)
-        g_current_firing_position_valid = false;
+        global_current_firing_position_definition_valid = false;
     return result;
 }
 // @address 0x55a3a8 ?behavior_vehicle_fight_perform@@YA_NJPAVc_behavior_state@@@Z

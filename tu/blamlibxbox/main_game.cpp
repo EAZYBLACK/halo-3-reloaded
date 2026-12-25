@@ -132,9 +132,9 @@ const main_game_callback k_main_game_map_memory_callbacks[8] =
 
 static __forceinline void main_game_physical_memory_stage_push(void)
 {
-    long next_stage = g_physical_memory_globals.current_stage + 1;
-    g_physical_memory_globals.stages[next_stage] = g_physical_memory_globals.stages[g_physical_memory_globals.current_stage];
-    g_physical_memory_globals.current_stage = next_stage;
+    long next_stage = physical_memory_globals.current_stage + 1;
+    physical_memory_globals.stages[next_stage] = physical_memory_globals.stages[physical_memory_globals.current_stage];
+    physical_memory_globals.current_stage = next_stage;
 }
 
 
@@ -521,14 +521,14 @@ extern "C" void game_dispose_from_old_structure_bsp(int flags)
                 game_globals->cluster_activation[index][word] = 0;
         }
     }
-    g_havok_monitor_globals.can_modify_state++;
+    g_havok_globals.can_modify_state++;
     for (long system_index = NUMBEROF(g_game_systems) - 1; system_index >= 0; system_index--)
     {
         if (g_game_systems[system_index].dispose_from_old_structure_bsp_proc)
             g_game_systems[system_index].dispose_from_old_structure_bsp_proc(flags);
     }
     ::objects_purge_deleted_objects();
-    g_havok_monitor_globals.can_modify_state--;
+    g_havok_globals.can_modify_state--;
     tls_game_globals()->active_structure_bsp_mask = 0;
 }
 
@@ -1082,7 +1082,7 @@ s_main_game_globals main_game_globals;
 
 
 // @address 0x96afd8 main_globals
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 // @address 0x1202078 g_object_message_queue
 // @address 0x8c3f05 g_utility_drive_mounted
 // @address 0x91ac8 cache_files_copy_do_work

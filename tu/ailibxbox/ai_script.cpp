@@ -997,7 +997,7 @@ void ai_scripting_erase(long ai_index)
         ai_index_actor_iterator_new(ai_index, &actors);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&actors)) != 0) {
-            if (actors.actor_index == g_updating_actor_index) ((actor_datum *)actor)->erase_next_tick = true;
+            if (actors.actor_index == global_updating_actor_index) ((actor_datum *)actor)->erase_next_tick = true;
             else actor_erase(actors.actor_index, false);
         }
         ai_index_squad_iterator squads;
@@ -2336,7 +2336,7 @@ void ai_scripting_kill_internal(long ai_index, bool silent, bool multiplayer_cin
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            bool updating = iterator.actor_index == g_updating_actor_index;
+            bool updating = iterator.actor_index == global_updating_actor_index;
             actor_kill(iterator.actor_index, silent, updating);
         }
     }

@@ -13,7 +13,7 @@ struct prop_type {
     short pad0a;
     long pad0c;
 };
-extern "C" const prop_type k_prop_type_info[];
+extern "C" const prop_type global_prop_types[];
 
 #if defined(_XBOX)
 typedef char prop_type_refresh_weight_check[(offsetof(prop_type, refresh_weight) == 2) ? 1 : -1];

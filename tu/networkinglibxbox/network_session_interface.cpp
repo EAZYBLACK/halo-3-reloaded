@@ -397,7 +397,7 @@ typedef char network_session_interface_layout_check_11[
 network_session_interface_globals g_network_session_interface_globals;
 
 #if defined(__clang__) || !defined(_XBOX)
-bool g_network_online_connected;
+bool g_online_is_connected_to_live;
 bool g_network_squad_map_loading;
 
 // The slot view begins at the peer header and advances by one user record.
@@ -1914,7 +1914,7 @@ extern "C" void network_session_inteface_update_host_framerate_quality(void)
   }
 }
 
-// @address 0x829706 g_network_online_connected
+// @address 0x829706 g_online_is_connected_to_live
 static __forceinline bool network_session_interface_message_in_squad(c_network_session **out)
 {
   bool result = false;
@@ -1935,7 +1935,7 @@ static __forceinline bool network_session_interface_message_in_group(c_network_s
 }
 static __forceinline void network_session_interface_online_set_connected(bool connected)
 {
-  g_network_online_connected = connected;
+  g_online_is_connected_to_live = connected;
 }
 // @address 0x3c8b98 ?network_session_interface_handle_message@@YAXW4e_session_network_message@@@Z
 void network_session_interface_handle_message(e_session_network_message message)

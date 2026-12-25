@@ -494,7 +494,7 @@ typedef void (*session_protocol_encode_proc)(c_bitstream *, long, const void *);
 typedef bool (*session_protocol_decode_proc)(c_bitstream *, long, void *);
 typedef bool (*session_protocol_compare_proc)(long, void *, void *);
 typedef void (*session_protocol_dispose_proc)(long, void *);
-// @address 0x8e64ac g_network_message_type_collection
+// @address 0x8e64ac g_network_message_types
 static __forceinline void network_messages_session_protocol_register_type(c_network_message_type_collection *c, long id, const char *name,
     long flags, long minimum_size, long maximum_size, session_protocol_encode_proc encode, session_protocol_decode_proc decode,
     session_protocol_compare_proc compare, session_protocol_dispose_proc dispose)
@@ -514,7 +514,7 @@ static __forceinline void network_messages_session_protocol_register_type(c_netw
 void network_message_types_register_session_protocol(c_network_message_type_collection *message_collection)
 {
     c_network_message_type_collection **home = &message_collection;
-    c_network_message_type_collection *c = g_network_message_type_collection;
+    c_network_message_type_collection *c = g_network_message_types;
     (void)home;
     network_messages_session_protocol_register_type(
         c, 8, "join-request", 0, 0x890, 0x890, &c_network_message_join_request::encode, &c_network_message_join_request::decode, 0, 0);

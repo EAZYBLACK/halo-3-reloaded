@@ -242,7 +242,7 @@ void c_gui_model_widget::set_player_appearance(const s_player_appearance *appear
 }
 
 
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 
 
 
@@ -324,9 +324,9 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         object_forward.k = 0.0f;
         fast_normalize3d(&object_forward);
 
-        g_havok_monitor_globals.can_modify_state++;
+        g_havok_globals.can_modify_state++;
         object_set_position_direct(object_index, NULL, &object_forward, global_up3d, NULL, false);
-        g_havok_monitor_globals.can_modify_state--;
+        g_havok_globals.can_modify_state--;
         }
 
         {

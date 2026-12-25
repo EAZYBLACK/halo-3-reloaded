@@ -30,8 +30,8 @@
 __declspec(thread) s_main_time_globals *g_main_time_globals;
 
 extern "C" {
-// @address 0x8c3f50 g_main_time_throttle_swap_index
-unsigned long g_main_time_throttle_swap_index;
+// @address 0x8c3f50 g_previous_swap_index
+unsigned long g_previous_swap_index;
 // @address 0xfa0 k_main_time_input_lag_name
 char k_main_time_input_lag_name[] = "halo_input_lag";
 // @address 0xfb0 k_main_time_camera_lag_name
@@ -213,7 +213,7 @@ void main_time_throttle(__int64 target)
     __int64 limit = target ? target - 2 : 0;
 #if !defined(_XBOX) || defined(__clang__)
     if (port_d3d_uses_wall_clock()) {
-        g_main_time_throttle_swap_index = main_time_swap_index_get();
+        g_previous_swap_index = main_time_swap_index_get();
         main_time_update_throttle_sample(target);
         return;
     }
@@ -226,12 +226,12 @@ void main_time_throttle(__int64 target)
         if (!port_d3d_frames_between_ticks())
 #endif
         {
-            while (g_main_time_throttle_swap_index > 0 && current == g_main_time_throttle_swap_index) {
+            while (g_previous_swap_index > 0 && current == g_previous_swap_index) {
                 main_time_wait_for_vblank();
                 current = rasterizer_get_vblank_index();
             }
         }
-        g_main_time_throttle_swap_index = main_time_swap_index_get();
+        g_previous_swap_index = main_time_swap_index_get();
         if (limit > 0 && limit - current <= 8) {
             while (current < limit) {
                 main_time_wait_for_vblank();

@@ -1478,7 +1478,7 @@ void c_gui_screen_game_options::propagate_changes_from_newly_created_game_varian
         s_file_reference file;
         c_gui_game_variant_selected_item selected_item(&metadata, static_cast<e_gui_selected_item_location>(1), controller,
             file_reference_create_from_path(&file, path, false), -1, -1, corrupt, is_new);
-        g_pregame_setup_manager.set_selected_item(controller, (const c_gui_selected_item *)&selected_item, false, -1);
+        g_gui_pregame_setup_manager.set_selected_item(controller, (const c_gui_selected_item *)&selected_item, false, -1);
     }
 }
 
@@ -1992,7 +1992,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                         (const s_saved_game_item_metadata_packed *)((const s_saved_game_item_metadata *)&packed_metadata));
                     c_gui_game_variant_selected_item selected_item(&content_metadata, static_cast<e_gui_selected_item_location>(1),
                         m_asynchronous_operation_controller, &progress_file, -1, -1, false, true);
-                    g_pregame_setup_manager.set_selected_item(m_asynchronous_operation_controller,
+                    g_gui_pregame_setup_manager.set_selected_item(m_asynchronous_operation_controller,
                         (const c_gui_selected_item *)&selected_item, false, m_screen_index);
                 }
                 long content_item = m_content_item_index.peek();

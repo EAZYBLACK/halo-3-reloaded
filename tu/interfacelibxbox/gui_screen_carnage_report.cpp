@@ -169,15 +169,15 @@ static __forceinline const c_game_results *carnage_final_game_results()
     return result;
 }
 extern "C" {
-// @address 0x80b964 g_game_results_sort_results
+// @address 0x80b964 g_pgcr_sort_game_results
 }
 // @address 0x258420 carnage_report_compare_teams_by_place
 int carnage_report_compare_teams_by_place(const void *a, const void *b)
 {
     long team_index_a = *(const long *)a;
     long team_index_b = *(const long *)b;
-    const s_game_results_team_data *team_a = &g_game_results_sort_results->teams.team[team_index_a];
-    const s_game_results_team_data *team_b = &g_game_results_sort_results->teams.team[team_index_b];
+    const s_game_results_team_data *team_a = &g_pgcr_sort_game_results->teams.team[team_index_a];
+    const s_game_results_team_data *team_b = &g_pgcr_sort_game_results->teams.team[team_index_b];
     int result = 0;
     if (team_a->standing < team_b->standing)
         result = -1;
@@ -530,9 +530,9 @@ void c_gui_game_results_data::update()
                 ++player_count;
             }
         }
-        g_game_results_sort_results = results;
+        g_pgcr_sort_game_results = results;
         qsort(m_element_handle_to_game_results_player_index_mapping, player_count, sizeof(long), post_game_carnage_players_sort_proc);
-        g_game_results_sort_results = 0;
+        g_pgcr_sort_game_results = 0;
     }
 }
 
@@ -899,9 +899,9 @@ void c_gui_game_results_team_data::update()
             }
         }
         if (team_count > 0) {
-            g_game_results_sort_results = results;
+            g_pgcr_sort_game_results = results;
             qsort(element_handle_to_game_results_team_index_mapping, team_count, sizeof(long), carnage_report_compare_teams_by_place);
-            g_game_results_sort_results = 0;
+            g_pgcr_sort_game_results = 0;
         }
     }
 }
@@ -1031,11 +1031,11 @@ bool c_gui_top_medals_data::initialize(long name)
     }
     return result;
 }
-// @address 0x34210 k_medal_name_string_ids
-// @address 0x342f8 k_medal_description_string_ids
+// @address 0x34210 g_game_results_medal_names
+// @address 0x342f8 g_game_results_medal_descriptions
 // @rdata 0x82034210..0x820343e0
 extern "C" {
-const long k_medal_name_string_ids[58] = {
+const long g_game_results_medal_names[58] = {
     _string_id_extermination,
     _string_id_perfection,
     _string_id_multiple_kill_2,
@@ -1095,7 +1095,7 @@ const long k_medal_name_string_ids[58] = {
     _string_id_unused2,
     _string_id_unused3,
 };
-const long k_medal_description_string_ids[58] = {
+const long g_game_results_medal_descriptions[58] = {
     _player_select_string_extermination_description,
     _player_select_string_perfection_description,
     _player_select_string_multiple_kill_2_description,
@@ -1185,7 +1185,7 @@ bool c_gui_top_medals_data::get_text_value(long element_index, long value_name, 
             if (record->m_medal_type < 58) {
                 const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
                 if (globals && globals->ui_string_list.index != -1) {
-                    string_list_get_interface_string(globals->ui_string_list.index, k_medal_name_string_ids[record->m_medal_type], value);
+                    string_list_get_interface_string(globals->ui_string_list.index, g_game_results_medal_names[record->m_medal_type], value);
                     value->append_print(L" x%i", record->count);
                     success = true;
                 }
@@ -1533,10 +1533,10 @@ extern "C" short gui_game_results_data_get_mvp_index(c_gui_game_results_data *da
                         if (results->players[player].exists)
                             data->m_element_handle_to_mvp_player_index_mapping[count++] = player;
                     }
-                    g_game_results_sort_results = results;
+                    g_pgcr_sort_game_results = results;
                     qsort(data->m_element_handle_to_mvp_player_index_mapping, count, sizeof(long), post_game_carnage_mvp_sort_proc);
                     data->mvp_sorted = true;
-                    g_game_results_sort_results = 0;
+                    g_pgcr_sort_game_results = 0;
                 }
                 long index = gui_screen_carnage_report_find_sorted_player(data, results, team);
                 if (index != -1)

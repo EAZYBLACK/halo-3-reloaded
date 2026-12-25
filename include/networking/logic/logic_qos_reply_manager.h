@@ -72,7 +72,7 @@ public:
     unsigned long m_last_attempt_time;
 };
 
-struct s_qos_reply_manager_globals
+struct s_logic_qos_reply_manager_globals
 {
     bool initialized;
     c_live_service_qos_manager live_service_qos;
@@ -80,6 +80,6 @@ struct s_qos_reply_manager_globals
     c_group_session_qos_reply_manager group_session_qos_reply;
 };
 
-extern s_qos_reply_manager_globals g_qos_reply_manager_globals;
+extern s_logic_qos_reply_manager_globals g_logic_qos_reply_manager_globals;
 
 #endif

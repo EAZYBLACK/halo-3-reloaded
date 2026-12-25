@@ -14,8 +14,8 @@
 #include "memory/data.h"
 #include "objects/objects.h"
 
-// @address 0x764c78 g_memory_pool_relocation_callbacks
-pool_relocation_callback g_memory_pool_relocation_callbacks[] =
+// @address 0x764c78 g_memory_pool_callbacks
+pool_relocation_callback g_memory_pool_callbacks[] =
 {
     0,
     objects_update_header_callback,
@@ -197,7 +197,7 @@ int memory_pool_block_reallocate_handle(char *storage, int handle, int new_size,
     int nh = new_handle - 16;
     s_memory_pool_block *nb = pool_block(pool, nh);
     if (!pool->doesnt_track_references) {
-      pool_relocation_callback cb = g_memory_pool_relocation_callbacks[pool->reference_tracking_callback_index];
+      pool_relocation_callback cb = g_memory_pool_callbacks[pool->reference_tracking_callback_index];
       cb(nb->reference_value, (nb ? (char *)nb - storage : 0) + 16);
     }
     return new_handle;
@@ -240,7 +240,7 @@ void memory_pool_compact(struct s_memory_pool * pool)
                 block = pool_base_block(pool, base);
                 if (!pool->doesnt_track_references)
                 {
-                    pool_relocation_callback callback = g_memory_pool_relocation_callbacks[pool->reference_tracking_callback_index];
+                    pool_relocation_callback callback = g_memory_pool_callbacks[pool->reference_tracking_callback_index];
                     callback(block->reference_value, pool_offset(pool, block) + 16);
                 }
             }

@@ -220,7 +220,7 @@ unsigned long async_main(void *)
 // @address 0x1aed00 ?async_work_function@@YAXXZ
 void async_work_function(void)
 {
-    if (g_thread_should_exit[get_current_thread_index()] != 1) {
+    if (g_exit_thread_signal[get_current_thread_index()] != 1) {
         c_synchronized_long *tr11;
         int tr3;
         s_synchronization_globals *synchronization = &g_synch_globals;
@@ -229,7 +229,7 @@ void async_work_function(void)
 #if !defined(_XBOX) || defined(__clang__)
             // Shutdown also signals this semaphore. Do not start another
             // callback after its owner has finished disposing the queue.
-            if (g_thread_should_exit[get_current_thread_index()] == 1)
+            if (g_exit_thread_signal[get_current_thread_index()] == 1)
                 break;
 #endif
             internal_mutex_take(1);
@@ -260,7 +260,7 @@ void async_work_function(void)
                     Sleep(0);
                 }
             }
-        } while (g_thread_should_exit[get_current_thread_index()] != 1);
+        } while (g_exit_thread_signal[get_current_thread_index()] != 1);
     }
 }
 
@@ -321,7 +321,7 @@ extern "C" bool internal_async_yield_until_done(
         while (!(finished = yield_function(done)))
         {
             SwitchToThread();
-            if (g_thread_crashed[3].peek() == 1)
+            if (g_crashed_thread_signal[3].peek() == 1)
                 exceptions_update();
             if (idle)
                 sound_idle();
@@ -338,4 +338,4 @@ s_async_globals g_async_globals;
 
 
 // @address 0x91ac8 cache_files_copy_do_work
-// @address 0x96bb2c ?g_thread_crashed@@3PAVc_interlocked_long@@A
+// @address 0x96bb2c ?g_crashed_thread_signal@@3PAVc_interlocked_long@@A

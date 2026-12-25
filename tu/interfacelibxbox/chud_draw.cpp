@@ -280,10 +280,10 @@ struct s_chud_loading_vertex
 STATIC_ASSERT(sizeof(s_chud_runtime_widget_datum) == 0x18, chud_runtime_widget_size);
 STATIC_ASSERT(offsetof(s_chud_runtime_widget_datum, next_drawn_widget_index) == 0xc, chud_runtime_widget_next_offset);
 
-// @address 0x757504 g_tiled_render_x_scale
-// @address 0x757508 g_tiled_render_y_scale
-// @address 0x8e688c g_tiled_render_x_offset
-// @address 0x8e6890 g_tiled_render_y_offset
+// @address 0x757504 g_screenspace_scale_x
+// @address 0x757508 g_screenspace_scale_y
+// @address 0x8e688c g_screenspace_offset_x
+// @address 0x8e6890 g_screenspace_offset_y
 
 // @address 0x8b9318 g_chud_draw_globals
 s_chud_draw_globals g_chud_draw_globals;
@@ -1233,7 +1233,7 @@ void c_curved_hud_test::set_constants(long)
         globals->virtual_width, globals->virtual_height);
     g_rasterizer_device->SetVertexShaderConstantF(23, (const float *)&viewport, 1);
     real_vector4d screenspace;
-    chud_draw_set_real_vector4d(&screenspace, g_tiled_render_x_scale, g_tiled_render_y_scale, g_tiled_render_x_offset, g_tiled_render_y_offset);
+    chud_draw_set_real_vector4d(&screenspace, g_screenspace_scale_x, g_screenspace_scale_y, g_screenspace_offset_x, g_screenspace_offset_y);
     g_rasterizer_device->SetVertexShaderConstantF(31, (const float *)&screenspace, 1);
 }
 
@@ -2767,8 +2767,8 @@ static __forceinline void chud_draw_screen_point_to_virtual(real_point2d *point,
 {
     point->x -= (float)x0;
     point->y -= (float)y0;
-    point->x = (point->x - g_tiled_render_x_offset) / g_tiled_render_x_scale;
-    point->y = (point->y - g_tiled_render_y_offset) / g_tiled_render_y_scale;
+    point->x = (point->x - g_screenspace_offset_x) / g_screenspace_scale_x;
+    point->y = (point->y - g_screenspace_offset_y) / g_screenspace_scale_y;
 }
 
 // 0x18cb60
@@ -2813,8 +2813,8 @@ extern "C" void chud_point_tracker_prepare_for_draw(c_chud_point_tracker *tracke
         __assume(origin_x == origin_x);
         screen.x -= origin_x;
         screen.y -= origin_y;
-        screen.x = (screen.x - g_tiled_render_x_offset) / g_tiled_render_x_scale;
-        screen.y = (screen.y - g_tiled_render_y_offset) / g_tiled_render_y_scale;
+        screen.x = (screen.x - g_screenspace_offset_x) / g_screenspace_scale_x;
+        screen.y = (screen.y - g_screenspace_offset_y) / g_screenspace_scale_y;
         float offset_x = screen.x - center_x;
         float offset_y = screen.y - center_y;
         float ny = offset_y / center_y;

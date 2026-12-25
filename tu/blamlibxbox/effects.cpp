@@ -309,8 +309,8 @@ long g_effect_last_light_volume_system_index = -1;
 long g_effect_last_beam_system_index = -1;
 // @address 0x7a3160 k_effect_non_looping_death_delay
 float k_effect_non_looping_death_delay = 0.0333366692066192626953125f;
-// @address 0x809cd8 g_effect_render_locations
-s_effect_render_location g_effect_render_locations[128];
+// @address 0x809cd8 g_effect_intermediate_locations
+s_effect_intermediate_location g_effect_intermediate_locations[128];
 // @address 0x812a90 g_particle_system_lists
 s_effects_particle_system_list g_particle_system_lists[4];
 // @address 0x8e4a26 g_effect_cull_nonviolent_corpses
@@ -323,8 +323,8 @@ int g_effect_location_warning_count;
 s_effect_camera_info g_effect_camera_info;
 // @address 0x8e6088 g_effect_limit_count_index
 long g_effect_limit_count_index;
-// @address 0x8e608c g_effect_render_location_count
-unsigned long g_effect_render_location_count;
+// @address 0x8e608c g_effect_intermediate_location_count
+unsigned long g_effect_intermediate_location_count;
 // @address 0x8e6090 g_effect_render_message_count
 unsigned int g_effect_render_message_count;
 // @address 0x8e6744 g_effect_camera_active
@@ -1212,14 +1212,14 @@ void process_xsynced_effect(const s_effect_message *message)
         location_data->m_location_datum_index);
     if (location) {
         bool first_person = ((unsigned long)location_message->m_flags >> 4) & 1;
-        if (g_effect_render_location_count < 128) {
-            long render_location_index = g_effect_render_location_count++;
-            s_effect_render_location *render_location = &g_effect_render_locations[render_location_index];
+        if (g_effect_intermediate_location_count < 128) {
+            long render_location_index = g_effect_intermediate_location_count++;
+            s_effect_intermediate_location *render_location = &g_effect_intermediate_locations[render_location_index];
             long index = location->intermediate_location_index;
             if (index != -1) {
-                s_effect_render_location *last;
+                s_effect_intermediate_location *last;
                 do {
-                    last = &g_effect_render_locations[index];
+                    last = &g_effect_intermediate_locations[index];
                     index = last->next_index;
                 } while (index != -1);
                 last->next_index = (short)render_location_index;
@@ -2073,7 +2073,7 @@ void effect_update_particle_locations(const effect_datum *effect, c_particle_sys
                 ::c_particle_location *particle_location = datum_get<c_particle_location>(g_particle_location_data_array, particle_location_index);
                 long render_location_index = location->intermediate_location_index;
                 while (render_location_index != -1) {
-                    const s_effect_render_location *render_location = &g_effect_render_locations[render_location_index];
+                    const s_effect_intermediate_location *render_location = &g_effect_intermediate_locations[render_location_index];
                     if (TEST_BIT(render_location->flags.get(), 0)) {
                         const real_matrix4x3 *render_matrix = (const real_matrix4x3 *)render_location->data;
                         particle_location->m_flags &= ~0x10;
@@ -4882,7 +4882,7 @@ extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_e
                     c_contrail_location::get(current_location_index);
                 long render_location_index = location->intermediate_location_index;
                 while (render_location_index != -1) {
-                    const s_effect_render_location *render_location = &g_effect_render_locations[render_location_index];
+                    const s_effect_intermediate_location *render_location = &g_effect_intermediate_locations[render_location_index];
                     contrail_location_move_to(contrail_location, value, (const real_matrix4x3 *)render_location->data);
                     states.set_contrail_system(record);
                     contrail_location_pulse(contrail_location, 0.0f, true, &states);

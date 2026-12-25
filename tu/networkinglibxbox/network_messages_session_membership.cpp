@@ -586,7 +586,7 @@ typedef void (*session_membership_encode_proc)(c_bitstream *, long, const void *
 typedef bool (*session_membership_decode_proc)(c_bitstream *, long, void *);
 typedef bool (*session_membership_compare_proc)(long, void *, void *);
 typedef void (*session_membership_dispose_proc)(long, void *);
-// @address 0x8e64ac g_network_message_type_collection
+// @address 0x8e64ac g_network_message_types
 static __forceinline void session_membership_register_type(c_network_message_type_collection *c, long id, const char *name, long flags,
     long minimum_size, long maximum_size, session_membership_encode_proc encode, session_membership_decode_proc decode,
     session_membership_compare_proc compare, session_membership_dispose_proc dispose)
@@ -606,7 +606,7 @@ static __forceinline void session_membership_register_type(c_network_message_typ
 extern "C" void network_message_types_register_session_membership(c_network_message_type_collection *message_collection)
 {
     c_network_message_type_collection **home = &message_collection;
-    c_network_message_type_collection *c = g_network_message_type_collection;
+    c_network_message_type_collection *c = g_network_message_types;
     session_membership_register_type(c, 26, "membership-update", 0, 10184, 10184, &c_network_message_membership_update::encode,
         &c_network_message_membership_update::decode, 0, 0);
     session_membership_register_type(c, 27, "peer-properties", 0, 240, 240, &c_network_message_peer_properties::encode,

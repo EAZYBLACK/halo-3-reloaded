@@ -38,6 +38,6 @@ extern "C" bool get_texture_level_desc(D3DBaseTexture *texture, int level, s_ren
 class c_render_surface_group;
 struct s_data_array;
 extern "C" {
-extern bool g_rasterizer_using_albedo_sampler;
+extern bool g_using_albedo_sampler;
 }
 #endif

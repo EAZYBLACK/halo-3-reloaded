@@ -1174,7 +1174,7 @@ static __forceinline XMMATRIX XMMatrixMultiply(XMMATRIX M1, XMMATRIX M2)
 }
 // @address 0x74cb02 g_motion_blur_enabled
 // @address 0x7574f8 g_motion_blur_max_view_count
-// @address 0x75a180 g_distortion_occlusion_context
+// @address 0x75a180 g_distortion_conditional_rendering_index
 // @address 0x83f598 g_rasterizer_viewport_bounds
 #if defined(__clang__)
 #include "rasterizer/rasterizer_viewport_state.h"
@@ -1235,8 +1235,8 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
     if (g_rasterizer_distortion_visible || motion_blur)
     {
         const rectangle2d *bounds = &player_view->rasterizer_camera.window_pixel_bounds;
-        if (g_distortion_occlusion_context != -1 && !motion_blur)
-            c_rasterizer::get_device()->BeginConditionalRendering(g_distortion_occlusion_context);
+        if (g_distortion_conditional_rendering_index != -1 && !motion_blur)
+            c_rasterizer::get_device()->BeginConditionalRendering(g_distortion_conditional_rendering_index);
         XMMATRIX view_matrix, projection_matrix;
         screen_postprocess_xenon_build_matrices(&projection->world_to_view, projection->projection_matrix, &view_matrix,
             &projection_matrix);
@@ -1262,7 +1262,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
 #endif
         c_rasterizer::set_viewport(g_rasterizer_viewport_bounds, 0.0f, 1.0f);
         g_rasterizer_distortion_visible = false;
-        if (g_distortion_occlusion_context != -1 && !motion_blur)
+        if (g_distortion_conditional_rendering_index != -1 && !motion_blur)
             c_rasterizer::get_device()->EndConditionalRendering();
     }
     XMemCpy(player_view->last_projection_matrix, projection->projection_matrix, sizeof(player_view->last_projection_matrix));

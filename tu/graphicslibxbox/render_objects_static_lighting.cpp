@@ -581,7 +581,7 @@ void __tls_set_g_cached_object_render_states_allocator(void *object)
 
 static __forceinline void render_objects_static_lighting_clear_all_object_render_data()
 {
-    for (long i = 0; i < g_object_render_data_count; ++i) ((long *)g_object_render_data)[i] = -1;
+    for (long i = 0; i < g_allocated_object_count; ++i) ((long *)g_object_render_data)[i] = -1;
 }
 // @address 0x4659b0 ?render_objects_reset_render_state@@YAXJ@Z
 void render_objects_reset_render_state(long unused)
@@ -1165,7 +1165,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
 
 // @address 0x85843c g_player_render_tuning
 extern "C" {
-// @address 0x750e50 g_shadow_fade_distance_scale
+// @address 0x750e50 shadow_fade_distance_scale
 // @address 0x757510 g_game_tuning_globals
 
 }
@@ -1261,7 +1261,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
     float shadow_fade = 1.0f;
     float visibility_fade = 1.0f;
     float lod_fade = 1.0f;
-    float shadow_distance = g_shadow_fade_distance_scale * distance;
+    float shadow_distance = shadow_fade_distance_scale * distance;
 #if !defined(_XBOX) || defined(__clang__)
     // PC: Shadow Quality above Original keeps an object's shadow half as far again
     if (render_quality_shadow_mode() != _port_shadow_quality_original)

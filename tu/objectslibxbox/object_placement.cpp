@@ -842,20 +842,20 @@ static __forceinline bool object_placement_cinematic_suppressing_bsp_object_crea
 void object_placement_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
     progress_new("placing objects on bsp");
-    ++g_havok_monitor_globals.can_modify_state;
+    ++g_havok_globals.can_modify_state;
     bool cinematic_in_progress = false;
     if (cinematic_globals)
         cinematic_in_progress = cinematic_globals->cinematic_in_progress;
     object_placement_create_active_zone_set_objects(
         cinematic_in_progress && object_placement_cinematic_suppressing_bsp_object_creation() ? 2 : 1);
-    --g_havok_monitor_globals.can_modify_state;
+    --g_havok_globals.can_modify_state;
     progress_done();
 }
 
 // @address 0x346bf0 ?object_placement_prepare_for_new_zone_set@@YAXKK@Z
 void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned long new_mask)
 {
-    ++g_havok_monitor_globals.can_modify_state;
+    ++g_havok_globals.can_modify_state;
     if (new_mask != old_mask)
     {
         c_object_iterator<object_datum> iterator;
@@ -914,7 +914,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
             }
         }
     }
-    --g_havok_monitor_globals.can_modify_state;
+    --g_havok_globals.can_modify_state;
 }
 
 
@@ -933,7 +933,7 @@ void object_placement_prepare_for_non_bsp_zone_set_switch(
 {
     c_object_iterator<object_datum> iterator;
     iterator.begin(0, 0);
-    ++g_havok_monitor_globals.can_modify_state;
+    ++g_havok_globals.can_modify_state;
     while (iterator.next())
     {
         object_datum *object = iterator.get_datum();
@@ -944,7 +944,7 @@ void object_placement_prepare_for_non_bsp_zone_set_switch(
             object_delete_immediately(object_index);
         }
     }
-    --g_havok_monitor_globals.can_modify_state;
+    --g_havok_globals.can_modify_state;
 }
 
 // @address 0xe5d48 object_activation_regions_update

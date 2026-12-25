@@ -1424,14 +1424,14 @@ void structure_renderer_render_lights(e_entry_point entry_point)
     ::c_structure_renderer::render_cluster_parts(entry_point, 1);
 }
 
-// @address 0x8470a4 g_water_part_count
-long g_water_part_count;
+// @address 0x8470a4 g_water_render_structure_part_count
+long g_water_render_structure_part_count;
 
 // @address 0x176168 ?update_water_structure_part_list@c_structure_renderer@@SAXPAJ0@Z
 void c_structure_renderer::update_water_structure_part_list(long *, long *)
 {
     long count = (unsigned short)g_cluster_sorted_order.m_count - (g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1]);
-    g_water_part_count = 0;
+    g_water_render_structure_part_count = 0;
     if ((unsigned long)count >= 2)
     {
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[(g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1])],
@@ -1449,14 +1449,14 @@ void c_structure_renderer::update_water_structure_part_list(long *, long *)
         if ((element->flags[0] & 8) != 0)
         {
 #if defined(_XBOX) && !defined(__clang__)
-            g_water_cluster_part_indices[g_water_part_count] = index;
+            g_water_cluster_part_indices[g_water_render_structure_part_count] = index;
 #elif defined(HALO3_64BIT)
-            g_water_render_structure_part_indices[g_water_part_count] = (unsigned short)g_cluster_sorted_order.m_order[index];
+            g_water_render_structure_part_indices[g_water_render_structure_part_count] = (unsigned short)g_cluster_sorted_order.m_order[index];
 #else
-            g_water_render_structure_part_indices[g_water_part_count] = index;
+            g_water_render_structure_part_indices[g_water_render_structure_part_count] = index;
 #endif
             _ReadWriteBarrier();
-            g_water_part_count = g_water_part_count + 1;
+            g_water_render_structure_part_count = g_water_render_structure_part_count + 1;
         }
     }
 }

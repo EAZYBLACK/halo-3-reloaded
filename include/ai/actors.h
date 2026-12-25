@@ -90,6 +90,6 @@ extern "C" long actor_spawn_death_character(long object_index, long swarm_index,
 // Data defined in tu/ailibxbox/actors.cpp that other units use.
 
 extern long g_movement_mode_names[];
-extern long g_updating_actor_index;
+extern long global_updating_actor_index;
 
 #endif // AI_ACTORS_H

@@ -39,5 +39,5 @@ struct s_havok_globals
 typedef char havok_base_system_object_offset[(sizeof(void *) != 4 || ((offsetof(s_havok_globals, base_system_object) == 0x58))) ? 1 : -1];
 typedef char havok_thread_memory_offset[(sizeof(void *) != 4 || ((offsetof(s_havok_globals, thread_memory) == 0x388))) ? 1 : -1];
 typedef char havok_scratch_offset[(sizeof(void *) != 4 || ((offsetof(s_havok_globals, scratch) == 0x6d0))) ? 1 : -1];
-extern "C" s_havok_globals g_havok_monitor_globals;
+extern "C" s_havok_globals g_havok_globals;
 #endif

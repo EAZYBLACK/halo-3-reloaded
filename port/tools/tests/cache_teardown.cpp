@@ -103,7 +103,7 @@ static int stage;
 static void font_cache_reset_channels() { assert(!g_font_cache_channels.active.peek() && ++stage == 1); }
 static void fonts_close() { assert(++stage == 2); }
 static void font_cache_delete() { assert(++stage == 3); }
-static int g_sound_initialization_count = 2, g_sound_manager_globals, g_sound_channels;
+static int g_sound_manager_reference_count = 2, g_sound_manager_globals, g_sound_channels;
 static struct { bool valid; } *g_sound_data;
 static struct { int cache, sounds; } g_sound_cache_globals = {1, 1};
 static void sound_manager_platform_sound_dispose() { assert(++stage == 4 && g_sound_cache_globals.sounds); }
@@ -112,20 +112,20 @@ static void sound_manager_sound_effect_manager_dispose() {}
 static void sound_manager_looping_sound_dispose() {}
 static void sound_manager_sound_playback_controllers_dispose() {}
 
-static struct { bool stop; void set(int n) { stop = n != 0; } } g_thread_should_exit[6];
+static struct { bool stop; void set(int n) { stop = n != 0; } } g_exit_thread_signal[6];
 static struct { struct { void *handle; } events[6]; } g_synch_globals;
 static int exit_step;
 static void main_render_purge_pending_messages_inline() { assert(++exit_step == 1); }
-static void rasterizer_main_wake_render_thread() { assert(g_thread_should_exit[2].stop && ++exit_step == 2); }
+static void rasterizer_main_wake_render_thread() { assert(g_exit_thread_signal[2].stop && ++exit_step == 2); }
 static void wait_for_thread_to_exit(int id, unsigned timeout)
 {
-    assert(timeout == 0xffffffff && g_thread_should_exit[id].stop);
+    assert(timeout == 0xffffffff && g_exit_thread_signal[id].stop);
     assert(++exit_step == (id == 2 ? 3 : 6));
 }
 static void cache_files_windows_stop_copying() { assert(++exit_step == 4); }
 static void SetEvent(void *event)
 {
-    assert(event == handles && g_thread_should_exit[5].stop && ++exit_step == 5);
+    assert(event == handles && g_exit_thread_signal[5].stop && ++exit_step == 5);
 }
 static void main_game_unload_and_prepare_for_next_game(void *) { assert(drained == 1 && ++exit_step == 7); }
 static void main_physical_memory_resize_region_dispose() { assert(drained == 2 && ++exit_step == 8); }

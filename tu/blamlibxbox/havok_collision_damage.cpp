@@ -94,7 +94,7 @@ struct s_game_collision_damage_cache {
   float object_b_acceleration_maximum;
   c_global_material_type material_type;
 };
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 // @address 0x815390 g_object_marker_globals
 // @address 0x1201e80 game_globals
 // @address 0x8e62b3 havok_collision_damage_disabled
@@ -774,9 +774,9 @@ struct s_breakable_surfaces_event_material;
 static __forceinline bool havok_collision_damage_is_disabled()
 {
   bool result = false;
-  if (g_havok_monitor_globals.last_time_object_rigid_bodies_added_to_world != NONE)
-    result = g_havok_monitor_globals.last_time_object_rigid_bodies_added_to_world >= game_time_get() - 3 &&
-        g_havok_monitor_globals.last_time_object_rigid_bodies_added_to_world <= game_time_get();
+  if (g_havok_globals.last_time_object_rigid_bodies_added_to_world != NONE)
+    result = g_havok_globals.last_time_object_rigid_bodies_added_to_world >= game_time_get() - 3 &&
+        g_havok_globals.last_time_object_rigid_bodies_added_to_world <= game_time_get();
   return result;
 }
 static __forceinline bool havok_collision_damage_has_contact_points(long object_index)

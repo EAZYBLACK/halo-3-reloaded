@@ -1267,10 +1267,10 @@ struct D3DTexture;
 
 
 
-// @address 0x757504 g_tiled_render_x_scale
-// @address 0x757508 g_tiled_render_y_scale
-// @address 0x8e688c g_tiled_render_x_offset
-// @address 0x8e6890 g_tiled_render_y_offset
+// @address 0x757504 g_screenspace_scale_x
+// @address 0x757508 g_screenspace_scale_y
+// @address 0x8e688c g_screenspace_offset_x
+// @address 0x8e6890 g_screenspace_offset_y
 
 
 static __forceinline long bink_playback_vertex_index(c_enum<e_bink_playback_vertex_index, long, 0, 4> index)
@@ -1359,8 +1359,8 @@ extern "C" void bink_playback_render_rect(const rectangle2d *rect)
         do
         {
             long index = bink_playback_vertex_index((e_bink_playback_vertex_index)count);
-            vertices[index].x = (vertices[index].x * g_tiled_render_x_scale + g_tiled_render_x_offset - 0.5f) * x_scale - 1.0f + x_offset;
-            vertices[index].y = y_offset - ((vertices[index].y * g_tiled_render_y_scale + g_tiled_render_y_offset - 0.5f) * y_scale - 1.0f);
+            vertices[index].x = (vertices[index].x * g_screenspace_scale_x + g_screenspace_offset_x - 0.5f) * x_scale - 1.0f + x_offset;
+            vertices[index].y = y_offset - ((vertices[index].y * g_screenspace_scale_y + g_screenspace_offset_y - 0.5f) * y_scale - 1.0f);
             count--;
         } while (count >= 0);
         c_rasterizer::draw_textured_screen_quad(vertices, false);

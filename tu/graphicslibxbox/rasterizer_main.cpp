@@ -177,7 +177,7 @@ enum {
 // @address 0x886e9c g_rasterizer_main_atmosphere_state
 rasterizer_main_pair g_rasterizer_main_atmosphere_state;
 // @address 0x5be388 D3DDevice_UnsetAll
-// @address 0x96bb08 g_thread_should_exit
+// @address 0x96bb08 g_exit_thread_signal
 // @address 0x8e676c ?m_initialized@c_render_surfaces_interface@@0_NA
 bool c_render_surfaces_interface::m_initialized;
 // @compiler xdk6130
@@ -393,7 +393,7 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
 // @address 0x1b84b0 render_thread_loop
 extern "C" bool render_thread_loop()
 {
-    const c_interlocked_long &should_exit = g_thread_should_exit[get_current_thread_index()];
+    const c_interlocked_long &should_exit = g_exit_thread_signal[get_current_thread_index()];
     c_restricted_memory &region = g_restricted_regions[3];
     for (;;) {
         const unsigned int generation = __atomic_load_n(&g_render_thread_wake_generation, __ATOMIC_ACQUIRE);
@@ -791,7 +791,7 @@ void rasterizer_main_compute_surface_overlaps(void)
 }
 
 extern "C" {
-// @address 0x758d20 k_render_surface_group_descriptions
+// @address 0x758d20 g_surface_group_descriptions
 #if !defined(_XBOX) || defined(__clang__)
 // PC: logical render targets map to independent host VRAM images without 10 MB EDRAM tile packing or tail-packed RAM pools.
 // Only genuine shared logical-target families share `base`:
@@ -800,7 +800,7 @@ extern "C" {
 //   LDR accum (13):  13, 15, 17, 18
 //   HDR accum (14):  14, 16
 // Texture alias chains only connect surfaces that resolve into one header and sample through another: {8->3, 15/17/18->13, 16->14, 54->53}.
-s_surface_group_description k_render_surface_group_descriptions[68] = {
+s_surface_group_description g_surface_group_descriptions[68] = {
     { 0x00000000, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0 },
     { 0x00000021, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x28280136, 0, 0, 0, 1, 0xFFFFFFFF, 0, 0 },
     { 0x00000000, 1, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 2, 0xFFFFFFFF, 0, 0 },
@@ -871,7 +871,7 @@ s_surface_group_description k_render_surface_group_descriptions[68] = {
     { 0x00000021, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1.0f, 1.0f, 0x1A200187, 0, 0, 0, 1, 0xFFFFFFFF, 0, 0 },
 };
 #else
-s_surface_group_description k_render_surface_group_descriptions[68] = {
+s_surface_group_description g_surface_group_descriptions[68] = {
     { 0x00000000, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0.0f, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0 },
     { 0x00000021, 0, 1.0f, 1.0f, 0x1A2201BF, 5, 0, 0, 1.0f, 1.0f, 0x28280136, 0, 0, 0, 1216, 0xFFFFFFFF, 0, 0 },
     { 0x00000000, 1, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 512.0f, 512.0f, 0x2D200196, 0, 0, 0, 1824, 3088, 0, 0 },
@@ -957,7 +957,7 @@ static __forceinline long rasterizer_main_initialize_surfaces()
         g_rasterizer_resolved_surface_mask[index] = 0;
     long result = 0;
     for (long surface = 0; surface < 68; surface++) {
-        long status = g_rasterizer_surface_groups[surface].create(k_render_surface_group_descriptions[surface], (c_rasterizer::e_surface)surface, 0);
+        long status = g_rasterizer_surface_groups[surface].create(g_surface_group_descriptions[surface], (c_rasterizer::e_surface)surface, 0);
         if (status < 0)
             result = status;
     }

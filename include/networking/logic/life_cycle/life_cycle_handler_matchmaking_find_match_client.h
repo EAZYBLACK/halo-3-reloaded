@@ -16,6 +16,6 @@ private:
     unsigned char m_flags;
 };
 
-extern "C" const char k_matchmaking_start_entry_data[12];
+extern "C" const char k_default_matchmaking_start_data[12];
 
 #endif

@@ -1,7 +1,7 @@
 #ifndef AI_OBJECTIVES_H
 #define AI_OBJECTIVES_H
 
-extern "C" short g_objectives_next_task_index;
+extern "C" short g_record_count;
 
 // Functions defined in tu/ailibxbox/objectives.cpp.
 

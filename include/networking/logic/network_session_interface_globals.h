@@ -7,7 +7,7 @@
 
 extern "C" {
 extern long g_network_frame_rate_update_time;
-extern bool g_network_online_connected;
+extern bool g_online_is_connected_to_live;
 extern bool g_network_squad_map_loading;
 extern long g_network_session_current_map_id;
 }

@@ -42,7 +42,7 @@
 #include "tag_files/string_ids.h"
 // @address 0x388890 ?compute_throttle@c_vehicle_type_alien_scout@@CAXJPATreal_vector3d@@@Z
 // @address 0x37cf48 ?vehicle_compute_relative_throttle@@YAXJPATreal_vector3d@@@Z
-// @address 0x8046c8 g_local_random_seed
+// @address 0x8046c8 g_nondeterministic_random_seed
 
 struct effect_vector_field {
   long type;
@@ -195,7 +195,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
       object_marker *marker = &markers[marker_index];
       collision_result collision;
       real_vector3d random_direction;
-      _random_vector_in_cone3d(&g_local_random_seed, 0, "..\\units\\vehicle_type_alien_scout.cpp", 621,
+      _random_vector_in_cone3d(&g_nondeterministic_random_seed, 0, "..\\units\\vehicle_type_alien_scout.cpp", 621,
           &marker->matrix.forward, 0.0f, 15.0f, &random_direction);
       real_vector3d velocity;
       scale_vector3d(&random_direction, 1.0f, &velocity);

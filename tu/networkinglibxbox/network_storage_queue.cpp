@@ -23,17 +23,17 @@ struct s_network_storage_queue_member {
     long bytes_received;
 };
 typedef long t_network_storage_queue[16];
-static long g_network_storage_queues[2][16];
-static s_network_storage_queue_member g_network_storage_queue_items[32];
+static long g_network_storage_queue[2][16];
+static s_network_storage_queue_member g_network_storage_queue_members[32];
 
 static __forceinline char *network_storage_queue_lists(s_network_storage_queue_member *members)
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x41afe8: the queue lists are addressed at -0x80 from the member array base register, not by their own lis/addi
-    return (char *)members - sizeof(g_network_storage_queues);
+    return (char *)members - sizeof(g_network_storage_queue);
 #else
     (void)members;
-    return (char *)g_network_storage_queues;
+    return (char *)g_network_storage_queue;
 #endif
 }
 
@@ -51,7 +51,7 @@ static __forceinline void network_storage_queue_clear_member(
 // @address 0x41afe8 ?network_storage_queue_dispose_member@@YAXJW4e_network_storage_queue_task_result@@@Z
 void network_storage_queue_dispose_member(long member_index, e_network_storage_queue_task_result task_result)
 {
-    s_network_storage_queue_member *members = g_network_storage_queue_items;
+    s_network_storage_queue_member *members = g_network_storage_queue_members;
     s_network_storage_queue_member *entry = &members[member_index];
     if (entry->item_instance != 0) {
         entry->item_instance->notify_task_completed(task_result);
@@ -91,7 +91,7 @@ void network_storage_queue_dispose_member(long member_index, e_network_storage_q
 
 static __forceinline s_network_storage_queue_member *network_storage_queue_get_member(long index)
 {
-    return &g_network_storage_queue_items[index];
+    return &g_network_storage_queue_members[index];
 }
 
 static __forceinline void network_storage_queue_clear_member(c_network_storage_item_interface ** active,
@@ -101,7 +101,7 @@ static __forceinline void network_storage_queue_clear_member(c_network_storage_i
     const long store_value = (long)clear_value;
     *buffer = (s_network_storage_file_header *)(ptrdiff_t)store_value;
     *buffer_size = store_value;
-    *current = (long *)network_storage_queue_lists(g_network_storage_queue_items);
+    *current = (long *)network_storage_queue_lists(g_network_storage_queue_members);
     *active = (c_network_storage_item_interface *)(ptrdiff_t)store_value;
     *item_index = -1;
 }
@@ -109,7 +109,7 @@ static __forceinline void network_storage_queue_clear_member(c_network_storage_i
 // @address 0x41b0f0 ?network_storage_queue_clear@@YAXXZ
 void network_storage_queue_clear(void)
 {
-    memset(network_storage_queue_lists(g_network_storage_queue_items), -1, sizeof(g_network_storage_queues));
+    memset(network_storage_queue_lists(g_network_storage_queue_members), -1, sizeof(g_network_storage_queue));
     for (int entry_index = 0; entry_index < 32; entry_index++) {
         s_network_storage_queue_member *entry = network_storage_queue_get_member(entry_index);
         entry->item_instance = 0;
@@ -123,7 +123,7 @@ static __forceinline long network_storage_queue_get_unused_member_index(void)
 {
     long result = -1;
     for (long index = 0; result == -1 && index < 32; index++) {
-        if (g_network_storage_queue_items[index].item_instance == 0)
+        if (g_network_storage_queue_members[index].item_instance == 0)
             result = index;
     }
     return result;
@@ -132,7 +132,7 @@ static __forceinline long network_storage_queue_get_unused_queue_entry_index(voi
 {
     long result = -1;
     for (long index = 0; result == -1 && index < 16; index++) {
-        if (g_network_storage_queues[1][index] == -1)
+        if (g_network_storage_queue[1][index] == -1)
             result = index;
     }
     return result;
@@ -143,11 +143,11 @@ long network_storage_queue_download_item(c_network_storage_item_interface *item,
     long member_index = network_storage_queue_get_unused_member_index();
     long queue_entry_index = network_storage_queue_get_unused_queue_entry_index();
     if (member_index != -1 && queue_entry_index != -1) {
-        g_network_storage_queues[1][queue_entry_index] = member_index;
-        g_network_storage_queue_items[member_index].item_instance = item;
-        g_network_storage_queue_items[member_index].online_task_index = -1;
-        g_network_storage_queue_items[member_index].buffer_size = buffer_size;
-        g_network_storage_queue_items[member_index].buffer = buffer;
+        g_network_storage_queue[1][queue_entry_index] = member_index;
+        g_network_storage_queue_members[member_index].item_instance = item;
+        g_network_storage_queue_members[member_index].online_task_index = -1;
+        g_network_storage_queue_members[member_index].buffer_size = buffer_size;
+        g_network_storage_queue_members[member_index].buffer = buffer;
     }
     return member_index;
 }
@@ -156,7 +156,7 @@ static __forceinline long network_storage_queue_get_unused_upload_queue_entry_in
 {
     long result = -1;
     for (long index = 0; result == -1 && index < 16; index++) {
-        if (g_network_storage_queues[0][index] == -1)
+        if (g_network_storage_queue[0][index] == -1)
             result = index;
     }
     return result;
@@ -171,11 +171,11 @@ long network_storage_queue_upload_item(c_network_storage_item_interface *item, s
         buffer->network_storage_crc_value = crc_checksum_buffer(0xFFFFFFFF, buffer, buffer_size);
     }
     if (member_index != -1 && queue_entry_index != -1) {
-        g_network_storage_queue_items[member_index].item_instance = item;
-        g_network_storage_queue_items[member_index].online_task_index = -1;
-        g_network_storage_queue_items[member_index].buffer_size = buffer_size;
-        g_network_storage_queue_items[member_index].buffer = buffer;
-        g_network_storage_queues[0][queue_entry_index] = member_index;
+        g_network_storage_queue_members[member_index].item_instance = item;
+        g_network_storage_queue_members[member_index].online_task_index = -1;
+        g_network_storage_queue_members[member_index].buffer_size = buffer_size;
+        g_network_storage_queue_members[member_index].buffer = buffer;
+        g_network_storage_queue[0][queue_entry_index] = member_index;
     }
     return member_index;
 }
@@ -191,11 +191,11 @@ static __forceinline long *network_storage_queue_get_slots(s_network_storage_que
 void network_storage_queue_update(void)
 {
     const long *limits = k_network_storage_queue_limits;
-    s_network_storage_queue_member *members = g_network_storage_queue_items;
+    s_network_storage_queue_member *members = g_network_storage_queue_members;
     for (long queue_index = 0; queue_index < 2; ++queue_index) {
         long limit = limits[queue_index];
         long *slots = network_storage_queue_get_slots(members, queue_index);
-        BLAM_ASSUME(members == g_network_storage_queue_items);
+        BLAM_ASSUME(members == g_network_storage_queue_members);
         long active_task_count = 0;
         unsigned long queue_changed = 4;
         long *scan = slots;

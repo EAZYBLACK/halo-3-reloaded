@@ -730,7 +730,7 @@ void process_published_game_state(bool value)
 
 
 extern "C" {
-// @address 0xa06ca0 g_game_sound_message_queue
+// @address 0xa06ca0 g_render_sound_messages
 }
 
 static __forceinline game_sound_render_message *main_reverse_pending_list(game_sound_render_message *list)
@@ -755,7 +755,7 @@ static __forceinline game_sound_render_message *main_reverse_pending_list(game_s
 void main_thread_process_pending_messages(void)
 {
     process_game_engine_globals_messages();
-    game_sound_render_message *list = (game_sound_render_message *)InterlockedFlushSList((slist_header_ptr)&g_game_sound_message_queue.pending_list);
+    game_sound_render_message *list = (game_sound_render_message *)InterlockedFlushSList((slist_header_ptr)&g_render_sound_messages.pending_list);
     __lwsync();
     game_sound_render_message *entry = main_reverse_pending_list(list);
     while (entry)
@@ -763,7 +763,7 @@ void main_thread_process_pending_messages(void)
         ::unattached_impulse_sound_new(entry->handle, (s_sound_location const *)&entry->location, entry->value);
         game_sound_render_message *next = entry->next;
         __lwsync();
-        InterlockedPushEntrySList((slist_header_ptr)&g_game_sound_message_queue.free_list, (slist_entry_ptr)entry);
+        InterlockedPushEntrySList((slist_header_ptr)&g_render_sound_messages.free_list, (slist_entry_ptr)entry);
         entry = next;
     }
 }
@@ -847,7 +847,7 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
             ::restricted_region_lock_primary(4);
             ::c_rasterizer::rasterizer_device_acquire_thread();
             result |= 1;
-            if (g_thread_crashed[2].peek() != 1)
+            if (g_crashed_thread_signal[2].peek() != 1)
             {
                 restricted_region_unlock_primary(3);
                 c_restricted_memory *queue = &g_restricted_regions[3];
@@ -2634,8 +2634,8 @@ static __forceinline void main_render_purge_pending_messages_inline()
 static __forceinline void main_physical_memory_resize_region_dispose()
 {
     physical_memory_stage_pop(3);
-    if (g_physical_memory_globals.listener)
-        g_physical_memory_globals.listener->dispose_resize_buffer(physical_memory_current_stage_buffer());
+    if (physical_memory_globals.listener)
+        physical_memory_globals.listener->dispose_resize_buffer(physical_memory_current_stage_buffer());
     physical_memory_stage_pop(2);
 }
 
@@ -2663,14 +2663,14 @@ static __forceinline void main_loading_dispose()
 void main_loop_exit()
 {
     main_render_purge_pending_messages_inline();
-    g_thread_should_exit[2].set(1);
+    g_exit_thread_signal[2].set(1);
     rasterizer_main_wake_render_thread();
     wait_for_thread_to_exit(2, 0xffffffff);
 #if !defined(_XBOX) || defined(__clang__)
     cache_files_windows_stop_copying();
     // The title's voice-update thread is separate from the host mixer.
     // Stop it while the current map and voice managers are still valid.
-    g_thread_should_exit[5].set(1);
+    g_exit_thread_signal[5].set(1);
     SetEvent(g_synch_globals.events[5].handle);
     wait_for_thread_to_exit(5, 0xffffffff);
 #endif

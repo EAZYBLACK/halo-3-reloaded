@@ -213,8 +213,8 @@ static __forceinline float hs_runtime_ticks_to_seconds(long ticks)
 
 
 extern "C" {
-// @address 0x80bd90 g_hs_typecasting_table
-long (*g_hs_typecasting_table[83][83])(long);
+// @address 0x80bd90 g_typecasting_procedures
+long (*g_typecasting_procedures[83][83])(long);
 }
 
 // @address 0x80bd8a debug_globals
@@ -542,9 +542,9 @@ static const short k_hs_object_cast_type_masks[10] =
 };
 // @rdata-end
 
-// @address 0x347c8 k_hs_value_type_sizes
+// @address 0x347c8 hs_type_sizes
 #if !defined(_XBOX) || defined(__clang__)
-const short k_hs_value_type_sizes[k_hs_type_count] =
+const short hs_type_sizes[k_hs_type_count] =
 {
     0, 0, 0, 0, 0, 1, 4, 2, 4, 4, 2, 4, 4, 2, 2, 2, 2, 2, 4, 4, 2, 2, 2, 2, 4, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 2, 2,
@@ -564,7 +564,7 @@ void hs_evaluate_equality(short function_index, long thread_index, bool initiali
     {
         hs_value result;
         result.long_value = 0;
-        bool equal = memcmp(arguments, arguments + 1, k_hs_value_type_sizes[formal_parameters[0]]) == 0;
+        bool equal = memcmp(arguments, arguments + 1, hs_type_sizes[formal_parameters[0]]) == 0;
         if (function_index == _hs_function_not_equal)
             equal = !equal;
         result.boolean_value = equal;
@@ -631,7 +631,7 @@ long hs_cast(long thread, short actual_type, short desired_type, long value)
         }
     }
     else
-        result = g_hs_typecasting_table[desired_type][actual_type](value);
+        result = g_typecasting_procedures[desired_type][actual_type](value);
     return result;
 }
 
@@ -1563,24 +1563,24 @@ extern "C" void hs_typecasting_table_initialize()
 {
     long type;
     for (type = _hs_type_void + 1; type < k_hs_type_count; type++)
-        g_hs_typecasting_table[_hs_type_void][type] = hs_data_to_void;
-    g_hs_typecasting_table[_hs_type_boolean][_hs_type_real] = hs_long_to_boolean;
-    g_hs_typecasting_table[_hs_type_boolean][_hs_type_short_integer] = hs_short_to_boolean;
-    g_hs_typecasting_table[_hs_type_boolean][_hs_type_long_integer] = hs_long_to_boolean;
-    g_hs_typecasting_table[_hs_type_boolean][_hs_type_string] = hs_string_to_boolean;
-    g_hs_typecasting_table[_hs_type_real][_hs_type_short_integer] = hs_short_to_real;
-    g_hs_typecasting_table[_hs_type_real][_hs_type_long_integer] = hs_long_to_real;
+        g_typecasting_procedures[_hs_type_void][type] = hs_data_to_void;
+    g_typecasting_procedures[_hs_type_boolean][_hs_type_real] = hs_long_to_boolean;
+    g_typecasting_procedures[_hs_type_boolean][_hs_type_short_integer] = hs_short_to_boolean;
+    g_typecasting_procedures[_hs_type_boolean][_hs_type_long_integer] = hs_long_to_boolean;
+    g_typecasting_procedures[_hs_type_boolean][_hs_type_string] = hs_string_to_boolean;
+    g_typecasting_procedures[_hs_type_real][_hs_type_short_integer] = hs_short_to_real;
+    g_typecasting_procedures[_hs_type_real][_hs_type_long_integer] = hs_long_to_real;
     for (type = _hs_type_enum_first; type <= _hs_type_enum_last; type++)
-        g_hs_typecasting_table[_hs_type_real][type] = hs_enum_to_real;
-    g_hs_typecasting_table[_hs_type_short_integer][_hs_type_real] = hs_real_to_short;
-    g_hs_typecasting_table[_hs_type_short_integer][_hs_type_long_integer] = hs_long_to_short;
-    g_hs_typecasting_table[_hs_type_long_integer][_hs_type_real] = hs_real_to_long;
-    g_hs_typecasting_table[_hs_type_long_integer][_hs_type_short_integer] = hs_short_to_long;
+        g_typecasting_procedures[_hs_type_real][type] = hs_enum_to_real;
+    g_typecasting_procedures[_hs_type_short_integer][_hs_type_real] = hs_real_to_short;
+    g_typecasting_procedures[_hs_type_short_integer][_hs_type_long_integer] = hs_long_to_short;
+    g_typecasting_procedures[_hs_type_long_integer][_hs_type_real] = hs_real_to_long;
+    g_typecasting_procedures[_hs_type_long_integer][_hs_type_short_integer] = hs_short_to_long;
     for (type = _hs_type_object; type <= _hs_type_effect_scenery; type++)
-        g_hs_typecasting_table[_hs_type_object_list][type] = hs_object_to_object_list;
+        g_typecasting_procedures[_hs_type_object_list][type] = hs_object_to_object_list;
     for (type = _hs_type_object_name; type <= _hs_type_effect_scenery_name; type++)
-        g_hs_typecasting_table[_hs_type_object_list][type] = hs_object_name_to_object_list;
-    g_hs_typecasting_table[_hs_type_object_list][_hs_type_ai] = object_list_from_ai_reference;
+        g_typecasting_procedures[_hs_type_object_list][type] = hs_object_name_to_object_list;
+    g_typecasting_procedures[_hs_type_object_list][_hs_type_ai] = object_list_from_ai_reference;
 }
 
 void hs_global_reconcile_read(short global_index)

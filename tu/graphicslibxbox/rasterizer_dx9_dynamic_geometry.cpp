@@ -1029,10 +1029,10 @@ extern "C" void rasterizer_export_screenshot_tile(
     device->EndExport(0, texture, 0);
 }
 
-// @address 0x757504 g_tiled_render_x_scale
-// @address 0x757508 g_tiled_render_y_scale
-// @address 0x8e688c g_tiled_render_x_offset
-// @address 0x8e6890 g_tiled_render_y_offset
+// @address 0x757504 g_screenspace_scale_x
+// @address 0x757508 g_screenspace_scale_y
+// @address 0x8e688c g_screenspace_offset_x
+// @address 0x8e6890 g_screenspace_offset_y
 
 static __forceinline void rasterizer_dx9_dynamic_geometry_screen_filter(long sampler, long mode)
 {
@@ -1050,8 +1050,8 @@ static __forceinline void rasterizer_dx9_dynamic_geometry_screen_normalize(float
     float y_scale = inverse_height * 2.0f;
     while (--count >= 0)
     {
-        vertices[count].x = (((vertices[count].x * g_tiled_render_x_scale + g_tiled_render_x_offset) - 0.5f) * x_scale - 1.0f) + x_offset;
-        vertices[count].y = (y_offset - (((vertices[count].y * g_tiled_render_y_scale + g_tiled_render_y_offset) - 0.5f) * y_scale - 1.0f));
+        vertices[count].x = (((vertices[count].x * g_screenspace_scale_x + g_screenspace_offset_x) - 0.5f) * x_scale - 1.0f) + x_offset;
+        vertices[count].y = (y_offset - (((vertices[count].y * g_screenspace_scale_y + g_screenspace_offset_y) - 0.5f) * y_scale - 1.0f));
     }
 }
 
@@ -1264,8 +1264,8 @@ struct s_screenshot_options;
 
 extern "C" {
 
-// @address 0x74cd3f g_cinematic_letterbox_enabled
-bool g_cinematic_letterbox_enabled = true;
+// @address 0x74cd3f g_cinematic_restrict_scissor_rect
+bool g_cinematic_restrict_scissor_rect = true;
 
 // match: 0x1a1e88: retain the static GPR anchor spanning the adjacent configured limits.
 // @address 0x8e671c g_rasterizer_shader_gpr_globals
@@ -1297,8 +1297,8 @@ extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requeste
         parameters->active = false;
         if (screenshot_render_engine_init_tiling_settings((s_screenshot_options *)parameters))
         {
-            bool saved_render_flag = g_cinematic_letterbox_enabled;
-            g_cinematic_letterbox_enabled = false;
+            bool saved_render_flag = g_cinematic_restrict_scissor_rect;
+            g_cinematic_restrict_scissor_rect = false;
             g_rasterizer_tiling_globals.enabled = true;
 #if defined(_XBOX) && !defined(__clang__)
             if (g_rasterizer_particle_submission_state.gpr_allocation != 0)
@@ -1349,11 +1349,11 @@ extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requeste
                 __lwsync();
                 InterlockedExchange(destination, fence);
             }
-            g_cinematic_letterbox_enabled = saved_render_flag;
-            g_tiled_render_x_scale = 1.0f;
-            g_tiled_render_y_scale = 1.0f;
-            g_tiled_render_x_offset = 0.0f;
-            g_tiled_render_y_offset = 0.0f;
+            g_cinematic_restrict_scissor_rect = saved_render_flag;
+            g_screenspace_scale_x = 1.0f;
+            g_screenspace_scale_y = 1.0f;
+            g_screenspace_offset_x = 0.0f;
+            g_screenspace_offset_y = 0.0f;
         }
         g_rasterizer_tiling_globals.enabled = false;
         g_rasterizer_tiling_globals.screenshot_active = 0;

@@ -34,8 +34,8 @@ class c_rasterizer_texture_ref;
 extern "C" {
 // @address 0x8e6714 g_antialiasing_mode
 int g_antialiasing_mode;
-// @address 0x74cd3a g_rasterizer_using_albedo_sampler
-bool g_rasterizer_using_albedo_sampler = true;
+// @address 0x74cd3a g_using_albedo_sampler
+bool g_using_albedo_sampler = true;
 // @address 0x8545f0 g_rasterizer_surface_groups
 c_render_surface_group g_rasterizer_surface_groups[68];
 }
@@ -250,7 +250,7 @@ void rasterizer_mark_surface_resolved(c_render_surface *surface)
 // @address 0x1888d8 ?set_using_albedo_sampler@c_rasterizer@@SAX_N@Z
 void c_rasterizer::set_using_albedo_sampler(bool using_albedo_sampler)
 {
-    g_rasterizer_using_albedo_sampler = using_albedo_sampler;
+    g_using_albedo_sampler = using_albedo_sampler;
     int sampler_value = !using_albedo_sampler;
     set_pixel_shader_constant_bool(0, 1, &sampler_value);
 }
@@ -618,7 +618,7 @@ static __forceinline void rasterizer_render_targets_create_tiling_surface_desc(s
 extern "C" void player_view_depth_of_field_source_extents(const rectangle2d *window_bounds, const rectangle2d *title_safe_bounds,
     long *resolve_width, long *resolve_height, long *width, long *height);
 
-// PC (port/GAME-CHANGES.md, "Custom resolutions"): the surfaces k_render_surface_group_descriptions gives in pixels of
+// PC (port/GAME-CHANGES.md, "Custom resolutions"): the surfaces g_surface_group_descriptions gives in pixels of
 // the 360's 1152x640 frame although they are the screen's, at the size the game renders at (the same sizes at 1152x640):
 //   5, 6     the scene depth's 4x multisampled views (576x320, 432x320) over the 1x depth buffer's logical target: a 4x pixel is
 //            2x2 samples, so half of 1152x640 (and 3/8 x 1/2) of the render size;

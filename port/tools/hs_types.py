@@ -64,7 +64,7 @@ def registrations(text, values):
             if not pending:
                 raise ValueError(f"Empty conversion range at {number}")
             continue
-        m = re.fullmatch(r"g_hs_typecasting_table\[(\w+)\]\[(\w+)\] = (\w+);", line)
+        m = re.fullmatch(r"g_typecasting_procedures\[(\w+)\]\[(\w+)\] = (\w+);", line)
         if not m or (m[2] == "type") != (pending is not None):
             raise ValueError(f"Unknown conversion assignment at {number}")
         desired = values[m[1]]
@@ -97,7 +97,7 @@ def dispatch(text, names, registered):
         ("resolve_name", "actual_type >= 72 && actual_type <= 78"),
         ("resolve_ai", "actual_type == 19"),
         ("object_fallback", "result = value;"),
-        ("table", "g_hs_typecasting_table[desired_type][actual_type](value)"),
+        ("table", "g_typecasting_procedures[desired_type][actual_type](value)"),
     ):
         cursor = text.index(fragment, cursor, end)
         lines[key] = text.count("\n", 0, cursor) + 1
@@ -206,7 +206,7 @@ def load():
     header = (ROOT / "include/hs/hs_types.h").read_text(encoding="utf8")
     runtime = (ROOT / RUNTIME).read_text(encoding="utf8")
     names, values = types(header)
-    if f"g_hs_typecasting_table[{len(names)}][{len(names)}]" not in runtime:
+    if f"g_typecasting_procedures[{len(names)}][{len(names)}]" not in runtime:
         raise ValueError("Conversion table dimensions changed")
     return header, runtime, names, registrations(runtime, values)
 

@@ -2889,7 +2889,7 @@ bool texture_camera_target(uint32_t logical_target)
 }
 
 // HALO3_RES_SCALE: host pixels per guest pixel of a render target's image. Halo 3's reduced-resolution post-process
-// surfaces (k_render_surface_group_descriptions: the bloom and exposure chain at 1/4 .. 1/64 and 1x1, the 1/4
+// surfaces (g_surface_group_descriptions: the bloom and exposure chain at 1/4 .. 1/64 and 1x1, the 1/4
 // 8_8_8_8_GAMMA blur behind translucent UI (c_screen_postprocess::blur_display), the 1/16 8_8_8_8, the 4-player
 // level of the depth-of-field target) run fixed-tap kernels whose offsets are guest texels (c1 = 1 / the guest size:
 // downsample_4x4_block +-1 texel, kernel_5 / blur_11 taps 1.8 texels apart). At N x N host texels per guest texel the
@@ -9769,7 +9769,7 @@ static bool handoff_color_snapshot(s_target_entry *source, s_texture_entry *entr
     return true;
 }
 
-// The shadow map's logical target (k_render_surface_group_descriptions, surface 2). No other surface shares it, and
+// The shadow map's logical target (g_surface_group_descriptions, surface 2). No other surface shares it, and
 // every use clears the depth of the area it draws and resolves (rasterizer_setup_targets_shadow_generate): what the
 // surface holds after a resolve is never read again.
 constexpr uint32_t k_shadow_map_logical_target = 2;

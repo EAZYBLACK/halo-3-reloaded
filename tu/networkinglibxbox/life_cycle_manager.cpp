@@ -1109,7 +1109,7 @@ void c_life_cycle_state_manager::update_handle_session_states()
                 long squad_state = squad->m_local_state;
                 if (life_cycle_manager_states_established(squad) && squad->is_host() && squad->get_session_membership()->get_peer_count() == 1)
                 {
-                    request_state_change(_life_cycle_state_matchmaking_start, sizeof(k_matchmaking_start_entry_data), k_matchmaking_start_entry_data);
+                    request_state_change(_life_cycle_state_matchmaking_start, sizeof(k_default_matchmaking_start_data), k_default_matchmaking_start_data);
                     squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
                 }
                 else
@@ -1262,4 +1262,4 @@ extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_man
         g_gui_error_manager.post_error_with_custom_message(0x2007d, 0, 0, k_any_controller, false, false);
 }
 
-// @address 0x2691c k_matchmaking_start_entry_data
+// @address 0x2691c k_default_matchmaking_start_data

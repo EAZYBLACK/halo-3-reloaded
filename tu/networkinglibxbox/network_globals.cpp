@@ -541,9 +541,9 @@ extern "C" void network_update(void)
             g_network_life_cycle_globals.manager.update();
             if ((long)main_globals.main_loop_pregame_entered == 0)
             {
-                g_qos_reply_manager_globals.live_service_qos.update();
-                g_qos_reply_manager_globals.squad_session_qos_reply.update();
-                g_qos_reply_manager_globals.group_session_qos_reply.update();
+                g_logic_qos_reply_manager_globals.live_service_qos.update();
+                g_logic_qos_reply_manager_globals.squad_session_qos_reply.update();
+                g_logic_qos_reply_manager_globals.group_session_qos_reply.update();
             }
         }
         network_banhammer_update_map_manifest();
@@ -624,7 +624,7 @@ static c_network_link *network_globals_link;
 static c_network_message_type_collection *network_globals_message_types;
 #else
 c_network_link *g_network_link;
-c_network_message_type_collection *g_network_message_type_collection;
+c_network_message_type_collection *g_network_message_types;
 #endif
 static c_network_message_gateway *network_globals_message_gateway;
 static c_network_message_handler *network_globals_message_handler;
@@ -642,7 +642,7 @@ c_network_message_type_collection *&network_globals_message_types_storage()
 #if defined(_XBOX) && !defined(__clang__)
     return network_globals_message_types;
 #else
-    return g_network_message_type_collection;
+    return g_network_message_types;
 #endif
 }
 c_network_message_gateway *&network_globals_gateway_storage()

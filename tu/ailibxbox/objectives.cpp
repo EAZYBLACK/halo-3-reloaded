@@ -2701,8 +2701,8 @@ void task_record_new(short objective_index, short task_index)
  record->flags.set(_task_record_search_allowed,true);
 }
 
-// @address 0x8e69b4 g_objectives_next_task_index
-short g_objectives_next_task_index;
+// @address 0x8e69b4 g_record_count
+short g_record_count;
 
 // @address 0xb99e0 ?objectives_initialize_for_new_map@@YAXXZ
 void objectives_initialize_for_new_map()
@@ -2711,7 +2711,7 @@ void objectives_initialize_for_new_map()
     data->valid = true;
     scenario *scenario_data = global_scenario;
     data_delete_all(data);
-    g_objectives_next_task_index = 0;
+    g_record_count = 0;
     short objective_index = 0;
     if (scenario_data->ai_objectives.count > 0)
     {
@@ -2722,11 +2722,11 @@ void objectives_initialize_for_new_map()
         s_objective_record *record = objective_record_get_absolute(g_objectives_data, (unsigned short)index);
         record->first_squad_index = NONE;
         record->first_unassigned_squad_index = NONE;
-        record->first_task = g_objectives_next_task_index;
+        record->first_task = g_record_count;
         record->changed = true;
         for (short task_index = 0; task_index < objective->tasks.count; ++task_index)
             task_record_new(objective_index, task_index);
-        g_objectives_next_task_index += objective->tasks.count;
+        g_record_count += objective->tasks.count;
         ++objective_index;
     } while (objective_index < scenario_data->ai_objectives.count);
     }

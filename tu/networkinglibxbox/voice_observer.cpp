@@ -1286,7 +1286,7 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
                         if (m_player_voice_flags[player_index] == 0) {
                             voice_observer_new_multiplayer_sound(this, player_index, 1);
                             m_player_voice_flags[player_index] = time;
-                        } else if ((float)network_time_since_inline(m_player_voice_flags[player_index]) >= k_game_engine_invalid_dead_point.z) {
+                        } else if ((float)network_time_since_inline(m_player_voice_flags[player_index]) >= global_invalid_dead_point.z) {
                             m_player_voice_flags[player_index] = 0;
                         }
                     } else {

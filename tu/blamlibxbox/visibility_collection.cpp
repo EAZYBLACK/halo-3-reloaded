@@ -28,13 +28,6 @@
 s_visibility_globals g_visibility_globals;
 #endif
 
-// Portable builds define the local random seed here (zero, as in the shipped image).
-#if !defined(_XBOX) || defined(__clang__)
-extern "C" {
-unsigned long g_local_random_seed = 0;
-}
-#endif
-
 // @address 0x765d68 ?instance_default_fade_start_pixels@@3JA
 long instance_default_fade_start_pixels = 36;
 // @address 0x765d6c ?instance_default_fade_end_pixels@@3JA

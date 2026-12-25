@@ -551,7 +551,7 @@ __forceinline void game_sound_render_message_queue::initialize(long message_coun
 // @address 0x20c638 ?game_sound_initialize@@YAXXZ
 void game_sound_initialize()
 {
-    g_game_sound_message_queue.initialize(128);
+    g_render_sound_messages.initialize(128);
     game_looping_sound_data = data_new("object looping sounds", 1024, 28, 0, (c_allocation_base *)&g_game_looping_sound_data_allocator);
     g_game_sound_globals = (game_sound_globals *)g_game_sound_globals_allocator.reserve_memory("game sound globals", 0, 344, 0);
     g_game_sound_scripted_impulses = (s_scripted_impulse_sound *)g_game_sound_scripted_impulses_allocator.reserve_memory(
@@ -1684,14 +1684,14 @@ long unattached_impulse_sound_new(long handle, const s_sound_location *location,
     if (g_restricted_address[1] != 0) {
         result = game_sound_impulse_new_internal(handle, &parameters);
     } else {
-        game_sound_render_message *message = (game_sound_render_message *)InterlockedPopEntrySList(&g_game_sound_message_queue.free_list);
+        game_sound_render_message *message = (game_sound_render_message *)InterlockedPopEntrySList(&g_render_sound_messages.free_list);
         __lwsync();
         if (message != 0) {
             message->handle = handle;
             message->location = *(const game_sound_location_block *)location;
             message->value = volume;
             __lwsync();
-            InterlockedPushEntrySList(&g_game_sound_message_queue.pending_list, message);
+            InterlockedPushEntrySList(&g_render_sound_messages.pending_list, message);
         }
         result = -1;
     }
@@ -3783,7 +3783,7 @@ __forceinline game_sound_render_message_queue::~game_sound_render_message_queue(
 
 // @tu0-address 0x707de0 ??__Eg_game_sound_message_queue@@YAXXZ
 extern "C" {
-game_sound_render_message_queue g_game_sound_message_queue;
+game_sound_render_message_queue g_render_sound_messages;
 }
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_looping_sound_data_allocator> g_game_looping_sound_data_allocator;

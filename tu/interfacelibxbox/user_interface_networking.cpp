@@ -794,7 +794,7 @@ extern "C" bool user_interface_networking_set_session_advertisement(long adverti
                     if (success) {
                         if ((unsigned long)(maximum_players - 1) <= 15)
                             network_squad_session_set_maximum_player_count(maximum_players);
-                        g_pregame_setup_manager.set_pending_setup(&storage);
+                        g_gui_pregame_setup_manager.set_pending_setup(&storage);
                     }
                 }
             } else {

@@ -6,7 +6,7 @@
 struct s_gui_game_setup_storage;
 class c_gui_pregame_setup_manager;
 
-extern c_gui_pregame_setup_manager g_pregame_setup_manager;
+extern c_gui_pregame_setup_manager g_gui_pregame_setup_manager;
 
 void global_preferences_set_last_game_setup(const s_gui_game_setup_storage *last_game_setup);
 extern "C" bool parse_xml_lobby_theater_map(void *context, wchar_t *output, long capacity);

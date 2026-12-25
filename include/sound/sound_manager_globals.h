@@ -27,7 +27,7 @@ extern bool debug_sound_force_first_person_listener;
 
 extern "C" {
 extern float g_sound_master_gain[];
-extern long g_sound_initialization_count;
+extern long g_sound_manager_reference_count;
 extern bool g_sound_always_update;
 extern bool g_sound_transmission_enabled;
 

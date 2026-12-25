@@ -197,7 +197,7 @@ void SetThreadName(unsigned long thread_id, const char *thread_name)
 // @address 0x1c6040 ?thread_execution_crash_handler@@YAHPAU_EXCEPTION_POINTERS@@J@Z
 int thread_execution_crash_handler(_EXCEPTION_POINTERS *exception_pointers, long thread_index)
 {
-    g_thread_crashed[thread_index].set(1);
+    g_crashed_thread_signal[thread_index].set(1);
     thread_release_locks_and_d3d_device();
     if (g_thread_assert_triggered)
     {
@@ -233,8 +233,8 @@ void initialize_thread_management()
     SetThreadName(GetCurrentThreadId(), "MAIN_THREAD");
     for (int thread_index = 0; thread_index < 9; thread_index++) {
         g_thread_globals.thread_handle[thread_index] = (void *)-1;
-        g_thread_crashed[thread_index].set(0);
-        g_thread_should_exit[thread_index].set(0);
+        g_crashed_thread_signal[thread_index].set(0);
+        g_exit_thread_signal[thread_index].set(0);
     }
     g_thread_globals.thread_handle[0] = (void *)-1;
     set_current_thread_index(1);
@@ -284,8 +284,8 @@ void thread_set_priority(long thread_index, e_thread_priority priority)
 // @address 0x1c63e0 ?start_thread@@YAXJ@Z
 void start_thread(long thread_index)
 {
-    g_thread_should_exit[thread_index].set(0);
-    g_thread_crashed[thread_index].set(0);
+    g_exit_thread_signal[thread_index].set(0);
+    g_crashed_thread_signal[thread_index].set(0);
     if (k_thread_default_definitions[thread_index].start_routine) {
         int thread_id;
         HANDLE handle = CreateThread(0, k_thread_default_definitions[thread_index].stack_size,
@@ -304,7 +304,7 @@ void start_thread(long thread_index)
 // 0x1b64f8
 bool wait_for_thread_to_exit(long thread_index, unsigned long timeout_in_milliseconds)
 {
-    g_thread_should_exit[thread_index].set(1);
+    g_exit_thread_signal[thread_index].set(1);
     void *handle = (void *)g_thread_globals.thread_handle[thread_index];
     if (timeout_in_milliseconds != 0xFFFFFFFFUL)
         return wait_for_single_object_internal(handle, timeout_in_milliseconds);
@@ -345,8 +345,8 @@ __forceinline const char *get_thread_name_from_thread_id(unsigned long thread_id
     return name;
 }
 
-c_interlocked_long g_thread_should_exit[9];
-c_interlocked_long g_thread_crashed[9];
+c_interlocked_long g_exit_thread_signal[9];
+c_interlocked_long g_crashed_thread_signal[9];
 c_interlocked_long g_thread_system_initialized;
 
 // @address 0x8c3f60 g_thread_globals

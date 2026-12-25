@@ -51,7 +51,7 @@ extern float g_decal_distance_inverse;
 extern long g_decal_preplaced_render_counts[2];
 extern long g_decal_runtime_render_counts[2];
 extern bool g_render_water_flag;
-extern float g_shadow_fade_distance_scale;
+extern float shadow_fade_distance_scale;
 }
 
 #endif // RENDER_RENDER_OBJECTS_GLOBALS_H

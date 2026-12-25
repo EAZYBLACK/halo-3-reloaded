@@ -1343,7 +1343,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
     g_active_camo_texture_bounds.y0 = 1.0f;
     g_active_camo_texture_bounds.y1 = 1.0f;
   }
-  g_rasterizer_using_albedo_sampler = false;
+  g_using_albedo_sampler = false;
   int pixel_constant = 1;
   D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 0, &pixel_constant, 1);
   long user_index = view->user_index;
@@ -1381,14 +1381,14 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
   c_transparency_renderer::render(true);
   g_active_camo_resolve_pending = false;
   bool using_albedo_sampler = rasterizer_is_surface_resolved((c_rasterizer::e_surface)17);
-  g_rasterizer_using_albedo_sampler = using_albedo_sampler;
+  g_using_albedo_sampler = using_albedo_sampler;
   int sampler_value = (using_albedo_sampler == 0);
   D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 0, &sampler_value, 1);
 }
 
 
-// @address 0x757504 g_tiled_render_x_scale
-// @address 0x757508 g_tiled_render_y_scale
+// @address 0x757504 g_screenspace_scale_x
+// @address 0x757508 g_screenspace_scale_y
 
 
 static __forceinline void render_objects_set_pending_mask(D3DTAGCOLLECTION *pending, unsigned long index, unsigned long long mask)
@@ -1441,8 +1441,8 @@ void c_object_renderer::render_active_camo_object_context(const void *context, l
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     real_vector4d constants;
     constants.x = (float)active_camo_value / 255.0f;
-    constants.y = g_tiled_render_x_scale;
-    constants.z = g_tiled_render_y_scale;
+    constants.y = g_screenspace_scale_x;
+    constants.z = g_screenspace_scale_y;
     constants.w = 0.0f;
     g_rasterizer_device->SetPixelShaderConstantF(232, (const float *)&constants, 1);
     if (g_rasterizer_alpha_blend_mode != 3)
@@ -2119,7 +2119,7 @@ struct render_lights_state;
 // @address 0x74cd37 g_main_render_fence_active
 // @address 0x74cdcb g_water_interaction_enabled
 // @address 0x75a15c g_render_method_submit_cached_definition_index
-// @address 0x75a184 g_water_interaction_last_time
+// @address 0x75a184 g_last_ripple_add_time
 
 // @address 0x765d10 g_decal_distance_inverse
 // @address 0x8478f8 g_water_camera_in_water
@@ -2136,7 +2136,7 @@ long g_depth_render_mode;
 
 static __forceinline bool render_objects_water_ripples_active()
 {
-    return g_water_interaction_last_time != -1 && game_time_globals->time - g_water_interaction_last_time < 300;
+    return g_last_ripple_add_time != -1 && game_time_globals->time - g_last_ripple_add_time < 300;
 }
 __forceinline void c_lights_view::build_simple_light_draw_list(long window, const float &scale)
 {

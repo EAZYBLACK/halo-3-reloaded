@@ -29,7 +29,7 @@ extern "C" float g_motion_blur_scale_x;
 extern "C" float g_motion_blur_scale_y;
 extern "C" float g_motion_blur_center_falloff;
 extern "C" const rasterizer_vertex_screen k_screen_bitmap_quad_vertices[];
-extern "C" bool g_cinematic_letterbox_enabled;
+extern "C" bool g_cinematic_restrict_scissor_rect;
 
 extern "C" void screenshot_render_engine_render_single_tile(const s_rasterizer_screenshot_context *parameters);
 #endif // RASTERIZER_DX9_RASTERIZER_DX9_DYNAMIC_GEOMETRY_H

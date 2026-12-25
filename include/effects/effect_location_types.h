@@ -20,7 +20,7 @@ struct effect_location_datum
 typedef char effect_location_size[(sizeof(effect_location_datum) == 0x40) ? 1 : -1];
 typedef char effect_location_vector_offset[(offsetof(effect_location_datum, vector) == 0x34) ? 1 : -1];
 
-struct s_effect_render_location {
+struct s_effect_intermediate_location {
     short next_index;
     c_flags_no_init<long, short, 1> flags;
     char data[52];
@@ -30,6 +30,6 @@ struct s_location_relocated {
     char data[52];
 };
 
-typedef char effect_render_location_size[(sizeof(s_effect_render_location) == 0x38) ? 1 : -1];
+typedef char effect_render_location_size[(sizeof(s_effect_intermediate_location) == 0x38) ? 1 : -1];
 
 #endif

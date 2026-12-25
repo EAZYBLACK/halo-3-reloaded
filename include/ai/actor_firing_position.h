@@ -180,7 +180,7 @@ void runtime_firing_position_setup_cornering_info(long actor_index, firing_posit
 
 // Data defined in tu/ailibxbox/actor_firing_position.cpp that other units use.
 extern firing_position_definition global_current_firing_position_definition;
-extern "C" bool g_current_firing_position_valid;
+extern "C" bool global_current_firing_position_definition_valid;
 
 struct path_state;
 

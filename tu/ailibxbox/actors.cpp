@@ -3349,8 +3349,8 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
   }
 }
 
-// @address 0x74fbf8 ?g_updating_actor_index@@3JA
-long g_updating_actor_index = -1;
+// @address 0x74fbf8 ?global_updating_actor_index@@3JA
+long global_updating_actor_index = -1;
 
 // @address 0x74fbfc ?g_movement_mode_names@@3PAJA
 long g_movement_mode_names[9] = { 0x89, 0x88, 0x8a, 0x91, 0x47, 0xba, 0x33, 0x8b, 0x8c };
@@ -3424,10 +3424,10 @@ void actors_update()
                 actor_erase(iterator.index, false);
             } else if ((short)actor->state_mode > 0) {
                 long actor_index = iterator.index;
-                g_updating_actor_index = actor_index;
+                global_updating_actor_index = actor_index;
                 if (actor_general_update(actor_index))
                     actor_input_update(actor_index);
-                g_updating_actor_index = -1;
+                global_updating_actor_index = -1;
             }
             actor = actor_iterator_next(&iterator);
         } while (actor != 0);
@@ -3882,7 +3882,7 @@ static __forceinline void behavior_control(long actor_index)
 void actor_update(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    g_updating_actor_index = actor_index;
+    global_updating_actor_index = actor_index;
     if (actor->general_update)
     {
         mark_executing_behaviors(actor_index);
@@ -3921,7 +3921,7 @@ void actor_update(long actor_index)
         }
         actor_stimuli_update(actor_index);
     }
-    g_updating_actor_index = -1;
+    global_updating_actor_index = -1;
 }
 
 

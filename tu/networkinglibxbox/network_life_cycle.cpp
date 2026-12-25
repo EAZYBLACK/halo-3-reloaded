@@ -655,14 +655,14 @@ void network_life_cycle_abort_matchmaking()
 // @address 0x3b8220 ?network_life_cycle_dispose@@YAXXZ
 void network_life_cycle_dispose()
 {
-    if (g_qos_reply_manager_globals.live_service_qos.flags.bits & 1) {
-        transport_qos_delete(g_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index);
-        g_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index = -1;
-        g_qos_reply_manager_globals.live_service_qos.flags.bits &= ~1;
+    if (g_logic_qos_reply_manager_globals.live_service_qos.flags.bits & 1) {
+        transport_qos_delete(g_logic_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index);
+        g_logic_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index = -1;
+        g_logic_qos_reply_manager_globals.live_service_qos.flags.bits &= ~1;
     }
-    g_qos_reply_manager_globals.squad_session_qos_reply.m_initialized = 0;
-    g_qos_reply_manager_globals.group_session_qos_reply.m_initialized = 0;
-    g_qos_reply_manager_globals.initialized = 0;
+    g_logic_qos_reply_manager_globals.squad_session_qos_reply.m_initialized = 0;
+    g_logic_qos_reply_manager_globals.group_session_qos_reply.m_initialized = 0;
+    g_logic_qos_reply_manager_globals.initialized = 0;
     g_network_life_cycle_globals.none.dispose();
     g_network_life_cycle_globals.pre_game.dispose();
     g_network_life_cycle_globals.start_game.dispose();
@@ -784,11 +784,11 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     hopper->game_set_downloader.set_automatic_retries_enabled(true);
     hopper->game_variant_downloader.set_automatic_retries_enabled(false);
     hopper->map_variant_downloader.set_automatic_retries_enabled(false);
-    g_qos_reply_manager_globals.live_service_qos.flags.bits = 0;
-    g_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index = -1;
-    g_qos_reply_manager_globals.live_service_qos.m_last_attempt_time = 0;
-    g_qos_reply_manager_globals.squad_session_qos_reply.m_initialized=1; g_qos_reply_manager_globals.group_session_qos_reply.m_initialized=1;
-    g_qos_reply_manager_globals.initialized=1; globals->initialized=true;
+    g_logic_qos_reply_manager_globals.live_service_qos.flags.bits = 0;
+    g_logic_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index = -1;
+    g_logic_qos_reply_manager_globals.live_service_qos.m_last_attempt_time = 0;
+    g_logic_qos_reply_manager_globals.squad_session_qos_reply.m_initialized=1; g_logic_qos_reply_manager_globals.group_session_qos_reply.m_initialized=1;
+    g_logic_qos_reply_manager_globals.initialized=1; globals->initialized=true;
     return true;
 }
 

@@ -135,15 +135,15 @@ extern "C" bool screenshot_render_engine_init_tiling_settings(s_screenshot_optio
 }
 
 extern "C" {
-// @address 0x757504 g_tiled_render_x_scale
-float g_tiled_render_x_scale = 1.0f;
-// @address 0x757508 g_tiled_render_y_scale
-float g_tiled_render_y_scale = 1.0f;
+// @address 0x757504 g_screenspace_scale_x
+float g_screenspace_scale_x = 1.0f;
+// @address 0x757508 g_screenspace_scale_y
+float g_screenspace_scale_y = 1.0f;
 
-// @address 0x8e688c g_tiled_render_x_offset
-float g_tiled_render_x_offset;
-// @address 0x8e6890 g_tiled_render_y_offset
-float g_tiled_render_y_offset;
+// @address 0x8e688c g_screenspace_offset_x
+float g_screenspace_offset_x;
+// @address 0x8e6890 g_screenspace_offset_y
+float g_screenspace_offset_y;
 
 }
 
@@ -168,10 +168,10 @@ extern "C" bool screenshot_render_engine_build_camera_view(s_screenshot_options 
         render_camera_build_projection(camera, &bounds, view->get_rasterizer_projection_modifiable(), 0.0f);
     }
     memcpy(&options->view->m_render_projection, options->view->get_rasterizer_projection(), sizeof(render_projection));
-    g_tiled_render_x_scale = (float)options->width / (float)c_rasterizer::render_globals.k_render_resolution_x;
-    g_tiled_render_y_scale = (float)options->height / (float)c_rasterizer::render_globals.k_render_resolution_y;
-    g_tiled_render_x_offset = -((float)(options->tile_width * tile_x) - (float)(c_rasterizer::render_globals.k_render_resolution_x - options->tile_width) * 0.5f);
-    g_tiled_render_y_offset = -((float)(options->tile_height * tile_y) - (float)(c_rasterizer::render_globals.k_render_resolution_y - options->tile_height) * 0.5f);
+    g_screenspace_scale_x = (float)options->width / (float)c_rasterizer::render_globals.k_render_resolution_x;
+    g_screenspace_scale_y = (float)options->height / (float)c_rasterizer::render_globals.k_render_resolution_y;
+    g_screenspace_offset_x = -((float)(options->tile_width * tile_x) - (float)(c_rasterizer::render_globals.k_render_resolution_x - options->tile_width) * 0.5f);
+    g_screenspace_offset_y = -((float)(options->tile_height * tile_y) - (float)(c_rasterizer::render_globals.k_render_resolution_y - options->tile_height) * 0.5f);
     return true;
 }
 

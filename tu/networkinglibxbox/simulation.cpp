@@ -1184,7 +1184,7 @@ extern "C" void saved_film_history_update_after_simulation_update(const simulati
 static __forceinline bool simulation_async_usable()
 {
     bool result;
-    switch (g_thread_crashed[3].peek()) {
+    switch (g_crashed_thread_signal[3].peek()) {
     case 1:
         result = false;
         break;

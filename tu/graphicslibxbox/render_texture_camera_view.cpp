@@ -469,8 +469,8 @@ void c_texture_camera_view::render_setup()
 }
 
 extern "C" {
-// @address 0x750e40 g_texture_camera_near_clip
-float g_texture_camera_near_clip = 0.001f;
+// @address 0x750e40 g_texture_camera_near_plane
+float g_texture_camera_near_plane = 0.001f;
 }
 // @address 0x47d2f0 ?setup_camera@c_texture_camera_view@@QAAXPBUs_observer_result@@J@Z
 void c_texture_camera_view::setup_camera(const s_observer_result *observer, long user_index)
@@ -501,7 +501,7 @@ void c_texture_camera_view::setup_camera(const s_observer_result *observer, long
     camera->mirrored = false;
     camera->enlarge_view = false;
     field_of_view_output = camera_value;
-    camera_value = g_texture_camera_near_clip;
+    camera_value = g_texture_camera_near_plane;
     if (!(camera_value > 0.001f))
         camera_value = 0.001f;
     camera->z_near = camera_value;

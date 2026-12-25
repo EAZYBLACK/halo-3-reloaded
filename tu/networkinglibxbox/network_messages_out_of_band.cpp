@@ -118,13 +118,13 @@ inline void c_network_message_type_collection::register_message_type(
         definition->initialized = true;
     }
 
-// @address 0x8e64ac g_network_message_type_collection
+// @address 0x8e64ac g_network_message_types
 
 // @address 0x407e40 ?network_message_types_register_out_of_band@@YAXPAVc_network_message_type_collection@@@Z
 void network_message_types_register_out_of_band(c_network_message_type_collection *message_collection)
 {
-    message_collection = g_network_message_type_collection;
-    g_network_message_type_collection->register_message_type(_network_message_type_ping, "ping", 0,
+    message_collection = g_network_message_types;
+    g_network_message_types->register_message_type(_network_message_type_ping, "ping", 0,
         sizeof(s_network_message_ping), sizeof(s_network_message_ping),
         c_network_message_ping::encode, c_network_message_ping::decode, 0, 0);
     message_collection->register_message_type(_network_message_type_pong, "pong", 0, sizeof(s_network_message_pong), sizeof(s_network_message_pong),

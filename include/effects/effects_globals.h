@@ -24,7 +24,7 @@
 #include "game/player_control.h"
 #include "physics/impacts.h"
 
-struct s_effect_render_location;
+struct s_effect_intermediate_location;
 struct s_effect_camera_info;
 struct s_data_array;
 struct s_particle_system_limits_owner;
@@ -32,8 +32,8 @@ struct s_particle_system_limits_owner;
 // Address tags stay in effects.cpp; these declarations emit no storage.
 extern "C" {
 extern unsigned int g_effect_render_message_count;
-extern s_effect_render_location g_effect_render_locations[128];
-extern unsigned long g_effect_render_location_count;
+extern s_effect_intermediate_location g_effect_intermediate_locations[128];
+extern unsigned long g_effect_intermediate_location_count;
 extern c_render_batch *g_effect_damage_batch;
 extern long g_effect_last_particle_system_index;
 extern long g_effect_last_contrail_system_index;

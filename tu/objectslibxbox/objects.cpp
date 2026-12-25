@@ -807,8 +807,8 @@ static __forceinline void *objects_object_header_block_get_with_count(
 
 // 0xe9b88
 
-// @address 0x8e6490 g_object_render_data_count
-long g_object_render_data_count;
+// @address 0x8e6490 g_allocated_object_count
+long g_allocated_object_count;
 // 0xea290
 static __forceinline long objects_player_index_from_unit_index(long unit_index)
 {
@@ -3350,7 +3350,7 @@ static __forceinline void objects_lights_dispose_from_old_map()
 }
 static __forceinline void objects_clear_all_object_render_data()
 {
-    for (long index = 0; index < g_object_render_data_count; index++)
+    for (long index = 0; index < g_allocated_object_count; index++)
         ((long *)g_object_render_data)[index] = -1;
 }
 static __forceinline void objects_recycling_dispose_from_old_map()
@@ -4777,13 +4777,13 @@ void objects_initialize(void)
     g_recycling_volumes = recycling_volumes;
     memset(recycling_volumes, 0, sizeof(s_recycling_volumes));
     object_recycling_reset_volume_list();
-    g_object_render_data_count = 0x800;
+    g_allocated_object_count = 0x800;
     object_header_data = data_new("object", 0x800, 16, 0, (c_allocation_base *)&g_object_data_allocator);
     g_object_memory_pool = memory_pool_new("objects", 0x180000, 1, (unsigned int
         *)&g_object_memory_pool_allocator);
     object_memory_non_gamestate = false;
     render_data = g_object_render_data_allocator.reserve_memory("OBJ: Render Data", "Render", 0x2000, 0);
-    render_data_count = g_object_render_data_count;
+    render_data_count = g_allocated_object_count;
     g_object_render_data = (long *)render_data;
     for (render_index = 0; render_index < render_data_count; render_index++)
         ((int *)render_data)[render_index] = -1;
@@ -4863,7 +4863,7 @@ void attachments_delete(long object_index)
 // @address 0x32dd88 ?objects_dispose_from_old_structure_bsp@@YAXK@Z
 void objects_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask)
 {
-    g_havok_monitor_globals.can_modify_state++;
+    g_havok_globals.can_modify_state++;
     lights_dispose_from_old_structure_bsp(old_structure_bsp_mask);
     c_object_iterator<object_datum> iterator;
     iterator.begin(0, 0);
@@ -4885,7 +4885,7 @@ void objects_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask
     }
     object_globals->connected_to_structure_bsp = 0;
     widgets_dispose_from_old_structure_bsp(old_structure_bsp_mask);
-    g_havok_monitor_globals.can_modify_state--;
+    g_havok_globals.can_modify_state--;
 }
 
 // match: intrinsic pragma selects hardware instruction form
@@ -4966,7 +4966,7 @@ void objects_initialize_for_new_structure_bsp(unsigned long mask)
 {
     s_location location;
     c_object_iterator<object_datum> iterator;
-    g_havok_monitor_globals.can_modify_state++;
+    g_havok_globals.can_modify_state++;
     iterator.begin(-1, 0);
     object_globals->connected_to_structure_bsp = true;
     while (iterator.next()) {
@@ -4987,7 +4987,7 @@ void objects_initialize_for_new_structure_bsp(unsigned long mask)
         if (mask & (1 << slot)) objects_setup_structure_bsp_fake_lightprobes(slot);
     lights_initialize_for_new_structure_bsp(mask);
     widgets_initialize_for_new_structure_bsp(mask);
-    g_havok_monitor_globals.can_modify_state--;
+    g_havok_globals.can_modify_state--;
 }
 
 /* ---- the object position/connectivity entry points ---- */

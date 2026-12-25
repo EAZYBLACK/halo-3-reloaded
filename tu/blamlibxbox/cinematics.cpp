@@ -137,7 +137,7 @@ __declspec(thread) s_cinematic_light_globals *g_cinematic_light_globals;
 // @address 0x96afd8 main_globals
 // @address 0x10a0 k_font_cache_vtable
 // @address 0x258e8 k_observer_default_aspect_ratio
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 // @address 0x75042c g_interface_aspect_ratio_scaling
 extern "C" {
 real_vector2d g_interface_aspect_ratio_scaling = { 1.0f, 1.0f };
@@ -276,7 +276,7 @@ extern "C" void cinematic_prepare_for_non_bsp_zone_set_switch(const s_game_non_b
             } while (cinematic_index < cinematics->cinematics.count);
         }
         if (!active) {
-            s_havok_globals *havok = &g_havok_monitor_globals;
+            s_havok_globals *havok = &g_havok_globals;
             havok->can_modify_state += 1;
             cinematic_stop();
             havok->can_modify_state -= 1;

@@ -98,7 +98,7 @@ enum e_carnage_report_string_id
     _carnage_report_string_difficulty_image = 0x1032d
 };
 
-extern "C" const c_game_results *g_game_results_sort_results;
+extern "C" const c_game_results *g_pgcr_sort_game_results;
 
 #include "interface/c_gui_screen_widget.h"
 #include "interface/gui_data.h"

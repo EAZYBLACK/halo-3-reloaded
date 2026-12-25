@@ -319,7 +319,7 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
             {
                 const c_gui_selected_item *item = film_data->get_gui_selected_item(item_index);
                 if (item != 0)
-                    g_pregame_setup_manager.set_selected_item(get_any_responding_controller(), item, true, -1);
+                    g_gui_pregame_setup_manager.set_selected_item(get_any_responding_controller(), item, true, -1);
             }
         }
         m_recent_film_set = true;

@@ -25,7 +25,7 @@ struct s_screenshot_options
 };
 extern "C" bool screenshot_render_engine_init_tiling_settings(s_screenshot_options *parameters);
 
-extern "C" float g_tiled_render_x_scale, g_tiled_render_y_scale;
-extern "C" float g_tiled_render_x_offset, g_tiled_render_y_offset;
+extern "C" float g_screenspace_scale_x, g_screenspace_scale_y;
+extern "C" float g_screenspace_offset_x, g_screenspace_offset_y;
 
 #endif

@@ -1559,8 +1559,8 @@ void actor_perception_unassailable(long actor_index, long prop_ref_index, bool u
 }
 
 extern "C" {
-// @address 0x74d2b8 k_prop_type_info
-const prop_type k_prop_type_info[] = {
+// @address 0x74d2b8 global_prop_types
+const prop_type global_prop_types[] = {
     { 0, 0, -1, 65535, -1, 0, 0 },
     { 1, 5, 2, 1, 2, 0, 0 },
     { 2, 2, 2, 1, 0, 0, 0 },
@@ -1586,7 +1586,7 @@ void actor_acknowledged_props_update(long actor_index)
     prop_ref_datum *prop_ref;
     while ((prop_ref = (prop_ref_datum *)actor_prop_ref_iterator_next(&iterator)) != 0) {
         float weight = prop_track_weight(iterator.index);
-        if (weight > 0.0f && prop_ref->status >= 1 && k_prop_type_info[prop_ref->type].track_policy == 2) {
+        if (weight > 0.0f && prop_ref->status >= 1 && global_prop_types[prop_ref->type].track_policy == 2) {
             tracks[track_count].prop_ref_index = iterator.index;
             tracks[track_count].score = weight;
             track_count++;
@@ -2150,7 +2150,7 @@ static __forceinline bool actor_perception_prop_should_refresh_state(const prop_
 static __forceinline bool actor_perception_prop_allow_state_update(prop_datum *prop)
 {
     bool allow = false;
-    if (k_prop_type_info[prop->type].update_policy == 1
+    if (global_prop_types[prop->type].update_policy == 1
         && game_time_get() > ((prop_datum *)prop)->state.last_update_time)
         allow = true;
     return allow;
@@ -2380,7 +2380,7 @@ void actor_perception_refresh_danger_zone(long actor_index)
 
 static __forceinline bool actor_perception_prop_acknowledged_once(const prop_ref_datum *prop_ref)
 {
-    const prop_type *type = &k_prop_type_info[prop_ref->type];
+    const prop_type *type = &global_prop_types[prop_ref->type];
     prop_datum *prop = datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index);
     bool acknowledged_once = false;
     if (prop->status == 1 && type->update_policy == 0)
@@ -2441,7 +2441,7 @@ void actor_perception_update(long actor_index)
                 refresh_status = true;
                 status_refreshed = true;
             } else {
-                prop_ref->status_refresh_timer += k_prop_type_info[prop_ref->type].refresh_weight;
+                prop_ref->status_refresh_timer += global_prop_types[prop_ref->type].refresh_weight;
                 if (iterator.index == actor->target_prop_index)
                     prop_ref->status_refresh_timer += 25;
             }
@@ -2454,7 +2454,7 @@ void actor_perception_update(long actor_index)
                 prop_ref->state_refresh_timer = 0;
                 state_refreshed = true;
             } else {
-                prop_ref->state_refresh_timer += k_prop_type_info[prop_ref->type].refresh_weight;
+                prop_ref->state_refresh_timer += global_prop_types[prop_ref->type].refresh_weight;
                 if (iterator.index == actor->target_prop_index)
                     prop_ref->state_refresh_timer += 25;
             }

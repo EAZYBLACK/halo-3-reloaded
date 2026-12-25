@@ -815,14 +815,14 @@ bool user_interface_networking_enter_pregame_location(long game_mode)
         success = false;
         if (network_squad_session_set_ui_game_mode((e_gui_game_mode)game_mode))
         {
-            gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, game_mode);
+            gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, game_mode);
             if (user_interface_squad_exists())
             {
                 c_gui_pregame_setup_manager::set_default_privacy((e_gui_game_mode)game_mode, is_new_session);
                 success = true;
             }
         }
-        g_pregame_setup_manager.m_start_countdown_when_ready = false;
+        g_gui_pregame_setup_manager.m_start_countdown_when_ready = false;
     }
     return success;
 }
@@ -1240,4 +1240,4 @@ void c_gui_pregame_setup_manager::set_selected_item(
     }
 }
 
-c_gui_pregame_setup_manager g_pregame_setup_manager;
+c_gui_pregame_setup_manager g_gui_pregame_setup_manager;

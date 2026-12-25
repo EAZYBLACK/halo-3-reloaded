@@ -166,7 +166,7 @@ struct prop_prop_ref_iterator { long index; long next_index; };
 
 
 /* Data arrays live in thread-local storage; the elements start at data. */
-// @address 0x74d2b8 k_prop_type_info
+// @address 0x74d2b8 global_prop_types
 
 
 
@@ -174,7 +174,7 @@ struct prop_prop_ref_iterator { long index; long next_index; };
 bool prop_should_refresh_status(prop_ref_datum *prop_ref)
 {
   prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref->prop_index);
-  const prop_type *type = &k_prop_type_info[(int)prop_ref->type];
+  const prop_type *type = &global_prop_types[(int)prop_ref->type];
   bool result = false;
   if (!(prop->status == 1 && type->update_policy == 0)) {
     if (prop->status != 1 || type->track_policy >= 2 || prop->player != 0)
@@ -1408,7 +1408,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short refresh_type
         }
 
         if (object_pathfinding_immediate(object_index))
-            prop_find_pathfinding_location_internal(g_updating_actor_index, object_index, state);
+            prop_find_pathfinding_location_internal(global_updating_actor_index, object_index, state);
         else
             state->pathfinding_data_valid = false;
 
@@ -1472,12 +1472,12 @@ bool prop_acknowledge(long actor_index, long prop_ref_index, bool p2)
     bool no_knowledge = !pref->status;
     pref->type = (signed char)prop->type;
     bool in_range = pref->status >= 1 ? pref->status <= 2 : false;
-    if (!p2 && k_prop_type_info[pref->type].track_policy != 2)
+    if (!p2 && global_prop_types[pref->type].track_policy != 2)
         p2 = true;
     pref->status = p2 ? 1 : 3;
     if (!in_range)
     {
-        if (prop->status <= 0 && k_prop_type_info[prop->type].acknowledgement_policy == 1)
+        if (prop->status <= 0 && global_prop_types[prop->type].acknowledgement_policy == 1)
         {
             prop->status = 1;
             prop_state_refresh(&prop->state, prop->object_index, -1, 0);
@@ -1488,7 +1488,7 @@ bool prop_acknowledge(long actor_index, long prop_ref_index, bool p2)
         if (actor_perception_find_sense_position(actor_index, &target_data.body_position, &sense_data))
         {
             actor_prop_state_refresh(actor_index, prop_ref_index, &sense_data, &target_data, true);
-            if (k_prop_type_info[pref->type].track_policy == 2 && pref->tracking_index == -1 &&
+            if (global_prop_types[pref->type].track_policy == 2 && pref->tracking_index == -1 &&
                 prop_track_weight(prop_ref_index) > datum_get<actor_datum>(actor_data, actor_index)->min_trackable_weight &&
                 prop_track(actor_index, prop_ref_index) != -1)
                 actor_prop_state_refresh(actor_index, prop_ref_index, &sense_data, &target_data, true);

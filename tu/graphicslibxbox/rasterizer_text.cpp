@@ -1,7 +1,7 @@
 // graphicslibxbox/rasterizer_text.obj: from the records 0x18a118 0x18a1e8 0x18b558 0x191b20 0x191be8 0x191c80 0x191eb0 0x191ee0 0x191fa8 0x192118 0x454c38 0x454cb8 0x454d98 0x454e40 0x454f20 0x4550d0 0x4556f0 0x4556f8 0x4557b8 0x4557f8 0x455920 0x455a58 0x46a628 0x46a7f0 0x46ac20 0x46adf0 0x46aee0
 // @compiler xdk6021
 // @flags /TP /O2 /Oc
-// @address 0x96bb2c ?g_thread_crashed@@3PAVc_interlocked_long@@A
+// @address 0x96bb2c ?g_crashed_thread_signal@@3PAVc_interlocked_long@@A
 // @address 0x75042c g_interface_aspect_ratio_scaling
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
@@ -822,7 +822,7 @@ bool c_rasterizer_draw_string::draw(c_font_cache_base *font_cache, const utf32 *
     bool result = false;
     if (string && string->character)
     {
-        unsigned char async_usable = ((g_thread_crashed[3].peek() - 1) == 0) ^ 1;
+        unsigned char async_usable = ((g_crashed_thread_signal[3].peek() - 1) == 0) ^ 1;
         if (async_usable && begin_rendering())
         {
         bool drawn = c_draw_string::draw(font_cache, string);
@@ -929,10 +929,10 @@ float g_simple_font_inverse_viewport_width;
 // @address 0x11bd7c4 g_simple_font_inverse_viewport_height
 float g_simple_font_inverse_viewport_height;
 
-// @address 0x8e688c g_tiled_render_x_offset
-// @address 0x8e6890 g_tiled_render_y_offset
-// @address 0x757504 g_tiled_render_x_scale
-// @address 0x757508 g_tiled_render_y_scale
+// @address 0x8e688c g_screenspace_offset_x
+// @address 0x8e6890 g_screenspace_offset_y
+// @address 0x757504 g_screenspace_scale_x
+// @address 0x757508 g_screenspace_scale_y
 }
 
 static __forceinline rectangle2d *rasterizer_text_set_rectangle2d(rectangle2d *rectangle, short y0, short x0, short x1, short y1)
@@ -975,8 +975,8 @@ extern "C" void simple_font_submit_vertices(rasterizer_vertex_screen *vertices, 
     {
         do
         {
-            vertices[i].x = (vertices[i].x * g_tiled_render_x_scale + g_tiled_render_x_offset - 0.5f) * x_scale - 1.0f + x_offset;
-            vertices[i].y = y_offset - ((vertices[i].y * g_tiled_render_y_scale + g_tiled_render_y_offset - 0.5f) * y_scale - 1.0f);
+            vertices[i].x = (vertices[i].x * g_screenspace_scale_x + g_screenspace_offset_x - 0.5f) * x_scale - 1.0f + x_offset;
+            vertices[i].y = y_offset - ((vertices[i].y * g_screenspace_scale_y + g_screenspace_offset_y - 0.5f) * y_scale - 1.0f);
         } while (--i >= 0);
     }
     rasterizer_draw_quads(vertices, vertex_count / 4);
@@ -1647,8 +1647,8 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache_
             long normal = 3;
             do
             {
-                corners[normal].x = (corners[normal].x * g_tiled_render_x_scale + g_tiled_render_x_offset - 0.5f) * x_scale - 1.0f + x_offset;
-                corners[normal].y = y_offset - ((g_tiled_render_y_scale * corners[normal].y + g_tiled_render_y_offset - 0.5f) * y_scale - 1.0f);
+                corners[normal].x = (corners[normal].x * g_screenspace_scale_x + g_screenspace_offset_x - 0.5f) * x_scale - 1.0f + x_offset;
+                corners[normal].y = y_offset - ((g_screenspace_scale_y * corners[normal].y + g_screenspace_offset_y - 0.5f) * y_scale - 1.0f);
                 normal--;
             } while (normal >= 0);
             long vertex_index = triangle_count * 3;

@@ -30,7 +30,7 @@ extern "C" {
 #include "memory/shared_resource_allocator.h"
 extern void *XNotifyCreateListener(unsigned __int64 areas);
 extern void XCustomRegisterDynamicActions(void);
-extern s_memory_pool *g_user_interface_memory_pool;
+extern s_memory_pool *g_ui_memory_pool;
 void XNotifyPositionUI(long value);
 unsigned long XFlushUtilityDrive(void);
 void XLaunchNewImage(const char *, const void *);

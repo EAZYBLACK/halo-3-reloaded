@@ -15,7 +15,7 @@
 #include "memory/data_types.h"
 #include "memory/tls_globals.h"
 #include "physics/havok_monitor_storage.h"
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 // @address 0x115b70 group_filter_is_disabled_shape_vs_phantom_collision
 // @address 0x273c70 ?havok_initialize_collision_filter@@YAPAVphys_group_filter@@XZ
 // @address 0x270378 ?havok_group_soft_surface_sink_class_get@@YA?AW4e_soft_surface_sink_class@@W4e_havok_group@@@Z
@@ -135,7 +135,7 @@ typedef char phys_shape_buffer[512];
 namespace {
 static __forceinline bool havok_collision_filter_is_environment_rigid_body(const phys_rigid_body *body)
 {
-    phys_rigid_body *const *environment_bodies = g_havok_monitor_globals.environment_bodies;
+    phys_rigid_body *const *environment_bodies = g_havok_globals.environment_bodies;
     bool result = false;
     for (long i = 0; i < 16; i++) {
         if (environment_bodies[i] == body) {

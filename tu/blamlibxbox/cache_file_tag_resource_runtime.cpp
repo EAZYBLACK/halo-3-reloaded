@@ -2196,7 +2196,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_initialize(c_cache_file_
     storage->m_game_mode = 0;
     storage->m_cache_file_resource_gestalt_index = -1;
     cache_file_tag_resource_cache_initialize(&storage->m_resource_cache);
-    g_physical_memory_globals.listener = storage;
+    physical_memory_globals.listener = storage;
     cache_file_resource_optional_cache_backend_initialize(&storage->m_optional_cache_backend);
     g_optional_cache_globals.cache_backends[1] = &storage->m_optional_cache_backend;
     storage->m_shared_file_handles = data_new("shared file handles", 5, sizeof(s_cache_file_runtime_definition), 0, (c_allocation_base *)&g_runtime_state_allocation);
@@ -3999,7 +3999,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_dispose_from_old_map(c_c
     manager->m_cache_file_resource_gestalt_index = -1;
     manager->m_listener_storage.reset();
     manager->m_relocations.sort();
-    g_physical_memory_globals.current_stage--;
+    physical_memory_globals.current_stage--;
     cache_file_tag_resource_buffer_clear(&manager->m_region);
 }
 
@@ -4033,13 +4033,13 @@ static __forceinline void *cache_file_tag_get(const tag_header *header, long tag
 }
 static __forceinline void cache_file_tag_resource_physical_memory_push_stage()
 {
-    long next_stage = g_physical_memory_globals.current_stage + 1;
-    g_physical_memory_globals.stages[next_stage] = g_physical_memory_globals.stages[g_physical_memory_globals.current_stage];
-    g_physical_memory_globals.current_stage = next_stage;
+    long next_stage = physical_memory_globals.current_stage + 1;
+    physical_memory_globals.stages[next_stage] = physical_memory_globals.stages[physical_memory_globals.current_stage];
+    physical_memory_globals.current_stage = next_stage;
 }
 static __forceinline c_basic_buffer<void> cache_file_tag_resource_physical_memory_get_stage_buffer()
 {
-    const physical_stage *stage = &g_physical_memory_globals.stages[g_physical_memory_globals.current_stage];
+    const physical_stage *stage = &physical_memory_globals.stages[physical_memory_globals.current_stage];
     char *begin = static_cast<char *>(physical_memory_map_physical_address(stage->begin));
     char *end = static_cast<char *>(physical_memory_map_physical_address(stage->end));
     c_basic_buffer<void> buffer(c_basic_buffer<void>::_uninitialized);

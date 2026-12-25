@@ -5,6 +5,6 @@
 
 extern __declspec(thread) s_main_time_globals *g_main_time_globals;
 
-extern "C" unsigned long g_main_time_throttle_swap_index;
+extern "C" unsigned long g_previous_swap_index;
 
 #endif // MAIN_MAIN_TIME_GLOBALS_H

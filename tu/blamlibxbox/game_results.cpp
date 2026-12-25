@@ -441,9 +441,9 @@ const e_game_results_damage_type_description g_game_results_damage_type_descript
 };
 // @rdata-end
 
-// @address 0x80b964 g_game_results_sort_results
+// @address 0x80b964 g_pgcr_sort_game_results
 extern "C" {
-const c_game_results *g_game_results_sort_results = 0;
+const c_game_results *g_pgcr_sort_game_results = 0;
 }
 
 // @address 0x11bcbc7 g_game_results_player_left
@@ -957,14 +957,14 @@ extern "C" int post_game_carnage_players_sort_proc(const void *a, const void *b)
     int result = 0;
     long first_index = *(const long *)a;
     long second_index = *(const long *)b;
-    const s_game_results_player_data *first_player = &g_game_results_sort_results->players[first_index];
-    const s_game_results_player_data *second_player = &g_game_results_sort_results->players[second_index];
-    if (g_game_results_sort_results->teams_enabled)
+    const s_game_results_player_data *first_player = &g_pgcr_sort_game_results->players[first_index];
+    const s_game_results_player_data *second_player = &g_pgcr_sort_game_results->players[second_index];
+    if (g_pgcr_sort_game_results->teams_enabled)
     {
         long second_team = ((const s_game_results_player_data *)second_player)->configuration.host.team_index;
         long first_team = ((const s_game_results_player_data *)first_player)->configuration.host.team_index;
-        long first_standing = g_game_results_sort_results->teams.team[first_team].standing;
-        long second_standing = g_game_results_sort_results->teams.team[second_team].standing;
+        long first_standing = g_pgcr_sort_game_results->teams.team[first_team].standing;
+        long second_standing = g_pgcr_sort_game_results->teams.team[second_team].standing;
         if (first_standing < second_standing)
             result = -1;
         else if (first_standing > second_standing)
@@ -993,13 +993,13 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
     int result = 0;
     long first_index = *(const long *)a;
     long second_index = *(const long *)b;
-    const s_game_results_player_data *first_player = &g_game_results_sort_results->players[first_index];
-    const s_game_results_player_statistics *first_stats = &g_game_results_sort_results->statistics.player[first_index];
-    const s_game_results_player_data *second_player = &g_game_results_sort_results->players[second_index];
-    const s_game_results_player_statistics *second_stats = &g_game_results_sort_results->statistics.player[second_index];
-    if ((bool)g_game_results_sort_results->teams_enabled)
+    const s_game_results_player_data *first_player = &g_pgcr_sort_game_results->players[first_index];
+    const s_game_results_player_statistics *first_stats = &g_pgcr_sort_game_results->statistics.player[first_index];
+    const s_game_results_player_data *second_player = &g_pgcr_sort_game_results->players[second_index];
+    const s_game_results_player_statistics *second_stats = &g_pgcr_sort_game_results->statistics.player[second_index];
+    if ((bool)g_pgcr_sort_game_results->teams_enabled)
     {
-        switch (g_game_results_sort_results->game_variant.get_game_engine_index())
+        switch (g_pgcr_sort_game_results->game_variant.get_game_engine_index())
         {
         case _game_engine_ctf:
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_ctf_flag_scores);
@@ -1116,8 +1116,8 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
 int game_results_compare_team_score_share(const s_game_results_player_data *a, const s_game_results_player_data *b)
 {
     int result = 0;
-    float a_denominator = (float)g_game_results_sort_results->teams.team[a->configuration.host.team_index].score;
-    float b_denominator = (float)g_game_results_sort_results->teams.team[b->configuration.host.team_index].score;
+    float a_denominator = (float)g_pgcr_sort_game_results->teams.team[a->configuration.host.team_index].score;
+    float b_denominator = (float)g_pgcr_sort_game_results->teams.team[b->configuration.host.team_index].score;
     float a_ratio = a_denominator > 0.0f ? (float)a->score / a_denominator : 0.0f;
     float b_ratio = 0.0f;
     if (b_denominator > 0.0f)
@@ -1294,9 +1294,9 @@ extern "C" void game_results_award_achievements_from_finalized_results(c_game_re
     } while (--remaining);
     if (g_current_game_results.teams_enabled && count > 0)
     {
-        g_game_results_sort_results = &g_current_game_results;
+        g_pgcr_sort_game_results = &g_current_game_results;
         qsort(sorted_indices, count, sizeof(long), post_game_carnage_mvp_sort_proc);
-        g_game_results_sort_results = 0;
+        g_pgcr_sort_game_results = 0;
         game_results_respond_to_single_achievement_update(sorted_indices[0], _achievement_mvp);
     }
 }

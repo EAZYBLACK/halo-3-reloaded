@@ -56,19 +56,19 @@ extern "C" void user_interface_register_global_text_parsers(void)
     g_parse_manager.register_parser(&g_html_font_close_tag_parser, -1);
     g_parse_manager.register_parser(&g_color_tag_parser, -1);
     g_parse_manager.register_parser(&g_color_close_tag_parser, -1);
-    g_parse_manager.register_parser(&g_build_number_tag_parser, -1);
-    g_parse_manager.register_parser(&g_version_number_tag_parser, -1);
-    g_parse_manager.register_parser(&g_controller0_gamertag_tag_parser, -1);
-    g_parse_manager.register_parser(&g_controller1_gamertag_tag_parser, -1);
-    g_parse_manager.register_parser(&g_controller2_gamertag_tag_parser, -1);
-    g_parse_manager.register_parser(&g_controller3_gamertag_tag_parser, -1);
-    g_parse_manager.register_parser(&g_day_of_week_tag_parser, -1);
-    g_parse_manager.register_parser(&g_day_tag_parser, -1);
-    g_parse_manager.register_parser(&g_month_name_tag_parser, -1);
-    g_parse_manager.register_parser(&g_month_tag_parser, -1);
-    g_parse_manager.register_parser(&g_year_tag_parser, -1);
-    g_parse_manager.register_parser(&g_time_hms_tag_parser, -1);
-    g_parse_manager.register_parser(&g_time_hm_tag_parser, -1);
+    g_parse_manager.register_parser(&g_build_number_parser, -1);
+    g_parse_manager.register_parser(&g_version_number_parser, -1);
+    g_parse_manager.register_parser(&g_player0_gamertag_parser, -1);
+    g_parse_manager.register_parser(&g_player1_gamertag_parser, -1);
+    g_parse_manager.register_parser(&g_player2_gamertag_parser, -1);
+    g_parse_manager.register_parser(&g_player3_gamertag_parser, -1);
+    g_parse_manager.register_parser(&g_day_of_week_parser, -1);
+    g_parse_manager.register_parser(&g_day_parser, -1);
+    g_parse_manager.register_parser(&g_month_name_parser, -1);
+    g_parse_manager.register_parser(&g_month_parser, -1);
+    g_parse_manager.register_parser(&g_year_parser, -1);
+    g_parse_manager.register_parser(&g_time_hours_mins_seconds_parser, -1);
+    g_parse_manager.register_parser(&g_time_hours_mins_parser, -1);
 }
 
 void user_interface_unregister_global_text_parsers(void)
@@ -83,19 +83,19 @@ void user_interface_unregister_global_text_parsers(void)
     user_interface_text_parser_unregister(&g_html_font_close_tag_parser, -1);
     user_interface_text_parser_unregister(&g_color_tag_parser, -1);
     user_interface_text_parser_unregister(&g_color_close_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_build_number_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_version_number_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_controller0_gamertag_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_controller1_gamertag_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_controller2_gamertag_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_controller3_gamertag_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_day_of_week_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_day_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_month_name_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_month_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_year_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_time_hms_tag_parser, -1);
-    user_interface_text_parser_unregister(&g_time_hm_tag_parser, -1);
+    user_interface_text_parser_unregister(&g_build_number_parser, -1);
+    user_interface_text_parser_unregister(&g_version_number_parser, -1);
+    user_interface_text_parser_unregister(&g_player0_gamertag_parser, -1);
+    user_interface_text_parser_unregister(&g_player1_gamertag_parser, -1);
+    user_interface_text_parser_unregister(&g_player2_gamertag_parser, -1);
+    user_interface_text_parser_unregister(&g_player3_gamertag_parser, -1);
+    user_interface_text_parser_unregister(&g_day_of_week_parser, -1);
+    user_interface_text_parser_unregister(&g_day_parser, -1);
+    user_interface_text_parser_unregister(&g_month_name_parser, -1);
+    user_interface_text_parser_unregister(&g_month_parser, -1);
+    user_interface_text_parser_unregister(&g_year_parser, -1);
+    user_interface_text_parser_unregister(&g_time_hours_mins_seconds_parser, -1);
+    user_interface_text_parser_unregister(&g_time_hours_mins_parser, -1);
 }
 
 
@@ -309,17 +309,17 @@ c_color_game_tag_parser g_color_tag_parser;
 c_color_close_game_tag_parser g_color_close_tag_parser;
 }
 
-c_magic_string_game_tag_parser g_build_number_tag_parser = c_magic_string_game_tag_parser(L"<build_number", NULL, parse_version_number);
-c_magic_string_game_tag_parser g_version_number_tag_parser = c_magic_string_game_tag_parser(L"<version_number", NULL, parse_version_number);
-c_magic_string_game_tag_parser g_controller0_gamertag_tag_parser = c_magic_string_game_tag_parser(L"<controller0_gamertag", NULL, parse_controller0_gamertag);
-c_magic_string_game_tag_parser g_controller1_gamertag_tag_parser = c_magic_string_game_tag_parser(L"<controller1_gamertag", NULL, parse_controller1_gamertag);
-c_magic_string_game_tag_parser g_controller2_gamertag_tag_parser = c_magic_string_game_tag_parser(L"<controller2_gamertag", NULL, parse_controller2_gamertag);
-c_magic_string_game_tag_parser g_controller3_gamertag_tag_parser = c_magic_string_game_tag_parser(L"<controller3_gamertag", NULL, parse_controller3_gamertag);
-c_magic_string_game_tag_parser g_day_of_week_tag_parser = c_magic_string_game_tag_parser(L"<day_of_week", NULL, parse_day_of_week);
-c_magic_string_game_tag_parser g_day_tag_parser = c_magic_string_game_tag_parser(L"<day", NULL, parse_day);
-c_magic_string_game_tag_parser g_month_name_tag_parser = c_magic_string_game_tag_parser(L"<month_name", NULL, parse_month_name);
-c_magic_string_game_tag_parser g_month_tag_parser = c_magic_string_game_tag_parser(L"<month", NULL, parse_month);
-c_magic_string_game_tag_parser g_year_tag_parser = c_magic_string_game_tag_parser(L"<year", NULL, parse_year);
-c_magic_string_game_tag_parser g_time_hms_tag_parser = c_magic_string_game_tag_parser(L"<time_hms", NULL, parse_time_hours_mins_secs);
-c_magic_string_game_tag_parser g_time_hm_tag_parser = c_magic_string_game_tag_parser(L"<time_hm", NULL, parse_time_hours_mins);
+c_magic_string_game_tag_parser g_build_number_parser = c_magic_string_game_tag_parser(L"<build_number", NULL, parse_version_number);
+c_magic_string_game_tag_parser g_version_number_parser = c_magic_string_game_tag_parser(L"<version_number", NULL, parse_version_number);
+c_magic_string_game_tag_parser g_player0_gamertag_parser = c_magic_string_game_tag_parser(L"<controller0_gamertag", NULL, parse_controller0_gamertag);
+c_magic_string_game_tag_parser g_player1_gamertag_parser = c_magic_string_game_tag_parser(L"<controller1_gamertag", NULL, parse_controller1_gamertag);
+c_magic_string_game_tag_parser g_player2_gamertag_parser = c_magic_string_game_tag_parser(L"<controller2_gamertag", NULL, parse_controller2_gamertag);
+c_magic_string_game_tag_parser g_player3_gamertag_parser = c_magic_string_game_tag_parser(L"<controller3_gamertag", NULL, parse_controller3_gamertag);
+c_magic_string_game_tag_parser g_day_of_week_parser = c_magic_string_game_tag_parser(L"<day_of_week", NULL, parse_day_of_week);
+c_magic_string_game_tag_parser g_day_parser = c_magic_string_game_tag_parser(L"<day", NULL, parse_day);
+c_magic_string_game_tag_parser g_month_name_parser = c_magic_string_game_tag_parser(L"<month_name", NULL, parse_month_name);
+c_magic_string_game_tag_parser g_month_parser = c_magic_string_game_tag_parser(L"<month", NULL, parse_month);
+c_magic_string_game_tag_parser g_year_parser = c_magic_string_game_tag_parser(L"<year", NULL, parse_year);
+c_magic_string_game_tag_parser g_time_hours_mins_seconds_parser = c_magic_string_game_tag_parser(L"<time_hms", NULL, parse_time_hours_mins_secs);
+c_magic_string_game_tag_parser g_time_hours_mins_parser = c_magic_string_game_tag_parser(L"<time_hm", NULL, parse_time_hours_mins);
 

@@ -148,7 +148,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
                     GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller);
                 break;
             case 2:
-                g_pregame_setup_manager.set_selected_item(controller, (c_gui_selected_item const *)item, false, -1);
+                g_gui_pregame_setup_manager.set_selected_item(controller, (c_gui_selected_item const *)item, false, -1);
                 transition_out_with_transition_type(0, _screen_transition_normal);
                 break;
             }

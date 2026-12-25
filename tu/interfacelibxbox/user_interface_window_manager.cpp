@@ -1001,7 +1001,7 @@ bool window_manager_handle_dialog_result_message(const c_dialog_result_message *
         handled = user_interface_networking_dialogs_handle_results(dialog_result_message);
         break;
     case _string_id_pregame_setup_manager:
-        handled = g_pregame_setup_manager.handle_dialog_result(dialog_result_message);
+        handled = g_gui_pregame_setup_manager.handle_dialog_result(dialog_result_message);
         break;
     case _string_id_joining_message:
         handled = user_interface_networking_handle_dialog_result(dialog_result_message);
@@ -2070,7 +2070,7 @@ static __forceinline bool window_manager_session_established(const c_network_ses
 
 
 
-// @address 0x8e6988 g_user_interface_memory_pool
+// @address 0x8e6988 g_ui_memory_pool
 static __forceinline void window_manager_ui_heap_free(s_memory_pool *heap, long handle)
 {
     long header_offset = handle - 16;
@@ -2093,7 +2093,7 @@ static __forceinline void window_manager_memory_pool_block_free(s_memory_pool *p
 }
 static __forceinline s_memory_pool *window_manager_ui_memory_pool()
 {
-    return g_user_interface_memory_pool;
+    return g_ui_memory_pool;
 }
 static __forceinline void window_manager_user_interface_free(const void *pointer)
 {

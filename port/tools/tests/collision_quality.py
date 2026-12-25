@@ -36,7 +36,7 @@ if __name__ == "__main__":
         "struct monitor {",
         "bool dispatcher_initialized;",
         "unsigned char cached_dispatcher[sizeof(phys_dispatcher)];",
-        "} g_havok_monitor_globals{};",
+        "} g_havok_globals{};",
         "void havok_clear_shape_inheritance(phys_dispatcher *) {}",
         "namespace phys_agent_register_util { void register_all_agents(phys_dispatcher *) {} }",
         "enum { PHYS_SHAPE_USER0, PHYS_SHAPE_CONVEX };\n",

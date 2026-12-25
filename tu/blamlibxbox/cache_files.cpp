@@ -432,7 +432,7 @@ float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_c
     switch (type)
     {
     case _scenario_type_campaign:
-        total = k_game_engine_invalid_dead_point.z;
+        total = global_invalid_dead_point.z;
         completed = campaign_progress * total;
     case _scenario_type_multiplayer:
     case _scenario_type_single_player_shared:

@@ -72,7 +72,7 @@ extern "C" {
 extern unsigned int g_effect_render_message_count;
 #include "effects/effect_message_queue_tls.h"
 extern signed char g_main_render_force_default_tuning;
-extern unsigned long g_effect_render_location_count;
+extern unsigned long g_effect_intermediate_location_count;
 extern c_screen_postprocess::s_settings g_main_render_default_postprocess_settings;
 extern bool g_main_render_fence_enabled;
 #include "main/main_render_fence.h"

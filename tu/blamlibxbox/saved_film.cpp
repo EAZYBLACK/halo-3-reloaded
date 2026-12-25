@@ -1017,7 +1017,7 @@ extern "C" wchar_t *levels_get_active_session_map_name(wchar_t *destination, lon
     return destination;
 }
 
-static __forceinline bool mode_is_not_1(const c_interlocked_long *crashed = g_thread_crashed)
+static __forceinline bool mode_is_not_1(const c_interlocked_long *crashed = g_crashed_thread_signal)
 {
   bool result;
   switch (crashed[3].peek()) {
@@ -3205,7 +3205,7 @@ extern "C" bool saved_film_history_revert_internal(long index)
         if (loaded)
         {
             bool ready = false;
-            const c_interlocked_long *crashed = g_thread_crashed;
+            const c_interlocked_long *crashed = g_crashed_thread_signal;
             if (mode_is_not_1(crashed) && (buffer->ready_to_read() || buffer->ready_to_write()))
                 ready = buffer->handle_write_state(crashed);
             if (ready && buffer->set_position(entry->history_file_position))

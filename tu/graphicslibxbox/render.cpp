@@ -162,7 +162,7 @@ c_restricted_section g_restricted_render_memory_section;
 void render_initialize()
 {
 #ifdef HALO3_64BIT
-    // PC 64-bit: host g_cached_object_render_states (2048 entries, matching g_object_render_data_count)
+    // PC 64-bit: host g_cached_object_render_states (2048 entries, matching g_allocated_object_count)
     // alongside expanded s_render_object_globals (~836 KB) and decal pools in Region 4 (6 MB),
     // keeping Region 2 (game_state_buffer, 0x1d0000) free of overflow and deterministic.
     const unsigned long k_restricted_render_bytes = 0x600000;
@@ -406,7 +406,7 @@ void render_dispose_from_old_map()
     if (data != 0 && data->valid)
     {
         data->valid = false;
-        for (long index = 0; index < g_object_render_data_count; ++index)
+        for (long index = 0; index < g_allocated_object_count; ++index)
             ((long *)g_object_render_data)[index] = -1;
     }
     c_transparency_renderer::transparent_sorted_order.clear();

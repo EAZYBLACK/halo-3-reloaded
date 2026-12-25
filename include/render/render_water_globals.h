@@ -19,19 +19,19 @@ extern long g_water_tessellation_primitive_type;
 extern const unsigned int k_water_tessellation_primitive_counts[][2];
 extern bool g_water_interaction_enabled;
 extern int g_water_camera_in_water;
-extern long g_water_part_count;
+extern long g_water_render_structure_part_count;
 extern long g_water_cluster_part_indices[];
 extern int g_water_ripple_write_index;
 extern s_water_ripple_render_state g_water_ripple_render_state;
 extern void *g_water_ripple_update_buffer_address;
 extern unsigned char g_water_refraction_enabled;
-extern real_vector4d g_water_inverse_view_projection_matrix[4];
+extern real_vector4d g_xm_view_proj_inv[4];
 extern float g_render_far_plane;
 extern unsigned char g_water_wireframe_enabled;
 extern void *g_water_ripple_append_buffer_address;
 }
 
-extern "C" long g_water_interaction_last_time;
+extern "C" long g_last_ripple_add_time;
 extern "C" {
 extern long g_rasterizer_current_z_buffer_mode;
 extern long g_rasterizer_alpha_blend_mode;

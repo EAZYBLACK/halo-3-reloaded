@@ -69,5 +69,5 @@ void network_join_add_join_to_queue(c_network_session *session, const transport_
 
 struct s_online_context;
 extern "C" const s_online_context k_network_join_squad_contexts[2];
-extern "C" s_online_context g_network_join_group_contexts[2];
+extern "C" s_online_context g_squad_creation_contexts[2];
 #endif // NETWORKING_LOGIC_NETWORK_JOIN_H

@@ -830,8 +830,8 @@ const char k_recycling_method_name_remove_squads[16] = "remove_squads";
 const char k_recycling_method_name_remove_worst2[16] = "remove_worst2";
 // @address 0x43d58 k_recycling_method_name_remove_worst3
 const char k_recycling_method_name_remove_worst3[16] = "remove_worst3";
-// @address 0x75cb50 g_object_recycling_methods
-s_recycling_filter_functions g_object_recycling_methods[10] = {
+// @address 0x75cb50 g_recycling_filter_functions
+s_recycling_filter_functions g_recycling_filter_functions[10] = {
     { k_recycling_method_name_setup, -1, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))setup_recycling_workspace, 0 },
     { k_recycling_method_name_remove_active0, 4, 0, 0,
@@ -885,10 +885,10 @@ void objects_recycling_update(e_recycling_methods method)
             if (tolerance.test(0)) objects_compact_memory_pool();
             c_recycling_tolerance_flags pressure = recycling_get_target_flags(tolerance);
             if (pressure.value & 15UL) {
-            s_recycling_filter_functions *entry = g_object_recycling_methods;
+            s_recycling_filter_functions *entry = g_recycling_filter_functions;
             unsigned long offset = 0;
             do {
-                if (offset >= sizeof(g_object_recycling_methods)) break;
+                if (offset >= sizeof(g_recycling_filter_functions)) break;
                 if (pressure.value & entry->tolerance_flags_mask) {
                     c_stop_watch stopwatch;
                     stopwatch.start();

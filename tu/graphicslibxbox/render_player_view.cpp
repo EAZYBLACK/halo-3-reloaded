@@ -13,7 +13,7 @@
 #include "rasterizer/rasterizer_device_state.h"
 #include "game/player_control_globals.h"
 #include "rasterizer/rasterizer_surface_globals.h"
-// @address 0x74cd3a g_rasterizer_using_albedo_sampler
+// @address 0x74cd3a g_using_albedo_sampler
 // @address 0x8545f0 g_rasterizer_surface_groups
 #include "game/game_engine_waypoint_constants.h"
 #include "camera/observer_globals_types.h"
@@ -1202,7 +1202,7 @@ extern "C" {
 // @address 0x189948 player_view_render_opaque_objects
 extern "C" void player_view_render_opaque_objects(long p1)
 {
-    c_rasterizer::set_z_buffer_mode(g_rasterizer_using_albedo_sampler ? c_rasterizer::_z_buffer_mode_read : c_rasterizer::_z_buffer_mode_write);
+    c_rasterizer::set_z_buffer_mode(g_using_albedo_sampler ? c_rasterizer::_z_buffer_mode_read : c_rasterizer::_z_buffer_mode_write);
     rasterizer_set_global_shader_parameter(1);
     rasterizer_set_global_shader_parameter(2);
     if (g_render_hiz_stencil_enabled) {
@@ -1501,7 +1501,7 @@ void c_player_view::submit_attachments()
 }
 
 extern "C" {
-// @address 0x74cd3f g_cinematic_letterbox_enabled
+// @address 0x74cd3f g_cinematic_restrict_scissor_rect
 // match: existing callers retain distinct point and vector views.
 
 
@@ -1510,7 +1510,7 @@ extern "C" {
 static __forceinline rectangle2d render_player_view_get_scissor_bounds(const render_camera *camera)
 {
     rectangle2d scissor_bounds = camera->window_pixel_bounds;
-    if (inl_cinematic_in_progress() && g_cinematic_letterbox_enabled)
+    if (inl_cinematic_in_progress() && g_cinematic_restrict_scissor_rect)
     {
         {
             rectangle2d top_bar, bottom_bar;
@@ -2135,14 +2135,14 @@ extern "C" void player_view_resolve_depth_of_field_source(long user_index, const
 #endif
     c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_none);
     c_screen_postprocess::copy(60, (c_rasterizer::e_surface)53, (c_rasterizer::e_surface)55, (c_rasterizer::e_sampler_filter_mode)1,
-        (c_rasterizer::e_sampler_address_mode)1, k_game_engine_invalid_dead_point.z, 1000.0f, k_game_engine_invalid_dead_point.z, 1.0f, &texcoords);
+        (c_rasterizer::e_sampler_address_mode)1, global_invalid_dead_point.z, 1000.0f, global_invalid_dead_point.z, 1.0f, &texcoords);
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)55, 0, 0, 0, 0);
 }
 
 extern "C" {
 
-// @address 0x75a180 g_distortion_occlusion_context
-long g_distortion_occlusion_context = -1;
+// @address 0x75a180 g_distortion_conditional_rendering_index
+long g_distortion_conditional_rendering_index = -1;
 }
 static __forceinline void render_player_view_set_distortion_visible(bool visible) { g_rasterizer_distortion_visible = visible; }
 static __forceinline bool render_player_view_get_distortion_active()
@@ -2195,11 +2195,11 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
         bool special = !c_rasterizer::get_is_tiling_enabled() && layout.window_count == 1;
         rasterizer_setup_targets_distortion(&bounds, special);
         rasterizer_occlusion_submit(k_occlusion_query_type_distortion, 6, 0, player_view->user_index, player_view_handle_occlusion_callback);
-        rasterizer_occlusions_get_result(k_occlusion_query_type_distortion, 0, player_view->user_index, &occlusion_result, &g_distortion_occlusion_context);
-        if (g_distortion_occlusion_context != -1)
-            D3DDevice_BeginConditionalRendering(g_rasterizer_device, g_distortion_occlusion_context);
+        rasterizer_occlusions_get_result(k_occlusion_query_type_distortion, 0, player_view->user_index, &occlusion_result, &g_distortion_conditional_rendering_index);
+        if (g_distortion_conditional_rendering_index != -1)
+            D3DDevice_BeginConditionalRendering(g_rasterizer_device, g_distortion_conditional_rendering_index);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)52, 0, &bounds, bounds.x0, bounds.y0);
-        if (g_distortion_occlusion_context != -1)
+        if (g_distortion_conditional_rendering_index != -1)
             D3DDevice_EndConditionalRendering(g_rasterizer_device);
     }
     c_transparency_renderer::pop_marker();
@@ -2209,13 +2209,13 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
 
 void c_player_view::render_lens_flares()
 {
-    g_rasterizer_using_albedo_sampler = false;
+    g_using_albedo_sampler = false;
     int enabled = true;
     g_rasterizer_device->SetPixelShaderConstantB(0, &enabled, 1);
     rasterizer_occlusions_retrieve(user_index);
     lens_flares_render(view_index);
     bool albedo = rasterizer_is_surface_resolved((c_rasterizer::e_surface)17);
-    g_rasterizer_using_albedo_sampler = albedo;
+    g_using_albedo_sampler = albedo;
     int disabled = !albedo;
     g_rasterizer_device->SetPixelShaderConstantB(0, &disabled, 1);
 }

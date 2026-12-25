@@ -4,7 +4,7 @@
 #include "multithreading/synchronized_value.h"
 #include "multithreading/threads.h"
 #include "multithreading/thread_tls.h"
-// @address 0x96bb08 g_thread_should_exit
+// @address 0x96bb08 g_exit_thread_signal
 #include "sound/sound_manager_types.h"
 #include "math/real_math_types.h"
 #include "math/real_math_constants.h"
@@ -190,7 +190,7 @@ void platform_sound_listener_set_properties(const platform_sound_listener_proper
 
 static __forceinline bool sound_xaudio_xenon_current_thread_should_exit()
 {
-    return g_thread_should_exit[get_current_thread_index()] == 1;
+    return g_exit_thread_signal[get_current_thread_index()] == 1;
 }
 
 static __forceinline long sound_xaudio_xenon_source_count()

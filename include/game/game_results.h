@@ -50,7 +50,7 @@ extern "C" int game_results_compare_team_score_share(const s_game_results_player
 extern "C" void game_results_update_network_statistics(void);
 
 class c_game_results;
-extern "C" const c_game_results *g_game_results_sort_results;
+extern "C" const c_game_results *g_pgcr_sort_game_results;
 
 void game_results_player_vs_player_statistic_increment(long player_absolute_index, long opponent_absolute_index,
     e_game_results_player_vs_player_statistic statistic, long amount);

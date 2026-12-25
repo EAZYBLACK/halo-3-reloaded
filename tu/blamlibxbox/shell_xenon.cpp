@@ -208,20 +208,20 @@ int main(void)
 #else
     physical_memory_system_malloc(0x1a790000, (void *)0xa5470000, 4);
 #endif
-    memset(&g_physical_memory_globals, 0, sizeof(g_physical_memory_globals));
-    g_physical_memory_globals.initialized = 1;
-    g_physical_memory_globals.current_stage = 0;
-    g_physical_memory_globals.begin = 0x05470000;
-    g_physical_memory_globals.end = 0x1fc00000;
-    g_physical_memory_globals.stages[0].begin = 0x05470000;
-    g_physical_memory_globals.stages[0].end = 0x1fc00000;
-    g_physical_memory_globals.stages[0].next_available_zero_allocation = (char *)1;
-    g_physical_memory_globals.stages[0].allocation_count = 0;
-    g_physical_memory_globals.stages[0].fixed_allocation_count = 0;
+    memset(&physical_memory_globals, 0, sizeof(physical_memory_globals));
+    physical_memory_globals.initialized = 1;
+    physical_memory_globals.current_stage = 0;
+    physical_memory_globals.begin = 0x05470000;
+    physical_memory_globals.end = 0x1fc00000;
+    physical_memory_globals.stages[0].begin = 0x05470000;
+    physical_memory_globals.stages[0].end = 0x1fc00000;
+    physical_memory_globals.stages[0].next_available_zero_allocation = (char *)1;
+    physical_memory_globals.stages[0].allocation_count = 0;
+    physical_memory_globals.stages[0].fixed_allocation_count = 0;
     XSetFileCacheSize(0x40000);
-    long next_stage = g_physical_memory_globals.current_stage + 1;
-    g_physical_memory_globals.stages[next_stage] = g_physical_memory_globals.stages[g_physical_memory_globals.current_stage];
-    g_physical_memory_globals.current_stage = next_stage;
+    long next_stage = physical_memory_globals.current_stage + 1;
+    physical_memory_globals.stages[next_stage] = physical_memory_globals.stages[physical_memory_globals.current_stage];
+    physical_memory_globals.current_stage = next_stage;
     __try
     {
         if (shell_initialize(0))
@@ -235,7 +235,7 @@ int main(void)
         main_halt_and_catch_fire();
     }
     physical_memory_stage_pop(1);
-    memset(&g_physical_memory_globals, 0, sizeof(g_physical_memory_globals));
+    memset(&physical_memory_globals, 0, sizeof(physical_memory_globals));
 #if !defined(_XBOX) || defined(__clang__)
     XPhysicalFree(physical_memory_map_physical_address(0x05470000));
 #else
@@ -300,7 +300,7 @@ extern "C" void shell_dispose(void)
 
     data_dispose(g_geometry_globals.manager->m_shared_file_handles);
     g_optional_cache_globals.cache_backends[1] = 0;
-    g_physical_memory_globals.listener = 0;
+    physical_memory_globals.listener = 0;
     cache_file_tag_resource_runtime_dispose(&g_geometry_globals);
     g_optional_cache_globals.cache_users[_optional_cache_user_cache_file_copying].callback = 0;
 
@@ -319,7 +319,7 @@ extern "C" void shell_dispose(void)
     memset(&g_font_globals, 0, sizeof(g_font_globals));
 
 #if !defined(_XBOX) || defined(__clang__)
-    g_thread_should_exit[4].set(1);
+    g_exit_thread_signal[4].set(1);
 #endif
     SetEvent(g_synch_globals.events[2].handle);
     wait_for_thread_to_exit(4, 0xffffffff);
@@ -333,7 +333,7 @@ extern "C" void shell_dispose(void)
     // Both the recorder and the file worker can still reference game memory.
     // Wake a worker parked on an empty queue before joining it.
     port_renderer_shutdown();
-    g_thread_should_exit[3].set(1);
+    g_exit_thread_signal[3].set(1);
     internal_semaphore_release(0);
     wait_for_thread_to_exit(3, 0xffffffff);
 #endif

@@ -34,7 +34,7 @@ extern "C" long g_recycling_critical_memory_threshold;
 extern "C" long g_recycling_tolerance_memory_threshold;
 extern "C" long g_recycling_target_memory_threshold;
 extern "C" const float k_recycling_group_split_threshold;
-extern "C" s_recycling_filter_functions g_object_recycling_methods[10];
+extern "C" s_recycling_filter_functions g_recycling_filter_functions[10];
 extern float k_recycling_min_group_distance_squared;
 
 // Functions defined in tu/objectslibxbox/object_recycling.cpp.

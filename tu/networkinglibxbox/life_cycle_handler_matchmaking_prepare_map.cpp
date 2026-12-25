@@ -86,7 +86,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_prepar
             transition = 1;
             break;
         case _network_session_mode_matchmaking_start:
-            state_manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
+            state_manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
             transition = 2;
             break;
         }

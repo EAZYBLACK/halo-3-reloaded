@@ -60,7 +60,7 @@
 #include "shell/shell.h"
 
 // @flags /TP /O2 /Oc
-// @address 0x7fc254 g_async_file_io_error
+// @address 0x7fc254 g_last_io_error
 // @address 0x8c3f05 g_utility_drive_mounted
 // @address 0x94310 ?cache_file_block_until_not_busy@@YAXXZ
 // @address 0x206030 ?cached_map_file_get_size@@YAKW4e_map_file_index@@@Z
@@ -943,7 +943,7 @@ extern "C" bool map_names_are_equal(const char *path_a, const char *path_b)
 // 0x1f3018
 
 
-static __forceinline void cache_files_windows_report_io_error(bool success) { if (!success) g_async_file_io_error = GetLastError(); }
+static __forceinline void cache_files_windows_report_io_error(bool success) { if (!success) g_last_io_error = GetLastError(); }
 
 // @address 0x2034e8 ?read@s_cache_files_windows_stream_state@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
 bool s_cache_files_windows_stream_state::read(c_basic_buffer<void> source, c_basic_buffer<void> *out)

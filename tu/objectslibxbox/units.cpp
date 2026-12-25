@@ -66,7 +66,7 @@
 #include "sound/game_sound.h"
 #include "units/units.h"
 // @address 0x75d51c g_unit_entering_state_names
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 #include "interface/first_person_weapon_tls.h"
 #include "ai/actor_stimulus.h"
 #include "ai/ai.h"
@@ -6925,7 +6925,7 @@ bool unit_fix_position(long unit_index, long p1, real_point3d const *point, real
     bool result = false;
     s_object_header *header = object_header_get(unit_index);
     unit_datum *unit = (unit_datum *)header->datum;
-    if (g_havok_monitor_globals.rigid_bodies_active)
+    if (g_havok_globals.rigid_bodies_active)
     {
         if (unit->object.parent_object_index == NONE)
         {

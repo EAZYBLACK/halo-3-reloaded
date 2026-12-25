@@ -119,7 +119,7 @@ s_object_broadphase_vtable_globals g_object_broadphase_vtable_globals;
 // @address 0xd28 ??_7c_object_broadphase_ray_cast_callback@@6B@
 // @address 0x349020 ??_Gc_object_broadphase_ray_cast_callback@@UAAPAXI@Z
 // @address 0xa651a0 g_havok_memory_globals
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 class c_object_broadphase_ray_cast_callback : public phys_broadphase_cast_collector
 {
 public:
@@ -380,8 +380,8 @@ static __forceinline void object_broadphase_prepare_thread()
 {
     if (!TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot))
     {
-        TlsSetValue(phys_thread_memory::s_threadMemoryInstance.m_slot, g_havok_monitor_globals.thread_memory);
-        TlsSetValue(phys_monitor_stream::m_instance.m_slot, g_havok_monitor_globals.monitor_stream);
+        TlsSetValue(phys_thread_memory::s_threadMemoryInstance.m_slot, g_havok_globals.thread_memory);
+        TlsSetValue(phys_monitor_stream::m_instance.m_slot, g_havok_globals.monitor_stream);
     }
 }
 // match: 0xaea78: components are stored z, x, y, then w.

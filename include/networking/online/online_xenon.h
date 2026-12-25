@@ -17,6 +17,6 @@ bool online_xenon_user_can_use_file_share(long controller_index);
 bool online_xenon_user_get_unknown5(long controller_index);
 bool online_is_connected_to_live(void);
 
-extern "C" bool g_network_online_connected;
+extern "C" bool g_online_is_connected_to_live;
 
 #endif // NETWORKING_ONLINE_ONLINE_XENON_H

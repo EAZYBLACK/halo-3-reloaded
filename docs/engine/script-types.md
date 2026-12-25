@@ -24,7 +24,7 @@ The type index counts uses across 1,465 [command returns](script-names.md), 2,23
 
 - [`hs_evaluate`](../../tu/blamlibxbox/hs_runtime.cpp#L320) takes the actual type from the script [`parameter->type`](../../tu/blamlibxbox/hs_runtime.cpp#L337), the [`hs_global_get_type`](../../tu/blamlibxbox/hs_runtime.cpp#L343) result or the literal's [`constant_type`](../../tu/blamlibxbox/hs_runtime.cpp#L346). The expression supplies the desired type.
 - [`hs_return`](../../tu/blamlibxbox/hs_runtime.cpp#L576) uses the function or script return type, or void for a script with index −1. It calls [`hs_cast`](../../tu/blamlibxbox/hs_runtime.cpp#L597) when a destination exists. The PC path returns early while applying a host call.
-- [`hs_cast`](../../tu/blamlibxbox/hs_runtime.cpp#L603) takes actual then desired, but the [`g_hs_typecasting_table`](../../tu/blamlibxbox/hs_runtime.cpp#L217) indices are **desired then actual**. The TSV puts the actual type first. Both line columns refer to this runtime source file.
+- [`hs_cast`](../../tu/blamlibxbox/hs_runtime.cpp#L603) takes actual then desired, but the [`g_typecasting_procedures`](../../tu/blamlibxbox/hs_runtime.cpp#L217) indices are **desired then actual**. The TSV puts the actual type first. Both line columns refer to this runtime source file.
 
 ## Dispatch order
 
@@ -38,7 +38,7 @@ The following rows partition all 6,889 ordered pairs. A route describes what thi
 | Object target (65–71), [`actual_type >= 72`](../../tu/blamlibxbox/hs_runtime.cpp#L613) through 78 | 49 | Resolve an object name. |
 | Object target, [`actual_type == 19`](../../tu/blamlibxbox/hs_runtime.cpp#L620) | 7 | Ask the AI helper for an object of the requested type. |
 | Remaining object targets | 511 | [`result = value`](../../tu/blamlibxbox/hs_runtime.cpp#L626) without resolving an object. |
-| [`g_hs_typecasting_table`](../../tu/blamlibxbox/hs_runtime.cpp#L634) with a registered handler | 118 | Call one of 14 conversion functions. |
+| [`g_typecasting_procedures`](../../tu/blamlibxbox/hs_runtime.cpp#L634) with a registered handler | 118 | Call one of 14 conversion functions. |
 | Same table lookup, no registration | 5,472 | The initializer leaves the cell empty. No local fallback exists. |
 
 The last row includes many combinations that a well-formed script may never request. It does **not** count missing implementations. The [Assembly typecasting section](https://github.com/XboxChaos/Assembly/blob/456801a893aff4a3108ce5cb43f2526cd347c597/src/Blamite/Formats/Halo3/H3_Scripting.xml#L5-L50) explicitly lists 19 distinct pairs. All 19 have a route, including 16 handled outside the table. The index preserves duplicate listings with the `castOnly` attribute. A blank reference column gives no evidence about compiler acceptance.

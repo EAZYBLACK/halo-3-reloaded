@@ -716,7 +716,7 @@ void clump_update_player_distance(long index) {
 }
 
 extern "C" {
-// @address 0x74d2b8 k_prop_type_info
+// @address 0x74d2b8 global_prop_types
 }
 static __forceinline prop_view *clump_prop_update_view_get(const prop_ref_datum *ref) {
     prop_view *result=0;
@@ -752,8 +752,8 @@ void clump_prop_update(long clump_index,long prop_index) {
     if(prop->status<1) {
         const void *state=0;
         bool acknowledge=false;
-        if(k_prop_type_info[prop->type].acknowledgement_policy==0) acknowledge=true;
-        else if(k_prop_type_info[prop->type].acknowledgement_policy==1 && best!=-1) { state=prop_state_get_by_index((int)best); acknowledge=true; }
+        if(global_prop_types[prop->type].acknowledgement_policy==0) acknowledge=true;
+        else if(global_prop_types[prop->type].acknowledgement_policy==1 && best!=-1) { state=prop_state_get_by_index((int)best); acknowledge=true; }
         if(acknowledge) clump_prop_update_acknowledge(prop,state);
     }
 }
@@ -809,7 +809,7 @@ void clump_refresh_props(long index)
    p->ignore=((u->unit.unit_flags>>7)&1)!=0;
    if(p->enemy) p->state.preferred_target=((u->unit.unit_flags>>8)&1)!=0;
   }
-  const prop_type *type=&k_prop_type_info[p->type];
+  const prop_type *type=&global_prop_types[p->type];
   if(type->update_policy==0 && p->status==1) prop_state_refresh(&p->state,p->object_index,-1,0);
  }
 }
@@ -1183,7 +1183,7 @@ void clump_new_prop_init(long clump_index,long prop_index,short type,float weigh
  clump_datum *clump=datum_get<clump_datum>(clump_data, clump_index);
  prop_datum *prop=datum_get<prop_datum>(::prop_data, prop_index);
  prop->type=type; prop->importance=weight; prop->salience=0.0f; prop->object_index=object_index; prop->next_prop_index=-1;
- const prop_type *type_definition=&k_prop_type_info[prop->type];
+ const prop_type *type_definition=&global_prop_types[prop->type];
  if(type_definition->acknowledgement_policy==0) prop->status=1; else prop->status=0;
  prop->forced_retention_time=-1; prop->first_prop_ref_index=-1;
  object_datum *object=(object_datum *)datum_get<s_object_header>(object_header_data, prop->object_index)->datum;

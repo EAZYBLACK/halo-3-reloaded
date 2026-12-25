@@ -596,7 +596,7 @@ static __forceinline void sound_manager_sound_playback_controllers_dispose()
 // @address 0x1b2358 ?sound_dispose@@YAXXZ
 void sound_dispose()
 {
-    if (--g_sound_initialization_count == 0) {
+    if (--g_sound_manager_reference_count == 0) {
 #if !defined(_XBOX) || defined(__clang__)
         // Voice callbacks borrow cache data. Release voices and join the
         // mixer before disposing their samples and allocation records.
@@ -863,9 +863,9 @@ enum e_sound_impulse_new_failure_reason;
 struct s_xaudio_source_state;
 struct s_location;
 /* ---- TLS and globals ---- */
-// @address 0x7f2e1c g_sound_initialization_count
+// @address 0x7f2e1c g_sound_manager_reference_count
 #if !defined(_XBOX) || defined(__clang__)
-long g_sound_initialization_count;
+long g_sound_manager_reference_count;
 #endif
 
 // @address 0x76b6f0 g_sound_master_gain
@@ -3086,7 +3086,7 @@ void sound_idle(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // A blocking file close can pump idle work during shell teardown.
-    if (!g_sound_manager_globals || g_sound_initialization_count <= 0 || g_thread_should_exit[5].peek())
+    if (!g_sound_manager_globals || g_sound_manager_reference_count <= 0 || g_exit_thread_signal[5].peek())
         return;
 #endif
     unsigned long now = GetTickCount();
@@ -3996,7 +3996,7 @@ static __forceinline bool sound_manager_sound_voice_manager_initialize(const s_s
 // @address 0x1b2028 ?sound_initialize@@YAXXZ
 void sound_initialize()
 {
-    if (!g_sound_initialization_count) {
+    if (!g_sound_manager_reference_count) {
 #ifdef HALO3_64BIT
         s_sound_manager_globals *manager = (s_sound_manager_globals *)runtime_state_malloc("", "", (long)sizeof(s_sound_manager_globals));
 #else
@@ -4089,7 +4089,7 @@ void sound_initialize()
         }
     }
 
-    g_sound_initialization_count++;
+    g_sound_manager_reference_count++;
     main_status("sound", "init done");
 }
 /* ==== sound impulse gating ==== */

@@ -73,7 +73,7 @@ extern "C" {
 
 }
 extern "C" {
-// @address 0x829706 g_network_online_connected
+// @address 0x829706 g_online_is_connected_to_live
 
 }
 
@@ -98,7 +98,7 @@ bool online_is_connected_to_live(void)
         }
     }
 
-    return ethernet_available && online_user_found && g_network_online_connected;
+    return ethernet_available && online_user_found && g_online_is_connected_to_live;
 }
 
 extern "C" {
