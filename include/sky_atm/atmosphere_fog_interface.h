@@ -8,6 +8,7 @@ struct s_game_cluster_bit_vectors;
 class c_atmosphere_fog_interface
 {
 public:
+    static long m_last_custom_index;
     static s_weighted_atmosphere_parameters m_default_parameters;
 
     static void set_constant(const s_weighted_atmosphere_parameters *, bool, bool);

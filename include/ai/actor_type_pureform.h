@@ -15,7 +15,7 @@ struct actor_type_pureform_preference
 };
 
 extern "C" {
-extern actor_type_pureform_preference k_pureform_distance_preferences[3];
+extern actor_type_pureform_preference pureform_preferences[3];
 }
 
 e_pureform actor_get_current_form(long actor_index);

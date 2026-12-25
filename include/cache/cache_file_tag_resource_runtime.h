@@ -165,7 +165,7 @@ struct s_tag_resource_handler_entry
     void *(*get_context)(void);
 };
 extern "C" { extern const s_tag_resource_handler_entry k_tag_resource_handler_table[2]; }
-extern "C" { extern c_asynchronous_io_arena g_asynchronous_io_arena; }
+extern "C" { extern c_asynchronous_io_arena g_cache_file_io_arena; }
 
 // Runtime cache construction and shared state.
 struct s_cache_file_tag_resource_runtime_cache_storage;

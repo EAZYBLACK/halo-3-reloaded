@@ -890,8 +890,8 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
         m_synchronous_catchup_buffer_offset = 0;
         m_synchronous_catchup_stage = 1;
         m_catchup_start = world->m_next_update_number;
-        if (g_network_time_globals.time_locked)
-            time = g_network_time_globals.time_locked_timestamp;
+        if (network_time_globals.time_locked)
+            time = network_time_globals.time_locked_timestamp;
         else
             time = GetTickCount();
         m_synchronous_catchup_time_of_last_activity = time;
@@ -910,9 +910,9 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
 }
 
 
-// @address 0x7ce554 g_simulation_catchup_threshold
-long g_simulation_catchup_threshold = 2560;
-long g_simulation_catchup_bandwidth_limit = g_simulation_catchup_threshold;
+// @address 0x7ce554 k_synchronous_client_catchup_maximum_item_size
+long k_synchronous_client_catchup_maximum_item_size = 2560;
+long k_synchronous_client_catchup_gamestate_block_size = k_synchronous_client_catchup_maximum_item_size;
 static __forceinline s_game_state_compressed_buffer *simulation_view_game_state_get_compressor()
 {
     return &game_state_globals.compressed;
@@ -947,10 +947,10 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
             view->kill_view(_simulation_view_reason_synchronous_catchup_failed);
         } else {
             bool complete = false;
-            long minimum_space = g_simulation_catchup_threshold * 3 / 2;
+            long minimum_space = k_synchronous_client_catchup_maximum_item_size * 3 / 2;
             for (;;) {
                 if (simulation_view_channel_get_message_space_available(view->m_channel) < minimum_space || complete) break;
-                view->m_synchronous_catchup_time_of_last_activity = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+                view->m_synchronous_catchup_time_of_last_activity = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
                 switch (view->m_synchronous_catchup_stage) {
                 case 1: {
                     struct { unsigned char type; char pad[3]; long index; long reserved[2]; } message;
@@ -964,7 +964,7 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
                 case 3: {
                     long *attempt = &view->m_synchronous_catchup_buffer_offset;
                     long offset = *attempt;
-                    long count = g_simulation_catchup_bandwidth_limit;
+                    long count = k_synchronous_client_catchup_gamestate_block_size;
                     const char *source = simulation_view_game_state_get_buffer(compressor, offset, count, &count);
                     if (count > 0) {
                         s_simulation_view_catchup_message message;
@@ -976,7 +976,7 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
                         view->send_message(_network_message_type_synchronous_gamestate, message.size + 16, &message, false);
                         view->m_synchronous_catchup_buffer_offset = count + view->m_synchronous_catchup_buffer_offset;
                     }
-                    if (count != g_simulation_catchup_bandwidth_limit) view->m_synchronous_catchup_stage = 4;
+                    if (count != k_synchronous_client_catchup_gamestate_block_size) view->m_synchronous_catchup_stage = 4;
                     break;
                 }
                 case 4:

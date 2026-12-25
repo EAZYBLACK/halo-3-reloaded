@@ -35,7 +35,7 @@ struct s_multiplayer_game_hopper_global_storage_base
   __forceinline s_multiplayer_game_hopper_global_storage_base(s_multiplayer_game_hopper_global_storage *self)
   {
     // match: 0x2b7e58: preserve the global address across member constructors.
-    __assume(self == &g_multiplayer_game_hopper_globals);
+    __assume(self == &multiplayer_game_hopper_globals);
   }
 };
 
@@ -72,7 +72,7 @@ struct s_multiplayer_game_hopper_global_storage : s_multiplayer_game_hopper_glob
 
 __forceinline const c_hopper_configuration *multiplayer_game_hoppers_get_current_hopper_configuration()
 {
-  return g_multiplayer_game_hopper_globals.m_current_configuration;
+  return multiplayer_game_hopper_globals.m_current_configuration;
 }
 
 #endif

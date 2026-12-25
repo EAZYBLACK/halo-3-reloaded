@@ -88,9 +88,9 @@ long find_aim_assist_targets_recursive(const aim_assist_parameters *, long, cons
 long aim_assist_compute_targets_from_object(const aim_assist_parameters *, long, long, bool, const real_point3d *,
     const real_vector3d *,
     long, c_static_array<s_aim_assist_target, 64> &);
-extern "C" float k_aim_assist_seated_min_angle;
+extern "C" float k_3rd_person_player_deviation_angle;
 
-extern const aim_assist_parameters *g_aim_assist_parameters;
+extern const aim_assist_parameters *qsort_aim_assist_query;
 
 __forceinline void aim_assist_targeting_clear(s_aim_assist_targeting_result *targeting)
 {

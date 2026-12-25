@@ -2,7 +2,7 @@
 // @compiler xdk6130
 // @flags /TP /O2 /J /Oc
 // @address 0x2a4dd8 ?should_draw_hud@c_debug_director@@UBA_NXZ
-// @address 0x764650 k_debug_director_camera_modes
+// @address 0x764650 debug_camera_modes
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 #include "math/matrix_math_types.h"
 #include "memory/tls_globals.h"
@@ -25,7 +25,7 @@
 #include "camera/camera_types.h"
 
 #if !defined(_XBOX) || defined(__clang__)
-e_camera_mode k_debug_director_camera_modes[2] = {_camera_mode_flying, _camera_mode_following};
+e_camera_mode debug_camera_modes[2] = {_camera_mode_flying, _camera_mode_following};
 #endif
 
 static __forceinline void debug_director_flags_set(unsigned long *flags, long bit, bool enabled)
@@ -63,7 +63,7 @@ bool c_debug_director::inhibits_input() const
 // @address 0x2a4e60 ?changed_camera@c_debug_director@@AAAXXZ
 void c_debug_director::changed_camera()
 {
-    set_camera_mode(k_debug_director_camera_modes[m_current_camera_mode_index], 0.0f);
+    set_camera_mode(debug_camera_modes[m_current_camera_mode_index], 0.0f);
     if (get_camera()->get_type() == _camera_mode_flying)
     {
         m_input_inhibited = true;
@@ -96,7 +96,7 @@ void c_debug_director::update(float dt)
             changed_camera();
             mode_button->m_flags |= 1;
         }
-        if (k_debug_director_camera_modes[m_current_camera_mode_index] == _camera_mode_flying)
+        if (debug_camera_modes[m_current_camera_mode_index] == _camera_mode_flying)
         {
             c_abstract_button *facing_button = &buttons[9];
             if (facing_button->down_frames() == 1)
@@ -117,8 +117,8 @@ void c_debug_director::update(float dt)
             if (get_camera()->get_type() == _camera_mode_flying)
             {
                 collision_result collision;
-                test_flags.collision_flags = k_collision_test_camera.collision_flags;
-                test_flags.object_flags = k_collision_test_camera.object_flags | 2;
+                test_flags.collision_flags = _collision_test_for_vehicles_flags.collision_flags;
+                test_flags.object_flags = _collision_test_for_vehicles_flags.object_flags | 2;
                 direction.i = g_observer_globals->observers[m_user_index].camera_result.forward.i * 100.0f;
                 direction.j = g_observer_globals->observers[m_user_index].camera_result.forward.j * 100.0f;
                 direction.k = g_observer_globals->observers[m_user_index].camera_result.forward.k * 100.0f;

@@ -1,5 +1,6 @@
 #ifndef RASTERIZER_RASTERIZER_STATES_H
 #define RASTERIZER_RASTERIZER_STATES_H
+#include "rasterizer/rasterizer.h"
 
 // Functions defined in tu/graphicslibxbox/rasterizer_states.cpp that other units call.
 
@@ -16,10 +17,7 @@ struct D3DDevice;
 
 extern "C" void rasterizer_set_alpha_blend_mode(D3DDevice *device, long alpha_blend_mode);
 
-extern "C" unsigned char g_rasterizer_stencil_ref;
 extern "C" bool g_render_static_lighting_active;
-extern "C" float k_rasterizer_depth_bias_table[];
-extern "C" float k_decal_slope_scale_bias;
 extern "C" long g_rasterizer_sampler_address_modes[26];
 extern "C" unsigned long k_d3d_texture_address_modes[];
 

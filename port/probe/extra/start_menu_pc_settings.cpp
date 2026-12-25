@@ -596,8 +596,8 @@ void controls_map_update()
             const rectangle2d viewport = g_window_manager.m_last_known_viewport_bounds[page->get_render_window()];
             memset(&data, 0, sizeof(data));
             title->assemble_render_data(&data, &viewport, _controller0, true, true, true);
-            view.x = (data.bounds_rect.x0 + viewport.x0) * g_interface_aspect_ratio_scaling.i;
-            view.y = (data.bounds_rect.y0 + viewport.y0) * g_interface_aspect_ratio_scaling.j;
+            view.x = (data.bounds_rect.x0 + viewport.x0) * g_aspect_ratio_scale.i;
+            view.y = (data.bounds_rect.y0 + viewport.y0) * g_aspect_ratio_scale.j;
         }
         view.alpha = (float)(data.color >> 24) / 255.0f;
         if (page->get_name() == k_controls_pane) {

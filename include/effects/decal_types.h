@@ -21,6 +21,7 @@ struct rasterizer_vertex_world
 class c_decal;
 class c_decal {
 public:
+    static bool x_apply_floating_z_bias_always;
     class c_vertex_allocator;
     long m_datum_header;
     long m_definition_block_index;
@@ -42,6 +43,12 @@ public:
     real_point2d m_sprite_size;
     rasterizer_vertex_world m_floating_vertices[4];
     class c_index_allocator;
+    static c_vertex_allocator x_runtime_vertex_allocator;
+    static const c_decal *x_runtime_to_render_this_frame[2][0x400 / 4];
+    static c_index_allocator x_runtime_index_allocator;
+    static c_vertex_allocator x_preplaced_vertex_allocator;
+    static const c_decal *x_preplaced_to_render_this_frame[2][0x700 / 4];
+    static c_index_allocator x_preplaced_index_allocator;
 private:
     c_vertex_allocator *get_vertex_allocator() const;
     c_index_allocator *get_index_allocator() const;
@@ -109,10 +116,6 @@ template<> void c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer
 template<> void c_decal::c_mesh_allocator<c_rasterizer_index_buffer, unsigned short>::initialize_for_game();
 
 extern "C" {
-extern c_decal::c_vertex_allocator g_decal_preplaced_vertex_allocator;
-extern c_decal::c_index_allocator g_decal_preplaced_index_allocator;
-extern c_decal::c_vertex_allocator g_decal_runtime_vertex_allocator;
-extern c_decal::c_index_allocator g_decal_runtime_index_allocator;
 }
 
 #endif

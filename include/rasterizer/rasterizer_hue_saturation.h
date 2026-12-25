@@ -10,10 +10,8 @@ extern "C" void hue_saturation_control_set_hue_saturaton_and_color_filters(const
     float saturation_delta, float brightness, const real_rgb_color *filter, const real_rgb_color *offset);
 
 // The neutral color tweaking (no hue shift, full saturation, white filter) that resets copy from.
-extern c_hue_saturation_control g_default_hue_saturation_parameters;
 
 extern "C" {
-extern c_hue_saturation_control g_hue_saturation_control_exposed_to_hs;
 extern __declspec(thread) c_hue_saturation_control *g_hue_saturation_control_in_gamestate;
 }
 

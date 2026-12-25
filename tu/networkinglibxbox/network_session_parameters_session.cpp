@@ -33,7 +33,7 @@
 // block. Returns whether the game was active.
 
 #include "networking/network_time_access.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 struct s_network_session_remote_join_decode
 {
@@ -185,7 +185,7 @@ bool c_network_session_parameter_session_mode::set(e_network_session_mode mode)
         if (m_data.session_mode != value || (m_flags & 1) == 0) {
             m_data.session_mode = (e_network_session_mode)value;
             m_data.session_mode_sequence_number++;
-            m_data.session_mode_timestamp = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+            m_data.session_mode_timestamp = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
             set_update_required();
         }
         result = true;

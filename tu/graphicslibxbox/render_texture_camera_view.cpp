@@ -34,7 +34,7 @@
 #include "render/render_structure_globals_types.h"
 #include "render/render_object_globals_types.h"
 #include "render/render_texture_camera_view_globals.h"
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 #include "rasterizer/dx9/rasterizer_dx9_device.h"
 #include "rasterizer/rasterizer_render_targets.h"
 #include "render_methods/render_method_submit_globals.h"
@@ -235,20 +235,20 @@ void c_texture_camera_view::render_submit_visibility()
 
 
 extern "C" {
-// @address 0x8e68a7 g_texture_camera_render_active
-unsigned char g_texture_camera_render_active;
+// @address 0x8e68a7 c_texture_camera_view::m_is_rendering_texture_camera
+unsigned char c_texture_camera_view::m_is_rendering_texture_camera;
 // @address 0x75a15c g_render_method_submit_cached_definition_index
 // @address 0x83f770 g_view_stack
 
-// @address 0x750e44 g_texture_camera_exposure
-float g_texture_camera_exposure = 1.0f;
-// @address 0x750e48 g_texture_camera_exposure_multiplier
-float g_texture_camera_exposure_multiplier = 1.0f;
+// @address 0x750e44 g_texture_cam_exposure
+float g_texture_cam_exposure = 1.0f;
+// @address 0x750e48 g_texture_cam_illum_scale
+float g_texture_cam_illum_scale = 1.0f;
 }
-// @address 0x7dc02c g_albedo_buffer_source_texture
-c_rasterizer_texture_ref g_albedo_buffer_source_texture;
-// @address 0x7dc030 g_normal_buffer_source_texture
-c_rasterizer_texture_ref g_normal_buffer_source_texture;
+// @address 0x7dc02c c_rasterizer::m_albedo_texture
+c_rasterizer_texture_ref c_rasterizer::m_albedo_texture;
+// @address 0x7dc030 c_rasterizer::m_normal_texture
+c_rasterizer_texture_ref c_rasterizer::m_normal_texture;
 
 // @rdata 0x820222ec
 static const float k_render_texture_camera_one = 1.0f;
@@ -257,7 +257,7 @@ static const float k_render_texture_camera_zero = 0.0f;
 
 static __forceinline void render_texture_camera_build_simple_lights(c_lights_view *lights)
 {
-    render_lights_iterate_lights(lights, lights->m_user_index, 0, g_player_render_tuning.gpu_dynamic_light_max_count, 0, 1, lights->exposure,
+    render_lights_iterate_lights(lights, lights->m_user_index, 0, c_performance_throttles::m_current_throttles.gpu_dynamic_light_max_count, 0, 1, lights->exposure,
         add_simple_light_callback);
 }
 
@@ -281,8 +281,8 @@ static __forceinline void render_texture_camera_submit_simple_lights(c_lights_vi
 
 static __forceinline void render_texture_camera_set_albedo_buffer_source_texture(c_rasterizer_texture_ref albedo, c_rasterizer_texture_ref normal)
 {
-    g_albedo_buffer_source_texture = albedo;
-    g_normal_buffer_source_texture = normal;
+    c_rasterizer::m_albedo_texture = albedo;
+    c_rasterizer::m_normal_texture = normal;
 }
 
 static __forceinline void render_texture_camera_render_lights(c_lights_view *lights, long user_index,
@@ -292,7 +292,7 @@ static __forceinline void render_texture_camera_render_lights(c_lights_view *lig
     lights->render_target0 = surface_a;
     lights->m_user_index = user_index;
     lights->depth_stencil = surface_c;
-    const s_performance_throttles &settings = g_player_render_tuning;
+    const s_performance_throttles &settings = c_performance_throttles::m_current_throttles;
     render_lights_iterate_lights(
         lights, lights->m_user_index, window_index, settings.cpu_dynamic_light_max_count, 1, 0, lights->exposure, (void (*)(int, int, float,
         void *))render_cpu_light_callback);
@@ -304,8 +304,8 @@ static __forceinline void render_texture_camera_render_lights(c_lights_view *lig
 // @address 0x45fbd8 render_texture_camera_set_exposure_constants
 static void render_texture_camera_set_exposure_constants()
 {
-    float exposure = g_texture_camera_exposure;
-    float multiplier = g_texture_camera_exposure_multiplier;
+    float exposure = g_texture_cam_exposure;
+    float multiplier = g_texture_cam_illum_scale;
 
     real_vector4d constants;
     constants.n[0] = exposure;
@@ -335,7 +335,7 @@ void c_texture_camera_view::render()
     c_texture_camera_view *view = this;
     c_rasterizer_texture_ref texture;
 
-    g_texture_camera_render_active = 1;
+    c_texture_camera_view::m_is_rendering_texture_camera = 1;
     c_view::begin(this);
     g_render_method_submit_cached_definition_index = -1;
     c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
@@ -376,7 +376,7 @@ void c_texture_camera_view::render()
         if (g_user_interface_is_alternate_title)
             render_texture_camera_set_exposure_constants();
         else
-            rasterizer_setup_render_target_globals_with_exposure(g_texture_camera_exposure, g_texture_camera_exposure_multiplier, 7.0f, false);
+            rasterizer_setup_render_target_globals_with_exposure(g_texture_cam_exposure, g_texture_cam_illum_scale, 7.0f, false);
         c_rasterizer::end_high_quality_blend();
         render_texture_camera_submit_simple_lights(&view->m_lights_view);
         c_rasterizer::set_using_albedo_sampler(true);
@@ -432,11 +432,11 @@ void c_texture_camera_view::render()
 
     texture = view->m_texture;
     c_rasterizer::resolve_entire_surface(texture, 0);
-    g_albedo_buffer_source_texture.clear();
-    g_normal_buffer_source_texture.clear();
+    c_rasterizer::m_albedo_texture.clear();
+    c_rasterizer::m_normal_texture.clear();
     g_render_method_submit_cached_definition_index = -1;
     c_view::end();
-    g_texture_camera_render_active = 0;
+    c_texture_camera_view::m_is_rendering_texture_camera = 0;
 }
 
 
@@ -453,17 +453,17 @@ void c_texture_camera_view::render_setup()
     s_cluster_reference cluster;
     view->get_starting_cluster(&cluster);
     atmosphere_fog_interface_compute_cluster_weights(cluster, &view->get_rasterizer_camera()->position);
-    atmosphere_constants_index = -1;
+    c_atmosphere_fog_interface::m_last_custom_index = -1;
     s_weighted_atmosphere_parameters parameters;
     parameters.atmosphere_enabled = false;
     memset(&parameters.sun_intensity, 0, sizeof(parameters) - offsetof(s_weighted_atmosphere_parameters, sun_intensity));
     c_atmosphere_fog_interface::populate_atmosphere_parameters(cluster, &parameters);
     memcpy(&c_atmosphere_fog_interface::m_default_parameters, &parameters, sizeof(parameters));
-    atmosphere_constants_index = -2;
+    c_atmosphere_fog_interface::m_last_custom_index = -2;
     c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
-    if (atmosphere_constants_index != -2)
+    if (c_atmosphere_fog_interface::m_last_custom_index != -2)
     {
-        atmosphere_constants_index = -2;
+        c_atmosphere_fog_interface::m_last_custom_index = -2;
         c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
     }
 }

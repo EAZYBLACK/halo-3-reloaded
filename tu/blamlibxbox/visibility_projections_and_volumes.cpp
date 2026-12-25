@@ -9,7 +9,6 @@
 #include <xboxmath.h>
 #include "visibility/visibility_projections_and_volumes.h"
 #include "math/matrix_math.h"
-#include "math/matrix_math_constants.h"
 #include "math/real_math.h"
 
 
@@ -129,7 +128,7 @@ bool visibility_volume_build(const visibility_projection *projection, long index
         volume->world_vertices[4] = projection->basis_to_world.position;
         volume->world_bounds = k_null_rectangle3d_storage;
         visibility_projections_and_volumes_enclose(&volume->world_bounds, 5, volume->world_vertices);
-        float minus_one = visibility_projections_and_volumes_minus_one;
+        float minus_one = -1.0f;
         float zero = visibility_projections_and_volumes_first_normal(&volume->world_planes[0].normal, minus_one, -volume_rectangle.x0);
         normalize3d(&volume->world_planes[0].normal);
         volume->world_planes[0].distance = zero;
@@ -221,10 +220,6 @@ namespace visibility_projections_and_volumes_constants
 // @rdata 0x82032f30
 static const float visibility_projections_and_volumes_minus_one = -1.0f;
 }
-#else
-// this unit, rasterizer_states and visibility_portal_traversal read the extern "C" one from
-// visibility/visibility_projections_and_volumes.h; the namespace-scope static above is a different object
-const float visibility_projections_and_volumes_minus_one = -1.0f;
 #endif
 // @rdata 0x82022578
 const float visibility_projections_and_volumes_zero = 0.0f;

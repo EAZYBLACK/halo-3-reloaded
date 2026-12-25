@@ -220,8 +220,8 @@ bool c_sandbox_budget_items_datasource::get_string_id_value(long element_handle,
 // 0x4a6bb0: focuses the screen's budget list on its current selection.
 
 extern "C" {
-// @address 0x74fdf4 g_sandbox_menu_focused_handle
-long g_sandbox_menu_focused_handle = -1;
+// @address 0x74fdf4 local_last_selected_element_handle
+long local_last_selected_element_handle = -1;
 }
 
 static __forceinline c_gui_list_widget *gui_screen_sandbox_menu_get_child_list_widget(c_gui_screen_widget *screen, long name)
@@ -356,7 +356,7 @@ void c_sandbox_object_menu_screen_widget::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
     gui_screen_widget_load_display_group_by_name(this, 0, m_category);
-    long index = g_sandbox_menu_focused_handle;
+    long index = local_last_selected_element_handle;
     if (index != -1)
     {
         c_gui_list_widget *list_widget = gui_screen_sandbox_menu_get_child_list_widget(this, m_category);
@@ -367,7 +367,7 @@ void c_sandbox_object_menu_screen_widget::post_initialize()
     }
 }
 
-// @address 0x8e69ac g_gui_last_dialog_name
+// @address 0x8e69ac local_last_selected_category
 
 static __forceinline c_gui_data *gui_screen_sandbox_menu_find_data(c_gui_screen_widget *screen, long name)
 {
@@ -406,9 +406,9 @@ void c_sandbox_object_menu_screen_widget::initialize_datasource()
             }
         }
     }
-    if (g_gui_last_dialog_name)
+    if (local_last_selected_category)
     {
-        long selected = gui_data_find_element_handle_from_string_id_value(categories, 668, g_gui_last_dialog_name);
+        long selected = gui_data_find_element_handle_from_string_id_value(categories, 668, local_last_selected_category);
         if (selected != -1 && categories->get_string_id_value(selected, 668, &m_category))
         {
             c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, 254);
@@ -595,8 +595,8 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
                 }
             }
             handled = true;
-            g_gui_last_dialog_name = m_category;
-            g_sandbox_menu_focused_handle = item->get_element_handle();
+            local_last_selected_category = m_category;
+            local_last_selected_element_handle = item->get_element_handle();
             transition_out_with_transition_type(0, _screen_transition_normal);
         }
     }

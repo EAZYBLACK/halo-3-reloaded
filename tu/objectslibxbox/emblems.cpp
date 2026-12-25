@@ -27,8 +27,8 @@
 
 // Zeroed 8-byte object: the emblem setter writes all 8 bytes; the object and
 // render-method function evaluators read the first 6 back through this object.
-// @address 0x8e649c g_emblem_render_info
-extern "C" { emblem_info g_emblem_render_info; }
+// @address 0x8e649c g_user_interface_emblem_info
+extern "C" { emblem_info g_user_interface_emblem_info; }
 struct fRGBA {
     float red, green, blue, alpha;
     __forceinline fRGBA() {}
@@ -47,9 +47,9 @@ static __forceinline bool emblems_test(const unsigned char *flags, long bit) {
     bool result = (*flags & (1 << bit)) != 0;
     return result;
 }
-// match: 0x37d188: __restrict keeps r9/r10 with flags lbz between ld and std to g_emblem_render_info; without it regs recolor r10/r11 and std hoists above lbz
+// match: 0x37d188: __restrict keeps r9/r10 with flags lbz between ld and std to g_user_interface_emblem_info; without it regs recolor r10/r11 and std hoists above lbz
 bool emblem_set_render_constants_from_user_interface(const emblem_info *__restrict info) {
-    g_emblem_render_info = *info;
+    g_user_interface_emblem_info = *info;
     bool background = !emblems_test(&info->emblem_info_flags, 0);
     bool primary = emblems_test(&info->emblem_info_flags, 1);
     bool secondary = emblems_test(&info->emblem_info_flags, 2);

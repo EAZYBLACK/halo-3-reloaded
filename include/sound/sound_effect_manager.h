@@ -33,6 +33,6 @@ enum e_sound_effect_refresh_state
     _sound_effect_refresh_stop = 2
 };
 void sound_effect_update_components_internal(long effect_index, e_sound_effect_refresh_state refresh_state);
-extern "C" const s_sound_tracker k_sound_effect_impulse_callbacks;
+extern "C" const s_sound_tracker g_sound_effect_origin_tracker;
 
 #endif // SOUND_SOUND_EFFECT_MANAGER_H

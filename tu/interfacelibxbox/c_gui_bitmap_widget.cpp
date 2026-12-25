@@ -786,7 +786,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             vertices[3].x = bounds.vertex[1].x;
             vertices[3].y = bounds.vertex[1].y;
             calculate_aspect_ratio_scaling();
-            real_vector2d scale = g_interface_aspect_ratio_scaling;
+            real_vector2d scale = g_aspect_ratio_scale;
             rasterizer_scale_screen_vertices(vertices, 4, &scale);
             parameters.map_wrapped[0] = render_data->texture_uv_offset.x != 0.0f || render_data->texture_uv_offset.y != 0.0f;
             parameters.map_texture_scale[0].i = parameters.map_texture_scale[0].j = 1.0f;

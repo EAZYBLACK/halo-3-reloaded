@@ -8,8 +8,8 @@
 extern "C" {
 extern long g_network_frame_rate_update_time;
 extern bool g_online_is_connected_to_live;
-extern bool g_network_squad_map_loading;
-extern long g_network_session_current_map_id;
+extern bool g_last_network_map_failed_to_load_for_non_matchmaking;
+extern long g_last_network_map;
 }
 
 struct s_life_cycle_globals;
@@ -27,7 +27,7 @@ static __forceinline bool network_session_interface_has_gamestate_bonus()
 
 static __forceinline long network_session_interface_get_online_url_version()
 {
-    return g_online_url_version;
+    return g_online_url_hopper_directory_key;
 }
 
 #endif // NETWORKING_LOGIC_NETWORK_SESSION_INTERFACE_GLOBALS_H

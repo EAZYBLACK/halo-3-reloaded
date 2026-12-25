@@ -193,7 +193,6 @@
 #include "cseries/read_write_barrier.h"
 #include "physics/character_physics_ground_helpers.h"
 #include "structures/structure_marker_types.h"
-#include "rasterizer/rasterizer_depth_bias.h"
 #include "objects/object_animation.h"
 #include "math/integer_math_bit_vectors.h"
 #include "physics/havok_object_acceleration.h"
@@ -230,7 +229,7 @@
 // @address 0x1201eb0 object_globals
 // @address 0x1201e0c collideable_object_cluster_partition
 // @address 0x1201e18 noncollideable_object_cluster_partition
-// @address 0x75e330 g_widget_types
+// @address 0x75e330 widget_type_definitions
 // @address 0x1201e08 g_object_memory_pool
 // @address 0x1202030 g_object_name_list
 // @flags /TP /O2 /Oc
@@ -359,7 +358,7 @@ extern "C" {
 
 
 
-// @address 0x75d040 g_object_types_deleted_player_mask
+// @address 0x75d040 g_object_types_with_deleted_player_handlers_mask
 // @address 0x336b0 g_object_world_coordinate_bounds
 }
 
@@ -1021,8 +1020,8 @@ static __forceinline bool objects_location_valid(const s_location *location)
 bool object_force_inside_bsp(long object_index, const real_point3d *point, long ignore_object_index)
 {
     s_collision_test_flags flags;
-    flags.collision_flags = k_collision_test_structure.collision_flags | (1 << 17);
-    flags.object_flags = k_collision_test_structure.object_flags;
+    flags.collision_flags = _collision_test_structure_geometry_flags.collision_flags | (1 << 17);
+    flags.object_flags = _collision_test_structure_geometry_flags.object_flags;
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     collision_result collision;
     bool success = false;
@@ -1106,7 +1105,7 @@ void object_detach(long object_index)
 }
 
 // 0x110b68
-// @address 0x75cc4c g_object_types_deleted_object_mask
+// @address 0x75cc4c g_object_types_with_deleted_object_handlers_mask
 static __forceinline void objects_object_type_handle_deleted_object(long object_index, long deleted_object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
@@ -1136,7 +1135,7 @@ static __forceinline s_multiplayer_object_properties *try_get_multiplayer_proper
 void objects_handle_deleted_player(long player_index)
 {
     c_object_iterator<object_datum> iterator;
-    iterator.begin(g_object_types_deleted_player_mask, 0);
+    iterator.begin(g_object_types_with_deleted_player_handlers_mask, 0);
     while (iterator.next()) {
         object_type_definition *type_definition = object_type_definitions[object_get(iterator.get_index())->identifier_type];
         for (short part_index = 0; type_definition->part_definitions[part_index]; ++part_index) {
@@ -1172,7 +1171,7 @@ bool c_object_iterator_base::object_iterator_next_internal(void)
 void objects_handle_deleted_object(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    unsigned long type_mask = object_type_definitions[object->identifier_type]->deleted_object_notification_mask & g_object_types_deleted_object_mask;
+    unsigned long type_mask = object_type_definitions[object->identifier_type]->deleted_object_notification_mask & g_object_types_with_deleted_object_handlers_mask;
     if (type_mask) {
         c_object_iterator<object_datum> iterator;
         iterator.begin(type_mask, 0);
@@ -3287,7 +3286,7 @@ bool get_marker_position_in_world_space(long object_index, long marker_name, lon
 
 
 
-static widget_type_definition g_widget_types[] = {
+static widget_type_definition widget_type_definitions[] = {
     { 'ant!', 2, antennas_initialize, antennas_initialize_for_new_map,
       antennas_dispose_from_old_map, antennas_dispose, antenna_new, antenna_delete,
       0, (void (*)(float))antennas_update, antenna_render_debug, 0, 0,
@@ -3330,7 +3329,7 @@ static __forceinline void release_object_header(long object_index)
 static __forceinline void objects_widgets_dispose_from_old_map()
 {
     for (short type_index = 0; type_index < 4; type_index++) {
-        widget_type_definition *type = &g_widget_types[type_index];
+        widget_type_definition *type = &widget_type_definitions[type_index];
         if (type->dispose_from_old_map)
             type->dispose_from_old_map();
     }
@@ -3383,7 +3382,7 @@ void objects_dispose_from_old_map()
 static __forceinline void objects_widgets_dispose()
 {
     for (short type_index = 0; type_index < 4; type_index++) {
-        widget_type_definition *type = &g_widget_types[type_index];
+        widget_type_definition *type = &widget_type_definitions[type_index];
         if (type->dispose)
             type->dispose();
     }
@@ -3410,7 +3409,7 @@ static __forceinline void objects_widgets_initialize_for_new_map()
 {
     data_make_valid(g_widget_data);
     for (short type_index = 0; type_index < 4; type_index++) {
-        widget_type_definition *type = &g_widget_types[type_index];
+        widget_type_definition *type = &widget_type_definitions[type_index];
         if (type->initialize_for_new_map)
             type->initialize_for_new_map();
     }
@@ -4211,14 +4210,14 @@ bool unit_compute_function_value(long unit_index, long function_name, long argum
         else if (game_globals->options.game_mode == 3) {
             switch (function_name) {
             case _string_id_emblem_active: function_value = 1.0f; result = true; break;
-            case _string_id_emblem_foreground_index: function_value = (float)g_emblem_render_info.foreground_emblem; result = true; break;
-            case _string_id_emblem_background_index: function_value = (float)g_emblem_render_info.background_emblem; result = true; break;
-            case _string_id_emblem_alternate_foreground_enabled: function_value = (g_emblem_render_info.emblem_info_flags & 1) ? 0.0f : 1.0f; result = true; break;
-            case _string_id_emblem_flip_foreground_image: function_value = (g_emblem_render_info.emblem_info_flags & 2) ? 1.0f : 0.0f; result = true; break;
-            case _string_id_emblem_flip_background_image: function_value = (g_emblem_render_info.emblem_info_flags & 4) ? 1.0f : 0.0f; result = true; break;
-            case _string_id_emblem_primary_color_index: function_value = (float)g_emblem_render_info.primary_color; result = true; break;
-            case _string_id_emblem_secondary_color_index: function_value = (float)g_emblem_render_info.secondary_color; result = true; break;
-            case _string_id_emblem_background_color_index: function_value = (float)g_emblem_render_info.background_color; result = true; break;
+            case _string_id_emblem_foreground_index: function_value = (float)g_user_interface_emblem_info.foreground_emblem; result = true; break;
+            case _string_id_emblem_background_index: function_value = (float)g_user_interface_emblem_info.background_emblem; result = true; break;
+            case _string_id_emblem_alternate_foreground_enabled: function_value = (g_user_interface_emblem_info.emblem_info_flags & 1) ? 0.0f : 1.0f; result = true; break;
+            case _string_id_emblem_flip_foreground_image: function_value = (g_user_interface_emblem_info.emblem_info_flags & 2) ? 1.0f : 0.0f; result = true; break;
+            case _string_id_emblem_flip_background_image: function_value = (g_user_interface_emblem_info.emblem_info_flags & 4) ? 1.0f : 0.0f; result = true; break;
+            case _string_id_emblem_primary_color_index: function_value = (float)g_user_interface_emblem_info.primary_color; result = true; break;
+            case _string_id_emblem_secondary_color_index: function_value = (float)g_user_interface_emblem_info.secondary_color; result = true; break;
+            case _string_id_emblem_background_color_index: function_value = (float)g_user_interface_emblem_info.background_color; result = true; break;
             }
             if (result) {
                 *value = function_value;
@@ -4703,7 +4702,7 @@ void object_delete_recursive(long object_index, bool recursive)
             long datum_index = widget->type_datum_index;
             long next_index = widget->next_widget_index;
             if (datum_index != -1) {
-                widget_type_definition *type = (widget_type_definition *)&g_widget_types[widget->type];
+                widget_type_definition *type = (widget_type_definition *)&widget_type_definitions[widget->type];
                 type->delete_proc(datum_index);
             }
             ::datum_delete(g_widget_data, widget_index);
@@ -4764,7 +4763,7 @@ void objects_initialize(void)
     widget_index = 0;
     g_widget_data = widget_data;
     do {
-        widget_type_definition *e = &g_widget_types[widget_index];
+        widget_type_definition *e = &widget_type_definitions[widget_index];
         if (e->initialize)
             e->initialize();
         widget_index++;
@@ -4778,7 +4777,7 @@ void objects_initialize(void)
     memset(recycling_volumes, 0, sizeof(s_recycling_volumes));
     object_recycling_reset_volume_list();
     g_allocated_object_count = 0x800;
-    object_header_data = data_new("object", 0x800, 16, 0, (c_allocation_base *)&g_object_data_allocator);
+    object_header_data = data_new("object", 0x800, 16, 0, (c_allocation_base *)&g_object_header_data_allocator);
     g_object_memory_pool = memory_pool_new("objects", 0x180000, 1, (unsigned int
         *)&g_object_memory_pool_allocator);
     object_memory_non_gamestate = false;
@@ -4787,11 +4786,11 @@ void objects_initialize(void)
     g_object_render_data = (long *)render_data;
     for (render_index = 0; render_index < render_data_count; render_index++)
         ((int *)render_data)[render_index] = -1;
-    object_globals_new = g_object_broadphase_data_allocator.reserve_memory("object globals", 0, 0x5e64, 0);
+    object_globals_new = g_object_globals_allocator.reserve_memory("object globals", 0, 0x5e64, 0);
     object_globals = (s_object_globals *)object_globals_new;
     memset(object_globals_new, 0, sizeof(s_object_globals));
     memset(g_object_marker_globals, 0, sizeof(s_object_marker_globals) * 2);
-    message_queue_new = g_object_render_message_queue_allocator.reserve_memory("object messaging queue", 0, 0x4104, 4);
+    message_queue_new = g_object_message_queue_allocator.reserve_memory("object messaging queue", 0, 0x4104, 4);
     g_object_message_queue = (t_message_queue<s_object_render_thread_message, 2048> *)message_queue_new;
     ((t_message_queue<s_object_render_thread_message, 2048> *)message_queue_new)->clear();
     g_object_name_list = (long *)g_object_name_list_allocator.reserve_memory("object name list", 0, 0x2000, 0);
@@ -5611,7 +5610,7 @@ typedef char objects_widget_reference_offset[(offsetof(s_structure_bsp_widget_re
 
 static __forceinline widget_type_definition *objects_widget_type_get(short type_index)
 {
-    return (widget_type_definition *)&g_widget_types[type_index];
+    return (widget_type_definition *)&widget_type_definitions[type_index];
 }
 static __forceinline real_point3d *objects39_set_real_point3d(real_point3d *point, float x, float y, float z)
 {
@@ -5808,7 +5807,7 @@ static __forceinline bool objects_lw_spheres_equal(
     float dx_squared = dx * dx;
     float distance = __fsqrts(dy * dy + (dx_squared + dz * dz));
     float delta = new_radius - old_radius;
-    return !(distance + delta < rasterizer_states_mode_5_slope_scale_bias) && distance + delta <= tolerance;
+    return !(distance + delta < -0.1f) && distance + delta <= tolerance;
 }
 static __forceinline real_point3d *objects_lw_bounds_point_from_line(
     const real_point3d *point, const real_point3d *vector, float t, real_point3d *out)
@@ -7692,9 +7691,9 @@ long object_new(object_placement_data *data)
     return object_index;
 }
 
-t_object_render_message_queue_allocation_manager g_object_render_message_queue_allocator;
-t_object_broadphase_data_allocation_manager g_object_broadphase_data_allocator;
-t_object_data_allocation_manager g_object_data_allocator;
+t_object_render_message_queue_allocation_manager g_object_message_queue_allocator;
+t_object_broadphase_data_allocation_manager g_object_globals_allocator;
+t_object_data_allocation_manager g_object_header_data_allocator;
 t_object_name_list_allocation_manager g_object_name_list_allocator;
 t_object_render_data_allocation_manager g_object_render_data_allocator;
 t_object_memory_pool_allocation_manager g_object_memory_pool_allocator;

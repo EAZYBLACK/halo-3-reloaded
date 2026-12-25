@@ -392,12 +392,12 @@ struct s_owner;
 class c_network_observer;
 
 extern "C" {
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 static __forceinline s_network_session13_time_value network_session13_locked_network_time_get()
 {
     s_network_session13_time_value result;
-    result.value = g_network_time_globals.time_locked_timestamp;
+    result.value = network_time_globals.time_locked_timestamp;
     return result;
 }
 enum e_peer_reestablish_state;
@@ -409,7 +409,7 @@ static __forceinline bool network_session_get_alpha_is_locked_down()
     return g_user_interface_is_alpha != 0 && (g_network_configuration.alpha_ui_level == 0 || g_eula_accepted == 0);
 }
 static __forceinline unsigned __int64 network_session_get_local_user_xuid(long user_index) { return
-    g_network_session_interface_globals.users[user_index].player_data.client.xuid; }
+    session_interface_globals.users[user_index].player_data.client.xuid; }
 class c_network_session_manager;
 
 __forceinline void c_network_session_manager::register_session(c_network_session *session)
@@ -536,10 +536,10 @@ bool c_network_session::create_host_session(c_flags<e_session_creation_flags, un
                 if (network_session_interface_get_local_user_identifier(user_index, &player_identifier, false))
                 {
                     unsigned __int64 player_xuid = network_session_get_local_user_xuid(user_index);
-                    bool silver_or_gold_live = g_network_session_interface_globals.users[user_index].player_data.client.is_silver_or_gold_live;
-                    bool online_enabled = g_network_session_interface_globals.users[user_index].player_data.client.is_online_enabled;
-                    bool guest = g_network_session_interface_globals.users[user_index].player_data.client.is_user_created_content_allowed;
-                    bool bot = g_network_session_interface_globals.users[user_index].player_data.client.is_friend_created_content_allowed;
+                    bool silver_or_gold_live = session_interface_globals.users[user_index].player_data.client.is_silver_or_gold_live;
+                    bool online_enabled = session_interface_globals.users[user_index].player_data.client.is_online_enabled;
+                    bool guest = session_interface_globals.users[user_index].player_data.client.is_user_created_content_allowed;
+                    bool bot = session_interface_globals.users[user_index].player_data.client.is_friend_created_content_allowed;
                     e_network_join_refuse_reason refuse_reason = can_accept_player_join_request(
                         &player_identifier, 0, user_index, player_xuid, online_enabled, guest, bot, false);
                     if (refuse_reason == _network_join_refuse_reason_none)
@@ -687,7 +687,7 @@ bool c_network_session::get_secure_key(s_transport_secure_identifier *transport_
 }
 static __forceinline bool network_session5_guide_opened()
 {
-    return g_network_session_interface_globals.peer.disconnected != 0;
+    return session_interface_globals.peer.disconnected != 0;
 }
 extern "C" void network_session_finalize_single_player_add(c_network_session *session, long reason)
 {
@@ -1437,9 +1437,9 @@ e_network_join_refuse_reason c_network_session::peer_request_player_add_status(l
 static __forceinline bool network_session_get_local_user_configuration(long user_index, s_player_configuration *configuration)
 {
     bool result = false;
-    if (g_network_session_interface_globals.users[user_index].user_state == 1)
+    if (session_interface_globals.users[user_index].user_state == 1)
     {
-        memcpy(configuration, &g_network_session_interface_globals.users[user_index].player_data, sizeof(s_player_configuration));
+        memcpy(configuration, &session_interface_globals.users[user_index].player_data, sizeof(s_player_configuration));
         result = true;
     }
     return result;
@@ -1967,8 +1967,8 @@ void c_network_session::check_to_send_peer_join_request(void)
         return;
     long last_time = m_local_state_data.peer_joining.last_join_attempt_timestamp;
     long now;
-    if (g_network_time_globals.time_locked)
-        now = g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        now = network_time_globals.time_locked_timestamp;
     else
         now = GetTickCount();
     if (now - last_time <= g_network_configuration.join_request_interval_msec)

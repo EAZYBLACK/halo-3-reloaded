@@ -27,6 +27,6 @@ struct s_campaign_metagame_runtime_globals_secondary
     s_campaign_metagame_player_slot stats[4];
 };
 typedef char campaign_metagame_player_globals_size[(sizeof(s_campaign_metagame_runtime_globals_secondary) == 0x68) ? 1 : -1];
-extern "C" s_campaign_metagame_runtime_globals_secondary g_campaign_metagame_player_globals;
+extern "C" s_campaign_metagame_runtime_globals_secondary g_campaign_metagame_runtime_globals_secondary;
 
 #endif

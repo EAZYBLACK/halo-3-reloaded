@@ -116,8 +116,8 @@ __forceinline object_type_definition *object_type_definition_get(e_object_type t
 
 // The object types whose handle_deleted_object / handle_deleted_player is set (object_types_initialize builds them).
 extern "C" {
-extern unsigned long g_object_types_deleted_object_mask;
-extern unsigned long g_object_types_deleted_player_mask;
+extern unsigned long g_object_types_with_deleted_object_handlers_mask;
+extern unsigned long g_object_types_with_deleted_player_handlers_mask;
 }
 void object_types_initialize();
 

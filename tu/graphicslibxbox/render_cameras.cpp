@@ -266,8 +266,8 @@ c_curved_hud_test::c_curved_hud_test()
 }
 
 extern "C" {
-// @address 0x74cafe g_render_camera_cinematic_widescreen_scale_enabled
-bool g_render_camera_cinematic_widescreen_scale_enabled = true;
+// @address 0x74cafe g_reduce_widescreen_fov_during_cinematics
+bool g_reduce_widescreen_fov_during_cinematics = true;
 // @address 0x59708 k_render_camera_cinematic_widescreen_scale
 const float k_render_camera_cinematic_widescreen_scale = 0.5625f;
 }
@@ -422,7 +422,7 @@ extern "C" void render_camera_build_view_parameters(
     {
         if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         {
-            if (g_render_camera_cinematic_widescreen_scale_enabled != 0)
+            if (g_reduce_widescreen_fov_during_cinematics != 0)
             {
                 tangent = (initial.tangent * k_observer_default_aspect_ratio) * k_render_camera_cinematic_widescreen_scale;
             }

@@ -1949,9 +1949,9 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
             if (m_requests.count() > 0)
             {
                 int progress_bytes = m_total_bytes;
-                if (g_loading_progress.visible)
+                if (loading_globals.visible)
                 {
-                    g_loading_progress.stage = 2;
+                    loading_globals.stage = 2;
                     loading_update_progress(progress_bytes);
                 }
                 progress_new("loading resources (blocking)");
@@ -1963,10 +1963,10 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
                 std::_Sort(first, last, last - first);
                 has_more_requests = m_reader->request_data(this);
                 progress_done();
-                if (g_loading_progress.visible)
+                if (loading_globals.visible)
                 {
                     loading_update_progress(0);
-                    g_loading_progress.stage = -1;
+                    loading_globals.stage = -1;
                 }
             }
             else

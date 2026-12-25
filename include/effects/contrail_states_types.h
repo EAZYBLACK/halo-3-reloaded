@@ -8,7 +8,6 @@ class c_contrail_location;
 class c_contrail;
 class c_contrail_profile;
 
-extern "C" unsigned long k_contrail_default_used_flags;
 
 // Sixteen cached state values per contrail.
 // March contrail_states.h:107 attests get_state_value; the remaining methods are
@@ -16,6 +15,7 @@ extern "C" unsigned long k_contrail_default_used_flags;
 class c_contrail_states
 {
 public:
+    static unsigned long x_force_used_states;
     c_contrail_states()
     {
         m_contrail_system = 0;
@@ -24,7 +24,7 @@ public:
         m_contrail_profile = 0;
         m_state_values[15] = 0.0f;
         valid_states = 0x8000;
-        used_states = k_contrail_default_used_flags;
+        used_states = c_contrail_states::x_force_used_states;
     }
 
     float get_state_value(long state) const { return m_state_values[state]; }

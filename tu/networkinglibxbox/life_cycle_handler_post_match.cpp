@@ -587,7 +587,7 @@ bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(
     int start_time;
     start_time = handler->m_ready_for_next_match_timer;
     unsigned char time_locked;
-    time_locked = g_network_time_globals.time_locked;
+    time_locked = network_time_globals.time_locked;
     const c_network_session_membership *squad_membership;
     squad_membership = manager->get_active_squad_session()->get_session_membership();
     const c_network_session_membership *group_membership;
@@ -595,12 +595,12 @@ bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(
     int time_value;
     int now;
     if (time_locked != 0) {
-        time_value = g_network_time_globals.time_locked_timestamp;
+        time_value = network_time_globals.time_locked_timestamp;
         now = time_value;
     } else {
         now = GetTickCount();
-        time_value = g_network_time_globals.time_locked_timestamp;
-        time_locked = g_network_time_globals.time_locked;
+        time_value = network_time_globals.time_locked_timestamp;
+        time_locked = network_time_globals.time_locked;
     }
     if (now - start_time >= g_network_configuration.ready_for_next_match_wait_time_milliseconds && squad_membership->all_peers_established() &&
         group_membership->peer_property_flag_test(_peer_property_flag_test_all, _network_session_peer_properties_status_match_ready_for_next_match_bit))
@@ -611,8 +611,8 @@ bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(
                 now = time_value;
             } else {
                 now = GetTickCount();
-                time_value = g_network_time_globals.time_locked_timestamp;
-                time_locked = g_network_time_globals.time_locked;
+                time_value = network_time_globals.time_locked_timestamp;
+                time_locked = network_time_globals.time_locked;
             }
             handler->m_waiting_for_stats_replication_timer = now;
             unsigned short *flags_ref;
@@ -705,10 +705,10 @@ void c_life_cycle_state_handler_post_match::update()
         s_replicated_life_cycle_progress_post_match progress;
         get_state_from_progress(&progress);
         if (progress.countdown_running && progress.countdown_timer == 0) {
-            unsigned long time_locked = g_network_time_globals.time_locked;
+            unsigned long time_locked = network_time_globals.time_locked;
             life_cycle_handler_post_match_flag_set(&m_flags, 6, true);
             network_session_interface_set_peer_status_flag(_network_session_peer_properties_status_match_ready_for_next_match_bit, true);
-            m_ready_for_next_match_timer = time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+            m_ready_for_next_match_timer = time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
         }
     }
     if (squad_session->get_session_membership()->is_leader())

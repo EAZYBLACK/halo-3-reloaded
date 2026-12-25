@@ -33,6 +33,6 @@ typedef char user_interface_main_menu_music_size[(sizeof(c_user_interface_main_m
 
 extern "C" int user_interface_main_menu_music_get_delay(void);
 
-extern "C" bool g_user_interface_main_menu_music_active;
+extern "C" bool g_should_music_be_playing;
 
 #endif // INTERFACE_USER_INTERFACE_MAIN_MENU_MUSIC_H

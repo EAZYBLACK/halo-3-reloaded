@@ -922,10 +922,10 @@ __forceinline void c_chud_equipment_effect_manager::initialize()
 // @address 0x488608 ?initialize@c_chud_manager@@SAXXZ
 void c_chud_manager::initialize()
 {
-    g_chud_widget_data[0] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&chud_user_data_allocator_0);
-    g_chud_widget_data[1] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&chud_user_data_allocator_1);
-    g_chud_widget_data[2] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&chud_user_data_allocator_2);
-    g_chud_widget_data[3] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&chud_user_data_allocator_3);
+    g_chud_widget_data[0] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&g_user_widget_allocator_0);
+    g_chud_widget_data[1] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&g_user_widget_allocator_1);
+    g_chud_widget_data[2] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&g_user_widget_allocator_2);
+    g_chud_widget_data[3] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&g_user_widget_allocator_3);
     c_chud_persistent_global_data *persistent_global_data = (c_chud_persistent_global_data *)
         g_chud_persistent_global_data_allocator.reserve_memory("chud", "persistent user data", sizeof(c_chud_persistent_global_data), 0);
     c_chud_manager::x_persistent_global_data = persistent_global_data;
@@ -1763,8 +1763,8 @@ static __forceinline void chud_damage_flash_get_angles(long unit_index, const re
     euler_angles2d_from_vector3d(angles, &direction);
 }
 
-// @address 0x75043c g_chud_cinematic_strip_tuning
-s_chud_cinematic_strip_tuning g_chud_cinematic_strip_tuning = { -1.5f, 1.0f, 0.17f, 0.03f, -0.1f, 0.05f, 0.8f, 0.6f, 0.1f, 0.2f };
+// @address 0x75043c g_tentacle_config
+s_chud_cinematic_strip_tuning g_tentacle_config = { -1.5f, 1.0f, 0.17f, 0.03f, -0.1f, 0.05f, 0.8f, 0.6f, 0.1f, 0.2f };
 
 
 static __forceinline float chud_strip_scales(long strip_index, float *center_scale, float *width_scale)
@@ -1777,7 +1777,7 @@ static __forceinline float chud_strip_scales(long strip_index, float *center_sca
     float width_offset = 28.274334f;
     s_cortana_globals *cortana_globals = g_cortana_globals;
     long ticks = cortana_globals->cortana_effect_tick;
-    float wave_speed = g_chud_cinematic_strip_tuning.wave_speed;
+    float wave_speed = g_tentacle_config.wave_speed;
     long rate = game_time_globals->tick_rate;
     float phase = (float)strip_index * strip_spacing + (float)ticks * wave_speed / (float)rate;
     *center_scale = (periodic_function_evaluate(function, phase + center_offset) + bias) * half;
@@ -1848,21 +1848,21 @@ extern "C" void cortana_effect_build_tentacle(long strip_index, s_cortana_tentac
     {
         s_cortana_tentacle_point *point = &points[i];
         float t = (float)i / 31.0f;
-        float center = g_chud_cinematic_strip_tuning.center_start +
-            (g_chud_cinematic_strip_tuning.center_end - g_chud_cinematic_strip_tuning.center_start) * t * center_scale;
+        float center = g_tentacle_config.center_start +
+            (g_tentacle_config.center_end - g_tentacle_config.center_start) * t * center_scale;
         float width_t = (float)pow((double)t, 0.5);
-        float wave_phase = g_chud_cinematic_strip_tuning.wave_length * t + phase;
+        float wave_phase = g_tentacle_config.wave_length * t + phase;
         float y = (periodic_function_evaluate(10, wave_phase + 1.0f) - 0.5f) *
-                (g_chud_cinematic_strip_tuning.vertical_amplitude_start +
-                    (g_chud_cinematic_strip_tuning.vertical_amplitude_end - g_chud_cinematic_strip_tuning.vertical_amplitude_start) * t) +
+                (g_tentacle_config.vertical_amplitude_start +
+                    (g_tentacle_config.vertical_amplitude_end - g_tentacle_config.vertical_amplitude_start) * t) +
             center;
         float x = (periodic_function_evaluate(10, wave_phase) - 0.5f) *
-            (g_chud_cinematic_strip_tuning.horizontal_amplitude_start +
-                (g_chud_cinematic_strip_tuning.horizontal_amplitude_end - g_chud_cinematic_strip_tuning.horizontal_amplitude_start) * t);
+            (g_tentacle_config.horizontal_amplitude_start +
+                (g_tentacle_config.horizontal_amplitude_end - g_tentacle_config.horizontal_amplitude_start) * t);
         point->position.x = x;
         point->position.y = y;
-        point->width = g_chud_cinematic_strip_tuning.width_start +
-            (g_chud_cinematic_strip_tuning.width_end - g_chud_cinematic_strip_tuning.width_start) * width_t * width_scale;
+        point->width = g_tentacle_config.width_start +
+            (g_tentacle_config.width_end - g_tentacle_config.width_start) * width_t * width_scale;
     }
     for (long i = 0; i < 32; i++)
     {
@@ -2947,8 +2947,8 @@ unsigned long c_chud_update_user_data::get_sound_flags()
 }
 
 
-// @address 0x8e4a1d g_chud_metagame_debug_enabled
-bool g_chud_metagame_debug_enabled;
+// @address 0x8e4a1d chud_debug_metagame
+bool chud_debug_metagame;
 // @address 0x11bcba8 g_chud_debug_medal_counter
 long g_chud_debug_medal_counter;
 
@@ -3003,7 +3003,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
             {
                 long index = iterator.get_index();
                 s_metagame_state *owner_slot = campaign_metagame_try_and_get_owner_slot(g_campaign_metagame_runtime_globals, index, 1);
-                s_campaign_metagame_player_slot *player_slot = campaign_metagame_try_and_get_player_slot(&g_campaign_metagame_player_globals, index, 1);
+                s_campaign_metagame_player_slot *player_slot = campaign_metagame_try_and_get_player_slot(&g_campaign_metagame_runtime_globals_secondary, index, 1);
                 long slot;
                 if (index == player_index)
                     slot = 0;
@@ -3016,7 +3016,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
                 state->active_player_talking[slot] = false;
                 if (slot == 0)
                 {
-                    state->game_timer = (float)g_campaign_metagame_player_globals.total_elapsed_tick_count * game_time_globals->tick_length / 60.0f;
+                    state->game_timer = (float)g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count * game_time_globals->tick_length / 60.0f;
                     state->transient_score = owner_slot->transient_subtotal;
                     if (owner_slot->transient_scripted_points_timer > 0)
                     {
@@ -3024,7 +3024,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
                         state->active_player_subtotals[slot] -= owner_slot->transient_scripted_points_amount;
                     }
                     state->score_multiplier = campaign_metagame_scenario_subtotal_multiplier_get();
-                    state->time_multiplier = campaign_metagame_get_time_multiplier(g_campaign_metagame_player_globals.total_elapsed_tick_count, 0);
+                    state->time_multiplier = campaign_metagame_get_time_multiplier(g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count, 0);
                     state->multikill_available = owner_slot->multikill_display_timer > 0;
                     state->negative_transient_score = owner_slot->negative_toast_amount;
                     state->negative_transient_score_available = owner_slot->negative_toast_timer > 0;
@@ -3039,7 +3039,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
             }
         }
     }
-    if (g_chud_metagame_debug_enabled)
+    if (chud_debug_metagame)
     {
         state->active_player_talking[0] = true;
         state->active_player_talking[1] = false;
@@ -3698,7 +3698,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
     float vertical_radius = screen_height * 0.8f;
     real_vector2d texture_scale;
     chud_screen_set_vector2d(&texture_scale, (float)(screen_width / 128.0), (float)(screen_height / 128.0));
-    float phase = (float)g_cortana_globals->cortana_effect_tick * g_chud_cinematic_strip_tuning.wave_speed
+    float phase = (float)g_cortana_globals->cortana_effect_tick * g_tentacle_config.wave_speed
         / (float)game_time_globals->tick_rate;
     chud_screen_set_rectangle2d(&bounds, -horizontal_radius, horizontal_radius, -vertical_radius, vertical_radius);
     real_vector2d wave;
@@ -3881,12 +3881,12 @@ static __forceinline float chud_scaled_fade(long user_index, float base_scale)
 {
     return chud_get_scoreboard_fade(user_index) * chud_get_cinematic_fade() * base_scale;
 }
-// @address 0x8e69a4 g_chud_text_render_target_dirty
-bool g_chud_text_render_target_dirty;
+// @address 0x8e69a4 chud_contain_turbulence
+bool chud_contain_turbulence;
 // @address 0x176290 chud_draw_turbulence
 extern "C" void chud_draw_turbulence(long user_index)
 {
-    g_chud_text_render_target_dirty = 0;
+    chud_contain_turbulence = 0;
     if (!chud_should_draw_screen_normal(user_index) || chud_globals == 0 || (unsigned long)user_index > 3)
         return;
 
@@ -3904,8 +3904,8 @@ extern "C" void chud_draw_turbulence(long user_index)
     color.l = 0.0f;
 
     float z_scale = 1.0f;
-    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_rasterizer_depth_bias };
-    union { float as_float; unsigned long as_dword; } depth_bias = { g_rasterizer_depth_bias };
+    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_zero };
+    union { float as_float; unsigned long as_dword; } depth_bias = { g_zero };
     if (g_rasterizer_use_floating_point_z_buffer)
         z_scale = -1.0f;
     if (g_rasterizer_current_z_buffer_mode != 2 || g_rasterizer_use_floating_point_z_buffer != g_rasterizer_current_z_buffer_floating_point)
@@ -3943,7 +3943,7 @@ extern "C" void chud_draw_turbulence(long user_index)
         } while (index != -1);
     }
 
-    if (g_chud_text_render_target_dirty)
+    if (chud_contain_turbulence)
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)58, 0, 0, 0, 0);
 }
 
@@ -4364,7 +4364,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         SET_BIT(update_data->active_flags[4], 10, (bool)((hud_flags >> 2) & 1));
     }
     SET_BIT(update_data->active_flags[4], 11, show_time_remaining);
-    SET_BIT(update_data->active_flags[4], 12, g_simulation_authority_enabled || g_chud_network_status_override);
+    SET_BIT(update_data->active_flags[4], 12, g_network_interface_show_network_quality || g_chud_network_status_override);
 
     c_chud_persistent_user_data *persistent = c_chud_manager::x_persistent_user_data;
     bool training_active = persistent[user_index].m_flags[0];
@@ -4932,22 +4932,22 @@ void c_chud_directional_damage::update(long user_index, float dt)
 
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_0> t_chud_user_data_allocator_0;
-t_chud_user_data_allocator_0 chud_user_data_allocator_0;
+t_chud_user_data_allocator_0 g_user_widget_allocator_0;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_1> t_chud_user_data_allocator_1;
-t_chud_user_data_allocator_1 chud_user_data_allocator_1;
+t_chud_user_data_allocator_1 g_user_widget_allocator_1;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_2> t_chud_user_data_allocator_2;
-t_chud_user_data_allocator_2 chud_user_data_allocator_2;
+t_chud_user_data_allocator_2 g_user_widget_allocator_2;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_3> t_chud_user_data_allocator_3;
-t_chud_user_data_allocator_3 chud_user_data_allocator_3;
+t_chud_user_data_allocator_3 g_user_widget_allocator_3;
 t_chud_persistent_global_data_allocator g_chud_persistent_global_data_allocator;
 
 // @address 0x8129d6 g_chud_network_status_override
 bool g_chud_network_status_override;
-// @address 0x8129d7 g_simulation_authority_enabled
-bool g_simulation_authority_enabled;
+// @address 0x8129d7 g_network_interface_show_network_quality
+bool g_network_interface_show_network_quality;
 // @address 0x8e6936 chud_cortana_debug
 bool chud_cortana_debug;
 // @address 0x8e6980 chud_globals

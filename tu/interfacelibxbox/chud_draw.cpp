@@ -1978,8 +1978,8 @@ void chud_draw_widget_geometry(s_widget_geometry *widget_geometry, real_matrix4x
     normalize3d(&transform[2].xyz);
     g_rasterizer_device->SetPixelShaderConstantF(50, (const float *)transform, 3);
 #if !defined(_XBOX) || defined(__clang__)
-    bool hd_text = has_texture && g_rasterizer_text_glyph_cache.initialized &&
-        widget_geometry->texture_handle == g_rasterizer_text_glyph_cache.handle &&
+    bool hd_text = has_texture && hardware_character_cache_globals.initialized &&
+        widget_geometry->texture_handle == hardware_character_cache_globals.handle &&
         widget_geometry->quad_count > 0 && widget_geometry->quad_count <= 96;
     float screen_scale = hd_text && g_chud_draw_globals.virtual_height > 0.0f && port_ui_hd_text_prepare_atlas() ? magnitude3d(&matrix.left) *
         (g_chud_draw_globals.displayed_window_bounds.y1 - g_chud_draw_globals.displayed_window_bounds.y0) /
@@ -2222,7 +2222,7 @@ extern "C" bool chud_compute_render_data(s_chud_draw_widget_data *draw, s_chud_r
 
         result = true;
         if (text)
-            g_chud_text_render_target_dirty = true;
+            chud_contain_turbulence = true;
     }
     else
     {

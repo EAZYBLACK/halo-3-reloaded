@@ -9,7 +9,7 @@
 
 struct c_screenshots_handler;
 
-extern "C" long g_saved_game_category_size_limits[];
+extern "C" long g_maximum_film_autosave_bytes[];
 
 extern "C" void levels_begin_dlc_enumeration(void);
 extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handler *queue, long item_index);

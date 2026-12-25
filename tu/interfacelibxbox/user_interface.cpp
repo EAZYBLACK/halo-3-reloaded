@@ -300,9 +300,9 @@ c_gui_data *interface_get_global_datasource(long identifier)
 }
 
 extern "C" {
-// @address 0x74c4e1 g_user_interface_main_menu_music_active
+// @address 0x74c4e1 g_should_music_be_playing
 #if !defined(_XBOX) || defined(__clang__)
-bool g_user_interface_main_menu_music_active = true;
+bool g_should_music_be_playing = true;
 #endif
 // @address 0x750434 g_interface_authoring_to_target_dimensions_scaling
 real_vector2d g_interface_authoring_to_target_dimensions_scaling = { 1.0f, 1.0f };
@@ -326,7 +326,7 @@ void c_user_interface_main_menu_music::update()
 {
   update_game_shell_music_state();
   int value = m_game_shell_music_state;
-  if (!g_user_interface_main_menu_music_active)
+  if (!g_should_music_be_playing)
     value = 0;
   bool flags_set = bink_globals.initialized && bink_globals.playing;
   if (flags_set)
@@ -532,9 +532,9 @@ extern "C" bool attract_mode_should_start(void)
                         if (render_is_load_recently_complete())
                             fade = 3000;
                         if (elapsed < (unsigned long)(timeout_ms - fade) || !open)
-                            g_user_interface_main_menu_music_active = true;
+                            g_should_music_be_playing = true;
                         else
-                            g_user_interface_main_menu_music_active = false;
+                            g_should_music_be_playing = false;
                         if (elapsed >= (unsigned long)timeout_ms && open)
                             timeout_expired = true;
                     }
@@ -695,7 +695,7 @@ void user_interface_initialize_for_new_map(void)
     user_interface_update_toast_position();
     if (tls_game_globals()->options.game_mode == 2)
         network_banhammer_test_map_signature(cache_files_get_header()->signature);
-    g_user_interface_networking_globals.start_game_when_ready = 0;
+    user_interface_networking_globals.start_game_when_ready = 0;
     content_catalogue_initialize_for_new_map();
 }
 
@@ -736,12 +736,12 @@ void user_interface_initialize(void)
     g_user_interface_globals.user_interface_shutdown_start_time = -1;
     g_user_interface_globals.active_user_count = 0;
     g_user_interface_globals.campaign_custom_music_warning_shown = 0;
-    memset(&g_user_interface_networking_globals, 0, sizeof(g_user_interface_networking_globals));
-    g_user_interface_networking_globals.current_error_controller_index = -1;
-    g_user_interface_networking_globals.current_screen_name = -1;
-    g_user_interface_networking_globals.active_alert = -1;
-    g_user_interface_networking_globals.active_dialog = -1;
-    g_user_interface_networking_globals.previous_join_alert = -1;
+    memset(&user_interface_networking_globals, 0, sizeof(user_interface_networking_globals));
+    user_interface_networking_globals.current_error_controller_index = -1;
+    user_interface_networking_globals.current_screen_name = -1;
+    user_interface_networking_globals.active_alert = -1;
+    user_interface_networking_globals.active_dialog = -1;
+    user_interface_networking_globals.previous_join_alert = -1;
     g_user_interface_globals.flags.set_bit(3, true);
 }
 
@@ -812,12 +812,12 @@ void user_interface_dispose(void)
       session->disconnect();
     }
   }
-  memset(&g_user_interface_networking_globals, 0, sizeof(g_user_interface_networking_globals));
-  g_user_interface_networking_globals.current_error_controller_index = -1;
-  g_user_interface_networking_globals.current_screen_name = -1;
-  g_user_interface_networking_globals.active_alert = -1;
-  g_user_interface_networking_globals.active_dialog = -1;
-  g_user_interface_networking_globals.previous_join_alert = -1;
+  memset(&user_interface_networking_globals, 0, sizeof(user_interface_networking_globals));
+  user_interface_networking_globals.current_error_controller_index = -1;
+  user_interface_networking_globals.current_screen_name = -1;
+  user_interface_networking_globals.active_alert = -1;
+  user_interface_networking_globals.active_dialog = -1;
+  user_interface_networking_globals.previous_join_alert = -1;
   content_catalogue_dispose();
   internal_critical_section_enter(20);
   if (g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items != 0) {

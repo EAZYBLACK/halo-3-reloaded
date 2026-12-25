@@ -37,8 +37,8 @@ class c_gui_data;
 #include "tag_files/string_ids.h"
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
 
-// @address 0x8e69ac g_gui_last_dialog_name
-long g_gui_last_dialog_name;
+// @address 0x8e69ac local_last_selected_category
+long local_last_selected_category;
 // @address 0x4d8d48 ?get_current_item_count_internal@c_dialog_screen_widget_dialog_items_datasource@@MAAJXZ
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x49dcb8 ?set_text_widget_string_id@c_gui_screen_widget@@QAAXJJ@Z
@@ -121,7 +121,7 @@ void c_sandbox_object_menu_screen_widget::update(unsigned long time)
 void c_sandbox_object_menu_screen_widget::dispose()
 {
     c_gui_screen_widget::dispose();
-    g_gui_last_dialog_name = m_category;
+    local_last_selected_category = m_category;
 }
 
 // @address 0x4d8fb0 ?update@c_gui_dialog_screen_widget@@UAAXK@Z

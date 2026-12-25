@@ -1164,8 +1164,8 @@ void c_director::update(float dt)
 }
 
 static __forceinline float director_camera_debug_add_revolution(float yaw) { return yaw + 6.2831855f; }
-// @address 0x764640 g_debug_camera_speed
-float g_debug_camera_speed = 1.0f;
+// @address 0x764640 g_director_camera_speed_scale
+float g_director_camera_speed_scale = 1.0f;
 
 // 0x1906a0
 // Fades a fullscreen letterbox quad during director transitions in co-op games,
@@ -1238,7 +1238,7 @@ extern "C" void director_draw_fade_and_camera_debug(void)
         csnzprintf(text, 256, director_camera_debug_format,
             debug_camera->position.x, debug_camera->position.y, debug_camera->position.z,
             angles.yaw * director_camera_debug_degrees_per_radian, angles.pitch * director_camera_debug_degrees_per_radian,
-            g_debug_camera_speed, mode_label);
+            g_director_camera_speed_scale, mode_label);
         rectangle2d bounds;
         if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
             c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(&bounds);

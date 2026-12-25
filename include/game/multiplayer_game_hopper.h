@@ -49,6 +49,6 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
 extern "C" long g_hopper_last_manifest_version;
 
 struct s_multiplayer_game_hopper_global_storage;
-extern s_multiplayer_game_hopper_global_storage g_multiplayer_game_hopper_globals;
+extern s_multiplayer_game_hopper_global_storage multiplayer_game_hopper_globals;
 
 #endif // GAME_MULTIPLAYER_GAME_HOPPER_H

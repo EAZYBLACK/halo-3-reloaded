@@ -19,7 +19,7 @@
 #include "render_methods/render_method_data.h"
 #include "effects/decals.h"
 #include "rasterizer/xenon/rasterizer_xenon_main_globals.h"
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 // @address 0x8e6747 ?m_valid@c_render_method_data@@2_NA
 // @address 0x17fda0 rasterizer_set_alpha_test_enabled
 // @address 0x17f120 rasterizer_set_packed_blend_state
@@ -168,7 +168,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
         } else {
             bool fast = false;
             if (!render_mesh_game_paused() && !((players_global_data *)tls_players_globals())->reading_terminal)
-                fast = ((g_player_render_tuning.throttle_flags >> 1) & 1) != 0;
+                fast = ((c_performance_throttles::m_current_throttles.throttle_flags >> 1) & 1) != 0;
             if (!fast)
                 mode = k_mesh_part_type_entry_points[kind];
             else

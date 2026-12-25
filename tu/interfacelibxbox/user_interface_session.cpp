@@ -1116,7 +1116,7 @@ bool user_interface_session_can_new_user_join(long user_index)
   if (result == true)
   {
     if (user_index != -1)
-      return g_network_session_interface_globals.users[user_index].user_state != 1;
+      return session_interface_globals.users[user_index].user_state != 1;
   }
   return result;
 }
@@ -1427,7 +1427,7 @@ extern "C" void user_interface_session_string_verify_update()
   const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
   for (long index = 0; index < 3; index++)
   {
-    s_user_interface_content_globals::s_task_slot &task_slot = g_user_interface_content_globals.tasks[index];
+    s_user_interface_content_globals::s_task_slot &task_slot = g_ui_session_globals.tasks[index];
     c_string_verify_task *task = &task_slot.task;
     if (task_slot.state == 2 && !task->busy())
     {
@@ -1587,10 +1587,10 @@ extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_vari
         if (user_interface_session_global_string(0x1031b, &name) &&
             user_interface_session_global_string(0x1031c, &description))
         {
-          g_user_interface_content_globals.tasks[0].name.set(
+          g_ui_session_globals.tasks[0].name.set(
               ((const c_game_engine_base_variant *)source->m_variant_storage)->m_metadata.display_name);
           ::utf8_string_to_wchar_string((utf8 const *)((const c_game_engine_base_variant *)source->m_variant_storage)->m_metadata.description,
-        g_user_interface_content_globals.tasks[0].description.m_string,
+        g_ui_session_globals.tasks[0].description.m_string,
         128,
         (long *)(0));
           gui_screen_game_options_set_variant_name(user_interface_session_game_writeable(&variant), name.m_string);
@@ -1598,7 +1598,7 @@ extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_vari
           wchar_string_to_utf8_string(description.m_string, utf8_description, 128, 0);
           game_engine_base_variant_set_description(user_interface_session_game_writeable(&variant), utf8_description);
           result = true;
-          g_user_interface_content_globals.tasks[0].state = 1;
+          g_ui_session_globals.tasks[0].state = 1;
         }
       }
       else
@@ -1644,9 +1644,9 @@ extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const
       if (user_interface_session_global_string(0x10323, &name) &&
           user_interface_session_global_string(0x10324, &description))
       {
-        g_user_interface_content_globals.tasks[1].name.set(source->metadata.display_name);
+        g_ui_session_globals.tasks[1].name.set(source->metadata.display_name);
         ::utf8_string_to_wchar_string((utf8 const *)source->metadata.description,
-        g_user_interface_content_globals.tasks[1].description.m_string,
+        g_ui_session_globals.tasks[1].description.m_string,
         128,
         (long *)(0));
         game_engine_set_map_info_name(&variant.metadata, name.m_string);
@@ -1655,7 +1655,7 @@ extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const
         strncpy(variant.metadata.description, utf8_description, 128);
         variant.metadata.description[127] = 0;
         variant.built_in = false;
-        g_user_interface_content_globals.tasks[1].state = 1;
+        g_ui_session_globals.tasks[1].state = 1;
         ready = true;
       }
     }
@@ -1706,11 +1706,11 @@ extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_descri
         c_static_wchar_string<1024> name;
         if (user_interface_session_global_string(0x10314, &name))
         {
-          g_user_interface_content_globals.tasks[2].name.set(source->film_name);
-          g_user_interface_content_globals.tasks[2].description.set(L"");
+          g_ui_session_globals.tasks[2].name.set(source->film_name);
+          g_ui_session_globals.tasks[2].description.set(L"");
           memset(film.film_name, 0, sizeof(film.film_name));
           ustrnzcpy(film.film_name, name.m_string, 128);
-          g_user_interface_content_globals.tasks[2].state = 1;
+          g_ui_session_globals.tasks[2].state = 1;
           result = true;
         }
       }
@@ -1720,9 +1720,9 @@ extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_descri
       result = false;
       if (network_squad_session_set_film(&film))
       {
-        g_network_session_interface_globals.saved_film = film;
+        session_interface_globals.saved_film = film;
         unsigned long now = network_time_get();
-        g_network_session_interface_globals.film_reset_time = now;
+        session_interface_globals.film_reset_time = now;
         result = true;
       }
     }
@@ -1771,8 +1771,8 @@ __forceinline s_user_interface_content_globals::s_user_interface_content_globals
 {
 }
 
-// @address 0x119af44 g_user_interface_content_globals
+// @address 0x119af44 g_ui_session_globals
 extern "C" {
-s_user_interface_content_globals g_user_interface_content_globals;
+s_user_interface_content_globals g_ui_session_globals;
 }
 

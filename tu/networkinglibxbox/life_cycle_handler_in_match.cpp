@@ -1,7 +1,7 @@
 // networkinglibxbox/life_cycle_handler_in_match.obj: from the records 0x3ea680 0x3ea990 0x3eaa38 0x3eab30
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 // @address 0x980668 main_game_globals
 // @address 0x8295e0 g_simulation_globals
 #include <string.h>

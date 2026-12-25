@@ -6,12 +6,15 @@
 #include "memory/data_types.h"
 template<class ConstantList> struct s_gpu_constant_table;
 class c_beam_states;
+class common_gpu_vertex_buffer;
 class c_beam_system;
 
 class c_beam_gpu
 {
     friend class c_beam_system;
 public:
+    static common_gpu_vertex_buffer x_overall_storage;
+    static unsigned char x_debug_synchronous;
     static long create(unsigned char platform, long beam_index);
     static void dispose_from_game();
     static void destroy(long beam_gpu_index);

@@ -135,7 +135,7 @@ bool game_state_xenon_is_file_valid(long file_index)
     return result;
 }
 
-// @address 0x9fe260 g_cache_files_windows_pending_load
+// @address 0x9fe260 cache_file_copy_globals
 
 // @address 0x2059b8 cache_files_individual_map_size
 extern "C" long cache_files_individual_map_size(const char *path)
@@ -145,8 +145,8 @@ extern "C" long cache_files_individual_map_size(const char *path)
     if (file_index != -1 && game_state_xenon_file_index_valid(file_index))
         result = xenon_game_state_globals.files[file_index].header.size;
     else if (cache_files_get_file_status(path) == 2 &&
-        g_cache_files_windows_pending_load.copy_state >= _cache_file_copy_create_destination)
-        result = g_cache_files_windows_pending_load.source_file_size;
+        cache_file_copy_globals.copy_state >= _cache_file_copy_create_destination)
+        result = cache_file_copy_globals.source_file_size;
     return result;
 }
 

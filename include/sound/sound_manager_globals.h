@@ -20,16 +20,16 @@ struct s_sound_preferences;
 struct sound_environment;
 
 extern "C" float k_sound_distance_delay_factor;
-extern "C" const sound_environment k_default_reverb_definition;
+extern "C" const sound_environment default_sound_environment;
 extern "C" s_sound_preferences g_sound_preferences;
 
 extern bool debug_sound_force_first_person_listener;
 
 extern "C" {
-extern float g_sound_master_gain[];
+extern float sound_global_room_gain[];
 extern long g_sound_manager_reference_count;
-extern bool g_sound_always_update;
-extern bool g_sound_transmission_enabled;
+extern bool debug_sound_always_update_in_idle;
+extern bool enable_sound_transmission;
 
 extern const real_vector3d k_real_math_zero_vector_storage;
 }

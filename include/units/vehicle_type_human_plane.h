@@ -44,7 +44,7 @@ typedef char human_plane_steering_animation_offset[(offsetof(s_vehicle_human_pla
 extern "C" void vehicle_create_ground_effects(long vehicle_index, float first_scale, float second_scale);
 
 extern "C" {
-extern float g_human_plane_drag_scale;
+extern float air_friction_force_scale;
 extern unsigned long g_human_plane_init_flags;
 }
 

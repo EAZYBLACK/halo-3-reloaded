@@ -355,7 +355,7 @@ extern "C" void ui_view_setup_camera(c_ui_view *view, long, long surface)
 extern "C" {
 // @address 0x7df1b4 k_render_default_horizontal_fov
 float k_render_default_horizontal_fov = 70.0f * 0.01745329252f;
-// @address 0x75a244 g_render_far_plane
+// @address 0x75a244 global_z_far
 }
 
 static __forceinline float render_view_tangent(float angle)
@@ -371,7 +371,7 @@ static __forceinline float render_view_read_z_plane(const float *plane)
 static __forceinline void render_view_get_z_planes(float *near_plane, float *far_plane)
 {
     *near_plane = render_view_read_z_plane(&global_z_near);
-    *far_plane = render_view_read_z_plane(&g_render_far_plane);
+    *far_plane = render_view_read_z_plane(&global_z_far);
 }
 
 // @address 0x158808 render_camera_build

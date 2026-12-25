@@ -1,3 +1,4 @@
+#include "render/lighting_interface.h"
 #include "main/screenshot_globals_header.h"
 #include "scenario/scenario.h"
 #include "rasterizer/rasterizer_surface_globals.h"
@@ -19,7 +20,6 @@ extern __declspec(thread) struct s_render_texture_camera_globals *g_render_textu
 #include "render/render_transparency_globals.h"
 
 #include "math/real_math_types.h"
-#include "rasterizer/rasterizer_depth_bias.h"
 
 struct D3DXPLANE;
 struct s_render_object_globals;
@@ -39,13 +39,12 @@ struct s_render_game_state;
 
 extern "C" {
 extern s_object_marker_globals g_object_marker_globals[];
-extern const bool k_render_object_type_flag_16[];
-extern long g_first_person_object_index;
-extern long g_first_person_physics_object_index;
+extern const bool object_generates_heat[];
+extern long g_object_to_use_special_alpha_on;
+extern long g_physics_object_to_use_special_alpha_on;
 extern bool g_render_static_lighting_active;
-extern bool g_decorator_albedo_active;
-extern long g_lighting_debug_mode;
-extern D3DXPLANE g_render_clip_planes[];
+extern bool g_use_motion_blur_alpha_blend_mode;
+extern D3DXPLANE g_cinematic_clip_plane_parameters[];
 extern float g_decal_distance_inverse;
 extern long g_decal_preplaced_render_counts[2];
 extern long g_decal_runtime_render_counts[2];

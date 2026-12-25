@@ -53,10 +53,10 @@ static __forceinline const c_particle_system_definition *get_location_system_def
 }
 
 // @address 0x8e6404 g_effect_budget_limits
-// @address 0x11bcbdc g_particle_location_type_created
-// 16 entries: indexed by the particle-system type byte shared with g_particle_system_type_created,
+// @address 0x11bcbdc g_particle_location_last_allocation_succeeded
+// 16 entries: indexed by the particle-system type byte shared with g_particle_system_last_allocation_succeeded,
 // which exactly fills 0x119a434..0x119a444; all bytes are zero in the shipped image.
-extern "C" { bool g_particle_location_type_created[16]; }
+extern "C" { bool g_particle_location_last_allocation_succeeded[16]; }
 static __forceinline c_particle_location *particle_location_get(long location_index)
 {
     return &((c_particle_location *)g_particle_location_data_array->data)[datum_index_to_absolute_index(location_index)];
@@ -102,9 +102,9 @@ extern "C" long particle_location_create(unsigned char type, long system_index, 
                     &((c_particle_emitter *)g_particle_emitter_data->data)[datum_index_to_absolute_index(emitter_index)]);
             }
         }
-        g_particle_location_type_created[type] = true;
+        g_particle_location_last_allocation_succeeded[type] = true;
     } else {
-        g_particle_location_type_created[type] = false;
+        g_particle_location_last_allocation_succeeded[type] = false;
     }
     return result;
 }

@@ -179,7 +179,7 @@ def identifiers(source, names, data=None):
 
 
 def catalog(header, runtime, names, sizes):
-    m = re.search(r"k_hs_inspect_functions\[(\d+)\] =\s*\{([^}]+)\};", runtime)
+    m = re.search(r"hs_type_inspectors\[(\d+)\] =\s*\{([^}]+)\};", runtime)
     if not m or int(m[1]) != len(names):
         raise ValueError("Inspect table size mismatch")
     inspectors = [s.strip() for s in m[2].strip().removesuffix(",").split(",")]

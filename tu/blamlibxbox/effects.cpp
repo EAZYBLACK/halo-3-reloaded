@@ -284,46 +284,46 @@ class c_light_volume;
 struct effect_vector_field;
 
 extern "C" {
-// @address 0x765d00 g_effect_last_particle_system_index
-long g_effect_last_particle_system_index = -1;
-// @address 0x765d04 g_effect_last_contrail_system_index
-long g_effect_last_contrail_system_index = -1;
-// @address 0x765d08 g_effect_last_light_volume_system_index
-long g_effect_last_light_volume_system_index = -1;
-// @address 0x765d0c g_effect_last_beam_system_index
-long g_effect_last_beam_system_index = -1;
+// @address 0x765d00 s_effect_message::x_last_referenced_particle_system_index
+long s_effect_message::x_last_referenced_particle_system_index = -1;
+// @address 0x765d04 s_effect_message::x_last_referenced_contrail_system_index
+long s_effect_message::x_last_referenced_contrail_system_index = -1;
+// @address 0x765d08 s_effect_message::x_last_referenced_light_volume_system_index
+long s_effect_message::x_last_referenced_light_volume_system_index = -1;
+// @address 0x765d0c s_effect_message::x_last_referenced_beam_system_index
+long s_effect_message::x_last_referenced_beam_system_index = -1;
 // @address 0x7a3160 k_effect_non_looping_death_delay
 float k_effect_non_looping_death_delay = 0.0333366692066192626953125f;
 // @address 0x809cd8 g_effect_intermediate_locations
 s_effect_intermediate_location g_effect_intermediate_locations[128];
 // @address 0x812a90 g_particle_system_lists
 s_effects_particle_system_list g_particle_system_lists[4];
-// @address 0x8e4a26 g_effect_cull_nonviolent_corpses
-bool g_effect_cull_nonviolent_corpses;
-// @address 0x8e6040 g_effect_damage_batch
-c_render_batch *g_effect_damage_batch;
+// @address 0x8e4a26 effects_corpse_nonviolent
+bool effects_corpse_nonviolent;
+// @address 0x8e6040 global_batchifier_pointer
+c_render_batch *global_batchifier_pointer;
 // @address 0x8e6044 g_effect_location_warning_count
 int g_effect_location_warning_count;
 // @address 0x8e6048 effect_weather_occlusion_bounds
 __declspec(align(8)) s_oriented_bounding_box effect_weather_occlusion_bounds;
-// @address 0x8e6088 g_effect_limit_count_index
-long g_effect_limit_count_index;
+// @address 0x8e6088 x_effect_holdback_type
+long x_effect_holdback_type;
 // @address 0x8e608c g_effect_intermediate_location_count
 unsigned long g_effect_intermediate_location_count;
 // @address 0x8e6090 g_effect_render_message_count
 unsigned int g_effect_render_message_count;
-// @address 0x11bcbb8 g_effect_limit_reached
-bool g_effect_limit_reached[3];
-// @address 0x11bcbbc g_event_limit_reached
-bool g_event_limit_reached[3];
-// @address 0x11bcbc0 g_effect_location_limit_reached
-bool g_effect_location_limit_reached[3];
+// @address 0x11bcbb8 g_effect_last_allocation_succeeded
+bool g_effect_last_allocation_succeeded[3];
+// @address 0x11bcbbc g_event_last_allocation_succeeded
+bool g_event_last_allocation_succeeded[3];
+// @address 0x11bcbc0 g_effect_location_last_allocation_succeeded
+bool g_effect_location_last_allocation_succeeded[3];
 // @address 0x11bcbc3 g_effect_scenery_limit_reached
 bool g_effect_scenery_limit_reached;
-// @address 0x11bcbc4 g_effect_lightprobe_limit_reached
-bool g_effect_lightprobe_limit_reached[3];
-// @address 0x11bcbe0 g_light_volume_system_allocation_succeeded
-bool g_light_volume_system_allocation_succeeded[3];
+// @address 0x11bcbc4 g_effect_lightprobe_last_allocation_succeeded
+bool g_effect_lightprobe_last_allocation_succeeded[3];
+// @address 0x11bcbe0 g_light_volume_system_last_allocation_succeeded
+bool g_light_volume_system_last_allocation_succeeded[3];
 }
 
 // Local c_data_iterator twin: the canonical form flips an fmadds tie in dangerous_effects_near_player.
@@ -471,7 +471,7 @@ __forceinline void c_contrail_system::dispose_from_game() {
     c_contrail_location::dispose_from_game();
     g_contrail_system_data = 0;
 }
-// @address 0x8e6410 k_contrail_default_used_flags
+// @address 0x8e6410 c_contrail_states::x_force_used_states
 
 __forceinline void c_particle_location::dispose_from_game() { g_particle_location_data_array = 0; }
 
@@ -973,7 +973,7 @@ extern "C" long event_allocate(const effect_definition *definition)
         for (long i = 0; i < event_count; i++) {
             long event_index = datum_new_in_range(g_event_data, start, 320, !deterministic);
             bucket->allocated_events++;
-            g_event_limit_reached[priority] = true;
+            g_event_last_allocation_succeeded[priority] = true;
             if (!previous)
                 result = event_index;
             else
@@ -984,7 +984,7 @@ extern "C" long event_allocate(const effect_definition *definition)
             previous->counter = 0;
         }
     } else {
-        g_event_limit_reached[priority] = false;
+        g_event_last_allocation_succeeded[priority] = false;
     }
     return result;
 }
@@ -1520,9 +1520,9 @@ void effect_create_lighting_samples(effect_datum *effect, const s_effect_creatio
         if ((unsigned long)(((s_data_array *)g_effect_lightprobe_slot_data)->actual_count + 1)
             <= g_effect_budget_limits->table->blocks[3].limits[definition->priority].budget) {
             effect->lightprobe_index = datum_new((s_data_array *)g_effect_lightprobe_slot_data);
-            g_effect_lightprobe_limit_reached[definition->priority] = true;
+            g_effect_lightprobe_last_allocation_succeeded[definition->priority] = true;
         } else {
-            g_effect_lightprobe_limit_reached[definition->priority] = false;
+            g_effect_lightprobe_last_allocation_succeeded[definition->priority] = false;
         }
     }
 }
@@ -1894,7 +1894,7 @@ static __forceinline long game_looping_sound_new(long definition_index, long eff
 void effect_start(long effect_index)
 {
     c_render_batch batch;
-    g_effect_damage_batch = &batch;
+    global_batchifier_pointer = &batch;
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     effect->flags.set(_effect_event_started_bit, false);
@@ -1919,7 +1919,7 @@ void effect_start(long effect_index)
         if (location)
             effect->looping_sound_index = game_looping_sound_new(sound_definition_index, effect_index);
     }
-    g_effect_damage_batch = 0;
+    global_batchifier_pointer = 0;
     effect->flags.set(_effect_event_started_bit, true);
     aoe_damage_batchifier_flush(&batch);
 }
@@ -2021,10 +2021,10 @@ const real_matrix4x3 *effect_get_transformed_location_world_or_local(
 }
 
 
-// @address 0x8e6408 g_particle_default_used_states
+// @address 0x8e6408 c_particle_state_list::x_force_used_states
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" {
-unsigned long g_particle_default_used_states;
+unsigned long c_particle_state_list::x_force_used_states;
 }
 #endif
 
@@ -2468,10 +2468,10 @@ long effect_allocate(const s_effect_creation_data *creation_data)
                 bool deterministic = (bool)(_rotl(definition->flags, 23) & 1);
                 s_effect_counts *counts = &g_effect_counts[deterministic];
                 const s_effect_limit_block *limit_blocks = g_effect_budget_limits->table->blocks;
-                if ((unsigned long)(counts->allocated_effects + 1) <= limit_blocks[g_effect_limit_count_index].limits[definition->priority].budget) {
+                if ((unsigned long)(counts->allocated_effects + 1) <= limit_blocks[x_effect_holdback_type].limits[definition->priority].budget) {
                     effect_index = datum_new_in_range(::effect_data, deterministic ? 0 : 320, 320, !deterministic);
                     counts->allocated_effects++;
-                    g_effect_limit_reached[definition->priority] = true;
+                    g_effect_last_allocation_succeeded[definition->priority] = true;
                     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
                     datum_get<effect_datum>(::effect_data, effect_index)->definition_index = creation_data->definition_index;
                     effect->damage_owner = creation_data->damage_owner;
@@ -2497,7 +2497,7 @@ long effect_allocate(const s_effect_creation_data *creation_data)
                         effect_destroy(effect_index, true);
                         effect_index = -1;
                     }
-                } else g_effect_limit_reached[definition->priority] = false;
+                } else g_effect_last_allocation_succeeded[definition->priority] = false;
             }
         }
     }
@@ -2544,9 +2544,9 @@ extern "C" long light_volume_system_create(unsigned char limit_type, c_tag_index
         profile->m_first_person_user_mask = -1;
         profile->m_lod = 0;
         profile->m_flags = (profile->m_flags & ~15) | 7;
-        g_light_volume_system_allocation_succeeded[limit_type] = true;
+        g_light_volume_system_last_allocation_succeeded[limit_type] = true;
     } else {
-        g_light_volume_system_allocation_succeeded[limit_type] = false;
+        g_light_volume_system_last_allocation_succeeded[limit_type] = false;
     }
     return profile_index;
 }
@@ -2944,8 +2944,8 @@ void event_create_particle_system(const s_effect_message *message)
         if ((bool)(_rotl(message->m_flags, 29) & 1)) system->m_flags |= 256;
         else system->m_flags &= ~256;
         if (message->m_flags & 2) system->m_flags |= 4;
-        g_effect_last_particle_system_index = system_index;
-    } else g_effect_last_particle_system_index = -1;
+        s_effect_message::x_last_referenced_particle_system_index = system_index;
+    } else s_effect_message::x_last_referenced_particle_system_index = -1;
 
 }
 
@@ -2966,14 +2966,14 @@ extern "C" void event_create_contrail_system(const s_effect_message *message)
     long system_index = reinterpret_cast<effects_contrail_create_abi>(&c_contrail_system::create)(part->priority, part->reference.index,
         effect_index, (unsigned char)event_block_index, message->m_event_counter, source->m_effect_definition_index, part->camera_mode);
     if (system_index != -1) {
-        g_effect_last_contrail_system_index = system_index;
+        s_effect_message::x_last_referenced_contrail_system_index = system_index;
         c_contrail_system *system = datum_get<c_contrail_system>(g_contrail_system_data, system_index);
         system->m_part_block_index = parameters->m_part_block_index;
         system->m_lightprobe_index = (long)parameters->m_lightprobe_index;
         system->m_effect_scale_a = parameters->m_effect_scale_a;
         system->m_effect_scale_b = parameters->m_effect_scale_b;
         system->m_first_person_user_mask = (unsigned char)parameters->m_first_person_user_mask;
-    } else g_effect_last_contrail_system_index = -1;
+    } else s_effect_message::x_last_referenced_contrail_system_index = -1;
 
 }
 
@@ -2992,13 +2992,13 @@ extern "C" void event_create_light_volume_system(const s_effect_message *message
     long system_index = light_volume_system_create(part->priority, part->reference.index, effect_index,
         (unsigned char)event_block_index, message->m_event_counter, source->m_effect_definition_index, part->camera_mode);
     if (system_index != -1) {
-        g_effect_last_light_volume_system_index = system_index;
+        s_effect_message::x_last_referenced_light_volume_system_index = system_index;
         c_light_volume_system *system = datum_get<c_light_volume_system>(g_light_volume_system_data, system_index);
         system->m_part_block_index = parameters->m_part_block_index;
         system->m_effect_scale_a = parameters->m_effect_scale_a;
         system->m_effect_scale_b = parameters->m_effect_scale_b;
         system->m_first_person_user_mask = (signed char)parameters->m_first_person_user_mask;
-    } else g_effect_last_light_volume_system_index = -1;
+    } else s_effect_message::x_last_referenced_light_volume_system_index = -1;
 
 }
 // @address 0x2485f8 ?event_create_beam_system@@YAXPBUs_effect_message@@@Z
@@ -3016,13 +3016,13 @@ void event_create_beam_system(const s_effect_message *message)
     long system_index = beam_system_create(part->priority, part->reference.index, effect_index, (unsigned char)event_block_index,
         message->m_event_counter, source->m_effect_definition_index, part->camera_mode);
     if (system_index != -1) {
-        g_effect_last_beam_system_index = system_index;
+        s_effect_message::x_last_referenced_beam_system_index = system_index;
         c_beam_system *system = datum_get<c_beam_system>(g_beam_system_data, system_index);
         system->m_part_block_index = parameters->m_part_block_index;
         system->m_effect_scale_a = parameters->m_effect_scale_a;
         system->m_effect_scale_b = parameters->m_effect_scale_b;
         system->m_first_person_user_mask = (signed char)parameters->m_first_person_user_mask;
-    } else g_effect_last_beam_system_index = -1;
+    } else s_effect_message::x_last_referenced_beam_system_index = -1;
 
 }
 
@@ -4092,8 +4092,8 @@ void effect_update_beam_system(c_beam_system *system, float delta_time)
     }
 }
 
-// @address 0xa53820 g_effect_pending_pool
-s_effect_pool g_effect_pending_pool;
+// @address 0xa53820 g_effect_reverse_event_queue
+s_effect_pool g_effect_reverse_event_queue;
 // @address 0x243980 effects_initialize
 extern "C" void effects_initialize()
 {
@@ -4103,27 +4103,27 @@ extern "C" void effects_initialize()
         (c_allocation_base *)&g_effect_location_data_allocator);
     g_effect_lightprobe_slot_data = (s_data_array *)data_new("effect geometry sample", 128, sizeof(s_effect_lightprobe_slot), 0,
         (c_allocation_base *)&g_effect_lightprobe_slot_data_allocator);
-    effect_lightprobe_data = static_cast<s_effect_lightprobe *>(g_effect_lightprobe_allocator.reserve_memory("effect lightprobes", 0, 0xfe00, 0));
+    effect_lightprobe_data = static_cast<s_effect_lightprobe *>(g_effect_lightprobe_data_allocator.reserve_memory("effect lightprobes", 0, 0xfe00, 0));
     g_effect_counts = (s_effect_counts *)g_effect_counts_allocator.reserve_memory("effect counts", 0, sizeof(s_effect_counts) * 2, 0);
     t_message_queue<s_effect_message, 512> *queue =
         (t_message_queue<s_effect_message, 512> *)g_effect_message_queue_allocator.reserve_memory(
             "effect messaging queue", 0, sizeof(t_message_queue<s_effect_message, 512>), 4);
     g_effect_message_queue = queue;
     queue->clear();
-    g_effect_pending_pool.pending.value = 0;
-    g_effect_pending_pool.free_list.value = 0;
-    s_effect_pool_node *pool_node = g_effect_pending_pool.nodes;
+    g_effect_reverse_event_queue.pending.value = 0;
+    g_effect_reverse_event_queue.free_list.value = 0;
+    s_effect_pool_node *pool_node = g_effect_reverse_event_queue.nodes;
     unsigned long remaining = 128;
     do {
         --remaining;
         pool_node->free = 0;
         pool_node++;
     } while (remaining != 0);
-    g_effect_pending_pool.initialized = true;
-    g_effect_pending_pool.free_count = 128;
+    g_effect_reverse_event_queue.initialized = true;
+    g_effect_reverse_event_queue.free_count = 128;
     for (long node_index = 127; node_index >= 0; node_index--) {
         __lwsync();
-        InterlockedPushEntrySList(&g_effect_pending_pool.free_list, &g_effect_pending_pool.nodes[node_index]);
+        InterlockedPushEntrySList(&g_effect_reverse_event_queue.free_list, &g_effect_reverse_event_queue.nodes[node_index]);
     }
     s_effect_counts *counts = g_effect_counts;
     counts[1].allocated_effects = 0;
@@ -4402,10 +4402,10 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
                          &g_effect_budget_limits->table->blocks[2].tag_block, limit_type, sizeof(s_effect_limit)))
                         ->budget)
                 {
-                    g_effect_location_limit_reached[limit_type] = true;
+                    g_effect_location_last_allocation_succeeded[limit_type] = true;
                     effects_location_new(effect, (short)location_block_index);
                 } else {
-                    g_effect_location_limit_reached[limit_type] = false;
+                    g_effect_location_last_allocation_succeeded[limit_type] = false;
                 }
             }
         }
@@ -4789,7 +4789,7 @@ long effect_new_from_object(class c_tag_index p0, struct s_damage_owner const *p
 // @address 0x125f28 ?effects_update@@YAXXZ
 void effects_update()
 {
-    g_effect_damage_batch = 0;
+    global_batchifier_pointer = 0;
     handle_effect_reverse_messages();
     float delta_time = game_time_globals->tick_length;
     for (long slot_index = ::data_next_index((s_data_array *)g_effect_lightprobe_slot_data, -1); slot_index != -1;
@@ -4803,7 +4803,7 @@ void effects_update()
         }
     }
     c_render_batch batch1;
-    g_effect_damage_batch = &batch1;
+    global_batchifier_pointer = &batch1;
     long index = inl_data_next_index(::effect_data, -1);
     for (; index != -1; index = inl_data_next_index(::effect_data, index)) {
         effect_datum *effect = datum_get<effect_datum>(::effect_data, index);
@@ -4816,10 +4816,10 @@ void effects_update()
         if (!done)
             effect_update_time(index, delta_time);
     }
-    g_effect_damage_batch = 0;
+    global_batchifier_pointer = 0;
     aoe_damage_batchifier_flush(&batch1);
     c_render_batch batch2;
-    g_effect_damage_batch = &batch2;
+    global_batchifier_pointer = &batch2;
     for (; index != -1; index = inl_data_next_index(::effect_data, index)) {
         unsigned char done = effect_update_object(index);
         if (!done)
@@ -4827,7 +4827,7 @@ void effects_update()
         if (!done)
             effect_update_time(index, delta_time);
     }
-    g_effect_damage_batch = 0;
+    global_batchifier_pointer = 0;
     aoe_damage_batchifier_flush(&batch2);
     effect_update_attachments(delta_time);
 }
@@ -5039,7 +5039,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                     effect->flags.set(_effect_one_shot_bit,
                         definition->flags.test(_effect_definition_cannot_be_restarted_bit));
                 }
-                if (effect->object_index != -1 && g_effect_cull_nonviolent_corpses && effects_object_is_nonviolent_corpse(effect->object_index))
+                if (effect->object_index != -1 && effects_corpse_nonviolent && effects_object_is_nonviolent_corpse(effect->object_index))
                     effect->flags.set(_effect_nonviolent_bit, true);
                 effect->parent_particle_index = creation_data->parent_particle_index;
                 if (effect->parent_particle_index != -1) {
@@ -5210,7 +5210,7 @@ static __forceinline s_effect_pool_node *effects_async_reverse_list(s_effect_poo
 // @address 0x1261d8 handle_effect_reverse_messages
 extern "C" void handle_effect_reverse_messages()
 {
-    s_effect_pool_node *list = (s_effect_pool_node *)InterlockedFlushSList(&g_effect_pending_pool.pending);
+    s_effect_pool_node *list = (s_effect_pool_node *)InterlockedFlushSList(&g_effect_reverse_event_queue.pending);
     __lwsync();
     s_effect_pool_node *node = effects_async_reverse_list(list);
     while (node) {
@@ -5249,7 +5249,7 @@ extern "C" void handle_effect_reverse_messages()
         effect_new_from_creation_data(&creation);
         s_effect_pool_node *next = node->free;
         __lwsync();
-        InterlockedPushEntrySList(&g_effect_pending_pool.free_list, node);
+        InterlockedPushEntrySList(&g_effect_reverse_event_queue.free_list, node);
         node = next;
     }
 }
@@ -5308,10 +5308,10 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
         event_create_particle_system(message);
         break;
     case s_effect_message::k_add_particle_system_location:
-        if (g_effect_last_particle_system_index != -1)
+        if (s_effect_message::x_last_referenced_particle_system_index != -1)
         {
             c_particle_system *system =
-                datum_get<c_particle_system>(g_particle_system_data_array, g_effect_last_particle_system_index);
+                datum_get<c_particle_system>(g_particle_system_data_array, s_effect_message::x_last_referenced_particle_system_index);
             long location_index = system->add_particle_location();
             if (location_index != -1)
             {
@@ -5322,13 +5322,13 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
         }
         break;
     case s_effect_message::k_initialize_particle_system:
-        if (g_effect_last_particle_system_index != -1)
+        if (s_effect_message::x_last_referenced_particle_system_index != -1)
         {
             c_particle_system *system =
-                datum_get<c_particle_system>(g_particle_system_data_array, g_effect_last_particle_system_index);
+                datum_get<c_particle_system>(g_particle_system_data_array, s_effect_message::x_last_referenced_particle_system_index);
             effect_update_particle_query_record(system);
         }
-        g_effect_last_particle_system_index = -1;
+        s_effect_message::x_last_referenced_particle_system_index = -1;
         break;
     case s_effect_message::k_create_contrail_system:
         event_create_contrail_system(message);
@@ -5336,23 +5336,23 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
     case s_effect_message::k_add_contrail_system_location:
         {
             const s_effect_message::s_add_contrail_system_location *parameters = &message->m_add_contrail_system_location;
-            if (g_effect_last_contrail_system_index != -1)
+            if (s_effect_message::x_last_referenced_contrail_system_index != -1)
             {
                 c_contrail_system *system =
-                    datum_get<c_contrail_system>(g_contrail_system_data, g_effect_last_contrail_system_index);
+                    datum_get<c_contrail_system>(g_contrail_system_data, s_effect_message::x_last_referenced_contrail_system_index);
                 system->add_contrail_location(&parameters->m_matrix, parameters->m_random_seed);
             }
         }
         break;
     case s_effect_message::k_initialize_contrail_system:
-        if (g_effect_last_contrail_system_index != -1)
+        if (s_effect_message::x_last_referenced_contrail_system_index != -1)
         {
-            c_contrail_system *system = datum_get<c_contrail_system>(g_contrail_system_data, g_effect_last_contrail_system_index);
+            c_contrail_system *system = datum_get<c_contrail_system>(g_contrail_system_data, s_effect_message::x_last_referenced_contrail_system_index);
             system->query_effect(0.0f);
             if (system->get_should_pulse())
                 system->pulse(0.0f, true);
         }
-        g_effect_last_contrail_system_index = -1;
+        s_effect_message::x_last_referenced_contrail_system_index = -1;
         break;
     case s_effect_message::k_create_light_volume_system:
         event_create_light_volume_system(message);
@@ -5360,22 +5360,22 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
     case s_effect_message::k_add_light_volume_system_location:
         {
             s_effect_message::s_add_light_volume_system_location *parameters = &message->m_add_light_volume_system_location;
-            if (g_effect_last_light_volume_system_index != -1)
+            if (s_effect_message::x_last_referenced_light_volume_system_index != -1)
             {
                 c_light_volume_system *system =
-                    datum_get<c_light_volume_system>(g_light_volume_system_data, g_effect_last_light_volume_system_index);
+                    datum_get<c_light_volume_system>(g_light_volume_system_data, s_effect_message::x_last_referenced_light_volume_system_index);
                 light_volume_system_add_light_volume_location(system, (s_light_volume_spawn_parameters *)parameters, parameters->m_random_seed);
             }
         }
         break;
     case s_effect_message::k_initialize_light_volume_system:
-        if (g_effect_last_light_volume_system_index != -1)
+        if (s_effect_message::x_last_referenced_light_volume_system_index != -1)
         {
             c_light_volume_system *system =
-                datum_get<c_light_volume_system>(g_light_volume_system_data, g_effect_last_light_volume_system_index);
+                datum_get<c_light_volume_system>(g_light_volume_system_data, s_effect_message::x_last_referenced_light_volume_system_index);
             light_volume_system_query_effect(system, 0.0f);
         }
-        g_effect_last_light_volume_system_index = -1;
+        s_effect_message::x_last_referenced_light_volume_system_index = -1;
         break;
     case s_effect_message::k_create_beam_system:
         event_create_beam_system(message);
@@ -5383,10 +5383,10 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
     case s_effect_message::k_add_beam_system_location:
         {
             const s_effect_message::s_add_beam_system_location *parameters = &message->m_add_beam_system_location;
-            if (g_effect_last_beam_system_index != -1)
+            if (s_effect_message::x_last_referenced_beam_system_index != -1)
             {
                 c_beam_system *system =
-                    datum_get<c_beam_system>(g_beam_system_data, g_effect_last_beam_system_index);
+                    datum_get<c_beam_system>(g_beam_system_data, s_effect_message::x_last_referenced_beam_system_index);
                 long location_index = system->add_beam_location(&parameters->m_matrix, parameters->m_random_seed);
                 if (location_index != -1)
                 {
@@ -5398,13 +5398,13 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
         }
         break;
     case s_effect_message::k_initialize_beam_system:
-        if (g_effect_last_beam_system_index != -1)
+        if (s_effect_message::x_last_referenced_beam_system_index != -1)
         {
             c_beam_system *system =
-                datum_get<c_beam_system>(g_beam_system_data, g_effect_last_beam_system_index);
+                datum_get<c_beam_system>(g_beam_system_data, s_effect_message::x_last_referenced_beam_system_index);
             system->query_effect(0.0f);
         }
-        g_effect_last_beam_system_index = -1;
+        s_effect_message::x_last_referenced_beam_system_index = -1;
         break;
     case s_effect_message::k_create_decal_system:
         effects_handle_create_decal_system(message);
@@ -5629,8 +5629,8 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
             damage.origin = matrix->position;
             damage.direction = matrix->forward;
             damage.area_of_effect_forward = matrix->forward;
-            if (g_effect_damage_batch && effects_part_test_flag(part, 7))
-                aoe_damage_batchifier_add_damage_instance(g_effect_damage_batch, &damage);
+            if (global_batchifier_pointer && effects_part_test_flag(part, 7))
+                aoe_damage_batchifier_add_damage_instance(global_batchifier_pointer, &damage);
             else
                 area_of_effect_cause_damage(&damage, -1, -1);
         }
@@ -5813,10 +5813,10 @@ t_effect_data_allocator g_effect_data_allocator;
 t_event_data_allocator g_event_data_allocator;
 t_effect_location_data_allocator g_effect_location_data_allocator;
 t_effect_lightprobe_slot_data_allocator g_effect_lightprobe_slot_data_allocator;
-t_effect_lightprobe_allocator g_effect_lightprobe_allocator;
+t_effect_lightprobe_allocator g_effect_lightprobe_data_allocator;
 t_effect_counts_allocator g_effect_counts_allocator;
 t_effect_message_queue_allocator g_effect_message_queue_allocator;
 
 
 // @address 0x3efbc ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@6B@
-// @address 0x7a31a0 ?g_effect_lightprobe_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@A
+// @address 0x7a31a0 ?g_effect_lightprobe_data_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@A

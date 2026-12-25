@@ -138,9 +138,9 @@ __declspec(thread) s_cinematic_light_globals *g_cinematic_light_globals;
 // @address 0x10a0 k_font_cache_vtable
 // @address 0x258e8 k_observer_default_aspect_ratio
 // @address 0x76b940 g_havok_globals
-// @address 0x75042c g_interface_aspect_ratio_scaling
+// @address 0x75042c g_aspect_ratio_scale
 extern "C" {
-real_vector2d g_interface_aspect_ratio_scaling = { 1.0f, 1.0f };
+real_vector2d g_aspect_ratio_scale = { 1.0f, 1.0f };
 }
 // @address 0x83f590 g_rasterizer_last_rectangles
 extern "C" {
@@ -1011,7 +1011,7 @@ void cinematic_clear_letterbox_bars(bool clear_depth)
     }
     calculate_aspect_ratio_scaling();
     real_point2d scale;
-    memcpy(&scale, &g_interface_aspect_ratio_scaling, sizeof(scale));
+    memcpy(&scale, &g_aspect_ratio_scale, sizeof(scale));
     interface_scale_bounds(&top_bar, &scale);
     interface_scale_bounds(&bottom_bar, &scale);
     unsigned long clear_channels = 1;

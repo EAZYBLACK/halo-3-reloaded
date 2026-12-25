@@ -102,7 +102,7 @@ struct s_data_array;
 
 float k_item_default_contact_normal_threshold = 0.86602539f;
 extern "C" {
-float g_item_contact_normal_threshold = k_item_default_contact_normal_threshold;
+float k_damping_slope = k_item_default_contact_normal_threshold;
 }
 static __forceinline item_datum *items_object_datum_get(long object_index)
 {
@@ -129,7 +129,7 @@ void item_adjust_gravity(long item_index, real_vector3d *gravity)
     item_datum *item = items_gravity_item_get(item_index);
     _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
     if (item->object.havok_component_index != -1 && definition->linear_damping != 0.0f) {
-        float threshold = (item->inventory_flags & 4) ? 0.72f : g_item_contact_normal_threshold;
+        float threshold = (item->inventory_flags & 4) ? 0.72f : k_damping_slope;
         float maximum = -3.402823466e+38f;
         real_vector3d normal;
         c_havok_contact_point_iterator iterator(item_index, false);
@@ -523,7 +523,7 @@ bool item_update(long item_index)
     if (item->object.havok_component_index != -1 && !item->object.m_physics_flags.test(_object_at_rest_bit)) {
         float angular_damping = definition->angular_damping;
         float linear_damping = definition->linear_damping;
-        float threshold = g_item_contact_normal_threshold;
+        float threshold = k_damping_slope;
         if ((item->inventory_flags & 4) != 0) {
             angular_damping = MAX(angular_damping, 11.0f);
             linear_damping = MAX(linear_damping, 6.0f);

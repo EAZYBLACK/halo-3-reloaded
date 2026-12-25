@@ -122,9 +122,9 @@ const s_rasterizer_tiling_settings k_rasterizer_tiling_settings[][6] = {{
 }};
 }
 // @rdata-end
-// @address 0x8e64ca g_rasterizer_requested_tiling_enabled
+// @address 0x8e64ca c_rasterizer::g_tiling_force_tiling_debug
 extern "C" {
-unsigned char g_rasterizer_requested_tiling_enabled;
+unsigned char c_rasterizer::g_tiling_force_tiling_debug;
 }
 // @address 0x5bc6b8 D3DDevice_GetRenderTarget
 // @address 0x5bc700 D3DDevice_GetDepthStencilSurface
@@ -134,13 +134,13 @@ unsigned char g_rasterizer_requested_tiling_enabled;
 // @address 0x5bc808 D3DDevice_SetPWLGamma
 
 
-// @address 0x75a278 g_trilinear_threshold
+// @address 0x75a278 c_rasterizer::g_trilinear_threshold
 extern "C" {
-unsigned long g_trilinear_threshold = 3;
+unsigned long c_rasterizer::g_trilinear_threshold = 3;
 }
-// @address 0x75a27c g_rasterizer_present_immediate_threshold
+// @address 0x75a27c c_rasterizer::g_present_immediate_threshold
 extern "C" {
-unsigned long g_rasterizer_present_immediate_threshold = 10;
+unsigned long c_rasterizer::g_present_immediate_threshold = 10;
 }
 // @address 0x83f768 g_last_skinning_matrix_count
 extern "C" {
@@ -153,19 +153,19 @@ const double k_rasterizer_gamma_decode_exponent = (double)0.45454544f;
 
 
 
-// @address 0x8e6724 g_rasterizer_max_vs_gprs
-// @address 0x8e6728 g_rasterizer_max_ps_gprs
+// @address 0x8e6724 c_rasterizer::g_max_vs_gprs
+// @address 0x8e6728 c_rasterizer::g_max_ps_gprs
 #if !defined(_XBOX) || defined(__clang__)
 // The native Xbox link places these slots in the geometry unit's shared BSS.
 extern "C" {
-unsigned long g_rasterizer_max_vs_gprs;
-unsigned long g_rasterizer_max_ps_gprs;
+unsigned long c_rasterizer::g_max_vs_gprs;
+unsigned long c_rasterizer::g_max_ps_gprs;
 }
 #endif
 // @address 0x8e6714 g_antialiasing_mode
-// @address 0x8e670a g_rasterizer_tiling_enabled
+// @address 0x8e670a c_rasterizer::g_tiling_force_tiling
 extern "C" {
-unsigned char g_rasterizer_tiling_enabled;
+unsigned char c_rasterizer::g_tiling_force_tiling;
 }
 
 
@@ -192,11 +192,11 @@ bool c_rasterizer::begin_frame()
     rasterizer_xenon_main_check_live_resolution(g_device);
 #endif
     // Keep the trilinear threshold addressable by the external globals table.
-    (void)&g_trilinear_threshold;
-    g_device->SetRenderState(D3DRS_PRESENTIMMEDIATETHRESHOLD, g_rasterizer_present_immediate_threshold);
-    if (g_trilinear_threshold <= 3) {
+    (void)&c_rasterizer::g_trilinear_threshold;
+    g_device->SetRenderState(D3DRS_PRESENTIMMEDIATETHRESHOLD, c_rasterizer::g_present_immediate_threshold);
+    if (c_rasterizer::g_trilinear_threshold <= 3) {
         for (long sampler = 0; sampler < 26; sampler++)
-            g_device->SetSamplerState(sampler, D3DSAMP_TRILINEARTHRESHOLD, g_trilinear_threshold);
+            g_device->SetSamplerState(sampler, D3DSAMP_TRILINEARTHRESHOLD, c_rasterizer::g_trilinear_threshold);
     }
     g_last_skinning_matrix_address = 0;
     g_last_skinning_matrix_count = 0;
@@ -230,7 +230,7 @@ bool c_rasterizer::get_is_tiling_enabled()
     if (g_antialiasing_mode != 0)
         return false;
     return get_tiling_settings(c_rasterizer::g_screen_resolution,
-        c_rasterizer::g_tiling_configuration)->k_tile_count > !g_rasterizer_tiling_enabled;
+        c_rasterizer::g_tiling_configuration)->k_tile_count > !c_rasterizer::g_tiling_force_tiling;
 }
 
 void c_rasterizer::end_high_quality_blend()
@@ -609,12 +609,12 @@ c_rasterizer::e_gpr_allocation c_rasterizer::set_gprs_allocation(e_gpr_allocatio
         (*rasterizer_shader_gpr_get_globals())[1] = 80;
         break;
     case 2:
-        (*rasterizer_shader_gpr_get_globals())[0] = g_rasterizer_max_vs_gprs;
+        (*rasterizer_shader_gpr_get_globals())[0] = c_rasterizer::g_max_vs_gprs;
         (*rasterizer_shader_gpr_get_globals())[1] = 128 - (*rasterizer_shader_gpr_get_globals())[0];
         break;
     case 3:
-        (*rasterizer_shader_gpr_get_globals())[0] = 128 - g_rasterizer_max_ps_gprs;
-        (*rasterizer_shader_gpr_get_globals())[1] = g_rasterizer_max_ps_gprs;
+        (*rasterizer_shader_gpr_get_globals())[0] = 128 - c_rasterizer::g_max_ps_gprs;
+        (*rasterizer_shader_gpr_get_globals())[1] = c_rasterizer::g_max_ps_gprs;
         break;
     case 4:
         (*rasterizer_shader_gpr_get_globals())[0] = 112;
@@ -772,8 +772,8 @@ void c_rasterizer::rasterizer_device_acquire_thread()
 
 extern "C" {
 // @address 0x84790c g_rasterizer_resolved_surface_mask
-// @address 0x8e66e0 g_rasterizer_resolve_samples
-long g_rasterizer_resolve_samples;
+// @address 0x8e66e0 c_rasterizer::g_tiling_resolve_fragment_index
+long c_rasterizer::g_tiling_resolve_fragment_index;
 }
 
 
@@ -810,7 +810,7 @@ void c_rasterizer::resolve_surface_tiled(e_surface surface_index, long source_re
     c_render_surface *surface =
         (c_render_surface *)rasterizer_xenon_main_get_render_surface(surface_index);
     D3DBaseTexture *texture = (D3DBaseTexture *)&surface->texture;
-    long samples = g_rasterizer_resolve_samples;
+    long samples = c_rasterizer::g_tiling_resolve_fragment_index;
     if (samples < 1)
         samples = 1;
     long resolve_target = source_render_target;
@@ -1046,10 +1046,10 @@ unsigned char g_rasterizer_in_ui_shell;
 // @address 0x157500 ?update_tiling_configuration@c_rasterizer@@CAXXZ
 void c_rasterizer::update_tiling_configuration()
 {
-    bool configuration_changed = g_rasterizer_current_buffer_2_frames != g_rasterizer_requested_buffer_2_frames;
-    if (g_rasterizer_tiling_enabled != g_rasterizer_requested_tiling_enabled)
+    bool configuration_changed = g_rasterizer_current_buffer_2_frames != g_force_buffer_2_frames;
+    if (c_rasterizer::g_tiling_force_tiling != c_rasterizer::g_tiling_force_tiling_debug)
     {
-        g_rasterizer_tiling_enabled = g_rasterizer_requested_tiling_enabled;
+        c_rasterizer::g_tiling_force_tiling = c_rasterizer::g_tiling_force_tiling_debug;
         g_device->SetRenderState(D3DRS_BUFFER2FRAMES, get_is_tiling_enabled());
         configuration_changed = true;
     }
@@ -1064,8 +1064,8 @@ void c_rasterizer::update_tiling_configuration()
     }
     if (configuration_changed && !get_is_tiling_enabled())
     {
-        g_device->SetRenderState(D3DRS_BUFFER2FRAMES, g_rasterizer_requested_buffer_2_frames);
-        g_rasterizer_current_buffer_2_frames = g_rasterizer_requested_buffer_2_frames;
+        g_device->SetRenderState(D3DRS_BUFFER2FRAMES, g_force_buffer_2_frames);
+        g_rasterizer_current_buffer_2_frames = g_force_buffer_2_frames;
     }
     if (c_rasterizer::g_screen_resolution != c_rasterizer::g_screen_resolution_debug)
     {
@@ -1195,8 +1195,8 @@ extern "C" {
 long g_rasterizer_gpr_allocation = 6;
 }
 extern "C" {
-// @address 0x74ce7b g_rasterizer_requested_buffer_2_frames
-bool g_rasterizer_requested_buffer_2_frames = true;
+// @address 0x74ce7b g_force_buffer_2_frames
+bool g_force_buffer_2_frames = true;
 // @address 0x74ce7e g_rasterizer_current_buffer_2_frames
 bool g_rasterizer_current_buffer_2_frames = true;
 }

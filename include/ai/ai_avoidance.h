@@ -10,8 +10,8 @@ struct vector_avoidance_ray
     real_vector3d divergence;
 };
 
-extern float sense_elevation_scale;
-extern float avoidance_elevations[2];
+extern float sense_ray_divergence;
+extern float avoidance_ray_angles[2];
 extern vector_avoidance_ray avoidance_rays[8][2];
 extern real_vector3d avoidance_directions[8];
 extern vector_avoidance_ray sense_rays[9];

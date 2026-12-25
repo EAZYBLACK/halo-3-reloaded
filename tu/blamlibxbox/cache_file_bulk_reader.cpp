@@ -35,8 +35,8 @@
 #include "cache/cache_file_bulk_reader_dependencies.h"
 #include "cache/cache_file_bulk_reader_state_types.h"
 
-// @address 0x77dee0 g_asynchronous_io_arena
-c_asynchronous_io_arena g_asynchronous_io_arena = { INVALID_HANDLE_VALUE, { 0 }, { 0 }, 0, { 0, 0, -1, 0 } };
+// @address 0x77dee0 g_cache_file_io_arena
+c_asynchronous_io_arena g_cache_file_io_arena = { INVALID_HANDLE_VALUE, { 0 }, { 0 }, 0, { 0, 0, -1, 0 } };
 
 #include "cache/cache_file_resource_element_set.h"
 #include "memory/bit_vectors.h"
@@ -79,7 +79,7 @@ static __forceinline void cache_file_bulk_reader_set_io_status(c_asynchronous_io
 // @address 0x94d28 ?pump_io@c_cache_file_tag_resource_runtime_manager_storage@@QAAXXZ
 void c_cache_file_tag_resource_runtime_manager_storage::pump_io()
 {
-    g_asynchronous_io_arena.update_with_quantum_entanglement(false);
+    g_cache_file_io_arena.update_with_quantum_entanglement(false);
     s_cache_file_tag_resource_page_request *request = &m_page_cursor;
     const volatile long &request_id = request->task_id;
     if (!request->task_done && request_id != -1) {
@@ -318,7 +318,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
                         request.uncompressed_size = size;
                         request.hash_source_index = -1;
                         request.validate_hash = false;
-                        return g_asynchronous_io_arena.submit_indirect_async_read(get_location_atlas(), &request, marker);
+                        return g_cache_file_io_arena.submit_indirect_async_read(get_location_atlas(), &request, marker);
                     }
                 }
             }
@@ -599,13 +599,13 @@ bool c_sound_cache_file_reader::start_read(c_basic_buffer<void> buffer, unsigned
 void asynchronous_io_arena_dispose(void)
 {
     for (long file_index = 0; file_index < 32; file_index++) {
-        g_asynchronous_io_arena.close_file(file_index);
+        g_cache_file_io_arena.close_file(file_index);
     }
 #if !defined(_XBOX) || defined(__clang__)
-    port_cache_io_close(g_asynchronous_io_arena.m_io_completion_port);
-    g_asynchronous_io_arena.m_io_completion_port = NULL;
+    port_cache_io_close(g_cache_file_io_arena.m_io_completion_port);
+    g_cache_file_io_arena.m_io_completion_port = NULL;
 #else
-    CloseHandle(g_asynchronous_io_arena.m_io_completion_port);
+    CloseHandle(g_cache_file_io_arena.m_io_completion_port);
 #endif
 }
 
@@ -615,9 +615,9 @@ void asynchronous_io_arena_dispose(void)
 // and registers the arena's dispose at exit.
 __attribute__((constructor)) static void asynchronous_io_arena_initialize(void)
 {
-    g_asynchronous_io_arena.outstanding_io_requests = 0;
-    g_asynchronous_io_arena.valid_files.fill(32, 0);
-    g_asynchronous_io_arena.m_io_completion_port = port_cache_io_open();
+    g_cache_file_io_arena.outstanding_io_requests = 0;
+    g_cache_file_io_arena.valid_files.fill(32, 0);
+    g_cache_file_io_arena.m_io_completion_port = port_cache_io_open();
     atexit(asynchronous_io_arena_dispose);
 }
 #endif

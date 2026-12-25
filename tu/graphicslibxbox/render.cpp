@@ -76,22 +76,21 @@ struct D3DVertexShader;
 // @address 0x90608 GetTickCount
 // @address 0x162590 ?combine_projection_and_view_matrix@@YAXPBUreal_matrix4x3@@QAY03$$CBMQAM@Z
 
-// @address 0x8e64cb g_rasterizer_alpha_to_mask_enabled
-extern "C" { bool g_rasterizer_alpha_to_mask_enabled; }
+// @address 0x8e64cb c_rasterizer::g_use_alpha_to_coverage
 
 // @address 0x17fda0 rasterizer_set_alpha_test_enabled
 void rasterizer_set_alpha_test_enabled(unsigned char enable, int)
 {
     if (enable)
     {
-        if (!g_decorator_albedo_active && c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_opaque)
+        if (!g_use_motion_blur_alpha_blend_mode && c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_opaque)
         {
             D3DDevice *device = c_rasterizer::get_device();
             c_rasterizer::set_current_alpha_blend_mode(c_rasterizer::_alpha_blend_opaque);
             D3DDevice_SetRenderState_AlphaBlendEnable(device, FALSE);
         }
 
-        if (g_rasterizer_alpha_to_mask_enabled)
+        if (c_rasterizer::g_use_alpha_to_coverage)
         {
             D3DDevice_SetRenderState_AlphaToMaskEnable(c_rasterizer::get_device(), TRUE);
             D3DDevice_SetRenderState_AlphaToMaskOffsets(c_rasterizer::get_device(), 0xaa);
@@ -105,7 +104,7 @@ void rasterizer_set_alpha_test_enabled(unsigned char enable, int)
             return;
         }
     }
-    else if (g_rasterizer_alpha_to_mask_enabled)
+    else if (c_rasterizer::g_use_alpha_to_coverage)
     {
         D3DDevice_SetRenderState_AlphaToMaskEnable(c_rasterizer::get_device(), FALSE);
         return;

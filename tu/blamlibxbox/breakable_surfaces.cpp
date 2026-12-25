@@ -211,7 +211,7 @@ void breakable_surfaces_initialize(void)
     g_breakable_surface_globals = (char *)g_breakable_surface_globals_allocator.reserve_memory("breakable surface breakable_surface_globals", 0,
         0x3ce18, 0);
     g_breakable_surface_event_data = data_new("breakable surface set broken events", 0x40, 0x464, 0, (c_allocation_base
-        *)&g_breakable_surface_events_allocator);
+        *)&g_breakable_surface_set_broken_event_allocator);
     s_breakable_surface_globals *globals = (s_breakable_surface_globals *)g_breakable_surface_globals;
     globals->enabled = 1;
     globals->reset_everything_on_bsp_dispose = 0;
@@ -1163,8 +1163,8 @@ extern "C" void breakable_surface_damage_area_of_effect(const s_breakable_surfac
 
 
 extern "C" {
-// @address 0x83d74c g_rasterizer_stencil_mode
-c_rasterizer::e_stencil_mode g_rasterizer_stencil_mode = c_rasterizer::_stencil_mode_off;
+// @address 0x83d74c c_rasterizer::g_current_stencil_mode
+c_rasterizer::e_stencil_mode c_rasterizer::g_current_stencil_mode = c_rasterizer::_stencil_mode_off;
 }
 
 static __forceinline void breakable_surfaces_render_identity(real_matrix4x3 *matrix)
@@ -1226,11 +1226,11 @@ void breakable_surface_render_cracks(long bsp_index, long variant_index, long se
     const s_global_material_definition *material = 0;
     const s_breakable_surface_definition *crack = 0;
     const bitmap_group_sequence *sequence = 0;
-    if (g_render_method_submit_state_dirty) {
+    if (g_render_state_cache_should_be_invalidated) {
         c_rasterizer::g_current_alpha_blend_mode = static_cast<c_rasterizer::e_alpha_blend_mode>(13);
         c_rasterizer::g_current_separate_alpha_blend_mode = (c_rasterizer::e_separate_alpha_blend_mode)5;
         c_rasterizer::g_current_z_buffer_mode = static_cast<c_rasterizer::e_z_buffer_mode>(8);
-        g_rasterizer_stencil_mode = static_cast<c_rasterizer::e_stencil_mode>(17);
+        c_rasterizer::g_current_stencil_mode = static_cast<c_rasterizer::e_stencil_mode>(17);
         XMemSet(c_rasterizer::x_last_sampler_textures, 0, sizeof(c_rasterizer::x_last_sampler_textures));
         tag_instances = global_tag_instances;
     }
@@ -1626,4 +1626,4 @@ extern "C" void breakable_surfaces_update(void)
 }
 
 t_breakable_surface_globals_allocator g_breakable_surface_globals_allocator;
-t_breakable_surface_events_allocator g_breakable_surface_events_allocator;
+t_breakable_surface_events_allocator g_breakable_surface_set_broken_event_allocator;

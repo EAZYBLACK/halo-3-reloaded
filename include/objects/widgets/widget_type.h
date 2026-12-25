@@ -29,6 +29,6 @@ struct widget_type_definition
 typedef char widget_type_size[(sizeof(void *) != 4 || sizeof(widget_type_definition) == 0x40) ? 1 : -1];
 typedef char widget_type_update_offset[(sizeof(void *) != 4 || offsetof(widget_type_definition, update) == 0x24) ? 1 : -1];
 
-extern "C" widget_type_definition g_widget_types[];
+extern "C" widget_type_definition widget_type_definitions[];
 
 #endif // OBJECTS_WIDGETS_WIDGET_TYPE_H

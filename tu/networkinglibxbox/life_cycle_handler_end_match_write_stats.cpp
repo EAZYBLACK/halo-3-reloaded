@@ -136,11 +136,11 @@ void c_life_cycle_state_handler_end_match_write_stats::update_write_stats() {
         }
     }
 }
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 static __forceinline unsigned long end_match_write_stats_network_time_get()
 {
-    if (g_network_time_globals.time_locked)
-        return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 // @address 0x403f20 ?enter@c_life_cycle_state_handler_end_match_write_stats@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
@@ -166,8 +166,8 @@ static __forceinline bool end_match_write_stats_peer_stats_written(const s_netwo
 static __forceinline long end_match_write_stats_network_time_since(unsigned long time)
 {
     unsigned long now;
-    if (g_network_time_globals.time_locked)
-        now = g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        now = network_time_globals.time_locked_timestamp;
     else
         now = GetTickCount();
     return now - time;

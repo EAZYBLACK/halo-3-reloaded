@@ -3463,7 +3463,7 @@ static __forceinline bool game_engine_player_was_betrayed(long controller)
 {
     bool betrayed = false;
     if (!game_is_playback())
-        betrayed = g_game_grief_globals.player_betrayed[controller];
+        betrayed = game_grief_globals.player_betrayed[controller];
     return betrayed;
 }
 // @address 0x13c678 game_engine_interface_update
@@ -3545,7 +3545,7 @@ extern "C" void game_engine_interface_update(float param)
                                 screen_name = _string_id_boot_betrayer;
 #if defined(_XBOX) && !defined(__clang__)
                             new (message) c_load_screen_message(screen_name, (e_controller_index)controller, (e_window_index)name, _string_id_top_most);
-                            // match: 0x13c678: the real ctor hoists the vtable lis/addi above input_globals and g_game_grief_globals
+                            // match: 0x13c678: the real ctor hoists the vtable lis/addi above input_globals and game_grief_globals
                             *reinterpret_cast<char **>(message) = k_boot_betrayer_screen_message_vtable;
                             message->set_current_player(player->player_identifier);
                             message->set_target_player(other->player_identifier);
@@ -3556,8 +3556,8 @@ extern "C" void game_engine_interface_update(float param)
 #endif
                             ::user_interface_messaging_post(message);
                             if (!game_is_playback()) {
-                                g_game_grief_globals.player_betrayed[controller] = 1;
-                                g_game_grief_globals.reprieve_time = 0;
+                                game_grief_globals.player_betrayed[controller] = 1;
+                                game_grief_globals.reprieve_time = 0;
                             }
                         }
                     }

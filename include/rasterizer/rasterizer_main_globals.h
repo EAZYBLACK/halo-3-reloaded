@@ -1,6 +1,7 @@
 #ifndef RASTERIZER_RASTERIZER_MAIN_GLOBALS_H
 #define RASTERIZER_RASTERIZER_MAIN_GLOBALS_H
 
+#include "rasterizer/hue_saturation_control.h"
 #include "math/real_math_constants.h"
 
 // Globals owned by rasterizer_main.cpp, shared with device-state users.
@@ -27,7 +28,6 @@ extern "C" rasterizer_main_shader_cache g_rasterizer_shared_shader_cache;
 struct D3DTexture;
 extern "C" void rasterizer_main_create_atlas_texture(char *base_address, long index, D3DTexture **out_texture);
 struct c_hue_saturation_control;
-extern "C" c_hue_saturation_control g_hue_saturation_control_exposed_to_hs;
 
 struct s_rasterizer_main_declaration;
 struct s_rasterizer_main_declaration_element;

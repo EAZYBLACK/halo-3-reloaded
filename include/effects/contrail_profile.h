@@ -15,6 +15,7 @@ class c_contrail_states;
 
 class c_contrail_profile {
 public:
+    static const real_argb_color x_default_initial_color;
     static void initialize_for_map();
     __forceinline float get_age() const { return age; }
     __forceinline float get_lifespan() const { return lifespan; }

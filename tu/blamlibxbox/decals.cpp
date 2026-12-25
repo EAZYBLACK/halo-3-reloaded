@@ -108,8 +108,8 @@
 // @address 0x2ca650 ?__tls_set_g_contrail_location_allocator@@YAXPAX@Z
 // @address 0x380060 ?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z
 
-// @address 0xa53608 g_decal_system_pvs
-s_game_cluster_bit_vectors g_decal_system_pvs;
+// @address 0xa53608 x_last_known_cluster_pvs
+s_game_cluster_bit_vectors x_last_known_cluster_pvs;
 
 
 struct s_fold;
@@ -171,14 +171,14 @@ typedef char decal_layout_check_2[(offsetof(c_decal, m_texture_scale) == 0x2c) ?
 typedef char decal_layout_check_3[(offsetof(c_decal, m_floating_vertices) == 0x44) ? 1 : -1];
 typedef char decal_layout_check_4[(sizeof(c_decal_system) == 0x50) ? 1 : -1];
 
-// @address 0x7a3100 g_decal_preplaced_vertex_allocator
-c_decal::c_vertex_allocator g_decal_preplaced_vertex_allocator(10240);
-// @address 0x7a3118 g_decal_preplaced_index_allocator
-c_decal::c_index_allocator g_decal_preplaced_index_allocator(40960);
-// @address 0x7a3130 g_decal_runtime_vertex_allocator
-c_decal::c_vertex_allocator g_decal_runtime_vertex_allocator(2048);
-// @address 0x7a3148 g_decal_runtime_index_allocator
-c_decal::c_index_allocator g_decal_runtime_index_allocator(8192);
+// @address 0x7a3100 c_decal::x_preplaced_vertex_allocator
+c_decal::c_vertex_allocator c_decal::x_preplaced_vertex_allocator(10240);
+// @address 0x7a3118 c_decal::x_preplaced_index_allocator
+c_decal::c_index_allocator c_decal::x_preplaced_index_allocator(40960);
+// @address 0x7a3130 c_decal::x_runtime_vertex_allocator
+c_decal::c_vertex_allocator c_decal::x_runtime_vertex_allocator(2048);
+// @address 0x7a3148 c_decal::x_runtime_index_allocator
+c_decal::c_index_allocator c_decal::x_runtime_index_allocator(8192);
 
 
 // The same memory as s_instance_bucket (geometry/render_geometry_mesh_types.h), seen the way the code here uses it.
@@ -353,8 +353,8 @@ c_decal::c_vertex_allocator *c_decal::get_vertex_allocator() const
     s_data_array *array = g_decal_system_data;
     const c_decal_system *entry = (const c_decal_system *)(array->data + (unsigned short)m_parent_system_index * sizeof(c_decal_system));
     if (entry->m_flags & 1)
-        return &g_decal_preplaced_vertex_allocator;
-    return &g_decal_runtime_vertex_allocator;
+        return &c_decal::x_preplaced_vertex_allocator;
+    return &c_decal::x_runtime_vertex_allocator;
 }
 
 // @address 0x23dfa0 ?get_index_allocator@c_decal@@ABAPAVc_index_allocator@1@XZ
@@ -367,8 +367,8 @@ c_decal::c_index_allocator *c_decal::get_index_allocator() const
     s_data_array *array = g_decal_system_data;
     const c_decal_system *entry = (const c_decal_system *)(array->data + (unsigned short)m_parent_system_index * sizeof(c_decal_system));
     if (entry->m_flags & 1)
-        return &g_decal_preplaced_index_allocator;
-    return &g_decal_runtime_index_allocator;
+        return &c_decal::x_preplaced_index_allocator;
+    return &c_decal::x_runtime_index_allocator;
 }
 
 // @address 0x23dea8 ?__tls_set_g_decal_counts_allocator@@YAXPAX@Z
@@ -584,10 +584,10 @@ bool s_decal_mesh_builder::push_neighbor_surface(long index, const s_fold *fold)
 __forceinline void c_decal::initialize_for_game()
 {
     g_decal_array = data_new("decal", 704, sizeof(c_decal), 0, (c_allocation_base *)&g_decal_array_allocator);
-    g_decal_preplaced_vertex_allocator.initialize_for_game();
-    g_decal_preplaced_index_allocator.initialize_for_game();
-    g_decal_runtime_vertex_allocator.initialize_for_game();
-    g_decal_runtime_index_allocator.initialize_for_game();
+    c_decal::x_preplaced_vertex_allocator.initialize_for_game();
+    c_decal::x_preplaced_index_allocator.initialize_for_game();
+    c_decal::x_runtime_vertex_allocator.initialize_for_game();
+    c_decal::x_runtime_index_allocator.initialize_for_game();
 }
 // @address 0x23f200 ?initialize@c_decal_system@@SAXXZ
 void c_decal_system::initialize()
@@ -630,7 +630,7 @@ void c_decal_system::initialize_for_new_map()
     words[1].decal_count = 0;
     words[1].vertex_count = 0;
     words[1].index_count = 0;
-    memset(&g_decal_system_pvs, 0, sizeof(g_decal_system_pvs));
+    memset(&x_last_known_cluster_pvs, 0, sizeof(x_last_known_cluster_pvs));
 }
 
 
@@ -638,10 +638,10 @@ void c_decal_system::initialize_for_new_map()
 void c_decal_system::dispose_from_old_map()
 {
     ((s_data_array *)g_decal_array)->valid = 0;
-    ::lruv_flush(g_decal_preplaced_index_allocator.get_cache());
-    ::lruv_flush(g_decal_preplaced_vertex_allocator.get_cache());
-    ::lruv_flush(g_decal_runtime_index_allocator.get_cache());
-    ::lruv_flush(g_decal_runtime_vertex_allocator.get_cache());
+    ::lruv_flush(c_decal::x_preplaced_index_allocator.get_cache());
+    ::lruv_flush(c_decal::x_preplaced_vertex_allocator.get_cache());
+    ::lruv_flush(c_decal::x_runtime_index_allocator.get_cache());
+    ::lruv_flush(c_decal::x_runtime_vertex_allocator.get_cache());
     (g_decal_system_data)->valid = 0;
     s_decals_pass_counts *counts = g_decal_counts;
     counts[0].system_count = 0;
@@ -673,7 +673,7 @@ void c_decal_system::initialize_after_load_saved_game(long)
     ((void (*)(const s_game_cluster_bit_vectors *, const s_game_cluster_bit_vectors *, long))
         c_decal_system::change_pvs)((const s_game_cluster_bit_vectors *)empty_pvs,
         (const s_game_cluster_bit_vectors *)(&game_globals->cluster_pvs_local), 1);
-    memset(&g_decal_system_pvs, 0, sizeof(g_decal_system_pvs));
+    memset(&x_last_known_cluster_pvs, 0, sizeof(x_last_known_cluster_pvs));
 }
 
 // @address 0x23f570 ?initialize_for_new_structure_bsp@c_decal_system@@SAXK@Z
@@ -693,9 +693,9 @@ void c_decal_system::initialize_for_new_structure_bsp(unsigned long activating_s
 void c_decal_system::frame_advance_all(float dt)
 {
     const void *new_pvs = &game_globals->cluster_pvs_local;
-    if (!g_decal_system_pvs_locked && memcmp(&g_decal_system_pvs, new_pvs, sizeof(g_decal_system_pvs)) != 0)
+    if (!c_decal_system::x_change_pvs_via_callback && memcmp(&x_last_known_cluster_pvs, new_pvs, sizeof(x_last_known_cluster_pvs)) != 0)
         ((void (*)(const s_game_cluster_bit_vectors *, const s_game_cluster_bit_vectors *, long))
-            c_decal_system::change_pvs)(&g_decal_system_pvs,
+            c_decal_system::change_pvs)(&x_last_known_cluster_pvs,
             (const s_game_cluster_bit_vectors *)new_pvs, 1);
     if (dt <= visibility_projections_and_volumes_zero)
         return;
@@ -750,7 +750,7 @@ void c_decal_system::dispose_from_old_structure_bsp(unsigned long structure_mask
     }
     for (long index = 0; index < 16; index++) {
         if (structure_mask & (1 << index)) {
-            unsigned long *bits = g_decal_system_pvs.bit_vectors[index].get_writeable_bits_direct();
+            unsigned long *bits = x_last_known_cluster_pvs.bit_vectors[index].get_writeable_bits_direct();
             for (long word = 0; word < 8; word++)
                 bits[word] = 0;
         }
@@ -807,7 +807,7 @@ void c_decal_system::add_cluster_to_pvs(const s_cluster_reference *cluster_refer
             decal_system_create_at_index(0, -1, definition_index, -1, true, &orientation->translation, &up, &forward);
         }
     }
-    g_decal_system_pvs.bit_vectors[cluster_reference->bsp_index].set(cluster_reference->cluster_index, true);
+    x_last_known_cluster_pvs.bit_vectors[cluster_reference->bsp_index].set(cluster_reference->cluster_index, true);
 }
 
 // @address 0x23fcf8 decal_system_remove_cluster_from_pvs
@@ -824,7 +824,7 @@ extern "C" void decal_system_remove_cluster_from_pvs(const s_cluster_reference *
         if ((parent->m_flags & 1) && (parent->m_cluster_refs[0].value() == cluster_reference->value()))
             c_decal_system::destroy(cursor.m_iterator.index);
     }
-    g_decal_system_pvs.bit_vectors[cluster_reference->bsp_index].set(cluster_reference->cluster_index, false);
+    x_last_known_cluster_pvs.bit_vectors[cluster_reference->bsp_index].set(cluster_reference->cluster_index, false);
 }
 
 // @address 0x240310 ?destroy@c_decal_system@@SAXJ@Z
@@ -986,10 +986,10 @@ __forceinline void c_decal::c_mesh_allocator<t_buffer, t_vertex>::dispose_gpu_bl
 void c_decal_system::dispose()
 {
     g_decal_array = 0;
-    g_decal_preplaced_index_allocator.dispose_gpu_block(g_decal_preplaced_index_allocator.get_cache());
-    decals_dispose_gpu_buffer(&g_decal_preplaced_vertex_allocator);
-    g_decal_runtime_index_allocator.dispose_gpu_block(g_decal_runtime_index_allocator.get_cache());
-    decals_dispose_gpu_buffer(&g_decal_runtime_vertex_allocator);
+    c_decal::x_preplaced_index_allocator.dispose_gpu_block(c_decal::x_preplaced_index_allocator.get_cache());
+    decals_dispose_gpu_buffer(&c_decal::x_preplaced_vertex_allocator);
+    c_decal::x_runtime_index_allocator.dispose_gpu_block(c_decal::x_runtime_index_allocator.get_cache());
+    decals_dispose_gpu_buffer(&c_decal::x_runtime_vertex_allocator);
     s_decals_pass_counts *words = g_decal_counts;
     g_decal_counts = 0;
     words[0].system_count = 0;
@@ -1297,12 +1297,12 @@ typedef char decal_system_size[(sizeof(c_decal_system) == 80) ? 1 : -1];
 typedef char decal_system_definition_offset[(offsetof(c_decal_system, m_definition_index) == 4) ? 1 : -1];
 
 
-// @address 0x8e4a30 g_decal_preplaced_render_list
-const c_decal *g_decal_preplaced_render_list[2][0x700 / 4];
+// @address 0x8e4a30 c_decal::x_preplaced_to_render_this_frame
+const c_decal *c_decal::x_preplaced_to_render_this_frame[2][0x700 / 4];
 // @address 0x8e5830 g_decal_preplaced_render_counts
 long g_decal_preplaced_render_counts[2];
-// @address 0x8e5838 g_decal_runtime_render_list
-const c_decal *g_decal_runtime_render_list[2][0x400 / 4];
+// @address 0x8e5838 c_decal::x_runtime_to_render_this_frame
+const c_decal *c_decal::x_runtime_to_render_this_frame[2][0x400 / 4];
 // @address 0x8e6038 g_decal_runtime_render_counts
 long g_decal_runtime_render_counts[2];
 
@@ -1311,9 +1311,9 @@ long g_decal_runtime_render_counts[2];
 extern "C" void decal_render_all(long index)
 {
     for (long i = 0; i < g_decal_preplaced_render_counts[index & 0x3fffffff]; i++)
-        g_decal_preplaced_render_list[index][i]->render();
+        c_decal::x_preplaced_to_render_this_frame[index][i]->render();
     for (long i = 0; i < g_decal_runtime_render_counts[index & 0x3fffffff]; i++)
-        g_decal_runtime_render_list[index & 0x3fffff][i]->render();
+        c_decal::x_runtime_to_render_this_frame[index & 0x3fffff][i]->render();
 }
 
 
@@ -1399,11 +1399,11 @@ extern "C" void decals_add_decal_to_render_list(const c_decal *decal)
         if (datum->m_flags & 1) {
             long count = g_decal_preplaced_render_counts[visual_index];
             g_decal_preplaced_render_counts[visual_index] = count + 1;
-            g_decal_preplaced_render_list[visual_index][count] = decal;
+            c_decal::x_preplaced_to_render_this_frame[visual_index][count] = decal;
         } else {
             long count = g_decal_runtime_render_counts[visual_index];
             g_decal_runtime_render_counts[visual_index] = count + 1;
-            g_decal_runtime_render_list[visual_index][count] = decal;
+            c_decal::x_runtime_to_render_this_frame[visual_index][count] = decal;
         }
     }
 }
@@ -1413,7 +1413,7 @@ void c_decal_system::change_pvs(const s_game_cluster_bit_vectors *old_pvs, const
 {
     if (update == true) {
     const bool &locked = restricted_region_locked_for_current_thread(4);
-    if (locked != g_decal_system_pvs_locked) {
+    if (locked != c_decal_system::x_change_pvs_via_callback) {
         scenario *scenario = global_scenario_get();
         if (scenario) {
             long active_mask = global_structure_bsp_active_mask_get();
@@ -1553,10 +1553,10 @@ long c_decal::create(unsigned char type, long system_index, long definition_inde
         decal->m_sprite_size.y = 1.0f;
         decal->m_sprite_size.x = 1.0f;
         decal->choose_sprite();
-        g_decal_allocation_available[type] = true;
+        g_decal_last_allocation_succeeded[type] = true;
         return decal_index;
     }
-    g_decal_allocation_available[type] = false;
+    g_decal_last_allocation_succeeded[type] = false;
     return NONE;
 }
 // @address 0x241478 ?choose_sprite@c_decal@@QAAXXZ
@@ -1792,7 +1792,7 @@ extern "C" void decal_write_mesh_fragment(const c_decal *decal, rasterizer_verte
                 decals_project_transform_point(batch->transform, representative->position, &vertex->position);
             else
                 decals_set_point(&vertex->position, representative->position->x, representative->position->y, representative->position->z);
-            bool offset = g_decal_force_offset || batch->offset;
+            bool offset = c_decal::x_apply_floating_z_bias_always || batch->offset;
             if (decals_definition_needs_normals(definition) || offset)
             {
                 unsigned long member_count = group->count;
@@ -2386,11 +2386,11 @@ extern "C" bool decal_build_mesh(
                 {
                     const c_decal_system *system = &((c_decal_system *)g_decal_system_data->data)[(unsigned short)decal->m_parent_system_index];
                     const t_decal_vertex_allocator *vertex_allocator =
-                        system->m_flags & 1 ? &g_decal_preplaced_vertex_allocator : &g_decal_runtime_vertex_allocator;
+                        system->m_flags & 1 ? &c_decal::x_preplaced_vertex_allocator : &c_decal::x_runtime_vertex_allocator;
                     rasterizer_vertex_world *vertices = (rasterizer_vertex_world *)vertex_allocator->get_locked_data() +
                         (decals_block_offset(vertex_allocator, decal->m_vertex_allocation_index) >> 5);
                     const t_decal_index_allocator *index_allocator =
-                        system->m_flags & 1 ? &g_decal_preplaced_index_allocator : &g_decal_runtime_index_allocator;
+                        system->m_flags & 1 ? &c_decal::x_preplaced_index_allocator : &c_decal::x_runtime_index_allocator;
                     unsigned short *indices = (unsigned short *)index_allocator->get_locked_data() + (decals_block_offset(index_allocator,
                         decal->m_index_allocation_index) >> 1);
                     for (long index = 0; index < collisions->count(); index++)
@@ -2422,8 +2422,8 @@ extern "C" bool decal_build_mesh(
 bool c_decal_system::collide(const real_point3d *point, const real_vector3d *vector, long ignore_object_index,
     c_static_sized_dynamic_array<s_decal_collision_result, 16> *collisions)
 {
-    const unsigned long &collision_flags = k_collision_test_all_objects.collision_flags | k_collision_test_structure_and_water.collision_flags;
-    const unsigned long &object_flags = k_collision_test_all_objects.object_flags | k_collision_test_structure_and_water.object_flags;
+    const unsigned long &collision_flags = _collision_test_objects_all_types_flags.collision_flags | _collision_test_environment_flags.collision_flags;
+    const unsigned long &object_flags = _collision_test_objects_all_types_flags.object_flags | _collision_test_environment_flags.object_flags;
     s_collision_test_flags flags;
     flags.collision_flags = collision_flags | FLAG(14);
     flags.object_flags = object_flags | FLAG(0);
@@ -2611,7 +2611,7 @@ extern "C" long decal_system_create_at_index(unsigned char type, long system_ind
             if (built)
             {
                 success = true;
-                g_decal_last_created_system = system;
+                c_decal_system::x_latest_created_decal_system = system;
             }
         }
         if (!success)
@@ -2619,10 +2619,10 @@ extern "C" long decal_system_create_at_index(unsigned char type, long system_ind
             c_decal_system::destroy(system_index);
             system_index = NONE;
         }
-        g_decal_system_allocation_available[(unsigned char)type] = true;
+        g_decal_system_last_allocation_succeeded[(unsigned char)type] = true;
     }
     else
-        g_decal_system_allocation_available[(unsigned char)type] = false;
+        g_decal_system_last_allocation_succeeded[(unsigned char)type] = false;
     return system_index;
 }
 
@@ -2644,16 +2644,16 @@ t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast
     &__tls_set_g_decal_array_allocator> g_decal_array_allocator;
 
 
-// @address 0x8e4a24 g_decal_system_pvs_locked
-bool g_decal_system_pvs_locked;
-// @address 0x8e4a25 g_decal_force_offset
-bool g_decal_force_offset;
-// @address 0x8e4a2c g_decal_last_created_system
-const c_decal_system *g_decal_last_created_system;
-// @address 0x11bcbb0 g_decal_system_allocation_available
-bool g_decal_system_allocation_available[2];
-// @address 0x11bcbb4 g_decal_allocation_available
-unsigned char g_decal_allocation_available[2];
+// @address 0x8e4a24 c_decal_system::x_change_pvs_via_callback
+bool c_decal_system::x_change_pvs_via_callback;
+// @address 0x8e4a25 c_decal::x_apply_floating_z_bias_always
+bool c_decal::x_apply_floating_z_bias_always;
+// @address 0x8e4a2c c_decal_system::x_latest_created_decal_system
+const c_decal_system *c_decal_system::x_latest_created_decal_system;
+// @address 0x11bcbb0 g_decal_system_last_allocation_succeeded
+bool g_decal_system_last_allocation_succeeded[2];
+// @address 0x11bcbb4 g_decal_last_allocation_succeeded
+unsigned char g_decal_last_allocation_succeeded[2];
 
 // @address 0x1201fa8 g_decal_counts
 __declspec(thread) s_decals_pass_counts *g_decal_counts;

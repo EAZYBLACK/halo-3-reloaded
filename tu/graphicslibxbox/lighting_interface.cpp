@@ -20,8 +20,8 @@
 #include "visibility/visibility_collection.h"
 
 extern "C" {
-// @address 0x8e6898 g_lighting_debug_mode
-long g_lighting_debug_mode;
+// @address 0x8e6898 c_lighting_interface::m_render_debug_lightprobes
+long c_lighting_interface::m_render_debug_lightprobes;
 }
 
 struct s_debug_sh_probe
@@ -31,8 +31,8 @@ struct s_debug_sh_probe
     float blue[36];
 };
 
-// @address 0x750e88 g_lighting_debug_sh_probes
-static s_debug_sh_probe g_lighting_debug_sh_probes[5] = {
+// @address 0x750e88 debug_probes
+static s_debug_sh_probe debug_probes[5] = {
     {
         {
             10.054f, -5.078f, -4.346f, 3.762f, -1.428f, 3.344f, -2.053f, -7.145f, 2.725f, 
@@ -112,7 +112,7 @@ static s_debug_sh_probe g_lighting_debug_sh_probes[5] = {
 
 // @address 0x189a48 ?calculate_and_set_ravi_constants@c_lighting_interface@@SAXPBM00M@Z
 void c_lighting_interface::calculate_and_set_ravi_constants(const float *red,const float *green,const float *blue,float scale) {
- if (g_lighting_debug_mode == _lighting_debug_disabled) {
+ if (c_lighting_interface::m_render_debug_lightprobes == _lighting_debug_disabled) {
   float local_red[9];
   float local_green[9];
   float local_blue[9];
@@ -125,7 +125,7 @@ void c_lighting_interface::calculate_and_set_ravi_constants(const float *red,con
   float sh_green[16];
   float sh_blue[16];
   real_vector3d direction;
-  switch (g_lighting_debug_mode) {
+  switch (c_lighting_interface::m_render_debug_lightprobes) {
   case _lighting_debug_positive_x:
    set_real_vector3d(&direction, 1.0f, 0.0f, 0.0f);
    sh_eval_directional_light(3, &direction, 1.0f, 1.0f, 1.0f, sh_red, sh_green, sh_blue);
@@ -187,19 +187,19 @@ void c_lighting_interface::calculate_and_set_ravi_constants(const float *red,con
    calculate_and_set_ravi_constants_internal(sh_red, sh_green, sh_blue, scale);
    break;
   case _lighting_debug_probe_0:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[0].red, g_lighting_debug_sh_probes[0].green, g_lighting_debug_sh_probes[0].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[0].red, debug_probes[0].green, debug_probes[0].blue, scale);
    break;
   case _lighting_debug_probe_1:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[1].red, g_lighting_debug_sh_probes[1].green, g_lighting_debug_sh_probes[1].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[1].red, debug_probes[1].green, debug_probes[1].blue, scale);
    break;
   case _lighting_debug_probe_2:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[2].red, g_lighting_debug_sh_probes[2].green, g_lighting_debug_sh_probes[2].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[2].red, debug_probes[2].green, debug_probes[2].blue, scale);
    break;
   case _lighting_debug_probe_3:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[3].red, g_lighting_debug_sh_probes[3].green, g_lighting_debug_sh_probes[3].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[3].red, debug_probes[3].green, debug_probes[3].blue, scale);
    break;
   case _lighting_debug_probe_4:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[4].red, g_lighting_debug_sh_probes[4].green, g_lighting_debug_sh_probes[4].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[4].red, debug_probes[4].green, debug_probes[4].blue, scale);
    break;
   }
  }

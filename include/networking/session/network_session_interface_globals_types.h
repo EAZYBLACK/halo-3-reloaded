@@ -16,7 +16,7 @@ struct s_nsi_film_description {
   long trailer;
 };
 
-struct s_network_session_interface_cache {   // (&g_network_session_interface_globals) + 2444
+struct s_network_session_interface_cache {   // (&session_interface_globals) + 2444
   long update_time[3];
   long membership_update_number[3];
   bool teams_enabled[3];
@@ -53,7 +53,7 @@ struct network_session_interface_globals {
 };
 typedef char session_interface_saved_film_offset[(offsetof(network_session_interface_globals, saved_film) == 0x764) ? 1 : -1];
 typedef char session_interface_film_time_offset[(offsetof(network_session_interface_globals, film_reset_time) == 0x97c) ? 1 : -1];
-extern network_session_interface_globals g_network_session_interface_globals;
+extern network_session_interface_globals session_interface_globals;
 
 typedef char session_interface_globals_size[(sizeof(network_session_interface_globals) == 0x9c0) ? 1 : -1];
 typedef char session_interface_hopper_offset[(offsetof(network_session_interface_globals, peer)

@@ -39,8 +39,8 @@ D3DSurface *g_rasterizer_normal_surface;
 D3DSurface *g_rasterizer_albedo_surface;
 // @address 0x8afecc g_rasterizer_depth_surface
 D3DSurface *g_rasterizer_depth_surface;
-// @address 0x8e68b4 g_dynamic_render_target_alloc_mask
-long g_dynamic_render_target_alloc_mask;
+// @address 0x8e68b4 c_dynamic_render_targets::allocated_flags
+long c_dynamic_render_targets::allocated_flags;
 }
 #if !defined(_XBOX) || defined(__clang__)
 enum {
@@ -149,7 +149,7 @@ static void rasterizer_dynamic_render_targets_allocate_for_size(long width, long
 void c_dynamic_render_targets::initialize() {
     data_make_valid(m_targets);
     m_used_targets.set_all(-1);
-    g_dynamic_render_target_alloc_mask = 0;
+    c_dynamic_render_targets::allocated_flags = 0;
     allocate_global_temporary_buffers();
 }
 
@@ -169,12 +169,12 @@ long c_dynamic_render_targets::allocate_target(e_render_target_type target_type,
         return old_index;
     }
     long target_index = -1;
-    bool available = target_type == _dynamic_render_target_type_code || (g_dynamic_render_target_alloc_mask & (1 << target_type)) == 0;
+    bool available = target_type == _dynamic_render_target_type_code || (c_dynamic_render_targets::allocated_flags & (1 << target_type)) == 0;
     if (available) {
         if (req_w != g_dynamic_render_target_width || req_h != g_dynamic_render_target_height ||
             !g_rasterizer_accumulation_texture.valid() || !g_rasterizer_albedo_texture.valid() || !g_rasterizer_normal_texture.valid())
             rasterizer_dynamic_render_targets_allocate_for_size(req_w, req_h);
-        g_dynamic_render_target_alloc_mask |= 1 << target_type;
+        c_dynamic_render_targets::allocated_flags |= 1 << target_type;
         s_data_array *targets = m_targets;
         target_index = datum_new(targets);
         m_used_targets[target_type] = target_index;
@@ -222,9 +222,9 @@ void c_dynamic_render_targets::initialize() {
 long c_dynamic_render_targets::allocate_target(e_render_target_type target_type, long width, long height, long old_index, long reference, char *name)
 {
     long target_index = -1;
-    bool available = target_type == _dynamic_render_target_type_code || (g_dynamic_render_target_alloc_mask & (1 << target_type)) == 0;
+    bool available = target_type == _dynamic_render_target_type_code || (c_dynamic_render_targets::allocated_flags & (1 << target_type)) == 0;
     if (available) {
-        g_dynamic_render_target_alloc_mask |= 1 << target_type;
+        c_dynamic_render_targets::allocated_flags |= 1 << target_type;
         s_data_array *targets = m_targets;
         target_index = datum_new(targets);
         m_used_targets[target_type] = target_index;

@@ -721,8 +721,8 @@ typedef _XHASH_STATE XHASH_STATE;
 class c_interlocked_long;
 // @address 0x8e4a0c ?g_exposed_variable_list@@3PAUs_exposed_variable@@A
 s_exposed_variable *g_exposed_variable_list = 0;
-// @address 0x8e6724 g_rasterizer_max_vs_gprs
-// @address 0x8e6728 g_rasterizer_max_ps_gprs
+// @address 0x8e6724 c_rasterizer::g_max_vs_gprs
+// @address 0x8e6728 c_rasterizer::g_max_ps_gprs
 static __forceinline s_cache_file_header *cache_file_globals_get_header()
 {
     return &g_cache_file_globals.header;
@@ -740,12 +740,12 @@ static __forceinline long cache_file_round_up_read_size(long size)
 }
 static __forceinline bool loading_basic_progress_enabled()
 {
-    return g_loading_progress.visible;
+    return loading_globals.visible;
 }
 static __forceinline void loading_basic_progress_phase_begin(long stage, unsigned int units)
 {
     if (loading_basic_progress_enabled()) {
-        g_loading_progress.stage = stage;
+        loading_globals.stage = stage;
         loading_update_progress(units);
     }
 }
@@ -753,7 +753,7 @@ static __forceinline void loading_basic_progress_phase_end()
 {
     if (loading_basic_progress_enabled()) {
         loading_update_progress(0);
-        g_loading_progress.stage = -1;
+        loading_globals.stage = -1;
     }
 }
 static __forceinline bool cache_file_header_verify_and_version(const s_cache_file_header *header, const char *path, bool fail_fatally)
@@ -1045,8 +1045,8 @@ bool scenario_tags_load(const char *scenario_path)
         long rasterizer_globals_index = global_game_globals->rasterizer_globals_ref.index;
         c_rasterizer_globals *rasterizer_globals = rasterizer_globals_index != -1
             ? TAG_GET('rasg', c_rasterizer_globals, rasterizer_globals_index) : 0;
-        g_rasterizer_max_vs_gprs = rasterizer_globals->max_vs_gprs;
-        g_rasterizer_max_ps_gprs = rasterizer_globals->max_ps_gprs;
+        c_rasterizer::g_max_vs_gprs = rasterizer_globals->max_vs_gprs;
+        c_rasterizer::g_max_ps_gprs = rasterizer_globals->max_ps_gprs;
         success = true;
     }
     return success;

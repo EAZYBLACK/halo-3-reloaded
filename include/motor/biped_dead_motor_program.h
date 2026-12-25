@@ -18,9 +18,9 @@ bool biped_start_relaxation(long object_index, bool lift);
 enum e_biped_relaxation_pose;
 void biped_relaxation_pose_set(long biped_index, e_biped_relaxation_pose pose);
 
-extern "C" float g_biped_relaxation_angular_velocity_threshold;
-extern "C" unsigned char g_biped_ragdoll_force_physics;
-extern "C" unsigned char g_biped_ragdoll_skip_rebuild;
+extern "C" float k_muscle_relaxation_angular_velocity;
+extern "C" unsigned char debug_objects_freeze_ragdolls;
+extern "C" unsigned char debug_objects_disable_relaxation;
 extern "C" const float biped_dead_update_pool[];
 
 #endif // MOTOR_BIPED_DEAD_MOTOR_PROGRAM_H

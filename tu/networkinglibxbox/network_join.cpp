@@ -138,9 +138,9 @@ bool network_join_is_join_to_squad_in_progress(void)
 }
 
 extern "C" {
-// @address 0x26878 k_network_join_squad_contexts
+// @address 0x26878 g_group_creation_contexts
 // @rdata 0x82026878..0x82026888
-const s_online_context k_network_join_squad_contexts[2] = { { 0, 22 }, { 1, 3 } };
+const s_online_context g_group_creation_contexts[2] = { { 0, 22 }, { 1, 3 } };
 // @rdata-end
 // @address 0x75a7ac g_squad_creation_contexts
 s_online_context g_squad_creation_contexts[2] = { { 0, 22 }, { 1, 3 } };
@@ -347,7 +347,7 @@ void network_join_update()
       target_session->join_remote_session(flags, data->queued_squad_join.session_class,
         (e_transport_platform)data->queued_squad_join.platform,
         &data->queued_squad_join.session_id, &data->queued_squad_join.session_key, &data->queued_squad_join.host_secure_address,
-        data->queued_squad_join.join_nonce, 0, 0, k_network_join_squad_contexts, 2, data->queued_squad_join.join_to_public_slots);
+        data->queued_squad_join.join_nonce, 0, 0, g_group_creation_contexts, 2, data->queued_squad_join.join_to_public_slots);
       data->local_join_state = 2;
       memset(&data->queued_squad_join, 0, sizeof(data->queued_squad_join));
       break;
@@ -404,7 +404,7 @@ void network_join_update()
           const s_online_context *contexts;
           if (active_join_data->join_to == 0) {
             destination_session->m_session_type = _network_session_type_squad;
-            contexts = k_network_join_squad_contexts;
+            contexts = g_group_creation_contexts;
           } else {
             destination_session->m_session_type = _network_session_type_group;
             contexts = g_squad_creation_contexts;
@@ -508,7 +508,7 @@ void network_join_update()
           const s_online_context *contexts;
           if (active_join_data->join_to == 0) {
             destination_session->m_session_type = _network_session_type_squad;
-            contexts = k_network_join_squad_contexts;
+            contexts = g_group_creation_contexts;
             flags.set(_session_creation_master_bit, true);
             flags.set(_session_creation_uses_presence_bit, true);
           } else {
@@ -838,12 +838,12 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
 
 // @address 0x41dd40 ?network_join_queue_update@@YAXXZ
 extern "C" {
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 static __forceinline unsigned long network_join_time_get(void)
 {
-  if (g_network_time_globals.time_locked)
-    return g_network_time_globals.time_locked_timestamp;
+  if (network_time_globals.time_locked)
+    return network_time_globals.time_locked_timestamp;
   return GetTickCount();
 }
 static __forceinline long network_join_time_since(unsigned long time)

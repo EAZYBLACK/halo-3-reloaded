@@ -11,7 +11,7 @@ __forceinline bool transport_available(const s_transport_globals &state)
 
 __forceinline bool transport_available()
 {
-    return transport_available(transport_startup_state);
+    return transport_available(transport_globals);
 }
 
 #endif // NETWORKING_TRANSPORT_TRANSPORT_AVAILABLE_H

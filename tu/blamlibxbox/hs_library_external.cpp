@@ -512,8 +512,8 @@ void hs_effect_new_on_ground(long effect_index, long object_index)
         object_get_origin(object_index, &origin);
         collision_result collision;
         s_collision_test_flags flags;
-        flags.collision_flags = k_collision_test_structure_and_water.collision_flags | 0x20000 | 0x4000;
-        flags.object_flags = k_collision_test_structure_and_water.object_flags;
+        flags.collision_flags = _collision_test_environment_flags.collision_flags | 0x20000 | 0x4000;
+        flags.object_flags = _collision_test_environment_flags.object_flags;
         if (collision_test_vector(flags, false, &origin, global_down3d, -1, -1, -1, &collision)) {
             real_point3d effect_point;
             point_from_line3d(&collision.point, &collision.plane.normal, 0.01f, &effect_point);

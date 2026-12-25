@@ -87,8 +87,8 @@
 #include "units/unit_types.h"
 
 extern "C" {
-// @address 0x8097a0 g_campaign_metagame_player_globals
-s_campaign_metagame_runtime_globals_secondary g_campaign_metagame_player_globals;
+// @address 0x8097a0 g_campaign_metagame_runtime_globals_secondary
+s_campaign_metagame_runtime_globals_secondary g_campaign_metagame_runtime_globals_secondary;
 }
 #include "memory/tls_globals.h"
 #include "game/player_mapping_types.h"
@@ -170,15 +170,15 @@ void campaign_metagame_initialize_for_new_map(void)
     g_campaign_metagame_runtime_globals->flags |= 32;
   else
     g_campaign_metagame_runtime_globals->flags &= ~32u;
-  memset(&g_campaign_metagame_player_globals, 0, sizeof(g_campaign_metagame_player_globals));
-  g_campaign_metagame_player_globals.initialized = 1;
+  memset(&g_campaign_metagame_runtime_globals_secondary, 0, sizeof(g_campaign_metagame_runtime_globals_secondary));
+  g_campaign_metagame_runtime_globals_secondary.initialized = 1;
 }
 
 // @address 0x228100 campaign_metagame_dispose_from_old_map
 void campaign_metagame_dispose_from_old_map(void)
 {
   g_campaign_metagame_runtime_globals->flags &= ~2u;
-  g_campaign_metagame_player_globals.initialized = 0;
+  g_campaign_metagame_runtime_globals_secondary.initialized = 0;
 }
 
 static __forceinline long campaign_metagame_seconds_to_ticks_round(float seconds)
@@ -461,7 +461,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
             if ((unsigned char)((unit->object.damage_flags >> 2) & 1) == 0) {
                 scored_player_index = metagame_iterator.m_iterator.index;
                 kill_player_slot = campaign_metagame_try_and_get_player_slot(
-                    &g_campaign_metagame_player_globals, scored_player_index, 1);
+                    &g_campaign_metagame_runtime_globals_secondary, scored_player_index, 1);
                 campaign_metagame_add_negative_points(scored_player_index,
                     campaign_metagame_scenario_subtotal_multiplier_get() * (float)(double)(int)kill_config->suicide_points);
                 kill_player_slot->deaths++;
@@ -637,7 +637,7 @@ extern "C" void campaign_metagame_add_negative_points(long player_index, float p
 {
     s_metagame_state *owner_slot = campaign_metagame_try_and_get_owner_slot(g_campaign_metagame_runtime_globals, player_index, 0);
     s_campaign_metagame_player_slot *player_slot = campaign_metagame_try_and_get_player_slot(
-        &g_campaign_metagame_player_globals, player_index, 1);
+        &g_campaign_metagame_runtime_globals_secondary, player_index, 1);
     int limit = owner_slot->scripted_points + owner_slot->subtotal;
     int total = (int)(points + 0.5f) + player_slot->score;
     player_slot->score = total;
@@ -720,7 +720,7 @@ extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player
     player_datum *player = &((player_datum *)players->data)[datum_index_to_absolute_index(player_index)];
     long found = -1;
     for (long i = 0; i < 4; i++) {
-        if (memcmp(&player->player_identifier, g_campaign_metagame_player_globals.stats[i].key, sizeof(g_campaign_metagame_player_globals.stats[i].key)) == 0)
+        if (memcmp(&player->player_identifier, g_campaign_metagame_runtime_globals_secondary.stats[i].key, sizeof(g_campaign_metagame_runtime_globals_secondary.stats[i].key)) == 0)
             found = i;
     }
     if (found == -1) {
@@ -733,7 +733,7 @@ extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player
         while (iterator.m_datum) {
             for (long i = 0; i < 4; i++) {
                 if ((iterator.m_datum->flags & 2) == 0 && memcmp(&iterator.m_datum->player_identifier,
-                    g_campaign_metagame_player_globals.stats[i].key, sizeof(g_campaign_metagame_player_globals.stats[i].key)) == 0)
+                    g_campaign_metagame_runtime_globals_secondary.stats[i].key, sizeof(g_campaign_metagame_runtime_globals_secondary.stats[i].key)) == 0)
                     used |= 1 << i;
             }
             iterator.m_datum = (player_datum *)::data_iterator_next(&iterator.m_iterator);
@@ -741,13 +741,13 @@ extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player
         for (long i = 0; i < 4; i++) {
             if ((used & (1 << i)) == 0) {
                 found = i;
-                memcpy(g_campaign_metagame_player_globals.stats[found].key, &player->player_identifier,
-                    sizeof(g_campaign_metagame_player_globals.stats[found].key));
+                memcpy(g_campaign_metagame_runtime_globals_secondary.stats[found].key, &player->player_identifier,
+                    sizeof(g_campaign_metagame_runtime_globals_secondary.stats[found].key));
                 break;
             }
         }
     }
-    return (found != -1) ? &g_campaign_metagame_player_globals.stats[found] : 0;
+    return (found != -1) ? &g_campaign_metagame_runtime_globals_secondary.stats[found] : 0;
 }
 
 // 0x2c8540: enables or disables campaign metagame scoring from the script argument.
@@ -813,8 +813,8 @@ extern "C" bool parse_xml_time_completed(long unused, wchar_t *buffer, unsigned 
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
         s_campaign_metagame_runtime_globals_secondary *globals = 0;
-        if (g_campaign_metagame_player_globals.initialized)
-            globals = &g_campaign_metagame_player_globals;
+        if (g_campaign_metagame_runtime_globals_secondary.initialized)
+            globals = &g_campaign_metagame_runtime_globals_secondary;
         c_static_wchar_string<256> string;
         long ticks = globals->total_elapsed_tick_count;
         if (ticks <= 0)
@@ -1012,13 +1012,13 @@ extern "C" void campaign_metagame_finalize(void)
     if ((globals->flags & 4) == 0) {
         float time;
         float total = 0.0f;
-        globals->time_bonus = campaign_metagame_get_time_multiplier(g_campaign_metagame_player_globals.total_elapsed_tick_count, &time);
+        globals->time_bonus = campaign_metagame_get_time_multiplier(g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count, &time);
         short player;
         for (player = 0; player < 4; player = (short)(player + 1)) {
             s_metagame_state *scores =
                 &globals->stats[player];
             s_campaign_metagame_player_slot *other =
-                &g_campaign_metagame_player_globals.stats[player];
+                &g_campaign_metagame_runtime_globals_secondary.stats[player];
             short player_total = 0;
             short i;
             for (i = 0; i < 8; i = (short)(i + 1)) {
@@ -1265,11 +1265,11 @@ extern "C" void campaign_metagame_process_kill(
                 {
                     s_metagame_state *owner = campaign_metagame_try_and_get_owner_slot(g_campaign_metagame_runtime_globals, player_index, 1);
                     s_campaign_metagame_player_slot *killer_slot = campaign_metagame_try_and_get_player_slot(
-                        &g_campaign_metagame_player_globals, player_index, 1);
+                        &g_campaign_metagame_runtime_globals_secondary, player_index, 1);
                     float multiplier = campaign_metagame_medal_multiplier(config, medal);
                     float scale = campaign_metagame_scenario_subtotal_multiplier_get() * multiplier;
                     s_campaign_metagame_player_slot *victim_slot = campaign_metagame_try_and_get_player_slot(
-                        &g_campaign_metagame_player_globals, victim_player_index, 1);
+                        &g_campaign_metagame_runtime_globals_secondary, victim_player_index, 1);
                     victim_slot->deaths++;
                     if (victim_player_index != player_index)
                     {
@@ -1338,7 +1338,7 @@ extern "C" void campaign_metagame_process_kill(
         {
             s_metagame_state *owner = campaign_metagame_try_and_get_owner_slot(g_campaign_metagame_runtime_globals, victim->unit.player_index, 1);
             s_campaign_metagame_player_slot *victim_slot = campaign_metagame_try_and_get_player_slot(
-                &g_campaign_metagame_player_globals, victim->unit.player_index, 1);
+                &g_campaign_metagame_runtime_globals_secondary, victim->unit.player_index, 1);
             float multiplier = campaign_metagame_medal_multiplier(config, medal);
             float scale = campaign_metagame_scenario_subtotal_multiplier_get() * multiplier;
             float points = scale * (float)config->suicide_points;
@@ -1385,7 +1385,7 @@ void campaign_metagame_update()
         c_data_iterator<player_datum> iterator;
         iterator.begin((s_data_array *)tls_player_data());
         if (!(globals->flags & 1))
-            g_campaign_metagame_player_globals.total_elapsed_tick_count++;
+            g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count++;
         while (iterator.next()) {
             s_metagame_state *slot = campaign_metagame_try_and_get_owner_slot(
                 g_campaign_metagame_runtime_globals, iterator.get_index(), 1);
@@ -1397,7 +1397,7 @@ void campaign_metagame_update()
                 --slot->negative_toast_timer;
             if (slot->transient_scripted_points_timer > 0)
                 --slot->transient_scripted_points_timer;
-            campaign_metagame_try_and_get_player_slot(&g_campaign_metagame_player_globals, iterator.get_index(), 1);
+            campaign_metagame_try_and_get_player_slot(&g_campaign_metagame_runtime_globals_secondary, iterator.get_index(), 1);
             for (long i = 0; i < g_campaign_metagame_runtime_globals->damage_stack_count; ++i) {
                 s_campaign_metagame_damage_event &event = g_campaign_metagame_runtime_globals->damage_stack[i];
                 if (g_campaign_metagame_runtime_globals->damage_stack[i].damage_owner_player_index == iterator.get_index()) {

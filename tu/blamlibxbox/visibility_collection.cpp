@@ -42,8 +42,8 @@ long c_visible_items::m_marker_count = -1;
 // @address 0x809938 ?m_markers@c_visible_items@@0PAUs_marker_indices@1@A
 c_visible_items::s_marker_indices c_visible_items::m_markers[6];
 extern "C" {
-// @address 0x80b954 g_scripted_player_effect_screen_fade_color
-real_rgb_color g_scripted_player_effect_screen_fade_color;
+// @address 0x80b954 g_screen_fade_color
+real_rgb_color g_screen_fade_color;
 }
 
 __forceinline void c_visible_items::clear()

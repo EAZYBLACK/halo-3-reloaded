@@ -34,7 +34,7 @@
 #include "networking/network_globals.h"
 #include "cseries/cseries.h"
 #include "networking/logic/life_cycle/life_cycle_matchmaking_quality.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 #include "cseries/crt_xdk.h"
 #include "networking/network_time_access.h"
 #include "networking/online/online_constants.h"

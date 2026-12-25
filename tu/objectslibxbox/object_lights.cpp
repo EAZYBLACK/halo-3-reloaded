@@ -14,7 +14,7 @@
 #include "geometry/geometry_sampling.h"
 
 // @tu0-rdata 0x820215b8..0x82021624
-static const real_vector3d k_distant_lighting_vectors[9] = {
+static const real_vector3d lightmap_sample_raycast_sideways[9] = {
     { -10.0f, 0.0f, -5.0f }, { 10.0f, 0.0f, -5.0f }, { 0.0f, -10.0f, -5.0f }, { 0.0f, 10.0f, -5.0f }, { 0.0f, 0.0f, -40.0f },
     { -10.0f, 0.0f, 5.0f }, { 10.0f, 0.0f, 5.0f }, { 0.0f, -10.0f, 5.0f }, { 0.0f, 10.0f, 5.0f },
 };
@@ -35,7 +35,7 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
 
     if (TEST_BIT(flags, 0))
     {
-        vectors = k_distant_lighting_vectors;
+        vectors = lightmap_sample_raycast_sideways;
         vector_count = 9;
         offset_count = 0;
     }

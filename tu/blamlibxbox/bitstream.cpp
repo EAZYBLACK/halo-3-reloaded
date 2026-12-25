@@ -13,18 +13,18 @@ const float k_bitstream_epsilon = 0.0001f;
 
 // The character ranges write_string_alphanumeric/read_string_alphanumeric pack into 7 bits (first and last of each:
 // '\0', '0'-'9', 'a'-'z', 'A'-'Z', '('-')', ' ').
-// @address 0x35eac k_bitstream_remapped_char_ranges
+// @address 0x35eac g_alphanumeric_packed_ranges
 // @tu0-rdata 0x820358b0..0x820358bc
 #if !defined(_XBOX) || defined(__clang__)
 // PC: one more range, '[' to ']', added after the original six so every original character keeps its code. The built-in
 // bots are named "[BOT] Name", and a name with a character outside these ranges is sent as an empty name: other
 // players saw the bots with no names, and so did the host once a match rewrote its own players from the encoded form.
 #define k_bitstream_remapped_char_range_count 7
-static const signed char k_bitstream_remapped_char_ranges[k_bitstream_remapped_char_range_count][2] =
+static const signed char g_alphanumeric_packed_ranges[k_bitstream_remapped_char_range_count][2] =
     { { 0, 0 }, { '0', '9' }, { 'a', 'z' }, { 'A', 'Z' }, { '(', ')' }, { ' ', ' ' }, { '[', ']' } };
 #else
 #define k_bitstream_remapped_char_range_count 6
-static const signed char k_bitstream_remapped_char_ranges[6][2] = { { 0, 0 }, { '0', '9' }, { 'a', 'z' }, { 'A', 'Z' }, { '(', ')' }, { ' ', ' ' } };
+static const signed char g_alphanumeric_packed_ranges[6][2] = { { 0, 0 }, { '0', '9' }, { 'a', 'z' }, { 'A', 'Z' }, { '(', ')' }, { ' ', ' ' } };
 #endif
 // @rdata-end
 
@@ -103,7 +103,7 @@ static __forceinline unsigned int bitstream_ustrnlen(const unsigned short *strin
 }
 
 // 0x220330: the remapped wchar writer. Every character must fall inside one of the six ranges of
-// k_bitstream_remapped_char_ranges, else the whole string is written as one zero; otherwise each character is written as
+// g_alphanumeric_packed_ranges, else the whole string is written as one zero; otherwise each character is written as
 // 7 bits of the ranges' compact alphabet (its offset from the range start plus all earlier ranges).
 // @address 0x230e78 ?write_string_alphanumeric@c_bitstream@@QAAXPBDPBGJ@Z
 void c_bitstream::write_string_alphanumeric(const char *name, const unsigned short *string, long max_string_length)
@@ -115,7 +115,7 @@ void c_bitstream::write_string_alphanumeric(const char *name, const unsigned sho
         unsigned short character = string[index];
         bool found = false;
         for (unsigned long range_index = 0; range_index < k_bitstream_remapped_char_range_count; range_index++) {
-            if (character >= k_bitstream_remapped_char_ranges[range_index][0] && character <= k_bitstream_remapped_char_ranges[range_index][1]) {
+            if (character >= g_alphanumeric_packed_ranges[range_index][0] && character <= g_alphanumeric_packed_ranges[range_index][1]) {
                 found = true;
                 break;
             }
@@ -130,10 +130,10 @@ void c_bitstream::write_string_alphanumeric(const char *name, const unsigned sho
             unsigned short character = string[index];
             long base = 0;
             long range_index = 0;
-            const signed char *range = &k_bitstream_remapped_char_ranges[0][0];
+            const signed char *range = &g_alphanumeric_packed_ranges[0][0];
             for (; range_index < k_bitstream_remapped_char_range_count; range_index++, range += 2) {
                 if (character >= range[0] && character <= range[1]) {
-                    character = (unsigned short)(character - k_bitstream_remapped_char_ranges[range_index][0] + base);
+                    character = (unsigned short)(character - g_alphanumeric_packed_ranges[range_index][0] + base);
                     break;
                 }
                 base = base + (range[1] - range[0]) + 1;
@@ -276,11 +276,11 @@ void c_bitstream::read_string_alphanumeric(const char *name, unsigned short *str
     unsigned short character = (unsigned short)read_value_internal(7);
     long base = 0;
     long range_index = 0;
-    const signed char *range = &k_bitstream_remapped_char_ranges[0][0];
+    const signed char *range = &g_alphanumeric_packed_ranges[0][0];
     for (; range_index < k_bitstream_remapped_char_range_count; range_index++, range += 2) {
       long range_size = range[1] - range[0];
       if (character - base < range_size + 1) {
-        character = (unsigned short)(k_bitstream_remapped_char_ranges[range_index][0] - base + character);
+        character = (unsigned short)(g_alphanumeric_packed_ranges[range_index][0] - base + character);
         break;
       }
       base = range_size + base + 1;

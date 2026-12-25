@@ -1336,7 +1336,7 @@ bool biped_can_melee_target_unit(long biped_index, long target_index)
                 direction.j = point.y - camera.y;
                 direction.k = point.z - camera.z;
                 if (!motor_system_biped_collision_test_vector_inline(
-                        k_biped_ground_collision_flags, &camera, &direction, biped_index, target_index, &collision)) {
+                        _collision_test_pathfinding_flags, &camera, &direction, biped_index, target_index, &collision)) {
                     result = true;
                     break;
                 }
@@ -1378,7 +1378,7 @@ void biped_ground_plane_fix_transform_from_physics(long biped_index, real_matrix
 }
 
 // @rdata 0x820298ac..0x820298b8
-static const short k_motor_system_biped_opposite_facing[6] = { 1, 0, 3, 2, 4, 0 };
+static const short biped_facing_antitheses[6] = { 1, 0, 3, 2, 4, 0 };
 // @rdata-end
 // @address 0xf6298 ?biped_update_desired_facing@@YAXJ_NPAFPATreal_vector3d@@PA_N@Z
 void biped_update_desired_facing(long biped_index, bool use_up, short *facing_direction_ref, real_vector3d *movement_vector_ref, bool *snap_facing_ref)
@@ -1409,7 +1409,7 @@ void biped_update_desired_facing(long biped_index, bool use_up, short *facing_di
                 dot_product3d(&movement, movement_vector_ref) > 0.95f &&
                 *facing_direction_ref != -1 &&
                 *facing_direction_ref != facing_direction &&
-                *facing_direction_ref != k_motor_system_biped_opposite_facing[facing_direction])
+                *facing_direction_ref != biped_facing_antitheses[facing_direction])
             {
                 *snap_facing_ref = true;
             }

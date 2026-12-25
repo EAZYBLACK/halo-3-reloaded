@@ -55,10 +55,10 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select
     return result;
 }
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 static __forceinline int select_host_system_milliseconds()
 {
-    return g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    return network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
 }
 
 void c_life_cycle_state_handler_matchmaking_select_host::exit(c_life_cycle_state_handler *next)
@@ -118,8 +118,8 @@ void c_life_cycle_state_handler_matchmaking_select_host::enter(c_life_cycle_stat
     c_life_cycle_state_handler::enter(previous, 0, 0);
     this->require_random_delegation = group->is_host();
     unsigned long time;
-    if (g_network_time_globals.time_locked)
-        time = g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        time = network_time_globals.time_locked_timestamp;
     else
         time = GetTickCount();
     this->m_select_host_start_time = time;

@@ -13,6 +13,7 @@ struct s_screenshot_capture_storage;
 class c_saved_film_take_screenshot : public c_gui_screen_widget
 {
 public:
+    static s_screenshot_capture_storage m_screenshot_storage;
     __forceinline c_saved_film_take_screenshot(long name) :
         c_gui_screen_widget(name),
         m_state(0),
@@ -91,7 +92,6 @@ extern "C" bool parse_xml_game_engine_type(void *context, wchar_t *buffer, long 
 extern "C" bool gui_screen_take_screenshot_parse_map_name(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool gui_screen_take_screenshot_begin_capture(s_screenshot_capture_storage *, short width, short height);
 
-extern s_screenshot_capture_storage g_screenshot_capture_storage;
 
 extern "C" const wchar_t k_magic_string_difficulty[];
 

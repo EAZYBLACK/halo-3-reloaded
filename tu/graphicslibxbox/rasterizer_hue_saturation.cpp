@@ -154,8 +154,8 @@ extern "C" void hue_saturation_control_set_hue_saturaton_and_color_filters(
     c_rasterizer::get_device()->SetPixelShaderConstantF(229, &matrix._11, 3);
 }
 
-// @address 0x75a194 g_default_hue_saturation_parameters
-c_hue_saturation_control g_default_hue_saturation_parameters = { 0.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-// @address 0x1152620 g_hue_saturation_control_exposed_to_hs
-c_hue_saturation_control g_hue_saturation_control_exposed_to_hs = g_default_hue_saturation_parameters;
+// @address 0x75a194 c_hue_saturation_control::x_default
+c_hue_saturation_control c_hue_saturation_control::x_default = { 0.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+// @address 0x1152620 c_hue_saturation_control::x_exposed_to_hs
+c_hue_saturation_control c_hue_saturation_control::x_exposed_to_hs = c_hue_saturation_control::x_default;
 

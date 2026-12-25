@@ -708,12 +708,12 @@ void get_searching_party_values(const s_network_session_matchmaking_composition 
     *maximum_party_size = maximum;
     *party_flag = flag;
 }
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 // @address 0x3f7388 life_cycle_state_handler_update_group_qos_listener_data
 extern "C" void life_cycle_state_handler_update_group_qos_listener_data(c_life_cycle_state_handler *handler, s_qos_listener_data *state)
 {
     unsigned long last_update = state->update_time;
-    unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    unsigned long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     if ((long)(now - last_update) >= 1000)
     {
         s_transport_session_description description;
@@ -726,7 +726,7 @@ extern "C" void life_cycle_state_handler_update_group_qos_listener_data(c_life_c
                 state->logged_initial = true;
             state->qos_listener_stats = address;
         }
-        state->update_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+        state->update_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     }
 }
 
@@ -1188,8 +1188,8 @@ static __forceinline unsigned short life_cycle_manager_get_current_hopper_identi
 
 static __forceinline void life_cycle_manager_set_ready_hopper_identifier(unsigned short hopper_identifier, e_session_game_start_error error)
 {
-    g_network_session_interface_globals.peer.hopper_identifier = hopper_identifier;
-    g_network_session_interface_globals.peer.hopper_error = error;
+    session_interface_globals.peer.hopper_identifier = hopper_identifier;
+    session_interface_globals.peer.hopper_error = error;
 }
 
 // @address 0x3f72b8 ?matchmaking_update_required_files_for_hopper@c_life_cycle_state_handler@@IAAXXZ

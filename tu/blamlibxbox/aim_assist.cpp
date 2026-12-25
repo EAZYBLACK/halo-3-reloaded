@@ -293,8 +293,8 @@ inline float compute_composite_attenuation(float distance, float max_distance, f
         aim_assist_compute_attenuation(angle, start_angle, max_angle);
 }
 
-// @address 0x8e62c8 g_aim_assist_parameters
-const aim_assist_parameters *g_aim_assist_parameters;
+// @address 0x8e62c8 qsort_aim_assist_query
+const aim_assist_parameters *qsort_aim_assist_query;
 
 // @address 0x28a548 ?aim_assist_compute@@YA_NPBUaim_assist_parameters@@PBTreal_point3d@@PBTreal_vector3d@@JW4e_game_team@@JPAUs_aim_assist_target@@@Z
 bool aim_assist_compute(const aim_assist_parameters *parameters, const real_point3d *point, const real_vector3d *direction,
@@ -308,9 +308,9 @@ bool aim_assist_compute(const aim_assist_parameters *parameters, const real_poin
         long target_count=find_aim_assist_targets(parameters,cluster,point,direction,object_index,team,flag,targets);
         if (target_count>0)
         {
-            g_aim_assist_parameters=parameters;
+            qsort_aim_assist_query=parameters;
             qsort(targets.get_elements(),target_count,sizeof(s_aim_assist_target),compare_targets);
-            g_aim_assist_parameters=0;
+            qsort_aim_assist_query=0;
             for (long target_index=0;target_index<target_count;target_index++)
             {
                 if (aim_assist_clear_line_of_sight(point, &targets[target_index].position, targets[target_index].radius, team,
@@ -561,14 +561,14 @@ int compare_targets(const void *first, const void *second)
     float first_score = a->primary_autoaim_level;
     float second_score = b->primary_autoaim_level;
 
-    if (g_aim_assist_parameters)
+    if (qsort_aim_assist_query)
     {
-        if ((g_aim_assist_parameters->weapon_flags & 32))
+        if ((qsort_aim_assist_query->weapon_flags & 32))
         {
             if (!(a->lock_on_flags & 1)) first_score -= 0.5f;
             if (!(b->lock_on_flags & 1)) second_score -= 0.5f;
         }
-        if ((g_aim_assist_parameters->weapon_flags & 16))
+        if ((qsort_aim_assist_query->weapon_flags & 16))
         {
             if (!(a->lock_on_flags & 2)) first_score -= 0.5f;
             if (!(b->lock_on_flags & 2)) second_score -= 0.5f;
@@ -616,7 +616,7 @@ bool aim_assist_clear_line_of_sight(const real_point3d *source_point, const real
         destination_root_index = walk_object_index;
         walk_object_index = object_get(walk_object_index)->parent_object_index;
     }
-    return !collision_test_line(k_aim_assist_los_collision_flags, source_point, destination_point,
+    return !collision_test_line(_collision_test_for_line_of_sight_obstruction_flags, source_point, destination_point,
         shooter_object_index, destination_root_index, &line_collision);
 }
 // @address 0x28bb68 ?aim_assist_object_get_translational_velocity@@YAXJ_NPATreal_vector3d@@PIAJ22@Z
@@ -1008,8 +1008,8 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
 }
 
 // @address 0xab140 ?player_aim_projectile@@YA_NJPBUs_aim_assist_targeting_result@@J_NPBTreal_point3d@@2PATreal_vector3d@@@Z
-// @address 0x7a33d4 k_aim_assist_seated_min_angle
-float k_aim_assist_seated_min_angle = 0.366519153f;
+// @address 0x7a33d4 k_3rd_person_player_deviation_angle
+float k_3rd_person_player_deviation_angle = 0.366519153f;
 
 
 
@@ -1164,8 +1164,8 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
             }
         }
         s_collision_test_flags test_flags;
-        test_flags.object_flags = k_projectiles_collision_test_flags.object_flags;
-        test_flags.collision_flags = k_projectiles_collision_test_flags.collision_flags;
+        test_flags.object_flags = _collision_test_for_projectiles_flags.object_flags;
+        test_flags.collision_flags = _collision_test_for_projectiles_flags.collision_flags;
         aim_assist_flags_set(&test_flags.collision_flags, 21, true);
         aim_assist_flags_set(&test_flags.collision_flags, 13, true);
         collision_result collision;
@@ -1226,7 +1226,7 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
         bool aim_valid;
         if (aim_assist_player_is_seated(player_index))
         {
-            float max_angle = MAX(k_aim_assist_seated_min_angle, parameters.deviation_angle);
+            float max_angle = MAX(k_3rd_person_player_deviation_angle, parameters.deviation_angle);
             aim_valid = !pin_normal_to_cone3d(&result_direction, aim_direction, sine_f64(max_angle), cosine_f64(max_angle), aim_direction);
         }
         else

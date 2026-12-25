@@ -40,7 +40,7 @@
 #include "networking/network_time_types.h"
 #include "networking/logic/life_cycle/life_cycle_handler_matchmaking_find_and_assemble_match_internals.h"
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 // @address 0x3fe150 ?get_established_peer_count@c_network_session_membership@@QBAJXZ
 long c_network_session_membership::get_established_peer_count() const
 {
@@ -88,8 +88,8 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_a
 
 static __forceinline unsigned long find_assemble_network_time_get()
 {
-    if (g_network_time_globals.time_locked)
-        return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline long find_assemble_network_time_since(unsigned long time)
@@ -246,7 +246,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_gath
         update_advertised_session(&m_advertised_session_properties);
     }
     if (!flags.test(1) && flags.test(0)) {
-        group_membership->set_slot_counts(0, (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals)->get_maximum_player_count(), false);
+        group_membership->set_slot_counts(0, (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals)->get_maximum_player_count(), false);
         flags.set(1, true);
     }
 }

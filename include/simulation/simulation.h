@@ -51,7 +51,7 @@ bool simulation_film_start_recording();
 extern "C" bool simulation_format_player_netdebug_data(long index, const s_simulation_player_netdebug_data *statistics, long *result);
 bool saved_film_snippet_update_after_simulation_update(const simulation_update *update, s_simulation_update_metadata *);
 
-extern "C" bool g_simulation_authority_enabled;
+extern "C" bool g_network_interface_show_network_quality;
 
 struct c_simulation_distributed_view;
 extern "C" long network_memory_allocate_simulation_view(c_simulation_view **, c_simulation_distributed_view **);

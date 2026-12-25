@@ -27,7 +27,7 @@ extern "C" void render_camera_build_view_parameters(const render_camera *camera,
 
 extern "C" const float k_render_camera_width_scale;
 extern "C" const float k_render_camera_height_scale;
-extern "C" bool g_render_camera_cinematic_widescreen_scale_enabled;
+extern "C" bool g_reduce_widescreen_fov_during_cinematics;
 extern "C" const float k_render_camera_cinematic_widescreen_scale;
 
 #endif // RENDER_RENDER_CAMERAS_H

@@ -15,6 +15,6 @@ typedef char assault_player_that_placed_bomb_offset[(offsetof(s_game_engine_glob
 typedef char assault_assault_timeout_return_second_counter_offset[(offsetof(s_game_engine_globals, assault.assault_timeout_return_second_counter) == 0xf83c) ? 1 : -1];
 
 class c_game_engine_assault_variant;
-extern "C" { extern c_game_engine_assault_variant *g_assault_variant; }
+extern "C" { extern c_game_engine_assault_variant *assault_variant; }
 
 #endif

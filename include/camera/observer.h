@@ -26,7 +26,7 @@ void observer_clear(s_observer *observer);
 void observer_update(float elapsed);
 
 // The field of view cameras use when nothing narrows it (March: observer_suggested_field_of_view() returns it).
-extern float g_observer_default_field_of_view;
+extern float k_default_horizontal_field_of_view;
 
 union real_vector3d;
 
@@ -61,7 +61,7 @@ struct s_observer_update;
 extern s_observer_update global_observer_update_list[4];
 extern "C" float k_observer_field_of_view_minimum;
 extern "C" float k_observer_field_of_view_maximum;
-extern "C" float k_observer_command_focus_distance_max;
+extern "C" float k_distance_max;
 
 void observer_initialize();
 void observer_dispose();

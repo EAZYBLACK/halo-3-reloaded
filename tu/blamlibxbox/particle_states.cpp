@@ -13,7 +13,7 @@
 // @address 0x152d48 ?update_states_internal@c_particle_state_list@@AAAXK@Z
 // @address 0x1534a8 ?set_particle_location@c_particle_state_list@@QAAXPBVc_particle_location@@@Z
 // @address 0x2c9078 particle_state_list_set_particle
-// @address 0x8e6408 g_particle_default_used_states
+// @address 0x8e6408 c_particle_state_list::x_force_used_states
 // @address 0x2c9340 particle_set_scales
 // @address 0x1201f8c g_particle_location_data_array
 

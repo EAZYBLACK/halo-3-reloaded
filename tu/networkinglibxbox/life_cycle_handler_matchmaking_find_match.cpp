@@ -47,7 +47,7 @@ class c_matchmaking_quality;
 
 #include "networking/logic/life_cycle/life_cycle_handler_matchmaking_find_match.h"
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 
 
@@ -133,7 +133,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_leaving()
         }
         if ((m_flags.m_storage & 4) != 0 && (m_flags.m_storage & 2) == 0) {
             long elapsed_seconds = network_time_since(m_value) / 1000;
-            const s_hopper_skill_match_state *hopper = *(s_hopper_skill_match_state **)&g_multiplayer_game_hopper_globals;
+            const s_hopper_skill_match_state *hopper = *(s_hopper_skill_match_state **)&multiplayer_game_hopper_globals;
 
             if (online_get_nat_type() == _online_nat_type_strict) {
                 if (elapsed_seconds >= g_network_configuration.matchmaking_search_give_up_time_seconds) {

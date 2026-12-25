@@ -65,7 +65,7 @@
 #include "simulation/game_interface/simulation_game_action.h"
 #include "sound/game_sound.h"
 #include "units/units.h"
-// @address 0x75d51c g_unit_entering_state_names
+// @address 0x75d51c unit_vehicle_enter_animation_names
 // @address 0x76b940 g_havok_globals
 #include "interface/first_person_weapon_tls.h"
 #include "ai/actor_stimulus.h"
@@ -1063,7 +1063,7 @@ bool unit_has_seat_entrance_animation(long unit_index, long parent_index, short 
     bool found = false;
     for (long index = 0; index < 5; index++)
     {
-        if (units_motor_animation_test_mode_and_state(unit_index, seats[seat_index].label, g_unit_entering_state_names[index]))
+        if (units_motor_animation_test_mode_and_state(unit_index, seats[seat_index].label, unit_vehicle_enter_animation_names[index]))
         {
             found = true;
             break;
@@ -4060,8 +4060,8 @@ void unit_notify_of_tracking_or_locking(long unit_index, long object_index, shor
 }
 
 /* ---- 0x327440: is the unit unaware of a stimulus from the given direction? ---- */
-// @address 0x7bdb18 k_unit_assassination_angle
-float k_unit_assassination_angle = 1.30899692f;
+// @address 0x7bdb18 k_unit_unsuspecting_angle
+float k_unit_unsuspecting_angle = 1.30899692f;
 
 static __forceinline bool units_actor_is_unsuspecting(long actor_index)
 {
@@ -4106,7 +4106,7 @@ bool unit_unsuspecting(long unit_index, const real_point3d *point, const real_ve
                     if (normalize2d(&facing) != 0.0f)
                     {
                         float dot = facing.i * to_point.i + to_point.j * facing.j;
-                        float limit = (float)cos(k_unit_assassination_angle);
+                        float limit = (float)cos(k_unit_unsuspecting_angle);
                         result = dot < -limit;
                     }
                 }
@@ -4193,14 +4193,14 @@ long unit_get_best_seat_entrance_animation(long actor_unit_index, long unit_inde
         {
             real_matrix4x3 seat_matrix;
             if (unit_animation_build_root_matrix_by_seat_and_state(actor_unit_index, seat->label,
-                    g_unit_entering_state_names[state_index], flag, 1, &seat_matrix))
+                    unit_vehicle_enter_animation_names[state_index], flag, 1, &seat_matrix))
             {
                 real_matrix4x3 result;
                 matrix4x3_compute_product(&marker.matrix, &seat_matrix, &result);
                 float distance = distance_squared3d(&actor_unit->object.bounding_center, &result.position);
                 if (distance < best_distance || best == NONE)
                 {
-                    best = g_unit_entering_state_names[state_index];
+                    best = unit_vehicle_enter_animation_names[state_index];
                     best_distance = distance;
                     if (entrance)
                         *entrance = result.position;
@@ -6416,7 +6416,7 @@ bool unit_can_enter_seat(long unit_index, long parent_index, short seat_index, l
         object_get_center_of_mass(unit_index, &unit_center);
         object_get_center_of_mass(ultimate_index, &parent_center);
         vector_from_points3d(&unit_center, &parent_center, &direction);
-        if (collision_test_vector(k_unit_enter_seat_collision_flags, false, &unit_center, &direction, unit_index, parent_index, NONE,
+        if (collision_test_vector(_collision_test_unit_enter_seat_flags, false, &unit_center, &direction, unit_index, parent_index, NONE,
             &collision))
             can_enter = false;
     }
@@ -6880,10 +6880,10 @@ bool unit_can_access_object(long unit_index, long object_index)
         }
         real_point3d raised_point = object_points[0];
         raised_point.z = object_points[0].z + sink_depth;
-        if (collision_test_line(k_unit_access_collision_flags, &top_points[0], &object_points[0], unit_index, object_index, &collision) &&
-            collision_test_line(k_unit_access_collision_flags, &pill_points[0], &object_points[0], unit_index, object_index, &collision) &&
+        if (collision_test_line(_collision_test_for_unit_access_obstruction_flags, &top_points[0], &object_points[0], unit_index, object_index, &collision) &&
+            collision_test_line(_collision_test_for_unit_access_obstruction_flags, &pill_points[0], &object_points[0], unit_index, object_index, &collision) &&
             (sink_depth == 0.0f || object_attached ||
-             collision_test_line(k_unit_access_collision_flags, &top_points[0], &raised_point, unit_index, object_index, &collision))) {
+             collision_test_line(_collision_test_for_unit_access_obstruction_flags, &top_points[0], &raised_point, unit_index, object_index, &collision))) {
             real_vector3d direction;
             real_vector3d perpendicular;
             vector_from_points3d(&pill_points[0], &object_points[0], &direction);
@@ -6905,10 +6905,10 @@ bool unit_can_access_object(long unit_index, long object_index)
                 object_points[1] = object_collision.point;
             if (collision_test_line(object_flags, &object_points[0], &object_points[2], unit_index, object_index, &object_collision))
                 object_points[2] = object_collision.point;
-            if (collision_test_line(k_unit_access_collision_flags, &top_points[1], &object_points[1], unit_index, object_index, &collision) &&
-                collision_test_line(k_unit_access_collision_flags, &top_points[2], &object_points[2], unit_index, object_index, &collision) &&
-                collision_test_line(k_unit_access_collision_flags, &pill_points[1], &object_points[1], unit_index, object_index, &collision) &&
-                collision_test_line(k_unit_access_collision_flags, &pill_points[2], &object_points[2], unit_index, object_index, &collision))
+            if (collision_test_line(_collision_test_for_unit_access_obstruction_flags, &top_points[1], &object_points[1], unit_index, object_index, &collision) &&
+                collision_test_line(_collision_test_for_unit_access_obstruction_flags, &top_points[2], &object_points[2], unit_index, object_index, &collision) &&
+                collision_test_line(_collision_test_for_unit_access_obstruction_flags, &pill_points[1], &object_points[1], unit_index, object_index, &collision) &&
+                collision_test_line(_collision_test_for_unit_access_obstruction_flags, &pill_points[2], &object_points[2], unit_index, object_index, &collision))
                 can_access = false;
         }
     }
@@ -7152,7 +7152,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                 }
                 if (unit->object.parent_object_index == NONE && ((1 << definition->type) & 1))
                     biped_fix_position_to_pill(unit_index, &start, (g_havok_constants.havok_collision_tolerance));
-                if (collision_test_vector(k_projectiles_collision_test_flags, true, &start, &vector, unit_index, NONE, NONE, &collision))
+                if (collision_test_vector(_collision_test_for_projectiles_flags, true, &start, &vector, unit_index, NONE, NONE, &collision))
                 {
                     long original_hit_index = NONE;
                     long hit_index = NONE;
@@ -7566,7 +7566,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
             collision.global_material_type.m_index = NONE;
             position = marker.matrix.position;
             forward = marker.matrix.forward;
-            if (collision_test_line(k_ai_melee_collision_flags, &unit->object.bounding_center, &position, unit_index, NONE, &collision))
+            if (collision_test_line(_collision_test_for_melee_obstruction_flags, &unit->object.bounding_center, &position, unit_index, NONE, &collision))
                 position = unit->object.bounding_center;
             break;
         }

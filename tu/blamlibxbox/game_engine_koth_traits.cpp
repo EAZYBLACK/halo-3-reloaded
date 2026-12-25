@@ -159,7 +159,7 @@ void c_game_engine_king_variant::encode(c_bitstream *packet) const
 extern "C" int game_engine_king_variant_get_hill_move_in_seconds(void)
 {
     short seconds;
-    switch (g_king_variant->m_moving_hill) {
+    switch (king_variant->m_moving_hill) {
     case 1: seconds = 10; break;
     case 2: seconds = 15; break;
     case 3: seconds = 30; break;

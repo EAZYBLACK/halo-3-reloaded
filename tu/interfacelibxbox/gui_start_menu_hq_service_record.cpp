@@ -226,10 +226,10 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
     bool motd_changed = false;
-    if (m_motd_tag != g_online_url_version)
+    if (m_motd_tag != g_online_url_hopper_directory_key)
     {
         motd_changed = true;
-        m_motd_tag = g_online_url_version;
+        m_motd_tag = g_online_url_hopper_directory_key;
     }
     if (motd_changed)
     {
@@ -295,10 +295,10 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         long image_size = 0;
         const char *image_data = 0;
         bool image_changed = false;
-        if (m_image_tag != g_online_url_version)
+        if (m_image_tag != g_online_url_hopper_directory_key)
         {
             image_changed = true;
-            m_image_tag = g_online_url_version;
+            m_image_tag = g_online_url_hopper_directory_key;
         }
         if (image_changed)
         {

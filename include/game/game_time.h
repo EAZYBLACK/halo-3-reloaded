@@ -16,7 +16,7 @@ extern "C" void game_time_set_paused(bool set, long reason);
 extern "C" void game_time_update_paused_flags(void);
 extern "C" unsigned char saved_film_manager_seeking(long *out);
 
-extern "C" const long k_game_time_controller_pause_reasons[];
+extern "C" const long k_game_time_pause_reason_for_controller[];
 
 void game_time_initialize(void);
 void game_time_dispose(void);

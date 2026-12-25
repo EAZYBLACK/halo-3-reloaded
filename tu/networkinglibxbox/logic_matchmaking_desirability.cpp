@@ -427,7 +427,7 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
             result = _matchmaking_desirability_undesirable;
     }
     if (result == _matchmaking_desirability_desirable) {
-        hopper = (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals);
+        hopper = (*(c_hopper_configuration * *)&multiplayer_game_hopper_globals);
         long minimum_count = hopper->get_minimum_player_count();
         long gather_count = gather->session_properties.player_count;
         total_count = gather_count + search_count;

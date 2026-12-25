@@ -56,7 +56,7 @@ long game_get_grenade_type_index_from_item_defintion(long item_definition_index)
 
 
 // @rdata 0x82035fc0..0x82035fe8
-const short k_game_difficulty_friendly_remap[] =
+const short global_difficulty_friend_settings[] =
 {
     4, 5, 6, 7,
     -1, -1, -1, -1, -1, -1, -1, -1,
@@ -84,10 +84,10 @@ float game_difficulty_get_team_value(short value_type, enum e_game_team team)
   }
   else if (tls_game_globals()->options.game_mode == 1 && !(unsigned char)game_team_is_enemy(_game_team_player, team))
   {
-    if (k_game_difficulty_friendly_remap[value_type] == -1)
+    if (global_difficulty_friend_settings[value_type] == -1)
       difficulty = 1;
     else
-      value_type = k_game_difficulty_friendly_remap[value_type];
+      value_type = global_difficulty_friend_settings[value_type];
   }
   return game_difficulty_get_value_by_difficulty(value_type, difficulty);
 }

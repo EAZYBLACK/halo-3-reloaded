@@ -544,8 +544,8 @@ typedef char sound_manager_datum_size[(sizeof(void *) != 4 || ((sizeof(sound_dat
 typedef char sound_manager_datum_source_offset[(sizeof(void *) != 4 || ((offsetof(sound_datum, source) == 0x18))) ? 1 : -1];
 typedef char sound_manager_datum_pitch_range_offset[(sizeof(void *) != 4 || ((offsetof(sound_datum, pitch_range_index) == 0xa4))) ? 1 : -1];
 
-static const real_decibel k_sound_manager_zero_gain_db = { 0.0f };
-static const real_decibel k_sound_manager_minimum_gain_db = { -64.0f };
+static const real_decibel k_maximum_sound_gain_db = { 0.0f };
+static const real_decibel k_minimum_sound_gain_db = { -64.0f };
 struct s_sound_effect_datum;
 struct sound_effect_manager_controller;
 struct looping_sound_datum;
@@ -560,12 +560,12 @@ class c_xenon_audio_voice_manager;
 namespace {
 static __forceinline void sound_manager_sound_cache_delete()
 {
-    data_dispose(g_sound_cache_globals.sounds);
-    s_lruv_cache *cache = g_sound_cache_globals.cache;
+    data_dispose(xbox_sound_cache_globals.sounds);
+    s_lruv_cache *cache = xbox_sound_cache_globals.cache;
     c_allocation_base *allocator = cache->allocation;
     data_dispose((s_data_array *)cache->blocks.block_data);
     allocator->deallocate(cache);
-    g_sound_cache_globals.buffer_address = 0;
+    xbox_sound_cache_globals.buffer_address = 0;
 }
 static __forceinline void sound_manager_platform_sound_dispose()
 {
@@ -602,8 +602,8 @@ void sound_dispose()
         // mixer before disposing their samples and allocation records.
         sound_manager_platform_sound_dispose();
         sound_manager_sound_cache_delete();
-        g_sound_cache_globals.sounds = 0;
-        g_sound_cache_globals.cache = 0;
+        xbox_sound_cache_globals.sounds = 0;
+        xbox_sound_cache_globals.cache = 0;
 #else
         sound_manager_sound_cache_delete();
         sound_manager_platform_sound_dispose();
@@ -774,7 +774,7 @@ static __forceinline real_decibel sound_manager_real_decibel_interpolate(
 real_decibel sound_calculate_fade_db(long sound_index)
 {
     sound_datum *sound = sound_manager_sound_get(sound_index);
-    real_decibel result = k_sound_manager_zero_gain_db;
+    real_decibel result = k_maximum_sound_gain_db;
     if (sound->flags.test(7))
     {
         if (sound->fade_lower_time == -1 || sound->fade_upper_time == -1)
@@ -787,8 +787,8 @@ real_decibel sound_calculate_fade_db(long sound_index)
         long base_time = MAX(start_time, end_time);
         float fraction = normalize_and_clamp_linear((float)(start_time - base_time), (float)(end_time - base_time),
             (float)(g_sound_manager_globals->render_time - base_time), start_time < end_time);
-        real_decibel lower = start_time < end_time ? sound->fade_db_reference : k_sound_manager_minimum_gain_db;
-        real_decibel upper = start_time >= end_time ? sound->fade_db_reference : k_sound_manager_zero_gain_db;
+        real_decibel lower = start_time < end_time ? sound->fade_db_reference : k_minimum_sound_gain_db;
+        real_decibel upper = start_time >= end_time ? sound->fade_db_reference : k_maximum_sound_gain_db;
         switch (sound->fade_type)
         {
         case 0:
@@ -816,7 +816,7 @@ void sound_start_fade(short mode, sound_event_fade_reason reason, float seconds,
         if (sound->flags.test(7))
             sound->fade_db_reference = sound_calculate_fade_db(fade_in_sound_index);
         else
-            sound->fade_db_reference = k_sound_manager_minimum_gain_db;
+            sound->fade_db_reference = k_minimum_sound_gain_db;
         sound->fade_type = mode;
         sound->fade_lower_time = -1;
         sound->fade_upper_time = (long)(seconds * 1000.0f);
@@ -868,15 +868,15 @@ struct s_location;
 long g_sound_manager_reference_count;
 #endif
 
-// @address 0x76b6f0 g_sound_master_gain
-float g_sound_master_gain[2] = { 1.0f, 1.0f };
-// @address 0x74fb77 g_sound_transmission_enabled
-bool g_sound_transmission_enabled = true;
+// @address 0x76b6f0 sound_global_room_gain
+float sound_global_room_gain[2] = { 1.0f, 1.0f };
+// @address 0x74fb77 enable_sound_transmission
+bool enable_sound_transmission = true;
 // @address 0x8c3f49 ?debug_sound_force_first_person_listener@@3_NA
-// @address 0x8c3f4a g_sound_always_update
+// @address 0x8c3f4a debug_sound_always_update_in_idle
 #if !defined(_XBOX) || defined(__clang__)
 bool debug_sound_force_first_person_listener = false;
-bool g_sound_always_update = false;
+bool debug_sound_always_update_in_idle = false;
 #endif
 
 /* ---- our own targets (defined below) ---- */
@@ -1860,12 +1860,12 @@ real_decibel sound_manager_master_gain_db(short sound_class_index)
                     {
                         float fade_out_offset = (elapsed - ducker->sustain_time) / ducker->fade_in_time * ducker->fade_out_time;
                         float fraction = MIN((globals->active_ducker_time - elapsed + fade_out_offset) / ducker->fade_in_time, 1.0f);
-                        gain_db += sound_manager_real_decibel_interpolate_linear(k_sound_manager_zero_gain_db, ducker->gain_db, fraction);
+                        gain_db += sound_manager_real_decibel_interpolate_linear(k_maximum_sound_gain_db, ducker->gain_db, fraction);
                     }
                     else
                     {
                         float fraction = MIN((globals->active_ducker_time - elapsed) / ducker->fade_in_time, 1.0f);
-                        gain_db += sound_manager_real_decibel_interpolate_linear(k_sound_manager_zero_gain_db, ducker->gain_db, fraction);
+                        gain_db += sound_manager_real_decibel_interpolate_linear(k_maximum_sound_gain_db, ducker->gain_db, fraction);
                     }
                 }
             }
@@ -1883,7 +1883,7 @@ real_decibel sound_manager_master_gain_db(short sound_class_index)
                 if (ducker->fade_out_time >= 0.001f)
                 {
                     float fraction = MIN(MAX(globals->last_ducker_inactive_time - ducker->sustain_time / ducker->fade_out_time, 0.0f), 1.0f);
-                    gain_db += sound_manager_real_decibel_interpolate_linear(ducker->gain_db, k_sound_manager_zero_gain_db, fraction);
+                    gain_db += sound_manager_real_decibel_interpolate_linear(ducker->gain_db, k_maximum_sound_gain_db, fraction);
                 }
             }
             if (globals->active_ducker_type != -1)
@@ -1892,7 +1892,7 @@ real_decibel sound_manager_master_gain_db(short sound_class_index)
                 if (ducker->fade_in_time >= 0.001f)
                 {
                     float fraction = MIN(globals->active_ducker_time / ducker->fade_in_time, 1.0f);
-                    gain_db += sound_manager_real_decibel_interpolate_linear(k_sound_manager_zero_gain_db, ducker->gain_db, fraction);
+                    gain_db += sound_manager_real_decibel_interpolate_linear(k_maximum_sound_gain_db, ducker->gain_db, fraction);
                 }
             }
         }
@@ -2090,7 +2090,7 @@ void channel_properties_initialize_from_sound(
     properties->source.sound_class_index = definition->class_index;
     properties->source.override_speaker_index = sound->override_speaker_index;
     properties->source.output_3d_channel_index = channel->hardware_voice_index;
-    properties->source.reverb_gain_db = class_gain[0] + real_gain_to_decibels(g_sound_master_gain[0]);
+    properties->source.reverb_gain_db = class_gain[0] + real_gain_to_decibels(sound_global_room_gain[0]);
     properties->source.direct_path_gain_db = class_gain[1] + real_gain_to_decibels(sound_direct_path_gain);
     properties->source.first_person_gain_db = output->first_person_gain_db;
     properties->source.cone_rolloff_factor = output->cone_rolloff_factor;
@@ -2486,7 +2486,7 @@ static __forceinline real_decibel sound_definition_random_gain_db(const s_cache_
 {
     const s_sound_definition_playback_parameters *playback = sound_manager_definition_get_impulse_playback(definition);
     float fraction = sound_manager_real_random(get_local_random_seed_address());
-    return playback->gain_base_db + sound_manager_real_decibel_interpolate_linear(k_sound_manager_zero_gain_db, playback->gain_attenuation_range_db,
+    return playback->gain_base_db + sound_manager_real_decibel_interpolate_linear(k_maximum_sound_gain_db, playback->gain_attenuation_range_db,
         fraction);
 }
 static __forceinline float sound_definition_random_pitch(const s_cache_file_sound_definition *definition)
@@ -2532,10 +2532,10 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
 {
     s_cache_file_sound_definition *definition = TAG_GET('snd!', s_cache_file_sound_definition, definition_index);
     real_decibel gain = sound_definition_random_gain_db(definition) + ((impulse->valid_flags & (1 << 7)) ? impulse->additional_gain_db
-        : k_sound_manager_zero_gain_db);
+        : k_maximum_sound_gain_db);
     real_decibel output_gain = gain + sound_definition_map_gain_db(definition, impulse->source.gain, impulse->source.scale);
     long sound_index = -1;
-    if (output_gain > k_sound_manager_minimum_gain_db) {
+    if (output_gain > k_minimum_sound_gain_db) {
         sound_index = datum_new(sound_manager_sound_data_array());
         if (sound_index != -1) {
             sound_datum *sound = datum_get<sound_datum>(g_sound_data, sound_index);
@@ -2894,7 +2894,7 @@ void channel_refresh_location(short channel_index, const s_sound_environment_par
             float reverb_lpf = coefficients[3] + (1.0f - coefficients[3]) * reverb;
             update.obstruction = PIN(direct_lpf, 0.0f, 1.0f);
             update.occlusion = PIN(reverb_lpf, 0.0f, 1.0f);
-            real_decibel gain_db = real_gain_to_decibels(g_sound_master_gain[0]);
+            real_decibel gain_db = real_gain_to_decibels(sound_global_room_gain[0]);
             real_decibel class_gain_db = *sound_manager_sound_class_get_gain_db(definition->class_index, listener->underwater);
             update.reverb_gain_db = class_gain_db.value + gain_db.value;
             const sound_class_definition *rate_class = (const sound_class_definition *)sound_class_get(definition->class_index);
@@ -2905,7 +2905,7 @@ void channel_refresh_location(short channel_index, const s_sound_environment_par
         } else {
             update.obstruction = 0.0f;
             update.occlusion = 0.0f;
-            real_decibel gain_db = real_gain_to_decibels(g_sound_master_gain[0]);
+            real_decibel gain_db = real_gain_to_decibels(sound_global_room_gain[0]);
             real_decibel class_gain_db = *sound_manager_sound_class_get_gain_db(definition->class_index, listener->underwater);
             update.reverb_gain_db = class_gain_db.value + gain_db.value;
             update.obstruction_interpolation_speed = 0.0f;
@@ -3094,7 +3094,7 @@ void sound_idle(void)
     long elapsed = (long)now - (long)globals->system_render_time;
     if (game_in_progress_inline()) {
         float elapsed_seconds = (float)(double)elapsed;
-        if (elapsed_seconds > game_time_globals->tick_length * 1000.0f || g_sound_always_update) {
+        if (elapsed_seconds > game_time_globals->tick_length * 1000.0f || debug_sound_always_update_in_idle) {
             bool latched = globals->recursion_lock;
             globals->idling = true;
             if (!latched) {
@@ -3123,7 +3123,7 @@ void sound_idle(void)
                     XAudioSynchStart();
                     SetEvent(g_synch_globals.events[5].handle);
                 }
-                lruv_idle((s_lruv_cache *)g_sound_cache_globals.cache);
+                lruv_idle((s_lruv_cache *)xbox_sound_cache_globals.cache);
                 globals = sound_manager_globals_view_get();
                 globals->recursion_lock = false;
             }
@@ -3205,7 +3205,7 @@ void sound_render(void)
                 source_map[index] = 0;
             touch_channels(&obstruction_parameters, &voice_map, &source_map);
 
-            if (g_sound_transmission_enabled)
+            if (enable_sound_transmission)
             {
                 audibility_table audibility;
                 actor_perception_initialize_audibility_table(&audibility, global_scenario_index, global_zone_set_index);
@@ -3253,7 +3253,7 @@ void sound_render(void)
             sound_manager_globals_view_get()->sound_completed_frame = false;
             sound_manager_globals_view_get()->recursion_lock = false;
         }
-    lruv_idle((s_lruv_cache *)g_sound_cache_globals.cache);
+    lruv_idle((s_lruv_cache *)xbox_sound_cache_globals.cache);
     SetEvent(synchronization->events[5].handle);
 }
 
@@ -3606,9 +3606,9 @@ void update_channel_for_impulse_sound(short channel_index, real_decibel decibel,
 
 /* the globals' reverb entries are six 32-bit words plus the trailing float gain */
 
-// @address 0x36338 k_default_reverb_definition
+// @address 0x36338 default_sound_environment
 #if !defined(_XBOX) || defined(__clang__)
-const sound_environment k_default_reverb_definition =
+const sound_environment default_sound_environment =
 {
     -32768,
     -100.0f, -100.0f, 0.0f, 1.0f, 1.0f,
@@ -3762,7 +3762,7 @@ void refresh_listener(bool update_platform)
                 const s_sound_manager_reverb *reverb = &sound_manager_globals_view_get()->active_reverbs[reverb_index];
                 const sound_environment *definition;
                 if (reverb->sound_environment_index == -1)
-                    definition = &k_default_reverb_definition;
+                    definition = &default_sound_environment;
                 else
                     definition = TAG_GET('snde', const sound_environment, reverb->sound_environment_index);
                 entries[reverb_index].reverb_settings = definition;
@@ -3821,7 +3821,7 @@ void update_channels(void)
             {
                 current = sound_calculate_fade_db(channel->sound_index);
             }
-            bool faded_out = (current + sound->source.gain) <= k_sound_manager_minimum_gain_db;
+            bool faded_out = (current + sound->source.gain) <= k_minimum_sound_gain_db;
             if (faded_out && sound_manager_sound_fade_finished(channel->sound_index)) {
                 sound_stop_and_unlock((unsigned long)channel->sound_index, _sound_event_stop_reason_fade_out);
             } else {
@@ -3908,18 +3908,18 @@ void channel_update_spatialization(short channel_index, real_decibel *gain, s_so
     if (channel->last_update_output_flags.is_clear()) {
         channel->transition_start_tick = 0;
         const real_decibel *distance = channel->output_flags.test(_sound_manager_channel_primary_flag)
-            ? &k_sound_manager_zero_gain_db : &k_sound_manager_minimum_gain_db;
+            ? &k_maximum_sound_gain_db : &k_minimum_sound_gain_db;
         output->first_person_gain_db = *distance;
         const real_decibel &level = channel->output_flags.test(_sound_manager_channel_secondary_flag)
-            ? k_sound_manager_zero_gain_db : k_sound_manager_minimum_gain_db;
+            ? k_maximum_sound_gain_db : k_minimum_sound_gain_db;
         output->positional_gain_db = level;
     } else {
         if (channel->last_update_output_flags != channel->output_flags) {
             long time_remaining = PIN(1000 - channel->transition_start_tick - now, 0, 1000);
             channel->transition_start_tick = now - time_remaining;
         }
-        real_decibel forward = k_sound_manager_zero_gain_db;
-        real_decibel reverse = k_sound_manager_minimum_gain_db;
+        real_decibel forward = k_maximum_sound_gain_db;
+        real_decibel reverse = k_minimum_sound_gain_db;
         if (channel->transition_start_tick > 0) {
             long elapsed = now - channel->transition_start_tick;
             if (elapsed > 1000)
@@ -3943,8 +3943,8 @@ void channel_update_spatialization(short channel_index, real_decibel *gain, s_so
         output->positional_gain_db = *level;
     }
     output->output_flags = channel->output_flags.get_unsafe();
-    output->lower = k_sound_manager_zero_gain_db;
-    output->upper = k_sound_manager_zero_gain_db;
+    output->lower = k_maximum_sound_gain_db;
+    output->upper = k_maximum_sound_gain_db;
     if (sound_manager_flag_test16(sound->source.flags, 11)) {
         const s_cache_file_sound_definition *definition = TAG_GET('snd!', const s_cache_file_sound_definition, sound->definition_index);
         output->first_person_gain_db += sound_class_get(definition->class_index)->speaker_gain_db;
@@ -4179,7 +4179,7 @@ bool sound_definition_can_start_new_impulse_sound(long definition_index, const s
 
 static __forceinline bool sound_manager_impulse_gain_audible(const real_decibel &gain_db)
 {
-    bool audible = gain_db > k_sound_manager_minimum_gain_db;
+    bool audible = gain_db > k_minimum_sound_gain_db;
     return audible;
 }
 

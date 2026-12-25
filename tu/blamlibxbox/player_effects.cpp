@@ -47,7 +47,7 @@
 #include "effects/player_effect_types.h"
 #include "effects/player_effect_globals_types.h"
 extern "C" {
-// @address 0x80b954 g_scripted_player_effect_screen_fade_color
+// @address 0x80b954 g_screen_fade_color
 }
 
 #include "game/game_time_inline.h"
@@ -166,7 +166,7 @@ void player_effect_initialize_for_new_map()
     globals->screen_fade_ticks = NONE;
     globals->reference_time = game_time_get();
     const real_rgb_color *black = &global_real_argb_colors[_real_argb_black].rgb;
-    g_scripted_player_effect_screen_fade_color = *black;
+    g_screen_fade_color = *black;
 }
 
 // @address 0x233de8 ?player_effect_dispose@@YAXXZ
@@ -347,9 +347,9 @@ void scripted_player_effect_screen_fade_in(float red, float green, float blue, s
 {
     if (player_effects_time_initialized()) {
         float seconds = (float)ticks / 30.0f;
-        g_scripted_player_effect_screen_fade_color.red = player_effects_pin(red, 0.0f, 1.0f);
-        g_scripted_player_effect_screen_fade_color.green = player_effects_pin(green, 0.0f, 1.0f);
-        g_scripted_player_effect_screen_fade_color.blue = player_effects_pin(blue, 0.0f, 1.0f);
+        g_screen_fade_color.red = player_effects_pin(red, 0.0f, 1.0f);
+        g_screen_fade_color.green = player_effects_pin(green, 0.0f, 1.0f);
+        g_screen_fade_color.blue = player_effects_pin(blue, 0.0f, 1.0f);
         ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks = (short)player_effect_seconds_to_ticks_round(seconds);
         ((s_player_effect_globals *)g_player_effect_globals)->screen_fading_out = false;
         ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_start_time = game_time_get();
@@ -361,9 +361,9 @@ void scripted_player_effect_screen_fade_out(float red, float green, float blue, 
 {
     if (player_effects_time_initialized()) {
         float seconds = (float)ticks / 30.0f;
-        g_scripted_player_effect_screen_fade_color.red = player_effects_pin(red, 0.0f, 1.0f);
-        g_scripted_player_effect_screen_fade_color.green = player_effects_pin(green, 0.0f, 1.0f);
-        g_scripted_player_effect_screen_fade_color.blue = player_effects_pin(blue, 0.0f, 1.0f);
+        g_screen_fade_color.red = player_effects_pin(red, 0.0f, 1.0f);
+        g_screen_fade_color.green = player_effects_pin(green, 0.0f, 1.0f);
+        g_screen_fade_color.blue = player_effects_pin(blue, 0.0f, 1.0f);
         ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks = (short)player_effect_seconds_to_ticks_round(seconds);
         ((s_player_effect_globals *)g_player_effect_globals)->screen_fading_out = true;
         ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_start_time = game_time_get();
@@ -408,7 +408,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *__rest
     flash->intensity = 0.0f;
     if (globals->screen_fade_ticks != NONE) {
         flash->type = 2;
-        flash->color.rgb = g_scripted_player_effect_screen_fade_color;
+        flash->color.rgb = g_screen_fade_color;
         flash->color.alpha = 1.0f;
         flash->intensity = globals->screen_fade_ticks > 0
             ? transition_function_evaluate(5, PIN((float)(game_time_get() - globals->screen_fade_start_time) / (float)globals->screen_fade_ticks, 0.0f, 1.0f))

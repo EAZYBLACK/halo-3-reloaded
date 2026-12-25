@@ -57,8 +57,8 @@ const char k_game_sound_deterministic_allocation_name[36] = "deterministic game 
 extern "C" {
 // @address 0x8e6094 g_game_sound_deterministic_globals
 s_game_sound_deterministic_globals *g_game_sound_deterministic_globals;
-// @address 0x8e6098 g_game_sound_deterministic_non_multiplayer_globals
-s_game_sound_deterministic_globals *g_game_sound_deterministic_non_multiplayer_globals;
+// @address 0x8e6098 g_runtime_state_game_sound_deterministic_globals
+s_game_sound_deterministic_globals *g_runtime_state_game_sound_deterministic_globals;
 // @address 0x12020d0 g_game_sound_deterministic_multiplayer_globals
 __declspec(thread) s_game_sound_deterministic_globals *g_game_sound_deterministic_multiplayer_globals;
 }
@@ -74,15 +74,15 @@ void game_sound_deterministic_initialize(void)
 {
   g_game_sound_deterministic_multiplayer_globals = (s_game_sound_deterministic_globals *)g_future_development_allocator.reserve_memory(
       k_game_sound_deterministic_allocation_name, 0, sizeof(s_game_sound_deterministic_globals), 0);
-  g_game_sound_deterministic_non_multiplayer_globals =
+  g_runtime_state_game_sound_deterministic_globals =
       (s_game_sound_deterministic_globals *)::runtime_state_malloc("", "", sizeof(s_game_sound_deterministic_globals));
-  g_game_sound_deterministic_globals = g_game_sound_deterministic_non_multiplayer_globals;
+  g_game_sound_deterministic_globals = g_runtime_state_game_sound_deterministic_globals;
 }
 
 // @address 0x24e838 game_sound_deterministic_dispose
 extern "C" void game_sound_deterministic_dispose(void)
 {
-  g_game_sound_deterministic_non_multiplayer_globals = 0;
+  g_runtime_state_game_sound_deterministic_globals = 0;
   g_game_sound_deterministic_multiplayer_globals = 0;
   g_game_sound_deterministic_globals = 0;
 }
@@ -108,7 +108,7 @@ void game_sound_deterministic_initialize_for_new_map()
   if (game_sound_deterministic_is_multiplayer())
     g_game_sound_deterministic_globals = g_game_sound_deterministic_multiplayer_globals;
   else
-    g_game_sound_deterministic_globals = g_game_sound_deterministic_non_multiplayer_globals;
+    g_game_sound_deterministic_globals = g_runtime_state_game_sound_deterministic_globals;
   game_sound_deterministic_clear_flags(g_game_sound_deterministic_globals);
 }
 

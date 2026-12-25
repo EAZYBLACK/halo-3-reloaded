@@ -129,7 +129,6 @@
 #include "phys/phys_prismatic_data.h"
 #include "physics/runtime_node_to_havok_component_rigid_body_index_mapping.h"
 #include "units/unit_animation_storage_types.h"
-#include "math/matrix_math_constants.h"
 #include "physics/collision_types.h"
 #include "physics/collision_test_flags.h"
 #include "physics/collision_vector_query.h"
@@ -1743,7 +1742,7 @@ void biped_calculate_melee_target_parameters(
     float fraction;
     if (top_distance < 0.0001f)
         fraction = 1.0f;
-    else if (bottom_distance > rasterizer_states_mode_7_depth_bias)
+    else if (bottom_distance > -0.0001f)
         fraction = 0.0f;
     else
         { fraction = -bottom_distance; fraction /= top_distance - bottom_distance; }
@@ -1782,7 +1781,7 @@ static __forceinline bool biped_find_surface(long object_index, float distance, 
     object_get_origin(object_index, &origin);
     point_from_line3d(&origin, direction, -0.4f, &origin);
     scale_vector3d(direction, distance, &scaled);
-    return collision_test_vector(k_biped_ground_collision_flags, false, &origin,
+    return collision_test_vector(_collision_test_pathfinding_flags, false, &origin,
         &scaled, NONE, NONE, NONE, collision);
 }
 
@@ -1805,7 +1804,7 @@ bool biped_find_surface(long biped_index, long a, long b, float radius, const re
     origin.x -= direction->i * k_real_two_fifths_storage[0];
     origin.y -= direction->j * k_real_two_fifths_storage[0];
     origin.z -= direction->k * k_real_two_fifths_storage[0];
-    s_collision_test_flags test_flags = k_biped_ground_collision_flags;
+    s_collision_test_flags test_flags = _collision_test_pathfinding_flags;
     bool hit;
     if (a != NONE && object_test_vector(a, test_flags, &origin, &scaled, NONE, NONE, &collision))
         hit = true;
@@ -2436,7 +2435,7 @@ void biped_make_footstep(long biped_index, e_effect_type effect_type, e_contact_
 
         real_vector3d down;
         scale_vector3d(global_down3d, 1.0f, &down);
-        if (!collision_test_vector(k_biped_footstep_collision_flags, true, &foot_position, &down, NONE, NONE, NONE, &collision))
+        if (!collision_test_vector(_collision_test_footstep_effect_flags, true, &foot_position, &down, NONE, NONE, NONE, &collision))
             return;
 
         const s_location *location = &biped->object.location;
@@ -3064,11 +3063,11 @@ extern "C" void biped_get_sight_position(long unit_index, short estimate_mode, b
             real_vector3d backwards;
             scale_vector3d(&direction, -0.25f, &backwards);
             real_point3d start;
-            if (collision_test_vector(k_biped_camera_collision_flags, false, estimated_position, &backwards, NONE, NONE, NONE, &collision))
+            if (collision_test_vector(_collision_test_for_biped_sight_position_offset_flags, false, estimated_position, &backwards, NONE, NONE, NONE, &collision))
                 point_from_line3d(estimated_position, &backwards, collision.fraction * 0.9f, &start);
             else
                 start = collision.point;
-            if (collision_test_vector(k_biped_camera_collision_flags, false, &start, &direction, NONE, NONE, NONE, &collision))
+            if (collision_test_vector(_collision_test_for_biped_sight_position_offset_flags, false, &start, &direction, NONE, NONE, NONE, &collision))
             {
                 real_vector3d collision_delta, camera_delta;
                 vector_from_points3d(&start, &collision.point, &collision_delta);

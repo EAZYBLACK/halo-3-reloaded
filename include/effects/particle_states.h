@@ -10,7 +10,6 @@ class c_particle_state_list;
 
 extern "C" void particle_state_list_set_particle(c_particle_state_list *list, const c_particle *particle);
 
-extern "C" unsigned long g_particle_default_used_states;
 
 class c_particle_system;
 class c_particle_system_definition;
@@ -61,8 +60,9 @@ class c_particle_state_list {
   friend void particle_state_list_set_particle(c_particle_state_list *list, const c_particle *particle);
   void update_states_internal(unsigned long states);
 public:
+    static unsigned long x_force_used_states;
   __forceinline c_particle_state_list() :
-    m_used_states(g_particle_default_used_states),
+    m_used_states(c_particle_state_list::x_force_used_states),
     m_updated_states(1 << _particle_states_zero),
     m_particle_system(0),
     m_particle_system_definition(0),

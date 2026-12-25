@@ -187,7 +187,7 @@ static __forceinline real_point3d *biped_airborne_point_subtract(const real_poin
 static __forceinline bool biped_airborne_trace_ground(
     const real_point3d *origin, const real_vector3d *vector, collision_result *collision, real_point3d *ground)
 {
-    bool hit = collision_test_vector(k_biped_ground_collision_flags, false, origin, vector, -1, -1, -1, collision);
+    bool hit = collision_test_vector(_collision_test_pathfinding_flags, false, origin, vector, -1, -1, -1, collision);
     if (hit) *ground = collision->point;
     return hit;
 }
@@ -403,7 +403,7 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
                 motor->desired_arc_position = 1.0f;
                 float distance = 0.0f;
                 if (projectile_estimate_collision_along_arc(object_index, k_airborne_descent_test_duration, k_airborne_descent_test_count,
-                        k_collision_test_camera, g_airborne_arc_enabled, 0, &distance))
+                        _collision_test_for_vehicles_flags, g_airborne_arc_enabled, 0, &distance))
                     motor->desired_transit_time = distance;
                 else
                     motor->desired_transit_time = 100.0f;

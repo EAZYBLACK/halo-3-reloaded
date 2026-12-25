@@ -24,7 +24,7 @@ float antenna_update_time_step = 0.0333f;
 // @sparse_bss 0x82809934..0x828099a8
 // @address 0x809934 g_point_physics_water_mass_scale
 static float g_point_physics_water_mass_scale;
-static float s_point_physics_air_mass_scale;
+static float global_air_mass_over_radius_cubed;
 
 // The March release map folds these empty game-system callbacks into the shared blr at 0x5bec98.
 // @address 0x233de8 ?point_physics_initialize@@YAXXZ
@@ -41,7 +41,7 @@ void point_physics_initialize_for_new_map()
 {
     // match: 0x24d950: keeps water_density in a register across the air_mass_scale store (without it c2 reloads it)
     const s_physics_constants *__restrict constants = global_physics_constants_get();
-    s_point_physics_air_mass_scale = constants->air_density * 118613.34f;
+    global_air_mass_over_radius_cubed = constants->air_density * 118613.34f;
     g_point_physics_water_mass_scale = constants->water_density * 118613.34f;
 }
 
@@ -76,7 +76,7 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
     BLAM_ASSUME(result == 1);
     mass_factor = definition->air_friction;
     mass_factor *= 0.0004f;
-    mass = s_point_physics_air_mass_scale + mass;
+    mass = global_air_mass_over_radius_cubed + mass;
     damping = density * 2.0f / (global_physics_constants_get()->air_density + density);
     damping = 1.0f - damping;
     if (TEST_BIT(definition->flags, _point_physics_no_gravity_bit))

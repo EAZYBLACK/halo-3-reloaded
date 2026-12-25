@@ -27,7 +27,7 @@
 #include "networking/network_time_types.h"
 #include "networking/messages/network_messages_connect.h"
 #include "cseries/crt_xdk.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 #include "networking/delivery/network_link.h"
 #include "networking/messages/network_message_handler.h"
 #include "networking/session/network_session_parameter_observer.h"
@@ -41,8 +41,8 @@ extern "C" void port_write_error(const char *text);
 namespace {
 static __forceinline unsigned long network_channel_time_get()
 {
-    if (g_network_time_globals.time_locked)
-        return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline void network_channel_reset_activity_times(unsigned long *activity_times)

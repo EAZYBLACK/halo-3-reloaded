@@ -33,7 +33,6 @@
 #include "physics/havok_component.h"
 #include <math.h>
 #include "physics/character_physics_component.h"
-#include "math/matrix_math_constants.h"
 
 
 #include "physics/character_physics_move_input.h"
@@ -145,8 +144,8 @@ __forceinline void c_character_physics_mode_melee_datum::initialize() {
     m_exit_invisible_crouched_uber_melee_offset = 0;
 }
 
-// @address 0x8e62c3 g_character_physics_flying_noise
-bool g_character_physics_flying_noise;
+// @address 0x8e62c3 enable_flight_noise
+bool enable_flight_noise;
 
 static __forceinline float character_physics_magnitude_squared(const real_vector3d *vector) {
     return vector->i * vector->i + vector->j * vector->j + vector->k * vector->k;
@@ -213,12 +212,12 @@ static __forceinline void character_physics_animate_flying(s_character_physics_u
     character_physics_set_animation(output, 1);
     if (fabs(input->throttle.i) < fabs(input->throttle.j))
     {
-        if (input->throttle.j < rasterizer_states_mode_7_depth_bias)
+        if (input->throttle.j < -0.0001f)
             character_physics_set_animation(output, 2);
         else if (input->throttle.j > k_real_math_epsilon_storage)
             character_physics_set_animation(output, 3);
     }
-    else if (input->throttle.i < rasterizer_states_mode_7_depth_bias)
+    else if (input->throttle.i < -0.0001f)
         character_physics_set_animation(output, 5);
     else if (input->throttle.i > k_real_math_epsilon_storage)
         character_physics_set_animation(output, 4);
@@ -670,7 +669,7 @@ void character_physics_update_input_datum_initialize_flying(
     character_physics_point_from_line(&input->desired_movement_speed, &animation_direction, animation_offset.i, &input->desired_movement_speed);
     character_physics_add_vectors(&animation_velocity, &input->desired_movement_speed, &input->desired_movement_speed);
 
-    if (g_character_physics_flying_noise)
+    if (enable_flight_noise)
     {
         unsigned long noise_seed = game_time_globals->time * input->havok_component_index;
         real_vector3d noise;

@@ -28,7 +28,7 @@ struct s_effect_pool {
     bool initialized;
     long free_count;
 };
-extern "C" s_effect_pool g_effect_pending_pool;
+extern "C" s_effect_pool g_effect_reverse_event_queue;
 
 #if defined(_XBOX)
 typedef char s_effect_pool_node_size_check[(sizeof(void *) != 4 || ((sizeof(s_effect_pool_node) == 80))) ? 1 : -1];

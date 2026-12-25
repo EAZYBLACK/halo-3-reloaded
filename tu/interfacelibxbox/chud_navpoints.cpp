@@ -217,7 +217,7 @@ extern "C" void chud_deactivate_team_nav_point_with_flag(short user_index, short
 // 0x49de08 chud_build_text_geometry: measures a string into a widget geometry.
 extern "C" {
 }
-// @address 0x7dc538 g_rasterizer_text_glyph_cache
+// @address 0x7dc538 hardware_character_cache_globals
 typedef char navpoints_draw_string_size[(sizeof(void *) != 4 || ((sizeof(c_draw_string) == 0x100))) ? 1 : -1];
 
 // @address 0x4b5100 chud_build_text_geometry
@@ -257,7 +257,7 @@ extern "C" bool chud_build_text_geometry(chud_navpoints_widget_geometry *geometr
         geometry->bounds.y1 = (float)(double)bounds.y1;
         long invalid_texture;
         const long *active_font;
-        const s_hardware_character_cache_globals *glyph_globals = &g_rasterizer_text_glyph_cache;
+        const s_hardware_character_cache_globals *glyph_globals = &hardware_character_cache_globals;
         if (glyph_globals->initialized)
             active_font = &glyph_globals->handle;
         else {

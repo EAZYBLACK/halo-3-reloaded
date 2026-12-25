@@ -52,8 +52,8 @@ static __forceinline void character_physics_mode_melee_velocity_offset(const rea
 
 
 
-// @address 0x7bd48c g_melee_maximum_angular_speed
-float g_melee_maximum_angular_speed = 18.849556f;
+// @address 0x7bd48c k_maximum_melee_rotation_angular_velocity
+float k_maximum_melee_rotation_angular_velocity = 18.849556f;
 
 const real character_physics_mode_melee_vertical_tolerance = 0.3f;
 
@@ -384,7 +384,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
             float angular_speed = arccosine(cosine) / TLS_GAME_TIME_GLOBALS->tick_length;
             if (limited_travel)
                 m_flags.set(_limited_travel_bit, true);
-            if (distance < k_melee_update_maximum_distance && angular_speed < g_melee_maximum_angular_speed)
+            if (distance < k_melee_update_maximum_distance && angular_speed < k_maximum_melee_rotation_angular_velocity)
             {
                 float speed = melee_update_dot(&physics_output->new_velocity, &m_target_vector);
                 speed = MAX(speed, zero);

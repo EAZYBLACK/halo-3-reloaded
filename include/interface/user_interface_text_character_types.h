@@ -2,7 +2,7 @@
 #define INTERFACE_USER_INTERFACE_TEXT_CHARACTER_TYPES_H
 
 // Private-use Unicode characters in UI strings, in the order of the text parser
-// table k_user_interface_string_parsers (0x72fe38). Each value is named after its
+// table g_parse_text_table (0x72fe38). Each value is named after its
 // tag name in that table.
 enum e_user_interface_text_character
 {

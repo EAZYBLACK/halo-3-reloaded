@@ -1,4 +1,4 @@
-// @address 0x8e64e4 g_network_session_parameter_message_types
+// @address 0x8e64e4 g_network_session_parameter_type_collection
 // networkinglibxbox/network_messages_session_parameters.obj: from the records 0x3f2ef0 0x3f2fb0 0x3f2fb8 0x3f3050
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -23,7 +23,7 @@ static __forceinline void network_session_parameters_encode_update_message(c_bit
     {
         if ((message->updated_parameters & (1ui64 << index)) != 0)
         {
-            long update_size = g_network_session_parameter_message_types->get_update_size((e_network_session_parameter_type)index);
+            long update_size = g_network_session_parameter_type_collection->get_update_size((e_network_session_parameter_type)index);
 #ifdef HALO3_64BIT
             long parameter_size = update_size + sizeof(s_network_session_parameter_update);
 #else
@@ -31,7 +31,7 @@ static __forceinline void network_session_parameters_encode_update_message(c_bit
 #endif
             s_network_session_parameter_update *update = (s_network_session_parameter_update *)payload;
             update->payload = payload + sizeof(*update);
-            g_network_session_parameter_message_types->encode_update((e_network_session_parameter_type)index, packet, update->payload, update_size);
+            g_network_session_parameter_type_collection->encode_update((e_network_session_parameter_type)index, packet, update->payload, update_size);
             update->payload = 0;
             payload += parameter_size;
         }
@@ -62,8 +62,8 @@ static __forceinline void network_session_parameters_encode_change_request_messa
     {
         if ((message->change_request_parameters & (1ui64 << index)) != 0)
         {
-            long request_size = g_network_session_parameter_message_types->get_change_request_size((e_network_session_parameter_type)index);
-            g_network_session_parameter_message_types->encode_change_request((e_network_session_parameter_type)index, packet, payload, request_size);
+            long request_size = g_network_session_parameter_type_collection->get_change_request_size((e_network_session_parameter_type)index);
+            g_network_session_parameter_type_collection->encode_change_request((e_network_session_parameter_type)index, packet, payload, request_size);
             payload += request_size;
         }
     }

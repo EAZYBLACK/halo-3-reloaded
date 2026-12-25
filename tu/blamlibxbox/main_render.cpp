@@ -1,9 +1,8 @@
 #include "game/campaign_bots_hooks.h"
 // blamlibxbox/main_render.obj: from the records 0x13fb68 0x140640 0x140778 0x140890 0x140970 0x140a90 0x140b98 0x140d68 0x140de8 0x141130 0x141190 0x1413c0 0x141438 0x142420 0x142468 0x142500 0x142558 0x150da0 0x150eb8 0x20d0e0 0x20d230 0x20d3d8 0x20d630 0x20d7c0 0x20dd28 0x20ddf8 0x20de30 0x20dec0 0x20ded8 0x20def0 0x20df08 0x20df20 0x20df38 0x20df50 0x20dfd0 0x20e000 0x20e018 0x21f100 0x21f290 0x21fdb0 0x2413a0 0x449500 0x450c40 0x450f48 0x451168 0x454470 0x4547b8
-#include "main/main_render_storage.h"
 #include "render/object_render_message_queue_tls.h"
 // @address 0x10a0 k_font_cache_vtable
-// @address 0x808d30 g_water_composite_shading_constants
+// @address 0x808d30 g_player_window_constants
 // @address 0x1202074 g_decal_message_queue
 #define XVIDEO_MODE main_render_sdk_video_mode
 #include "bink/bink_playback_types.h"
@@ -23,7 +22,7 @@
 #include "cache/cache_file_progress_types.h"
 #include "memory/tls_data_arrays.h"
 // @address 0xe70 ??_7c_ui_view@@6B@
-// @address 0x11526d0 g_main_render_default_postprocess_settings
+// @address 0x11526d0 c_screen_postprocess::x_settings_internal
 // @flags /TP /O2 /Oc
 #include "cutscene/cinematic_new_globals_types.h"
 #include "objects/object_reference_types.h"
@@ -107,7 +106,7 @@
 #include "cseries/cseries.h"
 #include "cseries/crt_xdk.h"
 #include "effects/effect_pending_pool.h"
-#include "game/game_tuning_types.h"
+#include "rasterizer/rasterizer_performance_throttles.h"
 #include "rasterizer/rasterizer.h"
 #include "game/game_time_types.h"
 #include "game/player_mapping_inline.h"
@@ -167,7 +166,7 @@ extern "C" {
 #include "multithreading/interlocked_slist.h"
 #include "multithreading/interlocked_slist_push.h"
 // @address 0x8e6090 g_effect_render_message_count
-// @address 0xa53820 g_effect_pending_pool
+// @address 0xa53820 g_effect_reverse_event_queue
 }
 #include "effects/decal_message_types.h"
 #include "effects/effect_message.h"
@@ -258,34 +257,34 @@ struct s_main_render_address_interface {
 #include "render/water_renderer.h"
 #include "render/render_player_view_globals.h"
 class c_camera_fx_values;
-// @address 0x74cd36 g_main_render_fence_enabled
-bool g_main_render_fence_enabled = true;
-// @address 0x74cd37 g_main_render_fence_active
-bool g_main_render_fence_active = true;
-// @address 0x74f783 g_main_render_predict_first_person
-bool g_main_render_predict_first_person = true;
-// @address 0x74f7e2 g_main_render_predict_structure
-bool g_main_render_predict_structure = true;
-// @address 0x74f7e3 g_main_render_predict_pvs
-bool g_main_render_predict_pvs = true;
-// @address 0x74fafa g_main_render_predict_objects
-bool g_main_render_predict_objects = true;
-// @address 0x74fafb g_main_render_predict_cinematic
-bool g_main_render_predict_cinematic = true;
+// @address 0x74cd36 g_enable_better_cpu_gpu_sync_hs_setting
+bool g_enable_better_cpu_gpu_sync_hs_setting = true;
+// @address 0x74cd37 g_enable_better_cpu_gpu_sync
+bool g_enable_better_cpu_gpu_sync = true;
+// @address 0x74f783 enable_first_person_prediction
+bool enable_first_person_prediction = true;
+// @address 0x74f7e2 enable_structure_prediction
+bool enable_structure_prediction = true;
+// @address 0x74f7e3 enable_entire_pvs_prediction
+bool enable_entire_pvs_prediction = true;
+// @address 0x74fafa enable_cluster_objects_prediction
+bool enable_cluster_objects_prediction = true;
+// @address 0x74fafb g_cinematic_prediction_enable
+bool g_cinematic_prediction_enable = true;
 // @address 0x7e67fc g_main_pregame_frame_scales
 float g_main_pregame_frame_scales[] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-// @address 0x858434 g_main_render_gpu_fence
-unsigned long g_main_render_gpu_fence;
+// @address 0x858434 c_cpu_gpu_synchronizer::m_fence
+unsigned long c_cpu_gpu_synchronizer::m_fence;
 // @address 0x855b30 g_main_render_loading_globals
 s_main_render_loading_globals g_main_render_loading_globals;
-// @address 0x8e676d g_main_render_gpu_fence_inserted
-bool g_main_render_gpu_fence_inserted;
-// @address 0x8e676e g_main_render_rasterizer_reset
-signed char g_main_render_rasterizer_reset;
-// @tu0-address 0x8c4713 g_main_render_force_default_tuning
-signed char g_main_render_force_default_tuning;
-// @address 0x11bcba0 ?g_main_render_lag_counter@@3JA
-long g_main_render_lag_counter;
+// @address 0x8e676d c_cpu_gpu_synchronizer::m_fence_is_valid
+bool c_cpu_gpu_synchronizer::m_fence_is_valid;
+// @address 0x8e676e clear_command_buffer_cache
+signed char clear_command_buffer_cache;
+// @tu0-address 0x8c4713 c_performance_throttles::m_ignore_predefined_performance_throttles
+signed char c_performance_throttles::m_ignore_predefined_performance_throttles;
+// @address 0x11bcba0 ?frames_of_consecutive_delay@@3JA
+long frames_of_consecutive_delay;
 // @address 0x360e0 k_main_pregame_frame_colors
 // @tu0-rdata 0x82035ae0..0x82035c24
 const pregame_frame_definition k_main_pregame_frame_colors[] = {
@@ -472,12 +471,12 @@ void main_render_purge_effect_messages(bool flush_pending)
     g_effect_render_message_count = 0;
     ((t_message_queue<s_effect_message, 512> *)g_effect_message_queue)->clear();
     if (flush_pending) {
-        PSLIST_ENTRY entry = InterlockedFlushSList((PSLIST_HEADER)&g_effect_pending_pool.pending);
+        PSLIST_ENTRY entry = InterlockedFlushSList((PSLIST_HEADER)&g_effect_reverse_event_queue.pending);
         __lwsync();
         while (entry) {
             PSLIST_ENTRY next = entry->Next;
             __lwsync();
-            InterlockedPushEntrySList(&g_effect_pending_pool.free_list, entry);
+            InterlockedPushEntrySList(&g_effect_reverse_event_queue.free_list, entry);
             entry = next;
         }
     }
@@ -502,22 +501,21 @@ extern "C" void main_render_sync_rasterizer_memory(c_rasterizer_xenon_memory *me
     }
     bool alternate_entry_point = false;
     if (!main_render_game_paused() && !tls_players_globals()->reading_terminal) {
-        alternate_entry_point = ((main_render_timing_settings() >> 1) & 1) != 0;
+        alternate_entry_point = ((c_performance_throttles::get_current_performance_throttles()->throttle_flags >> 1) & 1) != 0;
     }
     if (alternate_entry_point != g_rasterizer_xenon_memory.alternate_entry_point) {
         g_rasterizer_xenon_memory.alternate_entry_point = alternate_entry_point;
         g_rasterizer_xenon_memory.reset();
     }
-    if (g_main_render_rasterizer_reset != 0) {
+    if (clear_command_buffer_cache != 0) {
         g_rasterizer_xenon_memory.reset();
-        g_main_render_rasterizer_reset = 0;
+        clear_command_buffer_cache = 0;
     }
     g_rasterizer_xenon_memory.submit_count = 0;
     g_rasterizer_xenon_memory.collision_count = 0;
 }
-// @address 0x757548 g_game_tuning_players
-// @address 0x160f28 main_render_update_timing_config
-static __forceinline void player_tuning_select_from_tag(long tuning_tag, long player_count, const s_performance_throttles **tuning)
+// @address 0x757548 c_performance_throttles::m_default_throttles
+static __forceinline void performance_throttles_select_from_tag(long tuning_tag, long player_count, const s_performance_throttles **tuning)
 {
     const s_tag_block *player_tunings = (const s_tag_block *)tag_get('perf', tuning_tag);
     if (player_count <= player_tunings->count)
@@ -526,7 +524,8 @@ static __forceinline void player_tuning_select_from_tag(long tuning_tag, long pl
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" int __cdecl port_config_splitscreen_full_quality(void);
 #endif
-extern "C" void main_render_update_timing_config(void)
+// @address 0x160f28 c_performance_throttles::update_current_performance_throttles
+void c_performance_throttles::update_current_performance_throttles()
 {
     long player_count;
     if (!main_render_game_paused() && !tls_players_globals()->reading_terminal) {
@@ -543,11 +542,11 @@ extern "C" void main_render_update_timing_config(void)
     } else {
         player_count = 1;
     }
-    const s_performance_throttles *tuning = &g_game_tuning_players[player_count - 1];
-    if (!g_main_render_force_default_tuning) {
+    const s_performance_throttles *tuning = &c_performance_throttles::m_default_throttles[player_count - 1];
+    if (!c_performance_throttles::m_ignore_predefined_performance_throttles) {
         long tuning_tag = global_scenario->performance_throttles.index;
         if (tuning_tag != -1) {
-            player_tuning_select_from_tag(tuning_tag, player_count, &tuning);
+            performance_throttles_select_from_tag(tuning_tag, player_count, &tuning);
         } else {
             long rasterizer_globals_tag = global_game_globals->rasterizer_globals_ref.index;
             const c_rasterizer_globals *rasterizer_globals = rasterizer_globals_tag != -1
@@ -555,10 +554,10 @@ extern "C" void main_render_update_timing_config(void)
                 : NULL;
             long default_tuning_tag = rasterizer_globals->m_default_performance_throttles.index;
             if (default_tuning_tag != -1)
-                player_tuning_select_from_tag(default_tuning_tag, player_count, &tuning);
+                performance_throttles_select_from_tag(default_tuning_tag, player_count, &tuning);
         }
     }
-    memcpy(&main_render_timing_settings(), tuning, sizeof(*tuning));
+    memcpy(c_performance_throttles::get_current_performance_throttles(), tuning, sizeof(*tuning));
 }
 inline bool c_pvs_cluster_iterator::valid_cluster_reference() const
 {
@@ -963,7 +962,7 @@ extern "C" float main_render_evaluate_loading_camera(const s_main_render_camera_
 extern "C" void main_render_update_loading_screen()
 {
     float progress;
-    if (g_user_interface_networking_globals.start_game_when_ready) {
+    if (user_interface_networking_globals.start_game_when_ready) {
         e_campaign_id campaign;
         e_map_id map;
         s_level_datum level;
@@ -1205,7 +1204,7 @@ __forceinline s_cluster_reference main_render_seam_iterator_get(const s_main_ren
 }
 __forceinline void main_render_predict_structure(c_simple_tag_resource_predictor *predictor, long scenario_index, s_cluster_reference *cluster_reference)
 {
-    if (g_main_render_predict_structure) {
+    if (enable_structure_prediction) {
         const struct scenario *scenario = (const struct scenario *)global_tag_instances[(unsigned short)scenario_index].definition;
         s_main_render_cluster_result seams;
         main_render_get_cluster_seams(&seams, scenario_index, cluster_reference);
@@ -1247,7 +1246,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
     if (!g_active_structure_bsp_mask)
         return;
     if (demand_type == 0) {
-        if (main_render_game_paused() && g_main_render_predict_cinematic) {
+        if (main_render_game_paused() && g_cinematic_prediction_enable) {
             c_demand_collector_visitor visitor(collector);
             s_cinematic_new_globals_definition *objects = cinematic_new_globals;
             if (objects->cinematic_tag_index != -1 && objects->scene_tag_index != -1) {
@@ -1257,7 +1256,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
             }
         }
     } else if (demand_type == 6) {
-        if (main_render_game_paused() && g_main_render_predict_cinematic) {
+        if (main_render_game_paused() && g_cinematic_prediction_enable) {
             c_demand_collector_visitor visitor(collector);
             s_cinematic_new_globals_definition *objects = cinematic_new_globals;
             if (objects->cinematic_tag_index != -1 && objects->scene_tag_index != -1 && tag_get('cisc', objects->scene_tag_index))
@@ -1268,7 +1267,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
         main_render_get_view_layout((s_main_render_view_layout *)&iterator);
         while (iterator.next()) {
             if (demand_type == 1) {
-                if (!g_main_render_predict_first_person)
+                if (!enable_first_person_prediction)
                     return;
                 c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                 long user_index = iterator.get_user_index();
@@ -1300,7 +1299,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         break;
                     }
                     case 3:
-                        if (g_main_render_predict_objects) {
+                        if (enable_cluster_objects_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             s_main_render_cluster_result seams;
                             main_render_get_cluster_seams(&seams, scenario_index, &cluster_reference);
@@ -1315,7 +1314,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         }
                         break;
                     case 4:
-                        if (g_main_render_predict_structure) {
+                        if (enable_structure_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             s_main_render_cluster_result seams;
                             main_render_get_cluster_seams(&seams, scenario_index, &cluster_reference);
@@ -1325,7 +1324,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         }
                         break;
                     case 5:
-                        if (g_main_render_predict_objects) {
+                        if (enable_cluster_objects_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             const c_main_render_object_collector *objects = &m_object_collector;
                             long definition_count = objects->m_predicted_object_definition_indices.count;
@@ -1334,7 +1333,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         }
                         break;
                     case 7:
-                        if (g_main_render_predict_structure && g_main_render_predict_pvs) {
+                        if (enable_structure_prediction && enable_entire_pvs_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             c_pvs_cluster_iterator pvs;
                             main_render_pvs_iterator_initialize(&pvs, scenario_index, m_zone_set_index, cluster_reference);
@@ -1356,7 +1355,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         }
                         break;
                     case 8:
-                        if (g_main_render_predict_pvs && g_main_render_predict_objects) {
+                        if (enable_entire_pvs_prediction && enable_cluster_objects_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             c_pvs_cluster_iterator pvs;
                             main_render_pvs_iterator_initialize(&pvs, scenario_index, m_zone_set_index, cluster_reference);
@@ -1402,18 +1401,18 @@ void main_render()
     // PC inter-tick rendering already replaces pending snapshots. A single
     // normal 60 Hz interval exceeds the legacy 10 ms backlog threshold.
     if (port_d3d_frames_between_ticks())
-        g_main_render_lag_counter = 0;
+        frames_of_consecutive_delay = 0;
     else
 #endif
     {
-        if (g_main_render_lag_counter > 50) {
+        if (frames_of_consecutive_delay > 50) {
             render_frame = 0;
-            g_main_render_lag_counter = 0;
+            frames_of_consecutive_delay = 0;
         }
         if ((long)(int)timing->render_start_time - (long)(int)timing->publishing_end_time > 10)
-            ++g_main_render_lag_counter;
+            ++frames_of_consecutive_delay;
         else
-            g_main_render_lag_counter = 0;
+            frames_of_consecutive_delay = 0;
     }
     if ((unsigned char)render_frame) {
         int render_game = 1;
@@ -1587,7 +1586,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_reso
     }
 }
 
-// @address 0x74cdcb g_water_interaction_enabled
+// @address 0x74cdcb render_water_interaction_on
 // @address 0x75a184 g_main_render_shader_state
 
 static __forceinline bool main_render_water_interaction_recent(long last_water_interaction)
@@ -1610,11 +1609,11 @@ void main_render_game()
         layout = iterator.get_window_arrangement();
         main_render_process_messages();
         lens_flares_garbage_collect();
-        g_main_render_fence_active = g_main_render_fence_enabled;
-        if (g_main_render_fence_enabled)
+        g_enable_better_cpu_gpu_sync = g_enable_better_cpu_gpu_sync_hs_setting;
+        if (g_enable_better_cpu_gpu_sync_hs_setting)
         {
-            g_main_render_gpu_fence = D3DDevice_InsertFence(c_rasterizer::get_device());
-            g_main_render_gpu_fence_inserted = true;
+            c_cpu_gpu_synchronizer::m_fence = D3DDevice_InsertFence(c_rasterizer::get_device());
+            c_cpu_gpu_synchronizer::m_fence_is_valid = true;
         }
         for (long index = 0; index < camera_count; ++index)
         {
@@ -1656,13 +1655,12 @@ void main_render_game()
     c_light_volume_gpu::frame_advance_all(elapsed);
     c_particle_emitter_gpu::spawn_all();
     c_particle_emitter_gpu::frame_advance_all(elapsed);
-    struct main_render_timing { unsigned long flags; float fade; };
-    const main_render_timing *timing = (const main_render_timing *)&main_render_timing_settings();
-    if (timing->fade > 0.66f)
+    const s_performance_throttles *throttles = c_performance_throttles::get_current_performance_throttles();
+    if (throttles->water_lod > 0.66f)
     {
         render_water_set_enabled_flags(true, true);
     }
-    else if (timing->fade <= 0.66f && timing->fade >= 0.33f)
+    else if (throttles->water_lod <= 0.66f && throttles->water_lod >= 0.33f)
     {
         render_water_set_enabled_flags(false, true);
     }
@@ -1670,7 +1668,7 @@ void main_render_game()
     {
         render_water_set_enabled_flags(false, false);
     }
-    if (g_water_interaction_enabled)
+    if (render_water_interaction_on)
     {
         unsigned long event_count = 0;
         if (g_main_render_timing_data->game_dt >= 0.00001f)
@@ -1693,17 +1691,17 @@ void main_render_game()
     if (!g_main_render_loading_globals.initialized)
     {
         main_render_sync_rasterizer_memory(&g_rasterizer_xenon_memory);
-        main_render_update_timing_config();
-        memcpy(&c_screen_postprocess::x_editable_settings, &g_main_render_default_postprocess_settings, sizeof(c_screen_postprocess::x_editable_settings));
+        c_performance_throttles::update_current_performance_throttles();
+        memcpy(&c_screen_postprocess::x_editable_settings, &c_screen_postprocess::x_settings_internal, sizeof(c_screen_postprocess::x_editable_settings));
         rasterizer_get_is_widescreen();
         for (long index = 0; index < camera_count; ++index)
         {
             char name[32];
             sprintf_s(name, sizeof(name), "player_view %d", index);
-            g_water_composite_shading_constants.i = 0.0f;
-            g_water_composite_shading_constants.j = 0.0f;
-            g_water_composite_shading_constants.k = 1.0f;
-            g_water_composite_shading_constants.l = 1.0f;
+            g_player_window_constants.i = 0.0f;
+            g_player_window_constants.j = 0.0f;
+            g_player_window_constants.k = 1.0f;
+            g_player_window_constants.l = 1.0f;
             if (index == camera_count - 1)
                 c_player_view::x_global_player_views[index].m_stall_cpu_to_wait_for_gpu = true;
             else

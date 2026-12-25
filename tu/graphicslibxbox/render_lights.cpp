@@ -393,8 +393,8 @@ void c_lights_view::compute_visibility()
 }
 
 extern "C" {
-// @address 0x750e68 g_current_light_gel_index
-long g_current_light_gel_index = -1;
+// @address 0x750e68 c_lights_view::g_gel_bitmap_index
+long c_lights_view::g_gel_bitmap_index = -1;
 // @address 0x83f770 g_view_stack
 }
 static __forceinline void render_lights_push_structure_marker()
@@ -490,13 +490,13 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
     gel_transform.k = light->gel_offset_u;
     gel_transform.l = light->gel_offset_v;
     c_rasterizer::set_pixel_shader_constant(5, 1, &gel_transform);
-    g_current_light_gel_index = definition->gel_index;
+    c_lights_view::g_gel_bitmap_index = definition->gel_index;
     BOOL has_shadows = shadows != false;
     D3DDevice_SetPixelShaderConstantB(c_rasterizer::get_device(), 13, &has_shadows, 1);
     structure_renderer_render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));
     c_object_renderer::render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
-    g_current_light_gel_index = -1;
+    c_lights_view::g_gel_bitmap_index = -1;
     c_structure_renderer::pop_marker();
     c_object_renderer::pop_marker();
     c_rasterizer::begin_high_quality_blend();

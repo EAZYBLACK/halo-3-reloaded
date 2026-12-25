@@ -82,7 +82,7 @@ enum e_transport_platform;
 
 extern "C" {
 #include "networking/network_time_types.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -95,7 +95,7 @@ extern "C" unsigned long port_virtual_bot_peer_mask(const void *network_session)
 static __forceinline unsigned long network_session_state_time_get()
 {
     unsigned long result;
-    if (g_network_time_globals.time_locked) result = g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked) result = network_time_globals.time_locked_timestamp;
     else result = GetTickCount();
     return result;
 }
@@ -128,8 +128,8 @@ void c_network_session::change_local_state_peer_leaving()
     s_peer_leaving_state leaving_state;
     memset(&leaving_state, 0, sizeof(leaving_state));
     int current_time;
-    if (g_network_time_globals.time_locked != 0)
-        current_time = (int)g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked != 0)
+        current_time = (int)network_time_globals.time_locked_timestamp;
     else
         current_time = GetTickCount();
     leaving_state.time = current_time;

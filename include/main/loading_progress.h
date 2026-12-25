@@ -19,6 +19,6 @@ struct loading_progress_globals
     bool active;
 };
 
-extern "C" loading_progress_globals g_loading_progress;
+extern "C" loading_progress_globals loading_globals;
 
 #endif // MAIN_LOADING_PROGRESS_H

@@ -1,6 +1,7 @@
 #ifndef EFFECTS_PARTICLE_SYSTEM_H
 #define EFFECTS_PARTICLE_SYSTEM_H
 
+#include "effects/particle_states.h"
 #include "objects/object_reference_types.h"
 #include "math/real_math_types.h"
 #include "tag_files/tag_index.h"
@@ -17,6 +18,7 @@ class c_particle_definition;
 class c_particle_system_definition;
 class c_particle;
 struct s_particle_location_datum;
+struct s_observer_result;
 
 namespace particle_system_lod { float compute_distance_fade(const c_particle_system *system, float distance); }
 extern "C" float particle_location_compute_fade(const s_particle_location_datum *location, long user_index);
@@ -27,6 +29,8 @@ extern "C" void particle_emitter_gpu_initialize_for_game(void);
 class c_particle_system
 {
 public:
+    static const s_observer_result *x_observer_result;
+    static float x_distance_lod_scale;
     static long create(const c_particle_system_definition *definition, long effect_index, c_tag_index tag_index,
         unsigned long sub_index, unsigned short def_index, unsigned short location_index, unsigned long seed);
     static void initialize_for_map();
@@ -99,9 +103,7 @@ private:
 typedef char particle_system_size[(sizeof(c_particle_system) == 0x58) ? 1 : -1];
 
 
-extern "C" bool g_particle_system_type_created[];
-extern "C" float g_particle_inv_render_delta;
-extern "C" unsigned long g_particle_default_used_states;
+extern "C" bool g_particle_system_last_allocation_succeeded[];
 extern "C" char k_particle_emitter_array_name[];
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;

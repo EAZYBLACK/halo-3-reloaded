@@ -116,8 +116,8 @@ typedef unsigned char (*network_join_to_remote_squad_raw_fn)(bool, unsigned char
 // @address 0xf6db48 g_network_life_cycle_globals
 
 extern "C" {
-// @address 0x8b9100 g_user_interface_networking_globals
-s_user_interface_networking_globals g_user_interface_networking_globals;
+// @address 0x8b9100 user_interface_networking_globals
+s_user_interface_networking_globals user_interface_networking_globals;
 // @address 0x8b9220 g_user_interface_matchmaking_progress
 s_life_cycle_matchmaking_progress g_user_interface_matchmaking_progress = { 0 };
 }
@@ -129,7 +129,7 @@ static __forceinline s_user_interface_networking_globals *uinl_networking_global
 {
 #if defined(__clang__)
     // The port places each global on its own, so the networking globals are not 0x120 below the progress.
-    return &g_user_interface_networking_globals;
+    return &user_interface_networking_globals;
 #else
     return (s_user_interface_networking_globals *)offset_pointer(&g_user_interface_matchmaking_progress, -0x120);
 #endif
@@ -162,8 +162,8 @@ extern "C" bool user_interface_networking_xbox_guide_was_active_recently(void)
         result = true;
     else
     {
-        long last_request_time = g_user_interface_networking_globals.time_the_guide_closed;
-        long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+        long last_request_time = user_interface_networking_globals.time_the_guide_closed;
+        long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
         if (now - last_request_time < 500)
             result = true;
     }
@@ -437,8 +437,8 @@ void user_interface_networking_join_update(void)
     long join_result = network_join_get_squad_join_result();
     if (join_result == _life_cycle_join_result_in_progress) {
         if (!user_interface_networking_join_is_silent())
-            g_user_interface_networking_globals.showing_join_dialog = true;
-    } else if (join_result != _life_cycle_join_result_in_progress && g_user_interface_networking_globals.showing_join_dialog) {
+            user_interface_networking_globals.showing_join_dialog = true;
+    } else if (join_result != _life_cycle_join_result_in_progress && user_interface_networking_globals.showing_join_dialog) {
         long desired_alert = -1;
         switch (join_result) {
         case _life_cycle_join_result_failed_to_find_session:
@@ -501,10 +501,10 @@ void user_interface_networking_join_update(void)
         }
         if (desired_alert != -1) {
             g_gui_error_manager.post_error_with_custom_message(desired_alert, 0, 0, k_any_controller, false, true);
-            g_user_interface_networking_globals.previous_join_alert = desired_alert;
+            user_interface_networking_globals.previous_join_alert = desired_alert;
         }
         network_join_clear_squad_join_result();
-        g_user_interface_networking_globals.showing_join_dialog = false;
+        user_interface_networking_globals.showing_join_dialog = false;
     }
 }
 
@@ -531,13 +531,13 @@ extern "C" void user_interface_sanitize_game_setup_preferences_for_remote_squad_
 
 static __forceinline long uinl_ui_get_local_user_state(long user)
 {
-    return g_network_session_interface_globals.users[user].user_state;
+    return session_interface_globals.users[user].user_state;
 }
 static __forceinline void uinl_ui_set_local_user_state(long user, long state)
 {
     if ((user != -1 || state != _network_session_interface_user_state_none) &&
-        g_network_session_interface_globals.users[user].user_state != _network_session_interface_user_state_exists)
-        g_network_session_interface_globals.users[user].user_state = state;
+        session_interface_globals.users[user].user_state != _network_session_interface_user_state_exists)
+        session_interface_globals.users[user].user_state = state;
 }
 static __forceinline bool uinl_network_life_cycle_in_target_session(c_network_session **session)
 {
@@ -628,11 +628,11 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
     switch (message->get_dialog_name()) {
     case _user_interface_networking_string_not_signed_in_bring_up_guide:
         if (message->get_dialog_result() != _gui_dialog_choice_first) {
-            if (!g_user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close)
+            if (!user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close)
                 reset_users = true;
         } else {
             XShowSigninUI(4, 0x80000);
-            g_user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
+            user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
         }
         handled = true;
         break;
@@ -640,7 +640,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
         switch (message->get_dialog_result()) {
         case _gui_dialog_choice_first:
             XShowSigninUI(4, 0x80000);
-            g_user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
+            user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
             break;
         case _gui_dialog_choice_second: {
             long user = controller_get_or_allocate_user_index(controller_get(message->get_controller()));
@@ -648,7 +648,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
             break;
         }
         default:
-            if (!g_user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close)
+            if (!user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close)
                 reset_users = true;
             break;
         }
@@ -666,7 +666,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
     case _user_interface_networking_string_sign_in_failed_online_permissions_4_player:
         if (message->get_dialog_result() != _gui_dialog_choice_second) {
             XShowSigninUI(4, 0x80002);
-            g_user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
+            user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
         } else {
             user_interface_networking_set_session_advertisement(4);
             reset_users = true;
@@ -678,14 +678,14 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
     if (handled == true) {
         if (reset_users) {
             for (long user = 0; user < 4; ++user) {
-                if (uinl_ui_get_local_user_state(user) == g_user_interface_networking_globals.current_error_priority_state)
+                if (uinl_ui_get_local_user_state(user) == user_interface_networking_globals.current_error_priority_state)
                     uinl_ui_set_local_user_state(user, next_state);
             }
         }
-        g_user_interface_networking_globals.active_dialog = -1;
-        g_user_interface_networking_globals.current_error_priority_state = _network_session_interface_user_state_none;
-        g_user_interface_networking_globals.current_error_controller_index = -1;
-        g_user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close = false;
+        user_interface_networking_globals.active_dialog = -1;
+        user_interface_networking_globals.current_error_priority_state = _network_session_interface_user_state_none;
+        user_interface_networking_globals.current_error_controller_index = -1;
+        user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close = false;
     }
     return handled;
 }
@@ -933,7 +933,7 @@ void user_interface_join_remote_session(bool from_title, e_network_session_class
     const s_transport_secure_identifier *session_id, const s_transport_secure_address *host_address,
     const s_transport_secure_key *key)
 {
-    s_user_interface_networking_globals &uinl_join_globals = g_user_interface_networking_globals;
+    s_user_interface_networking_globals &uinl_join_globals = user_interface_networking_globals;
     bool display_dialog = true;
     long dialog_name = -1;
     if (user_interface_squad_exists()) {
@@ -1036,7 +1036,7 @@ void user_interface_join_remote_session(bool from_title, e_network_session_class
 // @address 0x490ad0 ?user_interface_networking_handle_dialog_result@@YA_NPBVc_dialog_result_message@@@Z
 bool user_interface_networking_handle_dialog_result(const c_dialog_result_message *message)
 {
-    s_user_interface_networking_globals &uinl_join_globals = g_user_interface_networking_globals;
+    s_user_interface_networking_globals &uinl_join_globals = user_interface_networking_globals;
     bool result = false;
     const c_dialog_result_message *join_data = message;
     long join_kind = join_data->m_dialog_name - _user_interface_networking_string_join_party_from_party_leader;
@@ -1137,7 +1137,7 @@ static __forceinline bool uinl_game_globals_game_in_progress(game_globals_storag
 // @address 0x490fa0 ?user_interface_networking_start_game_when_ready_update@@YAXXZ
 void user_interface_networking_start_game_when_ready_update(void)
 {
-    s_user_interface_networking_globals &uinl_start_globals = g_user_interface_networking_globals;
+    s_user_interface_networking_globals &uinl_start_globals = user_interface_networking_globals;
     if (uinl_start_globals.start_game_when_ready) {
         bool ready = true;
         ready = ready && (((unsigned char (*)(void))user_interface_squad_exists)() != 0);
@@ -1239,7 +1239,7 @@ static __forceinline bool user_interface_networking_dialog_game_in_progress()
 }
 static __forceinline unsigned long user_interface_networking_dialog_time()
 {
-    return g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    return network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
 }
 static __forceinline bool user_interface_networking_dialog_is_active(s_user_interface_networking_globals &globals)
 {
@@ -1264,8 +1264,8 @@ static __forceinline bool user_interface_networking_dialog_is_active(s_user_inte
 // @address 0x48f5c0 ?user_interface_network_dialogs_update@@YAXXZ
 void user_interface_network_dialogs_update()
 {
-    s_user_interface_networking_globals &globals = g_user_interface_networking_globals;
-    network_session_interface_globals &session_interface = g_network_session_interface_globals;
+    s_user_interface_networking_globals &globals = user_interface_networking_globals;
+    network_session_interface_globals &session_interface = session_interface_globals;
     long error = -1;
     long dialog = -1;
     if (globals.active_alert != -1 &&

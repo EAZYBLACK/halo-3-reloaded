@@ -481,8 +481,8 @@ actor_datum *task_actor_iterator_next(task_actor_iterator *__restrict iterator)
     return actor;
 }
 
-// @address 0x74d288 k_task_group_state_definitions
-group_behavior_state k_task_group_state_definitions[] =
+// @address 0x74d288 global_group_states
+group_behavior_state global_group_states[] =
 {
     { 0, 0, 0 },
     { 1, 0, clump_timed_entry_is_recent },
@@ -496,13 +496,13 @@ extern "C" short group_state_update(c_clump_behavior_state *group, float *a, flo
 {
     short new_state = NONE;
     for (long state = 3; state > group->current_state; state--) {
-        if (k_task_group_state_definitions[state].override && k_task_group_state_definitions[state].override(a, b)) {
+        if (global_group_states[state].override && global_group_states[state].override(a, b)) {
             new_state = (short)state;
             break;
         }
     }
-    if (new_state == NONE && k_task_group_state_definitions[group->current_state].next_state)
-        return k_task_group_state_definitions[group->current_state].next_state(group, a, b);
+    if (new_state == NONE && global_group_states[group->current_state].next_state)
+        return global_group_states[group->current_state].next_state(group, a, b);
     return new_state;
 }
 

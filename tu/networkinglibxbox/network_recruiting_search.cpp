@@ -1,7 +1,7 @@
 // networkinglibxbox/network_recruiting_search.obj: from the records 0x90738
 // @flags /TP /O2 /Oc
 // @address 0xa0608 ?network_recruiting_search_update@@YAXXZ
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 #include "cseries/crt_xdk.h"
 #include <ppcintrinsics.h>
 #include <math.h>
@@ -21,8 +21,8 @@ void network_recruiting_search_update(void)
             if (entry->session_valid) {
                 int entry_time = entry->last_update_timestamp;
                 int now;
-                if (g_network_time_globals.time_locked) {
-                    now = g_network_time_globals.time_locked_timestamp;
+                if (network_time_globals.time_locked) {
+                    now = network_time_globals.time_locked_timestamp;
                 } else {
                     now = GetTickCount();
                 }

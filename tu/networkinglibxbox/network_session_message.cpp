@@ -59,7 +59,7 @@ struct s_network_message_player_properties;
 #pragma pack(pop)
 
 #include "networking/network_time_types.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 struct s_online_session_manager_globals;
 
 #include "networking/session/network_session_message_state_types.h"
@@ -155,7 +155,7 @@ bool c_network_session::handle_time_synchronize(
                         (int)network_message_time_synchronize->client_timestamps[1];
                     int offset = (first + second) / 2;
                     time_set(offset);
-                    m_time_synchronization_end_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+                    m_time_synchronization_end_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
                     result = true;
                 }
             }
@@ -628,7 +628,7 @@ bool c_network_session::handle_election(const transport_address *incoming_addres
             if (!(election->connectivity[election->local_peer] & peer_mask))
                 election->connectivity[election->local_peer] |= peer_mask;
             election->refused &= ~peer_mask;
-            election->received_time[election_peer] = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+            election->received_time[election_peer] = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
             result = true;
         }
     }

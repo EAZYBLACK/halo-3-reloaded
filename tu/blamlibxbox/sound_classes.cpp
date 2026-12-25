@@ -297,7 +297,7 @@ extern "C" {
 __declspec(thread) sound_class_datum *g_sound_class_data;
 }
 
-// @address 0x8046b1 g_sound_classes_initialized
+// @address 0x8046b1 sound_class_data_valid
 extern "C" {
-bool g_sound_classes_initialized;
+bool sound_class_data_valid;
 }

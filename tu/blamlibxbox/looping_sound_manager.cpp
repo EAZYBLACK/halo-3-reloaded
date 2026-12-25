@@ -386,11 +386,11 @@ struct s_sound_output_parameters;
 static const real_decibel k_looping_sound_zero_gain_db = { 0.0f };
 static const looping_sound_minimum_gain_constants k_looping_sound_minimum_gain_db = { { -64.0f }, 0.5f, 0x42df18dc, 0.75f };
 #if defined(_XBOX) && !defined(__clang__)
-static const looping_sound_tracker_constants k_looping_sound_trackers = {
+static const looping_sound_tracker_constants g_loop_track_tracker = {
     { 0x821f8e30, 0x821f8030, 0, 0x821f80e0, 0x821f81f8, 0, 0x8242d380, 0 }
 };
 // Seven words: the eighth callback (compare_proc) is the zero of the unity gain that follows.
-static const unsigned long k_looping_sound_detail_callbacks[7] = { 0x821f8f90, 0, 0, 0, 0, 0, 0x821f9290 };
+static const unsigned long g_loop_detail_tracker[7] = { 0x821f8f90, 0, 0, 0, 0, 0, 0x821f9290 };
 #else
 // The tables hold the real functions; three of them type their parameter block, so they are stored through the slot types.
 // Slot six of the loop tracker table is the shared ICF body at 0x42d380 that only returns true.
@@ -398,11 +398,11 @@ static bool looping_sound_parameters_equivalent(const void *, const void *)
 {
     return true;
 }
-static const s_sound_tracker k_looping_sound_trackers = {
+static const s_sound_tracker g_loop_track_tracker = {
     track_loop_track_sound, (void (*)(long, long, long, void *))looping_sound_in_channel, 0,
     looping_sound_update_output_properties, looping_sound_stop, 0, looping_sound_parameters_equivalent, 0
 };
-static const s_sound_tracker k_looping_sound_detail_callbacks = {
+static const s_sound_tracker g_loop_detail_tracker = {
     (bool (*)(long, long, const void *, s_sound_source *))track_loop_detail_impulse_sound, 0, 0, 0, 0, 0,
     (bool (*)(const void *, const void *))are_detail_sounds_equivalent, 0
 };
@@ -1314,7 +1314,7 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                 sound->type = (signed char)type;
                 sound->playback_flags = loop->playback_flags;
                 sound->start_time = ((s_sound_manager_globals *)g_sound_manager_globals)->render_time;
-                sound->tracker = (const s_sound_tracker *)&k_looping_sound_trackers;
+                sound->tracker = (const s_sound_tracker *)&g_loop_track_tracker;
                 sound->fade_upper_time = 0;
                 sound->fade_lower_time = 0;
                 sound->override_voice_index = -1;
@@ -1749,7 +1749,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 // The detail callback table shares the identity quaternion anchor.
 static __forceinline const void *detail_sound_tracking_callbacks()
 {
-    return &k_looping_sound_detail_callbacks;
+    return &g_loop_detail_tracker;
 }
 static __forceinline void detail_sound_initialize_orientation(s_sound_source *source)
 {

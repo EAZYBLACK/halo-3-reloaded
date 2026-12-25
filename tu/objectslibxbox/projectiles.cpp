@@ -1717,7 +1717,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
     bool result = false;
 #if !defined(_XBOX) || defined(__clang__)
     const bool evidence_step = hit_evidence::port_hit_active(object_index);
-    s_collision_test_flags shot_flags = k_projectiles_collision_test_flags;
+    s_collision_test_flags shot_flags = _collision_test_for_projectiles_flags;
     if (game_globals->options.game_mode == 2 && projectile->parent == NONE &&
         hit_registration::can_check_entry(definition->reporting_type, projectile->odometer,
             projectile->flags.test(_projectile_collided_once_anywhere_bit), projectile->damage_owner.damage_owner_player_index != NONE,
@@ -1725,7 +1725,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
         shot_flags.object_flags |= hit_registration::continuing_round;
     bool collided = collision_test_vector_from_points(shot_flags, true, &projectile->relative_position, point,
 #else
-    bool collided = collision_test_vector_from_points(k_projectiles_collision_test_flags, true, &projectile->relative_position, point,
+    bool collided = collision_test_vector_from_points(_collision_test_for_projectiles_flags, true, &projectile->relative_position, point,
 #endif
         projectile->ignore_object_index, projectile->secondary_ignore_object_index, object_index, collision);
     if (projectile_flag_test(definition->targeting_flags, 11))
@@ -1741,7 +1741,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
         {
             collision_result test;
             test.global_material_type.m_index = -1;
-                if (collision_test_vector_from_points(k_projectiles_fat_collision_test_flags, true, &points0[index], &points1[index],
+                if (collision_test_vector_from_points(_collision_test_for_projectiles_fat_flags, true, &points0[index], &points1[index],
                     projectile->ignore_object_index, projectile->secondary_ignore_object_index, object_index, &test)
                 && test.fraction < closest_fraction)
             {
@@ -1779,9 +1779,9 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
         projectile_collision_build_fat_test_points(&projectile->relative_position, point, definition->collision_radius, 2, points0, points1);
         collision_result test;
         test.global_material_type.m_index = -1;
-        if (collision_test_vector_from_points(k_projectiles_fat_collision_test_flags, true, &points0[0], &points1[0], projectile->ignore_object_index,
+        if (collision_test_vector_from_points(_collision_test_for_projectiles_fat_flags, true, &points0[0], &points1[0], projectile->ignore_object_index,
             projectile->secondary_ignore_object_index, -1, &test)
-            || collision_test_vector_from_points(k_projectiles_fat_collision_test_flags, true, &points0[1], &points1[1], projectile->ignore_object_index,
+            || collision_test_vector_from_points(_collision_test_for_projectiles_fat_flags, true, &points0[1], &points1[1], projectile->ignore_object_index,
                 projectile->secondary_ignore_object_index, -1, &test))
         {
             *collision = test;
@@ -1957,8 +1957,8 @@ void projectile_apply_detonation_damage(long projectile_index, const real_point3
     }
 }
 
-// @address 0x75d234 g_projectile_last_damaged_parent
-long g_projectile_last_damaged_parent = NONE;
+// @address 0x75d234 global_projectile_last_damaged_ultimate_parent_index
+long global_projectile_last_damaged_ultimate_parent_index = NONE;
 
 static __forceinline game_globals_storage *projectiles_collision_game_get()
 {
@@ -2148,7 +2148,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         if (definition->impact_damage.index != -1) {
             if (!projectile_supercombine_game_is_predicted() && !TEST_BIT(projectile_object_get_datum(projectile_index)->simulation_flags, 1)) {
                 long ultimate_parent_index = projectiles_collision_ultimate_parent(collision->object_index);
-                if (ultimate_parent_index != g_projectile_last_damaged_parent) {
+                if (ultimate_parent_index != global_projectile_last_damaged_ultimate_parent_index) {
                     s_damage_data damage;
                     damage_data_new(&damage, definition->impact_damage.index);
                     damage.flags |= 8;
@@ -2192,7 +2192,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                     if (projectile_global_get_material(damage.global_material_type))
                         material = damage.global_material_type;
                     shield_vitality = damage.material_effect_scale;
-                    g_projectile_last_damaged_parent = ultimate_parent_index;
+                    global_projectile_last_damaged_ultimate_parent_index = ultimate_parent_index;
                 }
             } else {
                 long object_index = collision->object_index;
@@ -2645,7 +2645,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
                     real_vector3d vector;
                     projectiles_grenade_scale_vector(&k_projectiles_grenade_test_directions[index], proximity, &vector);
                     if (collision_test_vector(
-                            k_projectiles_collision_test_flags, true, &origin, &vector, projectile_index, -1, -1, &collision))
+                            _collision_test_for_projectiles_flags, true, &origin, &vector, projectile_index, -1, -1, &collision))
                     {
                         material.m_index = collision.global_material_type.m_index;
                         air_detonation = false;
@@ -2690,7 +2690,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
                 real_vector3d displacement;
                 projectiles_grenade_scale_vector(&direction, -1.0f * *offset_definition, &displacement);
                 point_from_line3d(&origin, &displacement, 1.0f, &point);
-                if (collision_test_line(k_projectiles_collision_test_flags, &origin, &point, projectile->ignore_object_index, projectile_index, &collision))
+                if (collision_test_line(_collision_test_for_projectiles_flags, &origin, &point, projectile->ignore_object_index, projectile_index, &collision))
                     point = collision.point;
                 override_vector = &effect_vector;
                 effect_vector.forward = direction;
@@ -2830,7 +2830,7 @@ static __forceinline void projectiles_translate_attachment_lens_flares(unsigned 
 // @address 0x355000 ?projectile_translate@@YAXJPATreal_vector3d@@@Z
 void projectile_translate(long projectile_index, real_vector3d *unswept_velocity)
 {
-    g_projectile_last_damaged_parent = -1;
+    global_projectile_last_damaged_ultimate_parent_index = -1;
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
         (const projectile_definition *)tag_get(0, projectile->definition_index);

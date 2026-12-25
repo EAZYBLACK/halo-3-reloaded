@@ -90,7 +90,7 @@ struct s_shadow_bounds_vertices
     float following_constants[2];
 };
 // @address 0x1201f1c g_rasterizer_game_states
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 // @flags /TP /O2 /J /Oc
 // @address 0x474618 ?render_lightmap_shadow_calculate_radius@@YAXJPBTreal_point3d@@PBTreal_vector3d@@PAM2_N3@Z
 
@@ -245,10 +245,10 @@ bool obb_visible(s_oriented_bounding_box *obb)
 }
 
 extern "C" {
-// @address 0x7574fc g_first_person_object_index
-long g_first_person_object_index = -1;
-// @address 0x757500 g_first_person_physics_object_index
-long g_first_person_physics_object_index = -1;
+// @address 0x7574fc g_object_to_use_special_alpha_on
+long g_object_to_use_special_alpha_on = -1;
+// @address 0x757500 g_physics_object_to_use_special_alpha_on
+long g_physics_object_to_use_special_alpha_on = -1;
 // @address 0x74cb02 g_motion_blur_enabled
 bool g_motion_blur_enabled = true;
 }
@@ -269,26 +269,26 @@ void render_objects_prepare_for_window(long user_index)
         globals->first_person_model_count = first_person_weapon_build_models(user_index, player, 4, globals->first_person_models);
     }
 
-    g_first_person_object_index = -1;
+    g_object_to_use_special_alpha_on = -1;
     g_motion_blur_enabled = g_rasterizer_game_states->motion_blur_enabled;
     if (user_index != -1 && ((1UL << tls_director_globals()->director_info[user_index].perspective) & 3) != 0)
     {
         long unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
         if (unit_index != -1)
-            g_first_person_object_index = inl_object_get_ultimate_parent(unit_index);
+            g_object_to_use_special_alpha_on = inl_object_get_ultimate_parent(unit_index);
     }
 
-    g_first_person_physics_object_index = -1;
-    if (g_first_person_object_index != -1)
+    g_physics_object_to_use_special_alpha_on = -1;
+    if (g_object_to_use_special_alpha_on != -1)
     {
-        object_datum *object = object_get(g_first_person_object_index);
+        object_datum *object = object_get(g_object_to_use_special_alpha_on);
         long local_physics_object_index = -1;
         if ((unsigned char)((object->physics_flags >> 1) & 1) || (unsigned char)((object->physics_flags >> 2) & 1))
             local_physics_object_index = object->local_physics_object_index;
-        g_first_person_physics_object_index = local_physics_object_index;
-        if (g_first_person_physics_object_index != -1 &&
-            (unsigned char)((object_get(g_first_person_physics_object_index)->physics_flags >> 9) & 1))
-            g_first_person_physics_object_index = -1;
+        g_physics_object_to_use_special_alpha_on = local_physics_object_index;
+        if (g_physics_object_to_use_special_alpha_on != -1 &&
+            (unsigned char)((object_get(g_physics_object_to_use_special_alpha_on)->physics_flags >> 9) & 1))
+            g_physics_object_to_use_special_alpha_on = -1;
     }
 }
 
@@ -679,9 +679,9 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
         render_lightmap_shadows_alpha_blend(10);
-        if (atmosphere_constants_index != -2)
+        if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
-            atmosphere_constants_index = -2;
+            c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
         const render_projection *player_projection = c_player_view::get_current()->get_rasterizer_projection();
@@ -1000,9 +1000,9 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
         render_lightmap_shadows_set_alpha_blend(10);
-        if (atmosphere_constants_index != -2)
+        if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
-            atmosphere_constants_index = -2;
+            c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
         const render_projection *player_projection = c_player_view::get_current()->get_rasterizer_projection();
@@ -1189,7 +1189,7 @@ float shadow_reduce_distance_scale = 1.01f;
 void c_lightmap_shadows_view::render(long ignored_object_index)
 {
     long shadow_count = 0;
-    if (g_player_render_tuning.shadow_generate_count > 0)
+    if (c_performance_throttles::m_current_throttles.shadow_generate_count > 0)
     {
         long root_object_count = c_visible_items::get_camera_root_objects_count();
         for (long root_index = 0; root_index < root_object_count; root_index++)
@@ -1211,12 +1211,12 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                             (const render_projection *)&c_player_view::get_current()->m_render_projection,
                             &object->bounding_center, object->scale * object->bounding_radius);
 #if !defined(_XBOX) || defined(__clang__)
-                        scale = (float)pixels * g_player_render_tuning.shadow_quality_lod / 512.0f;
+                        scale = (float)pixels * c_performance_throttles::m_current_throttles.shadow_quality_lod / 512.0f;
                         if (scale > 1.0f)
                             scale = 1.0f;
 #else
                         long shadow_size = c_rasterizer::render_globals.k_shadow_resolution;
-                        scale = (float)pixels * g_player_render_tuning.shadow_quality_lod / (float)shadow_size;
+                        scale = (float)pixels * c_performance_throttles::m_current_throttles.shadow_quality_lod / (float)shadow_size;
 #endif
                     }
                     c_visible_items::push_marker();
@@ -1244,7 +1244,7 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
         {
 #if !defined(_XBOX) || defined(__clang__)
             // PC: Shadow Quality above Original lets twice as many objects keep a shadow before the range pulls in
-            long maximum_shadow_count = g_player_render_tuning.shadow_generate_count;
+            long maximum_shadow_count = c_performance_throttles::m_current_throttles.shadow_generate_count;
             if (render_quality_shadow_mode() != _port_shadow_quality_original)
                 maximum_shadow_count *= 2;
             float reduce = shadow_reduce_distance_scale;
@@ -1258,11 +1258,11 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                 shadow_fade_distance_scale = 1.0f;
 #else
             float reduce = shadow_reduce_distance_scale;
-            if (shadow_count > g_player_render_tuning.shadow_generate_count * 2)
+            if (shadow_count > c_performance_throttles::m_current_throttles.shadow_generate_count * 2)
                 shadow_fade_distance_scale *= 1.1f;
-            else if (shadow_count > g_player_render_tuning.shadow_generate_count)
+            else if (shadow_count > c_performance_throttles::m_current_throttles.shadow_generate_count)
                 shadow_fade_distance_scale *= reduce;
-            else if (shadow_count < g_player_render_tuning.shadow_generate_count - 1)
+            else if (shadow_count < c_performance_throttles::m_current_throttles.shadow_generate_count - 1)
                 shadow_fade_distance_scale = shadow_fade_distance_scale * 0.99f + (1.0f - 0.99f);
             if (!(shadow_fade_distance_scale > 1.0f))
                 shadow_fade_distance_scale = 1.0f;

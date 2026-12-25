@@ -12,6 +12,7 @@ namespace simple_font
 extern s_font_data g_font_6x10;
 extern s_font_data g_font_4x6;
 extern s_font_data *g_fonts[2];
+extern s_font_data *g_activeFont;
 extern s_simple_font_globals g_simple_font_globals;
 }
 

@@ -26,7 +26,6 @@ const float collision_features_k_epsilon = 0.0001f;
 #include "structures/structure_bsp_tag.h"
 #include "structures/structure_runtime_resources.h"
 #include "structures/structure_seams.h"
-#include "math/matrix_math_constants.h"
 
 void collision_features_from_point(const real_point3d *point, float height, float radius,
                                    long user0, unsigned long user1, long user2, long user3, unsigned char user4, unsigned char user5,
@@ -617,7 +616,7 @@ extern "C" void collision_features_from_edge(const collision_bsp *bsp, long edge
         real_vector3d direction;
         vector_from_points3d(start, end, &direction);
         if (left_plane_index == right_plane_index ||
-            (left_flipped == right_flipped && triple_product3d(&left_plane->normal, &right_plane->normal, &direction) > rasterizer_states_mode_7_depth_bias) ||
+            (left_flipped == right_flipped && triple_product3d(&left_plane->normal, &right_plane->normal, &direction) > -0.0001f) ||
             (left_flipped != right_flipped && triple_product3d(&left_plane->normal, &right_plane->normal, &direction) < collision_features_k_epsilon)) {
             real_point3d transformed_start;
             const real_vector3d *line = matrix ? matrix4x3_transform_vector(matrix, &direction, &direction) : &direction;
@@ -977,7 +976,7 @@ bool collision_features_test_vector(struct collision_feature_list const *list, u
     union real_vector3d const *vector, struct collision_plane *result)
 {
     float best_t = 3.4028234663852886e+38f;
-    float threshold = rasterizer_states_mode_7_depth_bias;
+    float threshold = -0.0001f;
     short best_type = -1;
     short best_index = -1;
     real_plane3d best_plane;

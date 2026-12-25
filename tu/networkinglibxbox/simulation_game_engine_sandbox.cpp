@@ -264,8 +264,8 @@ void c_simulation_map_variant_group_entity_definition::rotate_entity_indices(con
 // @address 0x48e88 ??_7c_simulation_map_variant_group_entity_definition@@6B@
 // @address 0x720118 ??__Eg_simulation_sandbox_engine_globals_definition@@YAXXZ
 // @address 0x722a48 ??__Fg_simulation_sandbox_engine_globals_definition@@YAXXZ
-// @address 0x7dbed4 g_simulation_sandbox_engine_globals_definition
-c_simulation_map_variant_group_entity_definition g_simulation_sandbox_engine_globals_definition;
+// @address 0x7dbed4 g_simulation_map_variant_entity_definition
+c_simulation_map_variant_group_entity_definition g_simulation_map_variant_entity_definition;
 
 // 0x42da98
 

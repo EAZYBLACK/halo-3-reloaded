@@ -32,7 +32,7 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
 
 // Set while the hierarchical-Z stencil pass is in use: render_albedo, player_view_render_opaque_objects and the
 // transparency pass set the hi-z stencil state only then.
-extern "C" bool g_render_hiz_stencil_enabled;
+extern "C" bool use_command_buffers;
 
 #include "effects/screen_effect_settings.h"
 

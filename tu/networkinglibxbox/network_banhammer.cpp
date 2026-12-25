@@ -78,7 +78,7 @@
 // @address 0x8e64d8 banhammer_network_time_globals
 #define NETWORK_BANHAMMER_TIME_GLOBALS banhammer_network_time_globals
 #else
-#define NETWORK_BANHAMMER_TIME_GLOBALS g_network_time_globals
+#define NETWORK_BANHAMMER_TIME_GLOBALS network_time_globals
 #endif
 // @flags /TP /O2 /Oc
 // @address 0x3e8648 ?network_banhammer_initialize@@YA_NXZ
@@ -212,7 +212,7 @@ static __forceinline const gamepad_state *network_banhammer2_input_get_gamepad_s
 
 static __forceinline unsigned __int64 network_banhammer2_get_local_user_xuid(short user_index)
 {
-    return g_network_session_interface_globals.users[user_index].player_data.client.xuid;
+    return session_interface_globals.users[user_index].player_data.client.xuid;
 }
 
 
@@ -800,7 +800,7 @@ void network_banhammer_update_controllers()
         const char *identifier_format = "%016I64X";
         const wchar_t *empty_description = L"";
         s_controller *controllers = g_controller_globals.controllers;
-        network_session_interface_globals &slots = g_network_session_interface_globals;
+        network_session_interface_globals &slots = session_interface_globals;
         const s_network_time_globals &time_globals = NETWORK_BANHAMMER_TIME_GLOBALS;
         c_online_file_manager *file_manager = &g_online_file_manager;
         const char *hash_string = "";
@@ -944,8 +944,8 @@ void network_banhammer_update_controllers()
                         short user_index = controller->m_user_index;
                         if (user_index != -1)
                         {
-                            char *slot_name = g_network_session_interface_globals.users[user_index].override_hopper_directory;
-                            memset(slot_name, 0, sizeof(g_network_session_interface_globals.users[user_index].override_hopper_directory));
+                            char *slot_name = session_interface_globals.users[user_index].override_hopper_directory;
+                            memset(slot_name, 0, sizeof(session_interface_globals.users[user_index].override_hopper_directory));
                             strncpy(slot_name, name, 64);
                         }
                         s_user_interface_controller *ui_controller = &ui_controllers[controller_index];

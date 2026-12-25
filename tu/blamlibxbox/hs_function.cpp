@@ -252,7 +252,7 @@
 #include "devices/device_terminals.h"
 #include "text/string_list_strings.h"
 #include "memory/bit_vectors.h"
-#include "game/game_tuning_types.h"
+#include "rasterizer/rasterizer_performance_throttles.h"
 #include "networking/online/online_achievements.h"
 #include "game/game_achievements.h"
 #include "sound/looping_sound_definitions.h"
@@ -2781,15 +2781,15 @@ extern "C" void render_texture_camera_enable_dynamic_lights_evaluate(short funct
 }
 
 
-// @address 0x1152620 g_hue_saturation_control_exposed_to_hs
+// @address 0x1152620 c_hue_saturation_control::x_exposed_to_hs
 namespace {
 static __forceinline void render_postprocess_reset_color_tweaking()
 {
-    g_hue_saturation_control_exposed_to_hs.m_current_hue = 0.0f;
-    g_hue_saturation_control_exposed_to_hs.m_current_saturation = 1.0f;
-    g_hue_saturation_control_exposed_to_hs.m_current_filter_red = 1.0f;
-    g_hue_saturation_control_exposed_to_hs.m_current_filter_green = 1.0f;
-    g_hue_saturation_control_exposed_to_hs.m_current_filter_blue = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_hue = 0.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_saturation = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_red = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_green = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_blue = 1.0f;
 }
 }
 
@@ -14259,7 +14259,7 @@ extern "C" void set_performance_throttle_evaluate(short function_index, long thr
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        game_tuning_set_value(arguments[0].string_value, arguments[1].long_value, arguments[2].real_value);
+        c_performance_throttles::set_performance_throttle(arguments[0].string_value, arguments[1].long_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14714,15 +14714,14 @@ extern "C" void scenario_budget_resource_get_model_animation_graph_reference_eva
 
 extern "C" {
 
-// @address 0x757510 g_game_tuning_globals
-// @address 0x757548 g_game_tuning_players
-// @address 0x46f990 performance_throttles_get_performance_throttle
+// @address 0x757510 g_object_fade_modifiers
+// @address 0x757548 c_performance_throttles::m_default_throttles
 
-// Global and per-player game tuning multipliers, verbatim image bytes.
-s_global_tuning g_game_tuning_globals = {
+// Verbatim image bytes.
+float g_object_fade_modifiers[14] = {
     1.0f, 1.0f, 0.8f, 0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.5f, 1.0f, 1.0f, 1.0f
 };
-s_performance_throttles g_game_tuning_players[4] = {
+s_performance_throttles c_performance_throttles::m_default_throttles[4] = {
     { 0, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6, 1.0f, 2, 1.0f, 5, 0.7f },
     { 1, 0.0f, 0.8f, 0.25f, 0.8f, 0.8f, 0.8f, 0.0f, 3, 0.7f, 1, 0.5f, 0, 0.0f },
     { 7, 0.0f, 0.3f, 0.25f, 0.5f, 0.5f, 0.5f, 0.0f, 0, 0.0f, 0, 0.0f, 0, 0.0f },
@@ -14730,89 +14729,89 @@ s_performance_throttles g_game_tuning_players[4] = {
 };
 }
 
-// @address 0x46f638 game_tuning_set_value
-void game_tuning_set_value(const char *name, int player, float value)
+// @address 0x46f638 c_performance_throttles::set_performance_throttle
+void c_performance_throttles::set_performance_throttle(const char *throttle_name, long num_players, float value)
 {
-    if ((unsigned int)(player - 1) > 3)
+    if ((unsigned int)(num_players - 1) > 3)
         return;
-    if (::csstricmp((char const *)(name), (char const *)("water")) == 0)
-        g_game_tuning_players[player - 1].water_lod = value;
-    else if (::csstricmp((char const *)(name), (char const *)("decorator")) == 0)
-        g_game_tuning_players[player - 1].decorator_fade_distance_scale = value;
-    else if (::csstricmp((char const *)(name), (char const *)("effect")) == 0)
-        g_game_tuning_players[player - 1].effects_lod_distance_scale = value;
-    else if (::csstricmp((char const *)(name), (char const *)("instance")) == 0)
-        g_game_tuning_players[player - 1].instance_fade_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("object_fade")) == 0)
-        g_game_tuning_players[player - 1].object_fade_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("biped_modifier")) == 0)
-        g_game_tuning_globals.biped_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("vehicle_modifier")) == 0)
-        g_game_tuning_globals.vehicle_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("weapon_modifier")) == 0)
-        g_game_tuning_globals.weapon_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("equipment_modifier")) == 0)
-        g_game_tuning_globals.equipment_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("scenery_modifier")) == 0)
-        g_game_tuning_globals.scenery_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("machine_modifier")) == 0)
-        g_game_tuning_globals.machine_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("crate_modifier")) == 0)
-        g_game_tuning_globals.crate_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("object_lod")) == 0)
-        g_game_tuning_players[player - 1].object_lod_modifier = value;
-    else if (::csstricmp((char const *)(name), (char const *)("decals")) == 0)
-        g_game_tuning_players[player - 1].decal_fade_distance_scale = value;
-    else if (::csstricmp((char const *)(name), (char const *)("cpu_light_count")) == 0)
-        g_game_tuning_players[player - 1].cpu_dynamic_light_max_count = (int)value;
-    else if (::csstricmp((char const *)(name), (char const *)("gpu_light_count")) == 0)
-        g_game_tuning_players[player - 1].gpu_dynamic_light_max_count = (int)value;
-    else if (::csstricmp((char const *)(name), (char const *)("shadow_count")) == 0)
-        g_game_tuning_players[player - 1].shadow_generate_count = (int)value;
-    else if (::csstricmp((char const *)(name), (char const *)("shadow_quality")) == 0)
-        g_game_tuning_players[player - 1].shadow_quality_lod = value;
+    if (::csstricmp((char const *)(throttle_name), (char const *)("water")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].water_lod = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("decorator")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].decorator_fade_distance_scale = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("effect")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].effects_lod_distance_scale = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("instance")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].instance_fade_modifier = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("object_fade")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].object_fade_modifier = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("biped_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_biped] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("vehicle_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_vehicle] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("weapon_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_weapon] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("equipment_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_equipment] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("scenery_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_scenery] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("machine_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_machine] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("crate_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_crate] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("object_lod")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].object_lod_modifier = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("decals")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].decal_fade_distance_scale = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("cpu_light_count")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].cpu_dynamic_light_max_count = (int)value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("gpu_light_count")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].gpu_dynamic_light_max_count = (int)value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("shadow_count")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].shadow_generate_count = (int)value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("shadow_quality")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].shadow_quality_lod = value;
 }
 
-// @address 0x46f990 performance_throttles_get_performance_throttle
-float performance_throttles_get_performance_throttle(const char *name, int player)
+// @address 0x46f990 c_performance_throttles::get_performance_throttle
+float c_performance_throttles::get_performance_throttle(const char *throttle_name, long num_players)
 {
-    if ((unsigned int)(player - 1) <= 3) {
-        if (::csstricmp((char const *)(name), (char const *)("water")) == 0)
-            return g_game_tuning_players[player - 1].water_lod;
-        if (::csstricmp((char const *)(name), (char const *)("decorator")) == 0)
-            return g_game_tuning_players[player - 1].decorator_fade_distance_scale;
-        if (::csstricmp((char const *)(name), (char const *)("effect")) == 0)
-            return g_game_tuning_players[player - 1].effects_lod_distance_scale;
-        if (::csstricmp((char const *)(name), (char const *)("instance")) == 0)
-            return g_game_tuning_players[player - 1].instance_fade_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("object_fade")) == 0)
-            return g_game_tuning_players[player - 1].object_fade_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("biped_modifier")) == 0)
-            return g_game_tuning_globals.biped_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("vehicle_modifier")) == 0)
-            return g_game_tuning_globals.vehicle_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("weapon_modifier")) == 0)
-            return g_game_tuning_globals.weapon_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("equipment_modifier")) == 0)
-            return g_game_tuning_globals.equipment_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("scenery_modifier")) == 0)
-            return g_game_tuning_globals.scenery_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("machine_modifier")) == 0)
-            return g_game_tuning_globals.machine_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("crate_modifier")) == 0)
-            return g_game_tuning_globals.crate_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("object_lod")) == 0)
-            return g_game_tuning_players[player - 1].object_lod_modifier;
-        if (::csstricmp((char const *)(name), (char const *)("decals")) == 0)
-            return g_game_tuning_players[player - 1].decal_fade_distance_scale;
-        if (::csstricmp((char const *)(name), (char const *)("cpu_light_count")) == 0)
-            return (float)g_game_tuning_players[player - 1].cpu_dynamic_light_max_count;
-        if (::csstricmp((char const *)(name), (char const *)("gpu_light_count")) == 0)
-            return (float)g_game_tuning_players[player - 1].gpu_dynamic_light_max_count;
-        if (::csstricmp((char const *)(name), (char const *)("shadow_count")) == 0)
-            return (float)g_game_tuning_players[player - 1].shadow_generate_count;
-        if (::csstricmp((char const *)(name), (char const *)("shadow_quality")) == 0)
-            return g_game_tuning_players[player - 1].shadow_quality_lod;
+    if ((unsigned int)(num_players - 1) <= 3) {
+        if (::csstricmp((char const *)(throttle_name), (char const *)("water")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].water_lod;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("decorator")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].decorator_fade_distance_scale;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("effect")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].effects_lod_distance_scale;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("instance")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].instance_fade_modifier;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("object_fade")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].object_fade_modifier;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("biped_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_biped];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("vehicle_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_vehicle];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("weapon_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_weapon];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("equipment_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_equipment];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("scenery_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_scenery];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("machine_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_machine];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("crate_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_crate];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("object_lod")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].object_lod_modifier;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("decals")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].decal_fade_distance_scale;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("cpu_light_count")) == 0)
+            return (float)c_performance_throttles::m_default_throttles[num_players - 1].cpu_dynamic_light_max_count;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("gpu_light_count")) == 0)
+            return (float)c_performance_throttles::m_default_throttles[num_players - 1].gpu_dynamic_light_max_count;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("shadow_count")) == 0)
+            return (float)c_performance_throttles::m_default_throttles[num_players - 1].shadow_generate_count;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("shadow_quality")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].shadow_quality_lod;
     }
     return -1.0f;
 }
@@ -15266,7 +15265,7 @@ extern "C" void get_performance_throttle_evaluate(short function_index, long thr
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.real_value = performance_throttles_get_performance_throttle(arguments[0].string_value, arguments[1].long_value);
+        result.real_value = c_performance_throttles::get_performance_throttle(arguments[0].string_value, arguments[1].long_value);
         hs_return(thread_index, result.long_value);
     }
 }

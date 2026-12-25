@@ -98,7 +98,7 @@ void physics_constants_reset(void)
     g_physics_constants->air_density = k_default_air_density;
     g_physics_constants->character_ground_adhesion_forces_enable_time = 0;
     g_physics_constants->velocity_frame = *global_zero_vector3d;
-    g_physics_constants->slip_surface_maximum_k = (float)cos((double)g_default_slip_surface_maximum_angle);
+    g_physics_constants->slip_surface_maximum_k = (float)cos((double)k_minimum_slip_surface_slope);
 }
 
 // @address 0x236d68 ?physics_constants_initialize@@YAXXZ
@@ -120,7 +120,7 @@ void physics_constants_dispose_from_old_map(void)
 {
 }
 
-float g_default_slip_surface_maximum_angle = 0.61086524f;
+float k_minimum_slip_surface_slope = 0.61086524f;
 t_physics_constants_allocation_manager g_physics_constants_allocator;
 
 __declspec(thread) s_physics_constants *g_physics_constants;

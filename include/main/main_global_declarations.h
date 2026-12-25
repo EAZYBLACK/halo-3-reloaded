@@ -5,11 +5,11 @@ extern "C" unsigned char g_main_halt_requested;
 extern "C" bool g_main_crash_recursion_lock;
 extern "C" bool g_shell_application_paused;
 
-extern "C" bool g_main_halt_recursion_lock;
-extern "C" bool g_webstats_enabled;
+extern "C" bool x_recursion_lock;
+extern "C" bool g_webstats_globals_initialized;
 
 // Crash-report status text and main-loop switches. Address tags live in main.cpp.
-extern "C" bool g_main_resource_demand_update_enabled;
+extern "C" bool enable_tag_resource_prediction;
 extern "C" bool g_catch_exceptions;
 
 // Main-loop and crash-report switches; storage addresses are tagged in main.cpp.
@@ -21,7 +21,7 @@ extern "C" bool g_fake_minidump_creation;
 extern "C" bool g_suppress_keyboard_for_minidump;
 extern "C" bool g_set_never_a_debugger_present;
 extern "C" unsigned char g_main_halt_on_state_change;
-extern "C" bool g_main_crash_reporting_enabled;
+extern "C" bool g_minidump_always_force_regular_minidumps_with_ui;
 extern "C" bool g_main_halt_test_options;
 extern "C" bool g_main_halt_exit_spin_disabled;
 extern "C" bool g_main_resource_demands_invalidated;

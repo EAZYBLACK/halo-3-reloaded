@@ -3431,7 +3431,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::request_data_async(const
     return result;
 }
 
-// @address 0x77dee0 g_asynchronous_io_arena
+// @address 0x77dee0 g_cache_file_io_arena
 
 static __forceinline void cache_file_tag_resource_runtime_file_reference_create(s_file_reference *reference, const char *name)
 {
@@ -3443,10 +3443,10 @@ static __forceinline void cache_file_tag_resource_runtime_file_reference_create(
 }
 
 // @address 0x22b1d0 asynchronous_io_arena_open_file
-// the arena is always g_asynchronous_io_arena
+// the arena is always g_cache_file_io_arena
 extern "C" bool asynchronous_io_arena_open_file(c_asynchronous_io_arena *arena, long file_index, long flags, const char *file_name)
 {
-    arena = &g_asynchronous_io_arena;
+    arena = &g_cache_file_io_arena;
     s_file_reference file;
     cache_file_tag_resource_runtime_file_reference_create(&file, file_name);
     c_static_string<256> full_path;
@@ -3561,7 +3561,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::request_data(c_indirect_
     c_cache_file_tag_resource_codec_service *state = &m_page_storage;
     state->busy = true;
     c_indirect_cache_file_location_atlas *atlas = this;
-    asynchronous_io_arena_handle_bulk_reads(&g_asynchronous_io_arena, atlas, state, iterator, state->m_decompression_scratch_buffer);
+    asynchronous_io_arena_handle_bulk_reads(&g_cache_file_io_arena, atlas, state, iterator, state->m_decompression_scratch_buffer);
     m_page_storage.busy = false;
     return true;
 }

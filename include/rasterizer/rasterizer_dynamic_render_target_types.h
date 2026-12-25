@@ -22,6 +22,7 @@ class c_dynamic_render_targets {
         return datum_get<s_dynamic_render_target>(m_targets, target_index);
     }
 public:
+    static long allocated_flags;
 #if !defined(_XBOX) || defined(__clang__)
     static __forceinline const c_static_array<long, 6> &target_indices() { return m_used_targets; }
     static __forceinline s_data_array *&target_data() { return m_targets; }

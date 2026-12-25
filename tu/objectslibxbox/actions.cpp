@@ -1532,9 +1532,9 @@ bool unit_action_melee_ai_submit(long unit_index, const action_request *request)
     return result;
 }
 
-// @address 0x29760 k_player_melee_strikes
+// @address 0x29760 k_melee_player_strikes
 // @rdata 0x82029760..0x82029790
-const s_unit_action_player_melee_strike k_player_melee_strikes[4] = {
+const s_unit_action_player_melee_strike k_melee_player_strikes[4] = {
     { _string_id_melee_strike_1, 34, _string_id_melee_strike_1 },
     { _string_id_melee_strike_2, 35, _string_id_melee_strike_2 },
     { _string_id_melee_strike_3, 36, _string_id_melee_strike_3 },
@@ -1550,7 +1550,7 @@ const s_unit_action_player_melee_strike *unit_action_melee_player_choose_strike(
     long strike_count = 0;
     long strike_index = 0;
     long *strike_index_slot = strike_indices;
-    const long *animation = &k_player_melee_strikes[0].first_person_weapon_attack_animation;
+    const long *animation = &k_melee_player_strikes[0].first_person_weapon_attack_animation;
     unsigned int remaining = 4;
     do
     {
@@ -1568,7 +1568,7 @@ const s_unit_action_player_melee_strike *unit_action_melee_player_choose_strike(
     if (strike_count > 0)
     {
         short strike_num = random_range(tls_random_seed(), 0, (short)strike_count);
-        result = &k_player_melee_strikes[strike_indices[strike_num]];
+        result = &k_melee_player_strikes[strike_indices[strike_num]];
     }
     return result;
 }
@@ -2952,7 +2952,7 @@ void deploy_turret(long unit_index)
                 real_vector3d test_vector;
                 point_from_line3d(&position, global_up3d, 0.2f, &test_point);
                 scale_vector3d(global_up3d, -1.0f, &test_vector);
-                if (collision_test_vector(k_biped_ground_collision_flags, false, &test_point, &test_vector, NONE, NONE, NONE, &collision))
+                if (collision_test_vector(_collision_test_pathfinding_flags, false, &test_point, &test_vector, NONE, NONE, NONE, &collision))
                 {
                     position = collision.point;
                     up = *global_up3d;

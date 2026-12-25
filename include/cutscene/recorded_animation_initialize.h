@@ -7,7 +7,7 @@ struct unit_control_data;
 
 struct field_definition { long type, size, offset; };
 extern "C" {
-extern const field_definition *k_recorded_animation_unit_control_fields[];
+extern const field_definition *unit_control_data_map[];
 }
 
 void recorded_animation_initialize_unit_control(unit_control_data *control,const char **stream,unsigned char version);

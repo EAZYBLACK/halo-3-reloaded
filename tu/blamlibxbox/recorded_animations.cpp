@@ -86,8 +86,8 @@ s_recorded_animation_codec k_recorded_animation_codec_definitions[2] =
 }
 
 extern "C" {
-// @address 0x765b78 k_recorded_animation_codecs
-s_recorded_animation_codec *k_recorded_animation_codecs[4] =
+// @address 0x765b78 playback_codec
+s_recorded_animation_codec *playback_codec[4] =
 {
     &k_recorded_animation_codec_definitions[1],
     &k_recorded_animation_codec_definitions[1],
@@ -148,7 +148,7 @@ bool recorded_animation_play_internal(long unit_index, short animation_index, un
                     definition->animation_data.size);
                 thread->version = definition->version - 1;
                 thread->flags &= ~1;
-                k_recorded_animation_codecs[thread->version]->initialize(
+                playback_codec[thread->version]->initialize(
                     &thread->animation_state, &thread->controller, &thread->event_stream, definition->unit_control_data_version);
                 unit_set_actively_controlled(unit_index, true);
                 if (recorded_animations_unit_controllable(unit_index))
@@ -223,7 +223,7 @@ void recorded_animations_update()
                 bool finished;
                 unit_control_data *control = &thread->controller;
                 thread->ticks_left = thread->ticks_left - 1;
-                finished = k_recorded_animation_codecs[thread->version]->apply_event_stream(
+                finished = playback_codec[thread->version]->apply_event_stream(
                                &thread->animation_state, control, &thread->relative_ticks, &thread->event_stream) == 0;
                 thread->relative_ticks = thread->relative_ticks + 1;
                 unit_control(thread->unit_index, control);

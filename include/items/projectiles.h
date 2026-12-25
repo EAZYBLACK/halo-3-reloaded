@@ -49,7 +49,7 @@ struct s_projectile_material_response_definition;
 const s_projectile_material_response_definition *projectile_definition_find_material_response(projectile_definition *definition,
     c_global_material_type material_type);
 extern s_projectile_material_response_definition default_projectile_material_response;
-extern long g_projectile_last_damaged_parent;
+extern long global_projectile_last_damaged_ultimate_parent_index;
 
 extern "C" const float k_projectiles_angular_velocity_scale;
 

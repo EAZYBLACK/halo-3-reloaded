@@ -7,8 +7,8 @@ struct s_oriented_bounding_box;
 
 bool obb_visible(s_oriented_bounding_box *obb);
 
-extern "C" long g_first_person_object_index;
-extern "C" long g_first_person_physics_object_index;
+extern "C" long g_object_to_use_special_alpha_on;
+extern "C" long g_physics_object_to_use_special_alpha_on;
 extern "C" bool g_motion_blur_enabled;
 extern "C" const long k_lightmap_shadows_quality_shader_indices[4];
 extern "C" float shadow_fade_distance_scale;

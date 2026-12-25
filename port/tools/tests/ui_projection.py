@@ -34,7 +34,7 @@ struct { int fIsWideScreen; } mode = {1};
 auto rasterizer_get_is_widescreen() { return &mode; }
 int interface_get_closest_authored_ui_aspect_ratio() { return !mode.fIsWideScreen; }
 namespace c_rasterizer { struct { int width, height; } render_globals; }
-int g_interface_authoring_target_width, g_interface_authoring_target_height;
+int x_target_width, x_target_height;
 struct { float i, j; } g_interface_authoring_to_target_dimensions_scaling;
 """
 source += "\n".join([

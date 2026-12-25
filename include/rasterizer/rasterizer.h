@@ -37,7 +37,7 @@ extern "C" void render_initialize_loading_screen(void);
 extern "C" void lens_flares_submit_occlusions(long user_index, int query_type);
 extern "C" void rasterizer_setup_targets_dynamic_light(D3DSurface *, D3DSurface *, D3DSurface *);
 extern "C" void rasterizer_set_back_buffer_render_target(long index, long target);
-void water_renderer_render_tessellation(bool enabled);
+extern "C" void water_renderer_render_tessellation(bool enabled);
 extern "C" void render_method_submit_reset_cached_state();
 extern "C" bool render_method_submit_volatile_per_node(long, const c_render_method *, long, bool, bool);
 extern "C" void render_method_submit_externs(const c_render_method *, long, long, unsigned char);
@@ -49,6 +49,18 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
 class c_rasterizer
 {
 public:
+    static bool g_use_alpha_to_coverage;
+    static real_vector2d g_tiling_viewport_offset;
+    static long g_tiling_resolve_fragment_index;
+    static unsigned char g_tiling_force_tiling;
+    static unsigned char g_tiling_force_tiling_debug;
+    static unsigned long g_present_immediate_threshold;
+    static unsigned long g_trilinear_threshold;
+    static unsigned long g_max_vs_gprs;
+    static unsigned long g_max_ps_gprs;
+    static c_rasterizer_texture_ref m_normal_texture;
+    static c_rasterizer_texture_ref m_albedo_texture;
+    static unsigned char g_current_stencil_value;
     // Only the values units name are listed; the rest are used by number until they are settled.
     enum e_splitscreen_res { _multires_full = 0 };
 
@@ -124,6 +136,7 @@ public:
         _stencil_mode_decal_read,
         _stencil_mode_object_rendering,
     };
+    static e_stencil_mode g_current_stencil_mode;
 
     enum e_sampler_address_mode
     {

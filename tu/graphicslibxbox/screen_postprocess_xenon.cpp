@@ -54,13 +54,13 @@ struct s_range_source {
 };
 
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
-// @address 0x808d30 g_water_composite_shading_constants
+// @address 0x808d30 g_player_window_constants
 // @address 0x17fda0 rasterizer_set_alpha_test_enabled
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
 // @address 0x222ec k_postprocess_real_constants
 // @address 0x8e6760 g_postprocess_exposure_offset
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 struct s_game_globals;
 struct cache_file_tag_instance;
 
@@ -70,14 +70,12 @@ c_screen_postprocess::s_settings c_screen_postprocess::x_editable_settings =
     true, 0, 1, 3, 0, 1, 0, false, 0, 1.0f, true, true, 1.0f, 0, 0
 };
 
-// @address 0x7574f8 g_motion_blur_max_view_count
-long g_motion_blur_max_view_count = 1;
+// @address 0x7574f8 g_motion_blur_max_viewport_count
+long g_motion_blur_max_viewport_count = 1;
 
-extern "C" {
-// @address 0x11526d0 g_main_render_default_postprocess_settings
-// @address 0x7203a8 ??__Eg_main_render_default_postprocess_settings@@YAXXZ
-c_screen_postprocess::s_settings g_main_render_default_postprocess_settings = c_screen_postprocess::x_editable_settings;
-}
+// @address 0x11526d0 c_screen_postprocess::x_settings_internal
+// @address 0x7203a8 ??__Ex_settings_internal@c_screen_postprocess@@YAXXZ
+c_screen_postprocess::s_settings c_screen_postprocess::x_settings_internal = c_screen_postprocess::x_editable_settings;
 
 
 // @address 0x1959a0 ?set_surface_as_texture_default_black@@YAXJW4e_surface@c_rasterizer@@@Z
@@ -458,8 +456,8 @@ extern "C" void screen_postprocess_gaussian_blur_arbitrary(float horizontal_sigm
 }
 
 
-// @address 0x8e675c g_postprocess_frame_index
-long g_postprocess_frame_index;
+// @address 0x8e675c c_exposure::m_next_render_target
+long c_exposure::m_next_render_target;
 
 
 static __forceinline void screen_postprocess_xenon_set_sampler_filter_mode_1(long mode)
@@ -490,10 +488,10 @@ extern "C" long screen_postprocess_downsample_generate(long source, c_camera_fx_
                 result = blur;
             else {
                 fx->m_previous_render_target_index = fx->m_render_target_index;
-                fx->m_render_target_index = g_postprocess_frame_index;
-                g_postprocess_frame_index++;
-                if (g_postprocess_frame_index >= 8)
-                    g_postprocess_frame_index = 0;
+                fx->m_render_target_index = c_exposure::m_next_render_target;
+                c_exposure::m_next_render_target++;
+                if (c_exposure::m_next_render_target >= 8)
+                    c_exposure::m_next_render_target = 0;
                 c_rasterizer_globals *globals = global_game_globals->rasterizer_globals_ref.index != -1
                     ? (c_rasterizer_globals *)tag_get('rasg', global_game_globals->rasterizer_globals_ref.index)
                     : 0;
@@ -855,9 +853,9 @@ extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_ra
 #endif
     texel.l = 0.0f;
     texel.k = 0.0f;
-    if (g_chud_text_render_target_dirty) {
+    if (chud_contain_turbulence) {
         c_rasterizer::set_aliased_surface_as_texture(5, (c_rasterizer::e_surface)58);
-        set_pixel_shader_constant_inline(4, 1, &g_water_composite_shading_constants);
+        set_pixel_shader_constant_inline(4, 1, &g_player_window_constants);
     }
     float amount;
     real_vector4d depth_parameters;
@@ -1011,7 +1009,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
             c_rasterizer::set_render_target(0, extract);
             c_rasterizer::clear(15, 0, 0.0f, 0);
         }
-        if ((c_screen_postprocess::x_editable_settings.m_bloom_source & 1) && !(g_player_render_tuning.throttle_flags & 1))
+        if ((c_screen_postprocess::x_editable_settings.m_bloom_source & 1) && !(c_performance_throttles::m_current_throttles.throttle_flags & 1))
         {
             c_rasterizer::resolve_surface(extract, 0, 0, 0, 0);
             c_screen_postprocess::apply_binary_op_ex(67, extract, screen_postprocess_xenon_get_surface_accum(13), extract,
@@ -1066,7 +1064,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
 #endif
         }
         long shader = depth_of_field ? 33 : 18;
-        if (g_chud_text_render_target_dirty)
+        if (chud_contain_turbulence)
             shader = 74;
         float bloom_threshold = fx->m_bloom_inherent;
         if (bloom_threshold > 0.01f)
@@ -1162,7 +1160,7 @@ static __forceinline XMMATRIX XMMatrixMultiply(XMMATRIX M1, XMMATRIX M2)
     return Result;
 }
 // @address 0x74cb02 g_motion_blur_enabled
-// @address 0x7574f8 g_motion_blur_max_view_count
+// @address 0x7574f8 g_motion_blur_max_viewport_count
 // @address 0x75a180 g_distortion_conditional_rendering_index
 // @address 0x83f598 g_rasterizer_viewport_bounds
 #if defined(__clang__)
@@ -1208,7 +1206,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
     main_render_get_view_layout(&layout);
     const unsigned long &motion_blur_enabled = g_motion_blur_enabled;
     bool motion_blur = motion_blur_enabled && (!cinematic_in_progress_inline() || g_rasterizer_game_states->cinematic_motion_blur) &&
-        !screenshot_globals_get()->in_progress && layout.window_count <= g_motion_blur_max_view_count;
+        !screenshot_globals_get()->in_progress && layout.window_count <= g_motion_blur_max_viewport_count;
     if (motion_blur)
     {
         real_vector3d delta;

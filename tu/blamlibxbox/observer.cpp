@@ -273,7 +273,7 @@ extern "C" bool observer_valid_camera_command(s_observer_command *command)
                 && valid_world_real_point3d(&command->focus_position)
                 && valid_world_real_point3d(&command->focus_offset)
                 && valid_real_point3d(&command->focus_velocity_as_point)
-                && observer_command_in_range(command->focus_distance, k_real_zero_storage, k_observer_command_focus_distance_max)
+                && observer_command_in_range(command->focus_distance, k_real_zero_storage, k_distance_max)
                 && observer_command_in_range(command->horizontal_field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum)
                 && observer_command_in_range(command->timer, k_real_zero_storage, 3600.0f)));
 }
@@ -493,7 +493,7 @@ void observer_result_compute_parameters(s_observer_result *result)
 {
     float half_tangent = observer_tangent(0.5f * result->horizontal_field_of_view);
     result->vertical_field_of_view = 2.0f * arctangent(half_tangent / result->aspect_ratio, 1.0f);
-    result->field_of_view_scale = result->horizontal_field_of_view / g_observer_default_field_of_view;
+    result->field_of_view_scale = result->horizontal_field_of_view / k_default_horizontal_field_of_view;
     float vertical_half = 0.5f * result->vertical_field_of_view;
     float vertical_tangent = observer_tangent(vertical_half);
     float horizontal_angle = observer_arctan(0.0f);
@@ -534,8 +534,8 @@ s_collision_test_flags observer_collision_flags_get(int index)
     mask.collision_flags = 0x100000;
     mask.object_flags = bits | 1;
     s_collision_test_flags result;
-    result.collision_flags = k_collision_test_structure_and_water.collision_flags | mask.collision_flags;
-    result.object_flags = k_collision_test_structure_and_water.object_flags | mask.object_flags;
+    result.collision_flags = _collision_test_environment_flags.collision_flags | mask.collision_flags;
+    result.object_flags = _collision_test_environment_flags.object_flags | mask.object_flags;
     return result;
 }
 // match: 0x216000: optimize pragma preserves function frame layout
@@ -663,11 +663,11 @@ void observer_update_command(long observer_index)
     }
 }
 
-// @address 0x765edc k_observer_parameter_element_counts
+// @address 0x765edc observer_parameter_derivative_real_counts
 // tmp/probe (GAME-CHANGES F21): interpolation reads [parameter + 6], i.e. the motion counts that follow on the console.
-static short k_observer_parameter_element_counts[12] = { 3, 3, 2, 1, 1, 6, 3, 3, 2, 1, 1, 3 };
+static short observer_parameter_derivative_real_counts[12] = { 3, 3, 2, 1, 1, 6, 3, 3, 2, 1, 1, 3 };
 // @address 0x765ee8 k_observer_parameter_motion_counts
-static short *const k_observer_parameter_motion_counts = k_observer_parameter_element_counts + 6;
+static short *const k_observer_parameter_motion_counts = observer_parameter_derivative_real_counts + 6;
 
 static __forceinline void observer_motion_build_matrix(const float *forward, const float *up, real_matrix4x3 *matrix)
 {
@@ -816,14 +816,14 @@ void observer_validate_camera_command(s_observer_command *command)
         observer_validate_point(&command->focus_velocity_as_point);
         command->horizontal_field_of_view = PIN(command->horizontal_field_of_view, k_observer_field_of_view_minimum,
             k_observer_field_of_view_maximum);
-        command->focus_distance = PIN(command->focus_distance, 0.0f, k_observer_command_focus_distance_max);
+        command->focus_distance = PIN(command->focus_distance, 0.0f, k_distance_max);
         valid = observer_valid_camera_command(command);
     }
     if (!valid) {
         memset(command, 0, sizeof(*command));
         command->forward = global_identity4x3->forward;
         command->up = global_identity4x3->up;
-        command->horizontal_field_of_view = g_observer_default_field_of_view;
+        command->horizontal_field_of_view = k_default_horizontal_field_of_view;
     }
 }
 
@@ -837,7 +837,7 @@ void observer_result_clear(s_observer_result *observer_result)
     result->velocity = *global_zero_vector3d;
     result->forward = *global_forward3d;
     result->up = *global_up3d;
-    result->horizontal_field_of_view = g_observer_default_field_of_view;
+    result->horizontal_field_of_view = k_default_horizontal_field_of_view;
     result->aspect_ratio = k_observer_default_aspect_ratio;
     float *horizontal_offset = &result->view_offset.i;
     *horizontal_offset = 0.0f;
@@ -852,7 +852,7 @@ void observer_clear(s_observer *observer)
 {
     observer->forward = *global_forward3d;
     observer->up = *global_up3d;
-    observer->horizontal_field_of_view = g_observer_default_field_of_view;
+    observer->horizontal_field_of_view = k_default_horizontal_field_of_view;
     memset(observer->velocities.all, 0, k_observer_state_count * sizeof(float));
     memset(observer->accelerations.all, 0, k_observer_state_count * sizeof(float));
     observer->result_valid = false;
@@ -861,7 +861,7 @@ void observer_clear(s_observer *observer)
     memset(previous, 0, sizeof(*previous));
     previous->forward = *global_forward3d;
     previous->up = *global_up3d;
-    previous->horizontal_field_of_view = g_observer_default_field_of_view;
+    previous->horizontal_field_of_view = k_default_horizontal_field_of_view;
     observer->geometry_anticipation_buffer_scale = 1.0f;
     observer->geometry_anticipation_buffer_scale_velocity = 0.0f;
     observer->trailer_signature = 'rad!';
@@ -1022,7 +1022,7 @@ static const float k_observer_interpolation_speed = 2.0f;
 static __forceinline short observer_collision_test_planes(const real_point3d *point, const real_vector3d *forward, float scale,
     collision_plane *planes)
 {
-    s_collision_test_flags flags = k_collision_test_structure;
+    s_collision_test_flags flags = _collision_test_structure_geometry_flags;
     flags.collision_flags &= ~2;
     real_point3d start;
     start.x = point->x - forward->i * 0.35f;
@@ -1317,7 +1317,7 @@ void observer_update_polynomial(long user_index)
 }
 
 // @rdata 0x820363a4..0x820363bc
-static const float k_observer_acceleration_limits[6] = { 1500.0f, 1500.0f, 1500.0f, 100000.0f, 100000.0f, 100000.0f };
+static const float observer_maximum_accelerations[6] = { 1500.0f, 1500.0f, 1500.0f, 100000.0f, 100000.0f, 100000.0f };
 // @rdata-end
 
 // @address 0x214098 ?observer_update_accelerations@@YAXJ@Z
@@ -1334,7 +1334,7 @@ void observer_update_accelerations(long user_index)
     float *d = observer->coefficients_d;
     float *e = observer->coefficients_e;
     float *times = observer->last_command.parameter_timers;
-    const float *limits = k_observer_acceleration_limits;
+    const float *limits = observer_maximum_accelerations;
     for (long parameter = 0; parameter < 6; ++parameter)
     {
         float time = *times - globals->dtime;
@@ -1580,11 +1580,11 @@ extern "C" void observer_update_positions(long user_index)
             }
         }
         else {
-            for (short i = 0; i < k_observer_parameter_element_counts[parameter]; i++)
+            for (short i = 0; i < observer_parameter_derivative_real_counts[parameter]; i++)
                 positions[i] = targets[i];
         }
-        positions += k_observer_parameter_element_counts[parameter];
-        targets += k_observer_parameter_element_counts[parameter];
+        positions += observer_parameter_derivative_real_counts[parameter];
+        targets += observer_parameter_derivative_real_counts[parameter];
         velocities += k_observer_parameter_motion_counts[parameter];
         delta += k_observer_parameter_motion_counts[parameter];
         a += k_observer_parameter_motion_counts[parameter];
@@ -1606,7 +1606,7 @@ extern "C" void observer_update_positions(long user_index)
             observer_normalize_forward_vector(forward);
             observer_normalize_up_vector(up);
         }
-        positions += k_observer_parameter_element_counts[parameter];
+        positions += observer_parameter_derivative_real_counts[parameter];
     }
 }
 
@@ -1631,7 +1631,7 @@ extern "C" void observer_compute_result(long user_index, float *effect)
     focus_position.x = PIN(focus_position.x, k_observer_world_minimum, k_observer_world_maximum);
     focus_position.y = PIN(focus_position.y, k_observer_world_minimum, k_observer_world_maximum);
     focus_position.z = PIN(focus_position.z, k_observer_world_minimum, k_observer_world_maximum);
-    focus_distance = PIN(focus_distance, 0.0f, k_observer_command_focus_distance_max);
+    focus_distance = PIN(focus_distance, 0.0f, k_distance_max);
     if (observer->variable_up) {
         real_vector3d left;
         cross_product3d(&observer->up, &observer->forward, &left);
@@ -1656,8 +1656,8 @@ extern "C" void observer_compute_result(long user_index, float *effect)
     observer->result.forward = observer->forward;
     observer->result.up = observer->up;
     if ((observer->pending_command->flags & 0x800) == 0) {
-        observer->horizontal_field_of_view = g_observer_default_field_of_view;
-        observer->pending_command->horizontal_field_of_view = g_observer_default_field_of_view;
+        observer->horizontal_field_of_view = k_default_horizontal_field_of_view;
+        observer->pending_command->horizontal_field_of_view = k_default_horizontal_field_of_view;
         observer->result.horizontal_field_of_view = observer->pending_command->horizontal_field_of_view;
         observer->pending_command->parameter_flags[4] = 0;
     }
@@ -1888,12 +1888,12 @@ t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast
 t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator> g_observer_gamestate_globals_allocator;
 
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
-float g_observer_default_field_of_view = 1.22173047f;
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
+float k_default_horizontal_field_of_view = 1.22173047f;
 
 // @address 0x781498 k_observer_field_of_view_minimum
 float k_observer_field_of_view_minimum = 0.0174532924f;
 // @address 0x78149c k_observer_field_of_view_maximum
 float k_observer_field_of_view_maximum = 2.61799383f;
-// @address 0x7814b8 k_observer_command_focus_distance_max
-float k_observer_command_focus_distance_max = 50000.0f;
+// @address 0x7814b8 k_distance_max
+float k_distance_max = 50000.0f;

@@ -166,13 +166,13 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
 
 
 extern "C" {
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 
 static __forceinline unsigned long prepare_map_network_time_get()
 {
-    if (g_network_time_globals.time_locked)
-        return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 
@@ -207,7 +207,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::exit(c_life_cycle_state
 namespace {
 static __forceinline s_hopper_update_globals &prepare_map_download_storage()
 {
-    return *(s_hopper_update_globals *)&g_multiplayer_game_hopper_globals;
+    return *(s_hopper_update_globals *)&multiplayer_game_hopper_globals;
 }
 static __forceinline long prepare_map_map_variant_download_status()
 {
@@ -263,19 +263,19 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
         }
 #endif
         long countdown_start = m_countdown_start_time;
-        bool time_enabled = g_network_time_globals.time_locked;
+        bool time_enabled = network_time_globals.time_locked;
         long time;
         unsigned long network_time;
         if (time_enabled)
         {
-            network_time = g_network_time_globals.time_locked_timestamp;
+            network_time = network_time_globals.time_locked_timestamp;
             time = network_time;
         }
         else
         {
             time = GetTickCount();
-            network_time = g_network_time_globals.time_locked_timestamp;
-            time_enabled = g_network_time_globals.time_locked;
+            network_time = network_time_globals.time_locked_timestamp;
+            time_enabled = network_time_globals.time_locked;
         }
         long zero = 0;
         long seconds_remaining = g_network_configuration.prepare_map_veto_timer_seconds -

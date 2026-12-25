@@ -7,12 +7,12 @@ class c_beam_system;
 class c_beam_location;
 class c_beam;
 
-extern "C" unsigned long k_beam_states_initial_flags;
 
 // Twelve indexed state values.
 class c_beam_states
 {
 public:
+    static unsigned long x_force_used_states;
     c_beam_states()
     {
         m_state_values[11] = 0.0f;
@@ -20,7 +20,7 @@ public:
         m_beam_location = 0;
         m_beam = 0;
         m_valid_states = 0x800;
-        m_used_states = k_beam_states_initial_flags;
+        m_used_states = c_beam_states::x_force_used_states;
     }
 
     // The caller supplies the initial value for the trailing state.
@@ -31,7 +31,7 @@ public:
         m_beam_location = 0;
         m_beam = 0;
         m_valid_states = 0x800;
-        m_used_states = k_beam_states_initial_flags;
+        m_used_states = c_beam_states::x_force_used_states;
     }
 
     float get_state_value(long state) const { return m_state_values[state]; }

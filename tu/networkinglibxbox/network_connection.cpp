@@ -31,12 +31,12 @@
 #include "networking/delivery/network_delivery_types.h"
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 #include "cseries/crt_xdk.h"
 namespace {
 static __forceinline unsigned long connection_time_get()
 {
-    if (g_network_time_globals.time_locked) return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked) return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline long connection_time_since(unsigned long time)

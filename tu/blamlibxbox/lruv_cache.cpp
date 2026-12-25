@@ -434,24 +434,24 @@ extern "C" void lruv_block_delete(s_lruv_cache *cache, long block_index, bool pu
     internal_critical_section_leave(critical_section);
 }
 
-// @address 0x7dc538 g_rasterizer_text_glyph_cache
+// @address 0x7dc538 hardware_character_cache_globals
 // @address 0x95fe50 g_font_globals
 
 extern "C" void hardware_cache_free_character(c_font_cache_base *glyph_font_cache, int hardware_block_index)
 {
-    s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[hardware_block_index];
+    s_hardware_character *entry = &hardware_character_cache_globals.entries[hardware_block_index];
     if (!g_font_globals.emergency_mode)
         glyph_font_cache->character_data_set_hardware_block_index((e_character_data_index)entry->character_data_index, -1);
     unsigned long entry_key = entry->character_key;
     short previous_entry_index = entry->prev_character_index;
     unsigned short next_entry_index = entry->next_character_index;
     if (previous_entry_index != -1)
-        g_rasterizer_text_glyph_cache.entries[previous_entry_index].next_character_index = next_entry_index;
+        hardware_character_cache_globals.entries[previous_entry_index].next_character_index = next_entry_index;
     else
-        ((unsigned short *)g_rasterizer_text_glyph_cache.map)[((entry_key >> 16) + entry_key * 59) & 0x1ff] = next_entry_index;
+        ((unsigned short *)hardware_character_cache_globals.map)[((entry_key >> 16) + entry_key * 59) & 0x1ff] = next_entry_index;
     short successor_entry_index = entry->next_character_index;
     if (successor_entry_index != -1)
-        g_rasterizer_text_glyph_cache.entries[successor_entry_index].prev_character_index = entry->prev_character_index;
+        hardware_character_cache_globals.entries[successor_entry_index].prev_character_index = entry->prev_character_index;
     entry->prev_character_index = -1;
     entry->next_character_index = -1;
     entry->character_key = 0xffffffff;

@@ -58,7 +58,6 @@
 #include "networking/transport/transport_unique_identifier_types.h"
 #include "simulation/simulation_view_establishment_mode_types.h"
 #include "simulation/simulation_watcher.h"
-#include "math/matrix_math_constants.h"
 #include <string.h>
 #include "networking/session/network_session.h"
 #include "networking/session/network_session_parameters.h"
@@ -1145,7 +1144,7 @@ void c_simulation_world::change_state_internal(e_simulation_world_state state)
         if (adjust_time) {
             long saved_time = m_join_start_time;
             m_joining_total_wait_msec = m_joining_total_wait_msec - saved_time
-                + (g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount());
+                + (network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount());
         }
         if (state != _simulation_world_state_active)
             m_unsuccessful_join_attempts++;
@@ -1164,8 +1163,8 @@ void c_simulation_world::change_state_joining(unsigned long flags)
 {
     change_state_internal(_simulation_world_state_joining);
     unsigned long now;
-    if (g_network_time_globals.time_locked)
-        now = g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        now = network_time_globals.time_locked_timestamp;
     else
         now = GetTickCount();
     long state_flags = m_join_flags;
@@ -1694,7 +1693,7 @@ extern "C" int main_time_compute_frame_rate_average(void)
     return result;
 }
 
-// @address 0x8129d7 g_simulation_authority_enabled
+// @address 0x8129d7 g_network_interface_show_network_quality
 
 static __forceinline bool simulation_world_authority_in_squad_session(c_network_session **out_session)
 {
@@ -1725,7 +1724,7 @@ void network_session_interface_get_game_network_quality(long *values)
     values[0] = 0;
     // match: 0x3cb880: the compiler barrier keeps the flag load after the values[0] store and the flag test after the values[1] and values[2] stores.
     _ReadWriteBarrier();
-    bool enabled = g_simulation_authority_enabled;
+    bool enabled = g_network_interface_show_network_quality;
     values[1] = 0;
     values[2] = 0;
     values[3] = 0;
@@ -2169,7 +2168,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                         flag_count += (bit & join_flags) != 0;
                         join_count += (bit & join_mask) != 0;
                     }
-                    join_incomplete = (float)join_count / (float)flag_count - config->simulation_pause_game_required_machines_fraction > rasterizer_states_mode_7_depth_bias;
+                    join_incomplete = (float)join_count / (float)flag_count - config->simulation_pause_game_required_machines_fraction > -0.0001f;
                 }
                 if (join_incomplete)
                 {

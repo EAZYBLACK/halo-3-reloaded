@@ -309,7 +309,7 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
         track_data->original_tracker = 0;
     }
     track_data->sound_effect_index = sound_effect_index;
-    impulse_definition->sound_tracker = &k_sound_effect_impulse_callbacks;
+    impulse_definition->sound_tracker = &g_sound_effect_origin_tracker;
     impulse_definition->valid_flags |= 1 << _sound_impulse_tracking_valid_bit;
     if (impulse_definition->valid_flags & (1 << _sound_impulse_playback_valid_bit))
         sound_effect->playback_controller_index = sound_playback_controller_find_add_reference(impulse_definition->controller_identifier);
@@ -423,9 +423,9 @@ void sound_effects_update()
     }
 }
 
-// @address 0x36680 k_sound_effect_impulse_callbacks
+// @address 0x36680 g_sound_effect_origin_tracker
 // @rdata 0x82036680..0x820366dc
-const s_sound_tracker k_sound_effect_impulse_callbacks =
+const s_sound_tracker g_sound_effect_origin_tracker =
 {
     sound_effect_track_origin_sound,
     sound_effect_notify_origin_in_channel,
@@ -436,7 +436,7 @@ const s_sound_tracker k_sound_effect_impulse_callbacks =
     0,
     0
 };
-static const sound_effect_manager_component_callbacks k_sound_effect_manager_component_callbacks =
+static const sound_effect_manager_component_callbacks g_sound_effect_component_tracker =
 {
     sound_effect_track_component_sound, { 0, 0, 0, 0, 0, 0, 0 }
 };
@@ -512,7 +512,7 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
                     {
                         impulse.controller_identifier = controller_identifier;
                         impulse.valid_flags |= 32;
-                        impulse.sound_tracker = &k_sound_effect_manager_component_callbacks;
+                        impulse.sound_tracker = &g_sound_effect_component_tracker;
                         memset(&impulse.tracking_data, 0, sizeof(impulse.tracking_data) + sizeof(impulse.effect_track_data));
                         impulse.track_data_size = 48;
                         impulse.effect_track_data.sound_effect_index = effect_index;

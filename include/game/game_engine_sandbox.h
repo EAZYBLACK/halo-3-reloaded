@@ -47,9 +47,9 @@ extern "C" void stop_tracking_object(long object_index, long tracked_index, bool
 extern "C" void sandbox_engine_update_live_player(const c_game_engine *unused, long player_index);
 
 
-extern "C" c_game_engine_sandbox_variant *g_sandbox_editor_variant;
-extern "C" float g_sandbox_default_edit_distance;
-extern "C" long g_sandbox_edit_effect_index;
+extern "C" c_game_engine_sandbox_variant *sandbox_variant;
+extern "C" float g_editor_default_object_distance;
+extern "C" long local_effect_definition_index;
 
 extern "C" void map_variant_update(c_map_variant *variant);
 extern "C" bool can_place_object_at(long definition_index, real_point3d *point, long ignore_object_index);

@@ -347,7 +347,7 @@ extern "C" void managed_session_delete(long managed_session_index)
     session->modification_time = 0;
 }
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 extern "C" void managed_session_reset_session(long index, bool reset_time)
 {
     s_online_managed_session *session = online_session_get(index);
@@ -360,7 +360,7 @@ extern "C" void managed_session_reset_session(long index, bool reset_time)
     operation_flag_set(session->secondary_flags, 8, true);
     if (reset_time) {
         session_flag_set(session->flags, 2, true);
-        session->modification_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+        session->modification_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     } else {
         session_flag_set(session->flags, 2, false);
         session->modification_time = 0;
@@ -1287,7 +1287,7 @@ void managed_session_creation_complete(long index, bool success, unsigned long e
         session_flag_set(session->flags, 5, true);
         operation_flag_set(session->secondary_flags, 2, true);
         session_flag_set(session->flags, 2, true);
-        session->modification_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+        session->modification_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     } else {
         managed_session_successful_creation_complete(index);
     }

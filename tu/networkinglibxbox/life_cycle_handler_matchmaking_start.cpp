@@ -92,7 +92,7 @@ enum e_life_cycle_matchmaking_find_match_role
 namespace {
 static __forceinline const c_hopper_configuration *matchmaking_start_get_current_hopper_configuration()
 {
-    return g_multiplayer_game_hopper_globals.m_current_configuration;
+    return multiplayer_game_hopper_globals.m_current_configuration;
 }
 static __forceinline float matchmaking_start_compute_gather_chance(long party_size)
 {
@@ -160,7 +160,7 @@ void c_life_cycle_state_handler_matchmaking_start::get_progress(s_life_cycle_mat
 
 void c_life_cycle_state_handler_matchmaking_start::handle_session_event(const s_matchmaking_start_event *event)
 {
-    g_network_session_interface_globals.peer.flags &= ~2;
+    session_interface_globals.peer.flags &= ~2;
     c_life_cycle_state_manager *manager = m_manager;
     if (event->type == 9)
     {
@@ -274,7 +274,7 @@ void c_life_cycle_state_handler_matchmaking_start::finish_group_session_creation
     // match: 0x3fd4e0: the simulation-protocol setter shares this campaign-difficulty COMDAT.
     ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&group_parameters->m_parameters.simulation_protocol)
         ->set((const e_campaign_difficulty_level *)&parameter_value.simulation_protocol);
-    long max_player_count = g_multiplayer_game_hopper_globals.m_current_configuration->get_maximum_player_count();
+    long max_player_count = multiplayer_game_hopper_globals.m_current_configuration->get_maximum_player_count();
     group_parameters->m_parameters.session_size.set_max_player_count(max_player_count);
     parameter_value.nonce = 0;
     transport_secure_random(8, (unsigned char *)&parameter_value.nonce);
@@ -299,7 +299,7 @@ void c_life_cycle_state_handler_matchmaking_start::handle_missing_required_sessi
     this->squad_session_host_abort_matchmaking();
 }
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 static __forceinline long matchmaking_start_next_controller(long index)
 {
@@ -309,7 +309,7 @@ static __forceinline long matchmaking_start_next_controller(long index)
 }
 static __forceinline long matchmaking_start_network_time_get()
 {
-    return g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    return network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
 }
 static __forceinline long matchmaking_start_network_time_since(long time)
 {
@@ -441,7 +441,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     long nat_type = online_get_nat_type();
     quality->nat_type_valid = true;
     quality->nat_type = nat_type;
-    g_network_session_interface_globals.peer.flags = 0;
+    session_interface_globals.peer.flags = 0;
     for (long index = 0; index != -1; index = matchmaking_start_next_controller(index)) {
         s_user_interface_controller *controller = &g_user_interface_controller_globals.controllers[index];
         matchmaking_start_clear_controller_flag(index, &controller->desires_veto);
@@ -562,7 +562,7 @@ void c_life_cycle_state_handler_matchmaking_start::update()
         c_network_session *group_session = manager->m_group_session;
         if (group_session->m_local_state == 0)
         {
-            g_network_session_interface_globals.peer.flags |= 2;
+            session_interface_globals.peer.flags |= 2;
             matchmaking_start_set_flag(&m_flags, 0, true);
         }
         else if (!group_session->leaving_session())

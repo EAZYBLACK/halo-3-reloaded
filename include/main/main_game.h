@@ -54,7 +54,7 @@ enum e_map_memory_configuration;
 struct main_game_callback { void (*dispose)(void); void (*initialize)(e_map_memory_configuration configuration); };
 
 extern "C" const main_game_callback k_main_game_map_memory_callbacks[8];
-extern "C" char g_main_game_load_panic_in_progress;
+extern "C" char debug_load_panic_to_main_menu;
 extern "C" long g_main_game_previous_game_mode;
 
 #endif // MAIN_MAIN_GAME_H

@@ -996,8 +996,8 @@ extern "C" void autosave_queue_save_current_game_variant_to_queue(void)
         file_close(&file);
 }
 
-// @address 0x765d1c g_saved_game_category_size_limits
-extern "C" { long g_saved_game_category_size_limits[] = { 0x19000, 0x177000, 0x1f400000 }; }
+// @address 0x765d1c g_maximum_film_autosave_bytes
+extern "C" { long g_maximum_film_autosave_bytes[] = { 0x19000, 0x177000, 0x1f400000 }; }
 
 // @address 0x239ca8 free_up_autosave_space
 extern "C" bool free_up_autosave_space(long category)
@@ -1026,10 +1026,10 @@ extern "C" bool free_up_autosave_space(long category)
                 oldest_index = index;
         }
 
-        if (total_size > g_saved_game_category_size_limits[category])
+        if (total_size > g_maximum_film_autosave_bytes[category])
             break;
 
-        if (used_size + total_size > g_saved_game_category_size_limits[category] || item_count > 25)
+        if (used_size + total_size > g_maximum_film_autosave_bytes[category] || item_count > 25)
         {
             if (!file_delete(&items[oldest_index].file))
                 break;

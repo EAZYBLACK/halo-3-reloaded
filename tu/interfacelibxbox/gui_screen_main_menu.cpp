@@ -604,9 +604,9 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     global_preferences_set_last_game_setup(&setup);
                                     gui_screen_main_menu_set_campaign_controller(save_controller);
                                     if (user_interface_networking_enter_pregame_location(0)) {
-                                        g_user_interface_networking_globals.start_game_when_ready = true;
-                                        g_user_interface_networking_globals.start_game_when_ready_controller_index = start_controller;
-                                        g_user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 1;
+                                        user_interface_networking_globals.start_game_when_ready = true;
+                                        user_interface_networking_globals.start_game_when_ready_controller_index = start_controller;
+                                        user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 1;
                                     }
                                 }
                             } else {

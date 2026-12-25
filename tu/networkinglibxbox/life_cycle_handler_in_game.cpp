@@ -83,7 +83,7 @@ static __forceinline const game_options *life_cycle_in_game_options_try_get() {
 // @address 0xf6db48 g_network_life_cycle_globals
 // @address 0x96afd8 main_globals
 // @address 0x970410 saved_film_manager_globals
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 struct s_networking_join_data;
 struct s_network_configuration;
 static __forceinline bool life_cycle_in_game_in_squad_session(c_network_session **session) {
@@ -98,7 +98,7 @@ static __forceinline bool life_cycle_in_game_in_squad_session(c_network_session 
     return result;
 }
 static __forceinline unsigned long life_cycle_in_game_network_time_get() {
-    if (g_network_time_globals.time_locked) return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked) return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline long life_cycle_in_game_network_time_since(unsigned long time) {

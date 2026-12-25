@@ -9,7 +9,7 @@ struct s_statborg_update_stats { short values[11]; unsigned char flag; char pad2
 struct s_statborg_update { s_statborg_update_stats player_data[16]; s_statborg_update_stats teams[8]; unsigned char finalized; };
 
 extern "C" {
-extern const s_statborg_mapping k_statborg_stat_mappings[14];
+extern const s_statborg_mapping k_game_results_mapping[14];
 extern s_game_engine_score_cache g_game_engine_score_cache[2];
 }
 

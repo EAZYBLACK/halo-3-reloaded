@@ -792,10 +792,10 @@ extern "C" void user_interface_networking_in_progress_update(void)
 {
     long name = -1;
     long description = -1;
-    if (g_user_interface_networking_globals.showing_join_dialog) {
+    if (user_interface_networking_globals.showing_join_dialog) {
         name = _string_id_joining_title;
         description = _string_id_joining_message;
-    } else if (g_user_interface_networking_globals.start_game_when_ready) {
+    } else if (user_interface_networking_globals.start_game_when_ready) {
         name = _string_id_preparing_title;
         description = _string_id_preparing_message;
     } else if (async_test_content_catalogue_busy()) {
@@ -804,9 +804,9 @@ extern "C" void user_interface_networking_in_progress_update(void)
     }
     if (name != -1) {
         if (!g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress)) {
-            if (name == _string_id_joining_title && g_user_interface_networking_globals.previous_join_alert != -1) {
-                g_gui_error_manager.clear_error(g_user_interface_networking_globals.previous_join_alert, k_any_controller, 0);
-                g_user_interface_networking_globals.previous_join_alert = -1;
+            if (name == _string_id_joining_title && user_interface_networking_globals.previous_join_alert != -1) {
+                g_gui_error_manager.clear_error(user_interface_networking_globals.previous_join_alert, k_any_controller, 0);
+                user_interface_networking_globals.previous_join_alert = -1;
             }
             void *storage = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
             c_load_in_progress_screen_message *message = storage
@@ -1748,9 +1748,9 @@ static __forceinline void window_manager_update_last_input_time()
 }
 static __forceinline void window_manager_accept_sign_in_dialog(e_controller_index controller)
 {
-    g_user_interface_networking_globals.start_game_when_ready = false;
-    g_user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 0;
-    g_user_interface_networking_globals.start_game_when_ready_controller_index = controller;
+    user_interface_networking_globals.start_game_when_ready = false;
+    user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 0;
+    user_interface_networking_globals.start_game_when_ready_controller_index = controller;
 }
 static __forceinline bool window_manager_player_slot_in_state(short user_index, long state)
 {
@@ -1780,7 +1780,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     long screen_name = screen ? screen->m_name : -1;
     c_controller_interface *controller = &g_controller_globals.controllers[event->controller];
     window_manager_update_last_input_time();
-    if (game_in_progress() && window_game_is_ui_shell() && g_user_interface_networking_globals.start_game_when_ready)
+    if (game_in_progress() && window_game_is_ui_shell() && user_interface_networking_globals.start_game_when_ready)
     {
         if (event->type == 13 && event->component == 1)
         {
@@ -1793,7 +1793,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     respond |= screen && screen->get_driving_controller() == event->controller;
     respond |= screen && screen->get_driving_controller() == k_any_controller
         && window_manager_screen_accepts_any_controller(screen->m_name);
-    respond |= g_user_interface_networking_globals.active_alert != -1 || g_user_interface_networking_globals.active_dialog != -1;
+    respond |= user_interface_networking_globals.active_alert != -1 || user_interface_networking_globals.active_dialog != -1;
     respond |= screen && screen->m_name == _main_menu_string_main_menu && (event->type == 1 || event->type == 3);
     if (respond && !window_manager_bink_blocks_rendering())
     {

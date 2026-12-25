@@ -185,7 +185,7 @@ extern "C" long session_qos_reply_manager_get_qos_reply_block(const s_network_sq
     return result;
 }
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 // @address 0xa4210 ?update@c_session_qos_reply_manager@@QAAXXZ
 void c_session_qos_reply_manager::update()

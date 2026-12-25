@@ -54,13 +54,13 @@ __declspec(thread) s_data_array *g_beam_data;
 class c_beam_system;
 class c_beam_states;
 
-// @address 0x11bcbec g_beam_system_allocation_succeeded
-// @address 0x11bcbf0 g_beam_location_allocation_succeeded
-// @address 0x11bcbf4 g_beam_allocation_succeeded
+// @address 0x11bcbec g_beam_system_last_allocation_succeeded
+// @address 0x11bcbf0 g_beam_location_last_allocation_succeeded
+// @address 0x11bcbf4 g_beam_last_allocation_succeeded
 extern "C" {
-char g_beam_system_allocation_succeeded[4];
-bool g_beam_location_allocation_succeeded[4];
-bool g_beam_allocation_succeeded[4];
+char g_beam_system_last_allocation_succeeded[4];
+bool g_beam_location_last_allocation_succeeded[4];
+bool g_beam_last_allocation_succeeded[4];
 }
 
 // @address 0x8e6404 g_effect_budget_limits
@@ -142,11 +142,11 @@ extern "C" long beam_system_create(unsigned char type, long effect_index, long h
         system->set_should_frame_advance(true);
         system->set_should_render(true);
         system->set_ever_frame_advanced(false);
-        g_beam_system_allocation_succeeded[type] = 1;
+        g_beam_system_last_allocation_succeeded[type] = 1;
     }
     else
     {
-        g_beam_system_allocation_succeeded[type] = 0;
+        g_beam_system_last_allocation_succeeded[type] = 0;
     }
     return index;
 }
@@ -240,12 +240,12 @@ long c_beam::create(unsigned char type, long location, long definition, unsigned
             c_beam::destroy(index);
             index = -1;
         }
-        g_beam_allocation_succeeded[type] = true;
+        g_beam_last_allocation_succeeded[type] = true;
         result = index;
     }
     else
     {
-        g_beam_allocation_succeeded[type] = false;
+        g_beam_last_allocation_succeeded[type] = false;
     }
     return result;
 }
@@ -262,9 +262,9 @@ void c_beam::destroy(long beam_index)
 }
 
 struct s_function_definition;
-// @address 0x8e6488 k_beam_states_initial_flags
+// @address 0x8e6488 c_beam_states::x_force_used_states
 extern "C" {
-unsigned long k_beam_states_initial_flags;
+unsigned long c_beam_states::x_force_used_states;
 }
 
 
@@ -405,11 +405,11 @@ extern "C" long beam_location_create(unsigned char type, unsigned long handle, c
                 previous = c_beam::get(beam_index);
             }
         }
-        g_beam_location_allocation_succeeded[type] = true;
+        g_beam_location_last_allocation_succeeded[type] = true;
     }
     else
     {
-        g_beam_location_allocation_succeeded[type] = false;
+        g_beam_location_last_allocation_succeeded[type] = false;
     }
     return index;
 }

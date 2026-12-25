@@ -89,7 +89,7 @@ public:
     virtual void terminate(const void *);
 };
 
-extern "C" s_cache_file_copy_globals g_cache_files_windows_pending_load;
+extern "C" s_cache_file_copy_globals cache_file_copy_globals;
 extern "C" s_cache_files_windows_stream_state g_cache_files_windows_stream_state;
 extern "C" c_cache_file_copy_optional_cache_callback g_cache_file_copy_optional_cache_callback;
 

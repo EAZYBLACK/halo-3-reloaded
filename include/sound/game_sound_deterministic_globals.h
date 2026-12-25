@@ -12,7 +12,7 @@ extern "C" {
 extern __declspec(thread) s_game_sound_deterministic_globals *g_game_sound_deterministic_multiplayer_globals;
 extern const char k_game_sound_deterministic_allocation_name[];
 extern s_game_sound_deterministic_globals *g_game_sound_deterministic_globals;
-extern s_game_sound_deterministic_globals *g_game_sound_deterministic_non_multiplayer_globals;
+extern s_game_sound_deterministic_globals *g_runtime_state_game_sound_deterministic_globals;
 }
 
 template<>

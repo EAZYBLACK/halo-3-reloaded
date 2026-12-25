@@ -9,6 +9,6 @@
 // game_engine_koth_traits.cpp can use it without dragging in the legacy
 // game_engine_king_variant_get_hill_move_in_seconds signature; image keeps it and
 // game_engine_king.cpp names it with // @address.
-extern "C" { extern c_game_engine_king_variant *g_king_variant; }
+extern "C" { extern c_game_engine_king_variant *king_variant; }
 
 #endif

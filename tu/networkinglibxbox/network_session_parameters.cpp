@@ -254,7 +254,7 @@
 // @address 0x46cc8 ??_7c_network_session_parameter_map_variant@@6B@
 // @address 0x46c28 ??_7c_network_session_parameter_game_variant@@6B@
 // @address 0x46e70 ??_7c_network_session_parameter_saved_film_game_options@@6B@
-// @address 0x8e64e4 g_network_session_parameter_message_types
+// @address 0x8e64e4 g_network_session_parameter_type_collection
 // @flags /TP /O2
 #include "game/map_variant.h"
 #include "interface/gui_game_mode_types.h"
@@ -393,7 +393,7 @@ struct s_parameter_update { void *data; };
 #include "scenario/scenario_map_variant.h"
 
 // Parameter type collection registered by network_initialize (March: network_session_parameters_register_parameter_type_collection).
-c_network_session_parameter_type_collection *g_network_session_parameter_message_types;
+c_network_session_parameter_type_collection *g_network_session_parameter_type_collection;
 
 __forceinline c_network_session_parameter_base::c_network_session_parameter_base()
 {
@@ -3012,11 +3012,11 @@ extern "C" bool network_session_parameters_decode_update_message(c_bitstream *bi
  long parameter_total_size=0;
  for(long parameter_type=0;parameter_type<47;parameter_type++) {
   if(update_message->updated_parameters & (1ui64<<parameter_type)) {
-   long parameter_update_size=g_network_session_parameter_message_types->get_update_size(parameter_type);
+   long parameter_update_size=g_network_session_parameter_type_collection->get_update_size(parameter_type);
    long parameter_update_storage_size=parameter_update_size+sizeof(void*);
    s_parameter_update *parameter=(s_parameter_update*)parameter_payload;
    parameter->data=parameter+1;
-   success=success && g_network_session_parameter_message_types->decode_update(parameter_type,bitstream,parameter->data,parameter_update_size);
+   success=success && g_network_session_parameter_type_collection->decode_update(parameter_type,bitstream,parameter->data,parameter_update_size);
    parameter->data=0;
    if(success) {
     parameter_payload+=parameter_update_storage_size;
@@ -3141,8 +3141,8 @@ extern "C" bool network_session_parameters_decode_change_request_message(c_bitst
  long storage_size=0;
  for(long type=0;type<47;++type){
  if(request->change_request_parameters & (1ui64<<type)){
- long size=g_network_session_parameter_message_types->get_change_request_size(type);
- success=success && g_network_session_parameter_message_types->decode_change_request(type,stream,payload,size);
+ long size=g_network_session_parameter_type_collection->get_change_request_size(type);
+ success=success && g_network_session_parameter_type_collection->decode_change_request(type,stream,payload,size);
  if(success){payload+=size;storage_size+=size;}else{break;}
  }
  }

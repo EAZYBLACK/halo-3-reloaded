@@ -14,9 +14,9 @@ struct widget_datum
     long next_widget_index;
 };
 
-extern "C" { extern widget_type_definition g_widget_types[]; }
+extern "C" { extern widget_type_definition widget_type_definitions[]; }
 
-static __forceinline widget_type_definition *widget_type_table() { return g_widget_types; }
+static __forceinline widget_type_definition *widget_type_table() { return widget_type_definitions; }
 
 typedef char widget_datum_size[(sizeof(widget_datum) == 0xc) ? 1 : -1];
 typedef char widget_type_transfer_objects_proc_offset[(sizeof(void *) != 4 || offsetof(widget_type_definition, transfer_objects_proc) == 0x20) ? 1 : -1];

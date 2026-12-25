@@ -31,7 +31,7 @@ extern "C" void director_initialize_table_reset(void);
 extern "C" void director_initialize_portal_bitvectors_reset(void);
 
 // The debug camera speed scale (placed by the // @address lines in director.cpp and flying_camera.cpp).
-extern "C" float g_debug_camera_speed;
+extern "C" float g_director_camera_speed_scale;
 extern "C" void update_vtables(void);
 extern "C" long director_get_user_unit(int user_index);
 extern "C" void director_initialize_for_new_map(void);

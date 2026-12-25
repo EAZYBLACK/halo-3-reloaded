@@ -94,7 +94,7 @@ class c_xenon_voice_engine;
 struct s_voice_speaker_volume;
 struct s_remote_player_voice_destination;
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 struct s_remote_player_voice_destination {
     long local_player_index;

@@ -18,7 +18,6 @@ extern D3DSurface *g_rasterizer_accumulation_surface;
 extern D3DSurface *g_rasterizer_albedo_surface;
 extern D3DSurface *g_rasterizer_normal_surface;
 extern D3DSurface *g_rasterizer_depth_surface;
-extern long g_dynamic_render_target_alloc_mask;
 #if defined(_XBOX) && !defined(__clang__)
 extern c_static_array<long, 6> g_dynamic_render_target_indices;
 extern s_data_array *g_dynamic_render_targets;

@@ -14,7 +14,7 @@ struct s_async_globals
 };
 
 typedef char async_globals_work_list_offset[(sizeof(void *) != 4 || offsetof(s_async_globals, work_list) == 0x1e80) ? 1 : -1];
-extern "C" s_async_globals g_async_globals;
+extern "C" s_async_globals async_globals;
 
 struct s_async_task_buffer
 {

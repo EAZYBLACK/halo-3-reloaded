@@ -10,7 +10,6 @@ union real_rgb_color;
 union real_vector3d;
 
 extern "C" {
-extern long g_lighting_debug_mode;
 }
 
 enum e_lighting_debug_mode
@@ -41,6 +40,9 @@ private:
     static void calculate_and_set_ravi_constants_internal(const float *red, const float *green, const float *blue, float scale);
 
 public:
+    static real_vector4d m_dominant_light_dir;
+    static real_rgb_color m_dominant_light_intensity;
+    static long m_render_debug_lightprobes;
     static void calculate_and_set_ravi_constants(const float *red, const float *green, const float *blue, float scale);
     static void set_object_dominant_light_direction_and_intensity(const real_vector3d *direction, const real_rgb_color *intensity);
     static void setup_default_lighting();

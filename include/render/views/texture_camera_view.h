@@ -15,6 +15,7 @@ private:
         initialize();
     }
 public:
+    static unsigned char m_is_rendering_texture_camera;
     c_rasterizer_texture_ref m_texture;
     c_rasterizer_texture_ref m_albedo_texture;
     c_rasterizer_texture_ref m_normal_texture;

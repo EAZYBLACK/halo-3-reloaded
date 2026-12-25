@@ -778,7 +778,7 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     s_life_cycle_globals::initialize_handler(globals,&globals->in_match,15,0x17,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->end_match_write_stats,16,0x17,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->post_match,17,0x17,0,0x120000000ULL);
-    s_hopper_update_globals *hopper = (s_hopper_update_globals *)&g_multiplayer_game_hopper_globals;
+    s_hopper_update_globals *hopper = (s_hopper_update_globals *)&multiplayer_game_hopper_globals;
     hopper->configuration_downloader.set_automatic_retries_enabled(true);
     hopper->description_downloader.set_automatic_retries_enabled(true);
     hopper->game_set_downloader.set_automatic_retries_enabled(true);

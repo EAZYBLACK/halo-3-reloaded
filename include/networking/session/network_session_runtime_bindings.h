@@ -5,7 +5,7 @@
 // offsets from these two base symbols.
 #if defined(_XBOX) && !defined(__clang__)
 extern "C" void g_network_session_manager();
-extern "C" void network_globals_message_handler();
+extern "C" void g_network_message_handler();
 #endif
 
 #endif

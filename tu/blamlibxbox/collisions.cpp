@@ -52,7 +52,6 @@
 #include "math/matrix_math_functions.h"
 #include "math/real_math_functions.h"
 #include "math/real_math_globals.h"
-#include "math/matrix_math_constants.h"
 #include "math/real_constant_pool.h"
 #include "items/projectiles.h"
 #include "physics/collision_globals.h"
@@ -736,7 +735,7 @@ long collision_structure_ground_plane_process_surfaces(
 }
 
 
-// @address 0xf25be4 k_projectiles_collision_test_flags
+// @address 0xf25be4 _collision_test_for_projectiles_flags
 
 const float k_real_max = 3.4028234663852886e+38f;
 
@@ -856,7 +855,7 @@ bool collision_find_good_projectile_point(const real_point3d *known_point, const
 {
     collision_result collision;
     bool success = false;
-    s_collision_test_flags test_flags = k_projectiles_collision_test_flags;
+    s_collision_test_flags test_flags = _collision_test_for_projectiles_flags;
     test_flags.collision_flags |= 512;
     if (collision_test_line(test_flags, known_point, desired_point, ignore_object_index, -1, &collision)) {
         if ((unsigned char)collision.location.cluster_reference.bsp_index != 255) {
@@ -1221,7 +1220,7 @@ short collision_move_point(const real_point3d *old_position, const real_vector3d
             collisions_project_vector_onto_plane(&velocity, &clip_plane, &clipped_velocity);
             collisions_project_point_onto_plane(&position, &clip_plane, &clipped_position);
             if (clip_count > 0) {
-                if (dot_product3d(&clipped_velocity, &collisions[clips[0]].plane.normal) < rasterizer_states_mode_7_depth_bias &&
+                if (dot_product3d(&clipped_velocity, &collisions[clips[0]].plane.normal) < -0.0001f &&
                     planes_try_and_get_intersection_line(&collisions[new_clips[0]].plane, &collisions[clips[0]].plane,
                         &clip_line_point, &clip_line_vector)) {
                     new_clip_count = 2;
@@ -1229,7 +1228,7 @@ short collision_move_point(const real_point3d *old_position, const real_vector3d
                     collisions_project_vector_onto_line(&velocity, &clip_line_point, &clip_line_vector, &clipped_velocity);
                     collisions_project_point_onto_line(&position, &clip_line_point, &clip_line_vector, &clipped_position);
                     if (clip_count > 1 &&
-                        dot_product3d(&clipped_velocity, &collisions[clips[1]].plane.normal) < rasterizer_states_mode_7_depth_bias &&
+                        dot_product3d(&clipped_velocity, &collisions[clips[1]].plane.normal) < -0.0001f &&
                         planes_try_and_get_intersection_point(&collisions[new_clips[0]].plane, &collisions[new_clips[1]].plane,
                             &collisions[clips[1]].plane, &clip_point))
                         {
@@ -1239,7 +1238,7 @@ short collision_move_point(const real_point3d *old_position, const real_vector3d
                         clipped_position = clip_point;
                     }
                 } else if (clip_count > 1 &&
-                    dot_product3d(&clipped_velocity, &collisions[clips[1]].plane.normal) < rasterizer_states_mode_7_depth_bias &&
+                    dot_product3d(&clipped_velocity, &collisions[clips[1]].plane.normal) < -0.0001f &&
                     planes_try_and_get_intersection_line(&collisions[new_clips[0]].plane, &collisions[clips[1]].plane,
                         &clip_line_point, &clip_line_vector)) {
                     new_clip_count = 2;
@@ -1870,7 +1869,7 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
                     collisions_instanced_geometry_marker_begin();
                 if (collision_flag_test(flags.object_flags, 0)) {
                     collisions_object_marker_begin();
-                    const s_collision_test_flags *default_flags = &k_collision_test_all_objects;
+                    const s_collision_test_flags *default_flags = &_collision_test_objects_all_types_flags;
                     if (!(flags.object_flags & default_flags->object_flags)) {
                         s_collision_test_flags combined_flags;
                         combined_flags.collision_flags = flags.collision_flags | default_flags->collision_flags;
@@ -2022,10 +2021,10 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
                 collisions_cluster_marker_begin();
                 if (collision_flag_test(flags.collision_flags, 3))
                     collisions_instanced_geometry_marker_begin();
-                if ((flags.object_flags & 1) && !(flags.object_flags & k_collision_test_all_objects.object_flags)) {
+                if ((flags.object_flags & 1) && !(flags.object_flags & _collision_test_objects_all_types_flags.object_flags)) {
                     s_collision_test_flags combined_flags;
-                    combined_flags.collision_flags = k_collision_test_all_objects.collision_flags | flags.collision_flags;
-                    combined_flags.object_flags = flags.object_flags | k_collision_test_all_objects.object_flags;
+                    combined_flags.collision_flags = _collision_test_objects_all_types_flags.collision_flags | flags.collision_flags;
+                    combined_flags.object_flags = flags.object_flags | _collision_test_objects_all_types_flags.object_flags;
                     flags = combined_flags;
                 }
                 long leaf_index = 0;
@@ -2132,9 +2131,9 @@ static bool projectile_player_contact(const s_collision_test_flags &flags, const
     const object_datum *object, const collision_model_instance *instance, unsigned long model_flags,
     const real_point3d *point, const real_vector3d *vector, collision_model_test_vector_result *hit)
 {
-    if (flags.object_flags != (k_projectiles_collision_test_flags.object_flags |
-            k_collision_test_all_objects.object_flags | hit_registration::continuing_round) ||
-        flags.collision_flags != k_projectiles_collision_test_flags.collision_flags ||
+    if (flags.object_flags != (_collision_test_for_projectiles_flags.object_flags |
+            _collision_test_objects_all_types_flags.object_flags | hit_registration::continuing_round) ||
+        flags.collision_flags != _collision_test_for_projectiles_flags.collision_flags ||
         header->object_type != 0 || object->parent_object_index != NONE ||
         object->m_damage_flags.test(_object_dead_bit) ||
         ((const unit_datum *)object)->unit.player_index == NONE)
@@ -2240,11 +2239,11 @@ bool object_test_vector(long object_index, s_collision_test_flags flags, const r
     second_ignore_object_index = -1;
     bool success = false;
     collisions_initialize_vector_result(collision);
-    if ((flags.object_flags & 1) && !(flags.object_flags & k_collision_test_all_objects.object_flags))
+    if ((flags.object_flags & 1) && !(flags.object_flags & _collision_test_objects_all_types_flags.object_flags))
     {
         s_collision_test_flags combined_flags;
-        combined_flags.collision_flags = k_collision_test_all_objects.collision_flags | flags.collision_flags;
-        combined_flags.object_flags = flags.object_flags | k_collision_test_all_objects.object_flags;
+        combined_flags.collision_flags = _collision_test_objects_all_types_flags.collision_flags | flags.collision_flags;
+        combined_flags.object_flags = flags.object_flags | _collision_test_objects_all_types_flags.object_flags;
         flags = combined_flags;
     }
     if (!object_is_hidden(object_index) &&
@@ -2439,67 +2438,67 @@ bool collision_get_unobstructed_point(unsigned __int64 test_flags, const real_po
 // @address 0x71e720 ??__Ek_collision_test_none@@YAXXZ
 s_collision_test_flags k_collision_test_none = collision_test_flags_new(0, 0);
 // @address 0x71e740 ??__Ek_collision_test_structure@@YAXXZ
-s_collision_test_flags k_collision_test_structure = collision_test_flags_new(0x809, 0);
+s_collision_test_flags _collision_test_structure_geometry_flags = collision_test_flags_new(0x809, 0);
 // @address 0x71e760 ??__Ek_collision_test_structure_and_water@@YAXXZ
-s_collision_test_flags k_collision_test_structure_and_water
-    = collision_test_flags_new(k_collision_test_structure.collision_flags | 2, k_collision_test_structure.object_flags);
+s_collision_test_flags _collision_test_environment_flags
+    = collision_test_flags_new(_collision_test_structure_geometry_flags.collision_flags | 2, _collision_test_structure_geometry_flags.object_flags);
 // @address 0x71e790 ??__Ek_collision_test_objects@@YAXXZ
 s_collision_test_flags k_collision_test_objects = collision_test_flags_new(0, 0x2985);
 // @address 0x71e7b0 ??__Ek_collision_test_all_objects@@YAXXZ
-s_collision_test_flags k_collision_test_all_objects = collision_test_flags_new(0, 0x7ffe);
+s_collision_test_flags _collision_test_objects_all_types_flags = collision_test_flags_new(0, 0x7ffe);
 // @address 0x71e7d0 ??__Ek_projectiles_collision_test_flags@@YAXXZ
-s_collision_test_flags k_projectiles_collision_test_flags
-    = collision_test_flags_new(k_collision_test_structure_and_water.collision_flags | 0x24000,
-    k_collision_test_structure_and_water.object_flags | 1);
+s_collision_test_flags _collision_test_for_projectiles_flags
+    = collision_test_flags_new(_collision_test_environment_flags.collision_flags | 0x24000,
+    _collision_test_environment_flags.object_flags | 1);
 // @address 0x71e808 ??__Ek_projectiles_fat_collision_test_flags@@YAXXZ
-s_collision_test_flags k_projectiles_fat_collision_test_flags = collision_test_flags_new(0x4800, 0x2007);
+s_collision_test_flags _collision_test_for_projectiles_fat_flags = collision_test_flags_new(0x4800, 0x2007);
 // @address 0x71e828 ??__Ek_ai_melee_collision_flags@@YAXXZ
-s_collision_test_flags k_ai_melee_collision_flags
-    = collision_test_flags_new(k_projectiles_collision_test_flags.collision_flags | 0x10000,
-    k_projectiles_collision_test_flags.object_flags);
+s_collision_test_flags _collision_test_for_melee_obstruction_flags
+    = collision_test_flags_new(_collision_test_for_projectiles_flags.collision_flags | 0x10000,
+    _collision_test_for_projectiles_flags.object_flags);
 // @address 0x71e858 ??__Ek_collision_test_default@@YAXXZ
 s_collision_test_flags k_collision_test_default
-    = collision_test_flags_new(k_collision_test_objects.collision_flags | k_collision_test_structure.collision_flags | 0x6000,
-    k_collision_test_objects.object_flags | k_collision_test_structure.object_flags | 1);
+    = collision_test_flags_new(k_collision_test_objects.collision_flags | _collision_test_structure_geometry_flags.collision_flags | 0x6000,
+    k_collision_test_objects.object_flags | _collision_test_structure_geometry_flags.object_flags | 1);
 // @address 0x71e8a0 ??__Ek_aim_assist_los_collision_flags@@YAXXZ
-s_collision_test_flags k_aim_assist_los_collision_flags
+s_collision_test_flags _collision_test_for_line_of_sight_obstruction_flags
     = collision_test_flags_new(k_collision_test_default.collision_flags | 0x10000, k_collision_test_default.object_flags);
 // @address 0x71e8d0 ??__Ek_collision_test_default_without_instances@@YAXXZ
 s_collision_test_flags k_collision_test_default_without_instances
-    = collision_test_flags_new(k_collision_test_objects.collision_flags | k_collision_test_structure.collision_flags | 0x4000,
-    k_collision_test_objects.object_flags | k_collision_test_structure.object_flags | 1);
+    = collision_test_flags_new(k_collision_test_objects.collision_flags | _collision_test_structure_geometry_flags.collision_flags | 0x4000,
+    k_collision_test_objects.object_flags | _collision_test_structure_geometry_flags.object_flags | 1);
 // @address 0x71e918 ??__Ek_collision_test_default_with_phantoms@@YAXXZ
 s_collision_test_flags k_collision_test_default_with_phantoms
     = collision_test_flags_new(k_collision_test_default.collision_flags | 0x20, k_collision_test_default.object_flags);
 // @address 0x71e948 ??__Ek_collision_test_visibility@@YAXXZ
-s_collision_test_flags k_collision_test_visibility = collision_test_flags_new(k_collision_test_objects.collision_flags | 0x24c09,
+s_collision_test_flags _collision_test_for_damage_obstruction_flags = collision_test_flags_new(k_collision_test_objects.collision_flags | 0x24c09,
     k_collision_test_objects.object_flags | 0x11);
 // @address 0x71e980 ??__Ek_collision_test_visibility_first_person@@YAXXZ
-s_collision_test_flags k_collision_test_visibility_first_person
-    = collision_test_flags_new((k_collision_test_visibility.collision_flags & ~0x30000ul) | 0x10000, 0x11);
+s_collision_test_flags _collision_test_for_damage_flags
+    = collision_test_flags_new((_collision_test_for_damage_obstruction_flags.collision_flags & ~0x30000ul) | 0x10000, 0x11);
 // @address 0x71e9b0 ??__Ek_collision_test_camera@@YAXXZ
-s_collision_test_flags k_collision_test_camera = collision_test_flags_new(9, 0x9a5);
+s_collision_test_flags _collision_test_for_vehicles_flags = collision_test_flags_new(9, 0x9a5);
 // @address 0x71e9d0 ??__Ek_unit_access_collision_flags@@YAXXZ
-s_collision_test_flags k_unit_access_collision_flags
-    = collision_test_flags_new(k_collision_test_objects.collision_flags | k_collision_test_structure.collision_flags | 0x4000,
-    k_collision_test_objects.object_flags | k_collision_test_structure.object_flags | 1);
+s_collision_test_flags _collision_test_for_unit_access_obstruction_flags
+    = collision_test_flags_new(k_collision_test_objects.collision_flags | _collision_test_structure_geometry_flags.collision_flags | 0x4000,
+    k_collision_test_objects.object_flags | _collision_test_structure_geometry_flags.object_flags | 1);
 // @address 0x71ea18 ??__Ek_biped_camera_collision_flags@@YAXXZ
-s_collision_test_flags k_biped_camera_collision_flags
-    = collision_test_flags_new(k_collision_test_structure.collision_flags | 0x4000, k_collision_test_structure.object_flags | 0x81);
+s_collision_test_flags _collision_test_for_biped_sight_position_offset_flags
+    = collision_test_flags_new(_collision_test_structure_geometry_flags.collision_flags | 0x4000, _collision_test_structure_geometry_flags.object_flags | 0x81);
 // @address 0x71ea48 ??__Ek_collision_test_camera_excluding_objects@@YAXXZ
 s_collision_test_flags k_collision_test_camera_excluding_objects
-    = collision_test_flags_new(k_collision_test_structure.collision_flags | 0x80000, k_collision_test_structure.object_flags | 0x81);
+    = collision_test_flags_new(_collision_test_structure_geometry_flags.collision_flags | 0x80000, _collision_test_structure_geometry_flags.object_flags | 0x81);
 // @address 0x71ea78 ??__Ek_unit_enter_seat_collision_flags@@YAXXZ
-s_collision_test_flags k_unit_enter_seat_collision_flags = collision_test_flags_new(k_collision_test_structure.collision_flags,
-    k_collision_test_structure.object_flags | 0x101);
+s_collision_test_flags _collision_test_unit_enter_seat_flags = collision_test_flags_new(_collision_test_structure_geometry_flags.collision_flags,
+    _collision_test_structure_geometry_flags.object_flags | 0x101);
 // @address 0x71eb28 ??__Ek_flying_vehicle_collision_flags@@YAXXZ
-s_collision_test_flags k_flying_vehicle_collision_flags = collision_test_flags_new(0x1889, 0x985);
+s_collision_test_flags k_movement_collision_flags = collision_test_flags_new(0x1889, 0x985);
 // @address 0x71eb48 ??__Ek_ai_line_of_sight_default_flags@@YAXXZ
 #if !defined(_XBOX) || defined(__clang__)
-// ai.cpp derives k_ai_alternate_collision_flags during startup, so the default must be constant-initialized.
-s_collision_test_flags k_ai_line_of_sight_default_flags = { 0xd80b, 0x2985 | 0x11 };
+// ai.cpp derives k_perception_early_out_collision_flags during startup, so the default must be constant-initialized.
+s_collision_test_flags k_perception_collision_flags = { 0xd80b, 0x2985 | 0x11 };
 #else
-s_collision_test_flags k_ai_line_of_sight_default_flags
+s_collision_test_flags k_perception_collision_flags
     = collision_test_flags_new(k_collision_test_objects.collision_flags | 0xd80b, k_collision_test_objects.object_flags | 0x11);
 #endif
 // @address 0x71eba8 ??__Ek_collision_test_structure_without_objects@@YAXXZ

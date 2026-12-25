@@ -49,7 +49,7 @@ void *t_player_effect_globals_allocator::reserve_memory(
 
 extern t_player_effect_globals_allocator g_player_effect_globals_allocator;
 extern bool g_render_enable_screen_flashes;
-extern "C" real_rgb_color g_scripted_player_effect_screen_fade_color;
+extern "C" real_rgb_color g_screen_fade_color;
 
 void player_effect_initialize(void);
 void player_effect_dispose(void);

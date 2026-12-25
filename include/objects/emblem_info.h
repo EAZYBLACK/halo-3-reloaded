@@ -16,6 +16,6 @@ typedef char emblem_info_size[(sizeof(emblem_info) == 8) ? 1 : -1];
 
 // Preview bytes written by emblem_set_render_constants_from_user_interface, defined in
 // tu/objectslibxbox/emblems.cpp (March objectslibxbox emblems.obj defines this name).
-extern "C" emblem_info g_emblem_render_info;
+extern "C" emblem_info g_user_interface_emblem_info;
 
 #endif // OBJECTS_EMBLEM_INFO_H

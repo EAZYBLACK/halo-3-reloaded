@@ -183,7 +183,7 @@ void c_gui_location_manager::update()
         return;
 #if defined(__clang__)
     // The port places each global on its own, so the networking globals are not 0x120 below the progress.
-    if (g_user_interface_networking_globals.start_game_when_ready)
+    if (user_interface_networking_globals.start_game_when_ready)
 #else
     // match: 0x9bfb0: start_pending is tested at -0x120 off the matchmaking-progress base the function keeps for the later
     // progress copy; naming the global loads a second base and moves the save range from r26 to r27.

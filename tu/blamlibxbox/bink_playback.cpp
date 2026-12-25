@@ -106,8 +106,8 @@ real_vector4d g_bink_pixel_shader_constants[4] = {
     { 1.0f, 0.0f, 0.0f, 0.03125f },
 };
 
-// @address 0x7e97b8 g_bink_idle_movie_index
-long g_bink_idle_movie_index = NONE;
+// @address 0x7e97b8 last_attract_movie
+long last_attract_movie = NONE;
 
 // @address 0x809760 g_bink_allocations
 void *g_bink_allocations[16];
@@ -816,7 +816,7 @@ extern "C" void bink_playback_prepare_for_new_zone_set(unsigned long, unsigned l
 // @address 0x4927b0 attract_mode_start
 extern "C" void attract_mode_start(void)
 {
-    long state = g_bink_idle_movie_index;
+    long state = last_attract_movie;
     long index;
     if (state == -1) {
         random_seed_next(get_local_random_seed_address());
@@ -828,7 +828,7 @@ extern "C" void attract_mode_start(void)
     }
     if (index < 0 || index >= 3)
         index = 0;
-    g_bink_idle_movie_index = index;
+    last_attract_movie = index;
     c_static_string<256> name;
     if (attract_mode_get_built_in_movie_path(index, &name) && predict_bink_movie_fullpath(name.get_string(), -1, 30)) {
         bink_prediction_update();

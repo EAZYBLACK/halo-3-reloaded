@@ -62,8 +62,8 @@ struct s_apply_statborg_update {s_apply_stat_update player_data[16],teams[8]; bo
 struct s_statborg_mapping { e_statborg_entry statborg_value; e_game_results_statistic game_results_value; long engine; };
 // @rdata 0x820332a8..0x82033354
 extern "C" {
-// @address 0x332a8 k_statborg_stat_mappings
-const s_statborg_mapping k_statborg_stat_mappings[14] = {
+// @address 0x332a8 k_game_results_mapping
+const s_statborg_mapping k_game_results_mapping[14] = {
     { _statborg_entry_score, _game_results_statistic_in_round_score, 0 },
     { _statborg_entry_total_score, _game_results_statistic_in_game_total_score, 0 },
     { _statborg_entry_kills, _game_results_statistic_kills, 0 },
@@ -122,7 +122,7 @@ void c_game_statborg::stats_promote_to_authority() {
    if(player->exists && !(m_stats_valid_mask & (1 << player_index))) {
     const s_game_results_player_statistics *statistics=&results->statistics.player[player_index];
     unsigned long mapping_index=0;
-    for(const s_statborg_mapping *mapping=k_statborg_stat_mappings;mapping_index<14;mapping_index++,mapping++) {
+    for(const s_statborg_mapping *mapping=k_game_results_mapping;mapping_index<14;mapping_index++,mapping++) {
      if(mapping->engine==0 || mapping->engine==engine_type) {
       short value=statistics->statistics[mapping->game_results_value].value;
       set_player_stat(player_index,mapping->statborg_value,value);
@@ -135,7 +135,7 @@ void c_game_statborg::stats_promote_to_authority() {
    if(team->exists && !(m_stats_valid_mask & (1 << (team_index+16)))) {
     const s_game_results_team_statistics *statistics=&results->statistics.team[team_index];
     unsigned long mapping_index=0;
-    for(const s_statborg_mapping *mapping=k_statborg_stat_mappings;mapping_index<14;mapping_index++,mapping++) {
+    for(const s_statborg_mapping *mapping=k_game_results_mapping;mapping_index<14;mapping_index++,mapping++) {
      if(mapping->engine==0 || mapping->engine==engine_type) {
       short value=statistics->statistics[mapping->game_results_value].value;
       set_team_stat(team_index,mapping->statborg_value,value);

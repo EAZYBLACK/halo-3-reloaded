@@ -438,7 +438,7 @@ static bool bot_clear_line(const real_point3d &from, const real_point3d &to, lon
     real_vector3d delta = { to.x - from.x, to.y - from.y, to.z - from.z };
     collision_result hit;
     memset(&hit, 0, sizeof(hit));
-    return !collision_test_vector(k_ai_line_of_sight_default_flags, false, &from, &delta, ignore_a, ignore_b, NONE, &hit);
+    return !collision_test_vector(k_perception_collision_flags, false, &from, &delta, ignore_a, ignore_b, NONE, &hit);
 }
 
 // An object a remembered handle still names (null once it is gone; object_get does not check).

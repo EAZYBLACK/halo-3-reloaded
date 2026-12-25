@@ -1,4 +1,4 @@
-// @address 0x8e64e4 g_network_session_parameter_message_types
+// @address 0x8e64e4 g_network_session_parameter_type_collection
 // networkinglibxbox/network_globals.obj: from the records 0x8efe8 0x8f2b8 0x8f578 0x94ac8 0x122e40 0x3a3cb8 0x3a46e8 0x3a4b10 0x3a4b38
 // @flags /TP /O2 /J /Oc
 #include <xtl.h>
@@ -126,7 +126,7 @@
 // @split_bss
 // @shared_bss 0x828274e0..0x8282be60
 // @shared_bss 0x828e64a4..0x828e64c8
-// Tail 0x828c446c..0x828c4470 unpooled: g_webstats_enabled is defined
+// Tail 0x828c446c..0x828c4470 unpooled: g_webstats_globals_initialized is defined
 // native-extern in network_webstats.cpp (shared ranges forbid native
 // storage); wpl places it by name via data-owners.tsv.
 // @shared_bss_zero_gaps
@@ -222,7 +222,7 @@ struct s_network_observer_setup_result
     c_network_observer *observer;
 };
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 class c_network_message_handler;
 
@@ -253,11 +253,11 @@ void network_receive(void)
     if (network_globals.initialized)
     {
         network_globals.entered = true;
-        g_network_time_globals.time_locked = true;
-        g_network_time_globals.time_locked_timestamp = GetTickCount();
+        network_time_globals.time_locked = true;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_link_process_incoming_packets(reinterpret_cast<void *>(g_network_link));
-        g_network_time_globals.time_locked = false;
-        g_network_time_globals.time_locked_timestamp = GetTickCount();
+        network_time_globals.time_locked = false;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
@@ -276,8 +276,8 @@ void network_send(void)
 {
     if (network_globals.initialized) {
         network_globals.entered = true;
-        g_network_time_globals.time_locked = 1;
-        g_network_time_globals.time_locked_timestamp = GetTickCount();
+        network_time_globals.time_locked = 1;
+        network_time_globals.time_locked_timestamp = GetTickCount();
 #if defined(_XBOX) && !defined(__clang__)
         s_network_send_state &interfaces = g_network_send_state;
         for (int i = 0; i < 3; i++)
@@ -302,8 +302,8 @@ void network_send(void)
         g_network_link->process_all_channels();
         network_globals_gateway_storage()->send_all_pending_messages();
 #endif
-        g_network_time_globals.time_locked = 0;
-        g_network_time_globals.time_locked_timestamp = GetTickCount();
+        network_time_globals.time_locked = 0;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
@@ -315,10 +315,10 @@ void network_send(void)
 
 void transport_global_update(void)
 {
-    if (transport_startup_state.initialized) {
+    if (transport_globals.initialized) {
         bool available = transport_network_available();
-        if (transport_startup_state.network_available != available) {
-            transport_startup_state.network_available = available;
+        if (transport_globals.network_available != available) {
+            transport_globals.network_available = available;
             if (available)
                 transport_startup();
             else
@@ -526,8 +526,8 @@ extern "C" void network_update(void)
     if (network_globals.initialized)
     {
         network_globals.entered = true;
-        g_network_time_globals.time_locked = true;
-        g_network_time_globals.time_locked_timestamp = GetTickCount();
+        network_time_globals.time_locked = true;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_configuration_update();
         network_bandwidth_update();
         network_broadcast_search_update();
@@ -598,7 +598,7 @@ extern "C" void network_update(void)
         g_rich_presence_manager.update();
         g_online_file_manager.update();
         long last_time = g_network_request_cache_globals.time_of_first_entry_add;
-        unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+        unsigned long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
         if ((long)(now - last_time) > g_network_configuration.master_catalog_file_download_interval_msec)
             memset(&g_network_request_cache_globals, 0, sizeof(g_network_request_cache_globals));
         online_service_record_manager_update(&g_online_service_record_manager);
@@ -611,8 +611,8 @@ extern "C" void network_update(void)
         }
         else if (g_game_state_pending_request.state != 0)
             g_game_state_pending_request.state = 0;
-        g_network_time_globals.time_locked = false;
-        g_network_time_globals.time_locked_timestamp = GetTickCount();
+        network_time_globals.time_locked = false;
+        network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
@@ -626,8 +626,8 @@ static c_network_message_type_collection *network_globals_message_types;
 c_network_link *g_network_link;
 c_network_message_type_collection *g_network_message_types;
 #endif
-static c_network_message_gateway *network_globals_message_gateway;
-static c_network_message_handler *network_globals_message_handler;
+static c_network_message_gateway *g_network_message_gateway;
+static c_network_message_handler *g_network_message_handler;
 
 c_network_link *&network_globals_link_storage()
 {
@@ -647,11 +647,11 @@ c_network_message_type_collection *&network_globals_message_types_storage()
 }
 c_network_message_gateway *&network_globals_gateway_storage()
 {
-    return network_globals_message_gateway;
+    return g_network_message_gateway;
 }
 c_network_message_handler *&network_globals_handler_storage()
 {
-    return network_globals_message_handler;
+    return g_network_message_handler;
 }
 
 // @address 0x10ed580 g_online_url_name_globals
@@ -683,7 +683,7 @@ static __forceinline network_globals_online_initialization_view &network_globals
 #if defined(_XBOX) && !defined(__clang__)
     return *reinterpret_cast<network_globals_online_initialization_view *>(g_online_cached_users);
 #else
-    static network_globals_online_initialization_view interfaces = {transport_startup_state,
+    static network_globals_online_initialization_view interfaces = {transport_globals,
         network_bandwidth_globals, g_broadcast_search_globals};
     return interfaces;
 #endif
@@ -766,7 +766,7 @@ static __forceinline bool network_globals_initialize_recruiting()
 }
 static __forceinline bool network_globals_initialize_interface(c_network_session_manager *manager)
 {
-    network_session_interface_globals *storage = &g_network_session_interface_globals;
+    network_session_interface_globals *storage = &session_interface_globals;
     memset(storage, 0, sizeof(*storage));
     storage->sessions = reinterpret_cast<s_network_session **>(manager->m_sessions);
     storage->peer.initialized = true;
@@ -789,7 +789,7 @@ static __forceinline bool network_globals_initialize_leaderboard()
     storage->hopper_identifier = 0xffff;
     storage->hopper_leaderboard_id = k_online_leaderboard_id_invalid;
     storage->hopper_skill_leaderboard_id = k_online_leaderboard_id_invalid;
-    storage->last_refresh_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    storage->last_refresh_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     return true;
 }
 static __forceinline bool network_globals_initialize_arbitration()
@@ -937,9 +937,9 @@ void network_initialize()
             network_globals_register_observer(handler, observer_result.observer);
             memset(parameter_types, 0, sizeof(*parameter_types));
             network_session_parameter_types_register(parameter_types);
-            g_network_session_parameter_message_types = parameter_types;
+            g_network_session_parameter_type_collection = parameter_types;
             success = success && network_globals_initialize_session_manager(manager);
-            g_network_time_globals.session_manager = manager;
+            network_time_globals.session_manager = manager;
             handler->m_session_manager = manager;
             success = success &&
                 sessions
@@ -1051,7 +1051,7 @@ void network_dispose()
         memset(&network_leaderboard_globals, 0, sizeof(network_leaderboard_globals));
         memset(&network_arbitration_globals, 0, sizeof(network_arbitration_globals));
         network_arbitration_globals.arbitration_managed_session_index = -1;
-        memset(&g_network_session_interface_globals, 0, sizeof(g_network_session_interface_globals));
+        memset(&session_interface_globals, 0, sizeof(session_interface_globals));
         network_life_cycle_dispose();
         network_search_end();
         memset(&g_recruiting_search_globals, 0, sizeof(g_recruiting_search_globals));
@@ -1065,7 +1065,7 @@ void network_dispose()
         memset(network_life_cycle_parameter_storage(), 0, sizeof(c_network_session_parameter_type_collection));
         memset(online_session_manager_globals.sessions, 0, sizeof(online_session_manager_globals.sessions));
         network_memory_shared_dispose();
-        c_network_message_handler *handler = network_globals_message_handler;
+        c_network_message_handler *handler = g_network_message_handler;
         if (handler->m_initialized)
         {
             if (handler->m_message_gateway)
@@ -1078,7 +1078,7 @@ void network_dispose()
             handler->m_link = 0;
             handler->m_initialized = false;
         }
-        c_network_message_gateway *gateway = network_globals_message_gateway;
+        c_network_message_gateway *gateway = g_network_message_gateway;
         if (gateway->m_initialized)
         {
             if (gateway->m_link)
@@ -1099,8 +1099,8 @@ void network_dispose()
         network_globals.initialized = false;
         network_globals_link_storage() = 0;
         network_globals_message_types_storage() = 0;
-        network_globals_message_gateway = 0;
-        network_globals_message_handler = 0;
+        g_network_message_gateway = 0;
+        g_network_message_handler = 0;
         network_life_cycle_observer_storage() = 0;
         network_life_cycle_session_storage() = 0;
         network_memory_base_dispose();

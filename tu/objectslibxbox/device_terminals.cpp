@@ -111,10 +111,10 @@ void c_load_terminal_screen_message::apply_initial_state(c_gui_screen_widget *sc
 const float k_terminal_scroll_rates[7] = { 1.64f, 3.68f, 1.82f, 5.53f, 4.43f, 15.76f, 1.82f };
 // @rdata-end
 
-// @address 0x11bcc00 g_terminal_layer1_x
-// @address 0x11bcc04 g_terminal_layer1_y
-float g_terminal_layer1_x;
-float g_terminal_layer1_y;
+// @address 0x11bcc00 layer1_x_value
+// @address 0x11bcc04 layer1_y_value
+float layer1_x_value;
+float layer1_y_value;
 
 static __forceinline void device_terminals_seek_direction(float speed, real_vector2d *velocity)
 {
@@ -324,10 +324,10 @@ bool device_terminal_compute_function_value(long terminal_index, long function_i
         result = terminal->scroll_position.y;
         break;
     case _string_id_layer1_x:
-        result = g_terminal_layer1_x;
+        result = layer1_x_value;
         break;
     case _string_id_layer1_y:
-        result = g_terminal_layer1_y;
+        result = layer1_y_value;
         break;
     case _string_id_hex_intensity:
         result = terminal->activation_error_and_frame_color_values.i <= terminal->hex_intensity ? terminal->activation_error_and_frame_color_values.i : terminal->hex_intensity;
@@ -540,7 +540,7 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
         child->set_visible(false);
     if (image_index >= 0 && image_index < 8)
     {
-        strncpy(image_widget->m_map_image, k_terminal_map_image_names[image_index], 0x100);
+        strncpy(image_widget->m_map_image, g_terminal_image_filenames[image_index], 0x100);
         image_widget->m_loading = false;
         image_widget->m_task_id = 0;
         child->set_visible(true);

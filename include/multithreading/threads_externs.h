@@ -31,9 +31,9 @@ struct s_exception_information {
 };
 
 
-extern "C" { extern unsigned long g_first_exception_tick_count; }
-extern c_synchronized_long g_first_exception_flag;
-extern s_exception_information g_main_crash_data;
+extern "C" { extern unsigned long g_exception_time; }
+extern c_synchronized_long g_exception_caching_in_progress;
+extern s_exception_information g_exception_information;
 extern __declspec(thread) s_thread_assert_arguments g_thread_assert_arguments;
 extern __declspec(thread) bool g_thread_assert_triggered;
 

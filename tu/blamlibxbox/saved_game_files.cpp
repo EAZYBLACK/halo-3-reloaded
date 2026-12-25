@@ -165,8 +165,8 @@ long g_saved_games_uniqify_seed[14];
 
 }
 extern "C" {
-// @address 0x8046b4 g_sound_cache_globals
-s_sound_cache_globals g_sound_cache_globals;
+// @address 0x8046b4 xbox_sound_cache_globals
+s_sound_cache_globals xbox_sound_cache_globals;
 }
 class c_interlocked_long;
 

@@ -91,7 +91,7 @@ private:
 extern "C" {
 extern c_network_session_parameter_type_collection *g_network_session_parameter_types;
 // Decoder registry slot at 0x828c4488; lifecycle storage uses 0x828c4464.
-extern c_network_session_parameter_type_collection *g_network_session_parameter_message_types;
+extern c_network_session_parameter_type_collection *g_network_session_parameter_type_collection;
 
 bool synchronous_out_of_sync_decode_function(c_bitstream *, void *, long);
 

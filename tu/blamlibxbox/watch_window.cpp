@@ -11,14 +11,14 @@ struct s_watch_object_results
     void *datum;
 };
 
-static char watch_window_description[512];
-static s_watch_object_results watch_window_object_results;
+static char g_watch_window_buffer[512];
+static s_watch_object_results g_watch_object_results;
 
 // @address 0x254378 ?clear_watch_window_globals@@YAKXZ
 unsigned long clear_watch_window_globals(void)
 {
-    csstrnzcpy(watch_window_description, "failed to get object information", sizeof(watch_window_description));
-    memset(&watch_window_object_results, 0, sizeof(watch_window_object_results));
+    csstrnzcpy(g_watch_window_buffer, "failed to get object information", sizeof(g_watch_window_buffer));
+    memset(&g_watch_object_results, 0, sizeof(g_watch_object_results));
     return NONE;
 }
 
@@ -27,12 +27,12 @@ s_watch_object_results &watch_object(long object_index)
 {
     clear_watch_window_globals();
     object_index = NONE;
-    watch_window_object_results.description = watch_window_description;
+    g_watch_object_results.description = g_watch_window_buffer;
     if (object_index != NONE) {
-        char *buffer = (char *)_alloca(sizeof(watch_window_description));
-        csstrnzcpy(buffer, watch_window_description, sizeof(watch_window_description));
+        char *buffer = (char *)_alloca(sizeof(g_watch_window_buffer));
+        csstrnzcpy(buffer, g_watch_window_buffer, sizeof(g_watch_window_buffer));
     }
-    return watch_window_object_results;
+    return g_watch_object_results;
 }
 
 void watch_window_initialize(void)

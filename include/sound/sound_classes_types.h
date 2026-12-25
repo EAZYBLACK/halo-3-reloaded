@@ -25,7 +25,7 @@ typedef char sound_class_datum_size[(sizeof(sound_class_datum) == 0x44) ? 1 : -1
 
 #include "sound/sound_class_tls.h"
 extern "C" {
-extern bool g_sound_classes_initialized;
+extern bool sound_class_data_valid;
 extern const float k_sound_class_minimum_fade_time;
 }
 static __forceinline sound_class_datum *sound_class_data()
@@ -42,11 +42,11 @@ static __forceinline void sound_class_data_set(void *data)
 }
 static __forceinline bool sound_classes_initialized()
 {
-    return g_sound_classes_initialized;
+    return sound_class_data_valid;
 }
 static __forceinline void sound_classes_set_initialized(bool initialized)
 {
-    g_sound_classes_initialized = initialized;
+    sound_class_data_valid = initialized;
 }
 
 #endif // SOUND_SOUND_CLASSES_TYPES_H

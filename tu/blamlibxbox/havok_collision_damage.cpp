@@ -97,8 +97,8 @@ struct s_game_collision_damage_cache {
 // @address 0x76b940 g_havok_globals
 // @address 0x815390 g_object_marker_globals
 // @address 0x1201e80 game_globals
-// @address 0x8e62b3 havok_collision_damage_disabled
-bool havok_collision_damage_disabled;
+// @address 0x8e62b3 disable_expensive_physics_rebuilding
+bool disable_expensive_physics_rebuilding;
 
 // @address 0x273140 havok_collision_damage_can_apply_to_object
 extern "C" void havok_collision_damage_can_apply_to_object(int object_index, int *indices)
@@ -1019,7 +1019,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
           (collision_object->collision_damage_scale == 0 || (float)collision_object->collision_damage_scale * k_havok_collision_damage_scale < 1.0f))
         object_delete(object_index);
     }
-    if (!havok_collision_damage_disabled && !((1 << havok_collision_damage_get_object_type(object_index)) & 1)) {
+    if (!disable_expensive_physics_rebuilding && !((1 << havok_collision_damage_get_object_type(object_index)) & 1)) {
       object_datum *collision_object = (object_datum *)object;
       if (environment_penetration)
         collision_object->environment_interpenetration_ticks = PIN(collision_object->environment_interpenetration_ticks + 1, 0, 32766);

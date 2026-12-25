@@ -443,10 +443,10 @@ extern "C" void game_grief_update(void)
         long quit_count = global_preferences_get_ejection_count();
         if (betrayal_count > 0)
         {
-            long elapsed = now - g_game_grief_globals.betrayal_decay_time;
+            long elapsed = now - game_grief_globals.betrayal_decay_time;
             if (elapsed >= 0 && (unsigned long)elapsed > g_network_configuration.betrayal_decrement_time)
             {
-                g_game_grief_globals.betrayal_decay_time = now;
+                game_grief_globals.betrayal_decay_time = now;
                 betrayal_count = game_decrement_grief_count(betrayal_count);
                 global_preferences_set_betrayal_count(betrayal_count);
                 if ((float)betrayal_count < g_network_configuration.betrayal_cutoff)
@@ -460,16 +460,16 @@ extern "C" void game_grief_update(void)
             }
         }
         if (quit_count > 0 &&
-            (unsigned long)(now - g_game_grief_globals.quit_decay_time) >
+            (unsigned long)(now - game_grief_globals.quit_decay_time) >
                 g_network_configuration.eject_decrement_time)
         {
             quit_count = game_decrement_grief_count(quit_count);
-            g_game_grief_globals.quit_decay_time = now;
+            game_grief_globals.quit_decay_time = now;
             global_preferences_set_eviction_count(quit_count);
         }
-        if (g_game_grief_globals.reprieve_time > 0 && now - g_game_grief_globals.reprieve_time >= 10000)
-            g_game_grief_globals.reprieve_time = 0;
-        g_game_grief_globals.last_update_time = now;
+        if (game_grief_globals.reprieve_time > 0 && now - game_grief_globals.reprieve_time >= 10000)
+            game_grief_globals.reprieve_time = 0;
+        game_grief_globals.last_update_time = now;
     }
 }
 
@@ -815,8 +815,8 @@ void game_initialize(void)
     } while (remaining != 0);
 }
 
-// @address 0x8c3f5a ?g_default_playtest_mode@@3_NA
-bool g_default_playtest_mode;
+// @address 0x8c3f5a ?global_playtest_mode@@3_NA
+bool global_playtest_mode;
 
 static __forceinline int game_progression_level_out_of_range(long level)
 {
@@ -990,7 +990,7 @@ extern "C" void game_options_new(game_options *options)
     memset(options, 0, sizeof(game_options));
     options->game_mode = 1;
     options->game_simulation = 1;
-    options->playtest_mode = g_default_playtest_mode;
+    options->playtest_mode = global_playtest_mode;
     options->game_network_type = 0;
 
     int rate = (int)(rasterizer_get_is_widescreen()->RefreshRate + 0.5f);
@@ -2146,8 +2146,8 @@ static __forceinline s_campaign_metagame_runtime_globals *game_won_metagame_glob
 static __forceinline s_campaign_metagame_runtime_globals_secondary *game_won_slot_globals_get(void)
 {
     s_campaign_metagame_runtime_globals_secondary *result = 0;
-    if (g_campaign_metagame_player_globals.initialized)
-        result = &g_campaign_metagame_player_globals;
+    if (g_campaign_metagame_runtime_globals_secondary.initialized)
+        result = &g_campaign_metagame_runtime_globals_secondary;
     return result;
 }
 
@@ -2220,7 +2220,7 @@ void game_create_objects(enum e_game_create_mode game_create_mode)
 
 struct s_chud_globals_definition;
 extern "C" {
-// @address 0x1152620 g_hue_saturation_control_exposed_to_hs
+// @address 0x1152620 c_hue_saturation_control::x_exposed_to_hs
 
 }
 static inline long game_tick_user_unit(long user)
@@ -2290,9 +2290,9 @@ void game_tick()
                 if (object != -1 && !object_try_and_get_and_verify_type(object, ~0UL))
                     cinematic_object_destroy_internal(index);
             }
-            g_hue_saturation_control_exposed_to_hs = *g_hue_saturation_control_in_gamestate;
+            c_hue_saturation_control::x_exposed_to_hs = *g_hue_saturation_control_in_gamestate;
             hs_runtime_update();
-            *g_hue_saturation_control_in_gamestate = g_hue_saturation_control_exposed_to_hs;
+            *g_hue_saturation_control_in_gamestate = c_hue_saturation_control::x_exposed_to_hs;
             game_update_pvs();
             object_scheduler_update();
 #if !defined(_XBOX) || defined(__clang__)

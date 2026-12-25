@@ -109,7 +109,7 @@ void __tls_set_g_object_activation_regions_allocator(void *address)
 // @address 0x346820 ?object_activation_regions_initialize@@YAXXZ
 void object_activation_regions_initialize(void)
 {
-    g_object_activation_regions = data_new("object activation regions", 128, 40, 0, (c_allocation_base *)&g_object_activation_regions_allocator);
+    g_object_activation_regions = data_new("object activation regions", 128, 40, 0, (c_allocation_base *)&g_object_activation_region_data_allocator);
 }
 
 // @address 0x346868 ?object_activation_regions_initialize_for_new_map@@YAXXZ
@@ -749,8 +749,8 @@ void destroy_child_objects_from_marker_name(long object_index, long zone_set_ind
 }
 
 extern "C" {
-// @address 0x8e6494 g_object_placement_sky_objects_enabled
-signed char g_object_placement_sky_objects_enabled;
+// @address 0x8e6494 g_skies_delete_on_zone_set_switch_enable
+signed char g_skies_delete_on_zone_set_switch_enable;
 }
 
 // @address 0x347880 object_placement_deactivate_on_zone_set_switch
@@ -758,7 +758,7 @@ extern "C" void object_placement_deactivate_on_zone_set_switch(int object_index)
 {
     object_datum *object = (object_datum *)object_get(object_index);
     bool should_remain = object->name_index != -1 ||
-        (object->object_identifier.m_source == 4 && g_object_placement_sky_objects_enabled == 0) ||
+        (object->object_identifier.m_source == 4 && g_skies_delete_on_zone_set_switch_enable == 0) ||
         object_definition_has_persistent_state((e_object_type)(signed char)object->object_type, object->definition_index);
     int object_index_copy = object_index;
     if (should_remain) {
@@ -892,7 +892,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
                     }
                     valid = result;
                 }
-                if (object->object_identifier.m_source == 4 && g_object_placement_sky_objects_enabled)
+                if (object->object_identifier.m_source == 4 && g_skies_delete_on_zone_set_switch_enable)
                 {
                     object_delete_immediately(index);
                 }
@@ -1415,5 +1415,5 @@ void object_placement_create_active_zone_set_objects(long mode)
 }
 
 
-c_object_activation_regions_allocation_manager g_object_activation_regions_allocator;
+c_object_activation_regions_allocation_manager g_object_activation_region_data_allocator;
 c_object_placement_globals_allocation_manager g_object_placement_globals_allocator;

@@ -794,7 +794,7 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
             placement.position.z = source->position.z + source->radius;
             real_vector3d vector;
             scale_vector3d(global_down3d, 2.0f * source->radius, &vector);
-            if (collision_test_vector(k_flying_vehicle_collision_flags, false, &placement.position, &vector, -1, -1, -1, &collision))
+            if (collision_test_vector(k_movement_collision_flags, false, &placement.position, &vector, -1, -1, -1, &collision))
               placement.position = collision.point;
             else
               placement.position.z = source->position.z;

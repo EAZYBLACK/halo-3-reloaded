@@ -1,4 +1,4 @@
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 #include "camera/observer.h"
 // interfacelibxbox/c_gui_model_widget.obj: from the records 0x4e7e60 0x4e7ef8 0x4e7f98 0x4e80b8 0x4e8138 0x4e8140 0x4e82b0 0x4e83d8
 // @compiler xdk6021
@@ -347,7 +347,7 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         model_render_data->camera_position = camera_position;
         model_render_data->camera_up = camera_up;
         model_render_data->camera_forward = camera_forward;
-        model_render_data->fov_radians = slot->camera_fov_degrees != 0.0f ? slot->camera_fov_degrees * k_model_degrees_to_radians : g_observer_default_field_of_view;
+        model_render_data->fov_radians = slot->camera_fov_degrees != 0.0f ? slot->camera_fov_degrees * k_model_degrees_to_radians : k_default_horizontal_field_of_view;
 
         real_argb_color tint;
         model_render_data->argb_tint = c_gui_model_widget_get_pixel_tint(this, &tint);

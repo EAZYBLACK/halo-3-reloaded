@@ -1141,8 +1141,8 @@ void hs_inspect_enum(short type, long value, char *buffer, long buffer_size)
 }
 
 extern "C" {
-// @address 0x764fc8 k_hs_inspect_functions
-hs_inspect_procedure k_hs_inspect_functions[83] =
+// @address 0x764fc8 hs_type_inspectors
+hs_inspect_procedure hs_type_inspectors[83] =
 {
     0, 0, 0, 0, 0, hs_inspect_boolean, hs_inspect_real, hs_inspect_short_integer, hs_inspect_long_integer, hs_inspect_string,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1175,9 +1175,9 @@ void hs_evaluate_inspect(short function_index, long thread_index, bool initializ
         } else {
             hs_syntax_node *expression = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_syntax_get(
                 hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index);
-            if ((thread->flags & 4) && k_hs_inspect_functions[(short)expression->type]) {
+            if ((thread->flags & 4) && hs_type_inspectors[(short)expression->type]) {
                 char buffer[1024];
-                k_hs_inspect_functions[(short)expression->type](expression->type, *value, buffer, sizeof(buffer));
+                hs_type_inspectors[(short)expression->type](expression->type, *value, buffer, sizeof(buffer));
             }
             hs_return(thread_index, 0);
         }
@@ -2326,8 +2326,8 @@ void hs_evaluate_set(short function_index, long thread_index, bool initialize)
                     ++(short &)hs_runtime_set_list_get(list_index)->reference_count;
             }
             if (g_hs_set_inspect_override || (thread->flags & 16)) {
-                if (k_hs_inspect_functions[(short)variable->type]) {
-                    k_hs_inspect_functions[(short)variable->type](variable->type,
+                if (hs_type_inspectors[(short)variable->type]) {
+                    hs_type_inspectors[(short)variable->type](variable->type,
                         hs_runtime_set_global_get(variable->data)->value.long_value, buffer, sizeof(buffer));
                 } else {
                     strncpy(buffer, "[value unavailable]", sizeof(buffer));
@@ -2471,8 +2471,8 @@ static __forceinline hs_stack_frame *hs_runtime_evaluate_frame(hs_thread *thread
 static __forceinline void hs_runtime_script_inspect(short type, long value, char *buffer)
 {
     const char *unavailable = "[value unavailable]";
-    if (k_hs_inspect_functions[type])
-        k_hs_inspect_functions[type](type, value, buffer, 100);
+    if (hs_type_inspectors[type])
+        hs_type_inspectors[type](type, value, buffer, 100);
     else
         csstrnzcpy(buffer, unavailable, 100);
 }

@@ -391,8 +391,8 @@ bool ai_scripting_morph(long actor_index, short form)
 
 
 extern "C" {
-// @address 0x7e69d4 k_pureform_distance_preferences
-actor_type_pureform_preference k_pureform_distance_preferences[3] = {
+// @address 0x7e69d4 pureform_preferences
+actor_type_pureform_preference pureform_preferences[3] = {
     { 5.0f, { _pureform_tank, _pureform_stalker, _pureform_ranged } },
     { 10.0f, { _pureform_stalker, _pureform_tank, _pureform_ranged } },
     { FLT_MAX, { _pureform_ranged, _pureform_stalker, _pureform_tank } },
@@ -469,11 +469,11 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
 
                 actor_type_pureform_clear_pending_form(iterator.index);
                 for (short range = 0; range < 3; range++) {
-                    if (distance < k_pureform_distance_preferences[range].distance) {
+                    if (distance < pureform_preferences[range].distance) {
                         for (short i = 0; i < 3; i++) {
-                            if (!TEST_BIT(task->inhibitions, (short)k_pureform_distance_preferences[range].preferences[i] + 6)) {
+                            if (!TEST_BIT(task->inhibitions, (short)pureform_preferences[range].preferences[i] + 6)) {
                                 actor_type_pureform_set_pending_form_impl(
-                                    iterator.index, k_pureform_distance_preferences[range].preferences[i], false, (e_morph_priority)1, true);
+                                    iterator.index, pureform_preferences[range].preferences[i], false, (e_morph_priority)1, true);
                                 break;
                             }
                         }

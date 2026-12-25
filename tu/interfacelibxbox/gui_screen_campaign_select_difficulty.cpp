@@ -93,7 +93,7 @@ void c_gui_screen_campaign_select_difficulty::update(unsigned long current_milli
     memcpy(&(setup), source, sizeof(setup)); \
 } while (0)
 #define GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index) do { \
-    s_user_interface_networking_globals *state = &g_user_interface_networking_globals; \
+    s_user_interface_networking_globals *state = &user_interface_networking_globals; \
     state->start_game_when_ready = true; \
     state->start_game_when_ready_controller_index = controller_index; \
     state->last_game_was_started_from_main_menu_mode = 1; \

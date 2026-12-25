@@ -20,7 +20,7 @@ enum e_facial_animation_state_flags
 
 #include "animations/mixing_board/channels/facial_animation_value.h"
 
-extern "C" const long k_facial_emotion_string_ids[9];
+extern "C" const long g_facial_animation_emotion_names[9];
 
 class c_facial_animation_channel : public c_channel_base
 {
@@ -30,7 +30,7 @@ public:
     {
         for (long emotion_index = 0; emotion_index < 9; ++emotion_index)
         {
-            if (name == k_facial_emotion_string_ids[emotion_index])
+            if (name == g_facial_animation_emotion_names[emotion_index])
             {
                 m_emotions[emotion_index].m_target.m_value = (signed char)(long)(MIN(MAX(value * 127.0f, -127.0f), 127.0f));
                 m_emotions[emotion_index].m_transition.m_value = (short)(time * 256.0f);

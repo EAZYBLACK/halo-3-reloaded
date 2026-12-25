@@ -56,11 +56,11 @@
 #include "game/game_engine_slayer_events.h"
 #include "game/player_in_game_iterator.h"
 
-// @address 0x8e6420 ?g_oddball_variant@@3PAVc_game_engine_oddball_variant@@A
+// @address 0x8e6420 ?oddball_variant@@3PAVc_game_engine_oddball_variant@@A
 #if !defined(_XBOX) || defined(__clang__)
 // The shared .bss pool that holds the game-engine variant pointers cannot take a native definition on the
 // Xbox link (wpl: shared BSS range), so this unit owns the one external definition for the port.
-c_game_engine_oddball_variant *g_oddball_variant;
+c_game_engine_oddball_variant *oddball_variant;
 #endif
 // @address 0x2fddc8 ?assemble_spawn_influencers_for_player@c_oddball_engine@@UBAXJPAUs_netgame_goal_influencer@@PAJ@Z
 // @address 0x2fd398 ?emit_game_start_event@c_oddball_engine@@UBAXJ@Z
@@ -115,7 +115,7 @@ bool c_oddball_engine::initialize_for_new_map() const
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
     c_game_variant *variant = (options->game_mode == 2) ? &options->multiplayer_variant : 0;
-    variant->get_active_variant()->can_be_cast_to(_game_engine_type_oddball, (const void **)&g_oddball_variant);
+    variant->get_active_variant()->can_be_cast_to(_game_engine_type_oddball, (const void **)&oddball_variant);
     memset(get_oddball_globals(), 0, sizeof(s_oddball_globals));
     oddball_reset_all();
     return 1;
@@ -154,12 +154,12 @@ void c_oddball_engine::get_hud_interface_state(long player_index, game_engine_in
 void c_oddball_engine::apply_game_engine_traits_for_player(long player_index, c_player_traits *player_traits) const
 {
     if (game_engine_get_carried_multiplayer_weapon_index(player_index, 2) != -1)
-        player_traits->set((const c_player_traits *)g_oddball_variant->get_carrier_traits(), false);
+        player_traits->set((const c_player_traits *)oddball_variant->get_carrier_traits(), false);
 }
 
 void c_oddball_engine::dispose_from_old_map() const
 {
-    g_oddball_variant = 0;
+    oddball_variant = 0;
 }
 
 // @address 0x2fd388 ?prepare_for_new_state@c_oddball_engine@@UBAXJ@Z
@@ -173,7 +173,7 @@ void c_oddball_engine::prepare_for_new_state(long incoming_state) const
 bool c_oddball_engine::should_auto_pickup_weapon(long player_index, long weapon_index) const
 {
     bool result = false;
-    if (g_oddball_variant->get_auto_ball_pickup())
+    if (oddball_variant->get_auto_ball_pickup())
     {
         if (weapon_index != -1)
         {
@@ -208,7 +208,7 @@ static __forceinline float oddball_game_ticks_to_seconds(float ticks)
 float c_oddball_engine::compute_object_function(long object_index, long function_name) const
 {
     float result = 0.0f;
-    if (g_oddball_variant->get_ball_effect_enabled() && function_name == _string_id_oddball_effect
+    if (oddball_variant->get_ball_effect_enabled() && function_name == _string_id_oddball_effect
         && oddball_object_get_type(object_index) == _object_type_weapon)
     {
         weapon_datum *weapon = OBJECT_GET(object_index, weapon_datum, _object_mask_weapon);
@@ -569,9 +569,9 @@ void c_oddball_engine::player_killed_player(
     long killer, long assistant, long victim, bool teamkill, c_flags<e_game_engine_kill_flags, long, 24> flags, long damage) const
 {
     long absolute_index = datum_index_to_absolute_index(killer);
-    long kill_points = g_oddball_variant->m_kill_points;
-    long ball_kill_points = g_oddball_variant->m_ball_kill_points;
-    long carrier_kill_points = g_oddball_variant->m_carrier_kill_points;
+    long kill_points = oddball_variant->m_kill_points;
+    long ball_kill_points = oddball_variant->m_ball_kill_points;
+    long carrier_kill_points = oddball_variant->m_carrier_kill_points;
     game_engine_player_killed_player((void *)this, killer, assistant, victim, teamkill, flags, damage);
     if (kill_points && !teamkill && killer != -1 && killer != victim)
         game_engine_adjust_player_score(killer, kill_points);
@@ -597,7 +597,7 @@ void c_oddball_engine::player_killed_player(
 // @address 0x2fe378 oddball_update_score
 extern "C" void oddball_update_score(long player_index)
 {
-    short points = g_oddball_variant->m_carrying_points;
+    short points = oddball_variant->m_carrying_points;
     if (points == 0 || player_index == -1)
         return;
     long old_score = player_get_composite_score(player_index);
@@ -643,7 +643,7 @@ void oddball_update_ball(long ball_index)
         simulation_action_game_engine_globals_update(64);
         if (carrier_player_index == -1 && oddball_ball_is_away_from_spawn_position(ball_index))
         {
-            long return_ticks = game_tick_rate() * g_oddball_variant->m_ball_inactive_respawn_delay;
+            long return_ticks = game_tick_rate() * oddball_variant->m_ball_inactive_respawn_delay;
             short *timer = &get_oddball_globals()->ball_timers[ball_index];
             long ticks = *timer + 1;
             if (ticks > return_ticks)
@@ -803,7 +803,7 @@ static __forceinline bool oddball_game_is_predicted()
 void c_oddball_engine::update() const
 {
     if (!oddball_game_is_predicted()) {
-        long ball_count = g_oddball_variant->get_ball_count();
+        long ball_count = oddball_variant->get_ball_count();
         for (long ball_index = 0; ball_index < ball_count; ball_index++) {
             oddball_create_ball(ball_index);
             oddball_update_ball(ball_index);
@@ -830,7 +830,7 @@ void oddball_create_ball(long ball_index)
         simulation_action_game_engine_globals_update(64);
         return;
     }
-    long respawn_ticks = oddball_game_seconds_integer_to_ticks(g_oddball_variant->get_ball_spawn_delay());
+    long respawn_ticks = oddball_game_seconds_integer_to_ticks(oddball_variant->get_ball_spawn_delay());
     long timer = get_oddball_globals()->ball_spawn_timer[ball_index] + 1;
     if (timer > respawn_ticks)
         timer = respawn_ticks;

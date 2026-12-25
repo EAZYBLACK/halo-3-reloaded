@@ -36,7 +36,7 @@ struct game_engine_infection_engine_globals : s_game_engine_globals {
     game_engine_infection_state infection;
 } engine;
 s_game_engine_globals *game_engine_globals=&engine;
-struct Variant { bool get_allied_against_juggernaut() { return false; } } *g_juggernaut_variant;
+struct Variant { bool get_allied_against_juggernaut() { return false; } } *juggernaut_variant;
 struct Game { struct { int game_playback; } options; } game;
 long tick;
 bool teams, running;

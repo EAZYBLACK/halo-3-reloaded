@@ -94,8 +94,8 @@
 // @address 0x1f3db0 ?main_game_unload_and_prepare_for_next_game@@YAXPBUgame_options@@@Z
 // @address 0x1f4100 ?main_game_configure_map_memory_push@@YAXJ@Z
 // @address 0x1c5570 main_game_sort_heap
-// @address 0x76b7d8 ?g_loaded_language_index@@3JA
-long g_loaded_language_index = -1;
+// @address 0x76b7d8 ?g_active_language_pack@@3JA
+long g_active_language_pack = -1;
 
 
 #include "cache/physical_memory_map.h"
@@ -177,7 +177,7 @@ bool scenario_language_pack_load(const game_options *)
     }
     result = false;
     int tr10;
-    tr10 = g_loaded_language_index;
+    tr10 = g_active_language_pack;
     if (tr10 != -1) {
         if (tr11 != 0) {
             c_language_pack *pack = &tr11->language_packs[tr10];
@@ -187,11 +187,11 @@ bool scenario_language_pack_load(const game_options *)
                 pack->m_data_loaded = 0;
             }
         }
-        g_loaded_language_index = -1;
+        g_active_language_pack = -1;
     }
     if (tr29 != -1) {
         if ((unsigned char)tr28->language_packs[tr29].load_data() != 0) {
-            g_loaded_language_index = tr29;
+            g_active_language_pack = tr29;
             result = true;
         }
     } else {
@@ -598,7 +598,7 @@ extern "C" bool main_game_internal_open_caches(const game_options *options)
 {
     bool success = true;
     success &= scenario_language_pack_load(options);
-    s_data_array *sounds = g_sound_cache_globals.sounds;
+    s_data_array *sounds = xbox_sound_cache_globals.sounds;
     sounds->valid = true;
     data_delete_all(sounds);
     s_cache_file_tags_header *header = g_cache_file_globals.tags_header;
@@ -620,7 +620,7 @@ extern "C" bool main_game_internal_open_caches(const game_options *options)
 }
 static __forceinline void scenario_language_pack_unload(void)
 {
-    long language = g_loaded_language_index;
+    long language = g_active_language_pack;
     if (language != -1)
     {
         s_game_globals *globals = global_game_globals;
@@ -634,7 +634,7 @@ static __forceinline void scenario_language_pack_unload(void)
                 pack->m_data_loaded = 0;
             }
         }
-        g_loaded_language_index = -1;
+        g_active_language_pack = -1;
     }
 }
 
@@ -642,7 +642,7 @@ void main_game_internal_close_caches(void)
 {
     cache_file_tag_resource_runtime_manager_dispose_from_old_map(g_geometry_globals.manager);
     sound_cache_flush_all_sound_guaranteed();
-    g_sound_cache_globals.sounds->valid = false;
+    xbox_sound_cache_globals.sounds->valid = false;
     scenario_language_pack_unload();
 }
 
@@ -750,12 +750,12 @@ extern "C" void loading_basic_progress_enable(const char *scenario_path)
         const char *scenario;
         unsigned long sizes[3];
     };
-    g_loading_progress.scenario_path = scenario_path;
-    g_loading_progress.visible = true;
-    g_loading_progress.stage = -1;
-    memset(g_loading_progress.maximum, 0, sizeof(g_loading_progress.maximum));
-    memset(g_loading_progress.current, 0, sizeof(g_loading_progress.current));
-    g_loading_progress.progress = 0.0f;
+    loading_globals.scenario_path = scenario_path;
+    loading_globals.visible = true;
+    loading_globals.stage = -1;
+    memset(loading_globals.maximum, 0, sizeof(loading_globals.maximum));
+    memset(loading_globals.current, 0, sizeof(loading_globals.current));
+    loading_globals.progress = 0.0f;
     if (scenario_path)
     {
         main_game_loading_map_sizes map_sizes[] = {
@@ -776,18 +776,18 @@ extern "C" void loading_basic_progress_enable(const char *scenario_path)
             main_game_loading_map_sizes *map = &map_sizes[i];
             if (strstr(scenario_path, map->scenario))
             {
-                g_loading_progress.maximum[1] = (float)map->sizes[0];
-                g_loading_progress.current[1] = (float)map->sizes[0];
-                g_loading_progress.maximum[2] = (float)map->sizes[g_utility_drive_mounted + 1];
-                g_loading_progress.current[2] = (float)map->sizes[g_utility_drive_mounted + 1];
+                loading_globals.maximum[1] = (float)map->sizes[0];
+                loading_globals.current[1] = (float)map->sizes[0];
+                loading_globals.maximum[2] = (float)map->sizes[g_utility_drive_mounted + 1];
+                loading_globals.current[2] = (float)map->sizes[g_utility_drive_mounted + 1];
                 break;
             }
         }
     }
 }
 
-// @address 0x11bcb88 g_main_game_load_panic_in_progress
-char g_main_game_load_panic_in_progress;
+// @address 0x11bcb88 debug_load_panic_to_main_menu
+char debug_load_panic_to_main_menu;
 // @address 0x1f4298 ?main_game_load_panic@@YAXXZ
 void main_game_load_panic()
 {
@@ -797,14 +797,14 @@ void main_game_load_panic()
     main_render_purge_effect_messages(0);
     g_decal_message_queue->clear();
     main_game_unload_and_prepare_for_next_game(0);
-    if ((unsigned char)g_main_game_load_panic_in_progress == 0)
+    if ((unsigned char)debug_load_panic_to_main_menu == 0)
     {
         game_options options;
-        g_main_game_load_panic_in_progress = 1;
+        debug_load_panic_to_main_menu = 1;
         main_menu_build_game_options(&options);
         main_game_change_immediate(&options);
         main_menu_loaded = true;
-        g_main_game_load_panic_in_progress = 0;
+        debug_load_panic_to_main_menu = 0;
     }
     if (!main_menu_loaded)
     {
@@ -958,7 +958,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
 #if !defined(_XBOX) || defined(__clang__)
     // main_game_change_immediate already recovers a failed level through
     // main_game_load_panic. Never recurse if the recovery menu itself fails.
-    if (!result && (options->game_mode == 3 || g_main_game_load_panic_in_progress))
+    if (!result && (options->game_mode == 3 || debug_load_panic_to_main_menu))
 #else
     if (!result)
 #endif
@@ -973,17 +973,17 @@ extern "C" unsigned char main_game_load_map(game_options *options)
             cache_files_copy_do_work();
         } while (bink_playback_is_playing());
     }
-    if (g_loading_progress.visible) {
-        g_loading_progress.stage = -1;
-        memset(g_loading_progress.current, 0, sizeof(g_loading_progress.current));
-        g_loading_progress.progress = 1.0f;
+    if (loading_globals.visible) {
+        loading_globals.stage = -1;
+        memset(loading_globals.current, 0, sizeof(loading_globals.current));
+        loading_globals.progress = 1.0f;
         if (g_main_render_loading_globals.initialized && render_is_loading_complete(1) == 0) {
             do {
                 main_loop_pregame();
             } while (render_is_loading_complete(1) == 0);
         }
-        g_loading_progress.visible = false;
-        g_loading_progress.scenario_path = 0;
+        loading_globals.visible = false;
+        loading_globals.scenario_path = 0;
     }
     return result;
 }

@@ -6,11 +6,10 @@
 struct s_rasterizer_game_states;
 class c_lightmap_shadows_view;
 struct s_screenshot_globals;
-#include "game/game_tuning_types.h"
+#include "rasterizer/rasterizer_performance_throttles.h"
 
 extern "C" {
 extern __declspec(thread) s_rasterizer_game_states *g_rasterizer_game_states;
-extern s_performance_throttles g_player_render_tuning;
 }
 
 #endif

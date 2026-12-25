@@ -944,7 +944,7 @@ s_surface_group_description g_surface_group_descriptions[68] = {
 #endif
 // @address 0x84790c g_rasterizer_resolved_surface_mask
 unsigned long g_rasterizer_resolved_surface_mask[7];
-// @address 0x83d74c g_rasterizer_stencil_mode
+// @address 0x83d74c c_rasterizer::g_current_stencil_mode
 // match: 0x5b9390: SDK header adoption is blocked by this unit's current types/API arguments: '_D3DLOCKED_BOX' : 'struct' type redefinition.
 // match: 0x178c10: SDK header adoption is blocked by this unit's current types/API arguments: '_D3DLOCKED_BOX' : 'struct' type redefinition.
 // match: 0x15ce88: SDK header adoption is blocked by this unit's current types/API arguments: '_D3DLOCKED_BOX' : 'struct' type redefinition.
@@ -981,7 +981,7 @@ bool c_rasterizer::initialize_after_device_creation_or_reset()
     g_rasterizer_current_z_buffer_floating_point = !m_use_floating_point_z_buffer;
     set_z_buffer_mode(_z_buffer_mode_off);
     g_depth_stencil_surface = _surface_none;
-    g_rasterizer_stencil_mode = (e_stencil_mode)NONE;
+    c_rasterizer::g_current_stencil_mode = (e_stencil_mode)NONE;
     set_stencil_mode(_stencil_mode_off);
     g_color_surfaces[0] = _surface_none;
     g_color_surfaces[1] = _surface_none;
@@ -1023,7 +1023,7 @@ extern "C" void rasterizer_main_recreate_surfaces_for_resize(void)
 
 extern "C" {
 // @address 0x858a50 g_lens_flare_globals
-// @address 0x1152620 g_hue_saturation_control_exposed_to_hs
+// @address 0x1152620 c_hue_saturation_control::x_exposed_to_hs
 }
 
 static __forceinline void rasterizer_main_lens_flares_reset()
@@ -1035,11 +1035,11 @@ static __forceinline void rasterizer_main_lens_flares_reset()
 
 static __forceinline void rasterizer_main_reset_color_tweaking()
 {
-    g_hue_saturation_control_exposed_to_hs.m_current_hue = 0.0f;
-    g_hue_saturation_control_exposed_to_hs.m_current_saturation = 1.0f;
-    g_hue_saturation_control_exposed_to_hs.m_current_filter_red = 1.0f;
-    g_hue_saturation_control_exposed_to_hs.m_current_filter_green = 1.0f;
-    g_hue_saturation_control_exposed_to_hs.m_current_filter_blue = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_hue = 0.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_saturation = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_red = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_green = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_blue = 1.0f;
 }
 
 static __forceinline void rasterizer_main_profile_initialize_for_new_map()
@@ -1053,7 +1053,7 @@ static __forceinline void rasterizer_main_profile_initialize_for_new_map()
         globals->cinematic_motion_blur = false;
     }
     if (g_hue_saturation_control_in_gamestate)
-        *g_hue_saturation_control_in_gamestate = g_default_hue_saturation_parameters;
+        *g_hue_saturation_control_in_gamestate = c_hue_saturation_control::x_default;
 }
 
 // @address 0x45e4a0 ?initialize_for_new_map@c_rasterizer@@SAXXZ
@@ -2830,10 +2830,10 @@ void rasterizer_main_initialize_loading_resources(s_rasterizer_main_noise_contex
 extern "C" {
 // @address 0x8e6719 g_rasterizer_main_initialized
 bool g_rasterizer_main_initialized;
-// @address 0x7dff68 g_beam_gpu_buffer
-// @address 0x7df1f4 g_particle_gpu_vertex_buffer
-// @address 0x7df3d8 g_contrail_gpu_vertex_buffer
-// @address 0x7dfd54 g_light_volume_gpu_buffer
+// @address 0x7dff68 c_beam_gpu::x_overall_storage
+// @address 0x7df1f4 c_particle_emitter_gpu::x_overall_storage
+// @address 0x7df3d8 c_contrail_gpu::x_overall_storage
+// @address 0x7dfd54 c_light_volume_gpu::x_overall_storage
 // @address 0x7dffb0 g_beam_gpu_target_table
 // @address 0x7dbfd0 g_hue_saturation_control_allocator
 }
@@ -2841,21 +2841,21 @@ bool g_rasterizer_main_initialized;
 
 static __forceinline void rasterizer_main_initialize_gpu_buffers()
 {
-    rasterizer_main_initialize_target_table(&c_particle_emitter_gpu::x_layout, 10, &g_particle_gpu_vertex_buffer);
-    rasterizer_main_initialize_target_table(&c_particle_emitter_gpu::x_layout, 3, &g_particle_gpu_vertex_buffer);
+    rasterizer_main_initialize_target_table(&c_particle_emitter_gpu::x_layout, 10, &c_particle_emitter_gpu::x_overall_storage);
+    rasterizer_main_initialize_target_table(&c_particle_emitter_gpu::x_layout, 3, &c_particle_emitter_gpu::x_overall_storage);
     for (long index = 0; index < 2; index++) {
-        particle_block_queue_frame *frame = &g_particle_block_queue_system.frames[index];
+        particle_block_queue_frame *frame = &c_particle_emitter_gpu::x_queued_buffer_system.frames[index];
         rasterizer_main_initialize_target_table(frame, 10, &frame->first);
         particle_block_add_vertex_declaration(&frame->address_group, 10, &frame->second);
     }
-    contrail_gpu_initialize_targets(&c_contrail_gpu::x_layout, 11, &g_contrail_gpu_vertex_buffer);
+    contrail_gpu_initialize_targets(&c_contrail_gpu::x_layout, 11, &c_contrail_gpu::x_overall_storage);
     for (long index = 0; index < 2; index++) {
         s_queued_gpu_buffer<c_contrail_gpu::s_layout, 128> *frame = &c_contrail_gpu::x_queued_buffer_system.frames[index];
         contrail_gpu_initialize_targets(frame, 11, &frame->first);
         particle_block_add_vertex_declaration(&frame->address_group, 11, &frame->second);
     }
-    light_volume_gpu_initialize_targets(&c_light_volume_gpu::x_layout, 12, &g_light_volume_gpu_buffer);
-    beam_gpu_initialize_targets(g_beam_gpu_target_table, 21, &g_beam_gpu_buffer);
+    light_volume_gpu_initialize_targets(&c_light_volume_gpu::x_layout, 12, &c_light_volume_gpu::x_overall_storage);
+    beam_gpu_initialize_targets(g_beam_gpu_target_table, 21, &c_beam_gpu::x_overall_storage);
     g_dynamic_render_targets = data_new("dynamic render targets", 6, sizeof(s_dynamic_render_target), 0, &g_runtime_state_allocation);
 }
 
@@ -2884,7 +2884,7 @@ static __forceinline void rasterizer_main_initialize_profile_storage()
     g_rasterizer_game_states->cinematic_motion_blur = false;
     g_hue_saturation_control_in_gamestate = static_cast<c_hue_saturation_control *>(
         g_hue_saturation_control_allocator.reserve_memory("hue saturation control", 0, 20, 0));
-    *g_hue_saturation_control_in_gamestate = g_default_hue_saturation_parameters;
+    *g_hue_saturation_control_in_gamestate = c_hue_saturation_control::x_default;
 }
 
 // @address 0x45e0c8 ?shell_initialize@c_rasterizer@@SAX_N0@Z
@@ -2913,6 +2913,6 @@ c_rasterizer::s_sampler c_rasterizer::g_samplers[26];
 extern "C" {
 // @address 0x8e670b g_rasterizer_current_z_buffer_floating_point
 unsigned char g_rasterizer_current_z_buffer_floating_point;
-// @address 0x8e672c g_rasterizer_depth_bias
-float g_rasterizer_depth_bias;
+// @address 0x8e672c g_zero
+float g_zero;
 }

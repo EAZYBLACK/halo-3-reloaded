@@ -336,8 +336,8 @@ class c_window_manager;
 enum e_gamepad_stick;
 enum e_controller_component;
 extern "C" {
-// @address 0x11bcca0 g_event_manager_tab_active
-bool g_event_manager_tab_active[4];
+// @address 0x11bcca0 controller_was_tabbed_last_update
+bool controller_was_tabbed_last_update[4];
 // @address 0x11bcca4 g_event_manager_last_tab_times
 unsigned long g_event_manager_last_tab_times[4];
 // @address 0x11bccb4 g_event_manager_repeat_start_times
@@ -519,7 +519,7 @@ unsigned short c_abstract_button::down_msec()
 }
 
 extern "C" {
-// @address 0x11bcca0 g_event_manager_tab_active
+// @address 0x11bcca0 controller_was_tabbed_last_update
 
 }
 
@@ -635,10 +635,10 @@ void event_manager_update(unsigned long milliseconds)
         }
         if (vector.x != 0 || vector.y != 0) {
           event_manager_tab((e_gamepad_stick)k_ui_left_stick, controller_index, &vector, milliseconds, component);
-          g_event_manager_tab_active[controller] = true;
-        } else if (g_event_manager_tab_active[controller]) {
+          controller_was_tabbed_last_update[controller] = true;
+        } else if (controller_was_tabbed_last_update[controller]) {
           event_manager_tab((e_gamepad_stick)k_ui_left_stick, controller_index, &vector, milliseconds, component);
-          g_event_manager_tab_active[controller] = false;
+          controller_was_tabbed_last_update[controller] = false;
         }
         if (input_state->abstract_sticks[1].x != 0 || input_state->abstract_sticks[1].y != 0) {
           vector.x = event_manager_abs(input_state->abstract_sticks[1].x) >= 15000 ? input_state->abstract_sticks[1].x : 0;

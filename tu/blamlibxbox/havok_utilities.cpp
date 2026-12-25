@@ -498,7 +498,7 @@ bool c_havok_component::fix_rigid_body_position_along_vector(long, e_havok_group
         phantom->set_transform(transform);
         phantom->get_penetrations(collector);
         if (!collector.get_early_out() &&
-            !collision_test_point(k_placement_test_collision_flags, real_point3d_from_hkVector4_in_place(&transform.m_translation),
+            !collision_test_point(_collision_test_fix_position_flags, real_point3d_from_hkVector4_in_place(&transform.m_translation),
                 m_object_index, -1, 0))
         {
             result->scale = real_constant_pool_one();
@@ -942,9 +942,9 @@ float calculate_bounding_sphere_recursive(const phys_shape *shape, float radius,
     return radius;
 }
 
-// @address 0x40ac0 k_fixed_position_search_directions
+// @address 0x40ac0 fudge_vectors
 // @rdata 0x82040ac0..0x82040c04
-const real_vector3d k_fixed_position_search_directions[27] = {
+const real_vector3d fudge_vectors[27] = {
     { 0.0f, 0.0f, 0.0f },
     { 1.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 1.0f },
@@ -1047,7 +1047,7 @@ bool calculate_shape_fixed_position(const phys_shape *shape, long object_index, 
     real_point3d test_point;
     s_havok_ray_test ray_test;
     for (long direction_index = 0; direction_index < direction_count; direction_index++) {
-        real_vector3d direction = k_fixed_position_search_directions[direction_index];
+        real_vector3d direction = fudge_vectors[direction_index];
         if (minimum_search_radius > 0.0f) {
             horizontal = direction;
             horizontal.k = 0.0f;
@@ -1064,7 +1064,7 @@ bool calculate_shape_fixed_position(const phys_shape *shape, long object_index, 
         shape_phantom->get_penetrations(collector);
         if (collector.get_early_out())
             continue;
-        s_collision_test_flags flags = k_placement_test_collision_flags;
+        s_collision_test_flags flags = _collision_test_fix_position_flags;
         test_point = *position;
         point_from_line3d(&test_point, velocity, 1.0f, &test_point);
         sink_point = test_point;

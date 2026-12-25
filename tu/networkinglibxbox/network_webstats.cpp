@@ -34,7 +34,7 @@
 // Untagged: 0x828c446c is inside the network_globals.cpp @shared_bss pool;
 // wpl places this by name via data-owners.tsv (a tag conflicts with the pool).
 extern "C" {
-bool g_webstats_enabled;
+bool g_webstats_globals_initialized;
 }
 
 // Other compilers only: the Xbox link takes this object's constant-initialized .data words and its initializer from the image.
@@ -51,7 +51,7 @@ struct s_upload_response
 // 0x95f68
 void network_webstats_update(void)
 {
-  if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_ready != 0) {
+  if (g_webstats_globals_initialized && !update_lsp() && g_webstats_globals.upload_ready != 0) {
     upload_failed(false);
   }
 }
@@ -59,7 +59,7 @@ void network_webstats_update(void)
 // 0x3a7798
 void network_webstats_initialize(void)
 {
-    g_webstats_enabled = true;
+    g_webstats_globals_initialized = true;
     g_webstats_globals.upload_queued = false;
     g_webstats_globals.upload_buffer_count = 0;
     memset(&g_webstats_globals.upload_file, 0, sizeof(g_webstats_globals.upload_file));
@@ -73,7 +73,7 @@ void network_webstats_initialize(void)
 // 0x3a7840
 void network_webstats_dispose(void)
 {
-    g_webstats_enabled = false;
+    g_webstats_globals_initialized = false;
 }
 
 static __forceinline bool network_webstats_runtime_data_compress(const void *buffer, unsigned long buffer_size,
@@ -108,7 +108,7 @@ bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, cons
     long buffer_size, const char *content_type, long timeout)
 {
     bool success = false;
-    if (g_webstats_enabled) {
+    if (g_webstats_globals_initialized) {
         if (g_webstats_globals.upload_ready == 0 && !g_webstats_globals.upload_queued) {
             long scratch_size = 307200;
             char scratch_buffer[307200];

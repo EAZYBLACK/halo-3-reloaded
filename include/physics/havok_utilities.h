@@ -68,7 +68,7 @@ inline real_point3d *real_point3d_from_hkVector4_in_place(phys_vec4 *v)
 
 class c_havok_component;
 
-extern "C" const real_vector3d k_fixed_position_search_directions[];
+extern "C" const real_vector3d fudge_vectors[];
 
 bool simple_fix_havok_object_position(long object_index, long raycast_object_index, float minimum_distance, e_havok_group group);
 

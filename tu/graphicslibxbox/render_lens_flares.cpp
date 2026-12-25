@@ -238,10 +238,10 @@ lens_flare_globals g_lens_flare_globals;
 #endif
 
 // @address 0x8e6709 g_rasterizer_in_ui_shell
-// @address 0x8e6910 g_frame_texture_flags
-unsigned long g_frame_texture_flags;
-// @tu0-address 0x8c48b8 g_lens_flare_previous_frame_texture_flags
-int g_lens_flare_previous_frame_texture_flags;
+// @address 0x8e6910 c_render_flags::g_this_frame
+unsigned long c_render_flags::g_this_frame;
+// @tu0-address 0x8c48b8 c_render_flags::g_last_frame
+int c_render_flags::g_last_frame;
 }
 
 
@@ -259,8 +259,7 @@ extern "C" void lens_flares_garbage_collect(void)
     memory->allocation_bytes = 0;
     memset(&render_visibility_collection_globals, 0, sizeof(render_visibility_collection_globals));
     current_frame = g_lens_flare_globals.frame;
-    g_lens_flare_previous_frame_texture_flags = g_frame_texture_flags;
-    g_frame_texture_flags = 0;
+    c_render_flags::prepare_for_frame();
     flare_index = ((c_lens_flare_hash_table *)&g_lens_flare_globals)->iterator_next(-1);
     if (!((flare_index == -1))) {
         while ((flare_index != -1)) {
@@ -676,9 +675,9 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
     return valid;
 }
 
-// @address 0x75a244 g_render_far_plane
+// @address 0x75a244 global_z_far
 extern "C" {
-float g_render_far_plane = 10240.0f;
+float global_z_far = 10240.0f;
 }
 
 // @address 0x472b40 ?lens_flare_project_billboard@@YA_NPBTreal_point3d@@MPBTreal_vector2d@@PATreal_vector4d@@PAT2@@Z
@@ -704,7 +703,7 @@ bool lens_flare_project_billboard(const real_point3d *point, float radius, const
     if (clip_z > 0.0f)
     {
         float inverse_w = 1.0f / clip_w;
-        float far_plane = g_render_far_plane;
+        float far_plane = global_z_far;
         projected_point->i = clip_x * inverse_w;
         projected_point->j = clip_y * inverse_w;
         projected_point->k = MIN(clip_z * inverse_w, 1.0f) * far_plane;

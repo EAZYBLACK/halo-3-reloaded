@@ -131,7 +131,7 @@ void c_life_cycle_state_handler_pre_game::clean_disallowed_parameters()
 class c_life_cycle_state_manager;
 class c_network_session;
 extern "C" {
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 static __forceinline c_network_session_parameters::s_network_session_parameters_internal
     *life_cycle_handler_pre_game_get_session_parameters(c_network_session *session)
@@ -219,7 +219,7 @@ static __forceinline void life_cycle_handler_pre_game_cache_file_map_clear_all_f
 
 static __forceinline void life_cycle_handler_pre_game_session_interface_clear_peer_status_flags()
 {
-    ((s_network_session_interface_peer_properties *)&g_network_session_interface_globals)->flags = 0;
+    ((s_network_session_interface_peer_properties *)&session_interface_globals)->flags = 0;
 }
 
 static __forceinline void life_cycle_handler_pre_game_set_join_queue_mode(e_network_join_queue_mode mode)
@@ -488,14 +488,14 @@ static __forceinline const short *life_cycle_handler_pre_game_requested_hopper_g
 static __forceinline unsigned short life_cycle_handler_pre_game_get_current_hopper_identifier()
 {
     unsigned short result = 0xFFFF;
-    if (g_multiplayer_game_hopper_globals.m_current_configuration != NULL)
-        result = g_multiplayer_game_hopper_globals.m_current_configuration->get_hopper_identifier();
+    if (multiplayer_game_hopper_globals.m_current_configuration != NULL)
+        result = multiplayer_game_hopper_globals.m_current_configuration->get_hopper_identifier();
     return result;
 }
 
 static __forceinline const c_hopper_configuration *life_cycle_handler_pre_game_get_current_hopper_configuration()
 {
-    return g_multiplayer_game_hopper_globals.m_current_configuration;
+    return multiplayer_game_hopper_globals.m_current_configuration;
 }
 
 static __forceinline bool life_cycle_handler_pre_game_all_player_experience_ratings_are_set(const c_network_session_membership *membership)
@@ -517,17 +517,17 @@ static __forceinline const s_network_session_matchmaking_hopper_custom_category 
     category_index)
 {
     const s_network_session_matchmaking_hopper_custom_category *result = NULL;
-    if (category_index < g_multiplayer_game_hopper_globals.m_configuration.hopper_category_count)
-        result = (const s_network_session_matchmaking_hopper_custom_category *)&g_multiplayer_game_hopper_globals.m_configuration.hopper_category[category_index];
+    if (category_index < multiplayer_game_hopper_globals.m_configuration.hopper_category_count)
+        result = (const s_network_session_matchmaking_hopper_custom_category *)&multiplayer_game_hopper_globals.m_configuration.hopper_category[category_index];
     return result;
 }
 
 static __forceinline unsigned short life_cycle_handler_pre_game_get_hopper_identifier(long hopper_index)
 {
     unsigned short result = 0xFFFF;
-    if (hopper_index < g_multiplayer_game_hopper_globals.m_configuration.hopper_configuration_count)
+    if (hopper_index < multiplayer_game_hopper_globals.m_configuration.hopper_configuration_count)
     {
-        result = g_multiplayer_game_hopper_globals.m_configuration.hopper_configurations[hopper_index].get_hopper_identifier();
+        result = multiplayer_game_hopper_globals.m_configuration.hopper_configurations[hopper_index].get_hopper_identifier();
         if (result == 0xFFFF)
             result = 0xFFFF;
     }

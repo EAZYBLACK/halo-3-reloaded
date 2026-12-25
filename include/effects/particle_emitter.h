@@ -89,7 +89,7 @@ typedef char particle_emitter_properties_size[(sizeof(c_particle_emitter::s_prop
 typedef char particle_emitter_size[(sizeof(c_particle_emitter) == 0x90) ? 1 : -1];
 
 
-extern "C" c_particle g_particle_emitter_gpu_scratch_particle;
+extern "C" c_particle working_particle;
 extern "C" float particle_emitter_calc_matrix(c_particle_emitter *emitter, const c_particle_emitter_definition *definition,
     const c_particle_system *system, const c_particle_state_list *states);
 

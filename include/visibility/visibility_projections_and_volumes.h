@@ -18,7 +18,6 @@ bool visibility_project_connected_points_clipped(const visibility_projection *pr
 
 #include <vectorintrinsics.h>
 
-extern "C" const float visibility_projections_and_volumes_minus_one;
 extern const float visibility_projections_and_volumes_zero;
 // Tests a sphere against six planes using VMX vector intrinsics.
 extern "C" long visibility_volume_test_sphere_planes(const __vector4 *planes, const real_point3d *center, float radius);

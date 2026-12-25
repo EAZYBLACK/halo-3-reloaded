@@ -2,7 +2,7 @@
 // @address 0x83f61c g_rasterizer_current_z_buffer_mode
 // @address 0x8e66f0 g_rasterizer_device
 // @address 0x83f624 g_rasterizer_alpha_blend_mode
-// @address 0x808d30 g_water_composite_shading_constants
+// @address 0x808d30 g_player_window_constants
 // @address 0x1201fe0 g_water_new_interaction_events
 // @address 0x32f30 k_real_constants_minus_one
 // @compiler xdk6021
@@ -97,7 +97,7 @@ long g_water_new_interaction_event_count = 0;
 #include "rasterizer/xenon/xenon_matrix.h"
 #include "sky_atm/sky_atm_parameters_types.h"
 
-real_vector4d g_water_composite_shading_constants;
+real_vector4d g_player_window_constants;
 
 __declspec(thread) s_new_interaction_event *g_water_new_interaction_events;
 
@@ -312,8 +312,8 @@ static long g_water_ripple_event_counts[2];
 #define WATER_RIPPLE_BUFFER_INDEX g_water_ripple_render_state.ripple_buffer_index
 #else
 static long g_new_ripple_buffer_index;
-#define WATER_RIPPLE_DEPTH_BIAS g_rasterizer_depth_bias
-#define WATER_RIPPLE_WRITE_INDEX g_water_ripple_write_index
+#define WATER_RIPPLE_DEPTH_BIAS g_zero
+#define WATER_RIPPLE_WRITE_INDEX g_ripple_particle_count
 #define WATER_RIPPLE_BUFFER_INDEX g_new_ripple_buffer_index
 #endif
 // @address 0x8478b0 g_new_ripple_buffer
@@ -356,8 +356,8 @@ extern "C" {
 long g_last_ripple_add_time = -1;
 
 // @address 0x8470a4 g_water_render_structure_part_count
-// @address 0x8e674c g_water_ripple_write_index
-int g_water_ripple_write_index;
+// @address 0x8e674c g_ripple_particle_count
+int g_ripple_particle_count;
 }
 
 // @address 0x461b00 ?initialize_for_new_map@c_water_renderer@@SAXXZ
@@ -365,7 +365,7 @@ void c_water_renderer::initialize_for_new_map()
 {
     water_interaction_events_dispose();
     g_water_render_structure_part_count = 0;
-    g_water_ripple_write_index = 0;
+    g_ripple_particle_count = 0;
 #if !defined(_XBOX) || defined(__clang__)
     g_new_ripple_buffer_index = 0;
 #endif
@@ -992,8 +992,8 @@ extern "C" {
 #if !defined(_XBOX) || defined(__clang__)
 byte g_water_refraction_enabled = 1;
 #endif
-// @address 0x74cdcb g_water_interaction_enabled
-bool g_water_interaction_enabled = true;
+// @address 0x74cdcb render_water_interaction_on
+bool render_water_interaction_on = true;
 // @address 0x7572f8 g_water_tessellation_primitive_type
 long g_water_tessellation_primitive_type = 17;
 // @address 0x213e8 k_water_tessellation_primitive_counts
@@ -1105,13 +1105,13 @@ static __forceinline bool render_water_interaction_recent()
 extern "C" {
 // @address 0x1152680 g_xm_view_proj_inv
 real_vector4d g_xm_view_proj_inv[4];
-// @address 0x75a244 g_render_far_plane
-// @address 0x8478f8 g_water_camera_in_water
+// @address 0x75a244 global_z_far
+// @address 0x8478f8 g_is_underwater
 #if !defined(_XBOX) || defined(__clang__)
-int g_water_camera_in_water = 0;
+int g_is_underwater = 0;
 #endif
-// @address 0x8e6745 g_water_wireframe_enabled
-unsigned char g_water_wireframe_enabled;
+// @address 0x8e6745 render_water_wireframe_enabled
+unsigned char render_water_wireframe_enabled;
 
 }
 
@@ -1128,7 +1128,7 @@ static __forceinline void render_water_set_pixel_shader_constant_f1(D3DDevice *d
 static __forceinline void render_water_get_z_planes(float *near_plane, float *far_plane)
 {
     *near_plane = global_z_near;
-    *far_plane = g_render_far_plane;
+    *far_plane = global_z_far;
 }
 
 static __forceinline void render_water_set_pixel_shader_constant_f(D3DDevice *device, unsigned int start_register,
@@ -1149,13 +1149,13 @@ static __forceinline void render_water_set_pixel_shader_constant_f(D3DDevice *de
 // @address 0x462b58 water_renderer_render_underwater_fog
 extern "C" void water_renderer_render_underwater_fog()
 {
-    if (g_water_camera_in_water)
+    if (g_is_underwater)
     {
         water_renderer_set_z_buffer_mode(_z_buffer_mode_off);
         water_renderer_set_cull_mode(_cull_mode_none);
         D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
         c_rasterizer::set_pixel_shader_constant(213, 4, g_xm_view_proj_inv);
-        c_rasterizer::set_pixel_shader_constant(218, 1, &g_water_composite_shading_constants);
+        c_rasterizer::set_pixel_shader_constant(218, 1, &g_player_window_constants);
 #if defined(_XBOX) && !defined(__clang__)
         c_rasterizer::set_pixel_shader_constant(219, 1, (const real_vector4d *)&g_camera_position);
         c_rasterizer::set_pixel_shader_constant(220, 1, &g_underwater_murkiness);
@@ -1195,28 +1195,28 @@ void c_water_renderer::render_shading()
     render_water_set_pixel_shader_constant_f(g_rasterizer_device, 217, depth_constants.n, 1);
     render_water_set_vertex_shader_constant_f(g_rasterizer_device, 134, g_water_ripple_apply_constants.shading_constants.n, 1);
     render_water_set_vertex_shader_constant_f(g_rasterizer_device, 133, render_water_ripple_register().n, 1);
-    render_water_set_pixel_shader_constant_f(g_rasterizer_device, 218, g_water_composite_shading_constants.n, 1);
+    render_water_set_pixel_shader_constant_f(g_rasterizer_device, 218, g_player_window_constants.n, 1);
 #if defined(_XBOX) && !defined(__clang__)
     render_water_set_pixel_shader_constant_f(g_rasterizer_device, 219, g_camera_position.n, 1);
-    D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 103, &g_water_camera_in_water, 1);
+    D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 103, &g_is_underwater, 1);
     render_water_set_pixel_shader_constant_f(g_rasterizer_device, 220, g_underwater_murkiness.n, 1);
     render_water_set_pixel_shader_constant_f(g_rasterizer_device, 221, g_underwater_fog_color.n, 1);
 #else
     const real_vector4d camera_position = { g_camera_position.x, g_camera_position.y, g_camera_position.z, 0.0f };
     const real_vector4d underwater_color = { g_underwater_fog_color.red, g_underwater_fog_color.green, g_underwater_fog_color.blue, 0.0f };
     render_water_set_pixel_shader_constant_f(g_rasterizer_device, 219, camera_position.n, 1);
-    D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 103, &g_water_camera_in_water, 1);
+    D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 103, &g_is_underwater, 1);
     render_water_set_pixel_shader_constant_f(g_rasterizer_device, 220, g_underwater_murkiness.n, 1);
     render_water_set_pixel_shader_constant_f(g_rasterizer_device, 221, underwater_color.n, 1);
 #endif
 
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
-    if (g_water_camera_in_water)
+    if (g_is_underwater)
         D3DDevice_SetRenderState_CullMode(g_rasterizer_device, 6);
     else
         D3DDevice_SetRenderState_CullMode(g_rasterizer_device, 2);
     D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
-    if (g_water_wireframe_enabled)
+    if (render_water_wireframe_enabled)
         D3DDevice_SetRenderState_FillMode(g_rasterizer_device, 37);
     if (g_water_refraction_enabled)
         render_cluster_parts(_entry_point_static_per_pixel, 3);
@@ -1266,7 +1266,7 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
     if (entry_point == 3 || entry_point == 4) {
         render_water_set_vertex_shader_constant_f(g_rasterizer_device, 133, render_water_ripple_register().n, 1);
 
-        int interaction_enabled = g_water_interaction_enabled && render_water_interaction_recent();
+        int interaction_enabled = render_water_interaction_on && render_water_interaction_recent();
         D3DDevice_SetVertexShaderConstantB(g_rasterizer_device, 101, &interaction_enabled, 1);
         D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 101, &interaction_enabled, 1);
         if (interaction_enabled) {
@@ -1709,7 +1709,7 @@ bool c_water_renderer::update_water_part_list()
     bool interaction_enabled = g_water_interaction_requested != 0;
     unsigned long refraction_enabled = g_water_refraction_requested != 0;
     BLAM_ASSUME(interaction_enabled <= 1 && refraction_enabled <= 1);
-    g_water_interaction_enabled = interaction_enabled;
+    render_water_interaction_on = interaction_enabled;
     g_water_refraction_enabled = (unsigned char)refraction_enabled;
     c_structure_renderer::update_water_structure_part_list(g_water_render_structure_part_indices, &g_water_render_structure_part_count);
     bool result = true;
@@ -1763,8 +1763,8 @@ bool c_water_renderer::update_water_part_list()
         scale_vector3d(&g_water_ripple_apply_constants.shading_direction, scale, &g_water_ripple_apply_constants.shading_direction);
     }
     long material_name;
-    g_water_camera_in_water = scenario_position_underwater(&camera->position, 0, &material_name);
-    if (g_water_camera_in_water)
+    g_is_underwater = scenario_position_underwater(&camera->position, 0, &material_name);
+    if (g_is_underwater)
     {
         const real_rgb_color *const &default_color = &render_water_default_material_color;
         const void *const &scenario_address = global_scenario;

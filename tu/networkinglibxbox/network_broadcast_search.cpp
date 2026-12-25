@@ -16,7 +16,7 @@
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
 #include "networking/network_time_types.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 #include "cseries/crt_xdk.h"
 #include "networking/messages/network_message_broadcast_reply.h"
 #include "networking/messages/network_messages_out_of_band.h"

@@ -36,9 +36,9 @@ extern "C" void simulation_camera_update_encode(c_bitstream *stream, const s_sim
 bool simulation_encoding_point_within_world(const real_point3d *point);
 
 struct real_bounds;
-extern "C" const real_bounds k_simulation_node_space_bounds[][3];
+extern "C" const real_bounds k_node_space_bounds[][3];
 
 union long_point3d;
-extern "C" const long_point3d k_quantized_point_neighbor_offsets[14];
+extern "C" const long_point3d wiggle_table[14];
 
 #endif // SIMULATION_SIMULATION_ENCODING_H

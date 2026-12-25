@@ -261,8 +261,8 @@ static void bot_log(const char *msg)
 
 static unsigned long bot_time_ms(void)
 {
-    if (g_network_time_globals.time_locked)
-        return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked)
+        return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 
@@ -1678,7 +1678,7 @@ static bool bot_has_los(const real_point3d &from, const real_point3d &to, long i
     delta.k = to.z - from.z;
     collision_result hit;
     memset(&hit, 0, sizeof(hit));
-    return !collision_test_vector(k_ai_line_of_sight_default_flags, false, &from, &delta, ignore_a, ignore_b, NONE, &hit);
+    return !collision_test_vector(k_perception_collision_flags, false, &from, &delta, ignore_a, ignore_b, NONE, &hit);
 }
 
 // How level the surface a ray hit is: 1 flat, 0 a wall. Ground steeper than a player can stand on (about 45
@@ -1686,7 +1686,7 @@ static bool bot_has_los(const real_point3d &from, const real_point3d &to, long i
 // or to land. (A surface that reports no direction counts as level.)
 static const float k_bot_steep = 0.72f;
 
-static const float k_bot_slip = 0.819f; // 35 degrees, the game's own limit for those (g_default_slip_surface_maximum_angle)
+static const float k_bot_slip = 0.819f; // 35 degrees, the game's own limit for those (k_minimum_slip_surface_slope)
 
 static float bot_hit_levelness(const collision_result &hit)
 {
@@ -5307,8 +5307,8 @@ static int obj_side_of(int abs, const player_datum *pl)
         const game_engine_infection_state &inf = ((game_engine_infection_engine_globals *)ge)->infection;
         return (inf.zombies & (1 << abs)) != 0 ? 100 : 101;
     }
-    if (ge && ge->game_engine_index == _game_engine_juggernaut && g_juggernaut_variant &&
-        g_juggernaut_variant->get_allied_against_juggernaut())
+    if (ge && ge->game_engine_index == _game_engine_juggernaut && juggernaut_variant &&
+        juggernaut_variant->get_allied_against_juggernaut())
     {
         const s_juggernaut_globals &js = ge->juggernaut();
         if (js.juggernaut_player_index != NONE)
@@ -6206,7 +6206,7 @@ static void obj_choose_vip(int abs, long my_handle, const real_point3d &my_pos, 
     s_vip_globals &vg = ge->vip();
     int des = (int)game_engine_team_index_to_team_designator((e_game_team)me.team);
     long my_vip = (des >= 0 && des < 8) ? vg.vip_player_index[des] : NONE;
-    bool zones = (g_game_engine_vip_variant && g_game_engine_vip_variant->get_destination_zones_enabled());
+    bool zones = (vip_variant && vip_variant->get_destination_zones_enabled());
     if (my_vip != NONE && my_vip == my_handle) {
         if (zones) {
             const c_destination_zone *zone = obj_selected_area(vg.zones);
@@ -6290,7 +6290,7 @@ static void obj_choose_juggernaut(int abs, long now_tick, s_bot_task *t)
         return;
     int jug = (int)(js.juggernaut_player_index & 0xFFFF);
     if (jug == abs) {
-        if (g_juggernaut_variant && g_juggernaut_variant->get_destination_zones_enabled()) {
+        if (juggernaut_variant && juggernaut_variant->get_destination_zones_enabled()) {
             const c_area *zone = obj_selected_area(js.zones);
             if (zone) {
                 real_point3d c;
@@ -6389,7 +6389,7 @@ static void obj_choose_infection(int abs, const real_point3d &my_pos, long now_t
         }
         return;
     }
-    if (g_infection_variant && g_infection_variant->m_safe_havens != 0) {
+    if (infection_variant && infection_variant->m_safe_havens != 0) {
         const c_area *haven = obj_selected_area(inf.safe_havens);
         if (haven) {
             real_point3d c;

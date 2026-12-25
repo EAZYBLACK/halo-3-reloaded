@@ -34,7 +34,7 @@ float compute_score_of_buckle_angles(const s_buckling_workspace *__restrict map,
     const real_matrix4x3 *max_depth_matrix, real_matrix4x3 *output_world_matrix);
 
 struct real_orientation;
-extern "C" real_orientation g_giant_scratch_orientations[255];
+extern "C" real_orientation s_giant_orientations[255];
 
 bool giant_ik_foot_chain(long object_index, real_point3d *point, float weight, long marker_name, float minimum_angle,
     float maximum_angle, long node_index, real_matrix4x3 *node_matrices);

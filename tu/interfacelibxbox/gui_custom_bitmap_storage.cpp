@@ -200,10 +200,10 @@ static __forceinline s_async_queue_element *gui_custom_bitmap_storage_free_list_
     while (!element)
     {
         internal_mutex_take(0);
-        if (g_async_globals.free_list)
+        if (async_globals.free_list)
         {
-            element = g_async_globals.free_list;
-            g_async_globals.free_list = g_async_globals.free_list->next;
+            element = async_globals.free_list;
+            async_globals.free_list = async_globals.free_list->next;
         }
         if (element)
             element->next = 0;
@@ -224,7 +224,7 @@ static __forceinline s_async_queue_element *gui_custom_bitmap_storage_free_list_
 long async_task_add_ex(e_async_priority priority, s_async_task *task, e_async_category category,
     e_async_completion (*work_callback)(s_async_task *), c_synchronized_long *done, bool block)
 {
-    g_async_globals.cached_tasks_in_queue++;
+    async_globals.cached_tasks_in_queue++;
     done->set(0);
 
     long task_id = NONE;

@@ -1,5 +1,5 @@
 // graphicslibxbox/rasterizer_dx9_dynamic_geometry.obj: from the records 0x16df18 0x183fa0 0x1859b8 0x18f488 0x18f648 0x18fdb8 0x18ff60 0x190048 0x190190 0x1902a0 0x1921a8 0x2a4d68 0x2a4e30 0x2a4f70 0x2a5340 0x2a5560 0x2a55e0 0x2a5658 0x44bc20 0x455ee8 0x4590a0 0x459200 0x4592c0 0x4595b0 0x459950 0x459a50 0x459b48 0x459d70 0x459e40
-// @address 0x75042c g_interface_aspect_ratio_scaling
+// @address 0x75042c g_aspect_ratio_scale
 // @address 0x757664 g_rasterizer_particle_submission_state
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x83f61c g_rasterizer_current_z_buffer_mode
@@ -262,7 +262,7 @@ void rasterizer_quad_screenspace_explicit(const point2d (&points)[4], unsigned l
         vertices[i].color = color;
     }
     calculate_aspect_ratio_scaling();
-    real_vector2d scale = g_interface_aspect_ratio_scaling;
+    real_vector2d scale = g_aspect_ratio_scale;
     rasterizer_scale_screen_vertices(vertices, 4, &scale);
     parameters.map_texture_scale[0].i = parameters.map_texture_scale[0].j = 1.0f;
     parameters.map_scale[0].i = parameters.map_scale[0].j = 1.0f;
@@ -336,8 +336,8 @@ void c_rasterizer::draw_fullscreen_quad()
 static __forceinline void rasterizer_dx9_dynamic_geometry_set_z_buffer_off()
 {
     float scale = 1.0f;
-    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_rasterizer_depth_bias };
-    union { float as_float; unsigned long as_dword; } depth_bias = { g_rasterizer_depth_bias };
+    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_zero };
+    union { float as_float; unsigned long as_dword; } depth_bias = { g_zero };
 
     if (g_rasterizer_use_floating_point_z_buffer)
         scale = -1.0f;

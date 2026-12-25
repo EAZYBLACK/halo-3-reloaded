@@ -45,7 +45,7 @@
 // v_data preserves independent access to the QoS datum array during deletion.
 extern "C" {
 #include "networking/logic/logic_qos_reply_globals.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 // XNetQosRelease uses the transport QoS result layout.
 #include "xbox/xnet_services.h"
 

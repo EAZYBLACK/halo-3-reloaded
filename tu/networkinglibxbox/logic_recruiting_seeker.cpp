@@ -52,7 +52,7 @@ class c_matchmaking_quality;
 
 
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 #include "networking/network_time_access.h"
 typedef char recruiting_search_size[(sizeof(s_recruiting_session_search) == 0x2e0) ? 1 : -1];
 typedef char recruiting_search_query_offset[(offsetof(s_recruiting_session_search, online_query) == 0xb8) ? 1 : -1];

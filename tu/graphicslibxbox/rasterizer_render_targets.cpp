@@ -1000,8 +1000,8 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
 }
 
 extern "C" {
-// @tu0-address 0x8c4688 g_rasterizer_viewport_offset
-real_vector2d g_rasterizer_viewport_offset;
+// @tu0-address 0x8c4688 c_rasterizer::g_tiling_viewport_offset
+real_vector2d c_rasterizer::g_tiling_viewport_offset;
 // @address 0x161f60 D3DDevice_SetViewportF
 }
 // @address 0x161e60 ?set_viewport@c_rasterizer@@SAXABTrectangle2d@@MM@Z
@@ -1028,7 +1028,7 @@ void c_rasterizer::set_viewport(union rectangle2d const &p0, float p1, float p2)
     fvp[5] = 1.0f;
     fvp[2] = (float)(unsigned int)w;
     fvp[3] = (float)(unsigned int)h;
-    fvp[0] = (float)(unsigned int)x0 + g_rasterizer_viewport_offset.i;
-    fvp[1] = (float)(unsigned int)y0 + g_rasterizer_viewport_offset.j;
+    fvp[0] = (float)(unsigned int)x0 + c_rasterizer::g_tiling_viewport_offset.i;
+    fvp[1] = (float)(unsigned int)y0 + c_rasterizer::g_tiling_viewport_offset.j;
     D3DDevice_SetViewportF(c_rasterizer::get_device(), vp);
 }

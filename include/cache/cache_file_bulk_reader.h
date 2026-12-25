@@ -21,6 +21,6 @@ extern "C" void cache_file_bulk_reader_update_hash_state(s_sound_cache_hash_stat
 
 class c_asynchronous_io_arena;
 
-extern "C" c_asynchronous_io_arena g_asynchronous_io_arena;
+extern "C" c_asynchronous_io_arena g_cache_file_io_arena;
 
 #endif // CACHE_CACHE_FILE_BULK_READER_H

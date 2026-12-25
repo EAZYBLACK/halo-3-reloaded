@@ -112,7 +112,7 @@ bool flight_test_points(const real_point3d *start,const real_point3d *end,long f
  bool again=true;
  bool result=true;
  real_point3d point;
- s_collision_test_flags flags=k_flying_vehicle_collision_flags;
+ s_collision_test_flags flags=k_movement_collision_flags;
  flags.object_flags&=~4ul;
  while(again && count<4)
  {

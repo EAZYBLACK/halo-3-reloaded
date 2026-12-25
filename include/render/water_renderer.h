@@ -6,7 +6,7 @@
 enum e_entry_point;
 struct s_render_geometry;
 struct geometry_material;
-void water_renderer_render_tessellation(bool enabled);
+extern "C" void water_renderer_render_tessellation(bool enabled);
 
 class c_water_renderer
 {

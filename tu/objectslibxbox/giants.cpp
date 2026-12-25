@@ -87,8 +87,8 @@ const float k_giant_elevation_delta_bias = 1.0f;
 const float k_real_max = FLT_MAX;
 const float k_real_min = -FLT_MAX;
 
-// @address 0x11bcbfc g_giant_elevation_include_lowest_foot
-unsigned char g_giant_elevation_include_lowest_foot;
+// @address 0x11bcbfc k_maxd_favour_lowest
+unsigned char k_maxd_favour_lowest;
 }
 struct s_data_array;
 class c_havok_component;
@@ -395,7 +395,7 @@ extern "C" void giant_update_elevation(long object_index, float factor)
         elevation_delta += delta;
         ++count;
     }
-    if (g_giant_elevation_include_lowest_foot && minimum != k_real_max)
+    if (k_maxd_favour_lowest && minimum != k_real_max)
     {
         float delta = elevation - minimum;
         elevation_delta += delta;
@@ -477,7 +477,7 @@ bool giant_find_ground_point(long giant_index, union real_point3d const *foot_po
         *vector_out = vector;
     *ground_out = *foot_point;
     collision_result collision;
-    if (collision_test_vector(k_collision_test_structure, 0, &start, &vector, giant_index, -1, -1, &collision))
+    if (collision_test_vector(_collision_test_structure_geometry_flags, 0, &start, &vector, giant_index, -1, -1, &collision))
     {
         float maximum = giant->object.relative_position.z + definition->max_vertical_reach;
         float minimum = giant->object.relative_position.z - definition->max_vertical_reach;
@@ -872,10 +872,10 @@ bool giant_ik_foot_chain(long giant_index, real_point3d *target_point, float wei
     }
     return result;
 }
-// @address 0x827600 g_giant_scratch_orientations
+// @address 0x827600 s_giant_orientations
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" {
-real_orientation g_giant_scratch_orientations[255];
+real_orientation s_giant_orientations[255];
 }
 #endif
 // @rdata 0x8202496c
@@ -918,7 +918,7 @@ bool giant_solve_future_marker_position(long giant_index, long marker_index, lon
                 if (model->render_model_index != -1)
                 {
                 const render_model_definition *render_model = (const render_model_definition *)tag_get(0, model->render_model_index);
-                real_orientation *orientations = g_giant_scratch_orientations;
+                real_orientation *orientations = s_giant_orientations;
                 object_initialize_node_orientations((s_objects_element_array *)render_model, render_model->nodes.count, (char (*)[32])orientations);
                 channel->apply_weighted_node_orientations_at_playback_ratio(
                     render_model, ratio, 1.0f, 0, render_model->nodes.count, orientations, 0, giant_index);
@@ -1230,7 +1230,7 @@ void giant_find_pathfinding_location(
         point_from_line3d(&start, global_up3d, 0.4f, &start);
         real_vector3d vector;
         scale_vector3d(global_down3d, 4.0f, &vector);
-        if (collision_test_vector(k_biped_ground_collision_flags, 0, &start, &vector, -1, -1, -1, &collision))
+        if (collision_test_vector(_collision_test_pathfinding_flags, 0, &start, &vector, -1, -1, -1, &collision))
         {
             giant->pathfinding_point = collision.point;
             giant->pathfinding_structure_index = (short)collision.structure_bsp_index;

@@ -38,7 +38,7 @@
 #include "camera/flying_camera.h"
 #include "memory/tls_globals.h"
 #include "camera/observer_globals_types.h"
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 
 #include "cseries/cseries.h"
 // @address 0xd18b8 ?euler_angles2d_from_vector3d@@YAPATreal_euler_angles2d@@PAT1@PBTreal_vector3d@@@Z
@@ -73,7 +73,7 @@ public:
 
 extern "C"
 {
-// @address 0x764640 g_debug_camera_speed
+// @address 0x764640 g_director_camera_speed_scale
 
 // @address 0x7b3a1c g_flying_camera_min_field_of_view
 float g_flying_camera_min_field_of_view = 0.017453292f;
@@ -127,7 +127,7 @@ e_camera_mode c_flying_camera::get_type() const
 
 __forceinline float c_flying_camera::get_field_of_view() const
 {
-    return m_flags.test(_zoomed) ? g_camera_globals.flying_camera_zoomed_field_of_view * k_flying_camera_radians_per_degree : g_observer_default_field_of_view;
+    return m_flags.test(_zoomed) ? g_camera_globals.flying_camera_zoomed_field_of_view * k_flying_camera_radians_per_degree : k_default_horizontal_field_of_view;
 }
 
 static __forceinline void flying_camera_get_input_state(e_controller_index controller_index, s_game_input_state **input_state)
@@ -196,10 +196,10 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             }
 
             if (director_get(user_index)->get_type() == 5)
-                movement_scale *= (float)k_flying_camera_editor_speeds[g_flying_camera_editor_speed_index] * g_debug_camera_speed;
+                movement_scale *= (float)k_flying_camera_editor_speeds[g_flying_camera_editor_speed_index] * g_director_camera_speed_scale;
         }
 
-        movement_scale *= g_debug_camera_speed;
+        movement_scale *= g_director_camera_speed_scale;
         movement_scale *= settings.flying_camera_speed;
 
         real_point3d position = m_position;
@@ -282,9 +282,9 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         if (use_old_controls)
         {
             if (input_state->abstract_gamepad_buttons[2].down_frames() != 0)
-                g_debug_camera_speed *= 1.03f;
+                g_director_camera_speed_scale *= 1.03f;
             else if (input_state->abstract_gamepad_buttons[3].down_frames() != 0)
-                g_debug_camera_speed *= 0.97087383f;
+                g_director_camera_speed_scale *= 0.97087383f;
         }
 
         if (input_state->abstract_gamepad_buttons[9].down_frames() == 1)
@@ -299,7 +299,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             real_vector3d delta;
             vector_from_points3d(&m_position, &position, &delta);
             s_collision_test_flags test_flags;
-            const s_collision_test_flags *base_flags = &k_collision_test_structure_and_water;
+            const s_collision_test_flags *base_flags = &_collision_test_environment_flags;
             test_flags.collision_flags = base_flags->collision_flags | 0x100004;
             test_flags.object_flags = base_flags->object_flags | 1;
             float distance = (float)fabs((double)sqrtf(delta.i * delta.i + (delta.j * delta.j + delta.k * delta.k)));
@@ -340,7 +340,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             real_vector3d ray;
             vector3d_from_euler_angles2d(&ray, &m_orientation);
             scale_vector3d(&ray, 2000.0f, &ray);
-            if (collision_test_vector(k_collision_test_camera, false, &position, &ray, -1, -1, -1, &collision) && valid_world_real_point3d(&collision.point))
+            if (collision_test_vector(_collision_test_for_vehicles_flags, false, &position, &ray, -1, -1, -1, &collision) && valid_world_real_point3d(&collision.point))
             {
                 result->timer = MAX(k_flying_camera_one, collision.fraction * 50.0f);
                 position.x = collision.point.x - ray.i * 0.0005f;

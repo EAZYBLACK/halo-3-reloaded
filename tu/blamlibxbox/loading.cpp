@@ -39,8 +39,8 @@
 
 struct s_cache_files_windows_load_status;
 extern "C" {
-// @address 0x7fc66c g_loading_progress
-loading_progress_globals g_loading_progress = {};
+// @address 0x7fc66c loading_globals
+loading_progress_globals loading_globals = {};
 }
 
 // @address 0x8b8f38 g_loading_map_path_cache
@@ -183,25 +183,25 @@ static const float k_loading_progress_epsilon = 0.0001f;
 
 void loading_update_progress(unsigned int units)
 {
-    if (!g_loading_progress.visible) return;
-    if ((unsigned long)g_loading_progress.stage > 2) return;
+    if (!loading_globals.visible) return;
+    if ((unsigned long)loading_globals.stage > 2) return;
     float weight[3][2] = { {0.0f, 8388608.0f}, {8388608.0f, 16777216.0f}, {8388608.0f, 16777216.0f} };
-    float maximum = g_loading_progress.maximum[g_loading_progress.stage];
+    float maximum = loading_globals.maximum[loading_globals.stage];
     float value = (float)units;
-    g_loading_progress.maximum[g_loading_progress.stage] = value > maximum ? value : maximum;
-    g_loading_progress.current[g_loading_progress.stage] = value;
+    loading_globals.maximum[loading_globals.stage] = value > maximum ? value : maximum;
+    loading_globals.current[loading_globals.stage] = value;
     float total = 0.0f;
     float loaded = 0.0f;
     for (unsigned long i = 0; i < 3; i++) {
         float w = weight[i][g_utility_drive_mounted];
-        total += g_loading_progress.maximum[i] * (1.0f / w);
-        loaded += g_loading_progress.current[i] * (1.0f / w);
+        total += loading_globals.maximum[i] * (1.0f / w);
+        loaded += loading_globals.current[i] * (1.0f / w);
     }
     if (total > k_loading_progress_epsilon) {
-        g_loading_progress.progress = 1.0f - loaded / total;
+        loading_globals.progress = 1.0f - loaded / total;
         return;
     }
-    g_loading_progress.progress = 0.0f;
+    loading_globals.progress = 0.0f;
 }
 // @address 0x200650 main_load_map_with_insertion_point
 extern "C" long main_load_map_with_insertion_point(short progress,const char *path,long type)
@@ -230,8 +230,8 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
             cache_files_copy_map(path,level);
         if (full) {
             long total = cache_files_individual_map_size(path);
-            if (g_loading_progress.visible) {
-                g_loading_progress.stage = 0;
+            if (loading_globals.visible) {
+                loading_globals.stage = 0;
                 loading_update_progress((unsigned int)total);
             }
             float one = 1.0f;
@@ -249,9 +249,9 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
                 main_loop_pregame();
                 state = cache_files_get_file_status(path);
             } while (state == 2 || state == 1 || state == 0);
-            if (g_loading_progress.visible) {
+            if (loading_globals.visible) {
                 loading_update_progress(0);
-                g_loading_progress.stage = (unsigned long)-1;
+                loading_globals.stage = (unsigned long)-1;
             }
             state = cache_files_get_file_status(path);
         }

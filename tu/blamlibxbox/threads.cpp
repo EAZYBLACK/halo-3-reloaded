@@ -65,8 +65,8 @@ static __forceinline bool threads_rasterizer_thread_owns_device() { return g_thr
 
 
 extern "C" {
-// @address 0x7fc04c g_first_exception_tick_count
-unsigned long g_first_exception_tick_count;
+// @address 0x7fc04c g_exception_time
+unsigned long g_exception_time;
 }
 
 static __forceinline bool threads_section_owned_by_current_thread(c_restricted_section *section)
@@ -165,14 +165,14 @@ extern "C" void build_exception_information(_EXCEPTION_POINTERS *exception_point
 // @address 0x1bcc20 cache_exception_information
 extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_pointers)
 {
-    if (g_first_exception_flag.set(1) == 0)
+    if (g_exception_caching_in_progress.set(1) == 0)
     {
-        long state = g_main_crash_data.state.peek();
+        long state = g_exception_information.state.peek();
         if (state == 0)
         {
-            build_exception_information(exception_pointers, &g_main_crash_data);
-            g_main_crash_data.state.set(1);
-            g_first_exception_tick_count = GetTickCount();
+            build_exception_information(exception_pointers, &g_exception_information);
+            g_exception_information.state.set(1);
+            g_exception_time = GetTickCount();
         }
     }
 }

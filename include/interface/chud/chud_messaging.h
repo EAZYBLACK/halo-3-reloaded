@@ -30,6 +30,6 @@ class c_chud_messaging_manager;
 extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager *messaging_manager, long user_index);
 extern "C" long chud_messaging_manager_get_new_medal_index(c_chud_messaging_manager *manager);
 
-extern "C" unsigned char g_chud_preserve_state_messages;
+extern "C" unsigned char chud_debug_messages;
 
 #endif // INTERFACE_CHUD_CHUD_MESSAGING_H

@@ -2100,7 +2100,7 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference start
  }
  if (!extra_clear) {
   collision_result collision;
-  s_collision_test_flags flags = alternate ? k_ai_alternate_collision_flags : k_ai_line_of_sight_default_flags;
+  s_collision_test_flags flags = alternate ? k_perception_early_out_collision_flags : k_perception_collision_flags;
   if (skip_objects) flags.object_flags &= ~4u;
   if (!collision_test_line(flags, start, end, ignore_a, ignore_b, &collision)) clear = true;
   else { fraction = collision.fraction; object_index = collision.object_index; clear = false; }
@@ -2203,10 +2203,10 @@ static const float k_ai_avoidance_angles[8] = { 0.0f, 0.785398185f, 1.57079637f,
 static const float k_ai_avoidance_distances[4] = { 0.7f, 1.0f, 3.402823466e+38f, 1.57079637f };
 // @rdata-end
 
-// @address 0x7e5ec4 sense_elevation_scale
-float sense_elevation_scale = 0.052359879f;
-// @address 0x7e6a04 avoidance_elevations
-float avoidance_elevations[2] = { 0.52359879f, 0.959931076f };
+// @address 0x7e5ec4 sense_ray_divergence
+float sense_ray_divergence = 0.052359879f;
+// @address 0x7e6a04 avoidance_ray_angles
+float avoidance_ray_angles[2] = { 0.52359879f, 0.959931076f };
 // @address 0x8c3bc0 avoidance_rays
 vector_avoidance_ray avoidance_rays[8][2];
 // @address 0x8c3d80 avoidance_directions
@@ -2234,8 +2234,8 @@ extern "C" void actor_move_initialize(void)
     {
         float angle_sine = ai_avoidance_sine(k_ai_sense_angles[i]);
         float angle_cosine = ai_avoidance_cosine(k_ai_sense_angles[i]);
-        float elevation_sine = ai_avoidance_sine(k_ai_sense_elevations[i] * sense_elevation_scale);
-        float elevation_cosine = ai_avoidance_cosine(k_ai_sense_elevations[i] * sense_elevation_scale);
+        float elevation_sine = ai_avoidance_sine(k_ai_sense_elevations[i] * sense_ray_divergence);
+        float elevation_cosine = ai_avoidance_cosine(k_ai_sense_elevations[i] * sense_ray_divergence);
         sense_rays[i].length = k_ai_sense_ray_weight;
         sense_rays[i].offset.i = 0.0f;
         sense_rays[i].offset.j = k_ai_avoidance_ray_weight * k_ai_sense_distances[i] * angle_cosine;
@@ -2247,8 +2247,8 @@ extern "C" void actor_move_initialize(void)
 
     for (short i = 0; i < 2; i++)
     {
-        float elevation_sine = ai_avoidance_sine(avoidance_elevations[i]);
-        float elevation_cosine = ai_avoidance_cosine(avoidance_elevations[i]);
+        float elevation_sine = ai_avoidance_sine(avoidance_ray_angles[i]);
+        float elevation_cosine = ai_avoidance_cosine(avoidance_ray_angles[i]);
         for (short j = 0; j < 8; j++)
         {
             float angle_sine = ai_avoidance_sine(k_ai_avoidance_angles[j]);
@@ -2519,7 +2519,7 @@ bool ai_test_ballistic_line_of_fire(long actor_index, const real_point3d *origin
     bool clear = true;
     line_of_fire_pill pills[32];
     short pill_count = ai_find_line_of_fire_friend_pills(actor_index, 32, pills);
-    s_collision_test_flags flags = k_ai_alternate_collision_flags;
+    s_collision_test_flags flags = k_perception_early_out_collision_flags;
     if (in_vehicle)
         flags.object_flags &= ~4u;
     speed *= 0.9f;
@@ -2820,9 +2820,9 @@ static inline s_collision_test_flags collisions_test_flags_new(unsigned long col
 }
 
 // @address 0x71eb78 ??__Ek_ai_alternate_collision_flags@@YAXXZ
-s_collision_test_flags k_ai_alternate_collision_flags = collisions_test_flags_new(
-    k_ai_line_of_sight_default_flags.collision_flags | 0x10000,
-    k_ai_line_of_sight_default_flags.object_flags);
+s_collision_test_flags k_perception_early_out_collision_flags = collisions_test_flags_new(
+    k_perception_collision_flags.collision_flags | 0x10000,
+    k_perception_collision_flags.object_flags);
 #if defined(_XBOX) && !defined(__clang__)
 s_ai_debug_throttled_global g_ai_debug_throttled_global = { 5, &tls_actor_globals()->fast_and_dumb_ai };
 #else

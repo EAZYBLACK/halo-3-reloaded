@@ -31,8 +31,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82825548	-	0	0	g_water_cluster_part_indices	0	graphicslibxbox 360cache_release:render_water.obj
 0x828368cc	-	0	0	g_command_buffer_device	0	graphicslibxbox 360cache_release:rasterizer_xenon_main.obj
 0x82897e18	0x8286cd2c	6	6	?global_script_context@@3Uai_script_context@@A	0	ailibxbox 360cache_release:ai_script.obj
-0x828c4688	-	0	0	g_rasterizer_viewport_offset	0	graphicslibxbox 360cache_release:rasterizer_render_targets.obj
-0x828c4713	-	0	0	g_main_render_force_default_tuning	0	blamlibxbox 360cache_release:main_render.obj
-0x828c48b8	-	0	0	g_lens_flare_previous_frame_texture_flags	0	graphicslibxbox 360cache_release:render_lens_flares.obj
+0x828c4688	-	0	0	c_rasterizer::g_tiling_viewport_offset	0	graphicslibxbox 360cache_release:rasterizer_render_targets.obj
+0x828c4713	-	0	0	c_performance_throttles::m_ignore_predefined_performance_throttles	0	blamlibxbox 360cache_release:main_render.obj
+0x828c48b8	-	0	0	c_render_flags::g_last_frame	0	graphicslibxbox 360cache_release:render_lens_flares.obj
 0x831db514	0x82ac12d4	1	1	__mbctype_initialized	0	<common>
 0x82050be8	-	0	0	??_7c_main_menu_screen_widget@@6B@	0	interfacelibxbox 360cache_release:user_interface_window_manager.obj

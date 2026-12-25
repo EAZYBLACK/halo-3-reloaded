@@ -15,7 +15,7 @@ struct s_network_time_globals
 };
 
 // Network time override storage at 0x828c447c (owner operations in network_globals.cpp).
-extern "C" s_network_time_globals g_network_time_globals;
+extern "C" s_network_time_globals network_time_globals;
 
 typedef char s_network_time_override_time_locked_offset[(offsetof(s_network_time_globals, time_locked) == 0) ? 1 : -1];
 typedef char s_network_time_locked_timestamp_override_time_locked_timestamp_offset[(offsetof(s_network_time_globals, time_locked_timestamp) == 4) ? 1 : -1];

@@ -9,7 +9,7 @@ extern "C" { unsigned char havok_component_is_active(c_havok_component *componen
 #include "multithreading/registered_thread_index.h"
 #include "math/real_math_constants.h"
 extern "C" {
-extern bool havok_collision_damage_disabled;
+extern bool disable_expensive_physics_rebuilding;
 }
 
 #endif // PHYSICS_HAVOK_COLLISION_DAMAGE_EXTERNS_H

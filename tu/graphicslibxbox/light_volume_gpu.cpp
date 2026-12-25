@@ -219,7 +219,7 @@ __forceinline c_beam_gpu::s_row *c_beam_gpu::s_row::get(long row_index)
 }
 
 
-// @address 0x7dfd54 g_light_volume_gpu_buffer
+// @address 0x7dfd54 c_light_volume_gpu::x_overall_storage
 
 inline c_light_volume_gpu::s_layout::s_layout() :
     position(0, 0),
@@ -241,7 +241,7 @@ extern "C" void light_volume_gpu_initialize_for_game(void)
 {
     g_light_volume_gpu_data = data_new("c_light_volume_gpu", 160, 16, 0, (c_allocation_base *)&g_light_volume_gpu_main_allocator);
     g_light_volume_gpu_data = data_new("c_light_volume_gpu::s_row", 160, 12, 0, (c_allocation_base *)&g_light_volume_gpu_row_allocator);
-    common_gpu_vertex_buffer *configuration = &g_light_volume_gpu_buffer;
+    common_gpu_vertex_buffer *configuration = &c_light_volume_gpu::x_overall_storage;
     int stride = rasterizer_vertex_get_stride_from_declaration(&g_rasterizer_vertex_buffer_declarations[configuration->format]);
     int size = stride;
     const int *dimensions = &configuration->element_size;
@@ -577,13 +577,13 @@ void c_beam_gpu::initialize_shaders()
 }
 
 // c_beam_states: the per-pass state block the GPU walks the volumes with
-// @address 0x8e6488 k_beam_states_initial_flags
+// @address 0x8e6488 c_beam_states::x_force_used_states
 
 extern "C" {
-// @address 0x8e68a5 g_gpu_particle_block_until_idle
-unsigned char g_gpu_particle_block_until_idle;
-// @address 0x8e68a6 g_beam_gpu_block_until_idle
-unsigned char g_beam_gpu_block_until_idle;
+// @address 0x8e68a5 c_light_volume_gpu::x_debug_synchronous
+unsigned char c_light_volume_gpu::x_debug_synchronous;
+// @address 0x8e68a6 c_beam_gpu::x_debug_synchronous
+unsigned char c_beam_gpu::x_debug_synchronous;
 }
 // c_beam_states: the per-pass state block the GPU walks the volumes with
 static __forceinline const c_beam_system *beam_gpu_get_system(const c_beam *beam)
@@ -609,9 +609,9 @@ inline s_beam_gpu_target_table::s_beam_gpu_target_table() :
 
 extern "C" {
 
-// @address 0x7dff68 g_beam_gpu_buffer
+// @address 0x7dff68 c_beam_gpu::x_overall_storage
 #if !defined(_XBOX) || defined(__clang__)
-common_gpu_vertex_buffer g_beam_gpu_buffer = { 0x1d, 0x10, 0xa0 };
+common_gpu_vertex_buffer c_beam_gpu::x_overall_storage = { 0x1d, 0x10, 0xa0 };
 #endif
 
 // @address 0x7dffb0 g_beam_gpu_target_table
@@ -636,7 +636,7 @@ void beam_gpu_set_buffer_address(void *value)
     if (value != g_beam_gpu_buffer_address && value != 0)
     {
         g_beam_gpu_buffer_address = value;
-        common_gpu_vertex_buffer_set_address(&g_beam_gpu_buffer, value);
+        common_gpu_vertex_buffer_set_address(&c_beam_gpu::x_overall_storage, value);
         s_gpu_target_table<4> *table = (s_gpu_target_table<4> *)g_beam_gpu_target_table;
         for (unsigned int entry_index = 0; entry_index < 4; entry_index++)
         {
@@ -655,7 +655,7 @@ void c_beam_gpu::frame_advance_all(float elapsed_time)
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
         c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
-        ::c_rasterizer::set_vertex_stream(&g_beam_gpu_buffer);
+        ::c_rasterizer::set_vertex_stream(&c_beam_gpu::x_overall_storage);
         ((s_gpu_constant_table_base *)&g_beam_gpu_update_shader.vertex_shader.constants)->own_constants();
         c_rasterizer::set_vertex_shader(
             TAG_GET('vtsh', const c_rasterizer_vertex_shader, g_beam_gpu_update_shader.vertex_shader.shader_reference->index),
@@ -665,7 +665,7 @@ void c_beam_gpu::frame_advance_all(float elapsed_time)
         c_rasterizer::set_pixel_shader(
             TAG_GET('pixl', const c_rasterizer_pixel_shader, g_beam_gpu_update_shader.pixel_shader.shader_reference->index),
             _entry_point_default);
-        D3DDevice_BeginExport(c_rasterizer::get_device(), 0, g_beam_gpu_buffer.get_d3d_buffer(), 0);
+        D3DDevice_BeginExport(c_rasterizer::get_device(), 0, c_beam_gpu::x_overall_storage.get_d3d_buffer(), 0);
         s_gpu_constant_table_base *constant_table = (s_gpu_constant_table_base *)&g_beam_gpu_update_shader.vertex_shader.constants;
         ((c_rasterizer_constant_table_ref const *)constant_table)
             ->set_constants(
@@ -685,7 +685,7 @@ void c_beam_gpu::frame_advance_all(float elapsed_time)
             if (datum->m_row_head != -1)
                 datum->frame_advance(&states);
         }
-        D3DDevice_EndExport(c_rasterizer::get_device(), 0, g_beam_gpu_buffer.get_d3d_buffer(), 0);
+        D3DDevice_EndExport(c_rasterizer::get_device(), 0, c_beam_gpu::x_overall_storage.get_d3d_buffer(), 0);
         ((s_gpu_constant_table_base *)&g_beam_gpu_update_shader.vertex_shader.constants)->disown_constants();
         ((s_gpu_constant_table_base *)&g_beam_gpu_update_shader.pixel_shader.constants)->disown_constants();
         g_game_state_render_fence = D3DDevice_InsertFence(c_rasterizer::get_device());
@@ -796,7 +796,7 @@ extern "C" void beam_gpu_initialize_for_game(void)
 {
     g_beam_gpu_data = data_new("c_beam_gpu", 160, 16, 0, (c_allocation_base *)&g_beam_gpu_allocator);
     g_beam_gpu_data = data_new("c_beam_gpu::s_row", 160, 12, 0, (c_allocation_base *)&g_beam_gpu_row_allocator);
-    common_gpu_vertex_buffer *configuration = &g_beam_gpu_buffer;
+    common_gpu_vertex_buffer *configuration = &c_beam_gpu::x_overall_storage;
     int stride = rasterizer_vertex_get_stride_from_declaration(&g_rasterizer_vertex_buffer_declarations[configuration->format]);
     int size = stride;
     const int *dimensions = &configuration->element_size;
@@ -884,15 +884,15 @@ void c_light_volume_gpu::render(const c_light_volume_states *states) const
         c_light_volume_system *system = datum_get<c_light_volume_system>(g_light_volume_system_data, location->m_parent_system_index);
         c_light_volume_system_definition *definition = TAG_GET('ltvl', c_light_volume_system_definition, system->m_definition_index);
         c_light_volume_definition *light_volume_definition = &definition->m_light_volumes[light_volume->m_definition_block_index];
-        c_rasterizer::set_vertex_stream(&g_light_volume_gpu_buffer);
+        c_rasterizer::set_vertex_stream(&c_light_volume_gpu::x_overall_storage);
         float product = light_volume->m_profile_density * light_volume->m_length;
         long count = (long)product;
         if (count > 0)
         {
             bool flag = ((light_volume_definition->m_appearance_flags >> 1) & 1) != 0;
-            if (flag && atmosphere_constants_index != -2)
+            if (flag && c_atmosphere_fog_interface::m_last_custom_index != -2)
             {
-                atmosphere_constants_index = -2;
+                c_atmosphere_fog_interface::m_last_custom_index = -2;
                 c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
             }
             const c_render_method *render_method = (const c_render_method *)&light_volume_definition->render_method_reference;
@@ -915,7 +915,7 @@ void c_light_volume_gpu::render(const c_light_volume_states *states) const
                     _entry_point_default, false))
             {
                 c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_quad_list, 0, count);
-                if (g_gpu_particle_block_until_idle != 0)
+                if (c_light_volume_gpu::x_debug_synchronous != 0)
                     D3DDevice_BlockUntilIdle((D3DDevice *)c_rasterizer::get_device());
             }
             c_render_method_data::m_valid = false;
@@ -963,7 +963,7 @@ extern "C" void beam_gpu_initialize_targets(void)
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 4; i++) {
         s_gpu_storage_interface *entry = targets->entries[i];
-        entry->m_gpu_buffer = &g_beam_gpu_buffer;
+        entry->m_gpu_buffer = &c_beam_gpu::x_overall_storage;
         entry->layout(stride, offset);
         offset += entry->size();
         real_point2d size;
@@ -1067,7 +1067,7 @@ void c_beam_gpu::frame_advance(c_beam_states *states)
     set_shader_state(table, states, profile_count);
     set_shader_strip(table);
     c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_point_list, 0, profile_count);
-    if (g_beam_gpu_block_until_idle != 0)
+    if (c_beam_gpu::x_debug_synchronous != 0)
         D3DDevice_BlockUntilIdle((D3DDevice *)c_rasterizer::get_device());
 }
 
@@ -1078,7 +1078,7 @@ void c_beam_gpu::render(const c_beam_states *states) const
     {
         const c_beam *beam = beam_gpu_shader_volume_get_for_render(m_beam_index);
         const c_beam_definition *definition = beam_gpu_render_definition(beam);
-        c_rasterizer::set_vertex_stream(&g_beam_gpu_buffer);
+        c_rasterizer::set_vertex_stream(&c_beam_gpu::x_overall_storage);
         long profile_count = MAX(MIN(128, (long)(float)ceil(beam_gpu_profile_product(beam))), 2);
         long vertex_count = profile_count * 2;
         long primitive_count = vertex_count - 2;
@@ -1092,9 +1092,9 @@ void c_beam_gpu::render(const c_beam_states *states) const
         }
         else
             sides = 1;
-        if (definition->get_fogged() && atmosphere_constants_index != -2)
+        if (definition->get_fogged() && c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
-            atmosphere_constants_index = -2;
+            c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
         unsigned long previous_cull_mode;
@@ -1123,7 +1123,7 @@ void c_beam_gpu::render(const c_beam_states *states) const
                     first_vertex += vertex_count;
                 } while (--remaining);
             }
-            if (g_beam_gpu_block_until_idle)
+            if (c_beam_gpu::x_debug_synchronous)
                 D3DDevice_BlockUntilIdle((D3DDevice *)c_rasterizer::get_device());
         }
         if (definition->m_appearance_flags & 1)

@@ -42,7 +42,6 @@
 #include "cseries/crt_xdk.h"
 #include "units/unit_definitions.h"
 #include "units/vehicle_definitions.h"
-#include "rasterizer/rasterizer_depth_bias.h"
 #include "math/real_math_trigonometry.h"
 #include "objects/object_ai_properties.h"
 
@@ -393,7 +392,7 @@ void vehicle_update_antigravity_hover(const s_havok_vehicle_physics_instance *in
     float delta = target_height - *hover_height;
     if (delta > step)
         *hover_height += step;
-    else if (delta < rasterizer_states_mode_5_slope_scale_bias)
+    else if (delta < -0.1f)
         *hover_height -= step;
     else
         *hover_height = target_height;

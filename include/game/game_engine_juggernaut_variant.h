@@ -200,7 +200,7 @@ public:
 };
 
 typedef char juggernaut_initial_offset[(sizeof(void *) != 4 || offsetof(c_game_engine_juggernaut_variant, m_initial_juggernaut) == 0x1b4) ? 1 : -1];
-extern "C" c_game_engine_juggernaut_variant *g_juggernaut_variant;
+extern "C" c_game_engine_juggernaut_variant *juggernaut_variant;
 extern "C" const float k_juggernaut_delay_rounding_bias;
 
 #endif // GAME_GAME_ENGINE_JUGGERNAUT_VARIANT_H

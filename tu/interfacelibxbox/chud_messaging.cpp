@@ -576,8 +576,8 @@ extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_v
 
 
 extern "C" {
-// @address 0x8e6937 g_chud_preserve_state_messages
-unsigned char g_chud_preserve_state_messages;
+// @address 0x8e6937 chud_debug_messages
+unsigned char chud_debug_messages;
 }
 static __forceinline unit_datum *chud_post_object(const long &object_index)
 {
@@ -827,7 +827,7 @@ void chud_post_action_response(long user_index)
             secondary_posted = true;
         }
     }
-    if (g_chud_preserve_state_messages == 0)
+    if (chud_debug_messages == 0)
     {
         if (!secondary_posted)
             chud_messaging_set_text(chud_messaging_user_manager(user_index), (const wchar_t *)L"", -1, -1, 1);

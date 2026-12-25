@@ -80,7 +80,7 @@ const wchar_t k_magic_string_date[] = {
 
 }
 
-s_screenshot_capture_storage g_screenshot_capture_storage;
+s_screenshot_capture_storage c_saved_film_take_screenshot::m_screenshot_storage;
 
 
 #include "interface/c_gui_screen_widget.h"
@@ -253,17 +253,17 @@ void c_saved_film_take_screenshot::initialize()
 void c_saved_film_take_screenshot::dispose()
 {
     c_gui_screen_widget::dispose();
-    if (g_screenshot_capture_storage.slot != 0)
+    if (c_saved_film_take_screenshot::m_screenshot_storage.slot != 0)
     {
         long count = g_saved_film_scratch_memory.m_systems[1].reference_count - 1;
         g_saved_film_scratch_memory.m_systems[1].reference_count = count;
         if (count == 0)
             g_saved_film_scratch_memory.m_systems[1].state = count;
-        g_screenshot_capture_storage.slot = 0;
+        c_saved_film_take_screenshot::m_screenshot_storage.slot = 0;
     }
-    g_screenshot_capture_storage.slot_size = 0;
-    g_screenshot_capture_storage.buffer = 0;
-    g_screenshot_capture_storage.scratch_buffer = 0;
+    c_saved_film_take_screenshot::m_screenshot_storage.slot_size = 0;
+    c_saved_film_take_screenshot::m_screenshot_storage.buffer = 0;
+    c_saved_film_take_screenshot::m_screenshot_storage.scratch_buffer = 0;
     void *memory = user_interface_malloc_tracked(sizeof(c_load_screen_message), 0, 0);
     if (memory != 0)
     {
@@ -338,7 +338,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
                 width = 1536;
                 height = 1152;
             }
-            if (gui_screen_take_screenshot_begin_capture(&g_screenshot_capture_storage, (short)width, (short)height))
+            if (gui_screen_take_screenshot_begin_capture(&c_saved_film_take_screenshot::m_screenshot_storage, (short)width, (short)height))
             {
                 if (game_is_film_playback_active()) saved_film_manager_set_playback_game_speed(0.0f);
                 captured = true;
@@ -348,7 +348,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
         break;
     case 1:
         {
-            s_screenshot_capture_storage *storage = &g_screenshot_capture_storage;
+            s_screenshot_capture_storage *storage = &c_saved_film_take_screenshot::m_screenshot_storage;
             bool ready = false;
             long fence = storage->lock.value;
             __lwsync();
@@ -452,7 +452,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
             task.state = 0;
             task.controller_index = m_controller_index;
             task.display_name = m_screenshot_name;
-            s_screenshot_capture_storage *storage = &g_screenshot_capture_storage;
+            s_screenshot_capture_storage *storage = &c_saved_film_take_screenshot::m_screenshot_storage;
             char *buffer = 0;
             if (storage->valid)
             {
@@ -490,7 +490,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
                 c_content_catalogue *catalogue = &content_catalogues().catalogues[m_controller_index];
                 if (content_catalogue_has_storage_device(catalogue))
                 {
-                    s_screenshot_capture_storage *storage = &g_screenshot_capture_storage;
+                    s_screenshot_capture_storage *storage = &c_saved_film_take_screenshot::m_screenshot_storage;
                     content_catalogue_content_item_set_saved_game_metadata(catalogue, m_screenshot_content_index,
                         &((const s_blffile_saved_game_file *)storage->scratch_buffer)->get_metadata());
                 }
@@ -699,7 +699,7 @@ struct D3DBaseTexture;
 // @address 0x4f8f20 gui_screen_take_screenshot_begin_capture
 extern "C" bool gui_screen_take_screenshot_begin_capture(s_screenshot_capture_storage *, short width, short height)
 {
-    s_screenshot_capture_storage *storage = &g_screenshot_capture_storage;
+    s_screenshot_capture_storage *storage = &c_saved_film_take_screenshot::m_screenshot_storage;
     bool result = false;
     if (storage->slot == 0)
     {

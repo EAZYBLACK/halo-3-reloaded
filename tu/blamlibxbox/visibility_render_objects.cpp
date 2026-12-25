@@ -55,7 +55,7 @@ struct object_region_information;
 
 struct s_player_mapping_globals;
 
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 static void *visibility_render_objects_reset_memory_get(long handle);
 // @address 0x180320 render_visibility_add_first_person_object_to_items
 extern "C" void render_visibility_add_first_person_object_to_items(long p0, long p1, bool /*p2*/, bool /*p3*/)
@@ -288,7 +288,7 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
     float lod_distance;
     if ((unsigned int)(cinematic_in_progress & 255) == 0) {
         if (tls_players_globals()->reading_terminal == 0) {
-            lod_distance = g_player_render_tuning.object_lod_modifier;
+            lod_distance = c_performance_throttles::m_current_throttles.object_lod_modifier;
             if (lod_distance > 0.0001f) {
                 scaled_distance = distance / lod_distance;
             }

@@ -35,6 +35,6 @@ struct s_hardware_character_cache_globals
     s_hardware_character entries[512];
 };
 
-extern s_hardware_character_cache_globals g_rasterizer_text_glyph_cache;
+extern s_hardware_character_cache_globals hardware_character_cache_globals;
 
 #endif // RASTERIZER_RASTERIZER_TEXT_GLYPH_CACHE_TYPES_H

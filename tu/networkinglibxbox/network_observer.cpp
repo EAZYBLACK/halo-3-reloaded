@@ -108,7 +108,7 @@ typedef char observer_owner_offset_3[
 #include "networking/online/voice_interface_types.h"
 #include "networking/network_time_types.h"
 extern "C" {
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 struct s_voice_interface_globals;
 struct s_network_configuration;
@@ -252,8 +252,8 @@ namespace
 {
     static __forceinline unsigned long network_observer_time_get()
     {
-        if (g_network_time_globals.time_locked)
-            return g_network_time_globals.time_locked_timestamp;
+        if (network_time_globals.time_locked)
+            return network_time_globals.time_locked_timestamp;
         return GetTickCount();
     }
     static __forceinline long network_observer_time_since(unsigned long time)
@@ -1700,8 +1700,8 @@ bool c_network_observer::initialize_observer(c_network_observer *observer, c_net
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x3f1a80: the five interfaces load off the
-    // network_globals_message_handler base, not the argument registers
-    c_network_message_handler **globals = (c_network_message_handler **)network_globals_message_handler;
+    // g_network_message_handler base, not the argument registers
+    c_network_message_handler **globals = (c_network_message_handler **)g_network_message_handler;
     message_handler = globals[0];
     message_gateway = ((c_network_message_gateway **)globals)[-1];
     message_types = ((c_network_message_type_collection **)globals)[-2];
@@ -1740,7 +1740,7 @@ bool c_network_observer::initialize_observer(c_network_observer *observer, c_net
 // 0x3d8f98
 void c_network_observer::reset_bandwidth()
 {
-    // match: 0x3f1c58: without it g_network_time_globals is reloaded (lbz/cmplwi) after self-> stores and the branch flips bne->beq
+    // match: 0x3f1c58: without it network_time_globals is reloaded (lbz/cmplwi) after self-> stores and the branch flips bne->beq
     c_network_observer *__restrict self = this;
     self->m_bandwidth_known_good_kbps = self->m_configuration->bandwidth_known_good_minimum_kbps;
     self->m_bandwidth_known_bad_kbps = 1024;

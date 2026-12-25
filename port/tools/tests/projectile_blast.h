@@ -30,7 +30,7 @@ struct State {
 struct { float minimum_radius; } g_havok_constants{.01f};
 unsigned char inactive, *g_breakable_surface_globals=&inactive;
 constexpr float k_damage_cone_epsilon=.0001f;
-constexpr s_collision_test_flags k_collision_test_visibility{3,0},k_collision_test_visibility_first_person{4,0};
+constexpr s_collision_test_flags _collision_test_for_damage_obstruction_flags{3,0},_collision_test_for_damage_flags{4,0};
 void *tag_get(long group,long) {
     if (group=='jpt!') return &state.effect;
     if (group=='unit' || group=='obje') return &state.unit;

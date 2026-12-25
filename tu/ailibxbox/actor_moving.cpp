@@ -2662,7 +2662,7 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
                         if (distance > zero)
                         {
                             float radius = TAG_GET('bipd', const biped_definition, object_get(object_index)->definition_index)->physics.collision_radius;
-                            if (collision_test_vector(k_flying_vehicle_collision_flags, false, &prop->center_of_mass, &launch, -1, -1, -1, &collision))
+                            if (collision_test_vector(k_movement_collision_flags, false, &prop->center_of_mass, &launch, -1, -1, -1, &collision))
                                 distance = sqrtf(magnitude_squared3d(&launch)) * collision.fraction;
                             float t = distance - radius;
                             point_from_line3d(&prop->body_position, &dir, t, &target);

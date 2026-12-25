@@ -645,8 +645,8 @@ bool leap_build_trajectory(long object_index, const real_point3d *point, const r
     return result;
 }
 
-// @address 0x7bdfe0 g_biped_leap_maximum_interpolation_time
-float g_biped_leap_maximum_interpolation_time = 0.06666667f;
+// @address 0x7bdfe0 g_leap_interpolation_limit
+float g_leap_interpolation_limit = 0.06666667f;
 static __forceinline object_datum *biped_leap_object_get(long object_index)
 {
     return (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
@@ -689,8 +689,8 @@ bool biped_leap_update(long object_index, s_animation_control_data *control_data
         requested.transition_flags.clear();
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-        if (settings.interpolation_time > g_biped_leap_maximum_interpolation_time)
-            settings.interpolation_time = g_biped_leap_maximum_interpolation_time;
+        if (settings.interpolation_time > g_leap_interpolation_limit)
+            settings.interpolation_time = g_leap_interpolation_limit;
         result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
     }
     return result;

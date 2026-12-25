@@ -57,7 +57,7 @@ The last row includes many combinations that a well-formed script may never requ
 | Enum to real | [`hs_enum_to_real`](../../tu/blamlibxbox/hs_runtime.cpp#L1475) reads a signed short and adds one. Difficulty ordinal 0 becomes 1.0. An input of −1 becomes 0.0. |
 | Data to void | [`hs_data_to_void`](../../tu/blamlibxbox/hs_runtime.cpp#L1555) returns zero for registered inputs 5–82. |
 
-[`k_hs_inspect_functions`](../../tu/blamlibxbox/hs_runtime.cpp#L1145) supplies five scalar formatters and 15 entries for [`hs_inspect_enum`](../../tu/blamlibxbox/hs_runtime.cpp#L1135). The latter looks up the original ordinal directly. The index follows [`hs_enum_table`](../../tu/blamlibxbox/hs.cpp#L112), checking the PC arrays against Xbox counts and the address annotations in the source. It recovers 127 labels. Five differ in spelling from Assembly at the same position, including `co-op elite`, three model damage states and `NONE`. Both spellings remain visible. The numeric position determines the conversion.
+[`hs_type_inspectors`](../../tu/blamlibxbox/hs_runtime.cpp#L1145) supplies five scalar formatters and 15 entries for [`hs_inspect_enum`](../../tu/blamlibxbox/hs_runtime.cpp#L1135). The latter looks up the original ordinal directly. The index follows [`hs_enum_table`](../../tu/blamlibxbox/hs.cpp#L112), checking the PC arrays against Xbox counts and the address annotations in the source. It recovers 127 labels. Five differ in spelling from Assembly at the same position, including `co-op elite`, three model damage states and `NONE`. Both spellings remain visible. The numeric position determines the conversion.
 
 ## Objects, AI and lists
 

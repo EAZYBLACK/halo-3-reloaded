@@ -47,10 +47,10 @@
 struct s_variant_reference;
 
 extern "C" {
-// @address 0x7e6760 k_combat_range_ideal_scale
-// @address 0x7e6764 k_combat_range_spread_scale
-float k_combat_range_ideal_scale[] = { 0.8f };
-float k_combat_range_spread_scale[] = { 0.5f };
+// @address 0x7e6760 k_leader_ideal_fraction
+// @address 0x7e6764 k_leader_combat_range_scale
+float k_leader_ideal_fraction[] = { 0.8f };
+float k_leader_combat_range_scale[] = { 0.5f };
 const float k_max_combat_range_scale = 0.5f;
 const float k_combat_range_maximum_fraction = 0.8f;
 const float k_combat_range_leader_distance = 4.0f;
@@ -257,7 +257,7 @@ bool c_combat_range::place_actor(long actor_index)
                     real_point3d destination;
                     actor_get_destination(m_leader_index, &destination);
                     float value = distance2d(&destination.xy, &m_target_point.xy) -
-                        k_combat_range_spread_scale[0] * ((leader_maximum - leader_minimum) * k_combat_range_ideal_scale[0]) - weapon_range;
+                        k_leader_combat_range_scale[0] * ((leader_maximum - leader_minimum) * k_leader_ideal_fraction[0]) - weapon_range;
                     if (minimum <= value)
                         minimum = value;
                 }
@@ -267,8 +267,8 @@ bool c_combat_range::place_actor(long actor_index)
                 float follower_maximum;
                 get_constraints(1, &follower_minimum, &follower_maximum);
                 minimum = m_max_leader_dist + MAX(m_follower_min_range, follower_minimum);
-                range_scale = k_combat_range_spread_scale[0];
-                ideal_scale = k_combat_range_ideal_scale[0];
+                range_scale = k_leader_combat_range_scale[0];
+                ideal_scale = k_leader_ideal_fraction[0];
                 break;
             }
             }

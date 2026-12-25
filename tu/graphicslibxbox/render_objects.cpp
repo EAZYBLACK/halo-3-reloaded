@@ -4,7 +4,7 @@
 #include "rasterizer/rasterizer_device_state.h"
 #include "rasterizer/rasterizer_sampler_filter_state.h"
 #include "camera/observer_gamestate_tls.h"
-#include "main/main_render_fence.h"
+#include "rasterizer/rasterizer_synchronization.h"
 #include "rasterizer/xenon/rasterizer_xenon_memory.h"
 #include "math/d3dx_matrix.h"
 #include "cseries/placement_new.h"
@@ -191,15 +191,15 @@ struct s_shield_impact_parameters
 };
 
 
-// @address 0x8e688a g_render_method_submit_cache_bypass
-unsigned char g_render_method_submit_cache_bypass;
+// @address 0x8e688a g_disable_render_state_cache_optimization
+unsigned char g_disable_render_state_cache_optimization;
 // @address 0x8e688b g_render_method_submit_cached_state_enabled
 // @address 0x1201f0c g_director_globals
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 // @address 0x17f120 ?rasterizer_set_packed_blend_state@@YAXPAUD3DDevice@@KUblend_state_value@@@Z
 // @address 0x12020c0 g_cinematic_light_globals
 // @address 0x815390 g_object_marker_globals
-// @address 0x75e330 g_widget_types
+// @address 0x75e330 widget_type_definitions
 // @address 0x8c3f24 ?g_active_structure_bsp_mask@@3KA
 // @address 0x8e66f0 g_rasterizer_device
 // @address 0x83f624 g_rasterizer_alpha_blend_mode
@@ -222,8 +222,8 @@ struct s_data_array;
 // @address 0x47fd20 ?add_object_render_context@c_object_renderer@@SAJXZ
 
 struct s_render_object_info;
-// @address 0x7574fc g_first_person_object_index
-// @address 0x757500 g_first_person_physics_object_index
+// @address 0x7574fc g_object_to_use_special_alpha_on
+// @address 0x757500 g_physics_object_to_use_special_alpha_on
 
 // 0x1643b8
 
@@ -685,7 +685,7 @@ void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static
 
 static __forceinline widget_type_definition *widget_definition_get(short widget_type)
 {
-    return &g_widget_types[widget_type];
+    return &widget_type_definitions[widget_type];
 }
 static __forceinline long widget_type_get_flags(short widget_type)
 {
@@ -732,7 +732,7 @@ extern "C" bool render_objects_is_first_person_object(long object_index)
             object_index = object_get(ultimate_parent)->parent_object_index;
         } while (object_index != -1);
     }
-    return ultimate_parent == g_first_person_object_index || ultimate_parent == g_first_person_physics_object_index;
+    return ultimate_parent == g_object_to_use_special_alpha_on || ultimate_parent == g_physics_object_to_use_special_alpha_on;
 }
 
 // @address 0x18ec98 ?render_shadows_generate@c_object_renderer@@SAXW4e_z_buffer_mode@c_rasterizer@@@Z
@@ -764,7 +764,7 @@ void c_object_renderer::render_unattached_widgets(e_entry_point entry_point)
 }
 
 
-// @address 0x8e6889 g_decorator_albedo_active
+// @address 0x8e6889 g_use_motion_blur_alpha_blend_mode
 
 // @address 0x1152710 g_rasterizer_xenon_memory
 
@@ -773,7 +773,7 @@ void c_object_renderer::render_unattached_widgets(e_entry_point entry_point)
 void c_object_renderer::render_albedo(long p1)
 {
   c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
-  if ((unsigned int)g_render_hiz_stencil_enabled != 0) {
+  if ((unsigned int)use_command_buffers != 0) {
     if (g_rasterizer_alpha_blend_mode != 0) {
       g_rasterizer_alpha_blend_mode = 0;
       D3DDevice_SetRenderState_AlphaBlendEnable(g_rasterizer_device, 0);
@@ -783,7 +783,7 @@ void c_object_renderer::render_albedo(long p1)
   D3DDevice_SetRenderState_CullMode(g_rasterizer_device, 2);
   D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
   D3DDevice_SetRenderState_ColorWriteEnable1(g_rasterizer_device, 15);
-  g_render_method_submit_cached_state_enabled = g_render_method_submit_cache_bypass == 0;
+  g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
   c_object_renderer::render_object_contexts(_entry_point_albedo, p1);
   render_method_submit_reset_cached_state();
   c_object_renderer::render_object_widgets(_entry_point_albedo);
@@ -925,7 +925,7 @@ typedef char render_objects_lighting_direction_offset[(offsetof(render_lighting,
 typedef char render_objects_lighting_scale_offset[(offsetof(render_lighting, lightprobe_sample.chocalate_mountain_scale) == 0x200) ? 1 : -1];
 typedef char render_objects_lighting_index_offset[(offsetof(render_lighting, cinematic_sh_light_index) == 0x214) ? 1 : -1];
 
-// @address 0x8e6898 g_lighting_debug_mode
+// @address 0x8e6898 c_lighting_interface::m_render_debug_lightprobes
 
 
 static __forceinline float render_objects_lighting_luminance_sum(const float *red, const float *green, const float *blue)
@@ -941,9 +941,9 @@ static __forceinline float render_objects_lighting_luminance_sum(const float *re
 }
 
 
-// @address 0x847928 g_render_clip_planes
+// @address 0x847928 g_cinematic_clip_plane_parameters
 extern "C" {
-D3DXPLANE g_render_clip_planes[32];
+D3DXPLANE g_cinematic_clip_plane_parameters[32];
 }
 
 static __forceinline void render_objects_clip_plane_from_entry(const s_cinematic_clip_global *entry, real_plane3d *plane)
@@ -990,7 +990,7 @@ extern "C" void render_objects_update_clip_planes(void *view)
                 transformed_plane.d3d.c = view_plane.normal.k;
                 transformed_plane.d3d.d = -view_plane.distance;
                 D3DXPlaneTransform(&projected_plane, &transformed_plane.d3d, &projection);
-                g_render_clip_planes[index] = projected_plane;
+                g_cinematic_clip_plane_parameters[index] = projected_plane;
             }
             else
             {
@@ -998,7 +998,7 @@ extern "C" void render_objects_update_clip_planes(void *view)
                 zero_plane.a = 0.0f;
                 zero_plane.b = 0.0f;
                 zero_plane.c = 0.0f;
-                g_render_clip_planes[index] = zero_plane;
+                g_cinematic_clip_plane_parameters[index] = zero_plane;
             }
         }
     }
@@ -1059,7 +1059,7 @@ void c_object_renderer::render_object_context_mesh_part(s_context_mesh_part *mes
   s_mesh *mesh = &((s_mesh *)render_geometry->meshes.address)[mesh_part->mesh_index];
   setup_shared_state_for_mesh_part(mesh_part, possible_redundant_skinning_mesh_constant_update);
   if (mesh_part->info->clip_plane_masks != 0) {
-    D3DXPLANE *plane = g_render_clip_planes;
+    D3DXPLANE *plane = g_cinematic_clip_plane_parameters;
     long plane_index = 0;
     unsigned long enabled_planes = 0;
     long bit = 0;
@@ -1102,7 +1102,7 @@ extern "C" long lighting_interface_setup_object_lighting_for_entry_point(const r
             if (entry)
             {
                 float scale = 1.0f;
-                if (lighting->lightprobe_sample.chocalate_mountain_scale > 0.0f && g_lighting_debug_mode == 0)
+                if (lighting->lightprobe_sample.chocalate_mountain_scale > 0.0f && c_lighting_interface::m_render_debug_lightprobes == 0)
                 {
                     const float *red = entry->lightprobe_sample.light_probe_r;
                     const float *green = entry->lightprobe_sample.light_probe_g;
@@ -1147,7 +1147,7 @@ void c_object_renderer::render_object_context(long object_context_index, e_entry
   if (entry_point >= 5)
     lighting_interface_setup_object_lighting_for_entry_point(context->lighting, 0, entry_point);
 
-  if (g_decorator_albedo_active != 0) {
+  if (g_use_motion_blur_alpha_blend_mode != 0) {
     if ((context->use_special_alpha_constant & 1) != 0) {
       if (g_rasterizer_alpha_blend_mode != 12) {
         blend_state_value blend_state = { 0xe0001 };
@@ -1192,7 +1192,7 @@ void c_object_renderer::render_object_context(long object_context_index, e_entry
     } while (index < first + context->mesh_part_count);
   }
 
-  if (g_decorator_albedo_active != 0 && (context->use_special_alpha_constant & 1) != 0 && g_rasterizer_alpha_blend_mode != 11) {
+  if (g_use_motion_blur_alpha_blend_mode != 0 && (context->use_special_alpha_constant & 1) != 0 && g_rasterizer_alpha_blend_mode != 11) {
     g_rasterizer_alpha_blend_mode = 11;
     rasterizer_set_alpha_blend_mode(g_rasterizer_device, 11);
   }
@@ -1323,8 +1323,8 @@ bool g_active_camo_capture_pending;
 // @address 0x8e68a4 g_active_camo_resolve_pending
 bool g_active_camo_resolve_pending;
 
-// @address 0x74cb03 g_render_hiz_stencil_enabled
-bool g_render_hiz_stencil_enabled = true;
+// @address 0x74cb03 use_command_buffers
+bool use_command_buffers = true;
 
 
 // @address 0x18fb10 render_objects_render_transparent_pass
@@ -1559,10 +1559,10 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
     render_objects_widgets_object_submit_transparents(object_index);
 }
 
-// @address 0x8e6918 g_scene_texture_flags
-unsigned long g_scene_texture_flags;
+// @address 0x8e6918 c_render_flags::g_this_window
+unsigned long c_render_flags::g_this_window;
 
-static __forceinline unsigned long render_objects_get_uses_scene_texture(long index)
+static __forceinline unsigned long render_objects_get_uses_tron_effect(long index)
 {
     if (index != -1)
         return (c_render_method::get(index)->flags >> 2) & 1;
@@ -1595,7 +1595,7 @@ void c_object_renderer::submit_object_mesh_parts_for_active_camo(s_object_render
                             if (part_tag_index != -1) {
                                 const c_render_method *part_tag =
                                     (const c_render_method *)tag_get(0, part_tag_index);
-                                g_scene_texture_flags |= (part_tag->flags >> 2) & 1;
+                                c_render_flags::g_this_window |= (part_tag->flags >> 2) & 1;
                                 unsigned long *subpart_bitvector = visibility_object->subpart_bitvector;
                                 long mesh_part = add_context_mesh_part(render_context, object_info, subpart_bitvector,
                                                               mesh_index, part_index, mesh_slot, entry_index, 6);
@@ -1624,9 +1624,9 @@ void c_object_renderer::submit_object_mesh_parts_for_active_camo(s_object_render
     }
 }
 
-// @address 0x24bbc k_render_object_type_flag_16
+// @address 0x24bbc object_generates_heat
 #if !defined(_XBOX) || defined(__clang__)
-const bool k_render_object_type_flag_16[16] = {
+const bool object_generates_heat[16] = {
     true, true, true, false, false, false, false, false, false, false, false, true, true, false, false, false,
 };
 #endif
@@ -1651,7 +1651,7 @@ void c_object_renderer::submit_object_mesh_parts(s_object_render_context *render
         const geometry_material *materials = (geometry_material *)render_model->materials.address;
         bool is_sky = (render_mask_flags & 64) != 0;
         object_datum *object = object_get(visibility_object->object_index);
-        if (k_render_object_type_flag_16[object->object_type])
+        if (object_generates_heat[object->object_type])
             render_mask_flags |= 16;
         void *lighting;
         if (submit_for_shield_impact)
@@ -1666,9 +1666,9 @@ void c_object_renderer::submit_object_mesh_parts(s_object_render_context *render
                         if (part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1) {
                             bool is_transparent = c_render_method::get_is_transparent(materials[part->render_method_index].render_method.index);
                             bool is_decal = c_render_method::get_is_decal(materials[part->render_method_index].render_method.index);
-                            const unsigned long &uses_scene_texture = render_objects_get_uses_scene_texture(
+                            const unsigned long &uses_tron_effect = render_objects_get_uses_tron_effect(
                                 materials[part->render_method_index].render_method.index);
-                            g_scene_texture_flags |= uses_scene_texture;
+                            c_render_flags::g_this_window |= uses_tron_effect;
                             is_transparent &= !is_decal;
                             long part_flags = is_transparent ? 4 : render_mask_flags;
                             if (is_decal) {
@@ -2116,21 +2116,21 @@ void c_object_renderer::render_object_context_instances(
 
 struct s_decals_cluster_request;
 struct render_lights_state;
-// @address 0x74cd37 g_main_render_fence_active
-// @address 0x74cdcb g_water_interaction_enabled
+// @address 0x74cd37 g_enable_better_cpu_gpu_sync
+// @address 0x74cdcb render_water_interaction_on
 // @address 0x75a15c g_render_method_submit_cached_definition_index
 // @address 0x75a184 g_last_ripple_add_time
 
 // @address 0x765d10 g_decal_distance_inverse
-// @address 0x8478f8 g_water_camera_in_water
-// @address 0x858434 g_main_render_gpu_fence
+// @address 0x8478f8 g_is_underwater
+// @address 0x858434 c_cpu_gpu_synchronizer::m_fence
 
 // @address 0x8e5830 g_decal_preplaced_render_counts
 // @address 0x8e6038 g_decal_runtime_render_counts
 // @address 0x8e6714 g_antialiasing_mode
 
-// @address 0x8e6758 g_depth_render_mode
-long g_depth_render_mode;
+// @address 0x8e6758 render_debug_depth_render
+long render_debug_depth_render;
 
 
 static __forceinline bool render_objects_water_ripples_active()
@@ -2144,7 +2144,7 @@ __forceinline void c_lights_view::build_simple_light_draw_list(long window, cons
     // match: 0x1745b0: const reference binding preserves the scale reload.
     const float *const &scale_address = &scale;
     render_lights_iterate_lights(this, self->m_user_index, window,
-        g_player_render_tuning.gpu_dynamic_light_max_count,
+        c_performance_throttles::m_current_throttles.gpu_dynamic_light_max_count,
         false, true, *scale_address, add_simple_light_callback);
 }
 static __forceinline void render_objects_build_lighting(
@@ -2155,7 +2155,7 @@ static __forceinline void render_objects_build_lighting(
     lights->render_target1 = surface1;
     lights->m_user_index = user;
     lights->depth_stencil = surface2;
-    render_lights_iterate_lights(lights, user, window, g_player_render_tuning.cpu_dynamic_light_max_count, true, false, data->exposure,
+    render_lights_iterate_lights(lights, user, window, c_performance_throttles::m_current_throttles.cpu_dynamic_light_max_count, true, false, data->exposure,
         reinterpret_cast<void (*)(int, int, float, void *)>(&render_cpu_light_callback));
 }
 static __forceinline D3DSurface *render_objects_get_hdr_surface()
@@ -2170,14 +2170,14 @@ static __forceinline void render_objects_set_hdr_alpha_blend(bool enabled)
 static __forceinline void render_objects_set_default_atmosphere_constants(s_weighted_atmosphere_parameters *parameters)
 {
     memcpy(&c_atmosphere_fog_interface::m_default_parameters, parameters, sizeof(*parameters));
-    atmosphere_constants_index = -2;
+    c_atmosphere_fog_interface::m_last_custom_index = -2;
     c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
 }
 static __forceinline void render_objects_set_atmosphere_constants()
 {
-    if (atmosphere_constants_index != -2)
+    if (c_atmosphere_fog_interface::m_last_custom_index != -2)
     {
-        atmosphere_constants_index = -2;
+        c_atmosphere_fog_interface::m_last_custom_index = -2;
         c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
     }
 }
@@ -2335,7 +2335,7 @@ void c_player_view::render()
     submit_attachments();
     bool water = false;
     water = c_water_renderer::update_water_part_list();
-    if (water && g_water_interaction_enabled && render_objects_water_ripples_active())
+    if (water && render_water_interaction_on && render_objects_water_ripples_active())
     {
         c_water_renderer::ripple_apply();
         c_water_renderer::ripple_slope();
@@ -2352,7 +2352,7 @@ void c_player_view::render()
     lights->build_simple_light_draw_list(user_index, lights->exposure);
     s_weighted_atmosphere_parameters atmosphere;
     atmosphere.atmosphere_enabled = false;
-    atmosphere_constants_index = -1;
+    c_atmosphere_fog_interface::m_last_custom_index = -1;
     memset(&atmosphere.sun_intensity, 0, sizeof(atmosphere) - offsetof(s_weighted_atmosphere_parameters, sun_intensity));
     c_atmosphere_fog_interface::populate_atmosphere_parameters(starting_cluster, &atmosphere);
     render_objects_set_default_atmosphere_constants(&atmosphere);
@@ -2361,9 +2361,9 @@ void c_player_view::render()
     c_rasterizer::begin_tiling();
     rasterizer_stipple_initialize();
     render_objects_clear_draw_counts();
-    if (g_player_render_tuning.decal_fade_distance_scale != 0.0f)
+    if (c_performance_throttles::m_current_throttles.decal_fade_distance_scale != 0.0f)
     {
-        g_decal_distance_inverse = 1.0f / g_player_render_tuning.decal_fade_distance_scale;
+        g_decal_distance_inverse = 1.0f / c_performance_throttles::m_current_throttles.decal_fade_distance_scale;
         c_data_iterator<s_decals_cluster_request> iterator;
         iterator.m_iterator.absolute_index = -1;
         iterator.m_iterator.index = -1;
@@ -2378,19 +2378,19 @@ void c_player_view::render()
         if (!c_rasterizer::get_is_tiling_enabled())
         {
             player_view_submit_distortions(this);
-            c_render_globals::set_distortion_history(c_render_globals::get_distortion_visible() || water || g_water_camera_in_water != 0);
+            c_render_globals::set_distortion_history(c_render_globals::get_distortion_visible() || water || g_is_underwater != 0);
         }
         submit_occlusion_tests(false, true);
         if (m_stall_cpu_to_wait_for_gpu)
         {
-            if (g_main_render_fence_active && !(D3DDevice_GetDeviceState(render_objects_get_device()) & 1) && g_main_render_gpu_fence_inserted)
-                D3DDevice_BlockOnFence(g_main_render_gpu_fence);
+            if (g_enable_better_cpu_gpu_sync && !(D3DDevice_GetDeviceState(render_objects_get_device()) & 1) && c_cpu_gpu_synchronizer::m_fence_is_valid)
+                D3DDevice_BlockOnFence(c_cpu_gpu_synchronizer::m_fence);
             m_stall_cpu_to_wait_for_gpu = false;
         }
         render_static_lighting();
         player_view_render_lightmap_shadows(this);
 #if !defined(_XBOX) || defined(__clang__)
-        if (g_depth_render_mode == 0)
+        if (render_debug_depth_render == 0)
             render_objects_apply_ambient_occlusion(this);
 #endif
         D3DSurface *surface0 = render_objects_get_hdr_surface();
@@ -2403,7 +2403,7 @@ void c_player_view::render()
     {
         c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, render_objects_use_second_target(),
             c_camera_fx_values::g_HDR_target_stops, false);
-        if (g_depth_render_mode == 0)
+        if (render_debug_depth_render == 0)
             player_view_render_first_person_effects(this, false);
     }
     if (c_rasterizer::get_is_tiling_enabled())
@@ -2412,7 +2412,7 @@ void c_player_view::render()
     if (c_rasterizer::get_is_tiling_enabled())
     {
         player_view_submit_distortions(this);
-        c_render_globals::set_distortion_history(c_render_globals::get_distortion_visible() || water || g_water_camera_in_water != 0);
+        c_render_globals::set_distortion_history(c_render_globals::get_distortion_visible() || water || g_is_underwater != 0);
         player_view_draw_static_lighting_composite(this);
     }
     if (albedo)
@@ -2421,7 +2421,7 @@ void c_player_view::render()
             player_view_resolve_depth_of_field_source(user_index, &get_rasterizer_camera()->window_pixel_bounds, 0);
         bool use_second_target = render_objects_use_second_target();
         c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, use_second_target, c_camera_fx_values::g_HDR_target_stops, false);
-        if (water || g_water_camera_in_water != 0)
+        if (water || g_is_underwater != 0)
         {
             render_objects_set_hdr_alpha_blend(false);
             c_rasterizer::resolve_surface((c_rasterizer::e_surface)13, 0, 0, 0, 0);
@@ -2437,7 +2437,7 @@ void c_player_view::render()
         const long render_user_index = view_index;
         render_objects_render_game_engine(render_user_index);
         c_screen_postprocess::postprocess_player_view(this);
-        if (g_depth_render_mode == 0)
+        if (render_debug_depth_render == 0)
         {
             rasterizer_setup_targets_static_lighting_alpha_blend(render_objects_use_second_target(), true);
             player_view_render_first_person_effects(this, true);

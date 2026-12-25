@@ -10,8 +10,8 @@ extern "C" void add_simple_light_callback(int light_index, int view_index, float
 extern "C" void render_lights_iterate_lights(void *context, long unused_user_index, long view_index, long maximum,
     unsigned char direct, unsigned char indirect, float scale, void (*callback)(int, int, float, void *));
 
-extern "C" long g_current_light_gel_index;
 
+#include "render/views/world_view_types.h"
 #include "math/real_math_types.h"
 
 extern "C" void lights_view_submit_single_expensive_light(c_lights_view *state, real_point3d position, real_rgb_color color, float intensity,

@@ -17,7 +17,7 @@ public:
 extern "C" {
 extern unsigned long g_bink_last_activity_time;
 extern c_bink_optional_cache_callback g_bink_optional_cache_callback;
-extern long g_bink_idle_movie_index;
+extern long last_attract_movie;
 extern real_vector4d g_bink_pixel_shader_constants[4];
 }
 

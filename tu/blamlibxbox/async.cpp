@@ -36,7 +36,7 @@
 // @address 0x1fde58 ?async_compare_tasks@@YA_NPIAUs_compare_tasks_data@@P6A?AW4e_async_completion@@PAUs_async_task@@@Z2W4e_async_priority@@3PBU3@4@Z
 // match: 0x1ae890: pointer __restrict qualifier prevents alias reload
 #include "cseries/async_compare.h"
-// @address 0x9fe260 g_cache_files_windows_pending_load
+// @address 0x9fe260 cache_file_copy_globals
 #include "cache/cache_files_pending_load.h"
 #include "cache/cache_files_windows.h"
 
@@ -57,14 +57,14 @@ static __forceinline long async_tasks_in_queue()
 {
     long count = 0;
     internal_mutex_take(1);
-    for (s_async_queue_element *task = g_async_globals.work_list; task; task = task->next)
+    for (s_async_queue_element *task = async_globals.work_list; task; task = task->next)
         count++;
     internal_mutex_release(1);
     return count;
 }
 void async_idle()
 {
-    g_async_globals.cached_tasks_in_queue = async_tasks_in_queue();
+    async_globals.cached_tasks_in_queue = async_tasks_in_queue();
 }
 
 bool simple_yield_function(c_synchronized_long *completion_flag)
@@ -79,38 +79,38 @@ extern "C" bool async_test_content_catalogue_busy(void)
 {
     bool result = false;
     bool busy = false;
-    busy = busy || g_user_interface_content_globals.tasks[0].state != 0;
-    busy = busy || g_user_interface_content_globals.tasks[1].state != 0;
-    busy = busy || g_user_interface_content_globals.tasks[2].state != 0;
+    busy = busy || g_ui_session_globals.tasks[0].state != 0;
+    busy = busy || g_ui_session_globals.tasks[1].state != 0;
+    busy = busy || g_ui_session_globals.tasks[2].state != 0;
     if (busy)
     {
-        if (!g_user_interface_content_globals.was_busy)
+        if (!g_ui_session_globals.was_busy)
         {
-            g_user_interface_content_globals.started = GetTickCount();
+            g_ui_session_globals.started = GetTickCount();
         }
         unsigned long now = GetTickCount();
-        g_user_interface_content_globals.was_busy = busy;
-        if (now > g_user_interface_content_globals.started + 500)
+        g_ui_session_globals.was_busy = busy;
+        if (now > g_ui_session_globals.started + 500)
         {
             result = true;
         }
     }
     else
     {
-        g_user_interface_content_globals.was_busy = busy;
+        g_ui_session_globals.was_busy = busy;
     }
     return result;
 }
 
 static __forceinline void async_work_list_remove(s_async_queue_element *task)
 {
-    if (g_async_globals.work_list == task)
+    if (async_globals.work_list == task)
     {
-        g_async_globals.work_list = task->next;
+        async_globals.work_list = task->next;
     }
     else
     {
-        s_async_queue_element *previous = g_async_globals.work_list;
+        s_async_queue_element *previous = async_globals.work_list;
         s_async_queue_element **next = &previous->next;
         while (previous->next != task)
         {
@@ -125,18 +125,18 @@ static __forceinline void async_work_list_remove(s_async_queue_element *task)
 void work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(s_async_queue_element *async_queue_element)
 {
     s_compare_tasks_data compare_data = {};
-    if (!g_async_globals.work_list)
+    if (!async_globals.work_list)
     {
-        g_async_globals.work_list = async_queue_element;
+        async_globals.work_list = async_queue_element;
         async_queue_element->next = 0;
         return;
     }
-    s_async_queue_element *head = g_async_globals.work_list;
+    s_async_queue_element *head = async_globals.work_list;
     e_async_priority priority = async_queue_element->priority;
     if (priority > head->priority)
     {
         async_queue_element->next = head;
-        g_async_globals.work_list = async_queue_element;
+        async_globals.work_list = async_queue_element;
         return;
     }
     s_async_queue_element *previous = head;
@@ -176,7 +176,7 @@ static __forceinline void async_task_buffer_initialize()
 // @address 0x1aeaf0 ?async_initialize@@YAXXZ
 void async_initialize(void)
 {
-    s_async_globals *pool = &g_async_globals;
+    s_async_globals *pool = &async_globals;
     memset(pool->elements, 0, sizeof(pool->elements));
     for (long i = 0; i < 25; i++)
     {
@@ -195,10 +195,10 @@ void async_initialize(void)
 // @address 0x1ae970 ?work_list_add@@YAJPAUs_async_queue_element@@@Z
 long work_list_add(s_async_queue_element *async_queue_element)
 {
-    s_async_globals *pool = &g_async_globals;
+    s_async_globals *pool = &async_globals;
     internal_mutex_take(1);
     work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(async_queue_element);
-    long task_index = async_queue_element - g_async_globals.elements;
+    long task_index = async_queue_element - async_globals.elements;
     async_queue_element->id = task_index;
     async_queue_element->id = (pool->global_id << 8) | task_index;
     pool->global_id = pool->global_id + 1;
@@ -234,25 +234,25 @@ void async_work_function(void)
 #endif
             internal_mutex_take(1);
             s_async_queue_element *tr30;
-            tr30 = g_async_globals.work_list;
+            tr30 = async_globals.work_list;
             _InterlockedDecrement(&synchronization->mutexes[1].lock_count.value);
             ReleaseMutex(synchronization->mutexes[1].handle);
-            g_async_globals.current_thread = tr30;
+            async_globals.current_thread = tr30;
             if (tr30 != 0) {
                 tr3 = tr30->callback(&tr30->work);
                 if (tr3 != 0) {
                     if (tr3 == 1) {
-                        tr11 = g_async_globals.current_thread->done;
+                        tr11 = async_globals.current_thread->done;
                         if (tr11 != 0) {
                             __lwsync();
                             _InterlockedExchange((long *)tr11, 1);
                         }
                     }
-                    work_list_remove((s_async_queue_element *)g_async_globals.current_thread);
-                    tr30 = g_async_globals.current_thread;
+                    work_list_remove((s_async_queue_element *)async_globals.current_thread);
+                    tr30 = async_globals.current_thread;
                     internal_mutex_take(0);
-                    tr30->next = g_async_globals.free_list;
-                    g_async_globals.free_list = tr30;
+                    tr30->next = async_globals.free_list;
+                    async_globals.free_list = tr30;
                     _InterlockedDecrement(&synchronization->mutexes[0].lock_count.value);
                     ReleaseMutex(synchronization->mutexes[0].handle);
                 } else {
@@ -267,7 +267,7 @@ void async_work_function(void)
 // @address 0x1aee50 ?async_task_change_priority@@YA_NJW4e_async_priority@@@Z
 bool async_task_change_priority(long task_id, e_async_priority priority)
 {
-    s_async_globals *pool = &g_async_globals;
+    s_async_globals *pool = &async_globals;
     bool result = false;
     internal_mutex_take(1);
     long task_index = (unsigned char)task_id;
@@ -288,16 +288,16 @@ bool async_task_change_priority(long task_id, e_async_priority priority)
 // @address 0x204b00 ?terminate@c_cache_file_copy_optional_cache_callback@@UAAXPBX@Z
 void c_cache_file_copy_optional_cache_callback::terminate(const void *)
 {
-    if (g_cache_files_windows_pending_load.buffer != 0)
+    if (cache_file_copy_globals.buffer != 0)
     {
-        async_task_change_priority(g_cache_files_windows_pending_load.copy_task_id, _async_priority_blocking_generic);
+        async_task_change_priority(cache_file_copy_globals.copy_task_id, _async_priority_blocking_generic);
         do
         {
             __lwsync();
-            _InterlockedExchange(&g_cache_files_windows_pending_load.copy_abort_signal.value, 1);
-            g_cache_files_windows_pending_load.release_buffer = 1;
+            _InterlockedExchange(&cache_file_copy_globals.copy_abort_signal.value, 1);
+            cache_file_copy_globals.release_buffer = 1;
             cache_files_copy_do_work();
-        } while (g_cache_files_windows_pending_load.buffer != 0);
+        } while (cache_file_copy_globals.buffer != 0);
     }
 }
 
@@ -306,7 +306,7 @@ extern "C" void user_interface_networking_memory_dispose(void)
 {
     for (int i = 0; i < 3; i++)
     {
-        overlapped_task_block_until_finished((c_overlapped_task *)&g_user_interface_content_globals.tasks[i].task);
+        overlapped_task_block_until_finished((c_overlapped_task *)&g_ui_session_globals.tasks[i].task);
     }
 }
 
@@ -331,9 +331,9 @@ extern "C" bool internal_async_yield_until_done(
     return finished;
 }
 
-// @address 0x7f0f90 g_async_globals
+// @address 0x7f0f90 async_globals
 #if !defined(_XBOX) || defined(__clang__)
-s_async_globals g_async_globals;
+s_async_globals async_globals;
 #endif
 
 

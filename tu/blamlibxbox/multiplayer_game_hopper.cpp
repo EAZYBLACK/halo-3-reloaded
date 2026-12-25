@@ -168,7 +168,7 @@ static __forceinline long hopper_team_capacity(const s_unranked_teams_hopper_con
 
 static __forceinline s_hopper_update_globals &hopper_update_globals()
 {
-    return *(s_hopper_update_globals *)&g_multiplayer_game_hopper_globals;
+    return *(s_hopper_update_globals *)&multiplayer_game_hopper_globals;
 }
 
 
@@ -270,7 +270,7 @@ extern "C" bool multiplayer_game_hopper_set_active_hopper_and_request_game_set(u
     }
   }
   multiplayer_game_hopper_request_downloader()->get_data();
-  g_multiplayer_game_hopper_globals.m_current_configuration = configuration;
+  multiplayer_game_hopper_globals.m_current_configuration = configuration;
   return false;
 }
 
@@ -1224,7 +1224,7 @@ s_multiplayer_game_hopper_global_storage::s_multiplayer_game_hopper_global_stora
 {
 }
 
-s_multiplayer_game_hopper_global_storage g_multiplayer_game_hopper_globals;
+s_multiplayer_game_hopper_global_storage multiplayer_game_hopper_globals;
 // @address 0x2b8fa8 multiplayer_game_hopper_compute_skill_to_rank_up
 extern "C" long multiplayer_game_hopper_compute_skill_to_rank_up(long experience, long experience_penalty, long highest_skill)
 {
@@ -1875,9 +1875,9 @@ extern "C" void multiplayer_game_hopper_update(void)
     s_hopper_update_globals &globals = hopper_update_globals();
 
     bool changed = false;
-    if (g_hopper_last_manifest_version != g_online_url_version)
+    if (g_hopper_last_manifest_version != g_online_url_hopper_directory_key)
     {
-        g_hopper_last_manifest_version = g_online_url_version;
+        g_hopper_last_manifest_version = g_online_url_hopper_directory_key;
         changed = true;
     }
     if (changed)

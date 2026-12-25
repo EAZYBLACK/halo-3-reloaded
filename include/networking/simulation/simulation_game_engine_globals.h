@@ -244,6 +244,7 @@ class c_simulation_sandbox_engine_globals_definition : public c_simulation_game_
     ~c_simulation_sandbox_engine_globals_definition() {}
 
 public:
+    static long next_available_update_bit;
     static c_simulation_sandbox_engine_globals_definition &instance();
 
     virtual e_simulation_entity_type entity_type();

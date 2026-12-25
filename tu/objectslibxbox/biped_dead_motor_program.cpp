@@ -434,7 +434,7 @@ void biped_update_out_of_map_status(long biped_index)
     }
 }
 extern "C" {
-// @address 0x7bde04 g_biped_relaxation_angular_velocity_threshold
+// @address 0x7bde04 k_muscle_relaxation_angular_velocity
 }
 
 const real biped_dead_relaxation_scale_maximum = 1.0f;
@@ -581,7 +581,7 @@ void biped_relaxation_pose_update_scale(long biped_index)
                         linear_velocity.j * linear_velocity.j > 1.0f * 1.0f ||
                     angular_velocity.i * angular_velocity.i + angular_velocity.k * angular_velocity.k +
                         angular_velocity.j * angular_velocity.j >
-                        g_biped_relaxation_angular_velocity_threshold * g_biped_relaxation_angular_velocity_threshold)
+                        k_muscle_relaxation_angular_velocity * k_muscle_relaxation_angular_velocity)
                     const_cast<long &>(relaxation->relaxation_full_muscle_power_time) = game_time_get();
             }
             if (const_cast<long &>(relaxation->relaxation_full_muscle_power_time) != NONE) {
@@ -971,12 +971,12 @@ enum e_motor_program biped_dead_move(long object_index, class c_motor_request *r
 }
 
 extern "C" {
-// @address 0x7bde04 g_biped_relaxation_angular_velocity_threshold
-float g_biped_relaxation_angular_velocity_threshold = 4.712389f;
-// @address 0x8e6496 g_biped_ragdoll_force_physics
-unsigned char g_biped_ragdoll_force_physics;
-// @address 0x8e6497 g_biped_ragdoll_skip_rebuild
-unsigned char g_biped_ragdoll_skip_rebuild;
+// @address 0x7bde04 k_muscle_relaxation_angular_velocity
+float k_muscle_relaxation_angular_velocity = 4.712389f;
+// @address 0x8e6496 debug_objects_freeze_ragdolls
+unsigned char debug_objects_freeze_ragdolls;
+// @address 0x8e6497 debug_objects_disable_relaxation
+unsigned char debug_objects_disable_relaxation;
 }
 
 // @address 0x39d930 ?biped_update_relaxation@@YA_NJ@Z
@@ -1003,7 +1003,7 @@ bool biped_update_relaxation(long object_index)
             s_model_definition *entry = TAG_GET('hlmt', s_model_definition, definition->unit.model.index);
             if (entry->physics_model_index != -1 && !(bool)((holder->flags >> 2) & 1)) {
                 result = true;
-                if (g_biped_ragdoll_skip_rebuild == 0) {
+                if (debug_objects_disable_relaxation == 0) {
                     if ((bool)((definition->flags >> 11) & 1))
                         break;
                     if (game_can_create_additonal_ragdoll((e_ragdoll_source)!allow)) {
@@ -1081,7 +1081,7 @@ bool biped_update_relaxation(long object_index)
         break;
     }
     case 1: {
-        if (g_biped_ragdoll_force_physics == 0 && (bool)((biped->object.physics_flags >> 7) & 1) && (bool)((biped->object.physics_flags >> 9) & 1)) {
+        if (debug_objects_freeze_ragdolls == 0 && (bool)((biped->object.physics_flags >> 7) & 1) && (bool)((biped->object.physics_flags >> 9) & 1)) {
             biped_relaxation_finish(object_index);
             return true;
         }
@@ -1455,7 +1455,7 @@ bool biped_start_relaxation(long object_index, bool lift)
     holder->m_relaxation_state = 1;
     holder->m_relaxation_state_change_time = time;
     object_set_at_rest(object_index, false);
-    if (g_biped_ragdoll_force_physics != 0)
+    if (debug_objects_freeze_ragdolls != 0)
         biped->object.physics_flags |= 0x200;
     if (was_disconnected)
         object_disconnect_from_physics(object_index);

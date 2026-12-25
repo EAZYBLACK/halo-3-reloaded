@@ -109,7 +109,7 @@ typedef struct {
 // and one for the window's arrow keys.
 typedef struct {
     long previous_x, previous_y; // the direction last given (g_event_manager_previous_stick)
-    int active;                  // a direction was given at the last step (g_event_manager_tab_active)
+    int active;                  // a direction was given at the last step (controller_was_tabbed_last_update)
     int timed;                   // an event was given since the direction was last let go: `last` and `start` hold
     unsigned long last;          // when the last event was given (when it was due: see repeat_step)
     unsigned long start;         // when the first was (the repeat's start: g_event_manager_repeat_start_times)

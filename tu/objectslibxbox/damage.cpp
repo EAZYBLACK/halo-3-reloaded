@@ -898,10 +898,10 @@ float damage_get_object_scale(int object_index)
     return scale;
 }
 
-// @address 0x75d32c g_damage_acceleration_threshold
-float g_damage_acceleration_threshold = 0.05f;
-// @address 0x75d424 g_damage_acceleration_threshold_biped
-float g_damage_acceleration_threshold_biped = 0.3f;
+// @address 0x75d32c minimum_havok_object_acceleration
+float minimum_havok_object_acceleration = 0.05f;
+// @address 0x75d424 minimum_havok_biped_object_acceleration
+float minimum_havok_biped_object_acceleration = 0.3f;
 
 // @address 0x34fe80 object_apply_damage_acceleration
 extern "C" void object_apply_damage_acceleration(long object_index, long damage_effect_index, long node_index, const s_damage_owner *damage_owner, float damage_scale,
@@ -941,7 +941,7 @@ extern "C" void object_apply_damage_acceleration(long object_index, long damage_
                 acceleration.k = acceleration_direction.k * acceleration_scale;
                 if ((object_type_mask & 0x1cdf) != 0)
                 {
-                    float threshold = (object_type_mask & 1) ? g_damage_acceleration_threshold_biped : g_damage_acceleration_threshold;
+                    float threshold = (object_type_mask & 1) ? minimum_havok_biped_object_acceleration : minimum_havok_object_acceleration;
                     if (acceleration_scale <= threshold)
                         return;
                 }
@@ -3734,10 +3734,10 @@ bool area_effect_damage_test_obstruction(long object_index, const real_point3d *
                 break;
             }
 
-            collision_test_vector(k_collision_test_visibility, false, &damage->origin, &vector, object_get_ultimate_parent(object_index),
+            collision_test_vector(_collision_test_for_damage_obstruction_flags, false, &damage->origin, &vector, object_get_ultimate_parent(object_index),
                 damage->damage_creating_object_index, NONE, &collision);
             real_point3d test_point = collision.point;
-            obstructed = collision_test_line(k_collision_test_visibility, &test_point, point, object_get_ultimate_parent(object_index),
+            obstructed = collision_test_line(_collision_test_for_damage_obstruction_flags, &test_point, point, object_get_ultimate_parent(object_index),
                 damage->damage_creating_object_index, &collision);
             if (!obstructed)
             {
@@ -3751,7 +3751,7 @@ bool area_effect_damage_test_obstruction(long object_index, const real_point3d *
                     {
                         real_vector3d test_vector;
                         vector_from_points3d(&test_point, point, &test_vector);
-                        const s_collision_test_flags *base_flags = &k_collision_test_visibility;
+                        const s_collision_test_flags *base_flags = &_collision_test_for_damage_obstruction_flags;
                         s_collision_test_flags flags = *base_flags;
                         flags.collision_flags &= ~FLAG(17);
                         if (object_test_vector(child_index, flags, &test_point, &test_vector, -1, -1, &collision))
@@ -3783,7 +3783,7 @@ bool area_effect_damage_test_obstruction(long object_index, const real_point3d *
             point_from_line3d(point, &vector, radius, &test_point);
         else
             test_point = *point;
-        return collision_test_line(k_collision_test_visibility_first_person, &damage->origin, &test_point,
+        return collision_test_line(_collision_test_for_damage_flags, &damage->origin, &test_point,
             inl_object_get_ultimate_parent(object_index), damage->damage_creating_object_index, &collision);
     }
     return obstructed;

@@ -24,8 +24,8 @@ static const char shell_compatible_build_string_11902[32] = "11902.08.01.16.1426
 static const char shell_compatible_build_string[32] = "12070.08.09.05.2031.halo3_ship";
 // @rdata-end
 
-// @address 0x7e678c g_shell_compatible_builds
-shell_name_table g_shell_compatible_builds = { {
+// @address 0x7e678c k_compatible_builds
+shell_name_table k_compatible_builds = { {
     { 12070, shell_compatible_build_string },
     { 11902, shell_compatible_build_string_11902 },
     { 11855, shell_compatible_build_string_11855 },
@@ -43,7 +43,7 @@ extern "C" unsigned char shell_build_string_is_compatible(const char *name)
   bool result = false;
 
   for (i = 0; i < 4; i++) {
-    if (strcmp(name, g_shell_compatible_builds.entries[i].name) == 0) {
+    if (strcmp(name, k_compatible_builds.entries[i].name) == 0) {
       result = true;
       break;
     }

@@ -121,7 +121,7 @@ extern "C" bool multilingual_unicode_string_list_test_string(long tag_index, lon
     bool result = false;
     if (tag_index != -1) {
         long language = get_current_language();
-        if (language == g_loaded_language_index) {
+        if (language == g_active_language_pack) {
             s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
             long offset = definition->languages[language].offset;
             long length = definition->languages[language].length;
@@ -140,7 +140,7 @@ bool string_list_get_normal_string(long string_list_index, long string_id, c_sta
 bool string_list_get_normal_string_by_language(long tag_index, long string_id, long language, c_static_wchar_string<256> *string)
 {
     bool result = false;
-    if (tag_index != -1 && language == g_loaded_language_index) {
+    if (tag_index != -1 && language == g_active_language_pack) {
         c_language_pack *pack = &global_game_globals->language_packs[language];
         s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
         result = language_pack_get_string(pack, string_id, definition, language, string);
@@ -156,7 +156,7 @@ bool string_list_get_interface_string(long tag_index, long string_id, c_static_w
 bool string_list_get_interface_string_by_language(long tag_index, long string_id, long language, c_static_wchar_string<1024> *string)
 {
     bool result = false;
-    if (tag_index != -1 && language == g_loaded_language_index) {
+    if (tag_index != -1 && language == g_active_language_pack) {
         c_language_pack *pack = &global_game_globals->language_packs[language];
         s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
         result = language_pack_get_string_1024(pack, string_id, definition, language, string);
@@ -168,7 +168,7 @@ bool string_list_get_string(long tag_index, long string_id, wchar_t *string, lon
 {
     long language = get_current_language();
     bool result = false;
-    if (tag_index != -1 && language == g_loaded_language_index) {
+    if (tag_index != -1 && language == g_active_language_pack) {
         c_language_pack *pack = &global_game_globals->language_packs[language];
         s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
         bool success = false;

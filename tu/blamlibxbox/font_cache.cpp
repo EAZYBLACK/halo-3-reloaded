@@ -411,9 +411,9 @@ extern "C" long character_data_find(long font_character)
 
 
 
-// @address 0x7dc538 g_rasterizer_text_glyph_cache
+// @address 0x7dc538 hardware_character_cache_globals
 // Zeroed except handle, which starts at -1.
-s_hardware_character_cache_globals g_rasterizer_text_glyph_cache =
+s_hardware_character_cache_globals hardware_character_cache_globals =
 {
     false, 0, 0, 0, 0, 0, 0, -1
 };
@@ -424,7 +424,7 @@ void character_data_detach(c_font_cache_base *font_cache, e_character_data_index
     s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, character_data_index);
     char *pixel = g_font_cache_globals->character_base_address + (block->first_page_index << cache->page_size_bits);
     long handle = ((s_character_datum *)pixel)->hardware_block_index;
-    if (handle != -1 && g_rasterizer_text_glyph_cache.entries[handle].character_key != 0xffffffff)
+    if (handle != -1 && hardware_character_cache_globals.entries[handle].character_key != 0xffffffff)
         hardware_cache_free_character(font_cache, handle);
     ::hash_table_remove(g_font_cache_globals->hash_table.m_hash_table, (void const *)(pixel));
 }

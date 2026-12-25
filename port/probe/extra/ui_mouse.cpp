@@ -57,8 +57,8 @@ bool locate_pointer(const port_ui_mouse_event &event, e_window_index window, poi
     // The UI renderer already applied the authoring scale/anchoring to current_bounds.
     // Its window is in display pixels (including a split-screen origin); HD is 1:1.
     hit.viewport = g_window_manager.m_last_known_viewport_bounds[window];
-    const float x = u * (float)width / g_interface_aspect_ratio_scaling.i;
-    const float y = v * (float)height / g_interface_aspect_ratio_scaling.j;
+    const float x = u * (float)width / g_aspect_ratio_scale.i;
+    const float y = v * (float)height / g_aspect_ratio_scale.j;
     if (x < hit.viewport.x0 || x >= hit.viewport.x1 || y < hit.viewport.y0 || y >= hit.viewport.y1)
         return false;
     hit.point.x = x - hit.viewport.x0;

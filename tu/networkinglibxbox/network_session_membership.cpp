@@ -95,7 +95,7 @@ static __forceinline bool test_peer_property(unsigned int flags, e_network_sessi
 }
 }
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 __forceinline void c_network_session_membership::clear()
 {

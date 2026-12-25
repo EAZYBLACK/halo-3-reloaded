@@ -49,7 +49,6 @@
 #include "render_methods/render_method.h"
 #include "memory/tls_globals.h"
 #include "physics/collision_test_vector.h"
-#include "math/matrix_math_constants.h"
 #include "camera/camera_fx_settings.h"
 #include "bitmaps/bitmap_group.h"
 #include "cache/cache_file_tag_resource_runtime_interface.h"
@@ -496,17 +495,17 @@ float geometry_sampling_point_in_triangle3d(
     project_vector3d(&point_vector, projection, sign, &projected_point);
     float cross_point = cross_product2d(&projected_edge1, &projected_point);
     float result = cross_point;
-    if (cross_point > rasterizer_states_mode_7_depth_bias)
+    if (cross_point > -0.0001f)
     {
         real_vector2d projected_edge2;
         project_vector3d(&edge2, projection, sign, &projected_edge2);
         float cross_edge2 = cross_product2d(&projected_point, &projected_edge2);
         result = result > cross_edge2 ? cross_edge2 : result;
-        if (cross_edge2 > rasterizer_states_mode_7_depth_bias)
+        if (cross_edge2 > -0.0001f)
         {
             float cross_area = cross_product2d(&projected_edge1, &projected_edge2);
             result = result > cross_area - (cross_point + cross_edge2) ? cross_area - (cross_point + cross_edge2) : result;
-            if ((cross_area < rasterizer_states_mode_7_depth_bias || cross_area > 0.0001f) && cross_point + cross_edge2 <= cross_area + 0.0001f)
+            if ((cross_area < -0.0001f || cross_area > 0.0001f) && cross_point + cross_edge2 <= cross_area + 0.0001f)
             {
                 float inverse_area = 1.0f / cross_area;
                 *u = cross_edge2 * inverse_area;
@@ -1340,11 +1339,11 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
 }
 
 extern "C" {
-// @address 0x8e6414 g_geometry_sampling_use_sky_lighting
+// @address 0x8e6414 c_geometry_sampler::g_bounce_light_only
 #if !defined(_XBOX) || defined(__clang__)
 // The sparse .bss pool that holds this flag cannot take a native definition on the
 // Xbox link (wpl: shared BSS range), so this unit owns the one external definition for the port.
-bool g_geometry_sampling_use_sky_lighting;
+bool c_geometry_sampler::g_bounce_light_only;
 #endif
 }
 
@@ -1378,8 +1377,8 @@ s_geometry_sample c_geometry_sampler::m_default_lightprobe_sample =
 };
 
 extern "C" {
-// @address 0x7644a0 g_geometry_sampling_diffuse_scale
-float g_geometry_sampling_diffuse_scale = 1.5f;
+// @address 0x7644a0 c_geometry_sampler::g_bounce_light_scale
+float c_geometry_sampler::g_bounce_light_scale = 1.5f;
 }
 
 static __forceinline const s_global_material_definition *geometry_sampling_global_get_material(c_global_material_type type)
@@ -1575,7 +1574,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                                 red_scale = MAX(red_scale, 0.0f);
                                 green_scale = MAX(green_scale, 0.0f);
                                 blue_scale = MAX(blue_scale, 0.0f);
-                                if (g_geometry_sampling_use_sky_lighting)
+                                if (c_geometry_sampler::g_bounce_light_only)
                                 {
                                     memset(sample.light_probe_r, 0, sizeof(sample.light_probe_r));
                                     memset(sample.light_probe_g, 0, sizeof(sample.light_probe_g));
@@ -1584,9 +1583,9 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                                 float red_sh[9];
                                 float green_sh[9];
                                 float blue_sh[9];
-                                sh_eval_directional_light(3, &direction, sample.diffuse.i * red_scale * g_geometry_sampling_diffuse_scale,
-                                    sample.diffuse.j * green_scale * g_geometry_sampling_diffuse_scale,
-                                        sample.diffuse.k * blue_scale * g_geometry_sampling_diffuse_scale,
+                                sh_eval_directional_light(3, &direction, sample.diffuse.i * red_scale * c_geometry_sampler::g_bounce_light_scale,
+                                    sample.diffuse.j * green_scale * c_geometry_sampler::g_bounce_light_scale,
+                                        sample.diffuse.k * blue_scale * c_geometry_sampler::g_bounce_light_scale,
                                     red_sh, green_sh, blue_sh);
                                 sh_add(sample.light_probe_r, 3, sample.light_probe_r, red_sh);
                                 sh_add(sample.light_probe_g, 3, sample.light_probe_g, green_sh);

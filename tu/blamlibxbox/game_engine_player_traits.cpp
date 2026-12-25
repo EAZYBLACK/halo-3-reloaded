@@ -19,7 +19,6 @@
 #include "math/real_constant_pool.h"
 #include "memory/bitstream.h"
 #include "game/multiplayer_powerup_flavor_types.h"
-#include "rasterizer/rasterizer_depth_bias.h"
 #include "game/game_engine_scoring_globals.h"
 #include "game/player_types.h"
 #include "game/game_globals_storage.h"
@@ -188,7 +187,7 @@ float c_player_trait_shield_vitality::get_shield_recharge_rate_percentage() cons
 {
     switch ((int)m_shield_recharge_rate_percentage_setting - 1) {
     case _shield_recharge_rate_negative_25_percent - 1: return -0.25f;
-    case _shield_recharge_rate_negative_10_percent - 1: return rasterizer_states_mode_5_slope_scale_bias;
+    case _shield_recharge_rate_negative_10_percent - 1: return -0.1f;
     case _shield_recharge_rate_negative_5_percent - 1: return -0.05f;
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x277258: these multipliers are read off one k_real_constant_pool_two base register;

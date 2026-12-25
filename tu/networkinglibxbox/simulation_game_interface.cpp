@@ -384,7 +384,7 @@ extern "C" void get_ultimate_parent_weapon_control_weapon_indicies(unsigned int 
   return;
 }
 
-// @address 0x7dbed4 g_simulation_sandbox_engine_globals_definition
+// @address 0x7dbed4 g_simulation_map_variant_entity_definition
 
 // @address 0x7dbeac g_simulation_player_respawn_request_event_definition
 // @address 0x7dbeb0 g_simulation_player_editor_request_event_definition
@@ -422,7 +422,7 @@ extern "C" void get_ultimate_parent_weapon_control_weapon_indicies(unsigned int 
 // @address 0x11bcc28 ?the_instance@?1??instance@c_simulation_sandbox_engine_globals_definition@@SAAAV2@XZ@4V2@A
 inline c_simulation_sandbox_engine_globals_definition::c_simulation_sandbox_engine_globals_definition()
 {
-    g_simulation_sandbox_engine_globals_next_available_update_bit = 6;
+    c_simulation_sandbox_engine_globals_definition::next_available_update_bit = 6;
 }
 
 inline c_simulation_sandbox_engine_globals_definition &c_simulation_sandbox_engine_globals_definition::instance()
@@ -451,7 +451,7 @@ void simulation_game_register_types(c_simulation_type_collection *simulation_typ
  types->register_entity_definition(10,&g_simulation_game_engine_player_entity_definition);
  types->register_entity_definition(11,&g_simulation_game_statborg_entity_definition);
  types->register_entity_definition(12,&g_simulation_breakable_surface_group_entity_definition);
- types->register_entity_definition(13,&g_simulation_sandbox_engine_globals_definition);
+ types->register_entity_definition(13,&g_simulation_map_variant_entity_definition);
  types->register_entity_definition(14,&g_simulation_unit_entity_definition);
  types->register_entity_definition(15,&g_simulation_item_entity_definition);
  types->register_entity_definition(16,&g_simulation_generic_entity_definition);
@@ -487,12 +487,12 @@ void simulation_game_register_types(c_simulation_type_collection *simulation_typ
  types->register_event_definition(24,&g_simulation_unit_melee_damage_event_definition);
  types->register_event_definition(25,&g_simulation_unit_melee_clang_event_definition);
  types->register_event_definition(26,&g_simulation_unit_enter_vehicle_event_definition);
- types->register_event_definition(27,&g_simulation_engine_request_boot_player_event_definition);
+ types->register_event_definition(27,&g_simulation_game_engine_request_boot_player_event_definition);
  types->register_event_definition(29,&g_simulation_unit_equipment_use_event_definition);
  types->register_event_definition(30,&g_simulation_unit_equipment_pickup_event_definition);
  types->register_event_definition(28,&g_simulation_player_respawn_request_event_definition);
  types->register_event_definition(33,&g_simulation_player_editor_request_event_definition);
- types->register_event_definition(31,&g_simulation_supercombine_request_event_definition);
+ types->register_event_definition(31,&g_simulation_projectile_supercombine_request_event_definition);
  types->register_event_definition(32,&g_simulation_object_refresh_event_definition);
  *entity_type_count=22;
  *event_type_count=34;
@@ -677,6 +677,6 @@ void simulation_game_process_player_prediction(long player_index, const s_player
 }
 
 extern "C" {
-// @address 0x83d748 g_simulation_sandbox_engine_globals_next_available_update_bit
-long g_simulation_sandbox_engine_globals_next_available_update_bit;
+// @address 0x83d748 c_simulation_sandbox_engine_globals_definition::next_available_update_bit
+long c_simulation_sandbox_engine_globals_definition::next_available_update_bit;
 }

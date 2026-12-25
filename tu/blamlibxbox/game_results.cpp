@@ -1174,12 +1174,12 @@ void game_results_update_network_statistics(void)
     }
 }
 
-// @address 0x8e6434 g_infection_variant
+// @address 0x8e6434 infection_variant
 
 extern "C" void award_last_human_bonus(long player_index)
 {
     int medal_data[4];
-    game_engine_adjust_player_score(player_index, g_infection_variant->m_last_man_bonus_points);
+    game_engine_adjust_player_score(player_index, infection_variant->m_last_man_bonus_points);
     if (player_index != -1) {
         medal_data[0] = 0;
         ::game_engine_award_medal(0x36, (unsigned short)player_index, (int)player_index, -1, (int *)(medal_data));
@@ -1603,7 +1603,7 @@ static __forceinline bool game_results_get_view_statistics(c_simulation_view *vi
     return result;
 }
 
-static __forceinline const long &game_results_clamp_high(const long &value) { return value < 32767 ? value : k_game_results_maximum_statistic; }
+static __forceinline const long &game_results_clamp_high(const long &value) { return value < 32767 ? value : k_maximum_team_score; }
 template<typename t_type> static __forceinline const t_type &game_results_max(const t_type &a, const t_type &b) { return a > b ? a : b; }
 
 

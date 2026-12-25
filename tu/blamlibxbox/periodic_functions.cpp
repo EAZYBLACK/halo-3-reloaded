@@ -11,8 +11,8 @@ const float k_real_one = 1.0f;
 const float k_real_tenth = 0.1f;
 const float k_real_half = 0.5f;
 extern "C" {
-// @address 0x7690f0 k_transition_function_tables
-unsigned char k_transition_function_tables[8][1024] = {
+// @address 0x7690f0 transition_function_tables
+unsigned char transition_function_tables[8][1024] = {
     {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01, 0x02, 0x02, 0x02, 0x02, 0x03, 0x03, 0x03,
         0x03, 0x04, 0x04, 0x04, 0x04, 0x05, 0x05, 0x05, 0x05, 0x06, 0x06, 0x06, 0x06, 0x07, 0x07, 0x07,
@@ -542,8 +542,8 @@ unsigned char k_transition_function_tables[8][1024] = {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     },
 };
-// @address 0x7660f0 k_periodic_function_tables
-unsigned char k_periodic_function_tables[12][1024] = {
+// @address 0x7660f0 periodic_function_tables
+unsigned char periodic_function_tables[12][1024] = {
     {
         0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
         0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
@@ -1351,7 +1351,7 @@ float transition_function_evaluate(short function_type, float t)
     float scaled = t * 1023.0f;
     short index = (short)(long)(scaled - k_real_tenth + k_real_half);
     float fraction = (float)(scaled - __fcfid(__fctidz(scaled)));
-    const unsigned char *table = k_transition_function_tables[function_type];
+    const unsigned char *table = transition_function_tables[function_type];
     if (index == 1023)
       t = table[1023] * (1.0f / 255.0f);
     else {
@@ -1372,7 +1372,7 @@ float periodic_function_evaluate(short function, float time)
   float fraction = (float)(position - __fcfid(__fctidz(position)));
   long index = (long)(position - fraction + k_half) & 0x3ff;
   long next = (index + 1) & 0x3ff;
-  const unsigned char *table = k_periodic_function_tables[function];
+  const unsigned char *table = periodic_function_tables[function];
   float first_sample = (float)table[index] * k_byte_scale;
   float next_sample = (float)table[next] * k_byte_scale;
   if ((1 << function) & 0xc0) {

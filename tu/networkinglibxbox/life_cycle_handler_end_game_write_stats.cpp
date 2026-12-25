@@ -80,7 +80,7 @@ enum e_end_game_write_stats_flags
 namespace {
 
 }
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 struct s_networking_join_data;
 class c_life_cycle_state_manager;
 e_life_cycle_state_transition_type c_life_cycle_state_handler_end_game_write_stats::update_for_state_transition() {
@@ -108,7 +108,7 @@ void c_life_cycle_state_handler_end_game_write_stats::enter(c_life_cycle_state_h
     m_flags.clear();
     if (from_handler->get_state() != 3)
         m_flags.set(_end_game_write_stats_bypassed_bit, true);
-    m_end_game_write_stats_start_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    m_end_game_write_stats_start_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     network_group_session_set_disable_host_election(0);
     if (g_network_join_data.join_queue_mode != _network_join_open_to_join_squad)
         network_join_flush_join_queue();
@@ -192,7 +192,7 @@ static __forceinline bool life_cycle_handler_end_game_write_stats_peer_complete(
 }
 static __forceinline long life_cycle_handler_end_game_write_stats_time_since(unsigned long time)
 {
-    unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    unsigned long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     return now - time;
 }
 static __forceinline void life_cycle_handler_end_game_write_stats_mark_complete()

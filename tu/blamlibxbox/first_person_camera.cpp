@@ -43,7 +43,7 @@
 #include "camera/camera_crosshair_setting.h"
 // @address 0xaa368 ?first_person_camera_deterministic@@YAXJPATreal_point3d@@PATreal_vector3d@@@Z
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 
 // 0x9a590 natural source
 void first_person_camera_deterministic(long unit_index, real_point3d *position, real_vector3d *forward)
@@ -98,7 +98,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
     result->focus_offset = *global_origin3d;
     result->focus_distance = 0.0f;
     result->forward = *forward;
-    result->horizontal_field_of_view = g_observer_default_field_of_view;
+    result->horizontal_field_of_view = k_default_horizontal_field_of_view;
     result->focus_position = *global_origin3d;
     result->focus_velocity = *global_zero_vector3d;
     generate_up_vector3d(&result->forward, &result->up);

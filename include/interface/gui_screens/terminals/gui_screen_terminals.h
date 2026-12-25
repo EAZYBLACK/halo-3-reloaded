@@ -77,11 +77,11 @@ extern "C" void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, l
 
 // Data the terminal screen reads (defined in gui_screen_terminals.cpp).
 extern "C" {
-extern const char *k_terminal_map_image_names[];
+extern const char *g_terminal_image_filenames[];
 extern float k_terminal_first_page_text_rate;
-extern wchar_t k_terminal_scramble_glyphs[];
-extern float k_terminal_translate_threshold_max;
-extern float k_terminal_translate_threshold_min;
+extern wchar_t garble_characters[];
+extern float k_max_translation_chance;
+extern float k_min_translation_chance;
 }
 extern const long *screen_state_names[];
 

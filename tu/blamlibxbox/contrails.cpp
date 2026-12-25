@@ -175,9 +175,9 @@ static __forceinline const c_contrail_definition *contrail_get_definition(const 
     return &definition->contrails[contrail->m_definition_block_index];
 }
 
-// @address 0x8e6410 k_contrail_default_used_flags
+// @address 0x8e6410 c_contrail_states::x_force_used_states
 extern "C" {
-unsigned long k_contrail_default_used_flags;
+unsigned long c_contrail_states::x_force_used_states;
 }
 // @address 0x15b600 ?frame_advance_all@c_contrail_system@@SAXM@Z
 void c_contrail_system::frame_advance_all(float delta_time)
@@ -322,10 +322,10 @@ long c_contrail_system::create(unsigned char type, long definition_index, long o
         system->set_flag(4, false);
         system->set_flag(8, false);
         system->set_flag(16, false);
-        g_contrail_system_creation_enabled[type] = true;
+        g_contrail_system_last_allocation_succeeded[type] = true;
         result = index;
     } else {
-        g_contrail_system_creation_enabled[type] = false;
+        g_contrail_system_last_allocation_succeeded[type] = false;
     }
     return result;
 }
@@ -413,9 +413,9 @@ long c_contrail_location::create(unsigned char type, long parent, const real_mat
                 previous = c_contrail::get(index);
             }
         }
-        g_contrail_location_creation_enabled[type] = true;
+        g_contrail_location_last_allocation_succeeded[type] = true;
     } else {
-        g_contrail_location_creation_enabled[type] = false;
+        g_contrail_location_last_allocation_succeeded[type] = false;
     }
     return result;
 }
@@ -530,9 +530,9 @@ long c_contrail::create(unsigned char type, long parent, long definition_index, 
         contrail->initial1 = (bool)((definition->m_appearance_flags >> 4) & 1) ? contrail->random_seed[1] : 0.0f;
         contrail->m_emission_rate = -1;
         contrail->m_profile_lifespan = -1;
-        g_contrail_creation_enabled[type] = true;
+        g_contrail_last_allocation_succeeded[type] = true;
     } else {
-        g_contrail_creation_enabled[type] = false;
+        g_contrail_last_allocation_succeeded[type] = false;
     }
     return index;
 }
@@ -636,9 +636,9 @@ long c_contrail_profile::create(const c_contrail *contrail)
         for (long random_index = 0; random_index < 4; ++random_index) {
             profile->m_random_seed[random_index] = (unsigned short)(long)(contrail->real_internal_random_range(0.0f, 1.0f) * 65535.0f);
         }
-        g_contrail_profile_creation_enabled = true;
+        g_contrail_profile_last_allocation_succeeded = true;
     } else {
-        g_contrail_profile_creation_enabled = false;
+        g_contrail_profile_last_allocation_succeeded = false;
     }
     return index;
 }
@@ -805,7 +805,7 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
     g_particle_emitter_gpu_data = 0;
     restricted_region_free_member(2, m_member_index);
 }
-// @address 0x7df3d8 g_contrail_gpu_vertex_buffer
+// @address 0x7df3d8 c_contrail_gpu::x_overall_storage
 // @address 0x7df3c0 g_contrail_gpu_row_allocator
 // @address 0x7df3cc g_contrail_gpu_emitter_allocator
 
@@ -815,9 +815,9 @@ extern "C" void contrail_gpu_initialize_for_game(void)
     g_contrail_gpu_data = (s_data_array *)data_new((char *)"c_contrail_gpu", 160, 16, 0, (c_allocation_base *)&g_contrail_gpu_allocator);
     g_contrail_gpu_data = (s_data_array *)data_new((char *)"c_contrail_gpu::s_row", 160, 20, 0, (c_allocation_base *)&g_contrail_gpu_row_allocator);
     int size = rasterizer_vertex_get_stride_from_declaration(
-        &g_rasterizer_vertex_buffer_declarations[g_contrail_gpu_vertex_buffer.format]);
-    int count = g_contrail_gpu_vertex_buffer.element_count;
-    size *= g_contrail_gpu_vertex_buffer.element_size;
+        &g_rasterizer_vertex_buffer_declarations[c_contrail_gpu::x_overall_storage.format]);
+    int count = c_contrail_gpu::x_overall_storage.element_count;
+    size *= c_contrail_gpu::x_overall_storage.element_size;
     size *= count;
     g_contrail_gpu_buffer_address = g_contrail_gpu_emitter_allocator.reserve_memory("c_particle_emitter_gpu",
         "x_gamestate_storage", (size + 127) & 0xffffff80, 7);
@@ -825,9 +825,9 @@ extern "C" void contrail_gpu_initialize_for_game(void)
     return;
 }
 // @address 0x15bb88 light_volume_system_frame_advance
-// @address 0x8e6484 k_light_volume_states_initial_flags
+// @address 0x8e6484 c_light_volume_states::x_force_used_states
 extern "C" {
-unsigned long k_light_volume_states_initial_flags;
+unsigned long c_light_volume_states::x_force_used_states;
 }
 
 extern "C" void light_volume_system_frame_advance(c_light_volume_system *system, float delta_time)
@@ -838,7 +838,7 @@ extern "C" void light_volume_system_frame_advance(c_light_volume_system *system,
     states.m_light_volume_location = 0;
     states.m_light_volume = 0;
     states.m_valid_states = 512;
-    states.m_used_states = k_light_volume_states_initial_flags;
+    states.m_used_states = c_light_volume_states::x_force_used_states;
     light_volume_states_set_system(&states, system);
     long location_index = system->m_first_location_index;
     if (location_index != -1) {
@@ -1006,9 +1006,9 @@ void c_contrail_location::submit()
     }
 }
 
-// @address 0x7644ac k_contrail_profile_default_tint
+// @address 0x7644ac c_contrail_profile::x_default_initial_color
 extern "C" {
-const real_argb_color k_contrail_profile_default_tint = { 0.0f, 1.0f, 1.0f, 1.0f };
+const real_argb_color c_contrail_profile::x_default_initial_color = { 0.0f, 1.0f, 1.0f, 1.0f };
 }
 // @address 0x2caf70 ?initialize_profile@c_contrail@@AAAXPAVc_contrail_profile@@PAVc_contrail_states@@PBTreal_point3d@@M@Z
 void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_states *states, const real_point3d *direction, float distance)
@@ -1045,7 +1045,7 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
         sampled_tint = effect_get_lightmap_tint(lightprobe_index);
         tint = &sampled_tint;
     } else {
-        tint = &k_contrail_profile_default_tint;
+        tint = &c_contrail_profile::x_default_initial_color;
     }
     profile->m_initial_color = *tint;
 
@@ -1068,17 +1068,17 @@ t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast
     &__tls_set_g_particle_emitter_gpu_data_array_allocator> g_particle_emitter_gpu_allocator;
 
 
-// @address 0x11bcbd0 g_contrail_system_creation_enabled
-bool g_contrail_system_creation_enabled[3];
+// @address 0x11bcbd0 g_contrail_system_last_allocation_succeeded
+bool g_contrail_system_last_allocation_succeeded[3];
 
-// @address 0x11bcbd4 g_contrail_location_creation_enabled
-bool g_contrail_location_creation_enabled[3];
+// @address 0x11bcbd4 g_contrail_location_last_allocation_succeeded
+bool g_contrail_location_last_allocation_succeeded[3];
 
-// @address 0x11bcbd8 g_contrail_creation_enabled
-bool g_contrail_creation_enabled[3];
+// @address 0x11bcbd8 g_contrail_last_allocation_succeeded
+bool g_contrail_last_allocation_succeeded[3];
 
-// @address 0x11bcbdb g_contrail_profile_creation_enabled
-bool g_contrail_profile_creation_enabled;
+// @address 0x11bcbdb g_contrail_profile_last_allocation_succeeded
+bool g_contrail_profile_last_allocation_succeeded;
 
 // @address 0x1201f88 g_contrail_system_data
 __declspec(thread) s_data_array *g_contrail_system_data;

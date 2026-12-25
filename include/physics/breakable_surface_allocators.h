@@ -14,7 +14,7 @@ typedef t_restricted_allocation_manager<3,
     __tls_set_g_breakable_surface_set_broken_event_allocator> t_breakable_surface_events_allocator;
 
 extern t_breakable_surface_globals_allocator g_breakable_surface_globals_allocator;
-extern t_breakable_surface_events_allocator g_breakable_surface_events_allocator;
+extern t_breakable_surface_events_allocator g_breakable_surface_set_broken_event_allocator;
 
 template <> void *t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),

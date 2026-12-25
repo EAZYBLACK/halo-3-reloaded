@@ -30,9 +30,9 @@ struct s_recycling_filter_functions {
 };
 
 
-extern "C" long g_recycling_critical_memory_threshold;
-extern "C" long g_recycling_tolerance_memory_threshold;
-extern "C" long g_recycling_target_memory_threshold;
+extern "C" long k_recycling_free_memory_critical;
+extern "C" long k_recycling_free_memory_trigger;
+extern "C" long k_recycling_free_memory_target;
 extern "C" const float k_recycling_group_split_threshold;
 extern "C" s_recycling_filter_functions g_recycling_filter_functions[10];
 extern float k_recycling_min_group_distance_squared;

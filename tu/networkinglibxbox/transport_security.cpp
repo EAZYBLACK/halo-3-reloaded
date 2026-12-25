@@ -64,11 +64,11 @@ static __forceinline void transport_security_register_transition_functions(trans
     transport_transition_function_t shutdown_function, transport_transition_function_t reset_function,
     void *callback_data)
 {
-    transport_startup_state.startup_functions[transport_startup_state.transition_function_count] = startup_function;
-    transport_startup_state.shutdown_functions[transport_startup_state.transition_function_count] = shutdown_function;
-    transport_startup_state.reset_functions[transport_startup_state.transition_function_count] = reset_function;
-    transport_startup_state.transport_function_context[transport_startup_state.transition_function_count] = callback_data;
-    transport_startup_state.transition_function_count++;
+    transport_globals.startup_functions[transport_globals.transition_function_count] = startup_function;
+    transport_globals.shutdown_functions[transport_globals.transition_function_count] = shutdown_function;
+    transport_globals.reset_functions[transport_globals.transition_function_count] = reset_function;
+    transport_globals.transport_function_context[transport_globals.transition_function_count] = callback_data;
+    transport_globals.transition_function_count++;
 }
 
 // 0x3a0c80

@@ -92,11 +92,11 @@ extern "C" void saved_film_take_screenshot_start_screenshot(void)
     storage.m_bitmap.texture_ref = -1;
     storage.m_hardware_format_bitmap.clear();
 
-    long data_trailing = g_screenshot_capture_storage.texture_size;
-    short width = (short)g_screenshot_capture_storage.width;
-    uintptr_t data_address = (uintptr_t)g_screenshot_capture_storage.buffer;
+    long data_trailing = c_saved_film_take_screenshot::m_screenshot_storage.texture_size;
+    short width = (short)c_saved_film_take_screenshot::m_screenshot_storage.width;
+    uintptr_t data_address = (uintptr_t)c_saved_film_take_screenshot::m_screenshot_storage.buffer;
     long aligned_width = (width + 63) & ~63;
-    long height = (short)g_screenshot_capture_storage.height;
+    long height = (short)c_saved_film_take_screenshot::m_screenshot_storage.height;
 
     internal_critical_section_enter(k_gui_custom_bitmap_storage_xenon_critical_section);
 
@@ -112,18 +112,18 @@ extern "C" void saved_film_take_screenshot_start_screenshot(void)
 
     internal_critical_section_leave(k_gui_custom_bitmap_storage_xenon_critical_section);
 
-    char *destination = g_screenshot_capture_storage.scratch_buffer + 328;
-    long limit = g_screenshot_capture_storage.secondary_size;
-    void *base = g_screenshot_capture_storage.secondary_buffer;
-    unsigned long output_size = g_screenshot_capture_storage.scratch_size;
+    char *destination = c_saved_film_take_screenshot::m_screenshot_storage.scratch_buffer + 328;
+    long limit = c_saved_film_take_screenshot::m_screenshot_storage.secondary_size;
+    void *base = c_saved_film_take_screenshot::m_screenshot_storage.secondary_buffer;
+    unsigned long output_size = c_saved_film_take_screenshot::m_screenshot_storage.scratch_size;
 
     internal_critical_section_enter(k_gui_custom_bitmap_storage_xenon_critical_section);
 
-    bool result = gui_custom_bitmap_storage_encode_image(&storage, 1, 0, destination, output_size, base, limit, &g_screenshot_capture_storage.data_size);
+    bool result = gui_custom_bitmap_storage_encode_image(&storage, 1, 0, destination, output_size, base, limit, &c_saved_film_take_screenshot::m_screenshot_storage.data_size);
 
     internal_critical_section_leave(k_gui_custom_bitmap_storage_xenon_critical_section);
 
-    g_screenshot_capture_storage.valid = result;
+    c_saved_film_take_screenshot::m_screenshot_storage.valid = result;
 
     storage.unload_rendered_bitmap();
 }

@@ -21,13 +21,13 @@
 // @address 0x81d3e0 first_object_type_definition
 object_type_definition *first_object_type_definition;
 extern "C" {
-// @address 0x75cc4c g_object_types_deleted_object_mask
-unsigned long g_object_types_deleted_object_mask = 0xFFFFFFFF;
-// @address 0x75d040 g_object_types_deleted_player_mask
-unsigned long g_object_types_deleted_player_mask = 0xFFFFFFFF;
-// @address 0x75d51c g_unit_entering_state_names
+// @address 0x75cc4c g_object_types_with_deleted_object_handlers_mask
+unsigned long g_object_types_with_deleted_object_handlers_mask = 0xFFFFFFFF;
+// @address 0x75d040 g_object_types_with_deleted_player_handlers_mask
+unsigned long g_object_types_with_deleted_player_handlers_mask = 0xFFFFFFFF;
+// @address 0x75d51c unit_vehicle_enter_animation_names
 // 660-663 are entering-state string ids with no string_ids.h names yet.
-long g_unit_entering_state_names[5] = { _string_id_enter, 660, 661, 662, 663 };
+long unit_vehicle_enter_animation_names[5] = { _string_id_enter, 660, 661, 662, 663 };
 }
 #if !defined(_XBOX) || defined(__clang__)
 #include "objects/objects.h"
@@ -483,24 +483,24 @@ void object_types_initialize() {
  for (object_type_definition *definition = first_object_type_definition; definition; definition = definition->next) {
   if (definition->initialize) definition->initialize();
  }
- g_object_types_deleted_object_mask = 0;
- g_object_types_deleted_player_mask = 0;
+ g_object_types_with_deleted_object_handlers_mask = 0;
+ g_object_types_with_deleted_player_handlers_mask = 0;
  for (long type = 0; type < 14; type++) {
   object_type_definition *definition = object_type_definition_get((e_object_type)type);
   if (definition->handle_deleted_object)
-      g_object_types_deleted_object_mask |= object_types_flag(type);
+      g_object_types_with_deleted_object_handlers_mask |= object_types_flag(type);
   else
-      g_object_types_deleted_object_mask &= ~object_types_flag(type);
+      g_object_types_with_deleted_object_handlers_mask &= ~object_types_flag(type);
   if (definition->handle_deleted_player)
-      g_object_types_deleted_player_mask |= object_types_flag(type);
+      g_object_types_with_deleted_player_handlers_mask |= object_types_flag(type);
   else
-      g_object_types_deleted_player_mask &= ~object_types_flag(type);
+      g_object_types_with_deleted_player_handlers_mask &= ~object_types_flag(type);
   for (long part_index = 0; part_index < 16; part_index++) {
    object_type_definition *part = definition->part_definitions[part_index];
    if (part) {
     definition->deleted_object_type_mask |= part->deleted_object_type_mask;
-    if (part->handle_deleted_object) g_object_types_deleted_object_mask |= object_types_flag(type);
-    if (part->handle_deleted_player) g_object_types_deleted_player_mask |= object_types_flag(type);
+    if (part->handle_deleted_object) g_object_types_with_deleted_object_handlers_mask |= object_types_flag(type);
+    if (part->handle_deleted_player) g_object_types_with_deleted_player_handlers_mask |= object_types_flag(type);
    }
   }
  }

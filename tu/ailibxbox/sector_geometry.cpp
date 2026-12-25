@@ -344,7 +344,7 @@ extern "C" c_sector_ref sector_from_point(
     real_vector3d vector;
     point_from_line3d(point, up, offset, &origin);
     scale_vector3d(up, -4.0f, &vector);
-    if (collision_test_vector(k_biped_ground_collision_flags, false, &origin, &vector, NONE, NONE, NONE, collision))
+    if (collision_test_vector(_collision_test_pathfinding_flags, false, &origin, &vector, NONE, NONE, NONE, collision))
     {
         sector_ref = collision_surface_get_sector((short)collision->structure_bsp_index, collision->surface_index,
             collision->instanced_geometry_instance_index, collision->object_index, collision->bsp_reference, &collision->point);
@@ -426,7 +426,7 @@ bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, 
     result->t = length;
     result->step_collision = false;
     result->step_t = 3.402823466e+38f;
-    float previous_t = rasterizer_states_mode_5_slope_scale_bias;
+    float previous_t = -0.1f;
     if (sector_ref != sector_ref2 && sector_ref.valid())
     {
         pathfinding_sector *sector = &((pathfinding_sector *)pathfinding_data_get(sector_ref.m_bsp_index)

@@ -461,7 +461,7 @@ void unit_custom_animation_deactivate(long object_index)
                 real_vector3d vector;
                 scale_vector3d(global_up3d, -datum->object.bounding_radius, &vector);
                 collision_result collision;
-                if (collision_test_vector(k_collision_test_structure, false, &point, &vector, object_index, -1, -1, &collision))
+                if (collision_test_vector(_collision_test_structure_geometry_flags, false, &point, &vector, object_index, -1, -1, &collision))
                     matrix.position = collision.point;
                 real_vector3d forward = matrix.forward;
                 real_vector3d up = matrix.up;

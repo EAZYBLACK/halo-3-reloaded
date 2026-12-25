@@ -314,7 +314,7 @@ struct render_model_definition;
 void object_apply_function_overlay_node_orientations(long object_index, const render_model_definition *render_model,
     c_animation_manager *manager, const c_static_flags<255> *node_mask, long node_count, real_orientation *orientations);
 
-extern "C" const long k_facial_emotion_string_ids[9];
+extern "C" const long g_facial_animation_emotion_names[9];
 extern "C" const short k_damage_direction_fallback_table[4];
 extern "C" short k_damage_region_fallback_table[];
 #endif

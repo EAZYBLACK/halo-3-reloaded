@@ -132,7 +132,7 @@ static __forceinline bool network_storage_manifest_version_changed()
     bool result = false;
     volatile long *last_version = &g_network_storage_manifest_last_version;
     long previous = *last_version;
-    long current = g_online_url_version;
+    long current = g_online_url_hopper_directory_key;
     if (previous != current)
     {
         g_network_storage_manifest_last_version = current;

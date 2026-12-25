@@ -122,7 +122,7 @@
 #include "render/scripted_exposure.h"
 #include "render/render_camera_projection.h"
 #include "render/render_lightmap_shadows_globals.h"
-#include "game/game_tuning_types.h"
+#include "rasterizer/rasterizer_performance_throttles.h"
 #include "units/unit_types.h"
 #include "camera/camera_types.h"
 #include "visibility/visibility_projections_and_volumes.h"
@@ -1163,10 +1163,10 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
     return result;
 }
 
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 extern "C" {
 // @address 0x750e50 shadow_fade_distance_scale
-// @address 0x757510 g_game_tuning_globals
+// @address 0x757510 g_object_fade_modifiers
 
 }
 static __forceinline void *render_objects_static_lighting_fade_tag_get(long index)
@@ -1243,10 +1243,10 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
 #endif
                 render_objects_static_lighting_fade_split_view(player_mapping_globals->active_output_user_count))
             {
-            scale = g_game_tuning_globals.values[object_type] * g_player_render_tuning.object_fade_modifier;
+            scale = g_object_fade_modifiers[object_type] * c_performance_throttles::m_current_throttles.object_fade_modifier;
             scale = PIN(scale, 0.001f, 1.0f);
         } else {
-            scale = PIN(g_player_render_tuning.object_fade_modifier, 0.001f, 1.0f);
+            scale = PIN(c_performance_throttles::m_current_throttles.object_fade_modifier, 0.001f, 1.0f);
         }
         parameters.max_draw_distance *= scale;
         parameters.begin_fade_distance *= scale;
@@ -2056,8 +2056,8 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
     }
     state->render_frame_index = c_render_globals::get_frame_index();
     state->render_info.shadow_direction.k = -fabsf(state->render_info.shadow_direction.k);
-    if (state->render_info.shadow_direction.k > rasterizer_states_mode_5_slope_scale_bias)
-        state->render_info.shadow_direction.k = rasterizer_states_mode_5_slope_scale_bias;
+    if (state->render_info.shadow_direction.k > -0.1f)
+        state->render_info.shadow_direction.k = -0.1f;
 }
 
 typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

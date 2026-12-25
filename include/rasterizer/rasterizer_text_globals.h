@@ -12,7 +12,6 @@
 
 extern "C" {
 extern "C++" s_font_globals g_font_globals;
-extern simple_font::s_font_data *g_simple_font_display;
 extern bool g_simple_font_scaling_initialized;
 extern real_vector2d g_simple_font_vertex_scale;
 extern float g_simple_font_inverse_viewport_width;

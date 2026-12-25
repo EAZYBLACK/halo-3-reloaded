@@ -325,16 +325,16 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
         text_widget->set_text(text);
 }
 
-// @address 0x7e98a8 k_terminal_scramble_glyphs
-wchar_t k_terminal_scramble_glyphs[24] = {
+// @address 0x7e98a8 garble_characters
+wchar_t garble_characters[24] = {
     0xe033, 0xe034, 0xe035, 0xe036, 0xe037, 0xe038, 0xe039, 0xe040,
     0xe041, 0xe042, 0xe043, 0xe044, 0xe045, 0xe046, 0xe047, 0xe048,
     0xe049, 0xe050, 0xe051, 0xe052, 0xe053, 0xe054, 0xe055, 0,
 };
-// @address 0x7e98d8 k_terminal_translate_threshold_max
-float k_terminal_translate_threshold_max = 0.9997f;
-// @address 0x11bccf4 k_terminal_translate_threshold_min
-float k_terminal_translate_threshold_min;
+// @address 0x7e98d8 k_max_translation_chance
+float k_max_translation_chance = 0.9997f;
+// @address 0x11bccf4 k_min_translation_chance
+float k_min_translation_chance;
 
 
 static __forceinline long gui_terminal_impulse_sound_new(long sound_index, float scale)
@@ -433,7 +433,7 @@ void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, flo
                         if (VALID_INDEX(glyph_index, 23u))
                         {
                             translated_character = true;
-                            translated[character_index] = k_terminal_scramble_glyphs[glyph_index];
+                            translated[character_index] = garble_characters[glyph_index];
                         }
                     }
                 }
@@ -451,7 +451,7 @@ void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, flo
             float position = (float)character_index / (float)display_length;
             float random = (float)rand() / 32767.0f;
             float threshold = 1.0f - (position - offset) / width;
-            threshold = PIN(threshold, k_terminal_translate_threshold_min, k_terminal_translate_threshold_max);
+            threshold = PIN(threshold, k_min_translation_chance, k_max_translation_chance);
 
             _terminal_datum *object = gui_terminal_object_get(terminal->m_terminal_index);
             if (object->screen_state == _terminal_screen_dummy &&
@@ -622,8 +622,8 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
     return result;
 }
 
-// @address 0x74fdf8 k_terminal_map_image_names
-const char *k_terminal_map_image_names[8] = {
+// @address 0x74fdf8 g_terminal_image_filenames
+const char *g_terminal_image_filenames[8] = {
     "d:\\maps\\images\\term_1.blf",
     "d:\\maps\\images\\term_2.blf",
     "d:\\maps\\images\\term_3.blf",
@@ -761,7 +761,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
         child->set_visible(false);
     }
     if (image_index >= 0 && image_index < 8) {
-        strncpy(image_widget->m_map_image, k_terminal_map_image_names[image_index], 0x100);
+        strncpy(image_widget->m_map_image, g_terminal_image_filenames[image_index], 0x100);
         image_widget->m_loading = false;
         image_widget->m_task_id = 0;
         child->set_visible(true);

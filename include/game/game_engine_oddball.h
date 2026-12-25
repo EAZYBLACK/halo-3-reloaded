@@ -20,7 +20,7 @@ static __forceinline s_oddball_globals *get_oddball_globals()
 }
 
 class c_game_engine_oddball_variant;
-extern c_game_engine_oddball_variant *g_oddball_variant;
+extern c_game_engine_oddball_variant *oddball_variant;
 class c_oddball_engine : public c_game_engine
 {
 public:

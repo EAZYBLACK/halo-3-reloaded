@@ -1234,8 +1234,8 @@ bool c_gui_campaign_metagame_data::get_integer_value(long element_index, long va
     if (globals && (globals->flags & 2))
         metagame = globals;
     s_campaign_metagame_runtime_globals_secondary *slots = 0;
-    if (g_campaign_metagame_player_globals.initialized)
-        slots = &g_campaign_metagame_player_globals;
+    if (g_campaign_metagame_runtime_globals_secondary.initialized)
+        slots = &g_campaign_metagame_runtime_globals_secondary;
     bool result = false;
     if (metagame && slots && element_index >= 0 && element_index < player_count) {
         long player_index = element_to_player[element_index];

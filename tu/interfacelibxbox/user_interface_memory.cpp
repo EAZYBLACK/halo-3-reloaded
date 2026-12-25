@@ -27,8 +27,8 @@ unsigned int g_ui_memory_pool_size;
 // @address 0x723574 RtlLeaveCriticalSection
 }
 
-// @address 0x7e25e0 ?g_user_interface_memory_allocator@@3Vc_physical_memory_allocation@@A
-c_physical_memory_allocation g_user_interface_memory_allocator = c_physical_memory_allocation((memory_stage)4);
+// @address 0x7e25e0 ?g_physical_memory_allocation@@3Vc_physical_memory_allocation@@A
+c_physical_memory_allocation g_physical_memory_allocation = c_physical_memory_allocation((memory_stage)4);
 namespace {
 class c_user_interface_memory_scope
 {
@@ -70,7 +70,7 @@ extern "C" void user_interface_memory_initialize(e_map_memory_configuration conf
         pool_size = 0x80000;
 #endif
     }
-    pool = memory_pool_new(k_user_interface_memory_pool_name, pool_size, 0, (unsigned int *)&g_user_interface_memory_allocator);
+    pool = memory_pool_new(k_user_interface_memory_pool_name, pool_size, 0, (unsigned int *)&g_physical_memory_allocation);
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x49c058: shared base register with g_ui_memory_pool_size (one lis/addi, stw -4 and 0 off it)
     ((s_memory_pool **)&g_ui_memory_pool_size)[-1] = pool;

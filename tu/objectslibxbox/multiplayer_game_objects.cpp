@@ -82,7 +82,7 @@ void calculate_influence_boundary_geometry(s_multiplayer_object_boundary_geometr
         const s_multiplayer_object_properties_definition *geometry_definition
             = (const s_multiplayer_object_properties_definition *)boundary_definition->multiplayer_object.address;
         local.initialize_from_object_definition_and_scenario_placement(definition_index, geometry_definition, 0);
-        float value = (float)(short)g_game_engine_vip_variant->m_influence_radius;
+        float value = (float)(short)vip_variant->m_influence_radius;
         local.boundary_box_length = value;
         local.boundary_width_or_radius = value;
         multiplayer_object_calculate_boundary_geometry_from_properties(target_object_index, &local, out_geometry_data, false);

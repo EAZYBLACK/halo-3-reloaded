@@ -18,9 +18,9 @@
 #include "text/escape_table_types.h"
 #include "text/unicode_tables.h"
 #include "text/draw_string.h"
-// @address 0x336b8 k_unicode_escape_table
+// @address 0x336b8 k_escape_table
 #if !defined(_XBOX) || defined(__clang__)
-const s_escape_table k_unicode_escape_table[10] = {
+const s_escape_table k_escape_table[10] = {
     { '|', 0x007C, 0, 0 },
     { 'l', 0xE405, 0, 0 },
     { 'r', 0xE406, 0, 0 },
@@ -533,7 +533,7 @@ void wchar_string_to_utf32_string(
     const wchar_t *string, const s_escape_table *escape_table, utf32 *destination, long destination_count, long *characters_consumed)
 {
     // match: 0x199890: value range assumption guides branch lowering
-    __assume(escape_table == k_unicode_escape_table);
+    __assume(escape_table == k_escape_table);
     long consumed;
     string_to_utf32_string<wchar_t, 8>(string, escape_table, destination, wchar_string_to_utf32_characters, destination_count, &consumed);
     if (characters_consumed)
@@ -544,7 +544,7 @@ void wchar_string_to_utf32_string(
 void ascii_string_to_utf32_string(const char *string, const s_escape_table *escape_table, utf32 *destination, long destination_count, long *characters_consumed)
 {
     // match: 0x1a1650: value range assumption guides branch lowering
-    __assume(escape_table == k_unicode_escape_table);
+    __assume(escape_table == k_escape_table);
     // match: 0x1a1650: value range assumption guides branch lowering
     __assume(destination_count == 256);
     long consumed;

@@ -720,6 +720,6 @@ extern "C" {
 // @address 0x4a464 ??_7c_simulation_game_engine_event_definition@@6B@
 // @address 0x7dbf8c g_simulation_game_engine_event_definition
 c_simulation_game_engine_event_definition g_simulation_game_engine_event_definition;
-// @address 0x7dbf90 g_simulation_engine_request_boot_player_event_definition
-c_simulation_game_engine_request_boot_player_event_definition g_simulation_engine_request_boot_player_event_definition;
+// @address 0x7dbf90 g_simulation_game_engine_request_boot_player_event_definition
+c_simulation_game_engine_request_boot_player_event_definition g_simulation_game_engine_request_boot_player_event_definition;
 }

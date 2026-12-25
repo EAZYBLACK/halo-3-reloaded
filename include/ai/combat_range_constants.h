@@ -2,8 +2,8 @@
 #define AI_COMBAT_RANGE_CONSTANTS_H
 
 extern "C" {
-extern float k_combat_range_ideal_scale[];
-extern float k_combat_range_spread_scale[];
+extern float k_leader_ideal_fraction[];
+extern float k_leader_combat_range_scale[];
 }
 
 #endif // AI_COMBAT_RANGE_CONSTANTS_H

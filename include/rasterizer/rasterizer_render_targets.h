@@ -25,7 +25,6 @@ extern "C" void rasterizer_set_depth_stencil_surface_direct(D3DSurface *surface)
 extern "C" int g_antialiasing_mode;
 extern "C" unsigned long g_rasterizer_resolved_surface_mask[7];
 extern "C" long g_rasterizer_surface_count;
-extern "C" real_vector2d g_rasterizer_viewport_offset;
 
 #include "rasterizer/rasterizer.h"
 

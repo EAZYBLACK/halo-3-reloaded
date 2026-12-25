@@ -4,7 +4,7 @@
 struct s_memory_pool;
 class c_physical_memory_allocation;
 
-extern c_physical_memory_allocation g_user_interface_memory_allocator;
+extern c_physical_memory_allocation g_physical_memory_allocation;
 
 extern "C" {
 extern s_memory_pool *g_ui_memory_pool;

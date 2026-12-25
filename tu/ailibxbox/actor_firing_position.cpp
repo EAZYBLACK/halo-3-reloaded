@@ -960,7 +960,7 @@ bool post_evaluator_attack(long actor_index, firing_position_evaluation_context 
   return result;
 }
 // @rdata 0x82022648..0x820226fc
-static const s_firing_position_pre_evaluator g_firing_position_pre_evaluators[] = {
+static const s_firing_position_pre_evaluator global_pre_evaluator_table[] = {
  { -1, pre_evaluator_global }, { -1, pre_evaluator_obstacles },
  { 0x01, pre_evaluator_attack }, { 0x4d, pre_evaluator_combatmove },
  { 0x10, pre_evaluator_guard }, { 0x100, pre_evaluator_postsearch },
@@ -979,7 +979,7 @@ static const s_firing_position_post_evaluator g_firing_position_post_evaluators[
 // @address 0x57b4c0 ?firing_position_pre_evaluate@@YAXJPAUfiring_position_evaluation_context@@FPAUfiring_position@@@Z
 void firing_position_pre_evaluate(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions)
 {
-  for (const s_firing_position_pre_evaluator *evaluator = g_firing_position_pre_evaluators; evaluator->function; evaluator++) {
+  for (const s_firing_position_pre_evaluator *evaluator = global_pre_evaluator_table; evaluator->function; evaluator++) {
     if ((1 << context->evaluation_mode) & evaluator->evaluation_mode_mask) evaluator->function(actor_index, context, count, positions);
   }
 }

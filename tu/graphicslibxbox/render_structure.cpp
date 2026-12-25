@@ -1,7 +1,7 @@
 // graphicslibxbox/render_structure.obj: from the records 0x88c60 0x162958 0x163450 0x163490 0x1660f8 0x1752e8 0x1753b0 0x175490 0x175a78 0x175c68 0x17a778 0x17a830 0x182688 0x18f2c8 0x449748 0x449758 0x449760 0x4497a0 0x449890 0x4498d0 0x449910 0x4499b0 0x16f8c0
 // @address 0x76b8d0 g_geometry_globals
 // @address 0x8e6747 ?m_valid@c_render_method_data@@2_NA
-// @address 0x8e688a g_render_method_submit_cache_bypass
+// @address 0x8e688a g_disable_render_state_cache_optimization
 // @address 0x8e688b g_render_method_submit_cached_state_enabled
 #include "geometry/geometry_material_types.h"
 #include "structures/structure_instanced_geometry.h"
@@ -1584,7 +1584,7 @@ extern "C" void structure_renderer_render_static_lighting()
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
-    g_render_method_submit_cached_state_enabled = g_render_method_submit_cache_bypass == 0;
+    g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
     ::c_structure_renderer::render_cluster_parts(_entry_point_static_per_pixel, 3);
     render_method_submit_reset_cached_state();
 }
@@ -1603,7 +1603,7 @@ void c_structure_renderer::render_albedo()
     {
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, g_cluster_sorted_order.m_context);
     }
-    g_render_method_submit_cached_state_enabled = g_render_method_submit_cache_bypass == 0;
+    g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
     ::c_structure_renderer::render_cluster_parts(_entry_point_albedo, 3);
     render_method_submit_reset_cached_state();
 }
@@ -2234,7 +2234,7 @@ static const long k_decorator_explicit_shaders[] = { 0x2f, 0x46, 0x47, 0x48, 0x4
 
 void c_structure_renderer::render_decorators()
 {
-    const float distance_scale = g_player_render_tuning.decorator_fade_distance_scale;
+    const float distance_scale = c_performance_throttles::m_current_throttles.decorator_fade_distance_scale;
     if (distance_scale == 0.0f)
         return;
     const float draw_distance_scale = port_config_draw_distance();

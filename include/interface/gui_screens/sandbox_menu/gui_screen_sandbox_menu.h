@@ -178,6 +178,6 @@ typedef char sandbox_budget_message_size[(sizeof(void *) != 4 || ((sizeof(c_load
 struct s_game_engine_globals;
 struct game_globals_storage;
 
-extern "C" long g_sandbox_menu_focused_handle;
+extern "C" long local_last_selected_element_handle;
 
 #endif // INTERFACE_GUI_SCREENS_SANDBOX_MENU_GUI_SCREEN_SANDBOX_MENU_H

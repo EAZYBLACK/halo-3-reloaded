@@ -27,7 +27,7 @@ struct s_sound_cache_globals
     s_lruv_cache *cache;
 };
 
-extern "C" { extern s_sound_cache_globals g_sound_cache_globals; }
+extern "C" { extern s_sound_cache_globals xbox_sound_cache_globals; }
 
 static __forceinline unsigned long lruv_get_page_address(s_lruv_cache *cache, unsigned long page_index)
 {
@@ -48,15 +48,15 @@ static __forceinline unsigned long lruv_get_block_address(s_lruv_cache *cache, l
 
 static __forceinline void *sound_cache_get_address(long index)
 {
-    return offset_pointer(g_sound_cache_globals.buffer_address,
-        lruv_get_block_address(g_sound_cache_globals.cache, index));
+    return offset_pointer(xbox_sound_cache_globals.buffer_address,
+        lruv_get_block_address(xbox_sound_cache_globals.cache, index));
 }
 
 // March 82a8c230: increment the saturating hardware reference count, return
 // the block address and report its unaligned sample size.
 static __forceinline void *sound_cache_sound_hardware_lock(s_sound_permutation_chunk *permutation, unsigned long *size)
 {
-    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(g_sound_cache_globals.sounds, permutation->cache_block_index);
+    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(xbox_sound_cache_globals.sounds, permutation->cache_block_index);
     if (sound->hardware_reference_count < 255)
         ++sound->hardware_reference_count;
     void *data = sound_cache_get_address(permutation->cache_block_index);
@@ -73,7 +73,7 @@ struct s_xma2_packet_info
 // The source completion and failure paths release one hardware reference.
 static __forceinline void sound_cache_sound_hardware_unlock(s_sound_permutation_chunk *permutation)
 {
-    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(g_sound_cache_globals.sounds, permutation->cache_block_index);
+    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(xbox_sound_cache_globals.sounds, permutation->cache_block_index);
     if (sound->hardware_reference_count > 0)
         --sound->hardware_reference_count;
 }

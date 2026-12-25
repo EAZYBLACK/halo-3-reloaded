@@ -311,8 +311,8 @@ void game_engine_sandbox_toggle_player_mode(unsigned long player_index)
   }
 }
 
-// @address 0x8e62c4 g_sandbox_editor_variant
-c_game_engine_sandbox_variant *g_sandbox_editor_variant;
+// @address 0x8e62c4 sandbox_variant
+c_game_engine_sandbox_variant *sandbox_variant;
 
 
 bool c_map_variant::update_scenario_object_properties(long object_index) const
@@ -339,8 +339,8 @@ bool c_map_variant::update_scenario_object_properties(long object_index) const
   return result;
 }
 
-// @address 0x764fb4 g_sandbox_default_edit_distance
-float g_sandbox_default_edit_distance = 5.0f;
+// @address 0x764fb4 g_editor_default_object_distance
+float g_editor_default_object_distance = 5.0f;
 static __forceinline short sandbox_current_game_engine_index()
 {
   short result = 0;
@@ -461,7 +461,7 @@ void game_engine_sandbox_stop_editing_object(long variant_object_index, float ti
           c_sandbox_engine::player_unlock_object(player_index, time, force_attached);
           if (!sandbox_game_is_playback()) {
             stop_editing_object(object->map_variant_index);
-            ((s_game_engine_globals *)game_engine_globals)->sandbox.cursor_distance_from_camera[datum_index_to_absolute_index(player_index)] = g_sandbox_default_edit_distance;
+            ((s_game_engine_globals *)game_engine_globals)->sandbox.cursor_distance_from_camera[datum_index_to_absolute_index(player_index)] = g_editor_default_object_distance;
           }
         }
       }
@@ -525,7 +525,7 @@ bool game_engine_sandbox_is_object_fixed(long object_index)
 
 void c_sandbox_engine::dispose_from_old_map(void) const
 {
-  g_sandbox_editor_variant = 0;
+  sandbox_variant = 0;
 }
 
 
@@ -558,7 +558,7 @@ void c_sandbox_engine::player_added(long player_index) const
 void c_sandbox_engine::apply_game_engine_traits_for_player(long player_index, c_player_traits *traits) const
 {
   if (game_engine_sandbox_variant_get() && player_in_edit_mode(player_index))
-    traits->set(&g_sandbox_editor_variant->m_player_traits, false);
+    traits->set(&sandbox_variant->m_player_traits, false);
 }
 
 
@@ -1314,8 +1314,8 @@ extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
 }
 
 
-// @address 0x764fc0 g_sandbox_edit_effect_index
-long g_sandbox_edit_effect_index = -1;
+// @address 0x764fc0 local_effect_definition_index
+long local_effect_definition_index = -1;
 static __forceinline void game_engine_sandbox_set_all_real(float (&array)[16], const float &value)
 {
   for (long i = 0; i < 16; i++)
@@ -1395,7 +1395,7 @@ bool c_sandbox_engine::apply_simulation_update(unsigned long flags, long state_d
         if (data->edited_object_ids[i] == -1) {
           long player_index = datum_absolute_index_to_index(player_data, i);
           if (player_index != -1 && player_is_on_local_machine(player_index))
-            globals->sandbox.cursor_distance_from_camera[i] = g_sandbox_default_edit_distance;
+            globals->sandbox.cursor_distance_from_camera[i] = g_editor_default_object_distance;
         }
         globals->sandbox.edited_object_ids[i] = data->edited_object_ids[i];
       }
@@ -1460,7 +1460,7 @@ bool c_sandbox_engine::initialize_for_new_map() const
     sandbox->edited_object_properties.s_variant_multiplayer_object_properties_definition::s_variant_multiplayer_object_properties_definition();
   memset(sandbox, 0, sizeof(*sandbox));
   c_game_variant *object = game_engine_sandbox_variant_get();
-  ((const c_game_engine_base_variant *)object->m_variant_storage)->can_be_cast_to(_game_engine_sandbox, (const void **)&g_sandbox_editor_variant);
+  ((const c_game_engine_base_variant *)object->m_variant_storage)->can_be_cast_to(_game_engine_sandbox, (const void **)&sandbox_variant);
   ((s_game_engine_globals *)game_engine_globals)->sandbox.player_role_bit_array = 0;
   long *owner = ((s_game_engine_globals *)game_engine_globals)->sandbox.edited_object_ids;
   long count = 16;
@@ -1477,7 +1477,7 @@ bool c_sandbox_engine::initialize_for_new_map() const
   ((s_game_engine_globals *)game_engine_globals)->sandbox.number_of_tracked_objects = 0;
   ((s_game_engine_globals *)game_engine_globals)->sandbox.legal_accepted = false;
   ((s_game_engine_globals *)game_engine_globals)->sandbox.last_rendered_boundary_object_index = -1;
-  game_engine_sandbox_set_all_real(((s_game_engine_globals *)game_engine_globals)->sandbox.cursor_distance_from_camera, g_sandbox_default_edit_distance);
+  game_engine_sandbox_set_all_real(((s_game_engine_globals *)game_engine_globals)->sandbox.cursor_distance_from_camera, g_editor_default_object_distance);
   if (((s_game_globals *)global_game_globals) != 0) {
     const cache_file_tag_instance *instance = &global_tag_instances[(unsigned short)((s_game_globals *)global_game_globals)->multiplayer_globals_index];
     s_multiplayer_globals_definition *globals = (s_multiplayer_globals_definition *)instance->definition;
@@ -1486,7 +1486,7 @@ bool c_sandbox_engine::initialize_for_new_map() const
       if (group != 0) {
         s_multiplayer_constants *settings = (s_multiplayer_constants *)group->multiplayer_constants.address;
         if (settings != 0)
-          g_sandbox_edit_effect_index = settings->sandbox_effect.index;
+          local_effect_definition_index = settings->sandbox_effect.index;
       }
     }
   }
@@ -2333,7 +2333,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
   const bool key_toggle = false, key_grab = false, key_delete = false;
 #endif
   if (edit_button->get_down_frames() >= 1 || key_toggle) {
-    if (network_life_cycle_squad_local_peer_is_leader() || g_sandbox_editor_variant->m_edit_mode != 1) {
+    if (network_life_cycle_squad_local_peer_is_leader() || sandbox_variant->m_edit_mode != 1) {
       edit_button->latch();
       if (!locked && player->unit_index != -1) {
         s_simulation_queue_sandbox_event_data action;
@@ -2814,7 +2814,7 @@ void c_sandbox_engine::update_player(long player_index) const
             float direction_j = direction.j;
             float direction_i = direction.i;
             if (direction_i * linear_velocity.i + direction_j * linear_velocity.j + direction_k * linear_velocity.k > 0.6f &&
-                distance_squared < g_sandbox_default_edit_distance * g_sandbox_default_edit_distance * 2.0f)
+                distance_squared < g_editor_default_object_distance * g_editor_default_object_distance * 2.0f)
               reposition = false;
           }
           if (reposition && can_place_object_at(object->definition_index, &target, -1))
@@ -2835,13 +2835,13 @@ void c_sandbox_engine::update_player(long player_index) const
       }
     }
   }
-  if (player_in_edit_mode(player_index) && g_sandbox_edit_effect_index != -1) {
+  if (player_in_edit_mode(player_index) && local_effect_definition_index != -1) {
     real_point3d point = game_engine_sandbox_edit_state_get()->cursor_position[datum_index_to_absolute_index(player_index)];
     real_vector3d normal;
     negate_vector3d(&game_engine_sandbox_probe_globals_get()->cursor_vector[datum_index_to_absolute_index(player_index)], &normal);
     point_from_line3d(&point, &normal, 0.1f, &point);
     normalize3d(&normal);
-    effect_new_from_point_vector(g_sandbox_edit_effect_index, &point, global_up3d, &normal, 1, 1, 0, 0);
+    effect_new_from_point_vector(local_effect_definition_index, &point, global_up3d, &normal, 1, 1, 0, 0);
   }
   if (sandbox_game_is_playback() && player_in_edit_mode(player_index) && player_is_on_local_machine(player_index)) {
     s_game_engine_globals *globals = (s_game_engine_globals *)game_engine_globals;

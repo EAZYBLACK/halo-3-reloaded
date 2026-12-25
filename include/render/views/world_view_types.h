@@ -20,6 +20,7 @@ struct D3DSurface;
 
 class c_lights_view : public c_world_view {
 public:
+    static long g_gel_bitmap_index;
     void clear_simple_light_draw_list();
     __forceinline void build_simple_light_draw_list(long window, const float &scale);
     __forceinline void submit_simple_light_draw_list_to_shader() { render_lights_submit_simple_light_draw_list_to_shader(simple_light_data,

@@ -10,7 +10,7 @@
 #include "networking/network_time_types.h"
 #include "networking/logic/storage/network_http_request_hash.h"
 s_network_request_cache_globals g_network_request_cache_globals;
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 class c_network_http_request_description;
 
 void network_http_request_cache_add_file_to_cache(
@@ -38,7 +38,7 @@ void network_http_request_cache_add_file_to_cache(
   XHashMemoryUpdate((XHASH_STATE *)hashStateStorage, data, (unsigned long)size);
   XHashMemoryEnd((XHASH_STATE *)hashStateStorage, slot->file_hash);
   if (g_network_request_cache_globals.time_of_first_entry_add == 0) {
-    int now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    int now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     g_network_request_cache_globals.time_of_first_entry_add = now;
   }
 }

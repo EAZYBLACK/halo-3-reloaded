@@ -5,12 +5,12 @@ class c_light_volume_system;
 class c_light_volume_location;
 class c_light_volume;
 
-extern "C" unsigned long k_light_volume_states_initial_flags;
 
 // Ten indexed state values, the inputs a light volume's editable properties can name.
 class c_light_volume_states
 {
 public:
+    static unsigned long x_force_used_states;
     enum e_input
     {
         _profile_percentile,

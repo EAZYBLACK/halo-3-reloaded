@@ -1,4 +1,4 @@
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 // blamlibxbox/following_camera.obj: from the records 0x1ecac8 0x295318 0x295a98 0x295d08 0x295fa8 0x296078
 // @compiler xdk6130
 #include "units/biped_types.h"
@@ -383,7 +383,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     }
     bool variable_up = false;
     bool fixed_yaw = false;
-    result->horizontal_field_of_view = g_observer_default_field_of_view;
+    result->horizontal_field_of_view = k_default_horizontal_field_of_view;
     result->focus_position = camera_info.unit_origin;
     result->timer = 0.0f;
     result->flags = 0;

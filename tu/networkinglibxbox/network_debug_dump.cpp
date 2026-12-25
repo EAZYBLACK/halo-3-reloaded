@@ -143,7 +143,7 @@ extern "C" int upload_synchronous(c_http_client *client, c_http_stream *stream, 
     long ip_address;
     long acquired_token;
     success = 0;
-    available = transport_startup_state.initialized && transport_startup_state.started;
+    available = transport_globals.initialized && transport_globals.started;
     if (available)
     {
         ip_address = success;

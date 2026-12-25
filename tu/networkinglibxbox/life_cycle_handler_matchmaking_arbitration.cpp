@@ -76,11 +76,11 @@ static __forceinline void life_cycle_arbitration_flag_set(unsigned int *flags, u
 }
 
 extern "C" {
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 struct s_network_configuration;
 static __forceinline unsigned long arbitration_network_time_get() {
-    if (g_network_time_globals.time_locked) return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked) return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline long arbitration_network_time_since(unsigned long time) {
@@ -167,7 +167,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::exit(c_life_cycle_state
 void c_life_cycle_state_handler_matchmaking_arbitration::mark_arbitration_complete()
 {
     bool established;
-    g_network_session_interface_globals.peer.flags |= 4;
+    session_interface_globals.peer.flags |= 4;
     life_cycle_arbitration_flag_set(&m_flags, 8);
     established = ((const c_network_session *)(m_manager->m_group_session))->is_host();
     if (established) {
@@ -351,13 +351,13 @@ static __forceinline bool life_cycle_arbitration_start_match_status_test(unsigne
 }
 static __forceinline void life_cycle_arbitration_start_match_mark_complete(unsigned int *flags)
 {
-    g_network_session_interface_globals.peer.flags |= 64;
+    session_interface_globals.peer.flags |= 64;
     life_cycle_arbitration_update_set(flags, 10, 1);
 }
 static __forceinline void life_cycle_arbitration_start_match_mark_failed(unsigned int *flags)
 {
     life_cycle_arbitration_start_match_mark_complete(flags);
-    g_network_session_interface_globals.peer.flags |= 128;
+    session_interface_globals.peer.flags |= 128;
     life_cycle_arbitration_update_set(flags, 11, 1);
 }
 static __forceinline bool life_cycle_arbitration_update_results(long index, s_arbitration_registration_result *dest)
@@ -371,7 +371,7 @@ static __forceinline bool life_cycle_arbitration_update_results(long index, s_ar
 }
 #define life_cycle_arbitration_update_failed() do { \
     mark_arbitration_complete(); \
-    g_network_session_interface_globals.peer.flags |= 8; \
+    session_interface_globals.peer.flags |= 8; \
     life_cycle_arbitration_update_set(&m_flags, 8, 1); \
 } while (0)
 
@@ -509,12 +509,12 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_initial_stats_wr
         long write_status = network_leaderboard_get_write_status();
         if (write_status != 1) {
         if (write_status == 2) {
-            g_network_session_interface_globals.peer.flags |= 0x100;
+            session_interface_globals.peer.flags |= 0x100;
             life_cycle_arbitration_update_set(&m_flags, 13, 1);
         } else if (write_status == 0) {
-            g_network_session_interface_globals.peer.flags |= 0x40;
+            session_interface_globals.peer.flags |= 0x40;
             life_cycle_arbitration_update_set(&m_flags, 10, 1);
-            g_network_session_interface_globals.peer.flags |= 0x200;
+            session_interface_globals.peer.flags |= 0x200;
             life_cycle_arbitration_update_set(&m_flags, 14, 1);
         }
         }
@@ -601,7 +601,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_repeated_play()
             local_player_found_count++;
         }
     }
-    g_network_session_interface_globals.peer.flags |= 0x20;
+    session_interface_globals.peer.flags |= 0x20;
     life_cycle_arbitration_flag_set(&m_flags, 64);
 }
 
@@ -700,7 +700,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update()
                     m_flags |= 1UL << 16;
                     PORT_NOTE_DISBAND("arbitration") disband_group_session();
                 } else {
-                    g_network_session_interface_globals.peer.flags |= 16;
+                    session_interface_globals.peer.flags |= 16;
                     m_flags |= 1UL << 5;
                 }
             } else if (!life_cycle_arbitration_flag_test(flags, 7) &&

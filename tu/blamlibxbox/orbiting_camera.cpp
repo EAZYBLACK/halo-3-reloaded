@@ -24,7 +24,7 @@
 #include "memory/datum_index.h"
 
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 
 // @address 0x2a7860 ?set_forward@c_orbiting_camera@@UAAXPBTreal_vector3d@@@Z
 void c_orbiting_camera::set_forward(const real_vector3d *forward)
@@ -100,7 +100,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         {
             observer_command->timer = 0.0f;
         }
-        observer_command->horizontal_field_of_view = g_observer_default_field_of_view;
+        observer_command->horizontal_field_of_view = k_default_horizontal_field_of_view;
         observer_command->flags = 1;
         long controller_index = controller_index_from_user_index(user_index);
         if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)

@@ -2,7 +2,7 @@
 #define GAME_GAME_ENGINE_INFECTION_GLOBALS_H
 
 class c_game_engine_infection_variant;
-extern "C" c_game_engine_infection_variant *g_infection_variant;
+extern "C" c_game_engine_infection_variant *infection_variant;
 
 #include "game/game_engine_area_set_types.h"
 #include <stddef.h>

@@ -159,7 +159,7 @@ float game_difficulty_get_team_value(short value_type, e_game_team team);
 extern "C" int player_get_character_type(long player_index);
 
 extern "C" {
-extern const short k_game_difficulty_friendly_remap[];
+extern const short global_difficulty_friend_settings[];
 }
 
 extern s_game_globals *global_game_globals;

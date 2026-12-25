@@ -5,7 +5,7 @@
 #include "cutscene/recorded_animations.h"
 
 struct s_recorded_animation_codec;
-extern "C" s_recorded_animation_codec *k_recorded_animation_codecs[];
+extern "C" s_recorded_animation_codec *playback_codec[];
 extern "C" s_recorded_animation_codec k_recorded_animation_codec_definitions[];
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_animation_threads_allocator> g_animation_threads_allocator;

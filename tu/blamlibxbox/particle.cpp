@@ -45,11 +45,11 @@ __declspec(thread) s_data_array *g_light_volume_gpu_data;
 #include "cache/restricted_memory_layout.h"
 #include "effects/effect_pending_pool.h"
 #include "effects/particle_globals.h"
-// @address 0x11bcbe4 g_light_volume_location_allocation_succeeded
-// @address 0x11bcbe8 g_light_volume_allocation_succeeded
+// @address 0x11bcbe4 g_light_volume_location_last_allocation_succeeded
+// @address 0x11bcbe8 g_light_volume_last_allocation_succeeded
 extern "C" {
-bool g_light_volume_location_allocation_succeeded[4];
-bool g_light_volume_allocation_succeeded[4];
+bool g_light_volume_location_last_allocation_succeeded[4];
+bool g_light_volume_last_allocation_succeeded[4];
 }
 
 #include "effects/particle_location_runtime_types.h"
@@ -73,7 +73,7 @@ struct s_particle_impact_effect
     c_global_material_type material_type;
 };
 
-// @address 0xa53820 g_effect_pending_pool
+// @address 0xa53820 g_effect_reverse_event_queue
 #include "multithreading/interlocked_slist_push.h"
 
 struct s_particle_system_limits_owner;
@@ -123,10 +123,10 @@ long light_volume_location_create(unsigned char type, long system_index, s_light
                 ++i;
             } while (i < definition->m_light_volumes.count());
         }
-        g_light_volume_location_allocation_succeeded[type] = true;
+        g_light_volume_location_last_allocation_succeeded[type] = true;
         result = location_index;
     } else {
-        g_light_volume_location_allocation_succeeded[type] = false;
+        g_light_volume_location_last_allocation_succeeded[type] = false;
     }
     return result;
 }
@@ -155,10 +155,10 @@ long light_volume_create(unsigned char type, long location, long definition, uns
             light_volume_destroy(index);
             index = -1;
         }
-        g_light_volume_allocation_succeeded[type] = true;
+        g_light_volume_last_allocation_succeeded[type] = true;
         result = index;
     } else {
-        g_light_volume_allocation_succeeded[type] = false;
+        g_light_volume_last_allocation_succeeded[type] = false;
     }
     return result;
 }
@@ -263,7 +263,7 @@ extern "C" void particle_build_common_effect_vectors(c_tag_index owner_index, lo
     const real_point3d *position, const real_vector3d *direction, const real_vector3d *velocity,
     float scale_a, float scale_b, const unsigned short *bounds)
 {
-    s_effect_pool_node *node = (s_effect_pool_node *)InterlockedPopEntrySList(&g_effect_pending_pool.free_list);
+    s_effect_pool_node *node = (s_effect_pool_node *)InterlockedPopEntrySList(&g_effect_reverse_event_queue.free_list);
     __lwsync();
     if (node != 0) {
         effects_async_payload *payload = &node->creation;
@@ -280,7 +280,7 @@ extern "C" void particle_build_common_effect_vectors(c_tag_index owner_index, lo
         payload->location_hint = *(const s_location *)bounds;
         normalize3d_with_default(&payload->forward, global_down3d);
         __lwsync();
-        InterlockedPushEntrySList(&g_effect_pending_pool.pending, node);
+        InterlockedPushEntrySList(&g_effect_reverse_event_queue.pending, node);
     }
 }
 // @address 0x2c9490 ?spawn_sound@c_particle@@ABAXPBUs_particle_attachment@@PBVc_particle_collision_event@@@Z
@@ -303,7 +303,7 @@ void c_particle::spawn_sound(const s_particle_attachment *entry, const c_particl
 }
 
 extern "C" {
-// @address 0x8e6484 k_light_volume_states_initial_flags
+// @address 0x8e6484 c_light_volume_states::x_force_used_states
 }
 // @address 0x2cc0a0 light_volume_render
 extern "C" void light_volume_render(c_light_volume *light_volume)
@@ -314,7 +314,7 @@ extern "C" void light_volume_render(c_light_volume *light_volume)
     states.m_light_volume = 0;
     states.m_state_values[c_light_volume_states::_invalid] = 0.0f;
     states.m_valid_states = 0x200;
-    states.m_used_states = k_light_volume_states_initial_flags;
+    states.m_used_states = c_light_volume_states::x_force_used_states;
     light_volume_states_set_system(&states,
         &((c_light_volume_system *)((s_data_array *)g_light_volume_system_data)->data)[
             (unsigned short)((c_light_volume_location *)g_light_volume_location_data->data)[(unsigned short)light_volume->m_parent_location_index].m_parent_system_index]);

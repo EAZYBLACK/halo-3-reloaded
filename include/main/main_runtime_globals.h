@@ -20,7 +20,7 @@ class c_interlocked_long;
 
 extern "C" s_main_status_value g_status_values[32];
 extern _main_globals main_globals;
-extern "C" s_crash_text g_main_crash_report_globals;
+extern "C" s_crash_text g_crash_text;
 extern c_interlocked_long g_single_thread_request_flags;
 
 #endif // MAIN_MAIN_RUNTIME_GLOBALS_H

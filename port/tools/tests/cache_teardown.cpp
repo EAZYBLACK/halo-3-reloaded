@@ -28,7 +28,7 @@ static struct {
         assert(slot == 7 + drained && file.bulk_read_handle == NONE && file.header == 0);
         ++drained;
     }
-} g_asynchronous_io_arena;
+} g_cache_file_io_arena;
 static constexpr int _async_category_none = 0, _async_priority_blocking_generic = 1;
 static constexpr int simple_yield_function = 0;
 static void cache_files_windows_async_close_file(void *h, int, int, c_synchronized_long *done)
@@ -105,8 +105,8 @@ static void fonts_close() { assert(++stage == 2); }
 static void font_cache_delete() { assert(++stage == 3); }
 static int g_sound_manager_reference_count = 2, g_sound_manager_globals, g_sound_channels;
 static struct { bool valid; } *g_sound_data;
-static struct { int cache, sounds; } g_sound_cache_globals = {1, 1};
-static void sound_manager_platform_sound_dispose() { assert(++stage == 4 && g_sound_cache_globals.sounds); }
+static struct { int cache, sounds; } xbox_sound_cache_globals = {1, 1};
+static void sound_manager_platform_sound_dispose() { assert(++stage == 4 && xbox_sound_cache_globals.sounds); }
 static void sound_manager_sound_cache_delete() { assert(++stage == 5); }
 static void sound_manager_sound_effect_manager_dispose() {}
 static void sound_manager_looping_sound_dispose() {}
@@ -193,7 +193,7 @@ void check_teardown()
     sound_dispose();
     assert(stage == 3);
     sound_dispose();
-    assert(stage == 5 && !g_sound_cache_globals.cache && !g_sound_cache_globals.sounds);
+    assert(stage == 5 && !xbox_sound_cache_globals.cache && !xbox_sound_cache_globals.sounds);
     assert(!scenario_try_commit_zone_resources(true) && attempts == 3 && !halts);
     attempts = 0;
     succeed_at = 3;

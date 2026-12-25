@@ -6390,9 +6390,9 @@ static const real_vector3d players_spawn_random_directions[1026] = {
 // @rdata-end
 __declspec(selectany) const real_vector3d *const global_random_directions = players_spawn_random_directions;
 static __forceinline float players_spawn_get_random_scale() { return 0.2f; }
-// @address 0x3d2c0 k_player_fix_position_search_directions
+// @address 0x3d2c0 adjustment_weights
 #if !defined(_XBOX) || defined(__clang__)
-const real_vector3d k_player_fix_position_search_directions[9] =
+const real_vector3d adjustment_weights[9] =
 {
     { 1.0f, 0.0f, 0.0f },
     { 0.0f, 1.0f, 0.0f },
@@ -6473,7 +6473,7 @@ extern "C" bool player_teleport_internal(long player_index, long unit_index, con
             while (which < 2) {
                 long target_unit_index = which == 0 ? unit_index : NONE;
                 unsigned long table_offset = 0;
-                const real_vector3d *direction = k_player_fix_position_search_directions;
+                const real_vector3d *direction = adjustment_weights;
                 do {
                     if (result)
                         break;

@@ -17,7 +17,7 @@
 
 inline unsigned long NS_NETWORK_TIME_GET()
 {
-    if (g_network_time_globals.time_locked) return g_network_time_globals.time_locked_timestamp;
+    if (network_time_globals.time_locked) return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 

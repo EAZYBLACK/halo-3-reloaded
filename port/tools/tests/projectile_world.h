@@ -172,7 +172,7 @@ struct s_object_header { s_projectile_object_datum *datum; long object_type; };
 struct object_placement_data { long creator_object_index,player_index; real_point3d position; };
 struct s_water_physics_test_sphere_result { c_global_material_type material_type; };
 struct s_collision_test_flags { unsigned long object_flags,collision_flags; };
-constexpr s_collision_test_flags k_projectiles_collision_test_flags{1,0}, k_projectiles_fat_collision_test_flags{2,0};
+constexpr s_collision_test_flags _collision_test_for_projectiles_flags{1,0}, _collision_test_for_projectiles_fat_flags{2,0};
 struct collision_result {
     long type, object_index, node_index, material_index, region_index, flags, structure_bsp_index;
     long instance_index,breakable_surface_set_index,breakable_surface_index,surface_index,bsp_reference;
@@ -241,7 +241,7 @@ struct { s_object_header *data; } headers{scene.headers}, *object_header_data=&h
 struct game_globals_storage { struct { long game_simulation,game_mode,campaign_difficulty; } options; } game, *game_globals=&game;
 struct { long time,rate; } clock_data, *game_time_globals=&clock_data;
 struct { bool ai_initialized_for_map; } ai{}, *ai_globals=&ai;
-long g_projectile_last_damaged_parent=NONE;
+long global_projectile_last_damaged_ultimate_parent_index=NONE;
 long datum_index_to_absolute_index(long i) { assert(i>=0 && i<12); return i; }
 #define DATUM_INDEX_TO_ABSOLUTE_INDEX datum_index_to_absolute_index
 auto object_get_and_verify_type(long i,long) { return &scene.objects[datum_index_to_absolute_index(i)]; }

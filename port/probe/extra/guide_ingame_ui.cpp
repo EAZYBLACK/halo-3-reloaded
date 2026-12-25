@@ -2680,7 +2680,7 @@ extern "C" void guide_ingame_ui_render(void)
     c_rasterizer::get_device()->GetRenderState(D3DRS_SCISSORTESTENABLE, &scissor_test);
     c_rasterizer::get_device()->GetRenderState(D3DRS_CULLMODE, &cull_mode);
     const long z_buffer_mode = g_rasterizer_current_z_buffer_mode;
-    const c_rasterizer::e_stencil_mode stencil_mode = g_rasterizer_stencil_mode;
+    const c_rasterizer::e_stencil_mode stencil_mode = c_rasterizer::g_current_stencil_mode;
     const c_rasterizer::e_alpha_blend_mode alpha_blend_mode = c_rasterizer::get_current_alpha_blend_mode();
     c_player_view *player_view = c_player_view::get_current(); // the guide covers the whole frame, as the UI view
     c_player_view::set_current(NULL);

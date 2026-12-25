@@ -57,7 +57,6 @@ bool current_game_engine_entry() { return game_engine_running(); }
 bool game_engine_is_object_being_edited(long,long *) { return editing; }
 float game_difficulty_get_team_value(int,int) { return 1; }
 float game_difficulty_get_value_by_difficulty(int,int) { return 1; }
-constexpr float rasterizer_states_mode_5_slope_scale_bias = -0.1f;
 constexpr float k_damage_cone_epsilon = 0.0001f, k_damage_update_one = 1;
 constexpr int TLS_RANDOM_SEED = 0;
 unsigned random_seed_next(int) { assert(false); return 0; }
@@ -247,7 +246,7 @@ auto juggernaut_player_get(long i) { assert(i >= 0 && i < 3); return players+i; 
 struct jug_settings {
     bool allied;
     bool get_allied_against_juggernaut() { return allied; }
-} jug_variant, *g_juggernaut_variant = &jug_variant;
+} jug_variant, *juggernaut_variant = &jug_variant;
 struct infected_teams { unsigned zombie_teams; } infected;
 auto infection_globals() { return &infected; }
 struct relations { unsigned friendly_bitvector[8], ally_bitvector[8]; } allegiance;

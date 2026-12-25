@@ -39,6 +39,6 @@ extern "C" bool string_list_get_interface_string(long tag_index, long string_id,
 extern "C" bool string_list_get_interface_string_by_language(long tag_index, long string_id, long language, c_static_wchar_string<1024> *string);
 
 // The language whose pack is loaded (main_game.cpp).
-extern long g_loaded_language_index;
+extern long g_active_language_pack;
 
 #endif // TEXT_TEXT_GROUP_H

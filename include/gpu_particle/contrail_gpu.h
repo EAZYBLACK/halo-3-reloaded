@@ -1,6 +1,7 @@
 #ifndef GPU_PARTICLE_CONTRAIL_GPU_H
 #define GPU_PARTICLE_CONTRAIL_GPU_H
 
+#include "gpu_particle/contrail_gpu_types.h"
 #include "gpu_particle/contrail_allocators.h"
 
 // Functions defined in tu/graphicslibxbox/contrail_gpu.cpp.
@@ -16,7 +17,6 @@ extern "C" void light_volume_gpu_initialize_targets(void);
 
 extern "C" void light_volume_gpu_destroy(unsigned long handle);
 
-extern unsigned char g_contrail_gpu_block_until_idle;
 extern "C" void *contrail_gpu_row_try_and_get(long handle);
 void *particle_emitter_gpu_try_and_get(int handle);
 

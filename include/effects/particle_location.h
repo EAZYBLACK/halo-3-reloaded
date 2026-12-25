@@ -4,7 +4,7 @@
 // Functions defined in tu/blamlibxbox/particle_location.cpp that other units call.
 
 extern "C" void particle_location_destroy(unsigned long location_index);
-extern "C" bool g_particle_location_type_created[];
+extern "C" bool g_particle_location_last_allocation_succeeded[];
 
 void __tls_set_g_particle_location_data_array_allocator(void *allocation);
 

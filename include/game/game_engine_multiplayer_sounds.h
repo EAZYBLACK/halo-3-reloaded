@@ -35,7 +35,7 @@ typedef char recent_sound_event_size[(sizeof(s_recent_sound_event) == 0x18) ? 1 
 typedef char multiplayer_sound_queue_size[(sizeof(s_game_engine_multiplayer_sound_queue) == 0xb4) ? 1 : -1];
 
 extern "C" {
-extern s_game_engine_multiplayer_sound_queue g_game_engine_multiplayer_sound_queue;
+extern s_game_engine_multiplayer_sound_queue multiplayer_sound_globals;
 extern const s_sound_tracker k_game_engine_multiplayer_sound_tracker;
 }
 

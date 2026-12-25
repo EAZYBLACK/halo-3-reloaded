@@ -74,7 +74,7 @@ class GlobalsTests(unittest.TestCase):
         self.assertEqual([r[0] for r in rows if r[6] == "excluded_type"], [707, 708])
         self.assertEqual(rows[1238][1:4], ("0x84D6", "boolean", "&tls_actor_globals()->fast_and_dumb_ai"))
         self.assertEqual(rows[1238][6], "check_tls")
-        self.assertEqual(rows[1239][3], "&g_rasterizer_requested_buffer_2_frames")
+        self.assertEqual(rows[1239][3], "&g_force_buffer_2_frames")
         self.assertEqual(rows[-1][3], "0")
         self.assertEqual(rows[-1][6], "past_limit")
         self.assertEqual(rows[715][5], "725,730,733,784,805")

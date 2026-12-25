@@ -271,7 +271,7 @@ static const s_render_method_binding_plan &render_method_submit_get_binding_plan
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
 // @address 0x1a4e20 D3DDevice_BlockOnFence
 // @flags /TP /O2 /Oc
-// @address 0x74cb03 g_render_hiz_stencil_enabled
+// @address 0x74cb03 use_command_buffers
 // @address 0x5b9f20 D3DResource_IsBusy
 // @address 0x8478fc g_render_method_submit_extern_constant_47
 #if !defined(_XBOX) || defined(__clang__)
@@ -351,12 +351,12 @@ extern "C" {
 long g_render_method_submit_cached_definition_index = -1;
 // @address 0x8e688b g_render_method_submit_cached_state_enabled
 unsigned char g_render_method_submit_cached_state_enabled;
-// @address 0x8e6894 g_render_method_submit_state_dirty
-unsigned char g_render_method_submit_state_dirty;
-// @address 0x750e6c g_render_method_submit_light_direction
-real_vector4d g_render_method_submit_light_direction = { 0.0f, 0.0f, 1.0f, 1.0f };
-// @address 0x750e7c g_render_method_submit_light_intensity
-real_rgb_color g_render_method_submit_light_intensity = { 1.0f, 1.0f, 1.0f };
+// @address 0x8e6894 g_render_state_cache_should_be_invalidated
+unsigned char g_render_state_cache_should_be_invalidated;
+// @address 0x750e6c c_lighting_interface::m_dominant_light_dir
+real_vector4d c_lighting_interface::m_dominant_light_dir = { 0.0f, 0.0f, 1.0f, 1.0f };
+// @address 0x750e7c c_lighting_interface::m_dominant_light_intensity
+real_rgb_color c_lighting_interface::m_dominant_light_intensity = { 1.0f, 1.0f, 1.0f };
 // @address 0x11bcc38 g_render_method_submit_cluster_color
 real_argb_color g_render_method_submit_cluster_color;
 // @address 0x11fd804 g_render_method_submit_loop_phase
@@ -515,18 +515,18 @@ __forceinline void render_method_submit_invalidate_cache()
     c_rasterizer::g_current_alpha_blend_mode = (c_rasterizer::e_alpha_blend_mode)13;
     c_rasterizer::g_current_separate_alpha_blend_mode = (c_rasterizer::e_separate_alpha_blend_mode)5;
     c_rasterizer::g_current_z_buffer_mode = (c_rasterizer::e_z_buffer_mode)8;
-    g_rasterizer_stencil_mode = (c_rasterizer::e_stencil_mode)17;
+    c_rasterizer::g_current_stencil_mode = (c_rasterizer::e_stencil_mode)17;
     XMemSet(c_rasterizer::x_last_sampler_textures, 0, sizeof(c_rasterizer::x_last_sampler_textures));
 }
-// @address 0x83d74c g_rasterizer_stencil_mode
+// @address 0x83d74c c_rasterizer::g_current_stencil_mode
 // @address 0x182c00 render_method_submit_reset_cached_state
 extern "C" void render_method_submit_reset_cached_state()
 {
     g_render_method_submit_cached_state_enabled = 0;
-    if (g_render_method_submit_state_dirty)
+    if (g_render_state_cache_should_be_invalidated)
     {
         render_method_submit_invalidate_cache();
-        g_render_method_submit_state_dirty = 0;
+        g_render_state_cache_should_be_invalidated = 0;
         g_render_method_submit_cache = k_default_render_method_submit_cache;
     }
 }
@@ -539,10 +539,10 @@ extern "C" void render_method_submit_draw_mesh_part(unsigned __int64 p0, const s
         submitted = render_method_submit_try_submit_cached(&g_rasterizer_xenon_memory, p0, geometry, mesh, part, mode, materials);
     if (!submitted)
     {
-        if (g_render_method_submit_state_dirty)
+        if (g_render_state_cache_should_be_invalidated)
         {
             render_method_submit_invalidate_cache();
-            g_render_method_submit_state_dirty = 0;
+            g_render_state_cache_should_be_invalidated = 0;
             g_render_method_submit_cache = k_default_render_method_submit_cache;
         }
         render_mesh_part(geometry, mesh, part, mode, selection, materials);
@@ -554,7 +554,7 @@ extern "C" bool render_method_submit_try_submit_cached(c_rasterizer_xenon_memory
 {
     bool submitted = false;
     bool can_submit = false;
-    if (g_render_hiz_stencil_enabled)
+    if (use_command_buffers)
     {
         if (mode > 0)
         {
@@ -1183,7 +1183,7 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
     {
         if (type == route.extern_type)
         {
-            if (g_render_method_submit_state_dirty)
+            if (g_render_state_cache_should_be_invalidated)
                 last_sampler_textures[route.destination] = -1;
             render_method_submit_set_extern_sampler(0, 0, route.source, route.destination);
         }
@@ -1370,9 +1370,9 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
             atmosphere_fog_interface_set_atmosphere_constants_by_index(method->m_custom_setting_index);
         else if (method->flags & 1)
             c_atmosphere_fog_interface::disable_atmosphere();
-        else if (atmosphere_constants_index != -2)
+        else if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
-            atmosphere_constants_index = -2;
+            c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
     }
@@ -1446,7 +1446,7 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
     XMemSet(g_rasterizer_sampler_filter_modes, -1, sizeof(g_rasterizer_sampler_filter_modes));
 #endif
     if (g_render_method_submit_cached_state_enabled)
-        g_render_method_submit_state_dirty = 1;
+        g_render_state_cache_should_be_invalidated = 1;
     else
     {
         render_method_submit_invalidate_cache();
@@ -1615,8 +1615,8 @@ static __forceinline s_dynamic_render_target *render_method_submit_dynamic_targe
     }
     return 0;
 }
-// @address 0x8e6910 g_frame_texture_flags
-// @address 0x8e691c g_uses_scene_texture
+// @address 0x8e6910 c_render_flags::g_this_frame
+// @address 0x8e691c c_render_flags::g_last_window
 // match: 0x184c68: canonical owner takes c_player_view *, while this caller retains long.
 // @address 0x184c68 set_extern_texture
 extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture_type)
@@ -1631,7 +1631,7 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
             if (frame_texture_get_source(1, &camera, 0))
             {
                 target_type = 1;
-                g_frame_texture_flags |= 1;
+                c_render_flags::g_this_frame |= FLAG(c_render_flags::_texture_camera_sourced_bit);
             }
         }
         break;
@@ -1642,7 +1642,7 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
         target_type = 3;
         break;
     case 2:
-        if (g_uses_scene_texture & 1)
+        if (TEST_BIT(c_render_flags::g_last_window, c_render_flags::_tron_effect_bit))
         {
             c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_dynamic);
             result = true;
@@ -1665,7 +1665,7 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
 }
 // The former local surface view called +0x44 width and +0x48 height.
 // Access the canonical description members at those same offsets.
-// @address 0x750e68 g_current_light_gel_index
+// @address 0x750e68 c_lights_view::g_gel_bitmap_index
 // @address 0x83f770 g_view_stack
 struct render_structure_globals;
 static __forceinline void render_method_submit_filter(long sampler, long filter)
@@ -1720,11 +1720,11 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
             render_method_submit_filter(sampler, 1);
-            if (g_albedo_buffer_source_texture.valid())
+            if (c_rasterizer::m_albedo_texture.valid())
             {
-                c_rasterizer::set_sampler_texture(sampler, g_albedo_buffer_source_texture);
+                c_rasterizer::set_sampler_texture(sampler, c_rasterizer::m_albedo_texture);
                 long width, height;
-                c_rasterizer_texture_ref texture = g_albedo_buffer_source_texture;
+                c_rasterizer_texture_ref texture = c_rasterizer::m_albedo_texture;
                 texture.get_width_height(0, &width, &height);
                 scene_dimensions[0] = (float)width;
                 scene_dimensions[1] = (float)height;
@@ -1745,11 +1745,11 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
             render_method_submit_filter(sampler, 1);
-            if (g_normal_buffer_source_texture.valid())
+            if (c_rasterizer::m_normal_texture.valid())
             {
-                c_rasterizer::set_sampler_texture(sampler, g_normal_buffer_source_texture);
+                c_rasterizer::set_sampler_texture(sampler, c_rasterizer::m_normal_texture);
                 long width, height;
-                c_rasterizer_texture_ref texture = g_normal_buffer_source_texture;
+                c_rasterizer_texture_ref texture = c_rasterizer::m_normal_texture;
                 texture.get_width_height(0, &width, &height);
                 scene_dimensions[0] = (float)width;
                 scene_dimensions[1] = (float)height;
@@ -1794,7 +1794,7 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
     case _render_method_extern_texture_dynamic_light_gel_0:
         {
             bool success = false;
-            if (g_current_light_gel_index != -1 && render_method_submit_set_texture(sampler, g_current_light_gel_index, 0))
+            if (c_lights_view::g_gel_bitmap_index != -1 && render_method_submit_set_texture(sampler, c_lights_view::g_gel_bitmap_index, 0))
             {
                 c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_wrap,
                 c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
@@ -1908,7 +1908,7 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         break;
     }
 }
-// @address 0x75a278 g_trilinear_threshold
+// @address 0x75a278 c_rasterizer::g_trilinear_threshold
 static __forceinline void render_method_submit_set_address_mode(D3DDevice *device, long sampler, c_rasterizer::e_sampler_address_mode u,
     c_rasterizer::e_sampler_address_mode v, c_rasterizer::e_sampler_address_mode w)
 {
@@ -1949,8 +1949,8 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
             {
                 render_method_submit_set_extern_sampler(g_command_buffer_device, memory_entry, route.source, route.destination);
                 long sampler = route.destination;
-                if (g_trilinear_threshold <= 3)
-                    g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = g_trilinear_threshold;
+                if (c_rasterizer::g_trilinear_threshold <= 3)
+                    g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = c_rasterizer::g_trilinear_threshold;
             }
             else
                 result = false;
@@ -2008,8 +2008,8 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
                     }
                 }
             }
-            if (g_trilinear_threshold <= 3)
-                g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = g_trilinear_threshold;
+            if (c_rasterizer::g_trilinear_threshold <= 3)
+                g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = c_rasterizer::g_trilinear_threshold;
         }
     }
 #ifdef HALO3_64BIT
@@ -2122,11 +2122,11 @@ static __forceinline void render_method_submit_constant(float *__restrict value,
 }
 static __forceinline const real_vector4d *render_method_submit_light_direction()
 {
-    return &g_render_method_submit_light_direction;
+    return &c_lighting_interface::m_dominant_light_dir;
 }
 static __forceinline const real_rgb_color *render_method_submit_light_intensity()
 {
-    return &g_render_method_submit_light_intensity;
+    return &c_lighting_interface::m_dominant_light_intensity;
 }
 static __forceinline void render_method_submit_color(real_vector4d *value, real_rgb_color color, float alpha)
 {
@@ -2149,16 +2149,16 @@ extern "C" void get_extern_constant(long index, real_vector4d *value)
                 switch (index)
                 {
                 case _render_method_extern_object_emblem_color_background:
-                    color_index = g_emblem_render_info.background_color;
-                    alpha = (g_emblem_render_info.emblem_info_flags & 1) ? 0.0f : 1.0f;
+                    color_index = g_user_interface_emblem_info.background_color;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 1) ? 0.0f : 1.0f;
                     break;
                 case _render_method_extern_object_emblem_color_primary:
-                    color_index = g_emblem_render_info.primary_color;
-                    alpha = (g_emblem_render_info.emblem_info_flags & 2) ? 1.0f : 0.0f;
+                    color_index = g_user_interface_emblem_info.primary_color;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 2) ? 1.0f : 0.0f;
                     break;
                 default:
-                    color_index = g_emblem_render_info.secondary_color;
-                    alpha = (g_emblem_render_info.emblem_info_flags & 4) ? 1.0f : 0.0f;
+                    color_index = g_user_interface_emblem_info.secondary_color;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 4) ? 1.0f : 0.0f;
                     break;
                 }
             }

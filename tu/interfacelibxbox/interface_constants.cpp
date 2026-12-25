@@ -4,7 +4,7 @@
 // @flags /TP /O2 /Oc
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 // @address 0x750434 g_interface_authoring_to_target_dimensions_scaling
-// @address 0x75042c g_interface_aspect_ratio_scaling
+// @address 0x75042c g_aspect_ratio_scale
 #include "math/real_math_types.h"
 #include "interface/gui_widget_types.h"
 #include "interface/user_interface.h"
@@ -19,18 +19,18 @@
 extern "C" {
 // @address 0x7e69cc k_authored_ui_dimensions
 point2d k_authored_ui_dimensions[2] = { { 1152, 640 }, { 640, 480 } };
-// @address 0x11bccd8 g_interface_display_width
-long g_interface_display_width;
-// @address 0x11bccdc g_interface_display_height
-long g_interface_display_height;
-// @address 0x11bcce0 g_interface_render_width
-long g_interface_render_width;
-// @address 0x11bcce4 g_interface_render_height
-long g_interface_render_height;
-// @address 0x11bcce8 g_interface_authoring_target_width
-int g_interface_authoring_target_width;
-// @address 0x11bccec g_interface_authoring_target_height
-int g_interface_authoring_target_height;
+// @address 0x11bccd8 x_display_width
+long x_display_width;
+// @address 0x11bccdc x_display_height
+long x_display_height;
+// @address 0x11bcce0 x_render_target_width
+long x_render_target_width;
+// @address 0x11bcce4 x_render_target_height
+long x_render_target_height;
+// @address 0x11bcce8 x_target_width
+int x_target_width;
+// @address 0x11bccec x_target_height
+int x_target_height;
 }
 
 // 0x18e730
@@ -42,8 +42,8 @@ void interface_get_current_window_settings(rectangle2d *bounds, rectangle2d *, r
     if (scaled_bounds)
     {
         calculate_aspect_ratio_scaling();
-        real_vector2d inverse_scale = g_interface_aspect_ratio_scaling;
-        inverse_scale.i = 1.0f / g_interface_aspect_ratio_scaling.i;
+        real_vector2d inverse_scale = g_aspect_ratio_scale;
+        inverse_scale.i = 1.0f / g_aspect_ratio_scale.i;
         inverse_scale.j = 1.0f / inverse_scale.j;
         *scaled_bounds = camera->window_pixel_bounds;
         interface_scale_bounds(scaled_bounds, &inverse_scale);
@@ -135,22 +135,22 @@ void calculate_aspect_ratio_scaling(void)
         render.y = (short)c_rasterizer::render_globals.k_render_resolution_y;
         interface_constants_get_current_display_settings(&display);
 
-        if (display.x != g_interface_display_width || display.y != g_interface_display_height || render.x != g_interface_render_width ||
-            render.y != g_interface_render_height)
+        if (display.x != x_display_width || display.y != x_display_height || render.x != x_render_target_width ||
+            render.y != x_render_target_height)
         {
-            g_interface_display_width = display.x;
-            g_interface_display_height = display.y;
-            g_interface_render_width = render.x;
-            g_interface_render_height = render.y;
-            if (g_interface_display_width && g_interface_display_height)
+            x_display_width = display.x;
+            x_display_height = display.y;
+            x_render_target_width = render.x;
+            x_render_target_height = render.y;
+            if (x_display_width && x_display_height)
             {
-                g_interface_aspect_ratio_scaling.i = (float)g_interface_render_width / (float)g_interface_display_width;
-                g_interface_aspect_ratio_scaling.j = (float)g_interface_render_height / (float)g_interface_display_height;
+                g_aspect_ratio_scale.i = (float)x_render_target_width / (float)x_display_width;
+                g_aspect_ratio_scale.j = (float)x_render_target_height / (float)x_display_height;
             }
             else
             {
-                g_interface_aspect_ratio_scaling.i = 1.0f;
-                g_interface_aspect_ratio_scaling.j = 1.0f;
+                g_aspect_ratio_scale.i = 1.0f;
+                g_aspect_ratio_scale.j = 1.0f;
             }
         }
     }
@@ -168,10 +168,10 @@ void calculate_authoring_to_target_dimensions_scaling(void)
     {
         const short width = (short)c_rasterizer::render_globals.k_render_resolution_x;
         const short height = (short)c_rasterizer::render_globals.k_render_resolution_y;
-        if (width != g_interface_authoring_target_width || height != g_interface_authoring_target_height)
+        if (width != x_target_width || height != x_target_height)
         {
-            g_interface_authoring_target_width = width;
-            g_interface_authoring_target_height = height;
+            x_target_width = width;
+            x_target_height = height;
             const point2d authoring = k_authored_ui_dimensions[interface_get_closest_authored_ui_aspect_ratio()];
             float scale = 1.0f;
             if (width != 0 && height != 0)
@@ -202,17 +202,17 @@ void calculate_authoring_to_target_dimensions_scaling(void)
         }
         short tr11;
         tr11 = tr10;
-        if (tr11 != g_interface_authoring_target_width || tr9 != g_interface_authoring_target_height)
+        if (tr11 != x_target_width || tr9 != x_target_height)
         {
             tr10 = tr9;
-            g_interface_authoring_target_width = tr11;
-            g_interface_authoring_target_height = tr10;
+            x_target_width = tr11;
+            x_target_height = tr10;
             float tf0;
             if (tr11 != 0 && tr10 != 0)
             {
                 int aspect = interface_get_closest_authored_ui_aspect_ratio();
-                float width = (float)g_interface_authoring_target_width;
-                float height = (float)g_interface_authoring_target_height;
+                float width = (float)x_target_width;
+                float height = (float)x_target_height;
                 point2d authoring = k_authored_ui_dimensions[aspect];
                 float tf13;
                 tf0 = width / (float)authoring.x;

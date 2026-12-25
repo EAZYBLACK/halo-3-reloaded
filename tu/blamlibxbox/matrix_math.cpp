@@ -29,7 +29,6 @@
 #include "math/real_math_globals.h"
 #include "math/real_math.h"
 #include <vectorintrinsics.h>
-#include "math/matrix_math_constants.h"
 #include "math/real_math_trigonometry.h"
 // @address 0x12a600 ?XMVectorSinCos@@YAXPAU__vector4@@0U1@@Z
 
@@ -139,8 +138,8 @@ real_point3d *matrix4x3_inverse_transform_point(const real_matrix4x3 *matrix, co
     float z = point->z - matrix->position.z;
     if (matrix->scale != 1.0f) {
         float inverse_scale = 1.0f / (matrix->scale >= 0.0f ? MAX(matrix->scale, k_real_epsilon) :
-            (matrix->scale > rasterizer_states_mode_7_depth_bias ?
-                rasterizer_states_mode_7_depth_bias : matrix->scale));
+            (matrix->scale > -0.0001f ?
+                -0.0001f : matrix->scale));
         x *= inverse_scale;
         y *= inverse_scale;
         z *= inverse_scale;
@@ -158,8 +157,8 @@ real_vector3d *matrix4x3_inverse_transform_vector(const real_matrix4x3 *matrix, 
     float k = vector->k;
     if (matrix->scale != 1.0f) {
         float inverse_scale = 1.0f / (matrix->scale >= 0.0f ? MAX(matrix->scale, k_real_epsilon) :
-            (matrix->scale > rasterizer_states_mode_7_depth_bias ?
-                rasterizer_states_mode_7_depth_bias : matrix->scale));
+            (matrix->scale > -0.0001f ?
+                -0.0001f : matrix->scale));
         i *= inverse_scale;
         j *= inverse_scale;
         k *= inverse_scale;
@@ -292,8 +291,8 @@ void matrix4x3_inverse(const real_matrix4x3 *matrix, real_matrix4x3 *result)
     inverse_position.k = -matrix->position.z;
     if (matrix->scale != 1.0f) {
         result->scale = 1.0f / (matrix->scale >= 0.0f ? MAX(matrix->scale, k_real_epsilon) :
-            (matrix->scale > rasterizer_states_mode_7_depth_bias ?
-                rasterizer_states_mode_7_depth_bias : matrix->scale));
+            (matrix->scale > -0.0001f ?
+                -0.0001f : matrix->scale));
         inverse_position.i *= result->scale;
         inverse_position.j *= result->scale;
         inverse_position.k *= result->scale;
@@ -636,8 +635,8 @@ real_plane3d *matrix4x3_inverse_transform_plane(const real_matrix4x3 *matrix, co
     result->distance = plane->distance - dot_product3d(&plane->normal, &matrix->position);
     if (matrix->scale != 1.0f) {
         result->distance /= (matrix->scale >= 0.0f ? MAX(matrix->scale, k_real_epsilon) :
-            (matrix->scale > rasterizer_states_mode_7_depth_bias ?
-                rasterizer_states_mode_7_depth_bias : matrix->scale));
+            (matrix->scale > -0.0001f ?
+                -0.0001f : matrix->scale));
     }
     float i = plane->normal.i;
     float j = plane->normal.j;

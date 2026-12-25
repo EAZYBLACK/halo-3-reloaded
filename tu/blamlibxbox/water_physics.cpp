@@ -143,11 +143,11 @@ static __forceinline void water_physics_vector4_from_point3d(phys_vec4 *vector, 
     vector->m_simd_quad = components.quad;
 }
 
-// @address 0x76b580 g_water_physics_flow_minimum
-// @address 0x76b584 g_water_physics_flow_maximum
+// @address 0x76b580 water_physics_velocity_minimum
+// @address 0x76b584 water_physics_velocity_maximum
 extern "C" {
-float g_water_physics_flow_minimum = 0.5f;
-float g_water_physics_flow_maximum = 3.0f;
+float water_physics_velocity_minimum = 0.5f;
+float water_physics_velocity_maximum = 3.0f;
 }
 struct s_game_globals;
 const float k_water_physics_maximum_surface_depth = 2.0f;
@@ -301,7 +301,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
         const s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(
             &design->water_instances_block, result->water_instance_index, const s_structure_physics_water_instance);
         float flow_speed = instance->angle * 0.63661975f;
-        float velocity = flow_speed * g_water_physics_flow_maximum + g_water_physics_flow_minimum;
+        float velocity = flow_speed * water_physics_velocity_maximum + water_physics_velocity_minimum;
         scale_vector3d(&instance->direction, velocity, &result->water_velocity);
     }
     return found;
@@ -432,8 +432,8 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
 
 static __forceinline void water_physics_instance_get_flow(s_structure_physics_water_instance *instance, real_vector3d *flow)
 {
-    const float *minimum = &g_water_physics_flow_minimum;
-    const float *maximum = &g_water_physics_flow_maximum;
+    const float *minimum = &water_physics_velocity_minimum;
+    const float *maximum = &water_physics_velocity_maximum;
     scale_vector3d(&instance->direction, *minimum + *maximum * (instance->angle / 1.5707964f), flow);
 }
 

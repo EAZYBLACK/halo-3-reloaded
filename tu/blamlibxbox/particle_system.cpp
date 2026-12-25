@@ -91,7 +91,7 @@
 // @address 0x4760f8 particle_emitter_gpu_set_storage_address
 // @address 0x4762f0 particle_emitter_gpu_initialize_for_game
 // @address 0x8e6404 g_effect_budget_limits
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 // @address 0x1201fa4 g_particle_emitter_gpu_proxy_data
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 
@@ -111,15 +111,15 @@ __declspec(thread) s_data_array *g_particle_emitter_gpu_proxy_data;
 // Port-only definitions: shipped bytes at 0x828368d0 are 0x38 zeros and at 0x82042918 "particle_emitter"
 // (console build binds the tags absolute).
 extern "C" {
-s_performance_throttles g_player_render_tuning = {};
+s_performance_throttles c_performance_throttles::m_current_throttles = {};
 char k_particle_emitter_array_name[] = "particle_emitter";
 }
 #endif
 
 __forceinline void c_particle_emitter_gpu::initialize_for_map() {
     initialize_shaders();
-    g_particle_block_queue_system.current->count = 0;
-    g_particle_block_queue_system.next->count = 0;
+    c_particle_emitter_gpu::x_queued_buffer_system.current->count = 0;
+    c_particle_emitter_gpu::x_queued_buffer_system.next->count = 0;
     data_make_valid(g_particle_emitter_gpu_proxy_data);
     data_make_valid((s_data_array *)g_particle_emitter_gpu_data);
 }
@@ -132,8 +132,8 @@ __forceinline void c_particle_emitter_gpu::dispose_shaders() {
 __forceinline void c_particle_emitter_gpu::dispose_from_map() {
     ((s_data_array *)g_particle_emitter_gpu_data)->valid = false;
     g_particle_emitter_gpu_proxy_data->valid = false;
-    g_particle_block_queue_system.current->count = 0;
-    g_particle_block_queue_system.next->count = 0;
+    c_particle_emitter_gpu::x_queued_buffer_system.current->count = 0;
+    c_particle_emitter_gpu::x_queued_buffer_system.next->count = 0;
     dispose_shaders();
 }
 __forceinline void c_particle_location::initialize_for_map()
@@ -154,8 +154,8 @@ __forceinline void c_particle::dispose_from_map()
 {
     g_particle_data->valid = false;
 }
-// @address 0x11bcbcc g_particle_system_type_created
-extern "C" { bool g_particle_system_type_created[4]; }
+// @address 0x11bcbcc g_particle_system_last_allocation_succeeded
+extern "C" { bool g_particle_system_last_allocation_succeeded[4]; }
 extern "C" {
 // @address 0x7203d0 ??__Eg_particle_emitter_gpu_proxy_allocator@@YAXXZ
 // @address 0x722c00 ??__Fg_particle_emitter_gpu_proxy_allocator@@YAXXZ
@@ -202,9 +202,9 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
             system->m_event_block_index = (unsigned char)def_index;
             system->m_event_counter = location_index;
             system->m_particle_count = 0;
-            g_particle_system_type_created[type] = true;
+            g_particle_system_last_allocation_succeeded[type] = true;
         } else {
-            g_particle_system_type_created[type] = false;
+            g_particle_system_last_allocation_succeeded[type] = false;
         }
     }
     return result;
@@ -213,8 +213,8 @@ const c_particle_definition *c_particle_system::get_particle_definition() const 
     const c_particle_system_definition *definition = get_particle_system_definition();
     return definition->get_particle_definition();
 }
-// @address 0x7644bc g_particle_inv_render_delta
-float g_particle_inv_render_delta = 1.0f;
+// @address 0x7644bc c_particle_system::x_distance_lod_scale
+float c_particle_system::x_distance_lod_scale = 1.0f;
 
 
 static __forceinline s_particle_location_data_array *particle_system_location_data()
@@ -228,10 +228,10 @@ static __forceinline bool particle_system_test_long_flag(unsigned long flags, lo
 }
 void c_particle_system::frame_advance_all(float dt)
 {
-    float render_delta = g_player_render_tuning.effects_lod_distance_scale;
+    float render_delta = c_performance_throttles::m_current_throttles.effects_lod_distance_scale;
     if (!(render_delta >= 0.001f))
         render_delta = 0.001f;
-    g_particle_inv_render_delta = 1.0f / render_delta;
+    c_particle_system::x_distance_lod_scale = 1.0f / render_delta;
     c_data_iterator<c_particle_system> iterator;
     iterator.begin((s_data_array *)g_particle_system_data_array);
     while (iterator.next()) {
@@ -342,7 +342,7 @@ extern "C" int particle_location_update_emitters(s_particle_location_datum *loca
     location->m_flags &= ~8;
     return count;
 }
-// @address 0x8e6408 g_particle_default_used_states
+// @address 0x8e6408 c_particle_state_list::x_force_used_states
 
 static __forceinline bool particle_system_effect_should_frame_advance(long effect_index, short particle_count)
 {
@@ -666,7 +666,7 @@ inline float particle_system_lod::compute_distance_fade(const c_particle_system 
     const c_particle_system_definition *definition = system->get_particle_system_definition();
     if (!definition->get_distance_fade_disabled()) {
         if (!definition->get_distance_in_world_units())
-            scaled = g_particle_inv_render_delta * scaled;
+            scaled = c_particle_system::x_distance_lod_scale * scaled;
         if (scaled <= definition->m_lod_in_distance)
             return zero;
         if (scaled >= definition->m_lod_out_distance)
@@ -690,13 +690,13 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 }
 
 extern "C" {
-// @address 0x7df1f4 g_particle_gpu_vertex_buffer
+// @address 0x7df1f4 c_particle_emitter_gpu::x_overall_storage
 }
 extern "C" void particle_emitter_gpu_set_storage_address(void *address)
 {
     if (address != g_particle_gpu_storage_address && address != 0) {
         g_particle_gpu_storage_address = address;
-        common_gpu_vertex_buffer_set_address(&g_particle_gpu_vertex_buffer, address);
+        common_gpu_vertex_buffer_set_address(&c_particle_emitter_gpu::x_overall_storage, address);
         s_gpu_target_table<11> &layout = c_particle_emitter_gpu::x_layout;
         for (unsigned int i = 0; i < 11; i++) {
             s_gpu_storage_interface *entry = layout.entries[i];
@@ -751,9 +751,9 @@ void particle_emitter_gpu_initialize_for_game(void)
         "c_particle_emitter_gpu::s_gamestate_proxy", "x_gamestate_storage",
         particle_emitter_gpu_storage_size(rasterizer_vertex_get_stride_from_declaration(
             &g_rasterizer_vertex_buffer_declarations[
-                g_particle_gpu_vertex_buffer.format]),
-            g_particle_gpu_vertex_buffer), 7);
-    particle_block_refresh_vertex_buffers((void *)&g_particle_block_queue_system);
+                c_particle_emitter_gpu::x_overall_storage.format]),
+            c_particle_emitter_gpu::x_overall_storage), 7);
+    particle_block_refresh_vertex_buffers((void *)&c_particle_emitter_gpu::x_queued_buffer_system);
 }
 
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

@@ -9,6 +9,10 @@
 // One request to the render thread to create, place or finish part of an effect.
 struct s_effect_message
 {
+    static long x_last_referenced_particle_system_index;
+    static long x_last_referenced_light_volume_system_index;
+    static long x_last_referenced_contrail_system_index;
+    static long x_last_referenced_beam_system_index;
     enum e_effect_message_queue_entry_type
     {
         k_create_particle_system,

@@ -154,7 +154,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
         *period_out = period;
 
     unsigned long last_update_time = update_data->update_timestamp;
-    long time_since_update = (g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount()) - last_update_time;
+    long time_since_update = (network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount()) - last_update_time;
     if (time_since_update < period)
     {
         priority = configuration->normal_minimum_priority +

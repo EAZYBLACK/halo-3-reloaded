@@ -392,8 +392,8 @@ void c_particle_definition::initialize_particle(const c_particle_state_list *sta
 
 
 
-// @address 0x11fda98 g_particle_emitter_gpu_scratch_particle
-c_particle g_particle_emitter_gpu_scratch_particle;
+// @address 0x11fda98 working_particle
+c_particle working_particle;
 static __forceinline float particle_emitter_spawn_random_range(unsigned long *seed, float low, float high)
 {
     random_seed_next(seed);
@@ -460,7 +460,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
     {
         if (!definition->is_gpu())
             return;
-        particle = &g_particle_emitter_gpu_scratch_particle;
+        particle = &working_particle;
     }
 
     long tag_index = particle_system->m_definition_index;
@@ -513,7 +513,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
             real_vector3d collision_vector;
             particle_emitter_spawn_set_vector(&collision_vector, 0.0f, 0.0f, -1.0f);
             collision_point.z += 1.0f;
-            if (collision_test_vector(k_collision_test_structure, false, &collision_point, &collision_vector, -1, -1, -1, &collision))
+            if (collision_test_vector(_collision_test_structure_geometry_flags, false, &collision_point, &collision_vector, -1, -1, -1, &collision))
             {
                 particle_emitter_spawn_point_from_line(&collision.point, &collision.plane.n, 0.005f, &particle->m_position);
                 particle->m_velocity = collision.plane.n;

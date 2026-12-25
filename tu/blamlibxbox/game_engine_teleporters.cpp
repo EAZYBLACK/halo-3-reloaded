@@ -243,7 +243,7 @@ void sandbox_engine_set_player_mode(class c_teleporter_area * _sym_p0, long play
             }
             else
             {
-                teleporter_sandbox_globals()->sandbox.cursor_distance_from_camera[absolute_index] = g_sandbox_default_edit_distance;
+                teleporter_sandbox_globals()->sandbox.cursor_distance_from_camera[absolute_index] = g_editor_default_object_distance;
                 map_variant_show_helpers((c_map_variant *)&teleporter_sandbox_globals()->runtime_map_variant, true);
             }
         }

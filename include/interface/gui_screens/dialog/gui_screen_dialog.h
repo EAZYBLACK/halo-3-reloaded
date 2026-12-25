@@ -89,6 +89,6 @@ public:
 typedef char gui_dialog_screen_widget_offsets[(sizeof(void *) != 4
     || ((offsetof(c_gui_dialog_screen_widget, m_dispose_on_success_screen_index) == 0x1abc) )) ? 1 : -1];
 
-extern "C" long g_gui_last_dialog_name;
+extern "C" long local_last_selected_category;
 
 #endif // INTERFACE_GUI_SCREENS_DIALOG_GUI_SCREEN_DIALOG_H

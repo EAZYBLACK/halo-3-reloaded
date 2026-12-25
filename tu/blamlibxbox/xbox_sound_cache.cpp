@@ -44,7 +44,7 @@ struct s_xbox_sound_cache_iterator
 
 static __forceinline s_cache_sound_datum *sound_cache_get_datum(long block_index)
 {
-    return datum_get_typed<s_cache_sound_datum>(g_sound_cache_globals.sounds, block_index);
+    return datum_get_typed<s_cache_sound_datum>(xbox_sound_cache_globals.sounds, block_index);
 }
 
 
@@ -54,7 +54,7 @@ static __forceinline s_cache_sound_datum *sound_cache_get_datum(long block_index
 // @address 0x147a18 sound_cache_sound_finished
 extern "C" void sound_cache_sound_finished(s_sound_permutation_chunk *sound_permutation_chunk)
 {
-    s_sound_cache_globals *globals = &g_sound_cache_globals;
+    s_sound_cache_globals *globals = &xbox_sound_cache_globals;
     s_cache_sound_datum *cache_sound = sound_cache_get_datum(sound_permutation_chunk->cache_block_index);
     cache_sound->software_reference_count--;
     if (!sound_cache_is_block_locked(0, sound_permutation_chunk->cache_block_index)) {
@@ -90,7 +90,7 @@ unsigned long _sound_cache_sound_request(long definition_index, s_sound_permutat
     if (chunk->file_offset_internal != -1 && chunk->cache_block_index == -1 && definition_index != -1 && (request & 1) != 0)
         sound_cache_start_loading_sound(definition_index, chunk, &pending);
     if (chunk->cache_block_index != -1) {
-        lruv_block_touch(g_sound_cache_globals.cache, chunk->cache_block_index);
+        lruv_block_touch(xbox_sound_cache_globals.cache, chunk->cache_block_index);
         s_cache_sound_datum *cache_sound = sound_cache_get_datum(chunk->cache_block_index);
         if (xbox_sound_cache_sound_available(cache_sound))
             result |= 2;
@@ -111,7 +111,7 @@ unsigned long _sound_cache_sound_request(long definition_index, s_sound_permutat
 // ?sound_cache_new@@YAXXZ
 void sound_cache_new(void)
 {
-    s_sound_cache_globals *globals = &g_sound_cache_globals;
+    s_sound_cache_globals *globals = &xbox_sound_cache_globals;
 
     globals->sounds = data_new("xbox sound", 512, sizeof(s_cache_sound_datum), 0, &g_runtime_state_allocation);
     globals->cache = lruv_new("xbox sound cache", 512, 14, 512, 0, sound_cache_delete_block_proc,
@@ -142,7 +142,7 @@ static __forceinline bool xbox_sound_cache_sound_locked(long block_index)
 static __forceinline void xbox_sound_cache_sound_delete(s_sound_permutation_chunk *sound)
 {
     if (sound->cache_block_index != -1)
-        lruv_block_delete(g_sound_cache_globals.cache, sound->cache_block_index, false);
+        lruv_block_delete(xbox_sound_cache_globals.cache, sound->cache_block_index, false);
 }
 
 // ?sound_cache_flush_all_sound_guaranteed@@YAXXZ
@@ -150,7 +150,7 @@ void sound_cache_flush_all_sound_guaranteed(void)
 {
     unsigned long start_time = GetTickCount();
     s_xbox_sound_cache_iterator iterator;
-    xbox_sound_cache_iterator_begin(&iterator, g_sound_cache_globals.sounds);
+    xbox_sound_cache_iterator_begin(&iterator, xbox_sound_cache_globals.sounds);
     while ((iterator.datum = (s_cache_sound_datum *)data_iterator_next(&iterator.iterator)) != 0) {
         s_cache_sound_datum *sound = iterator.datum;
         while (xbox_sound_cache_sound_locked(iterator.iterator.index)) {
@@ -193,7 +193,7 @@ void sound_cache_delete_block_proc(void *client_data, long block_index, bool pur
 {
     s_cache_sound_datum *cache_sound = sound_cache_get_datum(block_index);
     cache_sound->sound->cache_block_index = -1;
-    s_sound_cache_globals *globals = &g_sound_cache_globals;
+    s_sound_cache_globals *globals = &xbox_sound_cache_globals;
     ::datum_delete(globals->sounds, block_index);
 }
 
@@ -326,7 +326,7 @@ static __forceinline unsigned char xbox_sound_cache_read_permutation_chunk(const
 // @address 0x206f10 sound_cache_start_loading_sound
 extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permutation_chunk *chunk, bool *out_failed)
 {
-    s_sound_cache_globals *globals = &g_sound_cache_globals;
+    s_sound_cache_globals *globals = &xbox_sound_cache_globals;
     long size = chunk->chunk_size_and_flags & 0x3ffffff;
     *out_failed = false;
     if ((size & 0xfff) != 0)
@@ -352,4 +352,4 @@ extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permut
     }
 }
 
-// @address 0x8046b4 g_sound_cache_globals
+// @address 0x8046b4 xbox_sound_cache_globals

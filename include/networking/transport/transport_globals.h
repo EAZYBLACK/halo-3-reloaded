@@ -5,6 +5,6 @@
 
 // The placed transport.obj state, defined in tu/networkinglibxbox/transport.cpp
 // (with internal linkage on the Xbox image; see the match note there).
-extern "C" s_transport_globals transport_startup_state;
+extern "C" s_transport_globals transport_globals;
 
 #endif // NETWORKING_TRANSPORT_TRANSPORT_GLOBALS_H

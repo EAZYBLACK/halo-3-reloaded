@@ -45,7 +45,7 @@ void reset(int rate=30) {
     p.location={9};
     p.collision_object=NONE;
     scene.last_effect=NONE;
-    g_projectile_last_damaged_parent=NONE;
+    global_projectile_last_damaged_ultimate_parent_index=NONE;
 }
 
 void spawn(long player=7) {

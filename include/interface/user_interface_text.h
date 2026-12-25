@@ -13,7 +13,7 @@ struct s_user_interface_string_parser
     void (*parse)(long, e_utf32, c_static_wchar_string<1024> *);
 };
 
-extern "C" s_user_interface_string_parser k_user_interface_string_parsers[127];
+extern "C" s_user_interface_string_parser g_parse_text_table[127];
 
 bool online_user_get_gamertag(long controller_index, c_static_wchar_string<16> *gamertag);
 bool string_contains_special_characters(const wchar_t *string);

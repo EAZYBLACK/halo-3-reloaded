@@ -49,9 +49,9 @@ bool mover_is_in_entering_state(long object_index)
     bool found;
     if ((1 << header->object_type) & 0x1003) {
         long state = ((c_animation_manager *)object_header_block_get(object, &object->object.animation))->get_state_name();
-        long *entering_state = g_unit_entering_state_names;
+        long *entering_state = unit_vehicle_enter_animation_names;
         found = false;
-        for (; !found && (ptrdiff_t)entering_state < (ptrdiff_t)(g_unit_entering_state_names + 5); entering_state++) {
+        for (; !found && (ptrdiff_t)entering_state < (ptrdiff_t)(unit_vehicle_enter_animation_names + 5); entering_state++) {
             if (*entering_state == state)
                 found = true;
         }

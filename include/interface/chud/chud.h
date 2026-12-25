@@ -5,7 +5,7 @@
 
 struct s_chud_globals_definition;
 extern s_chud_globals_definition *chud_globals;
-extern "C" bool g_chud_text_render_target_dirty;
+extern "C" bool chud_contain_turbulence;
 
 // Functions defined in tu/interfacelibxbox/chud.cpp.
 
@@ -69,9 +69,9 @@ class c_chud_state_allocator;
 struct s_chud_cinematic_strip_tuning;
 
 extern "C" c_chud_state_allocator g_cortana_globals_allocator;
-extern "C" s_chud_cinematic_strip_tuning g_chud_cinematic_strip_tuning;
+extern "C" s_chud_cinematic_strip_tuning g_tentacle_config;
 extern bool chud_cortana_debug;
-extern "C" bool g_chud_metagame_debug_enabled;
+extern "C" bool chud_debug_metagame;
 extern "C" long g_chud_debug_medal_counter;
 extern "C" real_point2d g_chud_projection_normalized_scale;
 extern "C" real_point2d g_chud_projection_top_center;
@@ -100,13 +100,13 @@ void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_c
     &__tls_set_g_user_widget_allocator_0>::deallocate(void *allocation);
 
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_user_widget_allocator_0> chud_user_data_allocator_0;
+    &__tls_set_g_user_widget_allocator_0> g_user_widget_allocator_0;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_user_widget_allocator_1> chud_user_data_allocator_1;
+    &__tls_set_g_user_widget_allocator_1> g_user_widget_allocator_1;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_user_widget_allocator_2> chud_user_data_allocator_2;
+    &__tls_set_g_user_widget_allocator_2> g_user_widget_allocator_2;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_user_widget_allocator_3> chud_user_data_allocator_3;
+    &__tls_set_g_user_widget_allocator_3> g_user_widget_allocator_3;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_user_data_allocator> g_chud_persistent_user_data_allocator;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

@@ -24,8 +24,8 @@
 // Hosted here: named .rdata lands only from single-@rdata-block TUs and
 // animation_manager.cpp already owns one (0x331f4).
 // @rdata 0x8202b04c..0x8202b070
-// @address 0x2b04c k_facial_emotion_string_ids
-const long k_facial_emotion_string_ids[9] = { 0x3d2, 0x3d3, 0x3d4, 0x3d5, 0x3d6, 0x3d7, 0x3d8, 0x3d9, 0x3da };
+// @address 0x2b04c g_facial_animation_emotion_names
+const long g_facial_animation_emotion_names[9] = { 0x3d2, 0x3d3, 0x3d4, 0x3d5, 0x3d6, 0x3d7, 0x3d8, 0x3d9, 0x3da };
 // @rdata-end
 
 // @address 0xfdbb0 mixing_board_get_blend_screen_bounds

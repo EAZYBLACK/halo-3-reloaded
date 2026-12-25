@@ -46,8 +46,8 @@ struct s_weighted_atmosphere_parameters;
 #include "sky_atm/atmosphere_fog_interface.h"
 #include "render/render_player_view_globals.h"
 extern "C" {
-// @address 0x8e6889 g_decorator_albedo_active
-bool g_decorator_albedo_active;
+// @address 0x8e6889 g_use_motion_blur_alpha_blend_mode
+bool g_use_motion_blur_alpha_blend_mode;
 }
 
 enum
@@ -83,9 +83,9 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
             atmosphere_fog_interface_set_atmosphere_constants_by_index(render_method->m_custom_setting_index);
         else if (render_method->flags & 1)
             c_atmosphere_fog_interface::disable_atmosphere();
-        else if (atmosphere_constants_index != -2)
+        else if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
-            atmosphere_constants_index = -2;
+            c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
     }
@@ -109,7 +109,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
             D3DDevice_SetRenderState_DestBlend(device, 1);
         }
     }
-    else if (entry_point != 12 && !g_decorator_albedo_active)
+    else if (entry_point != 12 && !g_use_motion_blur_alpha_blend_mode)
     {
         long mode = postprocess->m_blend_mode;
         if (mode != c_rasterizer::g_current_alpha_blend_mode)

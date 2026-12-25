@@ -62,12 +62,12 @@ union real_vector2d;
 
 
 extern "C" {
-// @address 0x7e5ee8 k_actor_idle_look_yaw_range
-float k_actor_idle_look_yaw_range = 0.17453292f;
-// @address 0x7e5eec k_actor_idle_look_pitch_range
-float k_actor_idle_look_pitch_range = 0.0872664601f;
-// @address 0x7e5ef0 k_actor_look_interest_divisor
-float k_actor_look_interest_divisor = 11.0f;
+// @address 0x7e5ee8 k_minor_axis_look_yaw_deviation
+float k_minor_axis_look_yaw_deviation = 0.17453292f;
+// @address 0x7e5eec k_minor_axis_look_pitch_deviation
+float k_minor_axis_look_pitch_deviation = 0.0872664601f;
+// @address 0x7e5ef0 k_interest_max_weight
+float k_interest_max_weight = 11.0f;
 }
 
 namespace {
@@ -229,7 +229,7 @@ extern "C" float actor_look_compute_object_interest(long actor_index, const real
     float range = actor_looking_interest_distance - distance;
     if (!(range > 0.0f)) range = 0.0f;
     float range_score = (range * 0.225f + 0.1f) * 2.0f;
-    return (type_score + (friend_score + (activity_score + range_score)) + speed_score) / k_actor_look_interest_divisor;
+    return (type_score + (friend_score + (activity_score + range_score)) + speed_score) / k_interest_max_weight;
     }
     }
     }
@@ -644,7 +644,7 @@ bool actor_look_find_random_vector(const real_point3d *point, const real_vector3
         ray.j = test_vector.j * 3.0f;
         ray.k = test_vector.k * 3.0f;
         collision_result collision;
-        clear = !collision_test_vector(k_ai_line_of_sight_default_flags, false, point, &ray, -1, -1, -1, &collision);
+        clear = !collision_test_vector(k_perception_collision_flags, false, point, &ray, -1, -1, -1, &collision);
         if (clear)
         {
             normalize3d(&test_vector);
@@ -675,7 +675,7 @@ bool actor_test_looking_direction(long actor_index, const real_point3d *point, c
     collision_result collision;
     real_vector3d vector;
     scale_vector3d(direction, distance, &vector);
-    bool clear = !collision_test_vector(k_ai_line_of_sight_default_flags, false, point, &vector, -1, -1, -1, &collision);
+    bool clear = !collision_test_vector(k_perception_collision_flags, false, point, &vector, -1, -1, -1, &collision);
     if (!clear)
         t = collision.t;
     if (collision_t)
@@ -868,10 +868,10 @@ bool find_new_random_vector(long actor_index, const real_vector3d *reference, bo
                         if (direction.k < 0.0f)
                             angle = -angle;
 
-                        x_min = skew - k_actor_idle_look_yaw_range;
-                        x_max = skew + k_actor_idle_look_yaw_range;
-                        y_min = angle - k_actor_idle_look_pitch_range;
-                        y_max = angle + k_actor_idle_look_pitch_range;
+                        x_min = skew - k_minor_axis_look_yaw_deviation;
+                        x_max = skew + k_minor_axis_look_yaw_deviation;
+                        y_min = angle - k_minor_axis_look_pitch_deviation;
+                        y_max = angle + k_minor_axis_look_pitch_deviation;
                         x_min = ACTOR_LOOKING_MAX(x_min, -look_properties->looking_yaw_limit * scale);
                         float yaw_limit = look_properties->looking_yaw_limit * scale;
                         x_max = x_max > yaw_limit ? yaw_limit : x_max;

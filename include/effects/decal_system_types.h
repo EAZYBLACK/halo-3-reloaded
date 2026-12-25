@@ -16,6 +16,8 @@ struct s_decal_collision_result;
 class c_decal_system {
     friend long decal_system_create_at_index(unsigned char, long, long, long, bool, const real_point3d *, const real_vector3d *, const real_vector3d *);
 public:
+    static const c_decal_system *x_latest_created_decal_system;
+    static bool x_change_pvs_via_callback;
     static void initialize();
     static void initialize_for_new_map();
     static void initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask);

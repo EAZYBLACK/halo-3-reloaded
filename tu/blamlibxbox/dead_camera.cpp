@@ -1,6 +1,6 @@
 // blamlibxbox/dead_camera.obj: from the records 0x2976a8 0x2978e0 0x297d28 0x297d40
 // @flags /TP /O2 /Oc
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 #include "math/matrix_math_types.h"
@@ -61,7 +61,7 @@ void c_dead_camera::handle_deleted_object(long object_index)
 // @address 0x2a8b20 ?set_target@c_dead_camera@@UAAXJ@Z
 void c_dead_camera::set_target(long target)
 {
-	this->m_field_of_view = g_observer_default_field_of_view;
+	this->m_field_of_view = k_default_horizontal_field_of_view;
 	this->m_target_object_index = target;
 	this->m_distance = g_camera_globals.dead_camera_final_distance;
 	this->m_timer = 0.0f;

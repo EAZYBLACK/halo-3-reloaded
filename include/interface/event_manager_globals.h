@@ -13,7 +13,7 @@ extern "C" {
 extern unsigned long g_event_manager_last_tab_times[4];
 extern unsigned long g_event_manager_repeat_start_times[4];
 extern point2d g_event_manager_previous_stick[4];
-extern bool g_event_manager_tab_active[4];
+extern bool controller_was_tabbed_last_update[4];
 extern bool g_event_manager_tab_enabled;
 }
 

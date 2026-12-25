@@ -5,6 +5,7 @@
 #include "gpu_particle/target_table_types.h"
 
 class c_contrail_states;
+class common_gpu_vertex_buffer;
 
 class c_contrail_profile;
 class c_contrail_gpu;
@@ -14,6 +15,8 @@ extern "C" void contrail_gpu_frame_advance(void *, float, void *);
 
 class c_contrail_gpu {
 public:
+    static unsigned char x_debug_synchronous;
+    static common_gpu_vertex_buffer x_overall_storage;
     struct s_spawn_vertex_shader_constant_list { enum { slot_count = 1 }; };
     struct s_render_vertex_shader_constant_list {
         enum { slot_count = 2 };

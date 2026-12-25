@@ -446,8 +446,8 @@ extern "C" bool fix_flying_camera_position(real_point3d *point)
 {
     bool result = true;
     s_collision_test_flags flags;
-    flags.collision_flags = k_collision_test_structure_and_water.collision_flags | 0x100004;
-    flags.object_flags = k_collision_test_structure_and_water.object_flags | 1;
+    flags.collision_flags = _collision_test_environment_flags.collision_flags | 0x100004;
+    flags.object_flags = _collision_test_environment_flags.object_flags | 1;
     if (scenario_soft_ceilings_pin_camera_position(point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
     {
         if (scenario_soft_ceilings_pin_camera_position(point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
@@ -513,8 +513,8 @@ extern "C" void observer_director_update_user_changing_cameras(c_observer_direct
                 collision_result collision;
                 collision.global_material_type.m_index = -1;
                 s_collision_test_flags flags;
-                flags.collision_flags = k_collision_test_camera.collision_flags;
-                flags.object_flags = k_collision_test_camera.object_flags | 2;
+                flags.collision_flags = _collision_test_for_vehicles_flags.collision_flags;
+                flags.object_flags = _collision_test_for_vehicles_flags.object_flags | 2;
                 real_vector3d offset;
                 offset.i = g_observer_globals->observers[director->m_user_index].result.forward.i * 100.0f;
                 offset.j = g_observer_globals->observers[director->m_user_index].result.forward.j * 100.0f;

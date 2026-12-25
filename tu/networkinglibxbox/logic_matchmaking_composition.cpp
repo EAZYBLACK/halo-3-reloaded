@@ -214,14 +214,14 @@ extern "C" int multiplayer_game_hopper_game_set_load_status(void)
 {
     int result;
     result = 0;
-    if (((s_hopper_update_globals *)&g_multiplayer_game_hopper_globals)->game_set_failed != 0) {
+    if (((s_hopper_update_globals *)&multiplayer_game_hopper_globals)->game_set_failed != 0) {
         result = 3;
-    } else if (((s_hopper_update_globals *)&g_multiplayer_game_hopper_globals)->game_set_valid != 0) {
+    } else if (((s_hopper_update_globals *)&multiplayer_game_hopper_globals)->game_set_valid != 0) {
         result = 2;
     } else {
         int call_0;
         call_0 = network_http_buffer_downloader_get_public_status(
-            ((s_hopper_update_globals *)&g_multiplayer_game_hopper_globals)->game_set_downloader.m_internal_status);
+            ((s_hopper_update_globals *)&multiplayer_game_hopper_globals)->game_set_downloader.m_internal_status);
         if (call_0 == 1) {
             result = 1;
         }

@@ -83,7 +83,14 @@ void object_impulse_playing_in_channel(long, long, long, void *);
 inline void scripted_looping_sound_reset_internal(long definition_index, long sound_index);
 extern "C" bool are_sound_attachments_equivalent(const s_sound_attachment_data *a, const s_sound_attachment_data *b);
 
-extern const s_sound_tracker k_object_impulse_sound_trackers[];
+#if defined(_XBOX) && !defined(__clang__)
+extern const s_sound_tracker k_object_impulse_sound_trackers[]; // both share one base address in the shipped code
+#define g_object_sound_tracker k_object_impulse_sound_trackers[0]
+#define g_weapon_sound_tracker k_object_impulse_sound_trackers[1]
+#else
+extern const s_sound_tracker g_object_sound_tracker;
+extern const s_sound_tracker g_weapon_sound_tracker;
+#endif
 extern c_static_flags<256> g_combined_pas;
 extern c_static_flags<32> g_valid_skies;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
@@ -94,7 +101,7 @@ extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stat
     &__tls_set_g_game_sound_scripted_impulses_allocator> g_game_sound_scripted_impulses_allocator;
 extern "C" {
 extern s_music_identifier_generator g_game_sound_identifier_generator;
-extern const s_sound_tracker k_scripted_impulse_sound_tracker;
+extern const s_sound_tracker g_scripted_sound_tracker;
 }
 
 void game_sound_initialize();

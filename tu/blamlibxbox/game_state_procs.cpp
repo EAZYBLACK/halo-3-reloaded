@@ -252,19 +252,19 @@ void _optional_cache_free(long index, void *buffer)
 
 
 extern "C" {
-// @address 0x9fe260 g_cache_files_windows_pending_load
+// @address 0x9fe260 cache_file_copy_globals
 // @address 0x77de98 g_cache_file_copy_optional_cache_callback
 }
 
 // @address 0x204b88 cache_file_copy_allocate_buffer
 extern "C" void cache_file_copy_allocate_buffer(long arg)
 {
-    if (g_cache_files_windows_pending_load.buffer_size != arg) {
+    if (cache_file_copy_globals.buffer_size != arg) {
         cache_file_copy_release_buffer();
         char *buffer = static_cast<char *>(_optional_cache_try_to_allocate(_optional_cache_user_cache_file_copying, _optional_cache_user_can_fail, arg, &g_cache_file_copy_optional_cache_callback));
-        g_cache_files_windows_pending_load.buffer = buffer;
+        cache_file_copy_globals.buffer = buffer;
         if (buffer != 0) {
-            g_cache_files_windows_pending_load.buffer_size = arg;
+            cache_file_copy_globals.buffer_size = arg;
         }
     }
 }

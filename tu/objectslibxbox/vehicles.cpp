@@ -557,7 +557,7 @@ void vehicle_find_pathfinding_location(long vehicle_index, short *bsp_index, lon
             point_from_line3d(&point, global_up3d, 0.4f, &point);
             real_vector3d vector;
             scale_vector3d(global_down3d, 2.0f, &vector);
-            if (collision_test_vector(k_biped_ground_collision_flags, false, &point, &vector, -1, -1, -1, &collision))
+            if (collision_test_vector(_collision_test_pathfinding_flags, false, &point, &vector, -1, -1, -1, &collision))
             {
                 vehicle->vehicle.pathfinding_point = collision.point;
                 vehicle->vehicle.pathfinding_structure_index = (short)collision.structure_bsp_index;

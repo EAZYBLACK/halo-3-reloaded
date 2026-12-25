@@ -176,7 +176,7 @@ struct s_animation_event_data;
 typedef void (*animation_manager_channel_callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float);
 
 
-// @address 0x2b04c k_facial_emotion_string_ids
+// @address 0x2b04c g_facial_animation_emotion_names
 
 
 class c_animation_manager;

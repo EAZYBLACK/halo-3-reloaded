@@ -13,6 +13,6 @@ void deploy_turret(long unit_index);
 void leap_anticipation_finished(long unit_index, e_action action);
 
 struct s_unit_action_player_melee_strike;
-extern "C" const s_unit_action_player_melee_strike k_player_melee_strikes[];
+extern "C" const s_unit_action_player_melee_strike k_melee_player_strikes[];
 
 #endif // MOTOR_ACTIONS_H

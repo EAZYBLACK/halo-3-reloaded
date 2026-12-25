@@ -1287,7 +1287,7 @@ long game_sound_impulse_new_internal(long sound_index, s_game_sound_impulse_inte
 }
 
 extern "C" {
-// @address 0x365e8 k_scripted_impulse_sound_tracker
+// @address 0x365e8 g_scripted_sound_tracker
 }
 // @address 0x298e70 ?game_sound_find_platform_playback_by_label@@YAJJ@Z
 // @address 0x10cdf8 ?internal_object_get_markers_by_string_id@@YAFJJPAUobject_marker@@F_N@Z
@@ -1345,7 +1345,7 @@ extern "C" void scripted_sound_unattached_new_internal(long definition_index, co
                 s_sound_attachment_data attachment;
                 attachment.extra_data_flags = 1;
                 sound_index = object_impulse_sound_new_internal(-1, definition_index, _sound_spatialization_mode_relative, &attachment,
-                    &k_scripted_impulse_sound_tracker, 1.0f, game_sound_find_platform_playback_by_label(0),
+                    &g_scripted_sound_tracker, 1.0f, game_sound_find_platform_playback_by_label(0),
                     (const s_game_sound_deterministic_permutation *)&sound->permutation);
             } else {
                 s_game_sound_impulse_internal_parameters parameters;
@@ -1359,7 +1359,7 @@ extern "C" void scripted_sound_unattached_new_internal(long definition_index, co
                 parameters.object_index = -1;
                 parameters.playback_designator = game_sound_find_platform_playback_by_label(0);
                 parameters.attachment_data = 0;
-                parameters.tracker = &k_scripted_impulse_sound_tracker;
+                parameters.tracker = &g_scripted_sound_tracker;
                 parameters.deterministic_permutation = (const s_game_sound_deterministic_permutation *)&sound->permutation;
                 sound_index = game_sound_impulse_new_internal(definition_index, &parameters);
             }
@@ -1505,7 +1505,7 @@ void scripted_sound_new_internal(long definition_index, long object_index, float
                 parameters.object_index = -1;
                 parameters.playback_designator = game_sound_find_platform_playback_by_label(playback_label);
                 parameters.attachment_data = 0;
-                parameters.tracker = &k_scripted_impulse_sound_tracker;
+                parameters.tracker = &g_scripted_sound_tracker;
                 parameters.deterministic_permutation = (const s_game_sound_deterministic_permutation *)&sound->permutation;
                 sound_index = game_sound_impulse_new_internal(definition_index, &parameters);
             } else {
@@ -1519,7 +1519,7 @@ void scripted_sound_new_internal(long definition_index, long object_index, float
                 }
                 if (override_location) attachment.extra_data_flags |= 1; else attachment.extra_data_flags &= ~1;
                 sound_index = object_impulse_sound_new_internal(object_index, definition_index,
-                    (e_sound_spatialization_mode)((spatialized != 0) + 1), &attachment, &k_scripted_impulse_sound_tracker, scale,
+                    (e_sound_spatialization_mode)((spatialized != 0) + 1), &attachment, &g_scripted_sound_tracker, scale,
                     game_sound_find_platform_playback_by_label(playback_label),
                     (const s_game_sound_deterministic_permutation *)&sound->permutation);
             }
@@ -1757,7 +1757,7 @@ static const s_sound_tracker_constant_pool k_game_sound_tracker_prefix = {
         (bool (*)(long, long, const void *, s_sound_output_parameters *))update_impulse_sound_output, on_stop_scripted_impulse_sound, 0, 0, 0 }
     }
 };
-static const s_sound_tracker k_game_sound_first_person_tracker = {
+static const s_sound_tracker g_faux_spatialized_sound_tracker = {
         (bool (*)(long, long, const void *, s_sound_source *))track_scripted_impulse_sound, object_impulse_playing_in_channel,
         (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound,
         (bool (*)(long, long, const void *, s_sound_output_parameters *))update_impulse_sound_output, on_stop_object_impulse_sound, 0, 0, 0
@@ -1768,15 +1768,17 @@ static const s_sound_tracker k_game_sound_first_person_tracker = {
 // The Xbox image places these names inside the pooled block above; the PC link needs them as objects.
 const real_decibel k_scripted_sound_default_gain = { 0.0f };
 const real_decibel k_scripted_sound_default_decibels = { 0.0f };
-const s_sound_tracker k_object_impulse_sound_trackers[2] = {
-    { (bool (*)(long, long, const void *, s_sound_source *))track_object_impulse_sound, object_impulse_playing_in_channel,
+const s_sound_tracker g_object_sound_tracker = {
+        (bool (*)(long, long, const void *, s_sound_source *))track_object_impulse_sound, object_impulse_playing_in_channel,
         (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound, 0,
-        on_stop_object_impulse_sound, 0, (bool (*)(const void *, const void *))are_sound_attachments_equivalent, 0 },
-    { (bool (*)(long, long, const void *, s_sound_source *))track_object_impulse_sound, object_impulse_playing_in_channel,
-        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound, 0,
-        on_stop_object_impulse_sound, 0, (bool (*)(const void *, const void *))are_sound_attachments_equivalent, object_identifiers_are_equal }
+        on_stop_object_impulse_sound, 0, (bool (*)(const void *, const void *))are_sound_attachments_equivalent, 0
 };
-const s_sound_tracker k_scripted_impulse_sound_tracker = {
+const s_sound_tracker g_weapon_sound_tracker = {
+        (bool (*)(long, long, const void *, s_sound_source *))track_object_impulse_sound, object_impulse_playing_in_channel,
+        (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound, 0,
+        on_stop_object_impulse_sound, 0, (bool (*)(const void *, const void *))are_sound_attachments_equivalent, object_identifiers_are_equal
+};
+const s_sound_tracker g_scripted_sound_tracker = {
         (bool (*)(long, long, const void *, s_sound_source *))track_scripted_impulse_sound, object_impulse_playing_in_channel,
         (void (*)(long, const void *, long, long, const s_cache_file_sound_permutation *, float))notify_object_impulse_sound,
         (bool (*)(long, long, const void *, s_sound_output_parameters *))update_impulse_sound_output, on_stop_scripted_impulse_sound, 0, 0, 0
@@ -1822,7 +1824,7 @@ static __forceinline void game_sound24_stereo_identifier(const s_first_person_st
 }
 const s_sound_tracker *game_sound_get_first_person_tracker()
 {
-    return &k_game_sound_first_person_tracker;
+    return &g_faux_spatialized_sound_tracker;
 }
 // @address 0x20d458 ?first_person_impulse_sound_new_internal@@YAJJJJ_NPBTreal_point3d@@M@Z
 long first_person_impulse_sound_new_internal(
@@ -1971,7 +1973,7 @@ extern "C" long first_person_weapon_sound_new_internal(long effect_index, long o
         }
     }
     // match: 0x20d5d8: the named tracker shares the math constants base without a second lis.
-    const s_sound_tracker *tracker = &k_game_sound_first_person_tracker;
+    const s_sound_tracker *tracker = &g_faux_spatialized_sound_tracker;
     return object_impulse_sound_new_internal(
         object_index, sound_index, _sound_spatialization_mode_none, &attachment, tracker, volume, -1, 0);
 }
@@ -2191,7 +2193,7 @@ bool projectile_flyby_sound_try_new(long user_index, long owner_player_index, lo
 // @address 0x365a8 ?k_object_impulse_sound_trackers@@3QBUs_sound_tracker@@B
 static __forceinline const s_sound_tracker *object_get_sound_tracker(long definition_index, long object_index)
 {
-    return sound_definition_link_to_owner(definition_index, object_index) ? &k_object_impulse_sound_trackers[1] : &k_object_impulse_sound_trackers[0];
+    return sound_definition_link_to_owner(definition_index, object_index) ? &g_weapon_sound_tracker : &g_object_sound_tracker;
 }
 // @address 0x20cf98 ?submit_attached_sound@c_game_sound_impulse_parameters@@QAAJJFPBTreal_point3d@@PBTreal_vector3d@@@Z
 long c_game_sound_impulse_parameters::submit_attached_sound(long object_index, short node_index, const real_point3d *point, const real_vector3d *forward)

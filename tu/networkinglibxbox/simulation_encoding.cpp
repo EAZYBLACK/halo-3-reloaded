@@ -87,8 +87,8 @@ static const float k_simulation_encoding_lead_vector_maximum_magnitude = 15.0f;
 // @address 0x3c3fe8 ?simulation_write_quantized_position@@YAXPAVc_bitstream@@PBTreal_point3d@@J_NPBTreal_rectangle3d@@@Z
 class c_cache_file_tag_resource_allocator;
 extern "C" {
-// @address 0x7e6ae0 k_quantized_point_neighbor_offsets
-const long_point3d k_quantized_point_neighbor_offsets[14] =
+// @address 0x7e6ae0 wiggle_table
+const long_point3d wiggle_table[14] =
 {
     { 0, 0, 1 },
     { 1, 1, 1 },
@@ -113,7 +113,7 @@ static __forceinline bool simulation_encoding_thread_has_resource_access()
 }
 
 
-// @address 0x27538 k_simulation_node_space_bounds
+// @address 0x27538 k_node_space_bounds
 
 
 static __forceinline void simulation_encoding_read_bits(c_bitstream *stream, unsigned char *data, long size_in_bits)
@@ -238,7 +238,7 @@ void simulation_write_quantized_position(c_bitstream *stream, const real_point3d
                 bool valid = true;
                 for (long axis = 0; axis < 3; axis++)
                 {
-                    candidate.n[axis] = quantized.n[axis] + k_quantized_point_neighbor_offsets[index].n[axis];
+                    candidate.n[axis] = quantized.n[axis] + wiggle_table[index].n[axis];
                     if (candidate.n[axis] >= 0 && candidate.n[axis] < (1 << bits))
                         continue;
                     else
@@ -299,7 +299,7 @@ void simulation_write_quantized_node_space_position(
     c_bitstream *packet, const real_point3d *position, e_simulation_node_space_encoding_type encoding_type, long bits)
 {
     long_point3d quantized_position;
-    quantize_real_point3d(position, (const real_rectangle3d *)k_simulation_node_space_bounds[encoding_type], bits, &quantized_position);
+    quantize_real_point3d(position, (const real_rectangle3d *)k_node_space_bounds[encoding_type], bits, &quantized_position);
     packet->write_point3d("node-point-quantization", &quantized_position, bits);
 }
 

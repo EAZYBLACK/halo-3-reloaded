@@ -7,8 +7,8 @@
 #include "objects/object_header.h"
 #include <ppcintrinsics.h>
 #include "physics/character_physics_utilities.h"
-// @address 0x7e676c k_flying_angular_velocity_threshold
-float k_flying_angular_velocity_threshold = 0.034906585f;
+// @address 0x7e676c k_flying_stationary_angular_velocity
+float k_flying_stationary_angular_velocity = 0.034906585f;
 #include "units/units.h"
 
 #include "physics/character_physics_definition_types.h"
@@ -40,7 +40,7 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
     bool turning = false;
     if (magnitude_squared3d(&object->translational_velocity) < 0.25f)
     {
-        if (magnitude_squared3d(&object->angular_velocity) < k_flying_angular_velocity_threshold * k_flying_angular_velocity_threshold)
+        if (magnitude_squared3d(&object->angular_velocity) < k_flying_stationary_angular_velocity * k_flying_stationary_angular_velocity)
         {
             if (magnitude_squared3d(vector2) < axis_epsilon)
                 turning = dot_product3d(&object->forward, vector) > p4;

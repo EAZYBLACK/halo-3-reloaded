@@ -8,11 +8,14 @@
 
 template<class ConstantList> struct s_gpu_constant_table;
 class c_constant_table;
+struct s_gpu_buffer;
 class c_light_volume_states;
 
 class c_light_volume_gpu
 {
 public:
+    static s_gpu_buffer x_overall_storage;
+    static unsigned char x_debug_synchronous;
     struct s_row {
         short identifier;
         unsigned short m_row;

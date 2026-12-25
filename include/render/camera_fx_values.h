@@ -9,6 +9,7 @@ extern "C" void *_blkmov(void *dst, const void *src, unsigned long size);
 
 class c_exposure {
 public:
+    static long m_next_render_target;
   long m_render_target_index;           // where this frame measures its brightness
   long m_previous_render_target_index;  // and where the frame before did, read back a frame later
   float m_prev_exposure;

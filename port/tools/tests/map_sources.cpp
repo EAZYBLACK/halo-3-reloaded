@@ -37,7 +37,7 @@ struct {
     c_synchronized_long task_done;
     long task_id, copying_to_map_file_index;
     s_cache_files_windows_cached_map m_cached_maps[2];
-} g_cache_files_windows_pending_load;
+} cache_file_copy_globals;
 struct { struct { int *handler; } entries[1]; } g_optional_cache_globals;
 static int g_cache_file_copy_optional_cache_callback;
 static bool g_cache_files_windows_stopping, CACHE_FILES_OVERRIDE, offline;
@@ -129,7 +129,7 @@ int main()
         CHECK(state.active_file_index == 5 && !std::strcmp(header.source_path, "maps/test.map"));
         CHECK(opens == 4 && checks == 4);
 
-        auto &request = g_cache_files_windows_pending_load.m_cached_maps[1];
+        auto &request = cache_file_copy_globals.m_cached_maps[1];
         std::snprintf(request.name.m_string, sizeof(request.name.m_string), "maps/next.map");
         request.level = 1;
         cache_files_copy_do_work();

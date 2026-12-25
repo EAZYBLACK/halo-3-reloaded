@@ -52,8 +52,8 @@ long c_rasterizer::x_last_sampler_textures[26] = {
 };
 
 extern "C" {
-// @address 0x83d74c g_rasterizer_stencil_mode
-c_rasterizer::e_stencil_mode g_rasterizer_stencil_mode;
+// @address 0x83d74c c_rasterizer::g_current_stencil_mode
+c_rasterizer::e_stencil_mode c_rasterizer::g_current_stencil_mode;
 }
 
 
@@ -62,8 +62,6 @@ c_rasterizer::e_stencil_mode g_rasterizer_stencil_mode;
 #include "main/screenshot_globals_header.h"
 #include "render/render_visibility_cached_state_types.h"
 #if !defined(_XBOX) || defined(__clang__)
-#include "math/matrix_math_constants.h"
-#include "rasterizer/rasterizer_depth_bias.h"
 #endif
 
 __forceinline bool c_vertex_declaration_table::set(e_vertex_type vertex_type, e_transfer_vector_vertex_types transfer_type, e_entry_point entry)
@@ -151,8 +149,8 @@ void c_rasterizer::set_sampler_texture(long sampler, c_rasterizer_texture_ref te
 // @address 0x17d5a0 ?set_stencil_mode@c_rasterizer@@SAXW4e_stencil_mode@1@@Z
 void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
 {
-    if (mode != g_rasterizer_stencil_mode) {
-        g_rasterizer_stencil_mode = mode;
+    if (mode != c_rasterizer::g_current_stencil_mode) {
+        c_rasterizer::g_current_stencil_mode = mode;
         switch (mode) {
         case _stencil_mode_off:
             g_device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
@@ -340,11 +338,11 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
     }
 }
 
-// @address 0x829707 g_rasterizer_stencil_ref
+// @address 0x829707 c_rasterizer::g_current_stencil_value
 extern "C" {
 #if !defined(_XBOX) || defined(__clang__)
 // The Xbox linker supplies this byte in the shared BSS range.
-unsigned char g_rasterizer_stencil_ref;
+unsigned char c_rasterizer::g_current_stencil_value;
 #endif
 // @address 0x8e68aa g_render_static_lighting_active
 bool g_render_static_lighting_active;
@@ -364,9 +362,9 @@ void rasterizer_set_shadow_stencil_ref(int stencil_index, int bit6_flag, int bit
             clamped_index = index_field;
         }
         unsigned char reference = (unsigned char)(clamped_index + flag_bits);
-        if (g_rasterizer_stencil_mode != c_rasterizer::_stencil_mode_object_rendering) {
-            g_rasterizer_stencil_mode = c_rasterizer::_stencil_mode_object_rendering;
-            g_rasterizer_stencil_ref = reference;
+        if (c_rasterizer::g_current_stencil_mode != c_rasterizer::_stencil_mode_object_rendering) {
+            c_rasterizer::g_current_stencil_mode = c_rasterizer::_stencil_mode_object_rendering;
+            c_rasterizer::g_current_stencil_value = reference;
             D3DDevice_SetRenderState_StencilEnable(c_rasterizer::get_device(), 1);
             D3DDevice_SetRenderState_StencilFunc(c_rasterizer::get_device(), 6);
             D3DDevice_SetRenderState_StencilMask(c_rasterizer::get_device(), 31);
@@ -377,35 +375,36 @@ void rasterizer_set_shadow_stencil_ref(int stencil_index, int bit6_flag, int bit
             D3DDevice_SetRenderState_HiStencilEnable(c_rasterizer::get_device(), 0);
             D3DDevice_SetRenderState_HiStencilWriteEnable(c_rasterizer::get_device(), 0);
             D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), reference);
-        } else if (reference != g_rasterizer_stencil_ref) {
-            g_rasterizer_stencil_ref = reference;
+        } else if (reference != c_rasterizer::g_current_stencil_value) {
+            c_rasterizer::g_current_stencil_value = reference;
             D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), reference);
         }
     }
     return;
 }
 
-extern "C" {
-// @address 0x8e6730 k_rasterizer_depth_bias_table
-float k_rasterizer_depth_bias_table[2];
-// @address 0x75a1b0 k_decal_slope_scale_bias
-float k_decal_slope_scale_bias = 1.414f;
-}
-
-static const float k_decal_depth_bias = 0.003f;
-static const float k_mode_6_slope_scale_bias = -0.5f;
-static const float k_mode_6_depth_bias = -0.000005f;
-
-static float rasterizer_states_decal_2_depth_bias = 0.0008f;
 #if defined(_XBOX) && !defined(__clang__)
-// @address 0x75a1c0 rasterizer_states_mode_5_slope_scale_bias
-static float rasterizer_states_mode_5_slope_scale_bias = -0.1f;
-// @address 0x75a1c4 rasterizer_states_mode_7_depth_bias
-static float rasterizer_states_mode_7_depth_bias = -0.0001f;
-#else // other units read these extern "C" ones (rasterizer/rasterizer_depth_bias.h, math/matrix_math_constants.h)
-const float rasterizer_states_mode_5_slope_scale_bias = -0.1f;
-const float rasterizer_states_mode_7_depth_bias = -0.0001f;
+// @address 0x8e6730 k_rasterizer_depth_bias_table
+extern "C" float k_rasterizer_depth_bias_table[2]; // the two below, after g_zero
+float k_rasterizer_depth_bias_table[2];
+#define g_shadow_apply_depth_bias k_rasterizer_depth_bias_table[0]
+#define g_debug_geometry_slope_depth_bias k_rasterizer_depth_bias_table[1]
+#else
+static float g_shadow_apply_depth_bias;
+static float g_debug_geometry_slope_depth_bias;
 #endif
+// @address 0x75a1b0 g_shadow_generate_slope_depth_bias
+static float g_shadow_generate_slope_depth_bias = 1.414f;
+
+static const float g_shadow_generate_depth_bias = 0.003f;
+static const float g_decal_slope_depth_bias = -0.5f;
+static const float g_decal_depth_bias = -0.000005f;
+
+static float g_shadow_generate_dynamic_lights_depth_bias = 0.0008f;
+// @address 0x75a1c0 g_shadow_apply_slope_depth_bias
+static float g_shadow_apply_slope_depth_bias = -0.1f;
+// @address 0x75a1c4 g_debug_geometry_depth_bias
+static float g_debug_geometry_depth_bias = -0.0001f;
 
 void c_rasterizer::set_z_buffer_mode(e_z_buffer_mode z_buffer_mode)
 {
@@ -416,13 +415,13 @@ void c_rasterizer::set_z_buffer_mode(e_z_buffer_mode z_buffer_mode)
     union { float as_float; unsigned long as_dword; } slope_scale_bias = { k_rasterizer_depth_bias_table[-1] };
     union { float as_float; unsigned long as_dword; } depth_bias = { k_rasterizer_depth_bias_table[-1] };
 #else
-    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_rasterizer_depth_bias };
-    union { float as_float; unsigned long as_dword; } depth_bias = { g_rasterizer_depth_bias };
+    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_zero };
+    union { float as_float; unsigned long as_dword; } depth_bias = { g_zero };
 #endif
     unsigned long z_function;
     if (use_floating_point_z_buffer) {
         z_function = 6;
-        scale = visibility_projections_and_volumes_minus_one;
+        scale = -1.0f;
     } else {
         z_function = 3;
     }
@@ -446,8 +445,8 @@ void c_rasterizer::set_z_buffer_mode(e_z_buffer_mode z_buffer_mode)
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
-            slope_scale_bias.as_float = k_rasterizer_depth_bias_table[1];
-            depth_bias.as_float = rasterizer_states_mode_7_depth_bias;
+            slope_scale_bias.as_float = g_debug_geometry_slope_depth_bias;
+            depth_bias.as_float = g_debug_geometry_depth_bias;
             break;
         case _z_buffer_mode_off:
             D3DDevice_SetRenderState_ZEnable(g_device, 0);
@@ -456,29 +455,29 @@ void c_rasterizer::set_z_buffer_mode(e_z_buffer_mode z_buffer_mode)
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 1);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
-            slope_scale_bias.as_float = k_decal_slope_scale_bias;
-            depth_bias.as_float = k_decal_depth_bias;
+            slope_scale_bias.as_float = g_shadow_generate_slope_depth_bias;
+            depth_bias.as_float = g_shadow_generate_depth_bias;
             break;
         case _z_buffer_mode_shadow_generate_dynamic_lights:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 1);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
-            slope_scale_bias.as_float = k_decal_slope_scale_bias;
-            depth_bias.as_float = rasterizer_states_decal_2_depth_bias;
+            slope_scale_bias.as_float = g_shadow_generate_slope_depth_bias;
+            depth_bias.as_float = g_shadow_generate_dynamic_lights_depth_bias;
             break;
         case _z_buffer_mode_shadow_apply:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
-            slope_scale_bias.as_float = rasterizer_states_mode_5_slope_scale_bias;
-            depth_bias.as_float = k_rasterizer_depth_bias_table[0];
+            slope_scale_bias.as_float = g_shadow_apply_slope_depth_bias;
+            depth_bias.as_float = g_shadow_apply_depth_bias;
             break;
         case _z_buffer_mode_decals:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
-            slope_scale_bias.as_float = k_mode_6_slope_scale_bias;
-            depth_bias.as_float = k_mode_6_depth_bias;
+            slope_scale_bias.as_float = g_decal_slope_depth_bias;
+            depth_bias.as_float = g_decal_depth_bias;
         default:
             slope_scale_bias.as_float *= scale;
             depth_bias.as_float *= scale;
@@ -762,8 +761,8 @@ bool c_rasterizer::set_explicit_shaders(long explicit_shader_index, e_vertex_typ
 static __forceinline void rasterizer_states_set_z_buffer_off()
 {
     float scale = 1.0f;
-    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_rasterizer_depth_bias };
-    union { float as_float; unsigned long as_dword; } depth_bias = { g_rasterizer_depth_bias };
+    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_zero };
+    union { float as_float; unsigned long as_dword; } depth_bias = { g_zero };
     if (g_rasterizer_use_floating_point_z_buffer)
         scale = -1.0f;
     if (g_rasterizer_current_z_buffer_mode != 2 || g_rasterizer_use_floating_point_z_buffer != g_rasterizer_current_z_buffer_floating_point) {
@@ -897,9 +896,9 @@ void rasterizer_rebuild_hierarchical_z_buffer(void)
 // @address 0x45fa10 rasterizer_set_stencil_mode_with_value
 void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, unsigned char reference)
 {
-    if (mode != g_rasterizer_stencil_mode) {
-        g_rasterizer_stencil_mode = mode;
-        g_rasterizer_stencil_ref = reference;
+    if (mode != c_rasterizer::g_current_stencil_mode) {
+        c_rasterizer::g_current_stencil_mode = mode;
+        c_rasterizer::g_current_stencil_value = reference;
         if (mode != c_rasterizer::_stencil_mode_decal_write) {
             if (mode != c_rasterizer::_stencil_mode_decal_read) {
                 if (mode == c_rasterizer::_stencil_mode_object_rendering) {
@@ -938,8 +937,8 @@ void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, u
             D3DDevice_SetRenderState_HiStencilWriteEnable(c_rasterizer::get_device(), 0);
         }
         D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), reference);
-    } else if (reference != g_rasterizer_stencil_ref) {
-        g_rasterizer_stencil_ref = reference;
+    } else if (reference != c_rasterizer::g_current_stencil_value) {
+        c_rasterizer::g_current_stencil_value = reference;
         D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), reference);
     }
 }

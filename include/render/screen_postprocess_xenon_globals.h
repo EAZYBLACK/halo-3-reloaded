@@ -1,3 +1,4 @@
+#include "render/camera_fx_values.h"
 #include "main/screenshot_globals_header.h"
 #include "render/shared_shader_constants.h"
 #include "render/depth_of_field_globals.h"
@@ -32,9 +33,8 @@ struct s_displacement_motion_blur_transforms
 
 extern "C" {
 extern const float k_postprocess_real_constants[];
-extern long g_postprocess_frame_index;
 extern float g_postprocess_exposure_offset;
-extern long g_motion_blur_max_view_count;
+extern long g_motion_blur_max_viewport_count;
 extern long g_distortion_conditional_rendering_index;
 extern __declspec(thread) s_rasterizer_game_states *g_rasterizer_game_states;
 float depth_of_field_compute_blur_sigma(const s_range_source *focus);

@@ -29,8 +29,6 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
     long ignore_object_index, bool sample_lightprobe, bool sample_diffuse, s_geometry_sample &sample);
 
 extern "C" {
-extern float g_geometry_sampling_diffuse_scale;
-extern bool g_geometry_sampling_use_sky_lighting;
 }
 
 #include "math/real_math_types.h"
@@ -80,6 +78,8 @@ enum e_geometry_test_vector_result {
 
 class c_geometry_sampler {
 public:
+    static bool g_bounce_light_only;
+    static float g_bounce_light_scale;
     static e_geometry_test_vector_result geometry_test_vector(const real_point3d &point, const real_vector3d &vector, bool test_objects,
         long ignore_object_index, bool ignore_lighting, bool test_back_facing, bool find_material, s_geometry_test_result &result);
     static bool geometry_test_collision_result(long structure_bsp_index, long object_index, long instance_index, long surface_index,

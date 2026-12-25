@@ -208,7 +208,7 @@ s_transformed_portal_cache::s_transformed_portal_cache(const visibility_projecti
 {
     clip_plane.n.i = visibility_projections_and_volumes_zero;
     clip_plane.n.j = visibility_projections_and_volumes_zero;
-    clip_plane.n.k = visibility_projections_and_volumes_minus_one;
+    clip_plane.n.k = -1.0f;
     clip_plane.d = visibility_projections_and_volumes_zero;
     for (long bsp_index = vpt_active_structure_bsp_first_index_get(); bsp_index != -1; bsp_index = vpt_active_structure_bsp_next_index_get(bsp_index)) {
         transformed_portal_flags[bsp_index].fill(vpt_structure_bsp_get(bsp_index)->cluster_portals.count, 0);

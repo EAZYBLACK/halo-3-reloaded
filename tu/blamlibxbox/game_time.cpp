@@ -134,10 +134,10 @@ void game_time_set_rate_scale_direct(float rate_scale)
     game_time_globals->speed = (float)options->game_tick_rate / (float)ticks_per_second;
 }
 
-// @address 0x3d264 k_game_time_controller_pause_reasons
+// @address 0x3d264 k_game_time_pause_reason_for_controller
 // @rdata 0x8203d264..0x8203d274
 extern "C" {
-const long k_game_time_controller_pause_reasons[4] = { 3, 4, 5, 6 };
+const long k_game_time_pause_reason_for_controller[4] = { 3, 4, 5, 6 };
 }
 // @rdata-end
 
@@ -226,7 +226,7 @@ extern "C" void game_time_update_paused_flags(void)
     if (flag_test(globals->paused_flags, 2) && !can_pause)
         game_time_set_paused(0, 2);
 
-    const long *pause_reasons = k_game_time_controller_pause_reasons;
+    const long *pause_reasons = k_game_time_pause_reason_for_controller;
     e_controller_index controller_index = _controller0;
     do {
         c_controller_interface *controller = &g_controller_globals.controllers[controller_index];

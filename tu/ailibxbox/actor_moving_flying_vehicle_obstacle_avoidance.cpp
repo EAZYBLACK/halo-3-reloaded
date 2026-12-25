@@ -138,7 +138,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
         {
             real_vector3d ray;
             scale_vector3d(forward, ray_lengths[ray_index], &ray);
-            const s_collision_test_flags flags = k_flying_vehicle_collision_flags;
+            const s_collision_test_flags flags = k_movement_collision_flags;
             const real_point3d *ray_point = &points[ray_index];
             bool hit = collision_test_vector(flags, false, ray_point, &ray, object_index, NONE, NONE, &collision);
             if (hit)

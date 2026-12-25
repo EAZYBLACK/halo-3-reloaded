@@ -31,7 +31,7 @@ void network_bandwidth_dispose()
 }
 
 // 0x903a8 helpers and callees
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 void network_bandwidth_update(void)
 {
@@ -58,8 +58,8 @@ void network_bandwidth_update(void)
       observer->reset_bandwidth();
       network_bandwidth_globals.tracking_bandwidth = true;
       long now;
-      if (g_network_time_globals.time_locked)
-        now = g_network_time_globals.time_locked_timestamp;
+      if (network_time_globals.time_locked)
+        now = network_time_globals.time_locked_timestamp;
       else
         now = GetTickCount();
       network_bandwidth_globals.tracking_start_timestamp = now;
@@ -148,8 +148,8 @@ long network_bandwidth_compute_average(long sample_count, const long *samples)
 }
 
 static __forceinline long network_bandwidth_system_time() {
-  if (g_network_time_globals.time_locked)
-    return g_network_time_globals.time_locked_timestamp;
+  if (network_time_globals.time_locked)
+    return network_time_globals.time_locked_timestamp;
   return GetTickCount();
 }
 

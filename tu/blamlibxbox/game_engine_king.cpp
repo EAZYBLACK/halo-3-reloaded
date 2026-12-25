@@ -98,12 +98,12 @@ bool c_king_engine::leader_event_lead_enabled() const
 // @address 0x2ffe88 ?apply_simulation_update@c_king_engine@@UBA_NKJPBX@Z
 // @address 0x3004b0 ?teams_in_hill_from_players_in_hill@@YAGG@Z
 // @address 0x300a30 ??$count_bits@G@@YAKG@Z
-// @address 0x8e6424 g_king_variant
+// @address 0x8e6424 king_variant
 #if !defined(_XBOX) || defined(__clang__)
 // The port links the variant pointer by its C name (game/game_engine_king_settings_types.h):
 // game_engine_koth_traits.cpp reads it for the moving-hill switch, so this unit owns the one external definition.
 extern "C" {
-c_game_engine_king_variant *g_king_variant;
+c_game_engine_king_variant *king_variant;
 }
 #endif
 
@@ -122,7 +122,7 @@ float c_king_engine::compute_object_function(long object_index, long function_na
 
 void c_king_engine::dispose_from_old_map() const
 {
-    g_king_variant = 0;
+    king_variant = 0;
 }
 
 // @address 0x2ff950 ?get_hud_interface_state@c_king_engine@@UBAXJPAUgame_engine_interface_state@@@Z
@@ -154,7 +154,7 @@ void c_king_engine::apply_game_engine_traits_for_player(long player_index, c_pla
     player_datum *players = (player_datum *)player_data->data;
     if (players[absolute_index].ticks_on_hill == 0)
         return;
-    player_traits->set(&g_king_variant->m_inside_hill_traits, false);
+    player_traits->set(&king_variant->m_inside_hill_traits, false);
 }
 
 void c_king_engine::player_about_to_spawn(long player_index) const
@@ -168,7 +168,7 @@ void c_king_engine::build_simulation_baseline(long state_data_size, void *state_
 {
     s_king_engine_state_data *king_state = (s_king_engine_state_data *)state_data;
     memset(king_state, 0, sizeof(s_king_engine_state_data));
-    king_state->hill_timer = (short)(game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->tick_rate);
+    king_state->hill_timer = (short)(game_engine_king_variant_get_hill_move_in_seconds(king_variant) * tls_game_time_globals()->tick_rate);
     build_global_baseline((s_game_engine_state_data *)king_state);
 }
 
@@ -422,7 +422,7 @@ static __forceinline const c_game_variant *king_current_game_variant()
 // @address 0x2ff008 ?initialize_for_new_map@c_king_engine@@UBA_NXZ
 bool c_king_engine::initialize_for_new_map() const
 {
-    king_current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_king, (const void **)&g_king_variant);
+    king_current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_king, (const void **)&king_variant);
 
     s_king_globals *king = &tls_game_engine_globals()->king();
     if (king) {
@@ -438,11 +438,11 @@ bool c_king_engine::initialize_for_new_round() const
     short value;
     s_game_engine_globals *engine;
     engine = tls_game_engine_globals();
-    value = game_engine_king_variant_get_hill_move_in_seconds(g_king_variant);
+    value = game_engine_king_variant_get_hill_move_in_seconds(king_variant);
     short factor = tls_game_time_globals()->tick_rate;
     engine->king().hill_timer = (int)value * (int)factor;
     king_initialize_areas(&engine->king().the_hills, 0x440, 0x800, 8);
-    ((c_area_set<c_area, 10> *)&king_globals_get()->the_hills)->select_area((e_area_cycle_options)g_king_variant->m_moving_hill_order);
+    ((c_area_set<c_area, 10> *)&king_globals_get()->the_hills)->select_area((e_area_cycle_options)king_variant->m_moving_hill_order);
     return true;
 }
 
@@ -456,7 +456,7 @@ void c_king_engine::promote_to_simulation_authority() const
         if (!round_started)
             king_initialize_areas(areas, 0x440, 0x800, 8);
         ((c_area_set<c_area, 10> *)&king_globals_get()->the_hills)
-            ->select_area((e_area_cycle_options)g_king_variant->m_moving_hill_order);
+            ->select_area((e_area_cycle_options)king_variant->m_moving_hill_order);
     }
 }
 
@@ -563,12 +563,12 @@ void c_king_engine::update() const
             simulation_action_game_engine_globals_update(64);
         }
         king_engine_update_scoring();
-        if (game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) != 0) {
+        if (game_engine_king_variant_get_hill_move_in_seconds(king_variant) != 0) {
             --king_globals_get()->hill_timer;
             if (king_globals_get()->hill_timer <= 0) {
-                king_globals_get()->hill_timer = game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->tick_rate;
+                king_globals_get()->hill_timer = game_engine_king_variant_get_hill_move_in_seconds(king_variant) * tls_game_time_globals()->tick_rate;
                 ((c_area_set<c_area, 10> *)&tls_game_engine_globals()->king().the_hills)
-                    ->select_area((e_area_cycle_options)g_king_variant->m_moving_hill_order);
+                    ->select_area((e_area_cycle_options)king_variant->m_moving_hill_order);
                 s_game_engine_event_data event;
                 king_engine_initialize_event(6, 4, &event);
                 game_engine_send_event(&event);
@@ -726,7 +726,7 @@ static __forceinline void king_engine_adjust_statistic(long index, long statisti
 void c_king_engine::player_killed_player(
     long killer, long assistant, long victim, bool betrayal, c_flags<e_game_engine_kill_flags, long, 24> flags, long damage) const
 {
-    short kill_points = g_king_variant->m_kill_points;
+    short kill_points = king_variant->m_kill_points;
     game_engine_player_killed_player((void *)this, killer, assistant, victim, betrayal, flags, damage);
     if (killer != -1) {
         if (king_engine_player_get_rfret(victim).v->ticks_on_hill > 0 && !betrayal && killer != victim)
@@ -788,15 +788,15 @@ void king_engine_update_scoring(void)
                 king_globals_get()->team_ticks_outside_hill[team] = 0;
                 king_globals_get()->team_ticks_in_hill[team]++;
                 count = king_globals_get()->team_ticks_in_hill[team];
-                points = g_king_variant->m_inside_hill_points;
+                points = king_variant->m_inside_hill_points;
                 if (uncontested)
-                    points += g_king_variant->m_uncontested_hill_bonus;
+                    points += king_variant->m_uncontested_hill_bonus;
             } else {
                 team_in_hill = false;
                 king_globals_get()->team_ticks_in_hill[team] = 0;
                 king_globals_get()->team_ticks_outside_hill[team]++;
                 count = king_globals_get()->team_ticks_outside_hill[team];
-                points = g_king_variant->m_outside_hill_points;
+                points = king_variant->m_outside_hill_points;
             }
             if (count % tls_game_time_globals()->tick_rate == 0 && points != 0) {
                 c_player_with_unit_iterator player_iterator;
@@ -807,7 +807,7 @@ void king_engine_update_scoring(void)
                     if (player->configuration.host.team_index == team && *ticks != 0) {
                         bool best = true;
                         long player_index = player_iterator.iterator.index;
-                        if (g_king_variant->m_team_scoring_method == 3) {
+                        if (king_variant->m_team_scoring_method == 3) {
                             c_player_with_unit_iterator other;
                             king_engine_player_iterator_begin(&other);
                             while (other.next()) {
@@ -823,7 +823,7 @@ void king_engine_update_scoring(void)
                         }
                         if (best) {
                             game_engine_adjust_player_score(player_index, points);
-                            if (g_king_variant->m_team_scoring_method == 3) {
+                            if (king_variant->m_team_scoring_method == 3) {
                                 *ticks = 1;
                                 break;
                             }
@@ -842,12 +842,12 @@ void king_engine_update_scoring(void)
                 short points;
                 if (player->ticks_on_hill != 0) {
                     ticks = player->ticks_on_hill;
-                    points = g_king_variant->m_inside_hill_points;
+                    points = king_variant->m_inside_hill_points;
                     if (uncontested)
-                        points += g_king_variant->m_uncontested_hill_bonus;
+                        points += king_variant->m_uncontested_hill_bonus;
                 } else {
                     ticks = player->ticks_outside_hill;
-                    points = g_king_variant->m_outside_hill_points;
+                    points = king_variant->m_outside_hill_points;
                 }
                 if (ticks % tls_game_time_globals()->tick_rate == 0 && points != 0) {
                     long player_index = player_iterator.iterator.index;

@@ -12,7 +12,7 @@ extern "C" void game_results_decode_player_data(c_bitstream *packet, void *playe
 
 extern "C" {
 extern bool g_game_results_player_left;
-extern const long k_game_results_maximum_statistic;
+extern const long k_maximum_team_score;
 }
 
 #endif // GAME_GAME_RESULTS_EXTERNS_H

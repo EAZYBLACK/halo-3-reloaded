@@ -32,6 +32,6 @@ extern "C" void character_physics_update_input_datum_initialize(long object_inde
     const real_vector3d *forward, const real_vector3d *up, const real_vector3d *facing, const real_vector3d *aiming,
     const real_vector3d *external_velocity, const phys_shape *shape);
 
-extern "C" bool g_character_physics_flying_noise;
+extern "C" bool enable_flight_noise;
 
 #endif // PHYSICS_CHARACTER_PHYSICS_H

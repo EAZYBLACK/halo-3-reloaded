@@ -101,8 +101,8 @@ struct s_content_data_metadata_retrieval_task
 // @address 0x30d578 ?failure@c_content_enumeration_overlapped_task@@UAAXKKK@Z
 // @address 0x30d580 ?complete@c_content_enumeration_overlapped_task@@UAAXXZ
 struct utf8;
-// @address 0x11bcbc8 ?g_content_catalogue_name_counter@@3JA
-long g_content_catalogue_name_counter;
+// @address 0x11bcbc8 ?x_session_unique_number@@3JA
+long x_session_unique_number;
 class c_storage_device;
 static __forceinline c_storage_device *content_catalogue_storage_device_get(long controller_index)
 {
@@ -131,50 +131,50 @@ const char *content_catalogue_build_new_saved_game_file_type_container_name(e_ga
     // match: 0x294258: every caller passes 42; without it buffer_size stays live in r30 (savegprlr_29 frame) instead of li r4,42 at each csnzprintf
     __assume(buffer_size == 42);
     __int64 time = _time64(0);
-    ++g_content_catalogue_name_counter;
+    ++x_session_unique_number;
     switch (type)
     {
     case _game_content_type_map:
-        csnzprintf(buffer, buffer_size, "usermap%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "usermap%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_personal:
-        csnzprintf(buffer, buffer_size, "personal%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "personal%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_ctf:
-        csnzprintf(buffer, buffer_size, "ctf%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "ctf%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_slayer:
-        csnzprintf(buffer, buffer_size, "slayer%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "slayer%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_oddball:
-        csnzprintf(buffer, buffer_size, "oddball%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "oddball%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_koth:
-        csnzprintf(buffer, buffer_size, "koth%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "koth%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_jugg:
-        csnzprintf(buffer, buffer_size, "juggernaut%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "juggernaut%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_terries:
-        csnzprintf(buffer, buffer_size, "territories%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "territories%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_assault:
-        csnzprintf(buffer, buffer_size, "assault%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "assault%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_vip:
-        csnzprintf(buffer, buffer_size, "vip%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "vip%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_zombiez:
-        csnzprintf(buffer, buffer_size, "infection%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "infection%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_film:
-        csnzprintf(buffer, buffer_size, "film%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "film%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_clip:
-        csnzprintf(buffer, buffer_size, "clip%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "clip%016lX%lX", time, x_session_unique_number);
         break;
     case _game_content_type_shot:
-        csnzprintf(buffer, buffer_size, "screenshot%016lX%lX", time, g_content_catalogue_name_counter);
+        csnzprintf(buffer, buffer_size, "screenshot%016lX%lX", time, x_session_unique_number);
         break;
     default:
         // match: 0x294258: without it the switch gains a cmplwi cr6,r10,13 / bgt range check before the jump table
@@ -1078,7 +1078,7 @@ template c_static_wchar_string<256>::c_static_wchar_string();
 s_user_interface_content_globals::~s_user_interface_content_globals()
 {
     // match: 0x481f68: load the singleton address before the reverse task destruction loop instead of deriving the array from r3.
-    __assume(this == &g_user_interface_content_globals);
+    __assume(this == &g_ui_session_globals);
 }
 
 // @address 0x429b8 ??_7c_storage_device_selector_overlapped_task@@6B@

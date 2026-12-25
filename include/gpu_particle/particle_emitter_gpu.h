@@ -6,6 +6,8 @@
 #include "gpu_particle/target_table_types.h"
 
 struct s_particle_emitter_gpu_block;
+struct particle_block_queue_system;
+class common_gpu_vertex_buffer;
 class c_constant_table;
 class c_particle_state_list;
 
@@ -14,6 +16,8 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
 class c_particle_emitter_gpu {
     friend void particle_block_frame_advance_emitter(s_particle_emitter_gpu_block *object, float dt, c_constant_table *table, c_particle_state_list *states);
 public:
+    static particle_block_queue_system x_queued_buffer_system;
+    static common_gpu_vertex_buffer x_overall_storage;
     struct s_spawn_vertex_shader_constant_list { enum { slot_count = 1 }; };
     struct s_render_vertex_shader_constant_list {
         enum { slot_count = 5 };

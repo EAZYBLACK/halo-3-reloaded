@@ -28,7 +28,7 @@ static const real_bounds k_reverb_rear_left_azimuth_bounds[3] = {
 static const real_bounds k_reverb_rear_right_azimuth_bounds[3] = {
     { 2.3561945f, 5.49778748f }, { -3.92699099f, -0.785398185f }, { 0.0f, 0.0f }
 };
-static const real_bounds *const k_reverb_speaker_azimuth_bounds[k_reverb_speaker_count] = {
+static const real_bounds *const k_speaker_ranges[k_reverb_speaker_count] = {
     k_reverb_front_left_azimuth_bounds,
     k_reverb_front_right_azimuth_bounds,
     k_reverb_rear_left_azimuth_bounds,
@@ -92,11 +92,11 @@ void c_xenon_audio_reverb_manager::update_reverb(long index, const s_platform_so
 float reverb_calculate_speaker_volume(e_reverb_speaker speaker, const s_sound_azimuth_image *image)
 {
     float volume = azimuth_intersection(
-        image->azimuth.lower, image->azimuth.upper, k_reverb_speaker_azimuth_bounds[speaker][0].lower, k_reverb_speaker_azimuth_bounds[speaker][0].upper)
+        image->azimuth.lower, image->azimuth.upper, k_speaker_ranges[speaker][0].lower, k_speaker_ranges[speaker][0].upper)
         + azimuth_intersection(
-            image->azimuth.lower, image->azimuth.upper, k_reverb_speaker_azimuth_bounds[speaker][1].lower, k_reverb_speaker_azimuth_bounds[speaker][1].upper)
+            image->azimuth.lower, image->azimuth.upper, k_speaker_ranges[speaker][1].lower, k_speaker_ranges[speaker][1].upper)
         + azimuth_intersection(
-            image->azimuth.lower, image->azimuth.upper, k_reverb_speaker_azimuth_bounds[speaker][2].lower, k_reverb_speaker_azimuth_bounds[speaker][2].upper);
+            image->azimuth.lower, image->azimuth.upper, k_speaker_ranges[speaker][2].lower, k_speaker_ranges[speaker][2].upper);
     volume /= k_pi;
     volume = interpolate_linear(image->gain_fraction, volume, image->pitch_factor);
     return volume;

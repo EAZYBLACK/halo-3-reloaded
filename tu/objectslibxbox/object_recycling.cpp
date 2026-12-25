@@ -184,10 +184,10 @@ extern "C" c_recycling_tolerance_flags recycling_get_tolerance_flags() {
  long memory=objects_get_contiguous_free_memory_size();
  long headers=objects_get_free_object_header_count();
  long garbage_count=objects_get_active_garbage_count();
- result.set(0,memory<g_recycling_tolerance_memory_threshold ? true:false);
+ result.set(0,memory<k_recycling_free_memory_trigger ? true:false);
  result.set(1,headers<102 ? true:false);
  result.set(2,garbage_count>120 ? true:false);
- result.set(3,memory<g_recycling_critical_memory_threshold || headers<51);
+ result.set(3,memory<k_recycling_free_memory_critical || headers<51);
  return result;
 }
 
@@ -197,10 +197,10 @@ c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_fla
  long memory=objects_get_contiguous_free_memory_size();
  long free_headers=tls_object_header_data()->maximum_count-tls_object_header_data()->first_unallocated;
  long active_garbage=tls_object_runtime_globals()->active_garbage_object_count;
- result.set(0,tolerance.test(0) && memory<g_recycling_target_memory_threshold);
+ result.set(0,tolerance.test(0) && memory<k_recycling_free_memory_target);
  result.set(1,tolerance.test(1) && free_headers<204);
  result.set(2,tolerance.test(2) && active_garbage>115);
- result.set(3,memory<g_recycling_critical_memory_threshold || free_headers<51);
+ result.set(3,memory<k_recycling_free_memory_critical || free_headers<51);
  return result;
 }
 
@@ -930,12 +930,12 @@ float k_recycling_min_group_distance_squared = k_recycling_min_group_distance * 
 c_recycling_groups_allocator g_recycling_groups_allocator;
 c_recycling_volumes_allocator g_recycling_volumes_allocator;
 
-// @address 0x7bdc70 g_recycling_critical_memory_threshold
-long g_recycling_critical_memory_threshold = 39321;
-// @address 0x7bdc74 g_recycling_tolerance_memory_threshold
-long g_recycling_tolerance_memory_threshold = 78643;
-// @address 0x7bdc78 g_recycling_target_memory_threshold
-long g_recycling_target_memory_threshold = 157286;
+// @address 0x7bdc70 k_recycling_free_memory_critical
+long k_recycling_free_memory_critical = 39321;
+// @address 0x7bdc74 k_recycling_free_memory_trigger
+long k_recycling_free_memory_trigger = 78643;
+// @address 0x7bdc78 k_recycling_free_memory_target
+long k_recycling_free_memory_target = 157286;
 // @address 0x2b658 k_recycling_group_split_threshold
 const float k_recycling_group_split_threshold = 12.0f;
 // @tu0-address 0x3ad90 k_recycling_object_color

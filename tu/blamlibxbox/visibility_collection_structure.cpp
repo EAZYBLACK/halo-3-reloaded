@@ -16,7 +16,7 @@
 // @address 0x7f0f8c ?global_tag_instances@@3PBUcache_file_tag_instance@@B
 // @address 0x809938 ?m_markers@c_visible_items@@0PAUs_marker_indices@1@A
 // @address 0x83f7d0 ?g_render_structure_globals@@3Urender_structure_globals@@A
-// @address 0x85843c g_player_render_tuning
+// @address 0x85843c c_performance_throttles::m_current_throttles
 
 #include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
@@ -480,7 +480,7 @@ float c_visibility_collection::compute_instance_alpha(structure_instanced_geomet
  if(structure->default_instance_fade_start_pixels>0 && structure->default_instance_fade_start_pixels>structure->default_instance_fade_end_pixels){fade_start=structure->default_instance_fade_start_pixels;fade_end=structure->default_instance_fade_end_pixels;}
  if(geometry->fade_screen_pixels_start>0 && geometry->fade_screen_pixels_start>=geometry->fade_screen_pixels_end){fade_start=geometry->fade_screen_pixels_start;fade_end=geometry->fade_screen_pixels_end;}
  if(fade_start>0 && fade_start>=fade_end){
-  float scale=PIN(g_player_render_tuning.instance_fade_modifier,0.001f,1.0f);
+  float scale=PIN(c_performance_throttles::m_current_throttles.instance_fade_modifier,0.001f,1.0f);
   if(view){
    float fade_range=(float)(fade_start-fade_end);
    long diameter=(long)render_projection_sphere_diameter_in_pixels(view->get_render_projection(),

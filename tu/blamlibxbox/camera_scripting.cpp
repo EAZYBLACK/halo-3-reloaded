@@ -1,4 +1,4 @@
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 #include "objects/object_name_list.h"
 // blamlibxbox/camera_scripting.obj: from the records 0x153458 0x290bf8 0x290d70 0x290ed0 0x290ee0 0x290f80 0x291198 0x291370 0x2913f8 0x291630 0x291770 0x2918d0 0x291948 0x291a38 0x291ab0 0x291b40 0x292930 0x292a18 0x292d28 0x292e38 0x292ee8 0x2930a8 0x2930d8 0x2930e8 0x293278 0x293318 0x293330 0x2b93b0 0x301180 0x301278 0x301330 0x3015a0 0x3016c8 0x3018e0 0x3019f0
 #include "math/real_math_constants.h"
@@ -754,7 +754,7 @@ void scripted_camera_get_deterministic_cinematic_camera_matrix(const s_camera_fr
         ::transform_into_flag_space(matrix, state->cutscene_flag_index);
     }
 }
-inline float observer_suggested_field_of_view() { return g_observer_default_field_of_view; }
+inline float observer_suggested_field_of_view() { return k_default_horizontal_field_of_view; }
 // @address 0x2a4290 ?scripted_camera_get_field_of_view@@YAMXZ
 float scripted_camera_get_field_of_view(void)
 {

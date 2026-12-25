@@ -549,9 +549,9 @@ bool user_interface_parse_string(long user_index, wchar_t *string, long buffer_s
             replacement.m_string[0] = 0;
             if (character >= 0xe000 && character <= 0xf8ff) {
                 for (unsigned int i = 0; i < 127; ++i) {
-                    if (character == k_user_interface_string_parsers[i].character) {
-                        if (k_user_interface_string_parsers[i].parse) {
-                            k_user_interface_string_parsers[i].parse(user_index, (e_utf32)character, &replacement);
+                    if (character == g_parse_text_table[i].character) {
+                        if (g_parse_text_table[i].parse) {
+                            g_parse_text_table[i].parse(user_index, (e_utf32)character, &replacement);
                             characters_consumed = 1;
                         }
                         break;
@@ -1312,8 +1312,8 @@ void parse_hud_scoreboard_string(long, e_utf32, c_static_wchar_string<1024> *)
 {
 }
 
-// @address 0x74fe38 k_user_interface_string_parsers
-s_user_interface_string_parser k_user_interface_string_parsers[127] = {
+// @address 0x74fe38 g_parse_text_table
+s_user_interface_string_parser g_parse_text_table[127] = {
     { L"&", L'&', 0 },
     { L"a_button", _ui_character_a_button, 0 },
     { L"b_button", _ui_character_b_button, 0 },

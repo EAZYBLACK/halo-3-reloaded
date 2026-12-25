@@ -10,7 +10,7 @@
 #include "game/player_types.h"
 #include "camera/observer.h"
 #include "camera/authored_camera.h"
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 #include "game/director_perspective_types.h"
 
 
@@ -39,7 +39,7 @@ e_director_perspective c_authored_camera::get_perspective() const
 
 static __forceinline float authored_camera_suggested_field_of_view()
 {
-    return g_observer_default_field_of_view;
+    return k_default_horizontal_field_of_view;
 }
 
 static __forceinline player_datum *authored_camera_player_try_and_get_absolute(long absolute_index)

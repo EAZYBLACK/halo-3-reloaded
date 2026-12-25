@@ -31,7 +31,7 @@ struct s_user_interface_networking_globals {
     s_transport_secure_key remote_session_key;
     bool show_teams;
 };
-extern "C" s_user_interface_networking_globals g_user_interface_networking_globals;
+extern "C" s_user_interface_networking_globals user_interface_networking_globals;
 typedef char ui_networking_join_offset[(offsetof(s_user_interface_networking_globals, showing_join_dialog) == 0x8) ? 1 : -1];
 typedef char ui_networking_start_offset[(offsetof(s_user_interface_networking_globals, last_game_was_started_from_main_menu_mode) == 0x14) ? 1 : -1];
 typedef char ui_networking_start_user_count_offset[(offsetof(s_user_interface_networking_globals, start_game_when_ready_user_count) == 0x20) ? 1 : -1];

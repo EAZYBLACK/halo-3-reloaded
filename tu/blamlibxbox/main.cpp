@@ -13,7 +13,7 @@
 // @address 0x1201f5c x_persistent_global_data
 // @address 0x1202078 g_object_message_queue
 #include "simulation/simulation_watcher_types.h"
-// @address 0x75e330 g_widget_types
+// @address 0x75e330 widget_type_definitions
 #include "networking/simulation_netstats.h"
 #include "networking/simulation_campaign_state.h"
 #include "networking/network_trace.h"
@@ -1282,7 +1282,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
     file_bytes[0] = 0;
     memset(file_bytes + 1, 0, sizeof(file) - 1);
     char text[0x6000] = "";
-    bool enabled = g_network_configuration.display_crash_handling_ui || g_main_crash_reporting_enabled;
+    bool enabled = g_network_configuration.display_crash_handling_ui || g_minidump_always_force_regular_minidumps_with_ui;
     c_main_crash_report_path crash_report_path;
 
     g_main_crash_recursion_lock = true;
@@ -1300,7 +1300,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
     if (!g_fake_minidump_creation)
     {
         long mode = g_network_configuration.minidump_generation;
-        if (mode != 0 || g_main_crash_reporting_enabled)
+        if (mode != 0 || g_minidump_always_force_regular_minidumps_with_ui)
         {
             unsigned long flags = 0;
             if (mode == 2)
@@ -1444,7 +1444,7 @@ extern "C" bool upload_debug_get_output(char *buffer, long buffer_size)
 // @address 0x1f49a0 main_crash_set_user_input_finished
 extern "C" void main_crash_set_user_input_finished(bool, void *)
 {
-    g_main_crash_report_globals.upload_completed = true;
+    g_crash_text.upload_completed = true;
 }
 
 
@@ -1545,8 +1545,8 @@ extern "C" int write_crash_text_buffer_to_disk()
     writer.m_write_buffer = writer.m_buffer;
     writer.m_write_buffer_size = sizeof(writer.m_buffer);
     writer.m_write_buffer_count = 0;
-    g_main_crash_report_globals.buffer[1023] = 0;
-    bool written = opened && aligned_buffered_file_writer_write(&writer, g_main_crash_report_globals.buffer, strlen(g_main_crash_report_globals.buffer));
+    g_crash_text.buffer[1023] = 0;
+    bool written = opened && aligned_buffered_file_writer_write(&writer, g_crash_text.buffer, strlen(g_crash_text.buffer));
     success = written && aligned_buffered_file_writer_flush(&writer);
     file_close(&reference);
     return success;
@@ -1554,12 +1554,12 @@ extern "C" int write_crash_text_buffer_to_disk()
 
 extern "C" void crash_user_input_upload_now(const char *source, long size)
 {
-    char *destination = g_main_crash_report_globals.buffer;
+    char *destination = g_crash_text.buffer;
     strncpy(destination, source, size);
-    g_main_crash_report_globals.buffer[size - 1] = 0;
+    g_crash_text.buffer[size - 1] = 0;
     write_crash_text_buffer_to_disk();
     c_main_crash_report_path crash_report_path;
-    g_main_crash_report_globals.upload_in_progress = true;
+    g_crash_text.upload_in_progress = true;
     crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
         "crash_user_input.txt");
     bink_playback_queue_file_request(NULL, crash_report_path.m_path.m_string, NULL, main_crash_set_user_input_finished, NULL);
@@ -2273,7 +2273,7 @@ extern "C" void main_update_effects_and_sound(float delta_time)
     {
         for (short i = 0; i < 4; i++)
         {
-            widget_type_definition *type = &g_widget_types[i];
+            widget_type_definition *type = &widget_type_definitions[i];
             if (type->update != 0)
                 type->update(delta_time);
         }
@@ -2611,8 +2611,8 @@ extern "C" int minidump_writer_write_memory_exclusive_internal_committed(s_main_
 // @address 0x200b00 main_loading_update_progress
 extern "C" void main_loading_update_progress(void *context, void *user_data, long percent_complete)
 {
-    if (g_loading_progress.visible && (unsigned long)g_loading_progress.stage <= 2)
-        loading_update_progress((unsigned int)((1.0f - (float)percent_complete * 0.01f) * g_loading_progress.maximum[g_loading_progress.stage]));
+    if (loading_globals.visible && (unsigned long)loading_globals.stage <= 2)
+        loading_update_progress((unsigned int)((1.0f - (float)percent_complete * 0.01f) * loading_globals.maximum[loading_globals.stage]));
     main_loop_pregame();
 }
 
@@ -2658,7 +2658,7 @@ static __forceinline void main_progress_set_default_callbacks(const progress_cal
 
 static __forceinline void main_loading_dispose()
 {
-    g_loading_progress.active = false;
+    loading_globals.active = false;
     main_progress_set_default_callbacks(NULL);
 }
 
@@ -2693,7 +2693,7 @@ static __forceinline void main_loop_loading_initialize()
     callbacks.update_proc = (void (*)(const char *, const char *, long, void *))main_loading_update_progress;
     callbacks.done_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
     main_globals.startup_sequence_performed = false;
-    g_loading_progress.active = false;
+    loading_globals.active = false;
     progress_globals.default_callbacks = callbacks;
 }
 static __forceinline void main_loop_time_initialize()
@@ -3286,7 +3286,7 @@ extern "C" void main_loop_pregame_show_progress_screen()
     if (bink) {
         mode = 1;
     } else {
-        if (!g_loading_progress.visible)
+        if (!loading_globals.visible)
             return;
         mode = 8;
     }
@@ -3297,7 +3297,7 @@ extern "C" void main_loop_pregame_show_progress_screen()
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
         if (main_rasterizer_thread_owns_device() && g_main_render_loading_globals.owner_thread == get_current_thread_index())
-            rasterizer_loading_screen_set_completion_remainder((1.0f - g_loading_progress.progress) * 100.0f);
+            rasterizer_loading_screen_set_completion_remainder((1.0f - loading_globals.progress) * 100.0f);
         main_render_draw_loading_screen();
     } else if (mode == 3) {
         main_render_status_message((const wchar_t *)wide_text);
@@ -3631,7 +3631,7 @@ extern "C" long main_write_crash_minidump(unsigned long flags, const char *path,
     storage.callbacks[2] = xenon_minidump_get_geometry_data;
     storage.callbacks[3] = cache_file_try_and_get_memory_region;
 
-    if (g_main_crash_reporting_enabled)
+    if (g_minidump_always_force_regular_minidumps_with_ui)
         flags = 5;
 
     bool test = ((flags >> 1) & 1) != 0;
@@ -3693,8 +3693,8 @@ extern "C" long main_write_crash_minidump(unsigned long flags, const char *path,
 }
 
 extern "C" {
-// @address 0x74f782 g_main_resource_demand_update_enabled
-bool g_main_resource_demand_update_enabled = true;
+// @address 0x74f782 enable_tag_resource_prediction
+bool enable_tag_resource_prediction = true;
 
 }
 
@@ -3715,7 +3715,7 @@ unsigned long c_main_render_demand_callback::get_inactive_priority_count()
 
 static __forceinline long main_demand_get_storage(c_cache_file_tag_resource_runtime_manager *&manager)
 {
-    if (g_main_resource_demand_update_enabled)
+    if (enable_tag_resource_prediction)
     {
         manager = g_geometry_globals.manager;
         if (manager->get_resource_cache()->m_cache_controller.m_optional_caching_enabled)
@@ -3809,29 +3809,29 @@ static void main_crash_set_test_options()
 
 static __forceinline void network_webstats_force_reset()
 {
-    if (g_webstats_enabled && g_webstats_globals.upload_ready != 0)
+    if (g_webstats_globals_initialized && g_webstats_globals.upload_ready != 0)
         upload_failed(true);
 }
 
 static __forceinline void network_webstats_update_inline()
 {
-    if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_ready != 0)
+    if (g_webstats_globals_initialized && !update_lsp() && g_webstats_globals.upload_ready != 0)
         upload_failed(false);
 }
 
 static __forceinline void transport_global_update_inline()
 {
-    if (transport_startup_state.initialized)
+    if (transport_globals.initialized)
     {
-        bool available = transport_startup_state.initialized;
+        bool available = transport_globals.initialized;
         unsigned long link_status = XNetGetEthernetLinkStatus();
         if (g_main_last_ethernet_link_status != link_status)
             g_main_last_ethernet_link_status = link_status;
         if (!(link_status & 1))
             available = false;
-        if (transport_startup_state.network_available != available)
+        if (transport_globals.network_available != available)
         {
-            transport_startup_state.network_available = available;
+            transport_globals.network_available = available;
             if (available)
                 transport_startup();
             else
@@ -3865,7 +3865,7 @@ static __forceinline bool main_crash_upload_complete(bool *out_success)
 extern "C" void main_halt_and_catch_fire(void)
 {
     main_set_idle_recursion(true);
-    if (!g_main_halt_recursion_lock)
+    if (!x_recursion_lock)
     {
         bool upload_started;
         bool upload_complete;
@@ -3882,8 +3882,8 @@ extern "C" void main_halt_and_catch_fire(void)
         GetTickCount();
         upload_complete = false;
         upload_success = false;
-        bool enabled = g_network_configuration.display_crash_handling_ui || g_main_crash_reporting_enabled;
-        g_main_halt_recursion_lock = true;
+        bool enabled = g_network_configuration.display_crash_handling_ui || g_minidump_always_force_regular_minidumps_with_ui;
+        x_recursion_lock = true;
         main_status("system_milliseconds", "time %d", GetTickCount());
         main_status_dump(NULL);
         font_initialize_emergency();
@@ -4054,30 +4054,30 @@ static __forceinline void main_exception_screenshot(bool release_sections)
 extern "C" long exceptions_update(void)
 {
     long result = 0;
-    if (g_main_crash_data.state.peek())
+    if (g_exception_information.state.peek())
     {
         main_set_idle_recursion(true);
-        unsigned long exception_code = g_main_crash_data.exception_code;
+        unsigned long exception_code = g_exception_information.exception_code;
         const char *exception_name = main_get_exception_name(exception_code);
         if (g_catch_exceptions)
         {
             if (exception_code != 0x73746b)
             {
                 c_static_string<1156> text;
-                const char *thread_name = main_exception_thread_name(g_main_crash_data.thread_id);
-                unsigned long thread_id = g_main_crash_data.thread_id;
+                const char *thread_name = main_exception_thread_name(g_exception_information.thread_id);
+                unsigned long thread_id = g_exception_information.thread_id;
                 _clearfp();
                 release_locks_safe_for_crash_release();
                 crash_report_folder_create_if_not_present();
-                void *exception_address = g_main_crash_data.exception_address;
+                void *exception_address = g_exception_information.exception_address;
                 text.print("version:\r\n%s\r\n", "halo3 cache release xenon 12070.08.09.05.2031.halo3_ship  Sep  5 2008 20:34:25");
                 text.append_print("thread information:\r\n thread_name: %s, thread_id: %08lx\r\n", thread_name, thread_id);
-                if (exception_code == 0x61737274 && g_main_crash_data.parameter_count >= 4)
+                if (exception_code == 0x61737274 && g_exception_information.parameter_count >= 4)
                 {
-                    const char *information = (const char *)g_main_crash_data.parameters[0];
-                    const char *file = (const char *)g_main_crash_data.parameters[1];
-                    long line = g_main_crash_data.parameters[2];
-                    bool fatal = g_main_crash_data.parameters[3] != 0;
+                    const char *information = (const char *)g_exception_information.parameters[0];
+                    const char *file = (const char *)g_exception_information.parameters[1];
+                    long line = g_exception_information.parameters[2];
+                    bool fatal = g_exception_information.parameters[3] != 0;
                     text.append_print("halt:\r\n%s at %s,#%d\r\n", fatal ? "### ASSERTION FAILED: " : "### RUNTIME WARNING: ", file, line);
                     if (information)
                         text.append_print("halt information:\r\n  %s\r\n", information);
@@ -4097,35 +4097,35 @@ extern "C" long exceptions_update(void)
                     switch (exception_code)
                     {
                     case STATUS_ACCESS_VIOLATION:
-                        if (g_main_crash_data.parameter_count >= 2)
+                        if (g_exception_information.parameter_count >= 2)
                             text.append_print("crash:   tried to %s address %08lx\r\n",
-                                g_main_crash_data.parameters[0] == 0 ? "read" : "write",
-                                g_main_crash_data.parameters[1]);
+                                g_exception_information.parameters[0] == 0 ? "read" : "write",
+                                g_exception_information.parameters[1]);
                         break;
                     case _vc_exception_delayload_module_not_found:
-                        if (g_main_crash_data.parameter_count >= 1)
+                        if (g_exception_information.parameter_count >= 1)
                         {
-                            const s_main_delay_load_information *information = (const s_main_delay_load_information *)g_main_crash_data.parameters[0];
+                            const s_main_delay_load_information *information = (const s_main_delay_load_information *)g_exception_information.parameters[0];
                             text.append_print("  tried to load %s\r\n", information->library_name);
                         }
                         break;
                     }
                 }
                 main_exception_screenshot(false);
-                main_crash_handle_exception(exception_code, &g_main_crash_data);
+                main_crash_handle_exception(exception_code, &g_exception_information);
                 main_halt_and_catch_fire();
                 result = 1;
             }
             else
             {
                 main_exception_screenshot(true);
-                main_crash_handle_exception(exception_code, &g_main_crash_data);
+                main_crash_handle_exception(exception_code, &g_exception_information);
                 result = -1;
             }
         }
         else
             result = 0;
-        g_main_crash_data.state.set(0);
+        g_exception_information.state.set(0);
         main_set_idle_recursion(false);
     }
     else
@@ -4143,14 +4143,14 @@ t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast
     &__tls_set_g_main_render_timing_data_allocator> g_main_render_timing_data_allocator;
 c_stop_watch g_main_status_timer;
 c_stop_watch g_uber_startup_timer;
-c_synchronized_long g_first_exception_flag;
-s_exception_information g_main_crash_data;
+c_synchronized_long g_exception_caching_in_progress;
+s_exception_information g_exception_information;
 
 
 // @address 0x7f5f98 g_status_values
 s_main_status_value g_status_values[32];
-// @address 0x7fc268 g_main_crash_report_globals
-s_crash_text g_main_crash_report_globals;
+// @address 0x7fc268 g_crash_text
+s_crash_text g_crash_text;
 // @address 0x8c3f4b disable_main_loop_throttle
 #if !defined(_XBOX) || defined(__clang__)
 bool disable_main_loop_throttle;
@@ -4165,12 +4165,12 @@ bool g_suppress_keyboard_for_minidump;
 bool g_set_never_a_debugger_present;
 // @address 0x8c3f5b g_main_halt_on_state_change
 unsigned char g_main_halt_on_state_change;
-// @address 0x8e4a1e g_main_crash_reporting_enabled
-bool g_main_crash_reporting_enabled;
+// @address 0x8e4a1e g_minidump_always_force_regular_minidumps_with_ui
+bool g_minidump_always_force_regular_minidumps_with_ui;
 // @address 0x8e68ab g_main_halt_requested
 unsigned char g_main_halt_requested;
-// @address 0x11bcb78 g_main_halt_recursion_lock
-bool g_main_halt_recursion_lock;
+// @address 0x11bcb78 x_recursion_lock
+bool x_recursion_lock;
 // @address 0x11bcb79 g_main_halt_test_options
 bool g_main_halt_test_options;
 // @address 0x11bcb7a g_main_halt_exit_spin_disabled

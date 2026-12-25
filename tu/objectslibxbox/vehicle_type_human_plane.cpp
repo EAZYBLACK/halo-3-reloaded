@@ -137,8 +137,8 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
     return result;
 }
 extern "C" {
-// @address 0x11fdb14 g_human_plane_drag_scale
-float g_human_plane_drag_scale;
+// @address 0x11fdb14 air_friction_force_scale
+float air_friction_force_scale;
 // @address 0x11fdb18 g_human_plane_init_flags
 unsigned long g_human_plane_init_flags;
 }
@@ -219,14 +219,14 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     if (!TEST_BIT(g_human_plane_init_flags, 0))
     {
         g_human_plane_init_flags |= 1;
-        g_human_plane_drag_scale = (float)tls_game_time_globals()->tick_rate * 0.1f;
+        air_friction_force_scale = (float)tls_game_time_globals()->tick_rate * 0.1f;
     }
     if (m_speed == 0.0f)
     {
         float sign = forward_velocity > 0.0f ? 1.0f : -1.0f;
         float speed = vehicle_type_human_plane_abs(forward_velocity);
         float drag = -sign * definition->air_friction_deceleration_scale * velocity_scale * vehicle_type_human_plane_abs(definition->speed.deceleration);
-        drag = PIN(drag, -speed * g_human_plane_drag_scale, speed * g_human_plane_drag_scale);
+        drag = PIN(drag, -speed * air_friction_force_scale, speed * air_friction_force_scale);
         real_vector3d drag_force;
         scale_vector3d(forward, drag * instance->mass, &drag_force);
         add_vectors3d(&force, &drag_force, &force);
@@ -236,7 +236,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
         float sign = left_velocity > 0.0f ? 1.0f : -1.0f;
         float speed = vehicle_type_human_plane_abs(left_velocity);
         float drag = -sign * definition->air_friction_deceleration_scale * vehicle_type_human_plane_abs(definition->slide.deceleration);
-        drag = PIN(drag, -speed * g_human_plane_drag_scale, speed * g_human_plane_drag_scale);
+        drag = PIN(drag, -speed * air_friction_force_scale, speed * air_friction_force_scale);
         real_vector3d drag_force;
         scale_vector3d(&left, drag * instance->mass, &drag_force);
         add_vectors3d(&force, &drag_force, &force);
@@ -246,7 +246,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
         float sign = vertical_velocity > 0.0f ? 1.0f : -1.0f;
         float speed = vehicle_type_human_plane_abs(vertical_velocity);
         float drag = -sign * definition->air_friction_deceleration_scale * vehicle_type_human_plane_abs(definition->rise.deceleration);
-        drag = PIN(drag, -speed * g_human_plane_drag_scale, speed * g_human_plane_drag_scale);
+        drag = PIN(drag, -speed * air_friction_force_scale, speed * air_friction_force_scale);
         real_vector3d drag_force;
         scale_vector3d(&up, drag * instance->mass, &drag_force);
         add_vectors3d(&force, &drag_force, &force);
@@ -374,7 +374,7 @@ extern "C" void vehicle_create_ground_effects(long vehicle_index, float first_sc
                 velocity.i = random_direction.i * speed;
                 velocity.j = lateral_direction * speed;
                 velocity.k = random_direction.k * speed;
-                if (collision_test_vector(k_collision_test_structure_and_water, false, &marker->matrix.position, &velocity, vehicle_index, -1, -1, &collision))
+                if (collision_test_vector(_collision_test_environment_flags, false, &marker->matrix.position, &velocity, vehicle_index, -1, -1, &collision))
                 {
                     real_vector3d forward = random_direction;
                     normalize3d_with_default(&forward, global_down3d);

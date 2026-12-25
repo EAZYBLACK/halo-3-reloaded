@@ -1719,10 +1719,10 @@ static inline s_collision_test_flags real_math_test_flags_new(unsigned long coll
 }
 
 // @address 0x71eaa8 ??__Ek_biped_ground_collision_flags@@YAXXZ
-s_collision_test_flags k_biped_ground_collision_flags = real_math_test_flags_new(0x849, 1);
+s_collision_test_flags _collision_test_pathfinding_flags = real_math_test_flags_new(0x849, 1);
 // @address 0x71eac8 ??__Ek_biped_structure_collision_flags@@YAXXZ
 s_collision_test_flags k_biped_structure_collision_flags = real_math_test_flags_new(0x801, 0);
 // @address 0x71eae8 ??__Ek_biped_footstep_collision_flags@@YAXXZ
-s_collision_test_flags k_biped_footstep_collision_flags = k_biped_ground_collision_flags;
+s_collision_test_flags _collision_test_footstep_effect_flags = _collision_test_pathfinding_flags;
 // @address 0x71eb00 ??__Ek_placement_test_collision_flags@@YAXXZ
-s_collision_test_flags k_placement_test_collision_flags = real_math_test_flags_new(0x14809, 0x81);
+s_collision_test_flags _collision_test_fix_position_flags = real_math_test_flags_new(0x14809, 0x81);

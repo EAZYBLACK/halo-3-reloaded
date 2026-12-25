@@ -407,7 +407,7 @@ static const s_online_stat_column k_hopper_statistic_columns[32][6] =
         { _leaderboard_statistic_hopper_experience_penalty, 206 }
     }
 };
-static const s_online_stat_table k_online_statistic_tables[98] =
+static const s_online_stat_table k_online_leaderboard_column_statistic_map_collections[98] =
 {
     { 1, k_global_statistic_columns, 11 },
     { 2, k_custom_games_statistic_columns, 2 },
@@ -511,7 +511,7 @@ static const s_online_stat_table k_online_statistic_tables[98] =
 static const e_leaderboard_statistic k_network_leaderboard_submit_statistics[] = {
   _leaderboard_statistic_hopper_mu, _leaderboard_statistic_hopper_sigma,
 };
-static const e_leaderboard_statistic k_skill_statistics[] = {
+static const e_leaderboard_statistic k_leaderboard_hopper_skill_statistics[] = {
   _leaderboard_statistic_hopper_skill, _leaderboard_statistic_hopper_games_played, _leaderboard_statistic_hopper_games_completed,
       _leaderboard_statistic_hopper_games_won, _leaderboard_statistic_hopper_experience_base,
       _leaderboard_statistic_hopper_experience_penalty,
@@ -569,7 +569,7 @@ __forceinline void build_player_results(const game_player_options *options,s_net
 struct s_network_leaderboard_globals;
 // @address 0x10ed618 ?network_leaderboard_globals@@3Us_network_leaderboard_globals@@A
 s_network_leaderboard_globals network_leaderboard_globals;
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 struct s_network_configuration;
 
 // 0x3c3070
@@ -758,7 +758,7 @@ void network_leaderboard_build_query_from_statistic_list(
  for (long statistic_index=0;statistic_index<statistic_count;statistic_index++) {
   long column=-1;
   for (unsigned long table_index=0;table_index<98;table_index++) {
-   const s_online_stat_table *table=&k_online_statistic_tables[table_index];
+   const s_online_stat_table *table=&k_online_leaderboard_column_statistic_map_collections[table_index];
    if (table->leaderboard_id==leaderboard_id) {
     for (long column_index=0;column_index<table->column_count;column_index++) {
      const s_online_stat_column *entry=&table->columns[column_index];
@@ -846,7 +846,7 @@ static __forceinline long network_leaderboard_find_statistic(long column_id,long
  long result=-1;
  if (column_id!=-1) {
   for (unsigned long i=0;i<98;i++) {
-   const s_online_stat_table *table=&k_online_statistic_tables[i];
+   const s_online_stat_table *table=&k_online_leaderboard_column_statistic_map_collections[i];
    if (table->leaderboard_id==leaderboard_id) {
     for (long j=0;j<table->column_count;j++) {
      const s_online_stat_column *entry=&table->columns[j];
@@ -1187,7 +1187,7 @@ void network_leaderboard_submit_query_for_user(long user_index)
  long query_count = 2;
  if (network_leaderboard_globals.hopper_leaderboard_id != -1) {
   network_leaderboard_build_query_from_statistic_list(
-      &queries[2], network_leaderboard_globals.hopper_leaderboard_id, 6, k_skill_statistics);
+      &queries[2], network_leaderboard_globals.hopper_leaderboard_id, 6, k_leaderboard_hopper_skill_statistics);
   query_count = 3;
  }
  if (network_leaderboard_globals.hopper_skill_leaderboard_id != -1) {
@@ -1197,8 +1197,8 @@ void network_leaderboard_submit_query_for_user(long user_index)
  }
  s_leaderboard_user *user = &network_leaderboard_globals.query_user_stats[user_index];
  unsigned long time;
- if (g_network_time_globals.time_locked)
-  time = g_network_time_globals.time_locked_timestamp;
+ if (network_time_globals.time_locked)
+  time = network_time_globals.time_locked_timestamp;
  else
   time = GetTickCount();
  user->query_time = time;
@@ -1312,7 +1312,7 @@ void network_leaderboard_write_stats_internal(long session_index, const s_networ
      writes[0].properties[2].dwPropertyId=9;
      writes[0].properties[2].value.type=1;
      writes[0].properties[2].value.nData=player->properties.hopper_skill_update_weight;
-     network_leaderboard_build_stat_write(&writes[1],network_leaderboard_globals.hopper_leaderboard_id,6,k_skill_statistics,game,player);   // TU2 (12070): 6
+     network_leaderboard_build_stat_write(&writes[1],network_leaderboard_globals.hopper_leaderboard_id,6,k_leaderboard_hopper_skill_statistics,game,player);   // TU2 (12070): 6
      network_leaderboard_build_stat_write(&writes[2],network_leaderboard_globals.global_arbitrated_leaderboard_id,11,k_global_statistics,game,player);
      network_leaderboard_globals.slots[player_index + 1].state =
          online_stats_write_initiate(player_index, session_handle, player->identifier, 3, writes) ? 1 : 2;

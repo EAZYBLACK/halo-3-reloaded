@@ -1,5 +1,6 @@
 #ifndef EFFECTS_EFFECTS_GLOBALS_H
 #define EFFECTS_EFFECTS_GLOBALS_H
+#include "effects/effect_message.h"
 #include "cutscene/cinematic_globals_types.h"
 #include "effects/effect_runtime_storage.h"
 
@@ -34,23 +35,19 @@ extern "C" {
 extern unsigned int g_effect_render_message_count;
 extern s_effect_intermediate_location g_effect_intermediate_locations[128];
 extern unsigned long g_effect_intermediate_location_count;
-extern c_render_batch *g_effect_damage_batch;
-extern long g_effect_last_particle_system_index;
-extern long g_effect_last_contrail_system_index;
-extern long g_effect_last_beam_system_index;
-extern long g_effect_last_light_volume_system_index;
+extern c_render_batch *global_batchifier_pointer;
 extern const char k_effect_creation_random_name[];
 extern float k_effect_non_looping_death_delay;
-extern bool g_effect_cull_nonviolent_corpses;
+extern bool effects_corpse_nonviolent;
 extern int g_effect_location_warning_count;
 extern s_oriented_bounding_box effect_weather_occlusion_bounds;
-extern long g_effect_limit_count_index;
-extern bool g_effect_limit_reached[3];
-extern bool g_event_limit_reached[3];
-extern bool g_effect_location_limit_reached[3];
+extern long x_effect_holdback_type;
+extern bool g_effect_last_allocation_succeeded[3];
+extern bool g_event_last_allocation_succeeded[3];
+extern bool g_effect_location_last_allocation_succeeded[3];
 extern bool g_effect_scenery_limit_reached;
-extern bool g_effect_lightprobe_limit_reached[3];
-extern bool g_light_volume_system_allocation_succeeded[3];
+extern bool g_effect_lightprobe_last_allocation_succeeded[3];
+extern bool g_light_volume_system_last_allocation_succeeded[3];
 }
 
 void __tls_set_g_effect_data_allocator(void *object);
@@ -58,7 +55,7 @@ typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), sta
     __tls_set_g_effect_data_allocator> t_effect_data_allocator;
 typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_effect_lightprobe_data_allocator> t_effect_lightprobe_allocator;
-extern t_effect_lightprobe_allocator g_effect_lightprobe_allocator;
+extern t_effect_lightprobe_allocator g_effect_lightprobe_data_allocator;
 
 extern t_effect_data_allocator g_effect_data_allocator;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

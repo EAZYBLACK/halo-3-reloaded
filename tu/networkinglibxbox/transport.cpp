@@ -23,10 +23,10 @@
 #if defined(_XBOX) && !defined(__clang__)
 #include "networking/transport/transport_types.h"
 // match: 0x3bd908: internal linkage keeps transport_startup in the r29 base / r26..r28 flag register order
-static s_transport_globals transport_startup_state;
+static s_transport_globals transport_globals;
 #else
 #include "networking/transport/transport_globals.h"
-s_transport_globals transport_startup_state;
+s_transport_globals transport_globals;
 #endif
 #if defined(_XBOX) && !defined(__clang__)
 static s_transport_qos_globals transport_qos_globals;
@@ -43,20 +43,20 @@ s_data_array *g_transport_qos_data_storage;
 
 void transport_register_transition_functions(void (*startup)(void *), void (*shutdown)(void *), void (*reset)(void *), void *context)
 {
-    transport_startup_state.startup_functions[transport_startup_state.transition_function_count] = startup;
-    transport_startup_state.shutdown_functions[transport_startup_state.transition_function_count] = shutdown;
-    transport_startup_state.reset_functions[transport_startup_state.transition_function_count] = reset;
-    transport_startup_state.transport_function_context[transport_startup_state.transition_function_count] = context;
-    ++transport_startup_state.transition_function_count;
+    transport_globals.startup_functions[transport_globals.transition_function_count] = startup;
+    transport_globals.shutdown_functions[transport_globals.transition_function_count] = shutdown;
+    transport_globals.reset_functions[transport_globals.transition_function_count] = reset;
+    transport_globals.transport_function_context[transport_globals.transition_function_count] = context;
+    ++transport_globals.transition_function_count;
 }
 
 void transport_reset()
 {
-    for (long index = 0; index < transport_startup_state.transition_function_count; ++index)
+    for (long index = 0; index < transport_globals.transition_function_count; ++index)
     {
-        void (*reset)(void *) = transport_startup_state.reset_functions[index];
+        void (*reset)(void *) = transport_globals.reset_functions[index];
         if (reset)
-            reset(transport_startup_state.transport_function_context[index]);
+            reset(transport_globals.transport_function_context[index]);
     }
 }
 
@@ -80,10 +80,10 @@ static __forceinline void transport_initialize_qos(void)
 // @address 0x3bd770 ?transport_initialize@@YAXXZ
 void transport_initialize(void)
 {
-    memset(&transport_startup_state, 0, sizeof(transport_startup_state));
+    memset(&transport_globals, 0, sizeof(transport_globals));
     transport_security_initialize();
     transport_initialize_qos();
-    transport_startup_state.initialized = true;
+    transport_globals.initialized = true;
     if (transport_network_available()) {
         transport_startup();
     }
@@ -92,21 +92,21 @@ void transport_initialize(void)
 // @address 0x3bd850 ?transport_dispose@@YAXXZ
 void transport_dispose(void)
 {
-    if (transport_startup_state.initialized) {
+    if (transport_globals.initialized) {
         transport_shutdown();
         transport_qos_shutdown();
         if (transport_qos_globals.data) {
             transport_qos_globals.data = 0;
         }
-        transport_startup_state.transition_function_count = 0;
-        transport_startup_state.initialized = false;
+        transport_globals.transition_function_count = 0;
+        transport_globals.initialized = false;
     }
 }
 
 // 0x3a74a0
 bool transport_network_available(void)
 {
-    bool available = transport_startup_state.initialized;
+    bool available = transport_globals.initialized;
     unsigned long link_status = XNetGetEthernetLinkStatus();
     if (g_main_last_ethernet_link_status != link_status) {
         g_main_last_ethernet_link_status = link_status;
@@ -121,7 +121,7 @@ bool transport_network_available(void)
 // @address 0x3bdb20 ?transport_shutdown@@YAXXZ
 void transport_shutdown(void)
 {
-    s_transport_globals *globals = &transport_startup_state;
+    s_transport_globals *globals = &transport_globals;
     if (globals->started != 0) {
         network_session_interface_handle_message(_network_message_network_interface_connection_lost);
         int count = globals->transition_function_count;
@@ -172,7 +172,7 @@ static __forceinline void transport_startup_qos_init(void)
 // @address 0x3bd908 ?transport_startup@@YAXXZ
 void transport_startup(void)
 {
-    if (!transport_startup_state.started) {
+    if (!transport_globals.started) {
         bool success = true;
         bool winsock_started = false;
         bool xnet_started = false;
@@ -214,13 +214,13 @@ void transport_startup(void)
             }
         }
         if (success) {
-            transport_startup_state.started = true;
+            transport_globals.started = true;
             transport_startup_security_init();
             transport_startup_qos_init();
-            for (long callback_index = 0; callback_index < transport_startup_state.transition_function_count; callback_index++) {
-                void (*callback)(void *) = transport_startup_state.startup_functions[callback_index];
+            for (long callback_index = 0; callback_index < transport_globals.transition_function_count; callback_index++) {
+                void (*callback)(void *) = transport_globals.startup_functions[callback_index];
                 if (callback) {
-                    callback(transport_startup_state.transport_function_context[callback_index]);
+                    callback(transport_globals.transport_function_context[callback_index]);
                 }
             }
         } else {

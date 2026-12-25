@@ -17,8 +17,8 @@
 // @address 0x20d7c0 ?unspatialized_impulse_sound_new@@YAJJM@Z
 // @address 0x20e1d8 ?game_sound_impulse_new_internal@@YAJJPAUs_game_sound_impulse_internal_parameters@@@Z
 
-// @address 0x8129d8 g_game_engine_multiplayer_sound_queue
-s_game_engine_multiplayer_sound_queue g_game_engine_multiplayer_sound_queue;
+// @address 0x8129d8 multiplayer_sound_globals
+s_game_engine_multiplayer_sound_queue multiplayer_sound_globals;
 // @address 0x36628 k_game_engine_multiplayer_sound_tracker
 // @rdata 0x82036628..0x82036648
 const s_sound_tracker k_game_engine_multiplayer_sound_tracker =
@@ -53,18 +53,18 @@ extern "C" void game_engine_play_multiplayer_sound(long sound_index, long sound_
     {
         if (queue)
         {
-            long count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
+            long count = multiplayer_sound_globals.sound_queue_count;
             if (count >= 5)
             {
                 remove_stale_sounds();
-                count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
+                count = multiplayer_sound_globals.sound_queue_count;
             }
             if ((unsigned long)count > 4)
                 return;
-            g_game_engine_multiplayer_sound_queue.sound_queue[count].sound_tag_index = sound_index;
-            g_game_engine_multiplayer_sound_queue.sound_queue[g_game_engine_multiplayer_sound_queue.sound_queue_count].delay_ticks = (short)sound_param;
-            g_game_engine_multiplayer_sound_queue.sound_queue[g_game_engine_multiplayer_sound_queue.sound_queue_count].queued_tick = game_time_get();
-            g_game_engine_multiplayer_sound_queue.sound_queue_count = g_game_engine_multiplayer_sound_queue.sound_queue_count + 1;
+            multiplayer_sound_globals.sound_queue[count].sound_tag_index = sound_index;
+            multiplayer_sound_globals.sound_queue[multiplayer_sound_globals.sound_queue_count].delay_ticks = (short)sound_param;
+            multiplayer_sound_globals.sound_queue[multiplayer_sound_globals.sound_queue_count].queued_tick = game_time_get();
+            multiplayer_sound_globals.sound_queue_count = multiplayer_sound_globals.sound_queue_count + 1;
             return;
         }
         unspatialized_impulse_sound_new(sound_index, 1.0f);
@@ -74,9 +74,9 @@ extern "C" void game_engine_play_multiplayer_sound(long sound_index, long sound_
 // @address 0x29f070 game_engine_delete_queued_multiplayer_sound
 extern "C" long game_engine_delete_queued_multiplayer_sound(long index)
 {
-    g_game_engine_multiplayer_sound_queue.sound_queue_count--;
-    for (; index < g_game_engine_multiplayer_sound_queue.sound_queue_count; index++)
-        g_game_engine_multiplayer_sound_queue.sound_queue[index] = g_game_engine_multiplayer_sound_queue.sound_queue[index + 1];
+    multiplayer_sound_globals.sound_queue_count--;
+    for (; index < multiplayer_sound_globals.sound_queue_count; index++)
+        multiplayer_sound_globals.sound_queue[index] = multiplayer_sound_globals.sound_queue[index + 1];
     return index;
 }
 
@@ -85,14 +85,14 @@ extern "C" long game_engine_delete_queued_multiplayer_sound(long index)
 extern "C" void remove_stale_sounds()
 {
     long index = 0;
-    long count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
+    long count = multiplayer_sound_globals.sound_queue_count;
     while (index < count)
     {
-        s_queued_multiplayer_sound *entry = &g_game_engine_multiplayer_sound_queue.sound_queue[index];
+        s_queued_multiplayer_sound *entry = &multiplayer_sound_globals.sound_queue[index];
         if (!entry->playing && game_time_get() - entry->queued_tick + entry->delay_ticks >= (long)((float)game_tick_rate() * 5.0f + 0.5f))
         {
             game_engine_delete_queued_multiplayer_sound(index);
-            count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
+            count = multiplayer_sound_globals.sound_queue_count;
         }
         else
             index++;
@@ -101,22 +101,22 @@ extern "C" void remove_stale_sounds()
 
 extern "C" void game_engine_intialize_queued_sounds()
 {
-    memset(&g_game_engine_multiplayer_sound_queue, 0, sizeof(g_game_engine_multiplayer_sound_queue));
-    g_game_engine_multiplayer_sound_queue.sound_queue_count = 1;
-    g_game_engine_multiplayer_sound_queue.sound_queue[0].sound_tag_index = -1;
-    g_game_engine_multiplayer_sound_queue.sound_queue[0].playing = false;
-    g_game_engine_multiplayer_sound_queue.sound_queue[0].delay_ticks = (short)(long)((float)game_tick_rate() * 2.0f + 0.5f);
-    g_game_engine_multiplayer_sound_queue.sound_queue[0].queued_tick = game_time_get();
+    memset(&multiplayer_sound_globals, 0, sizeof(multiplayer_sound_globals));
+    multiplayer_sound_globals.sound_queue_count = 1;
+    multiplayer_sound_globals.sound_queue[0].sound_tag_index = -1;
+    multiplayer_sound_globals.sound_queue[0].playing = false;
+    multiplayer_sound_globals.sound_queue[0].delay_ticks = (short)(long)((float)game_tick_rate() * 2.0f + 0.5f);
+    multiplayer_sound_globals.sound_queue[0].queued_tick = game_time_get();
     for (long slot_index = 0; slot_index < 4; slot_index++)
-        g_game_engine_multiplayer_sound_queue.saved_events[slot_index].event_time = -1000;
+        multiplayer_sound_globals.saved_events[slot_index].event_time = -1000;
 }
 
 void game_engine_on_announcer_sound_stop_proc(long sound_index, long sound_event_index, e_sound_event_stop_reason reason)
 {
     if (!game_state_is_locked())
     {
-        if (g_game_engine_multiplayer_sound_queue.sound_queue[0].sound_datum_index == sound_event_index)
-            g_game_engine_multiplayer_sound_queue.sound_queue[0].playing = false;
+        if (multiplayer_sound_globals.sound_queue[0].sound_datum_index == sound_event_index)
+            multiplayer_sound_globals.sound_queue[0].playing = false;
     }
 }
 
@@ -139,26 +139,26 @@ s_recent_sound_event *get_sound_event(const s_game_engine_event_data *event)
     long oldest_elapsed_time = -1;
     bool new_event = true;
     for (long index = 0; index < 4; ++index) {
-        if (g_game_engine_multiplayer_sound_queue.saved_events[index].hash == hash &&
-            current_time - g_game_engine_multiplayer_sound_queue.saved_events[index].event_time < lifetime) {
+        if (multiplayer_sound_globals.saved_events[index].hash == hash &&
+            current_time - multiplayer_sound_globals.saved_events[index].event_time < lifetime) {
             event_index = index;
             new_event = false;
             break;
         } else {
-            long elapsed_time = current_time - g_game_engine_multiplayer_sound_queue.saved_events[index].event_time;
+            long elapsed_time = current_time - multiplayer_sound_globals.saved_events[index].event_time;
             if (elapsed_time > oldest_elapsed_time) {
                 oldest_elapsed_time = elapsed_time;
                 event_index = index;
             }
         }
     }
-    g_game_engine_multiplayer_sound_queue.saved_events[event_index].event_time = current_time;
+    multiplayer_sound_globals.saved_events[event_index].event_time = current_time;
     if (new_event) {
-        g_game_engine_multiplayer_sound_queue.saved_events[event_index].hash = hash;
-        memset(g_game_engine_multiplayer_sound_queue.saved_events[event_index].sound_indices, -1,
-            sizeof(g_game_engine_multiplayer_sound_queue.saved_events[event_index].sound_indices));
+        multiplayer_sound_globals.saved_events[event_index].hash = hash;
+        memset(multiplayer_sound_globals.saved_events[event_index].sound_indices, -1,
+            sizeof(multiplayer_sound_globals.saved_events[event_index].sound_indices));
     }
-    return &g_game_engine_multiplayer_sound_queue.saved_events[event_index];
+    return &multiplayer_sound_globals.saved_events[event_index];
 }
 
 // 0x28dd08: the queued sound at the head of the queue plays once its delay has run out (its impulse handle goes into
@@ -184,26 +184,26 @@ static __forceinline long game_engine_multiplayer_sound_impulse_new(long sound_i
 void game_engine_update_multiplayer_sound(void)
 {
     remove_stale_sounds();
-    if (g_game_engine_multiplayer_sound_queue.sound_queue_count != 0)
+    if (multiplayer_sound_globals.sound_queue_count != 0)
     {
-        short delay = g_game_engine_multiplayer_sound_queue.sound_queue[0].delay_ticks;
+        short delay = multiplayer_sound_globals.sound_queue[0].delay_ticks;
         if (delay >= 0)
         {
             short next_delay = (short)(delay - 1);
-            g_game_engine_multiplayer_sound_queue.sound_queue[0].delay_ticks = next_delay;
+            multiplayer_sound_globals.sound_queue[0].delay_ticks = next_delay;
             if (next_delay == -1)
             {
-                long sound_index = g_game_engine_multiplayer_sound_queue.sound_queue[0].sound_tag_index;
+                long sound_index = multiplayer_sound_globals.sound_queue[0].sound_tag_index;
                 long impulse = -1;
                 if (sound_index != -1)
                     impulse = game_engine_multiplayer_sound_impulse_new(sound_index, 1.0f, &k_game_engine_multiplayer_sound_tracker);
-                g_game_engine_multiplayer_sound_queue.sound_queue[0].sound_datum_index = impulse;
+                multiplayer_sound_globals.sound_queue[0].sound_datum_index = impulse;
                 if (impulse != -1)
-                    g_game_engine_multiplayer_sound_queue.sound_queue[0].playing = true;
+                    multiplayer_sound_globals.sound_queue[0].playing = true;
             }
             return;
         }
-        if (!g_game_engine_multiplayer_sound_queue.sound_queue[0].playing)
+        if (!multiplayer_sound_globals.sound_queue[0].playing)
             game_engine_delete_queued_multiplayer_sound(0);
     }
 }

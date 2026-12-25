@@ -8,7 +8,7 @@ void unit_cause_melee_damage_response(long unit_index, long effect_index, long d
     c_global_material_type material, const real_point3d *position, const real_vector3d *direction);
 
 extern "C" {
-extern float k_unit_assassination_angle;
+extern float k_unit_unsuspecting_angle;
 bool unit_unsuspecting(long unit_index, const real_point3d *point, const real_vector3d *direction);
 }
 
@@ -164,7 +164,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_additio
 bool unit_test_pickup_with_mode(long unit_index, const unit_weapon_pickup_result *result, e_weapon_addition_method method, short *inventory_index);
 
 // The animation state names that count as entering a seat: five string ids.
-extern "C" long g_unit_entering_state_names[5];
+extern "C" long unit_vehicle_enter_animation_names[5];
 
 enum e_unit_hand;
 

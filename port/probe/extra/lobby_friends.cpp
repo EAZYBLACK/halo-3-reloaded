@@ -837,7 +837,7 @@ void lay_out(const s_templates &t, const float last_plate[4], const rectangle2d 
         row->gamertag[sizeof(row->gamertag) - 1] = 0;
         row->can_invite = offer && !sent;
         // the Invite's place in the frame's pixels (the window's, through the UI's aspect scaling)
-        const float sx = g_interface_aspect_ratio_scaling.i, sy = g_interface_aspect_ratio_scaling.j;
+        const float sx = g_aspect_ratio_scale.i, sy = g_aspect_ratio_scale.j;
         row->target[0] = (x1 - right_width + viewport.x0) * sx;
         row->target[1] = (line_top + viewport.y0) * sy;
         row->target[2] = (x1 + 0.2f * h + viewport.x0) * sx;

@@ -453,7 +453,6 @@ struct c_perimeter_data : public c_behavior_state {
 };
 struct behavior2_shoot_corpse_state : public c_behavior_state {  long prop_index; short fire_ticks; short wait_ticks; bool completed; };
 struct c_perch_data : public c_behavior_state {  firing_position_ref perch_position; short perch_ticks; short force_ticks; };
-#include "rasterizer/rasterizer_depth_bias.h"
 struct behavior2_grapple_state : public c_behavior_state {  bool force_field; };
 struct behavior2_style_definition { char base[0x28]; s_style_flags flags; };
 namespace { struct behavior2_posture_attachment_state { char base[0x26]; short type; short variant; }; }
@@ -7751,7 +7750,7 @@ short exposed_rear_cover_get_impulse(long actor_index, c_behavior_state *state)
         prop_ref_datum *target = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
         prop_view *view = prop_view_get(target);
         if (view && target->distance < 20.0f && view->prop_class >= 10 &&
-            dot_product3d(&view->actor_to_prop, &actor->facing_vector) < rasterizer_states_mode_5_slope_scale_bias)
+            dot_product3d(&view->actor_to_prop, &actor->facing_vector) < -0.1f)
         {
             result = 66;
             behavior_self_preservation_setup(113, state);
@@ -14792,7 +14791,7 @@ short cure_isolation_test_vector(long actor_index, const real_vector3d *directio
             distance = ray.t;
             long unit_index = actor->unit_index;
             const real_vector3d *down = global_down3d;
-            if (collision_test_vector(k_flying_vehicle_collision_flags, false, &start, down, unit_index, NONE, NONE, &collision))
+            if (collision_test_vector(k_movement_collision_flags, false, &start, down, unit_index, NONE, NONE, &collision))
                 start = collision.point;
         }
     }
@@ -14807,7 +14806,7 @@ short cure_isolation_test_vector(long actor_index, const real_vector3d *directio
         natural_vector_from_points3d(&base, &test, &delta);
         distance += step;
         long unit_index = actor->unit_index;
-        bool hit = collision_test_vector(k_flying_vehicle_collision_flags, false, &base, &delta, unit_index, NONE, NONE, &collision);
+        bool hit = collision_test_vector(k_movement_collision_flags, false, &base, &delta, unit_index, NONE, NONE, &collision);
         if (!hit) {
             c_sector_ref sector = sector_from_point(&test, up, 0, &collision, 0.0f);
             if (sector.valid()) {
@@ -15326,7 +15325,7 @@ bool behavior_grapple_perform(long actor_index, c_behavior_state *state)
     if (actor->pathfinding_timeslice) {
         real_vector3d vector;
         collision_result collision;
-        s_collision_test_flags flags = k_flying_vehicle_collision_flags;
+        s_collision_test_flags flags = k_movement_collision_flags;
         flags.object_flags &= ~4;
         scale_vector3d(global_down3d, 4.0f, &vector);
         point_from_line3d(&origin, global_up3d, 1.0f, &origin);

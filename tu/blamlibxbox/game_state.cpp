@@ -1312,8 +1312,8 @@ extern "C" void game_state_close_save_files(void)
 // Hosted in this TU (which never reads it): a same-TU visible initializer folds the clamp's
 // .rdata load into `li r11, 32767` plus a stack spill; the load must survive.
 // @rdata 0x820346a4..0x820346a4
-// @address 0x346a4 k_game_results_maximum_statistic
-const long k_game_results_maximum_statistic = 32767;
+// @address 0x346a4 k_maximum_team_score
+const long k_maximum_team_score = 32767;
 // @rdata-end
 
 // The render fence id game_state_call_before_load_procs blocks on; the image holds -1 (idle).

@@ -189,7 +189,7 @@ bool c_draw_string::draw(c_font_cache_base *font_cache, const char *string)
         utf32 utf32_string[256];
         long characters_consumed;
 
-        ascii_string_to_utf32_string(string + offset, k_unicode_escape_table, utf32_string, 256, &characters_consumed);
+        ascii_string_to_utf32_string(string + offset, k_escape_table, utf32_string, 256, &characters_consumed);
         if (offset == 0)
         {
             result = draw(font_cache, utf32_string);
@@ -217,7 +217,7 @@ bool c_draw_string::draw_more(c_font_cache_base *font_cache, const char *string)
         utf32 utf32_string[256];
         long characters_consumed;
 
-        ascii_string_to_utf32_string(string + offset, k_unicode_escape_table, utf32_string, 256, &characters_consumed);
+        ascii_string_to_utf32_string(string + offset, k_escape_table, utf32_string, 256, &characters_consumed);
         m_flags.set(_draw_text_use_saved_parse_state_bit, true);
         result = draw(font_cache, utf32_string);
         m_flags.set(_draw_text_use_saved_parse_state_bit, false);
@@ -232,7 +232,7 @@ bool c_draw_string::compute_wchar_string_bounds(c_font_cache_base *font_cache, c
 {
     utf32 utf32_string[2048];
 
-    wchar_string_to_utf32_string(string, k_unicode_escape_table, utf32_string, 2048, 0);
+    wchar_string_to_utf32_string(string, k_escape_table, utf32_string, 2048, 0);
     return compute_utf32_string_bounds(font_cache, utf32_string, bounds, cursor_bounds);
 }
 
@@ -491,7 +491,7 @@ bool c_draw_string::precache_wchar_string_for_font(c_font_cache_base *font_cache
 {
     utf32 utf32_string[2048];
 
-    wchar_string_to_utf32_string(string, k_unicode_escape_table, utf32_string, 2048, 0);
+    wchar_string_to_utf32_string(string, k_escape_table, utf32_string, 2048, 0);
     return precache_utf32_string_for_font(font_cache, utf32_string, font);
 }
 
@@ -805,7 +805,7 @@ bool c_draw_string::draw(c_font_cache_base *font_cache, const wchar_t *string)
         utf32 utf32_string[256];
         long characters_consumed;
 
-        wchar_string_to_utf32_string(string + offset, k_unicode_escape_table, utf32_string, 256, &characters_consumed);
+        wchar_string_to_utf32_string(string + offset, k_escape_table, utf32_string, 256, &characters_consumed);
         if (offset == 0)
         {
             result = draw(font_cache, utf32_string);

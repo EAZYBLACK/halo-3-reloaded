@@ -57,7 +57,7 @@ void __tls_set_g_game_globals_allocator(void *value);
 
 
 // Shared declarations used by game.cpp.
-extern bool g_default_playtest_mode;
+extern bool global_playtest_mode;
 extern "C" const float k_game_time_july_seventh;
 enum e_game_create_mode
 {

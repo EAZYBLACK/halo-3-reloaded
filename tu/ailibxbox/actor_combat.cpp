@@ -733,9 +733,9 @@ void actor_combat_find_nearby_target(real_point3d *point, float distance)
     real_point3d target;
     point_from_line3d(&origin, &direction, distance, &target);
     collision_result result;
-    if ((unsigned char)collision_test_line(k_ai_alternate_collision_flags, point, &origin, -1, -1, (collision_result *)&result))
+    if ((unsigned char)collision_test_line(k_perception_early_out_collision_flags, point, &origin, -1, -1, (collision_result *)&result))
         origin = *point;
-    if ((unsigned char)collision_test_line(k_ai_line_of_sight_default_flags, &origin, &target, -1, -1, (collision_result *)&result)) {
+    if ((unsigned char)collision_test_line(k_perception_collision_flags, &origin, &target, -1, -1, (collision_result *)&result)) {
         float hit_distance = result.fraction * distance - 0.1f;
         if (hit_distance < 0.0f)
             hit_distance = 0.0f;
@@ -1887,7 +1887,7 @@ void actor_combat_update(long actor_index)
   {
    long target_root = actor_combat_update_ultimate_parent(actor_combat_prop_ref_get(actor->current_fire_target_prop_index)->object_index);
    collision_result hit;
-   if (collision_test_line(k_ai_line_of_sight_default_flags, &gun_position, &target_position,
+   if (collision_test_line(k_perception_collision_flags, &gun_position, &target_position,
                            actor->root_vehicle_index, target_root, &hit))
     { should_fire = false; goto fire_decided; }
   }

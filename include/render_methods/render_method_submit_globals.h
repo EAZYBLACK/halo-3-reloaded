@@ -1,3 +1,4 @@
+#include "render/lighting_interface.h"
 #include "rasterizer/rasterizer_device_states.h"
 #include "rasterizer/rasterizer_surface_globals.h"
 #ifndef RENDER_METHODS_RENDER_METHOD_SUBMIT_GLOBALS_H
@@ -29,9 +30,8 @@ class c_render_surface_group;
 
 extern "C" {
 extern unsigned char g_render_method_submit_cached_state_enabled;
-extern unsigned char g_render_method_submit_state_dirty;
-extern real_vector4d g_render_method_submit_light_direction, g_render_method_submit_extern_constant_47;
-extern real_rgb_color g_render_method_submit_light_intensity;
+extern unsigned char g_render_state_cache_should_be_invalidated;
+extern real_vector4d g_render_method_submit_extern_constant_47;
 extern real_argb_color g_render_method_submit_cluster_color;
 }
 

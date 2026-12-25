@@ -75,10 +75,10 @@ bool network_search_initialize()
 
 struct s_network_recruiting_search_globals;
 // The Xbox build lays transport, voice, url, qos, bandwidth, squads, lsp and broadcast search end to end from
-// transport_startup_state, and this unit reaches the squads (+0x4f4) and broadcast search (+0x5a0) through that base.
-// The PC link places each global on its own, so the port names transport_startup_state, g_network_search_globals and
+// transport_globals, and this unit reaches the squads (+0x4f4) and broadcast search (+0x5a0) through that base.
+// The PC link places each global on its own, so the port names transport_globals, g_network_search_globals and
 // g_broadcast_search_globals directly.
-#define network_search_globals (*(s_search_globals *)&transport_startup_state)
+#define network_search_globals (*(s_search_globals *)&transport_globals)
 
 static __forceinline bool slot_active(const s_available_session *slot)
 {
@@ -92,7 +92,7 @@ static __forceinline bool slot_ready(const s_available_session *slot)
 static __forceinline bool network_search_physical_link_available()
 {
 #if defined(__clang__)
-  bool result = transport_startup_state.initialized && transport_startup_state.started;
+  bool result = transport_globals.initialized && transport_globals.started;
 #else
   bool result = network_search_globals.transport.initialized && network_search_globals.transport.started;
 #endif
@@ -180,13 +180,13 @@ extern "C" bool network_search_begin(long controller)
   return result;
 }
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 static __forceinline void network_search_recruiting_search_end()
 {
   s_network_recruiting_search_globals &g = g_recruiting_search_globals;
   long start = g.seeker.m_search_start_time;
-  long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+  long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
   g.matchmaking_quality.m_search_time = (now - start) / 1000;
   // match: 0x419ad0: direct flag-byte access preserves the elapsed-time/flag-test schedule.
   if (g.seeker.flags.m_storage & 4)

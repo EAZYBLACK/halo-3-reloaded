@@ -49,7 +49,6 @@
 #include "animations/animation_control_data.h"
 #include "physics/collisions.h"
 #include "physics/havok_utilities.h"
-#include "math/matrix_math_constants.h"
 #include "scenario/scenario.h"
 
 #include "memory/data_types.h"
@@ -520,7 +519,7 @@ bool update_suspension(long object_index, bool update)
                             value = PIN(value, 0.0f, 1.0f);
                         }
                     } else {
-                        value = collision_test_point(k_collision_test_camera, &ray.start_point, object_index, NONE, 0) ? 1.0f : 0.0f;
+                        value = collision_test_point(_collision_test_for_vehicles_flags, &ray.start_point, object_index, NONE, 0) ? 1.0f : 0.0f;
                     }
                     vehicle->vehicle.suspension_last_measurement[index] = quantize_real_to_byte_lower_bound(0.0f, 1.0f, value);
                 } else {
@@ -602,14 +601,14 @@ extern "C" bool vehicle_update_wheelie_popping_force(long object_index)
             {
                 if (delta > k_real_epsilon)
                 {
-                    if (vehicle->vehicle.driver_force_scale < rasterizer_states_mode_7_depth_bias)
+                    if (vehicle->vehicle.driver_force_scale < -0.0001f)
                     {
                         float raised_impulse = delta * k_vehicle_impulse_rise_scale + vehicle->vehicle.driver_force_scale;
                         vehicle->vehicle.driver_force_scale = raised_impulse;
                         vehicle->vehicle.driver_force_scale = PIN(vehicle->vehicle.driver_force_scale, -1.0f, k_vehicle_impulse_maximum);
                     }
                 }
-                else if (delta < rasterizer_states_mode_7_depth_bias)
+                else if (delta < -0.0001f)
                 {
                     vehicle->vehicle.driver_force_scale += delta * k_vehicle_impulse_fall_scale;
                     vehicle->vehicle.driver_force_scale = PIN(vehicle->vehicle.driver_force_scale, -1.0f, k_vehicle_impulse_maximum);
