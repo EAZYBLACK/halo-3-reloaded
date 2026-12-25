@@ -805,7 +805,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
                                 weapon_reset(weapon_index);
                                 weapon_set_state(weapon_index, 0, true);
                             }
-                            action_submit_event(unit_index, 61);
+                            action_submit(unit_index, _action_primary_weapon_primary_reload);
                         }
                     }
                     if (data->reload_secondary)
@@ -825,7 +825,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
                                 weapon_reset(weapon_index);
                                 weapon_set_state(weapon_index, 0, true);
                             }
-                            action_submit_event(unit_index, 63);
+                            action_submit(unit_index, _action_secondary_weapon_primary_reload);
                         }
                     }
                     if (data->interrupt)
@@ -873,7 +873,7 @@ bool c_simulation_weapon_drop_event_definition::apply_game_event(long event_inde
                     {
                         long child_index = object->unit.weapon_object_indices[data->unit_inventory_index];
                         if (child_index != -1 && data->weapon_definition_index == object_header_get(child_index)->datum->definition_index)
-                            action_submit_event(object_index, (data->unit_weapon_set_index != 0) + 46);
+                            action_submit(object_index, (e_action)((data->unit_weapon_set_index != 0) + _action_primary_weapon_drop));
                     }
                 }
             }
@@ -1045,7 +1045,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_in
                     }
                     long current_weapon_index = simulation_game_weapons_unit_get_current_weapon_in_set(unit_index, weapon_set_index);
                     if (current_weapon_index != NONE && simulation_game_weapons_weapon_must_be_readied(current_weapon_index))
-                        action_submit_event(unit_index, !primary + _action_primary_weapon_drop);
+                        action_submit(unit_index, (e_action)(!primary + _action_primary_weapon_drop));
                     unit_weapon_pickup_result pickup_result;
                     short resource_mask;
                     if (unit_can_pickup_weapon(unit_index, weapon_index, (e_weapon_addition_method)data->unit_add_weapon_mode, &pickup_result)
@@ -1067,9 +1067,9 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_in
                                 action_request request;
                                 memset(&request, 0, sizeof(request));
                                 memset(&request, 0, sizeof(request));
-                                request.type = 44;
-                                request.weapon = weapon_index;
-                                request.mode = data->unit_add_weapon_mode;
+                                request.type = _action_weapon_pickup;
+                                request.weapon_pickup.weapon_index = weapon_index;
+                                request.weapon_pickup.add_weapon_mode = (e_weapon_addition_method)data->unit_add_weapon_mode;
                                 if (action_submit(unit_index, &request))
                                     success = true;
                             }

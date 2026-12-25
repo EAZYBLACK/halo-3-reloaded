@@ -47,7 +47,7 @@
 #include "creatures/creature_datum.h"
 #include "creatures/creature_definitions.h"
 #include "objects/object_marker_access.h"
-#include "motor/player_equipment_action_state.h"
+#include "motor/mover_action_state.h"
 #include "game/game_globals_inline.h"
 
 namespace {
@@ -662,9 +662,9 @@ bool c_chud_motion_sensor::entity_create_blip(
         if (((unit_datum *)object)->unit.primary_fire_timer || ((unit_datum *)object)->unit.secondary_fire_timer)
             activity = true;
         object_datum *unit = sensor_blip_object_get(entity->tracked_object_index);
-        const s_player_equipment_action_state *action = (const s_player_equipment_action_state *)object_header_block_get(unit, &((unit_datum
+        const s_action_state *action = (const s_action_state *)object_header_block_get(unit, &((unit_datum
             *)unit)->unit.action);
-        signed char seat = action->active;
+        signed char seat = action->throw_state;
         if (seat != 0 && seat != 3)
             occupied = true;
     }

@@ -77,7 +77,7 @@ static e_kbm_context input_abstraction_keyboard_context(unsigned *weapons, long 
     long user = controller_get(_controller0)->m_user_index;
     if ((unsigned long)user >= 4 || !tls_director_globals())
         return k_kbm_menu;
-    long director = tls_director_globals()->slots[user].mode;
+    long director = tls_director_globals()->director_info[user].mode;
     if (director == _director_mode_saved_film)
         return k_kbm_theater;
     if (director == _director_mode_editor)

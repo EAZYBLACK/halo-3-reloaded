@@ -787,7 +787,7 @@ void motor_animation_update_impulses_on_mode_change(long object_index)
     s_object_header *header = object_header_get(object_index);
     unit_datum *object = (unit_datum *)header->datum;
     c_animation_manager *target = (c_animation_manager *)object_get_block((char *)object);
-    c_animation_channel *second_block = motor_animation_resource_get_channel(object_index, _units_primary_weapon_resource);
+    c_animation_channel *second_block = motor_animation_resource_get_channel(object_index, _motor_resource_primary_impulse);
     c_animation_channel *third_block = 0;
     object_type_definition *definition = object_type_definitions[header->object_type];
     short count = 0;
@@ -1209,7 +1209,7 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
             unit_definition *definition =
                 (unit_definition *)tag_get('unit', parent->object.definition_index);
             unit_seat *seat = &definition->seats[(long)seat_index];
-            action_submit_event(unit_index, 47);
+            action_submit(unit_index, _action_secondary_weapon_drop);
             biped_datum *object = motor_enter_seat_object_get(unit_index);
             real_matrix4x3 *node_matrix = (real_matrix4x3 *)((char *)object + object->object.node_matrices.offset);
             object_marker markers;
@@ -1223,7 +1223,7 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
             simulation_action_object_update(unit_index, 0x8000);
             unit_update_driver_and_gunner(vehicle_index);
             if (!unit_is_vehicle) {
-                action_submit_event(unit_index, 47);
+                action_submit(unit_index, _action_secondary_weapon_drop);
                 long weapon_index = motor_enter_seat_unit_inventory_get_weapon(unit_index, motor_enter_seat_object_get(unit_index)->unit.current_weapon_index);
                 if (weapon_index != NONE) {
                     bool must_be_readied = motor_enter_seat_weapon_must_be_readied(weapon_index);
@@ -1231,8 +1231,8 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
                         if (must_be_readied || motor_enter_seat_weapon_is_support_weapon(weapon_index)) {
                             action_request request;
                             motor_animation_clear_action_request(&request);
-                            request.action = 46;
-                            request.exit_vehicle.exit_to_standing = true;
+                            request.type = _action_primary_weapon_drop;
+                            request.weapon_drop.dont_ready_next_weapon = true;
                             action_submit(unit_index, &request);
                         } else {
                             unit_action_weapon_put_away_end(unit_index, true);
@@ -1284,9 +1284,9 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
                 if (occupant != unit_index && occupant != NONE) {
                     action_request request;
                     motor_animation_clear_action_request(&request);
-                    request.action = 15;
-                    request.exit_vehicle.exit_to_standing = false;
-                    request.exit_vehicle.detach = true;
+                    request.type = _action_vehicle_ejection;
+                    request.vehicle_ejection.kill = false;
+                    request.vehicle_ejection.immediate = true;
                     result = action_submit(occupant, &request);
                 }
             }
@@ -1822,7 +1822,7 @@ extern "C" bool motor_animation_exit_seat_internal(long unit_index, long state, 
     if (parent_index != NONE) {
         short seat_index = unit->unit.parent_seat_index;
         if (seat_index != NONE) {
-            action_submit_event(unit_index, 47);
+            action_submit(unit_index, _action_secondary_weapon_drop);
             if (unit->object.object_type == 1) {
                 motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, NULL);
                 result = true;
@@ -1916,7 +1916,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long object_i
         || !channel_valid
         || (settings_changed
             && task->program_default()
-            && !motor_animation_resource_busy(object_index, _motor_resource_base)))
+            && !motor_animation_resource_busy(object_index, _motor_resource_state)))
         build = true;
     if (build) {
         if (state == 0x341) {

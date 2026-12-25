@@ -2096,7 +2096,7 @@ __forceinline void c_chud_persistent_user_data::update_sounds(long user_index, c
 {
     unsigned long sound_flags = update_data->get_sound_flags();
     chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
-    if (((1UL << ((s_director_globals *)g_director_globals)->slots[user_index].perspective) & 3) == 0)
+    if (((1UL << ((s_director_globals *)g_director_globals)->director_info[user_index].perspective) & 3) == 0)
         sound_flags = 0;
     chud_play_sound(user_index, sound_flags, &row->sounds, m_last_sound_handles, &m_sound_flags);
 }
@@ -2544,7 +2544,7 @@ void c_chud_persistent_user_data::reset()
     m_flags[2] = false;
     s_chud_shared_persistent_user_data *update_data = &m_shared_data;
     chud_persistent_display_state_reset(update_data);
-    update_data->first_person_theta = ((s_director_globals *)g_director_globals)->slots[m_user_index].perspective == 0 ? 1.0f : 0.0f;
+    update_data->first_person_theta = ((s_director_globals *)g_director_globals)->director_info[m_user_index].perspective == 0 ? 1.0f : 0.0f;
     update_data->firebomb_before_spike = false;
 }
 
@@ -2767,7 +2767,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
     }
 
     float perspective_step = 1.0f / ((float)game_time_globals->tick_rate * 0.5f);
-    if (((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
+    if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
         display->first_person_theta += perspective_step;
     else
         display->first_person_theta -= perspective_step;
@@ -3813,7 +3813,7 @@ extern "C" bool chud_should_draw_motion_sensor(long user_index)
         long player_index = player_mapping_globals->output_user_player_mapping[user_index];
         if (player_index != -1) {
             if ((unsigned short)player_control_globals->output_state[user_index].output.desired_zoom_level == 0xffff
-                || ((s_director_globals *)g_director_globals)->slots[user_index].perspective != 0) {
+                || ((s_director_globals *)g_director_globals)->director_info[user_index].perspective != 0) {
                 if (c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(6, user_index))
                     result = true;
             }
@@ -4090,7 +4090,7 @@ static __forceinline int chud_grenade_type_valid(long grenade_type)
 extern "C" bool chud_user_zoomed_with_binoculars(long user_index)
 {
     const long player_index = player_index_from_user_index_render(user_index);
-    if (player_index == -1 || ((s_director_globals *)g_director_globals)->slots[user_index].perspective != 0)
+    if (player_index == -1 || ((s_director_globals *)g_director_globals)->director_info[user_index].perspective != 0)
         return false;
     const long unit_index = player_get(player_index)->unit_index;
     if (unit_index == -1 || OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->unit.zoom_level == -1)
@@ -4139,7 +4139,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         update_data->is_single_wielding = interface_state.is_single_wielding;
         update_data->is_dual_wielding = interface_state.is_dual_wielding;
         long zoom_level;
-        if (((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
+        if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
             zoom_level = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.zoom_level;
         else
             zoom_level = -1;
@@ -4434,7 +4434,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
             update_data->active_flags[11] |= 0x40;
         else
             update_data->active_flags[11] |= 0x80;
-        if (((s_director_globals *)g_director_globals)->slots[user_index].perspective == 1)
+        if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 1)
             update_data->active_flags[11] |= 0x200;
         else
             update_data->active_flags[11] |= 0x100;

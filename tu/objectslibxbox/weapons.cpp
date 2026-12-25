@@ -2720,11 +2720,11 @@ void emulated_first_person_animation_callback(const s_animation_event_data *even
             perspective = player_mapping_get_next_output_user(player_index, perspective);
         if (perspective == -1)
             break;
-        if (tls_director_globals()->slots[perspective].perspective == 0) {
+        if (tls_director_globals()->director_info[perspective].perspective == 0) {
             in_first_person = true;
             break;
         }
-    } while (tls_director_globals()->slots[perspective].perspective != 0);
+    } while (tls_director_globals()->director_info[perspective].perspective != 0);
     if (in_first_person)
         return;
     if (event_data->event_type == 1 && event_data->event_tag_index != -1) {
@@ -3420,7 +3420,7 @@ void weapon_trigger_release_charge(long weapon_index, short trigger_index)
                 }
                 action_request request = {};
                 memset(&request, 0, sizeof(request));
-                request.type = 60;
+                request.type = _action_melee_player;
                 request.melee_player.melee_player_type = (lunge != false) + 1;
                 request.melee_player.target_unit_index = target_index;
                 if (lunge && simulation_query_local_predictive_control(unit_index, 0))
@@ -3884,9 +3884,9 @@ extern "C" bool weapon_owner_submit_reload_action(long weapon_index, short magaz
         if (primary || secondary) {
             bool submitted = false;
             if (magazine_index == 0)
-                submitted = action_submit_event(unit_index, primary ? 61 : 63);
+                submitted = action_submit(unit_index, primary ? _action_primary_weapon_primary_reload : _action_secondary_weapon_primary_reload);
             else if (magazine_index == 1)
-                submitted = action_submit_event(unit_index, primary ? 62 : 64);
+                submitted = action_submit(unit_index, primary ? _action_primary_weapon_secondary_reload : _action_secondary_weapon_secondary_reload);
             if (submitted) {
                 simulation_action_unit_reload(unit_index, primary, secondary);
                 result = true;

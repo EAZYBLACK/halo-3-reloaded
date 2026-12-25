@@ -177,22 +177,20 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                                 special_movement special;
                                 actor_special_movement_new(actor_index, &special);
                                 if (ai_hint_vault_range_valid(&actor->position.body_position, &point, &special)) {
-                                    request.action = 40;
+                                    request.type = _action_vault;
                                     submitted = true;
-                                    request.hint.target_hint_ref = object_index;
-                                    request.hint.target_object_interaction = true;
-                                    request.hint.alignment = direction;
-                                    request.hint.point = point;
+                                    request.vault.target.set_object(object_index);
+                                    request.vault.alignment = direction;
+                                    request.vault.point = point;
                                 }
                                 break;
                             }
                             case 5:
-                                request.action = 41;
+                                request.type = _action_hoist;
                                 submitted = true;
-                                request.hint.target_hint_ref = object_index;
-                                request.hint.target_object_interaction = true;
-                                request.hint.alignment = direction;
-                                request.hint.point = point;
+                                request.hoist.target.set_object(object_index);
+                                request.hoist.alignment = direction;
+                                request.hoist.point = point;
                                 break;
                             }
                             if (submitted) {

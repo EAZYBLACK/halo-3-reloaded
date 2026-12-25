@@ -262,7 +262,7 @@ void render_objects_prepare_for_window(long user_index)
     globals->first_person_model_count = 0;
     long camera_object = scripted_camera_get_first_person_camera_object();
     globals->first_person_camera_object_index = camera_object;
-    if (camera_object == -1 && user_index != -1 && tls_director_globals()->slots[user_index].perspective == 0)
+    if (camera_object == -1 && user_index != -1 && tls_director_globals()->director_info[user_index].perspective == 0)
     {
         long player = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
         globals->first_person_camera_object_index = player;
@@ -271,7 +271,7 @@ void render_objects_prepare_for_window(long user_index)
 
     g_first_person_object_index = -1;
     g_motion_blur_enabled = g_rasterizer_game_states->motion_blur_enabled;
-    if (user_index != -1 && ((1UL << tls_director_globals()->slots[user_index].perspective) & 3) != 0)
+    if (user_index != -1 && ((1UL << tls_director_globals()->director_info[user_index].perspective) & 3) != 0)
     {
         long unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
         if (unit_index != -1)

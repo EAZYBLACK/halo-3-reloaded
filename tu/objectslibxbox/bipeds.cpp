@@ -3182,9 +3182,9 @@ bool biped_can_trade_weapon_with_player(long player_index, long unit_index)
                         {
                             unit_weapon_pickup_result pickup_result;
                             if (unit_can_pickup_weapon(unit_index, player_weapon_index,
-                                _weapon_addition_method_swap_for_primary_weapon, &pickup_result) && pickup_result.can_swap_for_current[0]
+                                _unit_add_weapon_swap_for_primary_weapon, &pickup_result) && pickup_result.can_swap_for_current[0]
                                 && unit_can_pickup_weapon(player->unit_index, unit_weapon_index,
-                                    _weapon_addition_method_swap_for_primary_weapon, &pickup_result) && pickup_result.can_swap_for_current[0])
+                                    _unit_add_weapon_swap_for_primary_weapon, &pickup_result) && pickup_result.can_swap_for_current[0])
                                 result = true;
                         }
                     }
@@ -3399,7 +3399,7 @@ bool biped_update(long biped_index)
                             ticks = bipeds_bump_seconds_to_ticks_round(seat->turnover_time);
                     }
                     if (vehicle->vehicle.upside_down_on_ground_ticks > ticks)
-                        action_submit_event(biped_index, 20);
+                        action_submit(biped_index, _action_vehicle_exit_immediate);
                 }
                 result = true;
             }

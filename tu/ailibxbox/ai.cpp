@@ -914,7 +914,7 @@ extern "C" void ai_handle_equipment_release(long object_index, long owner_index)
             } else {
                 vehicle_set_auto_turret(object_index, -1, k_real_zero_storage, k_real_zero_storage, k_real_zero_storage, owner_index);
             }
-            action_submit_event(object_index, 19);
+            action_submit(object_index, _action_close);
         }
     }
 }

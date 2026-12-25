@@ -1450,7 +1450,7 @@ bool c_ctf_engine::verify_state() const
         if (tracker && tracker->weapon_index != NONE) {
             if (tracker->owner_player_index != NONE && tracker->owner_unit_index != NONE &&
                 ctf_player_get(tracker->owner_player_index)->configuration.host.team_index == flag_index)
-                action_submit_event(tracker->owner_unit_index, 46);
+                action_submit(tracker->owner_unit_index, _action_primary_weapon_drop);
             if (!TEST_BIT(ctf_globals_get()->flag_weapon_flags[flag_index], 0)) {
                 bool needs_update = false;
                 if (tracker->owner_unit_index != NONE) {

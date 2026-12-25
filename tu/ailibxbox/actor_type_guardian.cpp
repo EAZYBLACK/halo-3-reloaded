@@ -167,7 +167,7 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *state)
   action_request request;
   memset(&request, 0, sizeof(request));
   request.surge.phase_destination_valid = 0;
-  request.action = _action_surge;
+  request.type = _action_surge;
   request.surge.time = properties ? properties->surge_time : 1.0f;
   if (action_submit(actor->unit_index, &request)) {
     union {

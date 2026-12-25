@@ -2142,7 +2142,7 @@ extern "C" void player_control_update_player(
         if (cinematic_globals)
             cinematic_active = cinematic_globals->cinematic_in_progress;
         if (!cinematic_active &&
-            tls_director_globals()->slots[input_user_index].perspective == 0 &&
+            tls_director_globals()->director_info[input_user_index].perspective == 0 &&
             unit_index != -1 &&
             unit_can_zoom(unit_index))
         {

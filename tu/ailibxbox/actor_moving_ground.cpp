@@ -330,7 +330,7 @@ static const float k_actor_ground_jump_facing_cosine = 0.99f;
 
 
 
-static __forceinline void actor_ground_action_request_new(action_request *request, long type)
+static __forceinline void actor_ground_action_request_new(action_request *request, e_action type)
 {
     memset(request, 0, sizeof(*request));
     request->type = type;
@@ -483,7 +483,7 @@ e_movement_result actor_move_calculate_ground_movement(
             handled = true;
         }
         if (!handled && !actor->destination_orders.ground_destination() && !actor->flying && TEST_BIT(movement_props->flags, 9)) {
-            action_submit_event(actor->unit_index, 27);
+            action_submit(actor->unit_index, _action_takeoff);
             actor->flags &= ~(1 << 0);
             handled = true;
         }
@@ -492,7 +492,7 @@ e_movement_result actor_move_calculate_ground_movement(
             if (!TEST_BIT(movement_props->flags, 9) && (general_props == 0 || !TEST_BIT(general_props->flags, 1))) {
                 actor_exit_posture(actor_index);
             } else {
-                action_submit_event(actor->unit_index, 27);
+                action_submit(actor->unit_index, _action_takeoff);
             }
         }
     }
@@ -547,7 +547,7 @@ e_movement_result actor_move_calculate_ground_movement(
                             object_placement_data_new(&placement, retreat_props->backup_weapon_reference.index, actor->unit_index, 0);
                             long new_weapon_index = object_new(&placement);
                             if (new_weapon_index != -1) {
-                                has_weapon = unit_add_weapon_to_inventory(actor->unit_index, new_weapon_index, _weapon_addition_method_swap_for_primary_weapon);
+                                has_weapon = unit_add_weapon_to_inventory(actor->unit_index, new_weapon_index, _unit_add_weapon_swap_for_primary_weapon);
                             }
                         }
                     }
@@ -745,11 +745,11 @@ e_movement_result actor_move_calculate_ground_movement(
                     pathfinding_data *pf_data = pathfinding_data_get(hint_ref->m_structure_index);
                     real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, (unsigned short)hint_data->raw_data[1], real_point3d);
                     action_request hoist_request;
-                    actor_ground_action_request_new(&hoist_request, 41);
+                    actor_ground_action_request_new(&hoist_request, _action_hoist);
                     hoist_request.hoist.point = *vertex;
                     scale_vector3d(TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, hint_data->alignment_vertex, real_vector3d), -1.0f,
                         &hoist_request.hoist.alignment);
-                    ((c_interaction_target *)&hoist_request.hoist.target)->set_hint(*hint_ref);
+                    hoist_request.hoist.target.set_hint(*hint_ref);
                     if (action_submit(actor->unit_index, &hoist_request)) {
                         actor_hint_reserve(actor_index, *hint_ref, true);
                         result = _movement_complete;
@@ -862,9 +862,9 @@ e_movement_result actor_move_calculate_ground_movement(
             if (actor->order_jump_leap || actor->jump_boosted != 0) {
                 action_request request;
                 memset(&request, 0, sizeof(request));
-                actor_ground_action_request_new(&request, 31);
+                actor_ground_action_request_new(&request, _action_jump);
                 request.jump.align_facing = true;
-                request.jump_boosted = actor->jump_boosted;
+                request.jump.boosted = actor->jump_boosted;
                 if (actor->order_jump_targeted) {
                     request.jump.alignment_vector = actor->order_jump_alignment_vector;
                 } else {

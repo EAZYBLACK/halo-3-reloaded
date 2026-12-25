@@ -691,7 +691,7 @@ extern "C" bool first_person_weapon_update_visibility(long user_index, long slot
     fpw_weapon *weapon = fpw_weapon_get(fpw_first_person_get(user_index), slot_index);
     bool result = false;
     if (weapon->flags & 1) {
-        bool inside = g_director_globals->slots[user_index].perspective == 0 && ((const c_animation_manager *)&weapon->animations)->valid();
+        bool inside = g_director_globals->director_info[user_index].perspective == 0 && ((const c_animation_manager *)&weapon->animations)->valid();
         result = inside;
     }
     // match: 0x48cb88: reload the weapon flags at 0x475c9c after valid(). Keeping them in r31 grows the frame from 96 to 112 bytes.
@@ -1567,7 +1567,7 @@ struct effect_vector_field;
 // @address 0x48bcd0 handle_first_person_animation_event_callback
 extern "C" void handle_first_person_animation_event_callback(long user_index, const s_animation_event_data *event, long weapon_slot)
 {
-    if (g_director_globals->slots[user_index].perspective == 0)
+    if (g_director_globals->director_info[user_index].perspective == 0)
     {
         fpw_weapon *weapon = fpw_weapon_get(fpw_first_person_get(user_index), weapon_slot);
         long weapon_index = weapon->object_indices[2];

@@ -380,7 +380,7 @@ static __forceinline real_vector3d *biped_leap_cross_product3d(const real_vector
 // @address 0x3a3050 ?biped_leap_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result biped_leap_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_none;
+    e_motor_result result = _motor_failed;
     biped_datum *biped = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
     c_motor_program_state *motor_program_state = (c_motor_program_state *)((char *)biped + biped->unit.motor_state.offset);
     if (biped->object.havok_component_index != -1 && biped->biped.physics.m_mode == c_character_physics_component::_mode_ground
@@ -394,19 +394,19 @@ e_motor_result biped_leap_submit(long object_index, const c_motor_request *motor
         {
             real_vector3d forward;
             real_vector3d delta;
-            vector_from_points3d(&world_matrix.position, &motor_request->m_land.point, &delta);
-            if (normalize3d(biped_leap_cross_product3d_first(&motor_request->m_land.alignment, &delta, &forward)) == 0.0f)
+            vector_from_points3d(&world_matrix.position, &motor_request->m_leap.destination, &delta);
+            if (normalize3d(biped_leap_cross_product3d_first(&motor_request->m_leap.destination_normal, &delta, &forward)) == 0.0f)
             {
-                if (normalize3d(biped_leap_cross_product3d(&motor_request->m_land.alignment, &world_matrix.forward, &forward)) == 0.0f)
+                if (normalize3d(biped_leap_cross_product3d(&motor_request->m_leap.destination_normal, &world_matrix.forward, &forward)) == 0.0f)
                 {
-                    normalize3d(biped_leap_cross_product3d(&motor_request->m_land.alignment, &world_matrix.left, &forward));
+                    normalize3d(biped_leap_cross_product3d(&motor_request->m_leap.destination_normal, &world_matrix.left, &forward));
                 }
             }
             real_vector3d left;
-            biped_leap_cross_product3d(&forward, &motor_request->m_land.alignment, &left);
-            matrix4x3_rotation_from_vectors(&target_matrix, &left, &motor_request->m_land.alignment);
+            biped_leap_cross_product3d(&forward, &motor_request->m_leap.destination_normal, &left);
+            matrix4x3_rotation_from_vectors(&target_matrix, &left, &motor_request->m_leap.destination_normal);
         }
-        target_matrix.position = motor_request->m_land.point;
+        target_matrix.position = motor_request->m_leap.destination;
         leap_state->valid_destination = false;
         real_vector3d velocity;
         float speed;
@@ -430,7 +430,7 @@ e_motor_result biped_leap_submit(long object_index, const c_motor_request *motor
             {
                 real_vector3d_build_axes_from_vectors(&direction, &target_matrix.up, &arrival_axes.forward, &arrival_axes.left, &arrival_axes.up);
                 target_matrix.rotation = arrival_axes;
-                project_world_matrix_to_up_vector(&motor_request->m_land.alignment, &target_matrix, &target_matrix);
+                project_world_matrix_to_up_vector(&motor_request->m_leap.destination_normal, &target_matrix, &target_matrix);
             }
             leap_state->world_starting_matrix = world_matrix;
             leap_state->world_destination_matrix = target_matrix;
@@ -579,7 +579,7 @@ e_motor_program biped_leap_move(long object_index, class c_motor_request *)
                 result = _motor_program_climb;
             handle_leap_motor_program_exit(object_index, ground, 0.13333334f);
             memset(&request, 0, sizeof(request));
-            request.type = 34;
+            request.type = _action_leap_recovery;
             request.leap_recovery.arrival_velocity = state->recent_velocity;
             request.leap_recovery.normal = *ground;
             action_submit(object_index, &request);

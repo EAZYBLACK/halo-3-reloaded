@@ -128,13 +128,13 @@ static __forceinline long vehicle_motor_program_seconds_to_ticks(float seconds)
 e_motor_result vehicle_surge_submit(long object_index, const c_motor_request *request)
 {
     long result = 0;
-    long action = request->action;
+    long action = request->m_action;
     if (motor_task_allow(object_index, (e_action)action, 15)) {
         c_motor_task *task = motor_task_new(object_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
             vehicle_motor_program_state_get(datum)->surge_active = true;
-            task->timer_unsigned = vehicle_motor_program_seconds_to_ticks(request->m_surge.time);
+            task->timer_unsigned = vehicle_motor_program_seconds_to_ticks(request->m_surge.m_time);
             result = 2;
         }
     }
@@ -167,7 +167,7 @@ bool vehicle_surge_finished(long object_index, c_motor_task *motor_task)
 e_motor_result unit_phase_submit(long object_index, const c_motor_request *request)
 {
     long result = 0;
-    long action = request->action;
+    long action = request->m_action;
     if (motor_task_allow(object_index, (e_action)action, 15)) {
         c_motor_task *task = motor_task_new(object_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
         if (task) {
@@ -175,7 +175,7 @@ e_motor_result unit_phase_submit(long object_index, const c_motor_request *reque
             s_vehicle_phase_motor_state *state = (s_vehicle_phase_motor_state *)((char *)datum + datum->unit.motor_state.offset);
             if (state->set_program(object_index, _motor_program_phase)) {
                 state = (s_vehicle_phase_motor_state *)((char *)datum + datum->unit.motor_state.offset);
-                state->phase_ticks = (short)vehicle_motor_program_seconds_to_ticks(request->m_phase.time);
+                state->phase_ticks = (short)vehicle_motor_program_seconds_to_ticks(request->m_phase.m_time);
                 state->phase_destination = request->m_phase.destination;
                 state->initialized = true;
             }
@@ -217,21 +217,21 @@ static __forceinline void vehicle_close_go_to_last_frame_of_animation(long objec
 e_motor_result vehicle_close_submit(long object_index, const c_motor_request *motor_request)
 {
     const c_motor_request *request = (const c_motor_request *)motor_request;
-    e_motor_result result = _motor_result_none;
+    e_motor_result result = _motor_failed;
     s_vehicle_close_object *object = vehicle_close_object_get(object_index);
     s_vehicle_close_motor *state = (s_vehicle_close_motor *)((char *)object + object->unit.motor_state.offset);
     if (state->closed == 1) {
         result = _motor_immediate;
-    } else if (motor_task_recursive_start_animation(object_index, _motor_task_close, (e_action)request->action, 97, request->force())) {
+    } else if (motor_task_recursive_start_animation(object_index, _motor_task_close, (e_action)request->m_action, 97, request->force())) {
         result = _motor_persistent;
-        if (request->m_open.immediate == 1) {
+        if (request->m_close.immediate == 1) {
             vehicle_close_go_to_last_frame_of_animation(object_index, 97);
             for (long child = object->first_child_object_index; child != -1; child = vehicle_close_object_get(child)->next_object_index)
                 vehicle_close_go_to_last_frame_of_animation(child, 97);
             state->closed = 1;
             result = _motor_immediate;
         } else {
-            if (request->m_open.startup_only == 1) {
+            if (request->m_close.startup_only == 1) {
                 ((c_animation_manager *)((char *)object + object->animation.offset))->pause_state_channel(true);
                 state->closed = 1;
             } else {
@@ -250,10 +250,10 @@ e_motor_result vehicle_animation_task_submit(long object_index, const c_motor_re
     const c_motor_request *request = (const c_motor_request *)motor_request;
     bool force = request->force();
     long mode = request->m_animation.mode_name;
-    float interpolation_time = request->m_animation.interpolation;
-    long impulse = request->m_animation.animation;
-    long action = request->action;
-    e_motor_result result = _motor_result_none;
+    float interpolation_time = request->m_animation.interpolation_time;
+    long impulse = request->m_animation.animation_name;
+    long action = request->m_action;
+    e_motor_result result = _motor_failed;
     vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
     s_vehicle_motor_state *state = vehicle_motor_program_state_get(datum);
     if (motor_task_start_animation(object_index, _motor_task_animation, (e_action)action, impulse, mode, k_unit_animation_current_weapon_config, 0,
@@ -339,7 +339,7 @@ static __forceinline void vehicle_flip_set_flag(unsigned short *flags, long bit,
 // 0x38f458
 e_motor_result vehicle_flip_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_none;
+    e_motor_result result = _motor_failed;
     vehicle_datum *vehicle = vehicle_flip_object_get(object_index);
     if (vehicle->object.type == 1) {
         if (vehicle_is_flipped(object_index)) {
@@ -389,7 +389,7 @@ bool vehicle_program_activate(long object_index)
         object_set_at_rest(object_index, true);
     c_motor_request update;
     update.setup_open(_action_none, true, false);
-    if (motor_system_submit(object_index, &update) == _motor_result_none)
+    if (motor_system_submit(object_index, &update) == _motor_failed)
         motor_task_set_mode_and_state(object_index, _motor_task_default, _action_none, 1, 12, 0.0f, 1, 0, 31, false);
     return true;
 }
@@ -410,12 +410,12 @@ static __forceinline void vehicle_motor_program_open_pause(s_vehicle_close_objec
 // @address 0x3a4f78 ?vehicle_open_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result vehicle_open_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_none;
+    e_motor_result result = _motor_failed;
     s_vehicle_close_object *object = vehicle_close_object_get(object_index);
     s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
     if (state->vehicle_state == 3) {
         result = _motor_immediate;
-    } else if (motor_task_recursive_start_animation(object_index, _motor_task_open, (e_action)motor_request->action, 96, motor_request->force())) {
+    } else if (motor_task_recursive_start_animation(object_index, _motor_task_open, (e_action)motor_request->m_action, 96, motor_request->force())) {
         result = _motor_persistent;
         if (motor_request->m_open.immediate == 1) {
             vehicle_close_go_to_last_frame_of_animation(object_index, 96);

@@ -1271,8 +1271,8 @@ bool ai_swarm_creature_handle_attach(long creature_index, long unit_index)
     if (ai_allow_attachment(unit_index, &infectable) && infectable) {
         action_request attach;
         memset(&attach, 0, sizeof(attach));
-        attach.action = _action_get_infected;
-        attach.infection.target_mover_index = creature_index;
+        attach.type = _action_get_infected;
+        attach.get_infected.attacker_mover_index = creature_index;
         if (action_submit(unit_index, &attach)) {
             float minimum = 3.0f;
             float maximum = 5.0f;
@@ -1289,9 +1289,9 @@ bool ai_swarm_creature_handle_attach(long creature_index, long unit_index)
             action_request infect;
             memset(&infect, 0, sizeof(infect));
             const float &infection_time = _real_random_range(tls_random_seed(), minimum, maximum);
-            infect.action = _action_infect;
-            infect.infection.target_mover_index = unit_index;
-            infect.infection.ticks = (short)game_seconds_to_ticks_round(infection_time);
+            infect.type = _action_infect;
+            infect.infect.target_mover_index = unit_index;
+            infect.infect.ticks = (short)game_seconds_to_ticks_round(infection_time);
             if (action_submit(creature_index, &infect)) {
                 c_dialogue_event event(99, unit_index, creature_index, -1, -1, 0);
                 ai_dialogue_event(&event);

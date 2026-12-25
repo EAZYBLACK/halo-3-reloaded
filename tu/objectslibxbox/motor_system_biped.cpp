@@ -876,7 +876,7 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
                     if (motor_system_relaxation_state(closest_index) != 1 && game_can_create_additonal_ragdoll(_ragdoll_source_default))
                     {
                         c_motor_request request;
-                        request.setup_force_relaxation_state(_action_none, 2, false);
+                        request.setup_force_relaxation_state(_action_none, c_motor_request::_force_relaxation_type_start, false);
                         motor_system_submit(closest_index, &request);
                     }
                     if (motor_system_relaxation_state(closest_index) == 1)

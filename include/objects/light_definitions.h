@@ -25,7 +25,7 @@ struct light_definition {
     float light_distance_diffusion;
     float light_angular_smoothness;
     float light_angular_ambient;
-    float destroy_after;
+    float lifetime;
     char priority_near;
     char priority_far;
     char transition_bias;

@@ -422,7 +422,7 @@ void game_engine_sandbox_start_editing_object(long player_index, long variant_ob
             if (object->type == 1) {
                 long child_unit_index = -1;
                 if (unit_get_child_actor(object_index, &child_unit_index, true) != -1)
-                    action_submit_event(child_unit_index, 13);
+                    action_submit(child_unit_index, _action_vehicle_exit);
             }
             c_sandbox_engine::player_lock_object_for_edit(player_index, object_index);
             real_point3d aim_position;
@@ -784,7 +784,7 @@ extern "C" bool detach_biped_from_player(long player_index)
     object_get_origin(unit_index, &placement.position);
     long new_object = object_new(&placement);
     if (new_object != -1) {
-      action_submit_event(unit_index, 20);
+      action_submit(unit_index, _action_vehicle_exit_immediate);
       if (unit->object.parent_object_index != -1)
         object_detach(unit_index);
       unit->unit.map_editor_flags.m_storage |= 1;
@@ -2445,7 +2445,7 @@ void c_sandbox_engine::player_update(long player_index) const
       } while (child_index != -1);
       if (root_index != object_index) {
         if (headers[datum_index_to_absolute_index(root_index)].object_type == 1)
-          action_submit_event(object_index, 20);
+          action_submit(object_index, _action_vehicle_exit_immediate);
         else
           object_detach(object_index);
       }

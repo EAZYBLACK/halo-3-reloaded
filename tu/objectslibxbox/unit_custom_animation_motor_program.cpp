@@ -76,11 +76,11 @@ static __forceinline unsigned char unit_custom_animation_object_type_get(long in
 e_motor_result unit_custom_animation_play_animation_submit(long object_index, const c_motor_request *request)
 {
  long animation_index = request->m_custom_animation.animation_graph_index;
- long animation_name = request->m_custom_animation.animation_name;
+ long animation_name = request->m_custom_animation.animation_name_id;
  bool goal_flag = request->m_custom_animation.enable_looping;
  bool interpolate = request->m_custom_animation.interpolate;
- long land_index = request->m_custom_animation.object_index;
- e_motor_result result = _motor_result_failed;
+ long land_index = request->m_custom_animation.relative_object_index;
+ e_motor_result result = _motor_failed;
  if (object_index != -1 && animation_index != -1)
  {
   unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_all);
@@ -91,7 +91,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
    clear_custom = true;
   else
    clear_custom = false;
-  if (motor_task_start_custom_animation(object_index, _motor_task_play_animation, request->action, animation_index,
+  if (motor_task_start_custom_animation(object_index, _motor_task_play_animation, request->m_action, animation_index,
       animation_name, goal_flag, clear_custom) != 0)
   {
    c_unit_custom_animation_state *motor_state = (c_unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
@@ -224,7 +224,7 @@ extern "C" bool unit_custom_animation_play_animation_finished(long object_index,
 e_motor_result unit_custom_animation_stop_animation_submit(long object_index,const c_motor_request *request)
 {
  e_motor_program program=mover_default_program(object_index);
- e_motor_result result=_motor_result_failed;
+ e_motor_result result=_motor_failed;
  if(program!=_motor_program_none) {
   unit_custom_animation_motor_program_mover_set_motor_program(object_index,program);
   result=_motor_immediate;
@@ -235,10 +235,10 @@ e_motor_result unit_custom_animation_stop_animation_submit(long object_index,con
 // @address 0x3a73a8 ?unit_custom_animation_death_ping_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result unit_custom_animation_death_ping_submit(long object_index, const c_motor_request *request)
 {
- e_motor_result result = _motor_result_failed;
+ e_motor_result result = _motor_failed;
  if (unit_custom_animation_object_type_get(object_index) == 0) {
-  if (request->m_ping.type >= 3) {
-   if (motor_task_allow(object_index, request->action, 15)) {
+  if (request->m_ping.ping_type >= 3) {
+   if (motor_task_allow(object_index, request->m_action, 15)) {
     unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_state);
     e_motor_program program = mover_default_program(object_index);

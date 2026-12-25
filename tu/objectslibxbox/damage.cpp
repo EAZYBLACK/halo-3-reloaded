@@ -1018,8 +1018,8 @@ static __forceinline void damage_destroy_unit_grenades(long object_index)
 {
     s_damage_object_datum *unit = OBJECT_GET(object_index, s_damage_object_datum, 0x1003);
     if (unit->unit.weapon_drop_delay_ticks > 0) {
-        action_submit_event(object_index, 47);
-        action_submit_event(object_index, 46);
+        action_submit(object_index, _action_secondary_weapon_drop);
+        action_submit(object_index, _action_primary_weapon_drop);
         unit->unit.weapon_drop_delay_ticks = 0;
     }
 }
@@ -3201,7 +3201,7 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
                     action_request request;
                     memset(&request, 0, sizeof(request));
                     memset(&request, 0, sizeof(request));
-                    request.action = 20;
+                    request.type = _action_vehicle_exit_immediate;
                     action_submit(iterator.passenger_unit_index, &request);
                 }
             }

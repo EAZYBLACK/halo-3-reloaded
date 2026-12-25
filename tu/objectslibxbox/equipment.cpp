@@ -306,13 +306,13 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
                                 break;
                             action_request request;
                             csmemset(&request, 0, sizeof(request));
-                            request.action = action_kind;
-                            request.throw_item.spawner_object_definition_index = equipment->item.object.definition_index;
-                            request.throw_item.network_predicted = 0;
-                            request.throw_item.network_death_equipment = 0;
-                            request.throw_item.network_throw_immediate = 0;
-                            memcpy(&request.throw_item.network_aiming_origin, zero_vector, sizeof(request.throw_item.network_aiming_origin));
-                            request.throw_item.network_aiming_vector = *zero_vector;
+                            request.type = (e_action)action_kind;
+                            request.equipment.spawner_object_definition_index = equipment->item.object.definition_index;
+                            request.equipment.network_predicted = 0;
+                            request.equipment.network_death_equipment = 0;
+                            request.equipment.network_throw_immediate = 0;
+                            memcpy(&request.equipment.network_aiming_origin, zero_vector, sizeof(request.equipment.network_aiming_origin));
+                            request.equipment.network_aiming_vector = *zero_vector;
                             result = action_submit(unit_index, (const action_request *)&request);
                             use_effects = (result == 0);
                         }

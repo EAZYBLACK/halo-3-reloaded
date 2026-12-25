@@ -2590,7 +2590,7 @@ extern "C" void game_engine_update_player(long player_index)
                     break;
                 }
                 if (in_seat)
-                    action_submit_event(unit_index, 13);
+                    action_submit(unit_index, _action_vehicle_exit);
             }
         } else {
             player->in_vehicle_timer = -1;
@@ -3773,7 +3773,7 @@ void game_engine_update_global_fade_timers(float delta)
                         unit_index = player->unit_index;
                         if (unit_index == -1 && player->respawn_timer_seconds <= 0 && game_engine_player_is_playing(player_index))
                         {
-                            const unsigned int &observer_mode = g_director_globals->slots[user_index].perspective;
+                            const unsigned int &observer_mode = g_director_globals->director_info[user_index].perspective;
                             if (((1u << observer_mode) & 3u) != 0)
                                 { raise_fade = true; break; }
                         }

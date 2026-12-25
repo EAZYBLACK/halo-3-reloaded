@@ -506,7 +506,7 @@ extern "C" void cs_remove_command_script(long owner_index, long member_index)
     {
         long object_index = owner->unit_index;
         if (object_index != -1 && cl_engine_object_variant_int(object_get(object_index)) == 11)
-            action_submit_event(object_index, 2);
+            action_submit(object_index, _action_stop_custom_animation);
     }
 
     for (long *link = &owner->command_index; *link != -1; link = &command_script_get(*link)->next_cs)

@@ -1044,7 +1044,7 @@ bool looping_sound_definition_is_music(long definition_index)
 namespace {
 static __forceinline bool game_sound_first_person_spatialization(long user_index)
 {
-    return ((1 << tls_director_globals()->slots[user_index].perspective) & 3) != 0;
+    return ((1 << tls_director_globals()->director_info[user_index].perspective) & 3) != 0;
 }
 
 }

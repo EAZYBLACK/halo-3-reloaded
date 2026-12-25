@@ -21,9 +21,9 @@ typedef char effect_location_size[(sizeof(effect_location_datum) == 0x40) ? 1 : 
 typedef char effect_location_vector_offset[(offsetof(effect_location_datum, vector) == 0x34) ? 1 : -1];
 
 struct s_effect_intermediate_location {
-    short next_index;
-    c_flags_no_init<long, short, 1> flags;
-    char data[52];
+    short m_next;
+    c_flags_no_init<long, short, 1> m_flags;
+    char m_matrix[52];
 };
 struct s_location_relocated {
     long m_location_datum_index;

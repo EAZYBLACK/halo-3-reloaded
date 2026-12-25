@@ -334,7 +334,7 @@ static __forceinline t_keyframe *chud_draw_animation_keyframe_get(s_chud_animati
 extern "C" bool chud_draw_has_active_timed_slots(s_directional_damage *entries, long index)
 {
     bool result = false;
-    if (g_director_globals->slots[index].perspective == 0)
+    if (g_director_globals->director_info[index].perspective == 0)
     {
         long time = game_time_globals->time;
         for (long slot = 0; slot < 4; slot++)

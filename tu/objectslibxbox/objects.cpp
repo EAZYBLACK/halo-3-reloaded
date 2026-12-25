@@ -1423,7 +1423,7 @@ void havok_object_deactivate(long object_index)
         if (((1 << header->object_type) & 1) && motor_system_relaxation_state(object_index) == 1
             && ((biped_datum *)object)->biped.physics.m_mode == 3) {
             c_motor_request request;
-            request.setup_force_relaxation_state(_action_none, 1, false);
+            request.setup_force_relaxation_state(_action_none, c_motor_request::_force_relaxation_type_exit, false);
             motor_system_submit(object_index, &request);
         }
         if (object->havok_component_index != -1)

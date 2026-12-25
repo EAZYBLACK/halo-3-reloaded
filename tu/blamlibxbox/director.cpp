@@ -152,16 +152,16 @@ void director_update(float dt)
 {
     float maximum_dt = 0.06666667f;
     dt = dt > maximum_dt ? maximum_dt : dt;
-    g_director_globals->dt = dt;
-    if (g_director_globals->transition > k_real_zero_storage)
-        g_director_globals->transition
-            = (g_director_globals->transition - dt < k_real_zero_storage
+    g_director_globals->dtime = dt;
+    if (g_director_globals->fade_timer > k_real_zero_storage)
+        g_director_globals->fade_timer
+            = (g_director_globals->fade_timer - dt < k_real_zero_storage
                 ? k_real_zero_storage
-                : g_director_globals->transition - dt);
-    else if (g_director_globals->transition < k_real_zero_storage)
-        g_director_globals->transition
-            = (g_director_globals->transition + dt < k_real_zero_storage
-                ? g_director_globals->transition + dt
+                : g_director_globals->fade_timer - dt);
+    else if (g_director_globals->fade_timer < k_real_zero_storage)
+        g_director_globals->fade_timer
+            = (g_director_globals->fade_timer + dt < k_real_zero_storage
+                ? g_director_globals->fade_timer + dt
                 : k_real_zero_storage);
     for (long user = 0; user < 4; user++) {
         if (players_user_is_active(user)) {
@@ -459,7 +459,7 @@ __forceinline c_authored_camera::c_authored_camera() :
 void update_vtables(void)
 {
     for (long i = 0; i < 4; i++) {
-        switch (TABLE->slots[i].mode) {
+        switch (TABLE->director_info[i].mode) {
         case _director_mode_game: new (EP) c_game_director; break;
         case _director_mode_debug: new (EP) c_debug_director; break;
         case _director_mode_saved_film: new (EP) c_saved_film_director; break;
@@ -469,7 +469,7 @@ void update_vtables(void)
         default: __assume(0);
         }
         s_camera_interface *camera=CAM(i);
-        switch(TABLE->slots[i].camera_mode) {
+        switch(TABLE->director_info[i].camera_mode) {
         case _camera_mode_following: new (camera) c_following_camera; break;
         case _camera_mode_orbiting: new (camera) c_orbiting_camera; break;
         case _camera_mode_flying: new (camera) c_flying_camera; break;
@@ -635,10 +635,10 @@ bool c_director::set_camera_mode_internal(e_camera_mode camera_mode, float blend
         this->m_change_camera_pause = blend;
     }
     int screen = director_get_effective_perspective(this);
-    if (g_director_globals->slots[this->m_user_index].perspective != screen
-        || g_director_globals->slots[this->m_user_index].camera_mode != camera_mode) {
-        g_director_globals->slots[this->m_user_index].perspective = screen;
-        g_director_globals->slots[this->m_user_index].camera_mode = camera_mode;
+    if (g_director_globals->director_info[this->m_user_index].perspective != screen
+        || g_director_globals->director_info[this->m_user_index].camera_mode != camera_mode) {
+        g_director_globals->director_info[this->m_user_index].perspective = screen;
+        g_director_globals->director_info[this->m_user_index].camera_mode = camera_mode;
         long user_index = this->m_user_index;
         long slot_index = 0;
         do {
@@ -748,7 +748,7 @@ void director_set_mode(long user_index, e_director_mode mode)
         // match: 0x13a410: unreachable hint omits dead branch check
         __assume(0);
     }
-    g_director_globals->slots[index].mode = director_mode;
+    g_director_globals->director_info[index].mode = director_mode;
 }
 
 // @address 0x7e6a84 g_director_camera_init_pending
@@ -767,7 +767,7 @@ void director_initialize_for_new_map(void)
         c_director *entry = g_director_globals->directors[i].get_director();
         if (entry != 0)
             new (entry) c_game_director(i);
-        g_director_globals->slots[i].mode = _director_mode_game;
+        g_director_globals->director_info[i].mode = _director_mode_game;
         i++;
     } while (i < 4);
     director_reset();
@@ -888,8 +888,8 @@ void director_reset(void)
         if (get_director_mode(director) != _director_mode_debug)
             director_set_mode(user_index, (e_director_mode)(game_is_playback() != 0));
     }
-    g_director_globals->transition = 0.0f;
-    g_director_globals->transition_remaining = 0.0f;
+    g_director_globals->fade_timer = 0.0f;
+    g_director_globals->fade_maximum = 0.0f;
     g_camera_script_globals->mode = 0;
     g_camera_script_globals->object_index = -1;
     unsigned char scripted = *(unsigned char *)g_director_camera_scripted;
@@ -1199,12 +1199,12 @@ extern "C" void director_draw_fade_and_camera_debug(void)
         director_camera_debug_set_rectangle(&letterbox, 0, 0, (short)width, (short)height);
         real_argb_color fade_color;
         fade_color.rgb = objects_get_default_argb_white()[2].rgb;
-        float transition = g_director_globals->transition;
-        if (transition >= 0.0f && g_director_globals->transition_remaining > 0.0f) {
-            fade_color.alpha = 1.0f - transition / g_director_globals->transition_remaining;
+        float transition = g_director_globals->fade_timer;
+        if (transition >= 0.0f && g_director_globals->fade_maximum > 0.0f) {
+            fade_color.alpha = 1.0f - transition / g_director_globals->fade_maximum;
             draw_quad(&letterbox, real_argb_color_to_pixel32(&fade_color));
         } else if (transition < 0.0f) {
-            fade_color.alpha = transition / g_director_globals->transition_remaining;
+            fade_color.alpha = transition / g_director_globals->fade_maximum;
             draw_quad(&letterbox, real_argb_color_to_pixel32(&fade_color));
         }
     }

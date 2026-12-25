@@ -259,7 +259,7 @@ static __forceinline void game_engine_spawning_add_starting_weapon(long unit_ind
     if (weapon_index != -1)
     {
       if (!unit_has_weapon_definition_index(unit_index, object_get(weapon_index)->definition_index))
-        unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_silent);
+        unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_silently);
       else
         object_delete(weapon_index);
     }

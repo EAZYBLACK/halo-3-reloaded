@@ -305,7 +305,7 @@ static s_motor_task_definition g_motor_task_equipment = { _motor_task_equipment,
 static s_motor_task_definition g_motor_task_melee = { _motor_task_melee, "melee", melee_task_submit, 0, 0, 0, 0, 0 };
 static s_motor_task_definition g_motor_task_biped_stun = { _motor_task_stun, "biped_stun", biped_stun_submit, 0, 0, 0, 0, 0 };
 static s_motor_task_definition g_motor_task_biped_accelerate = { _motor_task_accelerate, "biped_accelerate", biped_accelerate_submit, 0, 0, 0, 0, 0 };
-static s_motor_task_definition g_motor_task_unit_enter = { _motor_task_enter, "unit_enter", unit_enter_submit, 0, 0, 0, 0, unit_enter_finished };
+static s_motor_task_definition g_motor_task_unit_enter = { _motor_task_unit_enter, "unit_enter", unit_enter_submit, 0, 0, 0, 0, unit_enter_finished };
 static s_motor_task_definition g_motor_task_biped_force_airborne = { _motor_task_force_airborne, "biped_force_airborne", biped_force_airborne_submit, 0, 0, 0, 0, 0 };
 static s_motor_task_definition g_motor_task_biped_force_heavy = { _motor_task_force_heavy, "biped_force_heavy", biped_force_heavy_submit, 0, 0, 0, 0, 0 };
 static s_motor_task_definition g_motor_task_weapon_draw = { _motor_task_weapon_draw, "weapon_draw", weapon_draw_submit, 0, 0, weapon_draw_event, 0, 0 };
@@ -825,7 +825,7 @@ s_motor_task_definition *c_motor_program_definition::find_task_definition(e_moto
 e_motor_result generic_motor_program_submit(long object_index, const c_motor_request *request)
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, 0x3003);
-    e_motor_result result = _motor_result_none;
+    e_motor_result result = _motor_failed;
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
     c_motor_program_definition *definition = state->definition_get();
     s_motor_task_definition *task_definition = definition->find_task_definition(request->m_task);

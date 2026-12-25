@@ -781,7 +781,7 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
                         flag = true;
                     if (flag)
                     {
-                        action_submit_event(actor->unit_index, 13);
+                        action_submit(actor->unit_index, _action_vehicle_exit);
                         *failed = true;
                     }
                 }

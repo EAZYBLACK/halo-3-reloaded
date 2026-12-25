@@ -559,11 +559,6 @@ public:
     short attempts;
     bool finished;
 };
-struct cure_jump_payload
-{
-    real_point3d position;
-    real_vector3d up;
-};
 #include "physics/collision_test_vector.h"
 #include "ai/ai_atoms.h"
 struct cure_isolation_sector { short flags; short hint_data; long first_link; };
@@ -2744,7 +2739,7 @@ short behavior_cover_peek_next(long actor_index, c_behavior_state *state, c_beha
         peek->delay = (short)cover_peek_seconds_to_ticks_round(k_behavior_cover_peek_half);
         if (actor->target_prop_index != NONE)
             actor_perception_forget_recent_damage(actor_index);
-        if (action_submit_event(actor->unit_index, 24)) {
+        if (action_submit(actor->unit_index, _action_wall_lean)) {
             global_behavior_info[68].pointer->disallowed = g_action_selection_nonce;
             memcpy(next_state, state, sizeof(c_cover_state_data));
             peek->flags |= 64;
@@ -2785,7 +2780,7 @@ bool behavior_cover_peek_perform(long actor_index, c_behavior_state *state)
             result = true;
             break;
         case 2:
-            result = action_submit_event(actor->unit_index, 25);
+            result = action_submit(actor->unit_index, _action_wall_lean_open);
             break;
         }
     }
@@ -5700,7 +5695,7 @@ bool behavior_flight_wander_activate(long actor_index, c_behavior_state *state)
 {
     flight_wander_state *flight_wander = (flight_wander_state *)state;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    action_submit_event(actor->unit_index, 0x1b);
+    action_submit(actor->unit_index, _action_takeoff);
     flight_wander->count = 0;
     behavior_actor_path_clear(actor_index);
     return true;
@@ -6321,8 +6316,8 @@ void behavior_board_deactivate(long actor_index, c_behavior_state *state)
                 long mode = -1;
                 long anim_state = -1;
                 ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&anim_state));
-                if (anim_state != 184 && !action_submit_event(unit_index, 13))
-                    action_submit_event(actor->unit_index, 20);
+                if (anim_state != 184 && !action_submit(unit_index, _action_vehicle_exit))
+                    action_submit(actor->unit_index, _action_vehicle_exit_immediate);
             }
         }
     }
@@ -6372,7 +6367,7 @@ bool behavior_board_perform(long actor_index, c_behavior_state *state)
                 data->boarded = true;
                 if (anim_state == 12) {
                     if (!data->attempted_eviction) {
-                        action_submit_event(actor->unit_index, 16);
+                        action_submit(actor->unit_index, _action_vehicle_board);
                         data->attempted_eviction = true;
                     } else if (data->melee_time != NONE &&
                         game_time_globals->time - data->melee_time >
@@ -6380,7 +6375,7 @@ bool behavior_board_perform(long actor_index, c_behavior_state *state)
                         result = false;
                     } else {
                         zeroed_action_request request;
-                        request.type = 43;
+                        request.type = _action_melee_ai;
                         request.melee_ai.melee_direction = 0;
                         request.melee_ai.align_facing = false;
                         if (action_submit(actor->unit_index, (const action_request *)&request)) {
@@ -6403,11 +6398,11 @@ bool behavior_board_perform(long actor_index, c_behavior_state *state)
             if (ai_vehicle_evaluate_seat(actor_index, data->unit_index, data->seat_index, data->airborne, &info)) {
                 if (info.within_range && info.correct_facing) {
                     zeroed_action_request request;
-                    request.type = 17;
-                    request.enter_vehicle.vehicle_index = data->unit_index;
-                    request.enter_vehicle.seat_index = data->seat_index;
-                    request.enter_vehicle.immediate = false;
-                    request.enter_vehicle.force_entry = false;
+                    request.type = _action_vehicle_enter;
+                    request.vehicle_enter.vehicle_index = data->unit_index;
+                    request.vehicle_enter.seat_index = data->seat_index;
+                    request.vehicle_enter.immediate = false;
+                    request.vehicle_enter.force_entry = false;
                     if (!action_submit(actor->unit_index, &request))
                         result = false;
                 } else {
@@ -6756,10 +6751,10 @@ short behavior_deploy_turret_next(long actor_index, c_behavior_state *state, c_b
 #endif
                 if (facing) {
                     zeroed_action_request request;
-                    request.type = 38;
-                    request.deploy.alignment_valid = data->alignment_valid;
+                    request.type = _action_deploy_turret;
+                    request.deploy_turret.alignment_valid = data->alignment_valid;
                     if (data->alignment_valid)
-                        request.deploy.alignment = data->alignment_vector;
+                        request.deploy_turret.alignment = data->alignment_vector;
                     data->turret_deployed = action_submit(actor->unit_index, &request);
                 }
             }
@@ -6780,11 +6775,11 @@ short behavior_deploy_turret_next(long actor_index, c_behavior_state *state, c_b
                     zeroed_action_request request;
                     actor_attach_to_vehicle(actor_index, data->deployed_vehicle_index, true);
                     actor_attach_to_seat(actor_index, data->deployed_vehicle_index, selected, k_real_constant_pool_zero[0], true);
-                    request.type = 17;
-                    request.enter_vehicle.vehicle_index = data->deployed_vehicle_index;
-                    request.enter_vehicle.seat_index = selected;
-                    request.enter_vehicle.immediate = false;
-                    request.enter_vehicle.force_entry = false;
+                    request.type = _action_vehicle_enter;
+                    request.vehicle_enter.vehicle_index = data->deployed_vehicle_index;
+                    request.vehicle_enter.seat_index = selected;
+                    request.vehicle_enter.immediate = false;
+                    request.vehicle_enter.force_entry = false;
                     action_submit(actor->unit_index, &request);
                 }
             }
@@ -8081,7 +8076,7 @@ bool behavior_sleep_activate(long actor_index, c_behavior_state *state)
     sleep->idle_dialogue_ticks = 0;
     zeroed_action_request request;
     request.posture.point_and_alignment_valid = false;
-    request.type = 11;
+    request.type = _action_posture;
     request.posture.mode_name = 0x390;
     request.posture.immediate = actor->first_active_time == NONE || game_time_globals->time - actor->first_active_time < game_time_seconds_to_ticks_round(0.2f);
     request.posture.use_posture_physics = false;
@@ -8500,8 +8495,8 @@ short vehicle_exit_get_impulse(long actor_index, c_behavior_state *state)
     }
     if (should_exit && actor->disallow_vehicle_exit_ticks <= 0) {
         zeroed_action_request request;
-        request.type = 13;
-        request.exit_vehicle.detach = request_exit;
+        request.type = _action_vehicle_exit;
+        request.vehicle_exit.detach = request_exit;
         action_submit(actor->unit_index, &request);
     }
     return -1;
@@ -8542,8 +8537,8 @@ short danger_vehicle_exit_get_impulse(long actor_index, c_behavior_state *state)
         }
         if (exit) {
             zeroed_action_request request;
-            request.type = 13;
-            request.exit_vehicle.detach = true;
+            request.type = _action_vehicle_exit;
+            request.vehicle_exit.detach = true;
             action_submit(actor->unit_index, &request);
         }
     }
@@ -9225,7 +9220,7 @@ bool behavior_posture_activate(long actor_index, c_behavior_state *state)
             s_posture_info *info = &k_behavior_posture_info[k_posture_variant_indices[activity][variant]];
             if (info) {
                 const float rounding = 0.5f;
-                request.type = 11;
+                request.type = _action_posture;
                 request.posture.point_and_alignment_valid = false;
                 request.posture.mode_name = info->posture_name;
                 request.posture.immediate = actor->first_active_time == NONE || game_time_globals->time - actor->first_active_time <
@@ -11787,7 +11782,7 @@ bool behavior_cover_perform(long actor_index, c_behavior_state *state)
                     actor_dialogue_prop_event(actor_index, 78, actor->target_prop_index, _prop_dialogue_state_acknowledged, NULL);
                 if (!(cover->flags & 128))
                 {
-                    action_submit_event(actor->unit_index, 61);
+                    action_submit(actor->unit_index, _action_primary_weapon_primary_reload);
                     BEHAVIOR_SET_FLAG(cover->flags, 7, true);
                 }
                 BEHAVIOR_SET_FLAG(cover->flags, 2, true);
@@ -12577,7 +12572,7 @@ bool behavior_kamikaze_perform(long actor_index, c_behavior_state *state)
                 orders.raw_path_destination_tolerance = 0.5f;
                 if (actor_move(actor_index, &orders, 0)) {
                     if (!behavior_kamikaze->started) {
-                        if (action_submit_event(actor->unit_index, 53)) {
+                        if (action_submit(actor->unit_index, _action_kamikaze)) {
                             behavior_kamikaze->started = true;
                             result = active;
                             break;
@@ -13129,7 +13124,7 @@ bool behavior_melee_leaping_charge_perform(long actor_index, c_behavior_state *b
             {
                 zeroed_action_request request;
                 csmemset(&request, 0, sizeof(request));
-                request.type = 43;
+                request.type = _action_melee_ai;
                 request.melee_ai.melee_direction = 0;
                 request.melee_ai.alignment_vector = aim.xy;
                 request.melee_ai.align_facing = true;
@@ -13342,7 +13337,7 @@ extern "C" bool behavior_perimeter_perform(long actor_index, c_behavior_state *s
                             (void)facing.j;
                             if (normalize3d(&direction) > 0.0f
                                 && direction.j * facing.j + direction.i * facing.i > 0.95f
-                                && action_submit_event(actor->unit_index, 52))
+                                && action_submit(actor->unit_index, _action_infection_spew))
                                 data->spew_allowed = false;
                         }
                     }
@@ -14322,11 +14317,11 @@ bool behavior_enter_vehicle_perform(long actor_index, c_behavior_state *state)
             if (info.correct_facing)
             {
                 zeroed_action_request request;
-                request.type = 17;
-                request.enter_vehicle.vehicle_index = actor->attached_seat_unit_index;
-                request.enter_vehicle.seat_index = actor->attached_seat_index_unsigned;
-                request.enter_vehicle.immediate = false;
-                request.enter_vehicle.force_entry = false;
+                request.type = _action_vehicle_enter;
+                request.vehicle_enter.vehicle_index = actor->attached_seat_unit_index;
+                request.vehicle_enter.seat_index = actor->attached_seat_index_unsigned;
+                request.vehicle_enter.immediate = false;
+                request.vehicle_enter.force_entry = false;
                 result = action_submit(actor->unit_index, &request);
             }
             else
@@ -14612,11 +14607,11 @@ bool behavior_cure_isolation_perform(long actor_index, c_behavior_state *state)
             if (seat.correct_facing)
             {
                 zeroed_action_request action;
-                action.type = 17;
-                action.enter_vehicle.vehicle_index = actor->attached_seat_unit_index;
-                action.enter_vehicle.seat_index = actor->attached_seat_index_unsigned;
-                action.enter_vehicle.immediate = false;
-                action.enter_vehicle.force_entry = false;
+                action.type = _action_vehicle_enter;
+                action.vehicle_enter.vehicle_index = actor->attached_seat_unit_index;
+                action.vehicle_enter.seat_index = actor->attached_seat_index_unsigned;
+                action.vehicle_enter.immediate = false;
+                action.vehicle_enter.force_entry = false;
                 action_submit(actor->unit_index, &action);
             }
             else
@@ -14703,10 +14698,9 @@ bool behavior_cure_isolation_perform(long actor_index, c_behavior_state *state)
                         real_point3d origin;
                         object_get_origin(actor->unit_index, &origin);
                         point_from_line3d(&origin, &unit->up, 1.0f, &origin);
-                        cure_jump_payload *jump = (cure_jump_payload *)action.payload;
-                        jump->up = *global_up3d;
-                        action.type = 32;
-                        jump->position = origin;
+                        action.leap.normal = *global_up3d;
+                        action.type = _action_leap_anticipation;
+                        action.leap.destination = origin;
                         action_submit(actor->unit_index, &action);
                     }
                 }
@@ -15359,7 +15353,7 @@ bool behavior_grapple_perform(long actor_index, c_behavior_state *state)
             }
             if (!motor_animation_busy(actor->unit_index)) {
                 zeroed_action_request request;
-                request.type = 43;
+                request.type = _action_melee_ai;
                 request.melee_ai.melee_direction = 0;
                 request.melee_ai.align_facing = false;
                 action_submit(actor->unit_index, &request);
@@ -15470,8 +15464,8 @@ bool behavior_vehicle_flip_perform(long actor_index, c_behavior_state *state, jo
                     // match: 0x55b938: pointer __restrict qualifier prevents alias reload
                     const joint_vehicle_flip_data *__restrict action_joint = joint_flip;
                     zeroed_action_request request;
-                    request.type = 21;
-                    request.enter_vehicle.vehicle_index = actor->unit_index;
+                    request.type = _action_vehicle_flip;
+                    request.vehicle_flip.flipper_unit_index = actor->unit_index;
                     action_submit(action_joint->vehicle_index, &request);
                 }
             }
@@ -15747,7 +15741,7 @@ bool behavior_melee_charge_perform(long actor_index, c_behavior_state *state)
             {
                 zeroed_action_request request;
                 memset(&request, 0, sizeof(request));
-                request.type = 43;
+                request.type = _action_melee_ai;
                 request.melee_ai.melee_direction = melee_direction;
                 request.melee_ai.alignment_vector = melee_vector.xy;
                 request.melee_ai.align_facing = true;

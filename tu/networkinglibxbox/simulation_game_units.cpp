@@ -90,7 +90,7 @@
 #include <ppcintrinsics.h>
 #include "objects/object_header.h"
 #include "models/model_variant_types.h"
-#include "motor/player_melee_action_state.h"
+#include "motor/mover_action_state.h"
 #include "game/materials.h"
 #include "game/game_globals.h"
 #include "game/game_globals_storage.h"
@@ -646,9 +646,9 @@ bool c_simulation_unit_entity_definition::promote_object_to_authority(long objec
     }
     if (action_executing(object_index, _action_melee_player))
     {
-        s_player_melee_action_state *control = (s_player_melee_action_state *)object_header_block_get(unit, &unit->unit.action);
-        if (control->animation != -1)
-            control->weapon_slot = false;
+        s_action_state *control = (s_action_state *)object_header_block_get(unit, &unit->unit.action);
+        if (control->player_melee_state != -1)
+            control->player_melee_prediction = false;
     }
     simulation_unit_promote_detach(object_index);
     return true;
@@ -1010,8 +1010,8 @@ bool c_simulation_vehicle_flip_event_definition::apply_game_event(long reference
             if (distance_squared3d(&vehicle->bounding_center, &unit->bounding_center) <= 16.0f) {
                 action_request request;
                 memset(&request, 0, sizeof(request));
-                request.target_index = vehicle_index;
-                request.type = 21;
+                request.vehicle_flip.flipper_unit_index = vehicle_index;
+                request.type = _action_vehicle_flip;
                 result = action_submit(unit_index, (const action_request *)&request);
             }
         }
@@ -1142,8 +1142,8 @@ bool c_simulation_unit_equipment_pickup_event_definition::apply_game_event(long 
     if (unit_index != -1 && equipment_index != -1 && unit_can_pickup_equipment(unit_index, equipment_index)) {
         action_request request;
         memset(&request, 0, sizeof(request));
-        request.target_index = equipment_index;
-        request.type = 58;
+        request.equipment_pickup.equipment_index = equipment_index;
+        request.type = _action_equipment_pickup;
         action_submit(unit_index, (const action_request *)&request);
     }
     return false;
@@ -1204,7 +1204,7 @@ bool c_simulation_unit_exit_vehicle_event_definition::apply_game_event(long refe
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (unit->object.parent_object_index != -1 && unit->object.parent_object_index == vehicle_index) {
             if (unit->unit.parent_seat_index != -1 && unit->unit.parent_seat_index == event_data->parent_seat_index) {
-                action_submit_event(unit_index, (event_data->detach_on_exit != 0) + 13);
+                action_submit(unit_index, (e_action)((event_data->detach_on_exit != 0) + _action_vehicle_exit));
                 result = true;
             }
         }
@@ -1232,7 +1232,7 @@ bool c_simulation_unit_board_vehicle_event_definition::apply_game_event(long ref
                         if (unit->object.parent_object_index == -1) {
                             board = true;
                         } else if (unit->object.parent_object_index != vehicle_index || unit->unit.parent_seat_index != event_data->boarding_seat_index) {
-                            action_submit_event(unit_index, 20);
+                            action_submit(unit_index, _action_vehicle_exit_immediate);
                             board = true;
                         }
                         if (vehicle->object.m_damage_flags.test(_object_dead_bit))
@@ -1240,18 +1240,18 @@ bool c_simulation_unit_board_vehicle_event_definition::apply_game_event(long ref
                         if (board) {
                             long occupant_index = ::unit_seat_get_occupant(vehicle_index, (short)event_data->boarding_seat_index);
                             if (occupant_index != -1 && occupant_index != unit_index)
-                                action_submit_event(occupant_index, 20);
+                                action_submit(occupant_index, _action_vehicle_exit_immediate);
                             action_request request;
                             memset(&request, 0, sizeof(request));
-                            request.type = 17;
-                            request.unit_index = vehicle_index;
-                            request.seat_index = (short)event_data->boarding_seat_index;
-                            request.immediate_entry = false;
-                            request.force_entry = false;
+                            request.type = _action_vehicle_enter;
+                            request.vehicle_enter.vehicle_index = vehicle_index;
+                            request.vehicle_enter.seat_index = (short)event_data->boarding_seat_index;
+                            request.vehicle_enter.immediate = false;
+                            request.vehicle_enter.force_entry = false;
                             action_submit(unit_index, (const action_request *)&request);
                         }
                         if (unit->object.parent_object_index == vehicle_index && unit->unit.parent_seat_index == event_data->boarding_seat_index) {
-                            action_submit_event(unit_index, 16);
+                            action_submit(unit_index, _action_vehicle_board);
                             result = true;
                         }
                     }
@@ -1286,9 +1286,9 @@ bool c_simulation_unit_enter_vehicle_event_definition::apply_game_event(long ref
                     action_request request;
                     memset(&request, 0, sizeof(request));
                     memset(&request, 0, sizeof(request));
-                    request.type = 17;
-                    request.unit_index = parent_index;
-                    request.seat_index = (short)event_data->parent_seat_index;
+                    request.type = _action_vehicle_enter;
+                    request.vehicle_enter.vehicle_index = parent_index;
+                    request.vehicle_enter.seat_index = (short)event_data->parent_seat_index;
                     result = action_submit(unit_index, (const action_request *)&request);
                 }
             }
@@ -1366,8 +1366,8 @@ bool c_simulation_unit_throw_initiate_event_definition::apply_game_event(long re
                 memset(&grenade_request, 0, sizeof(grenade_request));
                 simulation_game_units_unit_set_desired_grenade_type(unit_index, (short)event_data->grenade_definition_index);
                 memset(&grenade_request, 0, sizeof(grenade_request));
-                grenade_request.type = 56;
-                grenade_request.grenade_initiate.network_predicted = true;
+                grenade_request.type = _action_grenade;
+                grenade_request.grenade.network_predicted = true;
                 action_submit(unit_index, (const action_request *)&grenade_request);
                 result = true;
                 break;
@@ -1375,9 +1375,9 @@ bool c_simulation_unit_throw_initiate_event_definition::apply_game_event(long re
             case 1: {
                 memset(&throw_request, 0, sizeof(throw_request));
                 memset(&throw_request, 0, sizeof(throw_request));
-                throw_request.type = 57;
-                throw_request.throw_item.spawner_object_definition_index = event_data->grenade_definition_index;
-                throw_request.throw_item.network_predicted = true;
+                throw_request.type = _action_equipment;
+                throw_request.equipment.spawner_object_definition_index = event_data->grenade_definition_index;
+                throw_request.equipment.network_predicted = true;
                 action_submit(unit_index, (const action_request *)&throw_request);
                 result = true;
                 break;
@@ -1451,11 +1451,11 @@ bool c_simulation_unit_throw_release_event_definition::apply_game_event(long ref
                 memset(&grenade_request, 0, sizeof(grenade_request));
                 simulation_game_units_unit_set_desired_grenade_type(unit_index, (short)event_data->grenade_type);
                 memset(&grenade_request, 0, sizeof(grenade_request));
-                grenade_request.type = 56;
-                grenade_request.grenade_initiate.network_throw_immediate = true;
-                grenade_request.grenade_initiate.network_death_grenade = forced;
-                grenade_request.grenade_initiate.network_aiming_origin = event_data->aiming_origin;
-                grenade_request.grenade_initiate.network_aiming_vector = aim_valid ? aim_direction : event_data->aiming_vector;
+                grenade_request.type = _action_grenade;
+                grenade_request.grenade.network_throw_immediate = true;
+                grenade_request.grenade.network_death_grenade = forced;
+                grenade_request.grenade.network_aiming_origin = event_data->aiming_origin;
+                grenade_request.grenade.network_aiming_vector = aim_valid ? aim_direction : event_data->aiming_vector;
                 action_submit(unit_index, (const action_request *)&grenade_request);
                 result = true;
                 break;
@@ -1463,12 +1463,12 @@ bool c_simulation_unit_throw_release_event_definition::apply_game_event(long ref
             case 1: {
                 memset(&throw_request, 0, sizeof(throw_request));
                 memset(&throw_request, 0, sizeof(throw_request));
-                throw_request.type = 57;
-                throw_request.throw_item.spawner_object_definition_index = event_data->grenade_type;
-                throw_request.throw_item.network_throw_immediate = true;
-                throw_request.throw_item.network_death_equipment = forced;
-                throw_request.throw_item.network_aiming_origin = event_data->aiming_origin;
-                throw_request.throw_item.network_aiming_vector = aim_valid ? aim_direction : event_data->aiming_vector;
+                throw_request.type = _action_equipment;
+                throw_request.equipment.spawner_object_definition_index = event_data->grenade_type;
+                throw_request.equipment.network_throw_immediate = true;
+                throw_request.equipment.network_death_equipment = forced;
+                throw_request.equipment.network_aiming_origin = event_data->aiming_origin;
+                throw_request.equipment.network_aiming_vector = aim_valid ? aim_direction : event_data->aiming_vector;
                 action_submit(unit_index, (const action_request *)&throw_request);
                 result = true;
                 break;
@@ -1557,7 +1557,7 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
                 simulation_game_units_interrupt_action(unit_index, 63);
                 simulation_game_units_interrupt_action(unit_index, 64);
                 memset(&request, 0, sizeof(request));
-                request.type = 60;
+                request.type = _action_melee_player;
                 request.melee_player.melee_player_type = event_data->player_melee_type;
                 request.melee_player.melee_prediction_type = event_data->melee_prediction_type;
                 request.melee_player.ignore_melee_suppression_timer = true;
@@ -2310,7 +2310,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
         else
             target = 0;
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        s_player_melee_action_state *action = (s_player_melee_action_state *)object_header_block_get(unit, &unit->unit.action);
+        s_action_state *action = (s_action_state *)object_header_block_get(unit, &unit->unit.action);
         if (!unit->object.m_damage_flags.test(_object_dead_bit)) {
             long damage_definition_index = event_data->damage_definition_index;
             if (damage_definition_index == -1 || tag_try_and_get_unsafe('jpt!', damage_definition_index) != 0) {
@@ -2326,17 +2326,17 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                             break;
                     }
                     {
-                        if (!action_executing(unit_index, _action_melee_player) || action->silent == 0) {
-                            if (action->last_melee_time == -1
-                                || game_time_globals->time - action->last_melee_time >= game_seconds_to_ticks_round(0.3f)) {
+                        if (!action_executing(unit_index, _action_melee_player) || action->player_melee_resolved == 0) {
+                            if (action->last_player_melee_resolved_time == -1
+                                || game_time_globals->time - action->last_player_melee_resolved_time >= game_seconds_to_ticks_round(0.3f)) {
                                 // TU2: from determinism version 2 on, a silent melee within half a second of the last one
                                 // only lands if the player's melee recovery is under 0.2 seconds
                                 bool melee_allowed = true;
                                 if (game_globals->options.determinism_version > 1
                                     && !action_executing(unit_index, _action_melee_player)
-                                    && action->silent
-                                    && action->last_melee_time != -1
-                                    && game_time_globals->time - action->last_melee_time < game_seconds_to_ticks_round(0.5f)) {
+                                    && action->player_melee_resolved
+                                    && action->last_player_melee_resolved_time != -1
+                                    && game_time_globals->time - action->last_player_melee_resolved_time < game_seconds_to_ticks_round(0.5f)) {
                                     long minimum_recovery_ticks = game_seconds_to_ticks_round(0.2f);
                                     long melee_recovery_ticks = 0;
                                     if (unit->unit.player_index != -1)

@@ -1220,15 +1220,15 @@ void process_xsynced_effect(const s_effect_message *message)
                 s_effect_intermediate_location *last;
                 do {
                     last = &g_effect_intermediate_locations[index];
-                    index = last->next_index;
+                    index = last->m_next;
                 } while (index != -1);
-                last->next_index = (short)render_location_index;
+                last->m_next = (short)render_location_index;
             } else {
                 location->intermediate_location_index = render_location_index;
             }
-            memcpy(render_location->data, location_data->data, sizeof(render_location->data));
-            render_location->next_index = -1;
-            render_location->flags.set(0, first_person);
+            memcpy(render_location->m_matrix, location_data->data, sizeof(render_location->m_matrix));
+            render_location->m_next = -1;
+            render_location->m_flags.set(0, first_person);
         }
     }
 }
@@ -2074,15 +2074,15 @@ void effect_update_particle_locations(const effect_datum *effect, c_particle_sys
                 long render_location_index = location->intermediate_location_index;
                 while (render_location_index != -1) {
                     const s_effect_intermediate_location *render_location = &g_effect_intermediate_locations[render_location_index];
-                    if (TEST_BIT(render_location->flags.get(), 0)) {
-                        const real_matrix4x3 *render_matrix = (const real_matrix4x3 *)render_location->data;
+                    if (TEST_BIT(render_location->m_flags.get(), 0)) {
+                        const real_matrix4x3 *render_matrix = (const real_matrix4x3 *)render_location->m_matrix;
                         particle_location->m_flags &= ~0x10;
                         particle_location->set_matrix(render_matrix);
                         state_list.update_particle_location(particle_location);
                         int particle_count = particle_location_pulse(particle_location, 0.0f, &state_list);
                         particle_system->m_particle_count += particle_count;
                     }
-                    render_location_index = render_location->next_index;
+                    render_location_index = render_location->m_next;
                 }
                 real_matrix4x3 location_matrix;
                 particle_location->set_matrix(matrix
@@ -3692,7 +3692,7 @@ extern "C" void effect_submit_contrail_systems(long user_index, long pass)
 {
     if (pass == 1) {
         bool valid_user = false;
-        if (user_index != -1 && ((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
+        if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
             valid_user = true;
         long user = valid_user ? user_index : -1;
         c_data_iterator<c_contrail_system> iterator;
@@ -3765,7 +3765,7 @@ extern "C" void light_volume_systems_submit_all(int user_index, int render_pass)
     c_data_iterator<c_light_volume_system> contrail_iterator;
     if (render_pass != 1) return;
     viewer_valid = 0;
-    if (user_index != -1 && ((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
+    if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
         viewer_valid = 1;
     submit_user = ((unsigned char)viewer_valid != 0) ? user_index : -1;
     contrail_iterator.m_iterator.absolute_index = -1;
@@ -3792,7 +3792,7 @@ extern "C" void effects_render(int user_index, int render_pass)
     c_data_iterator<c_beam_system> beam_iterator;
     if (render_pass != 1 && render_pass != 3) return;
     valid_effect_user = 0;
-    if (user_index != -1 && ((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
+    if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
         valid_effect_user = 1;
     effective_user = valid_effect_user ? user_index : -1;
     beam_iterator.m_iterator.absolute_index = -1;
@@ -4883,10 +4883,10 @@ extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_e
                 long render_location_index = location->intermediate_location_index;
                 while (render_location_index != -1) {
                     const s_effect_intermediate_location *render_location = &g_effect_intermediate_locations[render_location_index];
-                    contrail_location_move_to(contrail_location, value, (const real_matrix4x3 *)render_location->data);
+                    contrail_location_move_to(contrail_location, value, (const real_matrix4x3 *)render_location->m_matrix);
                     states.set_contrail_system(record);
                     contrail_location_pulse(contrail_location, 0.0f, true, &states);
-                    render_location_index = render_location->next_index;
+                    render_location_index = render_location->m_next;
                 }
                 contrail_location_move_to(contrail_location, value, &part_to_world);
                 previous_location_index = current_location_index;

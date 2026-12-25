@@ -666,7 +666,7 @@ void cs_stop_custom_animation(long actor_index, long script_index)
         {
             if (mover_get_motor_program(unit_index) == 11)
             {
-                action_submit_event(unit_index, 2);
+                action_submit(unit_index, _action_stop_custom_animation);
             }
         }
     }
@@ -686,8 +686,8 @@ void cs_melee_direction(long actor_index, long script_index, bool blocking, long
                 action_request request;
                 ai_atom_scripting_action_request_clear(&request);
                 memset(&request, 0, sizeof(request));
-                request.action = 43;
-                request.melee.direction = (short)direction;
+                request.type = _action_melee_ai;
+                request.melee_ai.melee_direction = (short)direction;
                 action_submit(actor->unit_index, &request);
             }
         }
@@ -706,9 +706,9 @@ void cs_player_melee(long actor_index, long script_index, long type)
                 action_request request;
                 ai_atom_scripting_action_request_clear(&request);
                 memset(&request, 0, sizeof(request));
-                request.action = 60;
-                request.melee.direction = (short)((type > 0 ? type : 0) < 3 ? (type > 0 ? type : 0) : 3);
-                request.melee.target_unit_index = -1;
+                request.type = _action_melee_player;
+                request.melee_player.melee_player_type = (short)((type > 0 ? type : 0) < 3 ? (type > 0 ? type : 0) : 3);
+                request.melee_player.target_unit_index = -1;
                 action_submit(actor->unit_index, &request);
             }
         }
@@ -727,10 +727,10 @@ void cs_smash_direction(long actor_index, long script_index, bool blocking, long
             action_request request;
             ai_atom_scripting_action_request_clear(&request);
             memset(&request, 0, sizeof(request));
-            request.action = 39;
-            request.melee.direction = (short)((direction > 0 ? direction : 0) < 2 ? (direction > 0 ? direction : 0) : 2);
-            request.melee.smash_object_index = -1;
-            request.melee.smash_blind = 1;
+            request.type = _action_smash;
+            request.smash.smash_direction = (short)((direction > 0 ? direction : 0) < 2 ? (direction > 0 ? direction : 0) : 2);
+            request.smash.object_index = -1;
+            request.smash.smash_blind = 1;
             action_submit(actor->unit_index, &request);
         }
     }
@@ -765,7 +765,7 @@ void cs_start_custom_animation_internal(long actor_index, long script_index, boo
         {
             action_request request;
             ai_atom_scripting_action_request_clear(&request);
-            request.action = 1;
+            request.type = _action_custom_animation;
             request.custom_animation.animation_graph_index = animation;
             request.custom_animation.animation_name_id = variant;
             request.custom_animation.interpolate = interpolate;
@@ -849,7 +849,7 @@ void cs_posture_set(long actor_index, long script_index, long posture, bool ente
                 request.posture.point_and_alignment_valid = false;
                 request.posture.mode_name = posture;
                 request.posture.immediate = enter;
-                request.action = 11;
+                request.type = _action_posture;
                 request.posture.use_posture_physics = info->use_posture_physics;
                 if (action_submit(actor->unit_index, &request))
                 {

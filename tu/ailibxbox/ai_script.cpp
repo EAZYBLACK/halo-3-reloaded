@@ -1513,18 +1513,6 @@ static __forceinline float ai_script_points_distance_squared3d(const real_point3
     float dz = b->z - a->z;
     return dx * dx + (dz * dz + dy * dy);
 }
-static __forceinline void ai_script_action_request_new(action_request *request, long type)
-{
-    ai_script_action_request_clear(request);
-    request->action = type;
-}
-static __forceinline bool action_submit_by_type(long unit_index, long type)
-{
-    action_request request;
-    ai_script_action_request_clear(&request);
-    ai_script_action_request_new(&request, type);
-    return action_submit(unit_index, &request);
-}
 static __forceinline float ai_script_points_distance3d(const real_point3d *a, const real_point3d *b)
 {
     return sqrtf(ai_script_points_distance_squared3d(a, b));
@@ -1717,18 +1705,18 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                         if (actor->attached_seat_unit_index != NONE &&
                             actor->attached_seat_unit_index != best_unit_index &&
                             actor->attached_seat_index != best_unit_seat_index) {
-                            action_submit_by_type(actor->unit_index, force ? 20 : 13);
+                            action_submit(actor->unit_index, force ? _action_vehicle_exit_immediate : _action_vehicle_exit);
                         }
                         actor_attach_to_vehicle(best_actor_index, best_root_unit_index, true);
                         actor_attach_to_seat(best_actor_index, best_unit_index, best_unit_seat_index, 0.0f, true);
                         if (force) {
                             action_request request;
                             ai_script_action_request_clear(&request);
-                            request.action = 17;
-                            request.enter_vehicle.vehicle_index = best_unit_index;
-                            request.enter_vehicle.seat_index = best_unit_seat_index;
-                            request.enter_vehicle.immediate = true;
-                            request.enter_vehicle.force_entry = false;
+                            request.type = _action_vehicle_enter;
+                            request.vehicle_enter.vehicle_index = best_unit_index;
+                            request.vehicle_enter.seat_index = best_unit_seat_index;
+                            request.vehicle_enter.immediate = true;
+                            request.vehicle_enter.force_entry = false;
                             action_submit(actor->unit_index, &request);
                         }
                         if (ai_script_actor_has_scary_weapon(best_actor_index))
@@ -1787,8 +1775,8 @@ void ai_scripting_exit_vehicle(long ai_index, long seat)
         if (match && actor->root_vehicle_index != NONE && actor->unit_index != NONE) {
             action_request request;
             ai_script_action_request_clear(&request);
-            request.action = 13;
-            request.exit_vehicle.detach = true;
+            request.type = _action_vehicle_exit;
+            request.vehicle_exit.detach = true;
             long unit = actor->unit_index;
             ::action_submit(unit, &request);
         }

@@ -1,19 +1,6 @@
 #ifndef MOTOR_WEAPON_ACTIONS_H
 #define MOTOR_WEAPON_ACTIONS_H
 
-struct s_weapon_action_block {
-    long flags;
-    // Filler ahead of grenade_throw_state; never referenced through the weapon view (weapon_actions.cpp is the sole user).
-    unsigned short pad;
-    signed char grenade_throw_state;
-    bool immediate;
-    signed char throw_ticks;
-    signed char release_ticks;
-    signed char duration_ticks;
-    long grenade_index;
-    long grenade_type;
-};
-
 // Functions defined in tu/objectslibxbox/weapon_actions.cpp.
 
 union real_point3d;

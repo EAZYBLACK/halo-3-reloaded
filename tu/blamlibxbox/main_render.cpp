@@ -1274,7 +1274,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                 long user_index = iterator.get_user_index();
                 if (user_index != -1) {
                     long unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
-                    if (unit_index != -1 && tls_director_globals()->slots[user_index].perspective == 0) {
+                    if (unit_index != -1 && tls_director_globals()->director_info[user_index].perspective == 0) {
                         s_main_render_first_person_render_info render_info;
                         main_render_first_person_get_render_info(user_index, &render_info);
                         for (long weapon_index = 0; weapon_index < 2; weapon_index++)

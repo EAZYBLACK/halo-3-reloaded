@@ -12,7 +12,7 @@
 #include "game/extended_player_colors.h"
 #include "networking/network_utilities.h"
 #include "game/player_control_types.h"
-#include "motor/player_equipment_action_state.h"
+#include "motor/mover_action_state.h"
 #include "game/player_control_deterministic_globals.h"
 #include "game/campaign_bots_hooks.h"
 #include "math/real_constant_pool_access.h"
@@ -965,7 +965,7 @@ extern "C" void player_teleport_on_bsp_switch(long player_index, long unit_index
                 }
             }
             if (!updated)
-                action_submit_event(player->unit_index, 20);
+                action_submit(player->unit_index, _action_vehicle_exit_immediate);
         }
     }
     bool result;
@@ -1030,7 +1030,7 @@ extern "C" bool player_teleport(long player_index, long unit_index, bool telepor
     player_datum *player = player_get(player_index);
     long unit = player->unit_index;
     if (object_get(unit)->parent_object_index != NONE)
-        action_submit_event(unit, 20);
+        action_submit(unit, _action_vehicle_exit_immediate);
     real_point3d point;
     point.x = position->x + 0.0f * g_havok_constants.havok_collision_tolerance;
     point.y = position->y + 0.0f * g_havok_constants.havok_collision_tolerance;
@@ -2056,12 +2056,12 @@ bool players_arm_unit_from_persistent_campaign_data(struct s_campaign_armaments_
       grenade_index = grenade_index + 1;
     } while (grenade_index < 4);
     if (((int)primary_weapon_index != -1) && (inventory_value = ::unit_add_weapon_to_inventory(((unsigned int)unit_index), primary_weapon_index,
-        _weapon_addition_method_silent), inventory_value == '\0')) {
+        _unit_add_weapon_silently), inventory_value == '\0')) {
       ::object_delete(primary_weapon_index);
       success = false;
     }
     if (((int)backpack_weapon_index != -1) && (inventory_value = ::unit_add_weapon_to_inventory(((unsigned int)unit_index),
-        backpack_weapon_index, _weapon_addition_method_silent), inventory_value == '\0')) {
+        backpack_weapon_index, _unit_add_weapon_silently), inventory_value == '\0')) {
       ::object_delete(backpack_weapon_index);
       success = false;
     }
@@ -2414,8 +2414,8 @@ unsigned char player_handle_interaction_press(long player_index, const s_player_
         } else {
             action_request request;
             memset(&request, 0, sizeof(request));
-            request.type = 21;
-            request.unit_index = player->unit_index;
+            request.type = _action_vehicle_flip;
+            request.vehicle_flip.flipper_unit_index = player->unit_index;
             action_submit(interaction->object_index, &request);
         }
         result = true;
@@ -2495,11 +2495,11 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
                     }
                 } else {
                     memset(&seat_request, 0, sizeof(seat_request));
-                    seat_request.type = 17;
-                    seat_request.unit_index = interaction->object_index;
-                    seat_request.seat_index = seat_index;
-                    seat_request.immediate_entry = false;
-                    seat_request.force_entry = false;
+                    seat_request.type = _action_vehicle_enter;
+                    seat_request.vehicle_enter.vehicle_index = interaction->object_index;
+                    seat_request.vehicle_enter.seat_index = seat_index;
+                    seat_request.vehicle_enter.immediate = false;
+                    seat_request.vehicle_enter.force_entry = false;
                     action_submit(player->unit_index, &seat_request);
                 }
                 result = true;
@@ -2549,8 +2549,8 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         if (predicted)
             break;
         memset(&interact_request, 0, sizeof(interact_request));
-        interact_request.unit_index = player_index;
-        interact_request.type = 45;
+        interact_request.weapon_trade.player_index = player_index;
+        interact_request.type = _action_weapon_trade;
         result = action_submit(interaction->object_index, &interact_request);
         break;
     }
@@ -2576,8 +2576,8 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
             result = true;
         } else {
             memset(&pickup_request, 0, sizeof(pickup_request));
-            pickup_request.unit_index = object_index;
-            pickup_request.type = 58;
+            pickup_request.equipment_pickup.equipment_index = object_index;
+            pickup_request.type = _action_equipment_pickup;
             result = action_submit(player->unit_index, &pickup_request);
         }
         break;
@@ -3177,8 +3177,8 @@ extern "C" void player_pickup_equipment(long player_index, long equipment_index)
     object_datum *equipment = object_get(equipment_index);
     action_request request;
     memset(&request, 0, sizeof(request));
-    request.unit_index = equipment_index;
-    request.type = 58;
+    request.equipment_pickup.equipment_index = equipment_index;
+    request.type = _action_equipment_pickup;
     action_submit(player->unit_index, &request);
     equipment_definition_handle_pickup(player_index, equipment->definition_index);
     c_player_output_user_iterator iterator;
@@ -3383,8 +3383,8 @@ extern "C" void equipment_throw_move_to_hand(long object_index, bool flag)
 {
     bool create_equipment = true;
     unit_datum *unit = ((unit_datum *)object_get(object_index));
-    s_player_equipment_action_state *action = (s_player_equipment_action_state *)((char *)unit + unit->unit.action_offset);
-    if (action->interruptible == 0) {
+    s_action_state *action = (s_action_state *)((char *)unit + unit->unit.action_offset);
+    if (action->throw_predicted == 0) {
         long equipment = unit->unit.equipment_object_index;
         if (equipment != -1) {
             equipment_datum *child = (equipment_datum *)object_get(equipment);
@@ -3401,7 +3401,7 @@ extern "C" void equipment_throw_move_to_hand(long object_index, bool flag)
             for (long i = 0; i < object_count; i++) {
                 equipment_datum *candidate =
                     (equipment_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_indices[i])].datum;
-                if (candidate->item.object.definition_index == action->definition_index && candidate->item.last_inventory_unit_index == object_index) {
+                if (candidate->item.object.definition_index == action->throw_type_index && candidate->item.last_inventory_unit_index == object_index) {
                     found_object_index = object_indices[i];
                     break;
                 }
@@ -3414,8 +3414,8 @@ extern "C" void equipment_throw_move_to_hand(long object_index, bool flag)
         } else
             create_equipment = false;
     }
-    if (create_equipment && action->definition_index != -1)
-        throw_move_to_hand(object_index, action->definition_index, 0);
+    if (create_equipment && action->throw_type_index != -1)
+        throw_move_to_hand(object_index, action->throw_type_index, 0);
 }
 
 static __forceinline bool game_initializing_or_map_active()
@@ -3859,7 +3859,7 @@ bool player_try_to_drop_weapon(long player_index, bool primary)
             }
             else
             {
-                success = action_submit_event(player->unit_index, primary ? 46 : 47);
+                success = action_submit(player->unit_index, primary ? _action_primary_weapon_drop : _action_secondary_weapon_drop);
             }
         }
     }
@@ -3894,7 +3894,7 @@ bool player_try_to_put_away_weapon(long player_index, bool primary)
         if (weapon_index != NONE)
         {
             unit_weapon_pickup_result pickup_result;
-            if (unit_can_pickup_weapon(player->unit_index, weapon_index, _weapon_addition_method_none, &pickup_result)
+            if (unit_can_pickup_weapon(player->unit_index, weapon_index, _unit_add_weapon_unknown_method, &pickup_result)
                 && pickup_result.can_pick_up[weapon_set_index])
             {
                 if (game_simulation::game_is_predicted())
@@ -4171,9 +4171,9 @@ bool throw_equipment_update(long p0, e_action)
     bool result = true;
     s_object_header *header = object_header_get(p0);
     unit_datum *datum = (unit_datum *)header->datum;
-    s_player_equipment_action_state *teleport = (s_player_equipment_action_state *)((char *)datum + datum->unit.action_offset);
-    char state = teleport->active;
-    char counter = ++teleport->released;
+    s_action_state *teleport = (s_action_state *)((char *)datum + datum->unit.action_offset);
+    char state = teleport->throw_state;
+    char counter = ++teleport->throw_ticks;
     switch (state)
     {
     case 1:
@@ -4181,14 +4181,14 @@ bool throw_equipment_update(long p0, e_action)
             equipment_throw_move_to_hand(p0, 0);
         break;
     case 2:
-        if (counter >= teleport->threshold)
+        if (counter >= teleport->throw_full_power_ticks)
             equipment_throw_release(p0, 0, 0, false);
         break;
     case 3:
         if (!motor_animation_running(p0, 35))
         {
             equipment_throw_release(p0, 1, 0, false);
-            teleport->active = 0;
+            teleport->throw_state = 0;
             result = false;
         }
         break;
@@ -4288,7 +4288,7 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
     }
     if (TEST_BIT(1 << object_get_type(object_index), 2)) {
         unit_weapon_pickup_result pickup_result;
-        if (unit_can_pickup_weapon(player->unit_index, object_index, _weapon_addition_method_none, &pickup_result)
+        if (unit_can_pickup_weapon(player->unit_index, object_index, _unit_add_weapon_unknown_method, &pickup_result)
             && pickup_result.can_pick_up[0]
             && player_should_auto_pickup_weapon(player_index, object_index)) {
             if (game_simulation::game_is_predicted()) {
@@ -4296,9 +4296,9 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
             } else {
                 s_weapon_swap_request swap_request;
                 memset(&swap_request, 0, sizeof(swap_request));
-                swap_request.type = 44;
-                swap_request.weapon = object_index;
-                swap_request.mode = 3;
+                swap_request.type = _action_weapon_pickup;
+                swap_request.weapon_pickup.weapon_index = object_index;
+                swap_request.weapon_pickup.add_weapon_mode = _unit_add_weapon_as_primary_weapon;
                 action_submit(player->unit_index, &swap_request);
             }
         }
@@ -4426,7 +4426,7 @@ bool player_try_to_swap_weapons(long player_index, bool primary, const s_player_
         long weapon_index = interaction->object_index;
         unit_weapon_pickup_result pickup;
         if (((unit_datum *)object_get(weapon_index))->unit.actor_index == NONE &&
-            unit_can_pickup_weapon(player->unit_index, weapon_index, _weapon_addition_method_none, &pickup)) {
+            unit_can_pickup_weapon(player->unit_index, weapon_index, _unit_add_weapon_unknown_method, &pickup)) {
             if (!game_simulation::game_is_predicted()) {
                 long weapon_set_index = !primary;
                 unit_datum *unit = (unit_datum *)object_get(player->unit_index);
@@ -4453,9 +4453,9 @@ bool player_try_to_swap_weapons(long player_index, bool primary, const s_player_
                 } else {
                     s_weapon_swap_request swap_request;
                     memset(&swap_request, 0, sizeof(swap_request));
-                    swap_request.type = 44;
-                    swap_request.weapon = weapon_index;
-                    swap_request.mode = method;
+                    swap_request.type = _action_weapon_pickup;
+                    swap_request.weapon_pickup.weapon_index = weapon_index;
+                    swap_request.weapon_pickup.add_weapon_mode = (e_weapon_addition_method)method;
                     if (action_submit(player->unit_index, &swap_request))
                         result = true;
                 }
@@ -4664,9 +4664,9 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
             if (game_globals->options.game_simulation == 4)
                 predicted = true;
             if (!predicted)
-                exited = action_submit_event(unit_index, 16);
+                exited = action_submit(unit_index, _action_vehicle_board);
             if (!exited && TEST_BIT(action->control_flags, 28))
-                action_submit_event(unit_index, 56);
+                action_submit(unit_index, _action_grenade);
         }
         if (TEST_BIT(action->action_flags, 2) || TEST_BIT(action->action_flags, 1)) {
             bool can_exit = true;
@@ -4681,7 +4681,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
                     simulation_request_unit_exit_vehicle(unit_index, false);
                     success = true;
                 } else {
-                    success = action_submit_event(unit_index, 13);
+                    success = action_submit(unit_index, _action_vehicle_exit);
                 }
                 if (success) {
                     player_suppress_action(player_index, 0);
@@ -4756,7 +4756,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
                     request_target_index = object_index;
             }
             memset(&request, 0, sizeof(request));
-            request.type = 60;
+            request.type = _action_melee_player;
             if (lunge)
                 request.melee_player.melee_player_type = 2;
             else
@@ -4779,7 +4779,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
             if (predicted)
                 simulation_request_unit_exit_vehicle(unit_index, true);
             else
-                action_submit_event(unit_index, 14);
+                action_submit(unit_index, _action_vehicle_exit_and_detach);
         }
     }
 
@@ -4791,7 +4791,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
             action->control_flags &= ~FLAG(28);
     }
     if (TEST_BIT(action->control_flags, 28))
-        action_submit_event(unit_index, 56);
+        action_submit(unit_index, _action_grenade);
 
     long current_weapon_index = players_submit_unit_inventory_get_weapon(unit_index, ((unit_datum
         *)object_get(unit_index))->unit.current_weapon_set.weapon_indices[0]);
@@ -6585,7 +6585,7 @@ bool player_consider_weapon_interaction(long player_index, long weapon_index, s_
         && weapon_can_be_picked_up_check_for_achievement_oddball_hack(weapon_index))
     {
         unit_weapon_pickup_result pickup_result;
-        if (unit_can_pickup_weapon(player->unit_index, weapon_index, _weapon_addition_method_none, &pickup_result))
+        if (unit_can_pickup_weapon(player->unit_index, weapon_index, _unit_add_weapon_unknown_method, &pickup_result))
         {
             s_player_interaction saved_interaction = context->interaction;
             unsigned long flags = 0;
@@ -6868,13 +6868,13 @@ extern "C" void equipment_throw_release(long unit_handle, long unused, const rea
     real_point3d local_origin;
 
     unit_datum *unit_object = ((unit_datum *)object_get(unit_handle));
-    s_player_equipment_action_state *action =
-        (s_player_equipment_action_state *)((char *)unit_object + unit_object->unit.action_offset);
+    s_action_state *action =
+        (s_action_state *)((char *)unit_object + unit_object->unit.action_offset);
 
-    long source_unit_index = action->source_unit_index;
+    long source_unit_index = action->throw_object_index;
     if (source_unit_index != NONE && !object_try_and_get_and_verify_type(source_unit_index, 0xffffffff))
-        action->source_unit_index = NONE;
-    long unit_index = action->source_unit_index;
+        action->throw_object_index = NONE;
+    long unit_index = action->throw_object_index;
     if (unit_index == NONE)
         return;
 
@@ -6887,7 +6887,7 @@ extern "C" void equipment_throw_release(long unit_handle, long unused, const rea
     if (normalize3d(&horizontal_aiming) == -1.0f)
         return;
 
-    long definition_index = action->definition_index;
+    long definition_index = action->throw_type_index;
     s_equipment_definition *definition = 0;
     s_equipment_spawner_definition *seat = 0;
     if (definition_index != NONE) {
@@ -6899,15 +6899,15 @@ extern "C" void equipment_throw_release(long unit_handle, long unused, const rea
 
     players_teleport_get_position(unit_handle, unit_index, seat, &position);
 
-    if (seat && !simulation_query_local_predictive_control(unit_handle, 1) && action->interruptible == 0) {
-        long previous_unit_index = action->source_unit_index;
+    if (seat && !simulation_query_local_predictive_control(unit_handle, 1) && action->throw_predicted == 0) {
+        long previous_unit_index = action->throw_object_index;
         if (throw_move_to_hand(unit_handle, seat->spawned_object.index, 0) &&
-            previous_unit_index != action->source_unit_index)
+            previous_unit_index != action->throw_object_index)
             object_delete(previous_unit_index);
     }
 
     long actor_index = unit_object->unit.actor_index;
-    if (actor_index != NONE && actor_aim_equipment(actor_index, action->source_unit_index, &velocity)) {
+    if (actor_index != NONE && actor_aim_equipment(actor_index, action->throw_object_index, &velocity)) {
         real_vector3d planar_velocity = velocity;
         planar_velocity.k = 0.0f;
         if (normalize3d(&planar_velocity) > 0.0f) {
@@ -6992,7 +6992,7 @@ static __forceinline bool players_equipment_weapon_busy(const weapon_datum *weap
 bool throw_equipment_submit(long unit_index, const action_request *request)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
-    s_player_equipment_action_state *state = (s_player_equipment_action_state *)((char *)unit + unit->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
     long weapon_index = players_equipment_weapon_get(unit_index);
     bool result = false;
     bool allowed = false;
@@ -7012,7 +7012,7 @@ bool throw_equipment_submit(long unit_index, const action_request *request)
             weapon_blocks = weapon_busy | prevents_equipment_value;
         }
         if (!weapon_blocks) {
-            if (!TEST_BIT((unit->unit.unit_flags >> 24), 0) || request->throw_item.network_throw_immediate)
+            if (!TEST_BIT((unit->unit.unit_flags >> 24), 0) || request->equipment.network_throw_immediate)
                 allowed = true;
         }
     }
@@ -7026,47 +7026,47 @@ bool throw_equipment_submit(long unit_index, const action_request *request)
             allowed = false;
     }
     if (allowed) {
-        if (!request->throw_item.network_throw_immediate && request->throw_item.network_predicted && action_executing(unit_index, _action_equipment)) {
+        if (!request->equipment.network_throw_immediate && request->equipment.network_predicted && action_executing(unit_index, _action_equipment)) {
             c_motor_task *task = motor_task_find_by_action(unit_index, _action_equipment);
             if (task)
                 motor_system_interrupted(unit_index, task, true);
         }
-        if (request->throw_item.network_throw_immediate) {
-            action_submit_event(unit_index, 47);
+        if (request->equipment.network_throw_immediate) {
+            action_submit(unit_index, _action_secondary_weapon_drop);
             if (action_executing(unit_index, _action_equipment))
                 equipment_throw_release(unit_index, 1, 0, 0);
-            state->active = true;
-            state->released = false;
-            state->interruptible = false;
-            state->definition_index = request->throw_item.spawner_object_definition_index;
-            equipment_throw_move_to_hand(unit_index, request->throw_item.network_death_equipment);
-            equipment_throw_release(unit_index, 0, &request->throw_item.network_aiming_origin, &request->throw_item.network_aiming_vector);
+            state->throw_state = true;
+            state->throw_ticks = false;
+            state->throw_predicted = false;
+            state->throw_type_index = request->equipment.spawner_object_definition_index;
+            equipment_throw_move_to_hand(unit_index, request->equipment.network_death_equipment);
+            equipment_throw_release(unit_index, 0, &request->equipment.network_aiming_origin, &request->equipment.network_aiming_vector);
         } else if (!action_executing(unit_index, _action_equipment)) {
             c_motor_request motor_request;
-            action_submit_event(unit_index, 47);
+            action_submit(unit_index, _action_secondary_weapon_drop);
             motor_request.m_initialized = true;
-            motor_request.action = (e_action)request->action;
+            motor_request.m_action = (e_action)request->type;
             motor_request.m_task = _motor_task_equipment;
-            if (motor_system_submit(unit_index, &motor_request) != _motor_result_none) {
+            if (motor_system_submit(unit_index, &motor_request) != _motor_failed) {
                 c_animation_channel *channel = motor_animation_task_get_channel(unit_index,
-                    motor_task_find_by_action(unit_index, (e_action)request->action));
+                    motor_task_find_by_action(unit_index, (e_action)request->type));
                 float duration = channel->get_playback_duration();
                 float primary_key_time = channel->get_authored_primary_key_time();
-                state->definition_index = request->throw_item.spawner_object_definition_index;
-                state->active = true;
-                state->released = false;
-                state->interruptible = request->throw_item.network_predicted;
-                state->duration_ticks = (long)((float)game_time_globals->tick_rate * duration + 0.5f);
+                state->throw_type_index = request->equipment.spawner_object_definition_index;
+                state->throw_state = true;
+                state->throw_ticks = false;
+                state->throw_predicted = request->equipment.network_predicted;
+                state->throw_completion_ticks = (long)((float)game_time_globals->tick_rate * duration + 0.5f);
                 if (primary_key_time >= 0.0f)
-                    state->primary_key_ticks = (long)((float)game_time_globals->tick_rate * primary_key_time + 0.5f);
+                    state->throw_full_power_ticks = (long)((float)game_time_globals->tick_rate * primary_key_time + 0.5f);
                 else
-                    state->primary_key_ticks = 0;
+                    state->throw_full_power_ticks = 0;
                 if (unit->object.parent_object_index == NONE) {
                     unit_unzoom(unit_index, false);
                     first_person_weapon_handle_message(unit_index, players_equipment_weapon_get(unit_index),
                         _unit_message_throw_equipment, 0);
                 }
-                long definition_index = state->definition_index;
+                long definition_index = state->throw_type_index;
                 long references[1] = { unit_index };
                 bool predicted = false;
                 if ((unsigned long)((signed char)game_globals->options.game_simulation - 4) <= 1)

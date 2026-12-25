@@ -22,6 +22,7 @@
 #include "ai/actors.h"
 #include "motor/action_system.h"
 #include "motor/motor_animation.h"
+#include "motor/mover_action_state.h"
 #include "objects/objects.h"
 #include "ai/actor_type_pureform.h"
 #include "ai/actor_type_flood_types.h"
@@ -128,10 +129,10 @@ static __forceinline void actor_type_pureform_clear_pending_form(long actor_inde
     actor->morph.pending_form_propagate = false;
 }
 
-static __forceinline void actor_type_pureform_action_new(action_request *request, long action)
+static __forceinline void actor_type_pureform_action_new(action_request *request, e_action action)
 {
     memset(request, 0, sizeof(*request));
-    request->action = action;
+    request->type = action;
 }
 
 bool actor_morph_impl(long actor_index, e_pureform pureform, bool force, bool immediate)
@@ -143,7 +144,7 @@ bool actor_morph_impl(long actor_index, e_pureform pureform, bool force, bool im
     if (current_form != pureform) {
         if (properties && properties->morph_reference[pureform].index != actor->character_index) {
             action_request request;
-            actor_type_pureform_action_new(&request, 8);
+            actor_type_pureform_action_new(&request, _action_morph);
             request.morph.character_definition_index = properties->morph_reference[pureform].index;
             request.morph.muffin_definition_index = properties->morph_time;
             request.morph.target_form = (char)pureform;
@@ -281,18 +282,12 @@ bool actor_is_morphing(long actor_index, e_pureform *pureform, e_pureform *puref
     long unit_index = actor->unit_index;
     if (unit_index != -1 && (action_executing(unit_index, _action_morph) || action_executing(unit_index, _action_hostile_morph))) {
         unit_datum *object = (unit_datum *)datum_get<s_object_header>(object_header_data, unit_index)->object;
-        struct s_pureform_morph_action_state
-        {
-            unsigned char action_state[0x54];
-            long character_index;
-            unsigned char immediate;
-        };
-        s_pureform_morph_action_state *motor = (s_pureform_morph_action_state *)((char *)object + object->unit.action_offset);
-        long tag = motor->character_index;
+        s_action_state *motor = (s_action_state *)((char *)object + object->unit.action_offset);
+        long tag = motor->morph_character_definition_index;
         if (tag != -1 && pureform2)
             *pureform2 = character_get_form(tag);
         if (immediate)
-            *(unsigned char *)immediate = motor->immediate;
+            *(unsigned char *)immediate = motor->morph_propagate;
         result = true;
     }
     return result;
@@ -745,8 +740,8 @@ bool actor_handle_morph(long actor_index, long object_index, long character_inde
         object_set_position_direct(new_object, &origin, &forward, &up, 0, false);
         action_request request;
         memset(&request, 0, sizeof(request));
-        request.action = 9;
-        request.data[0] = (char)previous_form;
+        request.type = _action_morph_arrival;
+        request.morph_arrival.source_form = (char)previous_form;
         action_submit(new_object, &request);
         object_compute_node_matrices(new_object);
         if (object_has_muffins(object_index))

@@ -2859,16 +2859,16 @@ static __forceinline void unit_scripting_open(long unit_index)
         action_request request;
         action_request_initialize(&request);
         action_request_initialize(&request);
-        request.action = _action_open;
-        request.bytes.a = 0;
-        request.bytes.b = 0;
+        request.type = _action_open;
+        request.vehicle_open_or_close.immediate = 0;
+        request.vehicle_open_or_close.startup_only = 0;
         action_submit(unit_index, &request);
     }
 }
 static __forceinline void unit_scripting_close(long unit_index)
 {
     if (unit_index != -1) {
-        action_submit_event(unit_index, 19);
+        action_submit(unit_index, _action_close);
     }
 }
 }
@@ -2994,15 +2994,15 @@ static __forceinline bool unit_start_user_animation_loop(long unit_index, long a
     if (unit_index != -1) {
         action_request request;
         action_request_initialize(&request);
-        request.action = _action_custom_animation;
-        request.play.animation_graph_index = animation_graph;
-        request.play.animation_name_id = animation_name;
-        request.play.interpolate = interpolate;
-        request.play.relative_object_index = -1;
-        request.play.enable_looping = true;
-        request.play.alignment_and_position_valid = false;
-        request.play.hold_last_frame = false;
-        request.play.animate_to_death = false;
+        request.type = _action_custom_animation;
+        request.custom_animation.animation_graph_index = animation_graph;
+        request.custom_animation.animation_name_id = animation_name;
+        request.custom_animation.interpolate = interpolate;
+        request.custom_animation.relative_object_index = -1;
+        request.custom_animation.enable_looping = true;
+        request.custom_animation.alignment_and_position_valid = false;
+        request.custom_animation.hold_last_frame = false;
+        request.custom_animation.animate_to_death = false;
         return action_submit(unit_index, &request);
     }
     return false;
@@ -3013,15 +3013,15 @@ static __forceinline bool unit_start_user_animation_relative_loop(
     if (unit_index != -1) {
         action_request request;
         action_request_initialize(&request);
-        request.action = _action_custom_animation;
-        request.play.animation_graph_index = animation_graph;
-        request.play.animation_name_id = animation_name;
-        request.play.interpolate = interpolate;
-        request.play.relative_object_index = object_index;
-        request.play.enable_looping = true;
-        request.play.alignment_and_position_valid = false;
-        request.play.hold_last_frame = false;
-        request.play.animate_to_death = false;
+        request.type = _action_custom_animation;
+        request.custom_animation.animation_graph_index = animation_graph;
+        request.custom_animation.animation_name_id = animation_name;
+        request.custom_animation.interpolate = interpolate;
+        request.custom_animation.relative_object_index = object_index;
+        request.custom_animation.enable_looping = true;
+        request.custom_animation.alignment_and_position_valid = false;
+        request.custom_animation.hold_last_frame = false;
+        request.custom_animation.animate_to_death = false;
         return action_submit(unit_index, &request);
     }
     return false;
@@ -3029,7 +3029,7 @@ static __forceinline bool unit_start_user_animation_relative_loop(
 static __forceinline void unit_scripting_stop_custom_animation(long unit_index)
 {
     if (unit_index != -1) {
-        action_submit_event(unit_index, 2);
+        action_submit(unit_index, _action_stop_custom_animation);
     }
 }
 }
@@ -3385,7 +3385,7 @@ static __forceinline void unit_scripting_board_vehicle(long unit_index, long sea
                     unit_seat *seat = (unit_seat *)definition->seats.address;
                     do {
                         if (seat_label == seat->label) {
-                            action_submit_event(unit_index, 16);
+                            action_submit(unit_index, _action_vehicle_board);
                             break;
                         }
                         seat_index++;
@@ -3620,8 +3620,8 @@ static __forceinline short vehicle_scripting_unload(long vehicle_index, long sea
                 if (occupant_index != -1) {
                     action_request request;
                     action_request_initialize(&request);
-                    request.action = _action_vehicle_exit;
-                    request.exit_vehicle.detach = true;
+                    request.type = _action_vehicle_exit;
+                    request.vehicle_exit.detach = true;
                     if (action_submit(occupant_index, &request))
                         unloaded_count++;
                 }
@@ -3908,7 +3908,7 @@ extern "C" void unit_scripting_drop_support_weapon_evaluate(short function_index
                         (weapon_definition *)tag_get(0, weapon_object->definition_index);
                     bool flag = (definition->flags >> 13) & 1;
                     if (flag) {
-                        action_submit_event(target_index, 46);
+                        action_submit(target_index, _action_primary_weapon_drop);
                     }
                 }
             }
@@ -3923,7 +3923,7 @@ extern "C" void unit_scripting_spew_action_evaluate(short function_index, long t
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         if (arguments[0].long_value != -1) {
-            action_submit_event(arguments[0].long_value, 52);
+            action_submit(arguments[0].long_value, _action_infection_spew);
         }
         hs_return(thread_index, 0);
     }
@@ -5726,8 +5726,8 @@ static __forceinline void ai_vehicle_flip(long vehicle_index)
 {
     action_request request;
     action_request_initialize(&request);
-    request.action = _action_vehicle_flip;
-    request.update.value = -1;
+    request.type = _action_vehicle_flip;
+    request.vehicle_flip.flipper_unit_index = -1;
     action_submit(vehicle_index, &request);
 }
 }
@@ -5828,7 +5828,7 @@ void ai_scripting_wall_lean_evaluate(short function_index, long thread_index, bo
         if (actor_index != -1) {
             unsigned long offset = (actor_index & 0xffff) * sizeof(actor_datum);
             long unit_index = ((actor_datum *)((char *)actor_data->data + offset))->unit_index;
-            submitted = action_submit_event(unit_index, 24);
+            submitted = action_submit(unit_index, _action_wall_lean);
         }
         result.boolean_value = submitted;
         hs_return(thread_index, result.long_value);
@@ -14054,7 +14054,7 @@ void game_engine_give_object_ownership_to_team_evaluate(short function_index, lo
 namespace {
 static __forceinline bool director_get_camera_third_person(long user_index)
 {
-    return g_director_globals->slots[user_index].perspective == 1;
+    return g_director_globals->director_info[user_index].perspective == 1;
 }
 }
 

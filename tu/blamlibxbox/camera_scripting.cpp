@@ -944,7 +944,7 @@ extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long sc
             }
             long type_bits = 1 << object->object_type;
             if ((type_bits & 0x1003) != 0 && (type_bits & 64) == 0 && (type_bits & 0x2000) == 0) {
-                action_submit_event(object_index, 2);
+                action_submit(object_index, _action_stop_custom_animation);
                 unit_scripting_limit_lipsync_to_mouth_only(object_index, false);
             }
         }

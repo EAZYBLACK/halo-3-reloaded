@@ -1902,10 +1902,10 @@ void squad_load_in_squad(long squad_index, long destination_index)
             if (seat != -1) {
                 squads_action_request request;
                 request.type = _action_vehicle_enter;
-                request.seat.vehicle_index = selected;
-                request.seat.seat_index = seat;
-                request.immediate_entry = true;
-                request.force_entry = false;
+                request.vehicle_enter.vehicle_index = selected;
+                request.vehicle_enter.seat_index = seat;
+                request.vehicle_enter.immediate = true;
+                request.vehicle_enter.force_entry = false;
                 if (action_submit(vehicle_index, &request)) break;
             }
             target = target_object->vehicle.next_vehicle_index;
@@ -1922,8 +1922,8 @@ void squad_load_in_squad(long squad_index, long destination_index)
             vehicle_datum *root = (vehicle_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(parent)].datum;
             if (root->object.type == 1 &&
                 datum_index_to_absolute_index(root->vehicle.squad_index) != datum_index_to_absolute_index(squad_index))
-                action_submit_event(actor->unit_index,
-        20);
+                action_submit(actor->unit_index,
+        _action_vehicle_exit_immediate);
         }
         if (unit->object.parent == -1) {
             for (long target = destination->first_vehicle_index; target != -1;) {
@@ -1933,10 +1933,10 @@ void squad_load_in_squad(long squad_index, long destination_index)
                 if (seat != -1) {
                     squads_action_request request;
                     request.type = _action_vehicle_enter;
-                    request.seat.vehicle_index = selected;
-                    request.seat.seat_index = seat;
-                    request.immediate_entry = true;
-                    request.force_entry = false;
+                    request.vehicle_enter.vehicle_index = selected;
+                    request.vehicle_enter.seat_index = seat;
+                    request.vehicle_enter.immediate = true;
+                    request.vehicle_enter.force_entry = false;
                     if (action_submit(actor->unit_index, &request)) break;
                 }
                 target = target_object->vehicle.next_vehicle_index;
@@ -2411,10 +2411,10 @@ short fire_team_create(long squad_index, short fire_team_index, short location_i
                             actor_datum *actor = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(actor_index)];
                             squads_action_request request;
                             request.type = _action_vehicle_enter;
-                            request.seat.vehicle_index = vehicle_index;
-                            request.seat.seat_index = vehicle_seat_index;
-                            request.immediate_entry = true;
-                            request.force_entry = false;
+                            request.vehicle_enter.vehicle_index = vehicle_index;
+                            request.vehicle_enter.seat_index = vehicle_seat_index;
+                            request.vehicle_enter.immediate = true;
+                            request.vehicle_enter.force_entry = false;
                             if (action_submit(actor->unit_index, &request)) {
                                 vehicle_datum *vehicle = ((vehicle_datum *)object_get_and_verify_type(vehicle_index, 2));
                                 long root_vehicle_index = ai_get_root_vehicle(vehicle_index);

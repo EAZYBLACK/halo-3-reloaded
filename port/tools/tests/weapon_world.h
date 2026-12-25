@@ -223,7 +223,7 @@ long random_range(...) { std::abort(); }
 void simulation_action_weapon_state_update(long) { ++world.state_updates; }
 void simulation_action_weapon_empty_click(long) { ++world.empty; }
 void weapons_unit_interrupt_motor_task(long,int) { ++world.interrupts; }
-bool action_submit_event(long i,long action) {
+bool action_submit(long i,long action) {
     assert(i==owner && action>=61 && action<=64);
     ++world.reloads;
     return true;

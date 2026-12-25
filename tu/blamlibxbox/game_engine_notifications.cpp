@@ -469,7 +469,7 @@ void game_engine_player_rejoined(long player_index)
 extern "C" void game_engine_user_has_new_unit_index(long player_index, long object_index)
 {
     if (!game_is_playback() &&
-        ((1u << ((s_director_globals *)g_director_globals)->slots[player_index].perspective) & 3) &&
+        ((1u << ((s_director_globals *)g_director_globals)->director_info[player_index].perspective) & 3) &&
         object_index != -1) {
         ((s_game_engine_globals *)game_engine_globals)->fade_to_black_amount[player_index] = 1.0f;
         ((s_game_engine_globals *)game_engine_globals)->fade_to_black_cache_latch |= 1 << player_index;

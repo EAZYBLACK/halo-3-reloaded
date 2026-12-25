@@ -447,10 +447,10 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
         {
             action_request request;
             csmemset(&request, 0, sizeof(request));
-            request.action = 39;
-            request.melee.direction = mode;
-            request.melee.smash_object_index = path->ignorable_object_index;
-            request.melee.smash_blind = 0;
+            request.type = _action_smash;
+            request.smash.smash_direction = mode;
+            request.smash.object_index = path->ignorable_object_index;
+            request.smash.smash_blind = 0;
             bool submitted = action_submit(actor->unit_index, &request);
             ignored_obstacle_register(actor_index, path->ignorable_object_index, -1, submitted);
             actor->path.ignorable_object_flags.clear();

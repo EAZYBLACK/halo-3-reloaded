@@ -182,7 +182,7 @@ bool render_object_is_first_person(long player_index, long object_index)
     bool is_first_person = false;
     long index = object_index;
     if (index != -1 && player_index != -1) {
-        if (g_director_globals->slots[player_index].perspective == 0) {
+        if (g_director_globals->director_info[player_index].perspective == 0) {
             s_object_header *headers = (s_object_header *)object_header_data->data;
             long resolved_object_index = index;
             if (headers[datum_index_to_absolute_index(index)].object_type == 2)

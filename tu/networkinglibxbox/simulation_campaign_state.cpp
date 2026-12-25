@@ -544,7 +544,7 @@ void speak(const s_speech_message &message)
 // place in the level reserved.
 bool action_prepare(action_request *request)
 {
-    switch (request->action) {
+    switch (request->type) {
     case _action_custom_animation:
         return request->custom_animation.animation_graph_index != -1 &&
             (!request->custom_animation.alignment_and_position_valid ||
@@ -553,21 +553,20 @@ bool action_prepare(action_request *request)
         return activities_try_and_get_posture(request->posture.mode_name) != 0 && (!request->posture.point_and_alignment_valid ||
             (valid_real_point3d(&request->posture.point) && valid_real_vector3d(&request->posture.alignment)));
     case _action_ai_impulse:
-        return !request->animation.valid_alignment || valid_real_point3d(&request->animation.alignment);
+        return !request->ai_impulse.valid_alignment || valid_real_vector3d(&request->ai_impulse.alignment);
     case _action_melee_ai:
         return !request->melee_ai.align_facing || (request->melee_ai.alignment_vector.i == request->melee_ai.alignment_vector.i &&
             request->melee_ai.alignment_vector.j == request->melee_ai.alignment_vector.j);
     case _action_smash:
-        request->melee.smash_object_index = -1;
+        request->smash.object_index = -1;
         return true;
     case _action_berserk:
-        request->bytes.a = false;
+        request->berserk.stow_weapon = false;
         return true;
     case _action_vault:
     case _action_hoist:
-        request->hoist.target.object_index = -1;
-        request->hoist.target.interaction_type = -1;
-        return valid_real_point3d(&request->position) && valid_real_vector3d(&request->alignment);
+        request->hoist.target.clear();
+        return valid_real_point3d(&request->hoist.point) && valid_real_vector3d(&request->hoist.alignment);
     case _action_stop_custom_animation:
     case _action_posture_exit:
     case _action_flurry:
@@ -593,14 +592,14 @@ bool act(s_action_message message)
     action_request &request = message.request;
     if (unit->unit.player_index != -1 || unit->object.object_type == _object_type_vehicle || !action_prepare(&request))
         return true;
-    if (request.action == _action_custom_animation) {
+    if (request.type == _action_custom_animation) {
         if (!tag_index_valid('jmad', request.custom_animation.animation_graph_index))
             return true;
         const long target = message.target_entity_index == -1 ? -1 : object_from_entity(message.target_entity_index);
         request.custom_animation.relative_object_index = target != -1 && object_try_and_get_and_verify_type(target, ~0ul) ? target : -1;
     }
     const bool started = action_submit(unit_index, &request);
-    NETWORK_TRACE("S acted entity=%08lx action=%ld started=%d", message.entity_index, request.action, (int)started);
+    NETWORK_TRACE("S acted entity=%08lx action=%ld started=%d", message.entity_index, request.type, (int)started);
     return true;
 }
 
@@ -1163,7 +1162,7 @@ void simulation_campaign_state_send_action(long unit_index, const action_request
     if (message.entity_index == -1)
         return;
     message.target_entity_index = -1;
-    if (request->action == _action_custom_animation && request->custom_animation.relative_object_index != -1) {
+    if (request->type == _action_custom_animation && request->custom_animation.relative_object_index != -1) {
         const object_datum *target = (const object_datum *)object_try_and_get_and_verify_type(request->custom_animation.relative_object_index, ~0ul);
         if (target && target->gamestate_index != -1)
             message.target_entity_index = entity_from_gamestate(target->gamestate_index);
@@ -1171,7 +1170,7 @@ void simulation_campaign_state_send_action(long unit_index, const action_request
     message.header.in_sequence = true;
     message.header.identifier = k_action_identifier;
     message.game_instance = tls_game_globals()->options.game_instance;
-    NETWORK_TRACE("S action tick=%ld entity=%08lx action=%ld", game_time_get(), message.entity_index, request->action);
+    NETWORK_TRACE("S action tick=%ld entity=%08lx action=%ld", game_time_get(), message.entity_index, request->type);
     send_moment(world, &message, sizeof(message));
 }
 

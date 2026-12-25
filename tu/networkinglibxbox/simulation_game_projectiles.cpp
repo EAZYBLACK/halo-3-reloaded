@@ -240,7 +240,7 @@ long c_simulation_vehicle_entity_definition::create_object(long p1, const void *
       unsigned char flag = (((const vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(thing->object_definition_index)].definition)->flags
         >> 13) & 1;
       if (flag)
-        action_submit_event(result, 19);
+        action_submit(result, _action_close);
     }
   }
   return result;

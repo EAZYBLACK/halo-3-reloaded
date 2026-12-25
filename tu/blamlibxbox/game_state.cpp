@@ -1435,8 +1435,8 @@ extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_pro
                 c_saved_film_director *director = static_cast<c_saved_film_director *>(g->directors[user].get_director());
                 director->m_speed_controlled_by_trigger = false;
                 float f0 = -g_camera_globals.saved_film_rewind_fade_in_time;
-                g->transition = f0;
-                g->transition_remaining = f0;
+                g->fade_timer = f0;
+                g->fade_maximum = f0;
             }
         }
     }

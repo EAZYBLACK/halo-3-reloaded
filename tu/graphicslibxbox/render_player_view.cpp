@@ -250,7 +250,7 @@ extern "C" void particle_system_begin_view(int particle_user)
     for (long list_index = 0; list_index < 4; list_index++)
         g_particle_system_lists[list_index].count = 0;
     valid_user = 0;
-    if (particle_user != -1 && g_director_globals->slots[particle_user].perspective == 0)
+    if (particle_user != -1 && g_director_globals->director_info[particle_user].perspective == 0)
         valid_user = 1;
     filtered_user = valid_user ? particle_user : -1;
     iteration_state.iterator.absolute_index = -1;
@@ -1454,7 +1454,7 @@ extern "C" void player_view_render_lightmap_shadows(c_player_view *p0)
         long r = p0->view_index;
         long unit_index = -1;
         s_director_globals *g = g_director_globals;
-        if (g->slots[r].perspective == 0)
+        if (g->director_info[r].perspective == 0)
         {
             long first_person_unit_index = -1;
             if (r != -1)
@@ -1938,7 +1938,7 @@ void c_player_view::render_first_person()
 
         long user = view_index;
         s_director_globals *g = g_director_globals;
-        if (user != -1 && g->slots[user].perspective == 0)
+        if (user != -1 && g->director_info[user].perspective == 0)
         {
             long unit = player_mapping_globals->output_user_unit_mapping[user];
             if (unit != -1)
@@ -2531,7 +2531,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
 
     long user_index = view->view_index;
     s_director_globals *director_globals = (s_director_globals *)g_director_globals;
-    if (user_index != -1 && director_globals->slots[user_index].perspective == 0)
+    if (user_index != -1 && director_globals->director_info[user_index].perspective == 0)
     {
         long player_index = player_mapping_globals->output_user_unit_mapping[user_index];
         if (player_index != -1)

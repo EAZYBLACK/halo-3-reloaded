@@ -75,17 +75,17 @@ static __forceinline mover_datum *posture_object_datum_get(long index) {
 // @address 0x3a4800 external_biped_posture_submit
 e_motor_result external_biped_posture_submit(long object_index,const c_motor_request *request)
 {
-    real_point3d position=request->m_posture.position;
-    real_vector3d forward=request->m_posture.alignment;
-    long posture=request->m_posture.mode_name;
-    bool instant=request->m_posture.immediate;
-    bool exit=request->m_posture.use_posture_physics;
+    real_point3d position=request->m_posture.m_point;
+    real_vector3d forward=request->m_posture.m_alignment;
+    long posture=request->m_posture.m_mode_name;
+    bool instant=request->m_posture.m_immediate;
+    bool exit=request->m_posture.m_use_posture_physics;
     mover_datum *biped=posture_object_datum_get(object_index);
     long mode=instant?12:84;
-    e_motor_result result=_motor_result_failed;
+    e_motor_result result=_motor_failed;
     if(posture!=-1) {
         if(instant) {
-            if(request->force()||motor_task_allow(object_index,(e_action)request->action,15)) {
+            if(request->force()||motor_task_allow(object_index,(e_action)request->m_action,15)) {
                 if(motor_animation_set_posture(object_index,mode,posture,exit,&position,&forward,0)) {
                     result=_motor_immediate;
                     mover_datum *object=posture_object_datum_get(object_index);
@@ -98,14 +98,14 @@ e_motor_result external_biped_posture_submit(long object_index,const c_motor_req
             }
         } else {
             bool finished;
-            if (motor_task_set_posture(object_index, _motor_task_posture, (e_action)request->action, mode, posture, exit, &position, &forward,
+            if (motor_task_set_posture(object_index, _motor_task_posture, (e_action)request->m_action, mode, posture, exit, &position, &forward,
                     15, request->force(), &finished))
                 result = _motor_persistent;
             else if(finished) result=_motor_immediate;
         }
-        if(result!=_motor_result_failed) {
+        if(result!=_motor_failed) {
             void *state=(char*)biped+biped->motor_state.offset;
-            if(!((c_motor_program_state*)state)->set_program(object_index,_motor_program_posture)) result=_motor_result_failed;
+            if(!((c_motor_program_state*)state)->set_program(object_index,_motor_program_posture)) result=_motor_failed;
         }
     }
     return result;

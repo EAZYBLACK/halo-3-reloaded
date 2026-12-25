@@ -2780,7 +2780,7 @@ void actor_customize_unit(
         object_placement_data_new(&placement, primary_weapon_index, unit_index, 0);
         long weapon_index = object_new(&placement);
         if (weapon_index != -1) {
-            if (unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_silent))
+            if (unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_silently))
                 actor_customize_weapon(character_index, weapon_index);
             else
                 object_delete(weapon_index);
@@ -2794,7 +2794,7 @@ void actor_customize_unit(
             character_general_properties *general_properties = character_definition_general_properties_get(character_index);
             if (!((general_properties->flags & 4) != 0 &&
                     unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_as_secondary_weapon)) &&
-                !unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_silent))
+                !unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_silently))
                 object_delete(weapon_index);
             else
                 actor_customize_weapon(character_index, weapon_index);
@@ -3578,8 +3578,8 @@ static __forceinline void actors_new_clear_action(c_ai_action *action)
 static __forceinline void actors_new_clear_interaction(c_interaction_target *target)
 {
     memset(target, 0, sizeof(*target));
-    target->object_index = 0xffff;
-    target->object_interaction = 0;
+    target->m_object_index = 0xffff;
+    target->m_object_interaction = 0;
 }
 static __forceinline void actors_new_clear_pending_form(long actor_index)
 {
@@ -3982,9 +3982,9 @@ static __forceinline long actors_place_inventory_weapon(long unit_index, short i
 static __forceinline real_point3d *actors_place_origin(real_point3d *(*const &get)(long, real_point3d *), const long &index,
     action_request *request)
 {
-    request->action = 28;
-    request->motion.perch_type = 0;
-    return get(index, &request->motion.point);
+    request->type = _action_perch;
+    request->perch.perch_type = 0;
+    return get(index, &request->perch.point);
 }
 static unsigned long *actors_place_random_seed_address()
 {
@@ -4056,7 +4056,7 @@ long actor_place(long character_index, short squad_index, short fire_team_index,
                         action_request request = {};
                         bool marker = false;
                         ai_resurrect_get_marker(unit_index, 0, &marker);
-                        request.action = 5;
+                        request.type = _action_resurrect;
                         request.resurrect.thrash_ticks = TLS_GAME_TIME_GLOBALS->tick_rate;
                         request.resurrect.type = marker ? 3 : 4;
                         if (!action_submit(unit_index, &request)) break;
@@ -4222,7 +4222,7 @@ long actor_place(long character_index, short squad_index, short fire_team_index,
                         if (force_airborne) {
                             action_request request = {};
                             actors_place_origin(object_get_origin, actor->unit_index, &request);
-                            object_get_orientation(actor->unit_index, 0, &request.motion.alignment);
+                            object_get_orientation(actor->unit_index, 0, &request.perch.alignment);
                             action_submit(unit_index, &request);
                         }
                     }

@@ -58,13 +58,8 @@ struct _biped_datum {
     real_vector2d pivot_fixup;
     real_matrix4x3 left_foot_target;
     real_matrix4x3 right_foot_target;
-    union {
-        struct {
-            real_point3d leap_destination;                  // (leap_anticipation_submit)
-            real_vector3d leap_destination_normal;
-        };
-        real_vector3d leap_arrival_velocity;                // (leap_anticipation_finished)
-    };
+    real_point3d leap_destination;
+    real_vector3d leap_destination_normal;
     union {
         struct {
             real_matrix4x3 camera_a;

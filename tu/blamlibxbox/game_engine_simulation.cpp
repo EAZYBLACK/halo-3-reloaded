@@ -589,7 +589,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                 }
             }
         }
-        if (play_sounds && ((1 << tls_director_globals()->slots[perspective].perspective) & 3u) != 0
+        if (play_sounds && ((1 << tls_director_globals()->director_info[perspective].perspective) & 3u) != 0
 #if !defined(_XBOX) || defined(__clang__)
             && !campaign_bot_user(perspective)
 #endif

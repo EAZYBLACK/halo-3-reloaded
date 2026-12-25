@@ -75,9 +75,9 @@ static __forceinline bool creature_ground_motor_program_airborne(const creature_
 // 0x392218
 e_motor_result infect_task_submit(long object_index, const c_motor_request *motor_request)
 {
-  e_motor_result result = _motor_result_failed;
+  e_motor_result result = _motor_failed;
 bool force = motor_request->force();
-c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_task)motor_request->m_task, (e_action)motor_request->action,
+c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_task)motor_request->m_task, (e_action)motor_request->m_action,
     226, 0x255, 0.1f, 15, 0, 29, force);
   if (motor_task != 0)
   {
@@ -99,7 +99,7 @@ c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_
       object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
     }
     motor_task->object_index = motor_request->m_infect.target_mover_index;
-    motor_task->timer_unsigned = motor_request->m_infect.ticks;
+    motor_task->timer_unsigned = motor_request->m_infect.m_ticks;
     result = _motor_persistent;
   }
   return result;
@@ -108,13 +108,13 @@ c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_
 static __forceinline void creature_ground_motor_program_infect_request(action_request *request, const biped_definition *definition)
 {
   memset(request, 0, sizeof(*request));
-  request->action = 4;
-  request->initial_animation.character_definition_index = definition->reanimation_character.index;
-  request->initial_animation.muffin_definition_index = definition->muffin_reference.index;
-  request->initial_animation.propagate = false;
-  request->initial_animation.morph_to_pending = false;
-  request->initial_animation.target_form = -1;
-  request->initial_animation.hostile = true;
+  request->type = _action_hostile_morph;
+  request->morph.character_definition_index = definition->reanimation_character.index;
+  request->morph.muffin_definition_index = definition->muffin_reference.index;
+  request->morph.propagate = false;
+  request->morph.morph_to_pending = false;
+  request->morph.target_form = -1;
+  request->morph.hostile = true;
 }
 // @address 0x3a8260 ?infect_task_update@@YA_NJPAVc_motor_task@@@Z
 bool infect_task_update(long object_index, c_motor_task *task)
@@ -169,21 +169,21 @@ bool infect_task_interrupted(long object_index, c_motor_task *motor_task)
   motor_task_interrupt(task_object_index, 15, 0);
   c_motor_request request;
   request.set_force(false);
-  request.action = _action_none;
-  request.m_weapon_draw.to_weapon_up = true;
-  request.m_weapon_draw.immediate = true;
+  request.m_action = _action_none;
+  request.m_weapon_draw.m_to_weapon_up = true;
+  request.m_weapon_draw.m_immediate = true;
   request.m_initialized = true;
   request.m_task = _motor_task_weapon_draw;
   motor_system_submit(motor_task->object_index, &request);
   action_request submit;
   memset(&submit, 0, sizeof(submit));
-  submit.action = 7;
-  submit.motor.has_vector = true;
-  submit.motor.incoming_direction.i = target->object.forward.i * -1.0f;
-  submit.motor.incoming_direction.j = target->object.forward.j * -1.0f;
-  submit.motor.incoming_direction.k = target->object.forward.k * -1.0f;
-  submit.motor.incoming_direction_valid = true;
-  submit.motor.ping_type = 2;
+  submit.type = _action_ping;
+  submit.ping.damage_part = 1;
+  submit.ping.incoming_direction.i = target->object.forward.i * -1.0f;
+  submit.ping.incoming_direction.j = target->object.forward.j * -1.0f;
+  submit.ping.incoming_direction.k = target->object.forward.k * -1.0f;
+  submit.ping.incoming_direction_valid = true;
+  submit.ping.ping_type = 2;
   action_submit(motor_task->object_index, &submit);
   return true;
 }
@@ -317,7 +317,7 @@ void creature_update_turning(long object_index)
   creature_datum *creature = creature_ground_motor_program_get(object_index);
   _creature_definition *definition =
       TAG_GET('crea', _creature_definition, creature->object.definition_index);
-  if (!motor_animation_resource_busy(object_index, _motor_resource_base))
+  if (!motor_animation_resource_busy(object_index, _motor_resource_state))
   {
     float velocity = definition->turning_velocity_maximum;
     float acceleration = definition->turning_acceleration_maximum;

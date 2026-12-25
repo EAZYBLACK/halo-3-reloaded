@@ -118,7 +118,7 @@
 #include "objects/crate_definitions.h"
 #include "interface/chud/chud_persistent_global_data.h"
 #include "interface/chud/chud_user_data_types.h" // (the HUD line a bot answers an order with)
-#include "motor/player_equipment_action_state.h"
+#include "motor/mover_action_state.h"
 #include "physics/physics_constants_globals.h"
 
 // The game's own motion tracker test (see the motion tracker section below).
@@ -5209,10 +5209,10 @@ static bool bot_radar_shows(long unit_index, const real_point3d &my_pos, float r
     const unit_datum *u = (const unit_datum *)unit;
     if (u->unit.primary_fire_timer || u->unit.secondary_fire_timer)
         return true; // fired in the last third of a second
-    const s_player_equipment_action_state *act = (u->unit.action.offset > 0 &&
-        u->unit.action.size >= (short)sizeof(s_player_equipment_action_state))
-        ? (const s_player_equipment_action_state *)((const char *)unit + u->unit.action.offset) : 0;
-    if (act && act->active != 0 && act->active != 3)
+    const s_action_state *act = (u->unit.action.offset > 0 &&
+        u->unit.action.size >= (short)sizeof(s_action_state))
+        ? (const s_action_state *)((const char *)unit + u->unit.action.offset) : 0;
+    if (act && act->throw_state != 0 && act->throw_state != 3)
         return true; // in the middle of an action
     if (object_velocity_exceeds_threshold(unit_index))
         return true;

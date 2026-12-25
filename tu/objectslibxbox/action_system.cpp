@@ -217,13 +217,13 @@ bool action_submit(long index, const action_request *request)
     return result;
 }
 
-static __forceinline void event_new(action_request *event, long type)
+static __forceinline void event_new(action_request *event, e_action type)
 {
     memset(event, 0, sizeof(*event));
     event->type = type;
 }
 
-extern "C" bool action_submit_event(long index, long type)
+bool action_submit(long index, e_action type)
 {
     action_request event;
     memset(&event, 0, sizeof(event));
@@ -273,11 +273,11 @@ extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_ind
         break;
     }
     case _unit_message_weapon_overheating:
-        action_submit_event(unit_index,
+        action_submit(unit_index,
             parameter ? _action_secondary_weapon_overheat_enter : _action_primary_weapon_overheat_enter);
         break;
     case _unit_message_overheat_exit:
-        action_submit_event(unit_index,
+        action_submit(unit_index,
             parameter ? _action_secondary_weapon_overheat_exit : _action_primary_weapon_overheat_exit);
         break;
     }
@@ -293,12 +293,12 @@ extern "C" bool ai_scripting_biped_morph(long object_index)
             if (definition->reanimation_character.index != -1) {
                 action_request request;
                 event_new(&request, _action_hostile_morph);
-                request.initial_animation.character_definition_index = definition->reanimation_character.index;
-                request.initial_animation.muffin_definition_index = definition->muffin_reference.index;
-                request.initial_animation.propagate = false;
-                request.initial_animation.morph_to_pending = false;
-                request.initial_animation.target_form = -1;
-                request.initial_animation.hostile = true;
+                request.morph.character_definition_index = definition->reanimation_character.index;
+                request.morph.muffin_definition_index = definition->muffin_reference.index;
+                request.morph.propagate = false;
+                request.morph.morph_to_pending = false;
+                request.morph.target_form = -1;
+                request.morph.hostile = true;
                 action_submit(object_index, &request);
             }
         }

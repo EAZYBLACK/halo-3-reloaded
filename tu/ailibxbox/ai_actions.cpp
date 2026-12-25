@@ -440,9 +440,9 @@ bool actor_exit_posture(long actor_index)
     if (actor->unit_index != -1)
     {
         memset(&request, 0, sizeof(request));
-        request.action = 12;
-        request.bytes.a = actor->state_mode < 4 ? 1 : 0;
-        request.bytes.b = actor->active == 0 ? 1 : 0;
+        request.type = _action_posture_exit;
+        request.posture_exit.patrol_exit = actor->state_mode < 4 ? 1 : 0;
+        request.posture_exit.immediate = actor->active == 0 ? 1 : 0;
         result = action_submit(actor->unit_index, &request);
     }
     return result;
@@ -578,7 +578,7 @@ long actor_resurrect(long unit_index, short team, short resurrect_type, short sq
             }
             action_request request;
             memset(&request, 0, sizeof(request));
-            request.action = 5;
+            request.type = _action_resurrect;
             request.resurrect.thrash_ticks = (short)game_seconds_integer_to_ticks(3);
             request.resurrect.type = resurrect_type;
             if (action_submit(unit_index, &request)) {
@@ -638,7 +638,7 @@ extern "C" void actor_berserk(long actor_index, bool berserk, bool latch)
                         object_placement_data placement;
                         object_placement_data_new(&placement, charge->berserk_weapon.index, actor->unit_index, 0);
                         object_index = object_new(&placement);
-                        if (object_index != -1 && !unit_add_weapon_to_inventory(actor->unit_index, object_index, _weapon_addition_method_silent))
+                        if (object_index != -1 && !unit_add_weapon_to_inventory(actor->unit_index, object_index, _unit_add_weapon_silently))
                         {
                             object_delete(object_index);
                             object_index = -1;
@@ -699,7 +699,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                 if (posture)
                 {
                     memset(&request1, 0, sizeof(request1));
-                    request1.action = 11;
+                    request1.type = _action_posture;
                     request1.posture.mode_name = m_posture_name;
                     request1.posture.immediate = false;
                     request1.posture.use_posture_physics = posture->use_posture_physics;
@@ -721,19 +721,19 @@ e_ai_action_result c_ai_action::execute(long actor_index)
             if (actor->unit_index != -1)
             {
                 memset(&request2, 0, sizeof(request2));
-                request2.action = 24 + (m_corner.m_open != 0);
-                request2.vectors.value = m_corner.m_corner_type;
+                request2.type = m_corner.m_open ? _action_wall_lean_open : _action_wall_lean;
+                request2.wall_lean.corner_type = m_corner.m_corner_type;
                 if (m_point_valid && m_alignment.direction_type != -1)
                 {
-                    ai_point_get_position(&m_point, &request2.vectors.position);
-                    m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &request2.vectors.velocity, 0, 0);
+                    ai_point_get_position(&m_point, &request2.wall_lean.point);
+                    m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &request2.wall_lean.alignment, 0, 0);
                     ai_reference_frame_transform_vector(
-                        m_point.reference_frame(), &request2.vectors.velocity, &request2.vectors.velocity);
+                        m_point.reference_frame(), &request2.wall_lean.alignment, &request2.wall_lean.alignment);
                 }
                 else
                 {
-                    request2.vectors.position = actor->position.body_position;
-                    memcpy(&request2.vectors.velocity, &actor->facing_vector, sizeof(actor->facing_vector));
+                    request2.wall_lean.point = actor->position.body_position;
+                    memcpy(&request2.wall_lean.alignment, &actor->facing_vector, sizeof(actor->facing_vector));
                 }
                 if (action_submit(actor->unit_index, &request2))
                     result = _ai_action_finished;
@@ -743,11 +743,11 @@ e_ai_action_result c_ai_action::execute(long actor_index)
             if (m_point_valid && m_alignment.direction_type != -1)
             {
                 memset(&request3, 0, sizeof(request3));
-                request3.action = 28;
-                request3.motion.perch_type = 0;
-                if (m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &request3.motion.alignment, 0, 0))
+                request3.type = _action_perch;
+                request3.perch.perch_type = 0;
+                if (m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &request3.perch.alignment, 0, 0))
                 {
-                    ai_point_get_position(&m_point, &request3.motion.point);
+                    ai_point_get_position(&m_point, &request3.perch.point);
                     if (action_submit(actor->unit_index, &request3))
                         result = _ai_action_finished;
                 }
@@ -756,9 +756,9 @@ e_ai_action_result c_ai_action::execute(long actor_index)
         case 4:
         {
             memset(&request4, 0, sizeof(request4));
-            request4.action = 30;
-            ai_point_get_position(&m_point, &request4.vectors.position);
-            memcpy(&request4.vectors.velocity, &actor->facing_vector, sizeof(actor->facing_vector));
+            request4.type = _action_land;
+            ai_point_get_position(&m_point, &request4.land.point);
+            memcpy(&request4.land.alignment, &actor->facing_vector, sizeof(actor->facing_vector));
             if (action_submit(actor->unit_index, &request4))
                 result = _ai_action_finished;
             break;
@@ -857,8 +857,8 @@ bool process_pending_ground_actions(long actor_index)
                 {
                     action_request request;
                     csmemset(&request, 0, sizeof(request));
-                    request.action = 36;
-                    request.immediate = unit_get_current_backpack_weapon(actor->unit_index) == NONE && actor_has_ranged_weapon(actor_index);
+                    request.type = _action_berserk;
+                    request.berserk.stow_weapon = unit_get_current_backpack_weapon(actor->unit_index) == NONE && actor_has_ranged_weapon(actor_index);
                     if (action_submit(actor->unit_index, &request))
                     {
                         ai_actions_actor_scream(actor_index, 30);
@@ -878,7 +878,7 @@ bool process_pending_ground_actions(long actor_index)
         {
             if (actor->desired_stowed)
             {
-                action_submit_event(actor->unit_index, 50);
+                action_submit(actor->unit_index, _action_stow);
                 actor->stowed = true;
             }
             else
@@ -898,8 +898,8 @@ bool process_pending_ground_actions(long actor_index)
                 {
                     action_request request;
                     csmemset(&request, 0, sizeof(request));
-                    request.immediate = !actor_should_lower_weapon(actor_index);
-                    request.action = 51;
+                    request.berserk.stow_weapon = !actor_should_lower_weapon(actor_index);
+                    request.type = _action_draw;
                     if (action_submit(actor->unit_index, &request))
                         actor->stowed = false;
                 }
@@ -1124,7 +1124,7 @@ bool ai_handle_resurrection(long unit_index)
                 }
             }
             if (nearest_weapon_index != -1)
-                unit_add_weapon_to_inventory(unit_index, nearest_weapon_index, _weapon_addition_method_silent);
+                unit_add_weapon_to_inventory(unit_index, nearest_weapon_index, _unit_add_weapon_silently);
         }
         unit->unit.weapon_drop_delay_ticks = false;
     }

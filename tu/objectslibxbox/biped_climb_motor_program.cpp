@@ -336,7 +336,7 @@ extern "C" e_motor_result climbing_ping_task_submit(long object_index, const c_m
     real_matrix4x3 original_matrix;
     bool saved_orientation = false;
     biped_datum *unit = biped_climb_biped_get(object_index);
-    if (request->m_ping.type >= 3)
+    if (request->m_ping.ping_type >= 3)
     {
         unit->biped.m_flags.set(_biped_request_immediate_ragdoll_bit, true);
         unit->biped.m_flags.set(_biped_request_immediate_dead_airborne_bit, true);
@@ -347,7 +347,7 @@ extern "C" e_motor_result climbing_ping_task_submit(long object_index, const c_m
         saved_orientation = true;
     }
     e_motor_result result = g_ping_task.submit(object_index, request);
-    if (result == _motor_persistent && request->m_ping.type >= 3 && saved_orientation)
+    if (result == _motor_persistent && request->m_ping.ping_type >= 3 && saved_orientation)
     {
         object_datum *object = &biped_climb_biped_get(object_index)->object;
         const biped_definition *definition = TAG_GET('bipd', const biped_definition, object->definition_index);

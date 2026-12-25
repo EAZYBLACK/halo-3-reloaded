@@ -3666,7 +3666,7 @@ void refresh_listener(bool update_platform)
             if (camera)
             {
                 long unit_index = player_mapping_globals->output_user_unit_mapping[user_index];
-                short perspective = debug_sound_force_first_person_listener ? 0 : g_director_globals->slots[user_index].perspective;
+                short perspective = debug_sound_force_first_person_listener ? 0 : g_director_globals->director_info[user_index].perspective;
 
                 real_point3d position;
                 s_location location;
@@ -3686,7 +3686,7 @@ void refresh_listener(bool update_platform)
                     object_get_velocities(unit_index, &velocity, 0);
                     scenario_location_from_point((s_location *)&location, &position);
                 }
-                else if (unit_index != -1 && ((1 << g_director_globals->slots[user_index].perspective) & 3) != 0)
+                else if (unit_index != -1 && ((1 << g_director_globals->director_info[user_index].perspective) & 3) != 0)
                 {
                     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
                     if (unit->object.parent_object_index != -1 && unit->unit.parent_seat_index != -1 && perspective != 0)

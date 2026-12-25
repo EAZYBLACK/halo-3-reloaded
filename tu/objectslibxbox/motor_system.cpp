@@ -208,7 +208,7 @@ e_motor_result motor_system_submit(long object_index, const c_motor_request *req
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, 12291);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get_and_verify_type(object_index, ~0UL), &object->motor_state);
-    e_motor_result result = _motor_result_failed;
+    e_motor_result result = _motor_failed;
     if (state->m_program_type >= 0 && state->m_program_type < 16) {
         c_motor_program_definition *definition = state->definition_get();
         if (definition && definition->submit) {

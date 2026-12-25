@@ -13,6 +13,7 @@
 #include "units/unit_weapon_config_types.h"
 #include "game/game_simulation_predicates.h"
 #include "motor/motor_animation.h"
+#include "motor/mover_action_state.h"
 #include "objects/objects.h"
 #include "units/units.h"
 #include "motor/motor_system_biped.h"
@@ -48,9 +49,9 @@ typedef char biped_vehicle_motor_state_activation_flags_offset[(offsetof(biped_v
 bool biped_vehicle_ejection_finished(long object_index, c_motor_task *task)
 {
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
-    unsigned long *vehicle_flags = (unsigned long *)object_header_block_get(object, &object->unit.action);
+    s_action_state *action = (s_action_state *)object_header_block_get(object, &object->unit.action);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
-    bool ejected = (*vehicle_flags >> 2) & 1;
+    bool ejected = (action->flags >> 2) & 1;
     state->set_program(object_index, _motor_program_airborne);
     motor_animation_exit_seat_immediate(object_index, 0, 1, true, 0, 0);
     if (ejected && object_index != -1) {
@@ -87,8 +88,8 @@ bool biped_vehicle_activate(long object_index)
 
 e_motor_result biped_vehicle_board_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_none;
-    if (motor_task_start_animation(object_index, _motor_task_board, (e_action)motor_request->action, 184, 226, k_unit_animation_current_weapon_config, 0,
+    e_motor_result result = _motor_failed;
+    if (motor_task_start_animation(object_index, _motor_task_board, (e_action)motor_request->m_action, 184, 226, k_unit_animation_current_weapon_config, 0,
             0.0f, motor_request->force()) != 0)
     {
         result = _motor_persistent;
@@ -105,16 +106,16 @@ bool biped_vehicle_board_interrupted(long object_index, c_motor_task *task)
 e_motor_result biped_vehicle_ejection_submit(long object_index, const c_motor_request *request)
 {
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
-    unsigned long *flags = (unsigned long *)object_header_block_get(object, &object->unit.action);
-    e_motor_result result = _motor_result_none;
+    s_action_state *action = (s_action_state *)object_header_block_get(object, &object->unit.action);
+    e_motor_result result = _motor_failed;
     if (request->m_ejection.immediate) {
         biped_vehicle_ejection_finished(object_index, 0);
         result = _motor_immediate;
-    } else if (motor_task_set_mode_and_state(object_index, _motor_task_ejection, (e_action)request->action, 226, 185, 0.0f, 15, 2, 29, request->force())) {
+    } else if (motor_task_set_mode_and_state(object_index, _motor_task_ejection, (e_action)request->m_action, 226, 185, 0.0f, 15, 2, 29, request->force())) {
         if (request->m_ejection.kill) {
-            *flags |= 4;
+            action->flags |= 4;
         } else {
-            *flags &= ~4UL;
+            action->flags &= ~4UL;
         }
         result = _motor_persistent;
     }

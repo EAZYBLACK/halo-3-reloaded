@@ -13,7 +13,7 @@ bool action_update(long object_index);
 bool action_submit(long index, const action_request *request);
 void unit_align_facing(long object_index, const real_vector3d *data);
 void unit_align_facing2d(long unit_index, const real_vector2d *facing);
-extern "C" bool action_submit_event(long index, long type);
+bool action_submit(long unit_index, e_action type);
 extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long message, long parameter);
 extern "C" bool ai_scripting_biped_morph(long object_index);
 bool action_executing(long object_index, e_action action);

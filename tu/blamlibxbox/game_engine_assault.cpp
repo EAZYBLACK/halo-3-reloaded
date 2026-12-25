@@ -951,7 +951,7 @@ bool c_assault_engine::verify_state() const
         const s_multiplayer_weapon_tracker *weapon = game_engine_multiplayer_weapon_get((short)team_index);
         if (weapon && weapon->weapon_index != -1 && weapon->owner_player_index != -1 && weapon->owner_unit_index != -1 &&
             assault_player_get(weapon->owner_player_index)->configuration.host.team_index != team_index)
-            action_submit_event(weapon->owner_unit_index, 46);
+            action_submit(weapon->owner_unit_index, _action_primary_weapon_drop);
     }
     return result;
 }

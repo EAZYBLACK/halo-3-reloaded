@@ -576,7 +576,7 @@ void actor_stimulus_vehicle_eviction(long actor_index, long player_index)
                 dialogue_event = 64;
         }
         actor_dialogue_event(actor_index, dialogue_event, player->unit_index, 0);
-        if (action_submit_event(actor->unit_index, 13)) {
+        if (action_submit(actor->unit_index, _action_vehicle_exit)) {
             game_time_globals_definition *time = game_time_globals_get();
             actor->recent_vehicle_disallow_ticks = (short)(time->tick_rate * 15);
             if (player_index != NONE) {

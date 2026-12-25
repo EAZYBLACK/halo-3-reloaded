@@ -316,7 +316,7 @@ void hs_object_destroy_all_type_mask(long type_mask)
         while (players.next()) {
             player_datum *player = players.get_datum();
             if (player->unit_index != -1 && inl_object_get_ultimate_parent(player->unit_index) != player->unit_index)
-                action_submit_event(player->unit_index, 20);
+                action_submit(player->unit_index, _action_vehicle_exit_immediate);
         }
     }
     c_object_iterator<object_datum> objects;

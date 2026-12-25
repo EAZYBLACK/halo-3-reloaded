@@ -1524,7 +1524,7 @@ static __forceinline void aim_assist_player_control_get_aiming_vector(long user_
 long player_aim_assist_get_player_under_crosshair(long user_index)
 {
     long result = -1;
-    short perspective = (short)g_director_globals->slots[user_index].perspective;
+    short perspective = (short)g_director_globals->director_info[user_index].perspective;
     if (perspective == 0 || perspective == 1) {
         long player_index = aim_assist_crosshair_player_index(user_index);
         player_datum *player = datum_get_typed<player_datum>(player_data, player_index);

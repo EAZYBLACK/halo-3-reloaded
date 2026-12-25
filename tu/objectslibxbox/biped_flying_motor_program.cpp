@@ -67,20 +67,20 @@ static __forceinline biped_datum *biped_flying_unit_get(long object_index)
 
 e_motor_result biped_flying_land_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     if (motor_request->m_land.anchor_valid) {
         long mode;
         long state;
-        e_motor_result submit = _motor_result_failure;
-        c_motor_task *task = motor_task_set_posture(object_index, _motor_task_land, (e_action)motor_request->action, 687, 476, true,
+        e_motor_result submit = _motor_failed;
+        c_motor_task *task = motor_task_set_posture(object_index, _motor_task_land, (e_action)motor_request->m_action, 687, 476, true,
             &motor_request->m_land.point, &motor_request->m_land.alignment, 1, motor_request->force(), 0);
         ::motor_animation_get_mode_and_state(object_index, (long *)(&mode), (long *)(&state));
         if (task != 0 && state == 687) {
             submit = _motor_persistent;
-        } else if (motor_animation_set_mode_weapons_and_state(object_index, 138, 226, 226, 12, 8.0f, 0, 31, submit != _motor_result_failure)) {
+        } else if (motor_animation_set_mode_weapons_and_state(object_index, 138, 226, 226, 12, 8.0f, 0, 31, submit != _motor_failed)) {
             submit = _motor_immediate;
         }
-        if (submit != _motor_result_failure) {
+        if (submit != _motor_failed) {
             biped_datum *unit = biped_flying_unit_get(object_index);
             c_motor_program_state *state_block = (c_motor_program_state *)((char *)unit + unit->unit.motor_offset);
             state_block->set_program(object_index, _motor_program_ground);

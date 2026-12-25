@@ -618,15 +618,15 @@ bool actor_impulse_submit(long actor_index, long impulse_type, unsigned char imp
         action_request request;
         memset(&request, 0, sizeof(request));
         memset(&request, 0, sizeof(request));
-        request.type = 42;
-        request.impulse.animation = impulse_type;
-        request.impulse.disallow_default_mode = impulse_flags;
+        request.type = _action_ai_impulse;
+        request.ai_impulse.animation = impulse_type;
+        request.ai_impulse.disallow_default_mode = impulse_flags;
         if (impulse_position)
         {
-            request.impulse.valid_alignment = 1;
-            request.impulse.alignment.words[0] = impulse_position->words[0];
-            request.impulse.alignment.words[1] = impulse_position->words[1];
-            request.impulse.alignment.words[2] = impulse_position->words[2];
+            request.ai_impulse.valid_alignment = 1;
+            request.ai_impulse.alignment.words[0] = impulse_position->words[0];
+            request.ai_impulse.alignment.words[1] = impulse_position->words[1];
+            request.ai_impulse.alignment.words[2] = impulse_position->words[2];
         }
         switch (impulse_type)
         {
@@ -636,10 +636,10 @@ bool actor_impulse_submit(long actor_index, long impulse_type, unsigned char imp
         case _string_id_dive_right:
         case _string_id_surprise_front:
         case _string_id_surprise_back:
-            request.impulse.interpolation_type = 1;
+            request.ai_impulse.interpolation_type = 1;
             break;
         default:
-            request.impulse.interpolation_type = 2;
+            request.ai_impulse.interpolation_type = 2;
             break;
         }
         result = action_submit(player->unit_index, &request);
@@ -3117,10 +3117,10 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool test_levels,
                         point_from_line3d(&test_point, global_down3d, actor_moving_jump_ground_offset, &test_point);
                     }
                     csmemset(&maneuver_request, 0, sizeof(maneuver_request));
-                    maneuver_request.action = 40;
-                    maneuver_request.hoist.alignment = aim_vector;
-                    maneuver_request.hoist.point = test_point;
-                    ((c_interaction_target *)&maneuver_request.hoist.target)->clear();
+                    maneuver_request.type = _action_vault;
+                    maneuver_request.vault.alignment = aim_vector;
+                    maneuver_request.vault.point = test_point;
+                    maneuver_request.vault.target.clear();
                     success = action_submit(actor->unit_index, &maneuver_request);
                 }
             }
@@ -3183,8 +3183,8 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool test_levels,
                 if (motor_program == 5)
                 {
                     csmemset(&motor_request, 0, sizeof(motor_request));
-                    motor_request.action = 29;
-                    motor_request.position = destination_position;
+                    motor_request.type = _action_perch_jump;
+                    motor_request.perch_jump.target_point = destination_position;
                     success = action_submit(actor->unit_index, &motor_request);
                 }
                 else if (actor->type == 24)
@@ -3194,7 +3194,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool test_levels,
                     character_guardian_properties *guardian = actor_moving_jump_guardian_properties_get(actor->character_index);
                     if (guardian)
                         gravity_scale = guardian->phase_time;
-                    guardian_request.action = 49;
+                    guardian_request.type = _action_phase;
                     guardian_request.phase.phase_destination = destination_position;
                     guardian_request.phase.time = gravity_scale;
                     success = action_submit(actor->unit_index, &guardian_request);
@@ -3208,9 +3208,9 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool test_levels,
                         if (!actor_moving_jump_get_destination_normal(hint_ref, &hint->jump, &normal))
                             normal = *global_up3d;
                     }
-                    destination_request.action = 32;
-                    destination_request.hoist.point = destination_position;
-                    destination_request.hoist.alignment = normal;
+                    destination_request.type = _action_leap_anticipation;
+                    destination_request.leap.destination = destination_position;
+                    destination_request.leap.normal = normal;
                     success = action_submit(actor->unit_index, &destination_request);
                 }
                 else if (!small_jump && jump_speed > ai_hint_get_jump_velocity(0, 0.0f) * 1.2f)
@@ -3517,14 +3517,14 @@ e_movement_result actor_move_calculate_climbing_movement(
                 if (!handled && actor->destination_orders.m_destination_type == 3 && !actor->destination_orders.ground_destination() &&
                     !actor->flying && TEST_BIT(movement_properties->flags, 9))
                 {
-                    action_submit_event(actor->unit_index, 27);
+                    action_submit(actor->unit_index, _action_takeoff);
                     handled = true;
                 }
                 if (!handled && step->type == NONE)
                 {
                     character_general_properties *general_properties = character_definition_general_properties_get(actor->character_index);
                     if (TEST_BIT(movement_properties->flags, 9) || general_properties && TEST_BIT(general_properties->flags, 1))
-                        action_submit_event(actor->unit_index, 27);
+                        action_submit(actor->unit_index, _action_takeoff);
                     else
                         actor_exit_posture(actor_index);
                     handled = true;

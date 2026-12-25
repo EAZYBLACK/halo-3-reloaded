@@ -361,7 +361,7 @@ void lights_update(void)
             }
         }
         if (light->flags & 16) {
-            if ((float)(current_time - light->creation_time) > (float)game_time_globals->tick_rate * definition->destroy_after)
+            if ((float)(current_time - light->creation_time) > (float)game_time_globals->tick_rate * definition->lifetime)
                 light_delete_internal(light_index, true);
         }
     }
@@ -725,7 +725,7 @@ long light_new_unattached(long definition_index, long object_index, short node_i
         light->current_scale = scale;
         light->maximum_scale = scale;
         light->flags |= 1;
-        if (definition->destroy_after > 0.0f)
+        if (definition->lifetime > 0.0f)
             light->flags |= 16;
         else
             light->flags &= ~16;
@@ -942,7 +942,7 @@ void light_update_state(long light_index)
         {
             color_input = (float)(game_time_globals->time - light->creation_time) * game_time_globals->tick_length;
             if (light->flags & 0x10)
-                color_input /= definition->destroy_after > k_real_epsilon ? definition->destroy_after : k_real_epsilon;
+                color_input /= definition->lifetime > k_real_epsilon ? definition->lifetime : k_real_epsilon;
         }
         float intensity_input = color_input;
         float color_range = 0.5f;

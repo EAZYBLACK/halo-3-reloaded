@@ -804,7 +804,7 @@ short first_person_get_markers_by_string_id(long user_index, long marker_name, o
 {
     long count = 0;
     s_render_object_first_person_globals *globals = &render_object_globals;
-    if (user_index != -1 && g_director_globals->slots[user_index].perspective == 0) {
+    if (user_index != -1 && g_director_globals->director_info[user_index].perspective == 0) {
         for (long instance_index = 0; instance_index < globals->first_person_model_count - 1; instance_index++) {
             render_first_person_model *instance = &globals->first_person_models[instance_index];
             if (instance->render_model_index != -1) {

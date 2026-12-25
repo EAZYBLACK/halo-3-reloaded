@@ -243,7 +243,6 @@ typedef char emp_stun_shield_stun_offset[(offsetof(s_emp_stun_globals, shield_st
 /* ---- object headers: the data array at object_header_data ---- */
 
 /* ---- other game data ---- */
-#include "motor/player_melee_action_state.h"
 #include "units/unit_passenger_iterator_types.h"
 #include "interface/chud/chud_persistent_global_data.h"
 #include "units/unit_weapon_pickup_result.h"
@@ -1276,7 +1275,7 @@ void c_static_string<32>::set_wchar(const wchar_t *string)
 void unit_create_children(long unit_index)
 {
     unit_add_initial_weapons(unit_index);
-    action_submit_event(unit_index, 54);
+    action_submit(unit_index, _action_primary_weapon_switch);
     unit_update_driver_and_gunner(unit_index);
 }
 
@@ -1588,7 +1587,7 @@ bool unit_update_seats(long unit_index)
             unit->unit.parent_seat_index != NONE)
         {
             unit->unit.m_unit_flags.set(_unit_acceleration_detach_unit_bit, false);
-            action_submit_event(unit_index, 20);
+            action_submit(unit_index, _action_vehicle_exit_immediate);
         }
         for (long index = 0; index < definition->powered_seats.count; index++)
         {
@@ -1845,37 +1844,37 @@ void unit_handle_weapon_state_change(long unit_index, long weapon_index, long st
     if (state == 0)
         return;
 
-    long action = NONE;
+    e_action action = _action_none;
     unit_datum *unit = unit_get(unit_index);
     bool current_match = (unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_index) - weapon_index == 0);
     bool desired_match = (unit_inventory_try_get_weapon(unit_index, unit->unit.desired_weapon_index) - weapon_index == 0);
     if (current_match) {
         switch (state - 1) {
-        case 2: action = 68; break;
-        case 3: action = 69; break;
-        case 0: action = 66; break;
-        case 1: action = 67; break;
-        case 6: action = 70; break;
-        case 7: action = 71; break;
+        case 2: action = _action_primary_weapon_primary_chamber; break;
+        case 3: action = _action_primary_weapon_secondary_chamber; break;
+        case 0: action = _action_primary_weapon_primary_recoil; break;
+        case 1: action = _action_primary_weapon_secondary_recoil; break;
+        case 6: action = _action_primary_weapon_primary_charged; break;
+        case 7: action = _action_primary_weapon_secondary_charged; break;
         default: return;
         }
     } else {
         if (!desired_match)
             return;
         switch (state - 1) {
-        case 2: action = 74; break;
-        case 3: action = 75; break;
-        case 0: action = 72; break;
-        case 1: action = 73; break;
-        case 6: action = 76; break;
-        case 7: action = 77; break;
+        case 2: action = _action_secondary_weapon_primary_chamber; break;
+        case 3: action = _action_secondary_weapon_secondary_chamber; break;
+        case 0: action = _action_secondary_weapon_primary_recoil; break;
+        case 1: action = _action_secondary_weapon_secondary_recoil; break;
+        case 6: action = _action_secondary_weapon_primary_charged; break;
+        case 7: action = _action_secondary_weapon_secondary_charged; break;
         default: return;
         }
     }
-    action_submit_event(unit_index, action);
+    action_submit(unit_index, action);
     unit_datum *target = unit_get(unit_index);
     if (target->unit.weapon_control_unit_index != NONE) {
-        action_submit_event(target->unit.weapon_control_unit_index, action);
+        action_submit(target->unit.weapon_control_unit_index, action);
     }
 }
 
@@ -2295,7 +2294,7 @@ void unit_add_initial_weapons(long unit_index)
         if (object_index != NONE
             && ((game_globals->options.game_mode == 2
                     && unit_has_weapon_definition_index(unit_index, unit_get(object_index)->object.definition_index))
-                || !unit_add_weapon_to_inventory(unit_index, object_index, _weapon_addition_method_silent)))
+                || !unit_add_weapon_to_inventory(unit_index, object_index, _unit_add_weapon_silently)))
         {
             object_delete(object_index);
         }
@@ -2450,10 +2449,10 @@ extern "C" void unit_determine_melee_damage(long object_index, long type, long *
 extern "C" void unit_set_melee_attack_resolved(long unit_index)
 {
     unit_datum *unit = unit_get(unit_index);
-    s_player_melee_action_state *action = (s_player_melee_action_state *)((char *)unit + unit->unit.action_offset);
+    s_action_state *action = (s_action_state *)((char *)unit + unit->unit.action_offset);
     if (action_executing(unit_index, _action_melee_player))
-        action->silent = 1;
-    action->last_melee_time = game_time_get();
+        action->player_melee_resolved = 1;
+    action->last_player_melee_resolved_time = game_time_get();
 }
 
 // 0x32b890 natural source
@@ -2587,7 +2586,7 @@ void unit_update_predicted_vehicle(long unit_index)
             if (!action_executing(unit_index, _action_vehicle_exit) && !action_executing(unit_index, _action_vehicle_exit_immediate)
                 && !action_executing(unit_index, _action_vehicle_ejection))
             {
-                action_submit_event(unit_index, 20);
+                action_submit(unit_index, _action_vehicle_exit_immediate);
                 game_engine_unit_exited_vehicle(unit_index, unit->object.parent_object_index);
             }
         }
@@ -2597,12 +2596,12 @@ void unit_update_predicted_vehicle(long unit_index)
         // match: 0x3431e8: pointer __restrict qualifier prevents alias reload
         const unit_datum * __restrict predicted_unit = unit;
         action_request request;
-        units_action_request_new(&request, 17);
-        request.seat.vehicle_index = predicted_unit->unit.predicted_vehicle_index;
-        request.seat.seat_index = predicted_unit->unit.predicted_vehicle_seat_index;
+        units_action_request_new(&request, _action_vehicle_enter);
+        request.vehicle_enter.vehicle_index = predicted_unit->unit.predicted_vehicle_index;
+        request.vehicle_enter.seat_index = predicted_unit->unit.predicted_vehicle_seat_index;
         unsigned char executing = (unsigned char)action_executing(unit_index, _action_vehicle_board);
-        request.seat.immediate = executing != 0;
-        request.seat.force_entry = true;
+        request.vehicle_enter.immediate = executing != 0;
+        request.vehicle_enter.force_entry = true;
         action_submit(unit_index, &request);
     }
 }
@@ -2729,9 +2728,9 @@ bool unit_evict_parent_seat_occupant(long unit_index, bool force, bool immediate
                     if (occupant_index != NONE && occupant_index != unit_index)
                     {
                         action_request request;
-                        units_action_request_new(&request, 15);
-                        request.evict.flag = false;
-                        request.evict.value = immediate;
+                        units_action_request_new(&request, _action_vehicle_ejection);
+                        request.vehicle_ejection.kill = false;
+                        request.vehicle_ejection.immediate = immediate;
                         if (action_submit(occupant_index, &request))
                         {
                             unit_cause_player_melee_attack(unit_index, 185, 0, 1.0f);
@@ -2817,9 +2816,9 @@ void unit_seat_try_opening(long unit_index, long seat_index, bool a, bool b, boo
             {
                 action_request request;
                 memset(&request, 0, sizeof(request));
-                units_action_request_new(&request, 18);
-                request.evict.flag = false;
-                request.evict.value = false;
+                units_action_request_new(&request, _action_open);
+                request.vehicle_open_or_close.immediate = false;
+                request.vehicle_open_or_close.startup_only = false;
                 action_submit(unit_index, &request);
             }
         }
@@ -2840,9 +2839,9 @@ void unit_seat_try_closing(long unit_index, long seat_index, bool a, bool b, boo
                 action_request request;
                 memset(&request, 0, sizeof(request));
                 memset(&request, 0, sizeof(request));
-                request.type = 19;
-                request.evict.flag = false;
-                request.evict.value = false;
+                request.type = _action_close;
+                request.vehicle_open_or_close.immediate = false;
+                request.vehicle_open_or_close.startup_only = false;
                 ::action_submit(unit_index, &request);
             }
         }
@@ -2869,7 +2868,7 @@ extern "C" void unit_correct_dual_wield_state(long unit_index)
         long primary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_index);
         long secondary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.desired_weapon_index);
         if (!weapon_can_be_dual_wielded(primary_weapon) || !weapon_can_be_dual_wielded(secondary_weapon)) {
-            action_submit_event(unit_index, 47);
+            action_submit(unit_index, _action_secondary_weapon_drop);
         }
     }
 }
@@ -2985,7 +2984,7 @@ bool unit_update_damage(long unit_index)
                     unit_definition *parent_definition = (unit_definition *)tag_get(0, parent->object.definition_index);
                     unit_seat *seat = units_seat_element_get(parent_definition, iterator.m_passenger_seat_index);
                     if ((bool)(_rotl(seat->flags, 21) & 1)) {
-                        action_submit_event(iterator.m_passenger_unit_index, 20);
+                        action_submit(iterator.m_passenger_unit_index, _action_vehicle_exit_immediate);
                     }
                 }
             } while (iterator.next());
@@ -3315,16 +3314,16 @@ void unit_delete_all_weapons(long unit_index)
     if (unit->unit.current_weapon_index != NONE)
     {
         memset(&drop_request, 0, sizeof(drop_request));
-        units_action_request_new(&drop_request, 54);
-        drop_request.evict.flag = true;
+        units_action_request_new(&drop_request, _action_primary_weapon_switch);
+        drop_request.weapon_switch.force_immediate_switch = true;
         action_submit(unit_index, &drop_request);
     }
     unit->unit.desired_weapon_indices[1] = NONE;
     if (unit->unit.desired_weapon_index != NONE)
     {
         memset(&stow_request, 0, sizeof(stow_request));
-        units_action_request_new(&stow_request, 55);
-        stow_request.evict.flag = true;
+        units_action_request_new(&stow_request, _action_secondary_weapon_switch);
+        stow_request.weapon_switch.force_immediate_switch = true;
         action_submit(unit_index, &stow_request);
     }
     unit_delete_all_weapons_internal(unit_index);
@@ -3339,8 +3338,8 @@ bool unit_put_away_weapon(long unit_index, short weapon_set_index, bool flag)
         action_request request;
         memset(&request, 0, sizeof(request));
         unit->unit.desired_weapon_indices[weapon_set_index] = NONE;
-        units_action_request_new(&request, (weapon_set_index != 0) + 54);
-        request.evict.flag = flag;
+        units_action_request_new(&request, (e_action)((weapon_set_index != 0) + _action_primary_weapon_switch));
+        request.weapon_switch.force_immediate_switch = flag;
         if (::action_submit(unit_index, &request)) {
             if (weapon_set_index != 0)
                 unit_inventory_cycle_weapon_set_identifier(unit_index);
@@ -3432,11 +3431,11 @@ bool unit_placement_try_to_put_unit_in_seat_using_marker_name(long unit_index, l
     if (seat_index != NONE && seat_parent_index != NONE)
     {
         action_request request;
-        units_action_request_new(&request, 17);
-        request.seat.vehicle_index = seat_parent_index;
-        request.seat.seat_index = (short)seat_index;
-        request.seat.immediate = true;
-        request.seat.force_entry = false;
+        units_action_request_new(&request, _action_vehicle_enter);
+        request.vehicle_enter.vehicle_index = seat_parent_index;
+        request.vehicle_enter.seat_index = (short)seat_index;
+        request.vehicle_enter.immediate = true;
+        request.vehicle_enter.force_entry = false;
         if (action_submit(unit_index, &request))
             success = true;
     }
@@ -4222,7 +4221,7 @@ extern "C" void unit_determine_melee_contest(long attacker_unit_index, long atta
     int unit_data_index;
     s_object_header *header_entry;
     unit_datum *datum;
-    s_player_melee_action_state *seat_base;
+    s_action_state *seat_base;
     unsigned char synchronized_valid;
     unsigned char clang_valid;
     int defender_effect_index[1];
@@ -4243,8 +4242,8 @@ extern "C" void unit_determine_melee_contest(long attacker_unit_index, long atta
             if ((unsigned char)action_executing(unit_data_index, _action_melee_player) != 0)
             {
                 datum = (unit_datum *)header_entry->datum;
-                seat_base = (s_player_melee_action_state *)((char *)datum + datum->unit.action_offset);
-                if (!((unsigned int)seat_base->silent != 0))
+                seat_base = (s_action_state *)((char *)datum + datum->unit.action_offset);
+                if (!((unsigned int)seat_base->player_melee_resolved != 0))
                 {
                     if (datum->unit.player_index != NONE)
                     {
@@ -4270,7 +4269,7 @@ extern "C" void unit_determine_melee_contest(long attacker_unit_index, long atta
                 {
                     if (attacker_clang_index != NONE)
                     {
-                        unit_determine_melee_damage(unit_data_index, seat_base->animation, (long *)defender_effect_index,
+                        unit_determine_melee_damage(unit_data_index, seat_base->player_melee_state, (long *)defender_effect_index,
                             (long *)defender_response_index, (long *)defender_clang_index, (long *)defender_clang_response);
                         if (*(int *)defender_effect_index == attacker_effect_index
                             && *(int *)defender_clang_index == attacker_clang_index)
@@ -4789,7 +4788,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     if (result->ping_type > 0) {
         action_request request;
         memset(&request, 0, sizeof(request));
-        request.type = 7;
+        request.type = _action_ping;
         request.ping.damage_part = (signed char)result->body_part;
         request.ping.incoming_direction = result->direction;
         request.ping.incoming_direction_valid = 1;
@@ -4934,7 +4933,7 @@ void unit_perform_detach_and_damage(long unit_index, long object_index)
         object_placement_data_new(&placement, definition->detached_weapon.index, unit_index, 0);
         long weapon_index = object_new(&placement);
         if (weapon_index != NONE)
-            unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_silent);
+            unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_silently);
     }
     if (definition->detachment_damage.index != NONE)
     {
@@ -5034,11 +5033,11 @@ extern "C" void unit_resolve_melee_attack(long unit_index, long damage_effect_in
         long target_index = target.object_index;
         bool damage_resolved = false;
         unit_datum *target_unit = unit_get(target_index);
-        s_player_melee_action_state *action = (s_player_melee_action_state *)((char *)target_unit + target_unit->unit.action_offset);
-        action->silent = 1;
-        action->last_melee_time = game_time_get();
-        long melee_type = action->animation;
-        unit_set_player_melee_remaining(target_index, units_max(0, action->total_ticks - action->ticks));
+        s_action_state *action = (s_action_state *)((char *)target_unit + target_unit->unit.action_offset);
+        action->player_melee_resolved = 1;
+        action->last_player_melee_resolved_time = game_time_get();
+        long melee_type = action->player_melee_state;
+        unit_set_player_melee_remaining(target_index, units_max(0, action->player_melee_end_tick - action->player_melee_tick));
         long target_damage_effect_index;
         long target_unknown;
         long target_clang_effect_index;
@@ -5309,7 +5308,7 @@ void unit_add_starting_profile_equipment(long p0, short p1, bool p2, bool p3)
                         {
                             placed_datum->item.inventory_flags = placed_datum->item.inventory_flags | 16;
                         }
-                        if (!unit_add_weapon_to_inventory(p0, placed, _weapon_addition_method_silent))
+                        if (!unit_add_weapon_to_inventory(p0, placed, _unit_add_weapon_silently))
                         {
                             object_delete(placed);
                         }
@@ -5440,9 +5439,9 @@ extern "C" void unit_force_drop_weapon(long unit_index, long weapon_index, bool 
     {
         memset(&current_request, 0, sizeof(current_request));
         memset(&current_request, 0, sizeof(current_request));
-        current_request.type = 46;
-        current_request.evict.flag = (unknown == 0);
-        current_request.evict.value = (unsigned char)zero;
+        current_request.type = _action_primary_weapon_drop;
+        current_request.weapon_drop.dont_ready_next_weapon = (unknown == 0);
+        current_request.weapon_drop.suppress_network_event = (unsigned char)zero;
         action_submit(unit_index, &current_request);
         return;
     }
@@ -5450,9 +5449,9 @@ extern "C" void unit_force_drop_weapon(long unit_index, long weapon_index, bool 
     {
         memset(&desired_request, 0, sizeof(desired_request));
         memset(&desired_request, 0, sizeof(desired_request));
-        desired_request.type = 47;
-        desired_request.evict.flag = (unknown == 0);
-        desired_request.evict.value = (unsigned char)zero;
+        desired_request.type = _action_secondary_weapon_drop;
+        desired_request.weapon_drop.dont_ready_next_weapon = (unknown == 0);
+        desired_request.weapon_drop.suppress_network_event = (unsigned char)zero;
         action_submit(unit_index, &desired_request);
         return;
     }
@@ -5527,9 +5526,9 @@ void unit_set_weapon_type(long unit_index, long inventory_index, long definition
             action_request request;
             memset(&request, 0, sizeof(request));
             memset(&request, 0, sizeof(request));
-            request.data[0] = 1;
-            request.data[2] = 1;
-            request.type = 54;
+            request.weapon_switch.force_immediate_switch = true;
+            request.weapon_switch.switch_silently = true;
+            request.type = _action_primary_weapon_switch;
             action_submit(unit_index_loc, &request);
         }
     }
@@ -5920,8 +5919,8 @@ bool unit_update_weapons(long unit_index)
         {
             if (--unit->unit.weapon_drop_delay_ticks == 0)
             {
-                action_submit_event(unit_index, 47);
-                action_submit_event(unit_index, 46);
+                action_submit(unit_index, _action_secondary_weapon_drop);
+                action_submit(unit_index, _action_primary_weapon_drop);
             }
             changed = true;
         }
@@ -5986,8 +5985,8 @@ bool unit_update_weapons(long unit_index)
     {
         if ((unit->object.inhibited_flags & 8) != 0)
         {
-            action_submit_event(unit_index, 47);
-            action_submit_event(unit_index, 46);
+            action_submit(unit_index, _action_secondary_weapon_drop);
+            action_submit(unit_index, _action_primary_weapon_drop);
         }
         else
         {
@@ -6009,23 +6008,23 @@ bool unit_update_weapons(long unit_index)
                     {
                         if (units_weapon_update_is_remote(unit->unit.player_index))
                         {
-                            request.data[0] = true;
-                            request.data[1] = true;
+                            request.weapon_switch.force_immediate_switch = true;
+                            request.weapon_switch.force_immediate_interrupt = true;
                         }
                     }
                     /* a select on weapon_number would make it a strength-reduced induction variable */
                     if (weapon_number == 0)
-                        request.type = 54;
+                        request.type = _action_primary_weapon_switch;
                     else
-                        request.type = 55;
+                        request.type = _action_secondary_weapon_switch;
                     action_submit(unit_index, &request);
                 }
             }
         }
         if (((unit->unit.control_flags & (1 << 29)) != 0) || ((unit->unit.control_flags & (1 << 30)) != 0))
         {
-            bool primary = ((unit->unit.control_flags & (1 << 29)) != 0) ? action_submit_event(unit_index, 61) : false;
-            bool secondary = ((unit->unit.control_flags & (1 << 30)) != 0) ? action_submit_event(unit_index, 63) : false;
+            bool primary = ((unit->unit.control_flags & (1 << 29)) != 0) ? action_submit(unit_index, _action_primary_weapon_primary_reload) : false;
+            bool secondary = ((unit->unit.control_flags & (1 << 30)) != 0) ? action_submit(unit_index, _action_secondary_weapon_primary_reload) : false;
             if (unit->unit.player_index != NONE && (primary || secondary))
                 simulation_action_unit_reload(unit_index, primary, secondary);
         }
@@ -6083,7 +6082,7 @@ bool unit_update_weapons(long unit_index)
                 long weapon_index = NONE;
                 if (inventory_unit->unit.current_weapon_indices[weapon_number] != NONE)
                     weapon_index = inventory_unit->unit.weapon_object_indices[inventory_unit->unit.current_weapon_indices[weapon_number]];
-                e_motor_resource resource = primary ? _units_primary_weapon_resource : _units_secondary_weapon_resource;
+                e_motor_resource resource = primary ? _motor_resource_primary_impulse : _motor_resource_secondary_impulse;
                 bool busy = motor_animation_resource_busy(unit_index, resource);
                 bool autofire = false;
                 if (unit->unit.persistent_control_ticks > 0)
@@ -6746,12 +6745,12 @@ void unit_died(long unit_index, long damage_type, const real_vector3d *direction
         action_request request;
         memset(&request, 0, sizeof(request));
         memset(&request, 0, sizeof(request));
-        request.type = 47;
+        request.type = _action_secondary_weapon_drop;
         action_submit(unit_index, &request);
         action_request request2;
         memset(&request2, 0, sizeof(request2));
         memset(&request2, 0, sizeof(request2));
-        request2.type = 46;
+        request2.type = _action_primary_weapon_drop;
         action_submit(unit_index, &request2);
     }
     c_motor_task *task;
@@ -7577,7 +7576,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
         break;
     }
 
-    c_animation_channel *channel = motor_animation_resource_get_channel(unit_index, _motor_resource_base);
+    c_animation_channel *channel = motor_animation_resource_get_channel(unit_index, _motor_resource_state);
     long attack_time = game_time_get() - game_seconds_to_ticks_round(channel->get_authored_time());
 
     s_damage_data damage;
@@ -7933,15 +7932,15 @@ bool unit_add_weapon_to_inventory(long unit_index, long object_index, e_weapon_a
                 if (unit_can_pickup_weapon(unit_index, secondary_weapon_index, addition_method, &pickup_result) && pickup_result.can_pick_up[1])
                     put_away = unit_put_away_weapon(unit_index, 1, true);
                 if (!put_away)
-                    action_submit_event(unit_index, 47);
+                    action_submit(unit_index, _action_secondary_weapon_drop);
             }
             if (success && addition_method == 4)
             {
                 if (unit_get_current_backpack_weapon(unit_index) != NONE)
                 {
                     memset(&backpack_request, 0, sizeof(backpack_request));
-                    units_action_request_new(&backpack_request, 46);
-                    backpack_request.evict.flag = true;
+                    units_action_request_new(&backpack_request, _action_primary_weapon_drop);
+                    backpack_request.weapon_drop.dont_ready_next_weapon = true;
                     success = action_submit(unit_index, &backpack_request);
                 }
                 else if (secondary_weapon_index != NONE)
@@ -7950,7 +7949,7 @@ bool unit_add_weapon_to_inventory(long unit_index, long object_index, e_weapon_a
                 }
                 else
                 {
-                    success = action_submit_event(unit_index, 46);
+                    success = action_submit(unit_index, _action_primary_weapon_drop);
                 }
             }
         }
@@ -7962,8 +7961,8 @@ bool unit_add_weapon_to_inventory(long unit_index, long object_index, e_weapon_a
             if (success && addition_method == 6)
             {
                 memset(&dual_wield_request, 0, sizeof(dual_wield_request));
-                units_action_request_new(&dual_wield_request, 47);
-                dual_wield_request.evict.flag = true;
+                units_action_request_new(&dual_wield_request, _action_secondary_weapon_drop);
+                dual_wield_request.weapon_drop.dont_ready_next_weapon = true;
                 success = action_submit(unit_index, &dual_wield_request);
             }
         }
@@ -7971,7 +7970,7 @@ bool unit_add_weapon_to_inventory(long unit_index, long object_index, e_weapon_a
         {
             long primary_weapon_index = unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index);
             if (primary_weapon_index != NONE && weapon_is_support_weapon(primary_weapon_index))
-                success = action_submit_event(unit_index, 46);
+                success = action_submit(unit_index, _action_primary_weapon_drop);
         }
         if (success)
         {
@@ -8003,9 +8002,9 @@ bool unit_add_weapon_to_inventory(long unit_index, long object_index, e_weapon_a
                 if (addition_method == 1 && unit->unit.desired_weapon_indices[0] == inventory_index)
                 {
                     memset(&primary_request, 0, sizeof(primary_request));
-                    units_action_request_new(&primary_request, 54);
-                    primary_request.immediate = true;
-                    primary_request.force = true;
+                    units_action_request_new(&primary_request, _action_primary_weapon_switch);
+                    primary_request.weapon_switch.force_immediate_switch = true;
+                    primary_request.weapon_switch.switch_silently = true;
                     action_submit(unit_index, &primary_request);
                 }
                 else if (addition_method == 1)
@@ -8018,20 +8017,20 @@ bool unit_add_weapon_to_inventory(long unit_index, long object_index, e_weapon_a
             case 3:
             case 4:
                 unit->unit.desired_weapon_indices[0] = (signed char)inventory_index;
-                action_submit_event(unit_index, 54);
+                action_submit(unit_index, _action_primary_weapon_switch);
                 break;
             case 5:
             case 6:
                 unit->unit.desired_weapon_indices[1] = (signed char)inventory_index;
-                action_submit_event(unit_index, 55);
+                action_submit(unit_index, _action_secondary_weapon_switch);
                 break;
             case 7:
             {
                 unit->unit.desired_weapon_indices[1] = (signed char)inventory_index;
                 memset(&secondary_request, 0, sizeof(secondary_request));
-                units_action_request_new(&secondary_request, 55);
-                secondary_request.immediate = true;
-                secondary_request.force = true;
+                units_action_request_new(&secondary_request, _action_secondary_weapon_switch);
+                secondary_request.weapon_switch.force_immediate_switch = true;
+                secondary_request.weapon_switch.switch_silently = true;
                 action_submit(unit_index, &secondary_request);
                 break;
             }

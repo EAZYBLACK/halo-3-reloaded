@@ -221,8 +221,8 @@ void saved_film_manager_perform_revert(void *finished_flag)
             s_director_globals *globals = g_director_globals;
             static_cast<c_saved_film_director *>(globals->directors[user_index].get_director())->m_speed_controlled_by_trigger = false;
             float value = -g_camera_globals.saved_film_rewind_fade_in_time;
-            globals->transition = value;
-            globals->transition_remaining = value;
+            globals->fade_timer = value;
+            globals->fade_maximum = value;
         }
     }
     saved_film_manager_globals.desired_revert_type = _saved_film_revert_none;

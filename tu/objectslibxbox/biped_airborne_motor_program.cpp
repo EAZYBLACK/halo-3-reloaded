@@ -14,6 +14,7 @@
 #include "physics/character_physics_output.h"
 #include "ai/actors.h"
 #include "motor/motor_animation.h"
+#include "motor/mover_action_state.h"
 #include "objects/objects.h"
 #include "items/projectiles.h"
 #include "motor/motor_system_biped.h"
@@ -65,21 +66,6 @@ struct biped_airborne_collision_storage
     unsigned long query_scratch[2];
 };
 typedef char biped_airborne_collision_storage_size[(sizeof(void *) != 4 || (sizeof(biped_airborne_collision_storage) == 0x68)) ? 1 : -1];
-
-// Unit action block: actions.cpp s_actions_melee_next_state supplies the
-// melee animation fields at +0x3c..+0x43.
-struct s_biped_airborne_vitality_data
-{
-    long current_action_index;
-    long desired_action_index;
-    long action_queue[13];
-    long animation;
-    signed char weapon_slot;
-    unsigned char intensity;
-    signed char ticks;
-    signed char primary_key_ticks;
-};
-typedef char biped_airborne_vitality_animation_offset[(sizeof(void *) != 4 || (offsetof(s_biped_airborne_vitality_data, animation) == 0x3c)) ? 1 : -1];
 
 static __forceinline biped_datum *biped_airborne_object_get(long object_index)
 {
@@ -375,8 +361,8 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
     if ((output->flags & 4) != 0 && unit->biped.physics.m_mode == 6)
     {
         bool enter = true;
-        s_biped_airborne_vitality_data *vitality = (s_biped_airborne_vitality_data *)((char *)unit + unit->unit.action_offset);
-        if (vitality->animation != -1 && vitality->ticks <= vitality->primary_key_ticks)
+        s_action_state *action_state = (s_action_state *)((char *)unit + unit->unit.action_offset);
+        if (action_state->player_melee_state != -1 && action_state->player_melee_tick <= action_state->player_melee_attack_tick)
             enter = false;
         else
         {

@@ -939,7 +939,7 @@ void observer_apply_camera_effect(long user_index)
     memcpy(&effect_matrix, global_identity4x3, sizeof(effect_matrix));
     s_observer *observer = (s_observer *)observer_get(user_index);
     if (user_index != -1) {
-        const s_director_info &slot = tls_director_globals()->slots[user_index];
+        const s_director_info &slot = tls_director_globals()->director_info[user_index];
         const real_matrix4x3 *weapon_matrix =
             slot.perspective == 0 ? observer_camera_effect_get_weapon_matrix(user_index) : 0;
         if (weapon_matrix)

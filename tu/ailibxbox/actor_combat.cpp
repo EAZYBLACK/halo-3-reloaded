@@ -1660,7 +1660,7 @@ void actor_combat_update(long actor_index)
     if (actor_combat_update_unit_get_grenade_count(actor->unit_index, grenade_properties->grenade_type) == 0)
      actor_combat_update_unit_add_grenade(actor->unit_index, grenade_properties->grenade_type, 1);
    }
-   if (action_submit_event(actor->unit_index, 56))
+   if (action_submit(actor->unit_index, _action_grenade))
    {
     actor_dialogue_event(actor_index, 13, -1, 0);
     actor->grenade_last_throw_time = game_time_get();

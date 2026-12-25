@@ -100,7 +100,7 @@ e_motor_result biped_ground_land_submit(long object_index, const c_motor_request
     biped_start_landing(object_index, motor_request->m_land.landing_speed);
 #if !defined(_XBOX) || defined(__clang__)
     PD_ADD(PM_LANDINGS, 1);
-    PD_EVENT(PD_MOVEMENT, 2, object_index & 0xffff, motor_request->action, 0);
+    PD_EVENT(PD_MOVEMENT, 2, object_index & 0xffff, motor_request->m_action, 0);
 #endif
     return _motor_immediate;
 }
@@ -154,12 +154,12 @@ bool biped_ground_default_finished(long object_index, c_motor_task *motor_task)
 // @address 0x398168 ?biped_ground_jump_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result biped_ground_jump_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     biped_datum *biped = biped_ground_unit_get(object_index);
     biped_ground_program_state *state = biped_ground_state_get(biped);
     if ((unsigned short)state->landing != _motor_program_airborne && biped->biped.physics.m_mode != c_character_physics_component::_mode_melee)
     {
-        if (motor_task_set_mode_and_state(object_index, _motor_task_jump, (e_action)motor_request->action, 226,
+        if (motor_task_set_mode_and_state(object_index, _motor_task_jump, (e_action)motor_request->m_action, 226,
             motor_request->m_jump.boosted ? 477 : 76, 0.1f, 1, 0, 29, motor_request->force()))
         {
             if (motor_request->m_jump.alignment_valid)
@@ -199,7 +199,7 @@ static __forceinline long biped_ground_motor_program_get(long index)
 // @address 0x3982c0 ?biped_ground_takeoff_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result biped_ground_takeoff_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     if (motor_request->m_takeoff.immediate)
     {
         biped_datum *biped = biped_ground_unit_get(object_index);
@@ -214,7 +214,7 @@ e_motor_result biped_ground_takeoff_submit(long object_index, const c_motor_requ
         bool finished;
         object_get_origin(object_index, &position);
         ::object_get_orientation(object_index, &forward, 0);
-        if (motor_task_set_posture(object_index, _motor_task_takeoff, (e_action)motor_request->action, 477, 476, true, &position, &forward, 1,
+        if (motor_task_set_posture(object_index, _motor_task_takeoff, (e_action)motor_request->m_action, 477, 476, true, &position, &forward, 1,
                 motor_request->force(), &finished))
             result = _motor_persistent;
         else if (finished)
@@ -243,12 +243,12 @@ bool biped_ground_takeoff_interrupted(long object_index, c_motor_task *task)
 // @address 0x398440 ?biped_bunker_close_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 static e_motor_result biped_bunker_close_submit(long object_index, const c_motor_request *motor_request)
 {
-    real_point3d position = motor_request->m_bunker.point;
-    real_vector3d forward = motor_request->m_bunker.alignment;
+    real_point3d position = motor_request->m_bunker_close.point;
+    real_vector3d forward = motor_request->m_bunker_close.alignment;
     biped_datum *biped = biped_ground_unit_get(object_index);
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     long state = 0;
-    switch (motor_request->m_bunker.corner_type)
+    switch (motor_request->m_bunker_close.corner_type)
     {
     case 1: state = 260; break;
     case 2: state = 261; break;
@@ -257,18 +257,18 @@ static e_motor_result biped_bunker_close_submit(long object_index, const c_motor
     if (state != 0)
     {
         bool finished = false;
-        if (motor_task_set_posture(object_index, _motor_task_bunker_close, (e_action)motor_request->action, 84, state, true, &position,
+        if (motor_task_set_posture(object_index, _motor_task_bunker_close, (e_action)motor_request->m_action, 84, state, true, &position,
                 &forward, 15, motor_request->force(), &finished))
             result = _motor_persistent;
         else if (finished)
             result = _motor_immediate;
-        if (result != _motor_result_failure)
+        if (result != _motor_failed)
         {
             if (((c_motor_program_state *)biped_ground_state_get(biped))->set_program(object_index, _motor_program_bunker))
             {
                 biped_bunker_program_state *bunker = (biped_bunker_program_state *)biped_ground_state_get(biped);
                 bunker->bunker_state = true;
-                bunker->bunker_type = (char)motor_request->m_bunker.corner_type;
+                bunker->bunker_type = (char)motor_request->m_bunker_close.corner_type;
             }
         }
     }
@@ -278,12 +278,12 @@ static e_motor_result biped_bunker_close_submit(long object_index, const c_motor
 // @address 0x398598 ?biped_bunker_open_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 static e_motor_result biped_bunker_open_submit(long object_index, const c_motor_request *motor_request)
 {
-    real_point3d position = motor_request->m_bunker.point;
-    real_vector3d forward = motor_request->m_bunker.alignment;
+    real_point3d position = motor_request->m_bunker_open.point;
+    real_vector3d forward = motor_request->m_bunker_open.alignment;
     biped_datum *biped = biped_ground_unit_get(object_index);
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     long state = 0;
-    switch (motor_request->m_bunker.corner_type)
+    switch (motor_request->m_bunker_open.corner_type)
     {
     case 1: state = 272; break;
     case 2: state = 273; break;
@@ -292,18 +292,18 @@ static e_motor_result biped_bunker_open_submit(long object_index, const c_motor_
     if (state != 0)
     {
         bool finished = false;
-        if (motor_task_set_posture(object_index, _motor_task_bunker_open, (e_action)motor_request->action, 84, state, true, &position,
+        if (motor_task_set_posture(object_index, _motor_task_bunker_open, (e_action)motor_request->m_action, 84, state, true, &position,
                 &forward, 15, motor_request->force(), &finished))
             result = _motor_persistent;
         else if (finished)
             result = _motor_immediate;
-        if (result != _motor_result_failure)
+        if (result != _motor_failed)
         {
             if (((c_motor_program_state *)biped_ground_state_get(biped))->set_program(object_index, _motor_program_bunker))
             {
                 biped_bunker_program_state *bunker = (biped_bunker_program_state *)biped_ground_state_get(biped);
                 bunker->bunker_state = false;
-                bunker->bunker_type = (char)motor_request->m_bunker.corner_type;
+                bunker->bunker_type = (char)motor_request->m_bunker_open.corner_type;
             }
         }
     }
@@ -313,12 +313,12 @@ static e_motor_result biped_bunker_open_submit(long object_index, const c_motor_
 // @address 0x3986f0 ?animation_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 static e_motor_result animation_task_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     bool special = false;
     biped_datum *biped = biped_ground_unit_get(object_index);
     biped_ground_program_state *state = biped_ground_state_get(biped);
     if (state->landing != _motor_program_airborne &&
-        motor_animation_validate_animation(object_index, motor_request->m_animation.mode_name, motor_request->m_animation.animation, &special))
+        motor_animation_validate_animation(object_index, motor_request->m_animation.mode_name, motor_request->m_animation.animation_name, &special))
     {
         long state = -1;
         if (special)
@@ -332,13 +332,13 @@ static e_motor_result animation_task_submit(long object_index, const c_motor_req
         }
         if (state != -1)
         {
-            long animation = motor_request->m_animation.animation;
-            float scale = motor_request->m_animation.interpolation;
-            if (motor_task_start_animation(object_index, _motor_task_animation, (e_action)motor_request->action, animation, state,
+            long animation = motor_request->m_animation.animation_name;
+            float scale = motor_request->m_animation.interpolation_time;
+            if (motor_task_start_animation(object_index, _motor_task_animation, (e_action)motor_request->m_action, animation, state,
                     k_unit_animation_current_weapon_config, 0, scale, motor_request->force()))
             {
                 if (motor_request->m_animation.alignment_valid && biped_ground_unit_get(object_index)->object.parent_object_index == -1)
-                    unit_align_facing2d(object_index, &motor_request->m_animation.alignment_2d);
+                    unit_align_facing2d(object_index, &motor_request->m_animation.alignment.xy);
                 result = _motor_persistent;
             }
         }
@@ -349,9 +349,9 @@ static e_motor_result animation_task_submit(long object_index, const c_motor_req
 // @address 0x398808 ?transient_posture_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result transient_posture_task_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     bool finished = false;
-    if (motor_task_set_posture(object_index, _motor_task_transient_posture, (e_action)motor_request->action, motor_request->m_transient_posture.state_name,
+    if (motor_task_set_posture(object_index, _motor_task_transient_posture, (e_action)motor_request->m_action, motor_request->m_transient_posture.state_name,
             motor_request->m_transient_posture.mode_name, true, &motor_request->m_transient_posture.position,
             &motor_request->m_transient_posture.alignment, 1, motor_request->force(), &finished))
         result = _motor_persistent;
@@ -435,7 +435,7 @@ bool transient_posture_task_interrupted(long object_index, c_motor_task *motor_t
 // @address 0x398988 ?hoist_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result hoist_task_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     bool interrupted = false;
     long posture = -1;
     switch (motor_request->m_hoist.height)
@@ -446,7 +446,7 @@ e_motor_result hoist_task_submit(long object_index, const c_motor_request *motor
     }
     if (posture != -1)
     {
-        if (motor_task_set_posture(object_index, _motor_task_hoist, (e_action)motor_request->action, 84, posture, true,
+        if (motor_task_set_posture(object_index, _motor_task_hoist, (e_action)motor_request->m_action, 84, posture, true,
                 &motor_request->m_hoist.position, &motor_request->m_hoist.alignment, 1, motor_request->force(), &interrupted))
             result = _motor_persistent;
         else if (interrupted)
@@ -454,7 +454,7 @@ e_motor_result hoist_task_submit(long object_index, const c_motor_request *motor
         else if (posture != 460)
         {
             posture = 460;
-            if (motor_task_set_posture(object_index, _motor_task_hoist, (e_action)motor_request->action, 84, posture, true,
+            if (motor_task_set_posture(object_index, _motor_task_hoist, (e_action)motor_request->m_action, 84, posture, true,
                     &motor_request->m_hoist.position, &motor_request->m_hoist.alignment, 1, motor_request->force(), &interrupted))
                 result = _motor_persistent;
             else if (interrupted)
@@ -730,7 +730,7 @@ bool biped_ground_update_moving(long object_index, s_animation_control_data *ani
         case 6:
         {
             s_action_state *animation = (s_action_state *)((char *)biped + biped->unit.action_offset);
-            if (animation->player_melee_state != -1 && (signed char)animation->target_storage[2] <= (signed char)animation->target_storage[3])
+            if (animation->player_melee_state != -1 && animation->player_melee_tick <= animation->player_melee_attack_tick)
                 enter = false;
             else if (biped_ground_is_running_invisible_crouched_uber_melee(object_index))
                 ::biped_exit_invisible_crouched_uber_melee(object_index);
@@ -1202,13 +1202,13 @@ static __forceinline real_vector3d *biped_ground_vector_from_points(const real_p
 // @address 0x398bd8 ?get_infected_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result get_infected_task_submit(long object_index, const c_motor_request *motor_request)
 {
-    e_motor_result result = _motor_result_failure;
+    e_motor_result result = _motor_failed;
     real_point3d position;
     real_vector3d forward;
     object_get_origin(object_index, &position);
     {
         real_point3d target_position;
-        object_get_origin(motor_request->m_dash.target_unit_index, &target_position);
+        object_get_origin(motor_request->m_get_infected.m_attacking_mover_index, &target_position);
         biped_ground_vector_from_points(&position, &target_position, &forward);
     }
     forward.k = 0.0f;
@@ -1217,7 +1217,7 @@ e_motor_result get_infected_task_submit(long object_index, const c_motor_request
         real_vector3d up;
         object_get_orientation(object_index, &forward, &up);
     }
-    if (motor_task_set_posture(object_index, (e_motor_task)motor_request->m_task, (e_action)motor_request->action, 597, 226, true,
+    if (motor_task_set_posture(object_index, (e_motor_task)motor_request->m_task, (e_action)motor_request->m_action, 597, 226, true,
             &position, &forward, 15, false, 0))
     {
         biped_datum *unit = biped_ground_unit_get(object_index);
@@ -1654,7 +1654,7 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
             c_motor_task *task = (c_motor_task *)((char *)unit + unit->unit.motor_tasks.offset);
             if (!task || task->program_default())
             {
-                c_animation_channel *channel = (c_animation_channel *)motor_animation_resource_get_channel(object_index, _motor_resource_base);
+                c_animation_channel *channel = (c_animation_channel *)motor_animation_resource_get_channel(object_index, _motor_resource_state);
                 if ((channel->m_state_flags.get_unsafe() & 2) && !current_settings.state.m_playback_flags.test(_animation_playback_looping_bit))
                 {
                     settings.state.m_flags.set(_channel_settings_paused_bit, false);
