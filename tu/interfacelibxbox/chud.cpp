@@ -2121,6 +2121,8 @@ void chud_dispose_from_old_map(void)
         user_data->cortana_effect.m_near_config_flags = 0;
     }
     chud_globals = 0;
+    // match: 0x489008: the game clears the index before setting it to none
+    g_cortana_globals->cortana_effect_index = 0;
     g_cortana_globals->cortana_effect_index = -1;
 }
 

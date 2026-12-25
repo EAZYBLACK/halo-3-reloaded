@@ -200,7 +200,7 @@ Reserves memory for first-person weapons and campaign objectives. It also draws 
 
 ### What the in-game display knows
 
-**Understood** · [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4102)
+**Understood** · [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4104)
 
 Once per update, for each local player, this gathers one snapshot of everything the display can show: the weapons in hand and on the back, vehicle, grenades, equipment, shields, health, zoom, game type, team, voice and network state. Each piece of the display then checks the snapshot. It appears when all of its conditions are met, and moves between entering, shown, flashing and leaving ([`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1603)). The layout data in the map decides which pieces exist, so most changes to what appears are data, not code. Spartans, Elites and Monitors have separate layouts and colours, and there is a layout for each screen shape and number of split-screen players. The code's own limit is 128 pieces per player. The curve calculation, the pieces' sounds and a few script commands were not followed.
 
