@@ -67,8 +67,8 @@ extern "C" void game_state_reset_async_state(void);
 extern "C" void game_state_handle_null_callback(void);
 extern "C" void game_state_update_async_save(void *);
 extern "C" void game_state_wait_for_async_save(void *buffer);
-extern "C" void game_state_save_async(int p0);
-extern "C" bool game_state_load_from_slot(long index, unsigned long flags);
+extern "C" void game_state_write_to_file(int p0);
+extern "C" bool game_state_read_from_file(long index, unsigned long flags);
 extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_procs(void);
 
 struct game_options;

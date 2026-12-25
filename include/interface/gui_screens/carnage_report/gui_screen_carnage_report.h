@@ -3,7 +3,7 @@
 
 // Functions defined in tu/interfacelibxbox/gui_screen_carnage_report.cpp.
 
-extern "C" int player_find_by_identifier(const unsigned char *identifier);
+extern "C" int player_identifier_to_player_index(const unsigned char *identifier);
 extern "C" int carnage_report_compare_teams_by_place(const void *a, const void *b);
 bool parse_xml_current_page_name(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_rematch_timer(void *context, wchar_t *buffer, long buffer_length);

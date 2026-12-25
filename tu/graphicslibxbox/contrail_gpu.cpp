@@ -398,16 +398,16 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
     unsigned long total = 0;
     for (unsigned long i = 0; i < 8; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
-        total += entry->size();
-        largest = CONTRAIL_GPU_MAX(largest, entry->size());
+        total += entry->get_size();
+        largest = CONTRAIL_GPU_MAX(largest, entry->get_size());
     }
     unsigned long stride = ((total + largest - 1) / largest) * largest;
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 8; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
         entry->m_gpu_buffer = owner;
-        entry->layout(stride, offset);
-        offset += entry->size();
+        entry->initialize_layout(stride, offset);
+        offset += entry->get_size();
         real_point2d size;
         size.x = (float)entry->m_stride;
         size.y = (float)entry->m_offset;
@@ -444,7 +444,7 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
         s_gpu_storage_interface *entry = table->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
         register_mapping->attribute = (signed char)entry->m_decl_usage;
-        register_mapping->format = entry->kind();
+        register_mapping->format = entry->get_vertex_format();
         register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
         register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
@@ -467,8 +467,8 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
             s_gpu_storage_interface *entry = table->entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->m_offset);
-            element->Type = entry->declaration_type();
+            element->Offset = (unsigned short)(entry->get_size() * entry->m_offset);
+            element->Type = entry->get_d3d_type();
             element->Method = D3DDECLMETHOD_DEFAULT;
             element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
             element->UsageIndex = (unsigned char)entry->m_decl_usage_index;
@@ -827,16 +827,16 @@ void light_volume_gpu_initialize_targets(void)
     unsigned long total = 0;
     for (unsigned long i = 0; i < 3; i++) {
         s_gpu_storage_interface *entry = c_light_volume_gpu::x_layout.entries[i];
-        total += entry->size();
-        largest = CONTRAIL_GPU_MAX(largest, entry->size());
+        total += entry->get_size();
+        largest = CONTRAIL_GPU_MAX(largest, entry->get_size());
     }
     unsigned long stride = ((total + largest - 1) / largest) * largest;
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 3; i++) {
         s_gpu_storage_interface *entry = c_light_volume_gpu::x_layout.entries[i];
         entry->m_gpu_buffer = &c_light_volume_gpu::x_overall_storage;
-        entry->layout(stride, offset);
-        offset += entry->size();
+        entry->initialize_layout(stride, offset);
+        offset += entry->get_size();
         real_point2d size;
         size.x = (float)entry->m_stride;
         size.y = (float)entry->m_offset;
@@ -873,7 +873,7 @@ void light_volume_gpu_initialize_targets(void)
         s_gpu_storage_interface *entry = c_light_volume_gpu::x_layout.entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
         register_mapping->attribute = (signed char)entry->m_decl_usage;
-        register_mapping->format = entry->kind();
+        register_mapping->format = entry->get_vertex_format();
         register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
         register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
@@ -896,8 +896,8 @@ void light_volume_gpu_initialize_targets(void)
             s_gpu_storage_interface *entry = c_light_volume_gpu::x_layout.entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->m_offset);
-            element->Type = entry->declaration_type();
+            element->Offset = (unsigned short)(entry->get_size() * entry->m_offset);
+            element->Type = entry->get_d3d_type();
             element->Method = D3DDECLMETHOD_DEFAULT;
             element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
             element->UsageIndex = (unsigned char)entry->m_decl_usage_index;
@@ -1425,7 +1425,7 @@ void c_contrail_gpu::queue_profile(unsigned long queue_context, const c_contrail
             velocity.v[0] = profile->get_velocity()->i;
             velocity.v[1] = profile->get_velocity()->j;
             velocity.v[2] = profile->get_velocity()->k;
-            velocity.v[3] = profile->get_scale();
+            velocity.v[3] = profile->get_initial_alpha();
             const unsigned __int64 *random = reinterpret_cast<const unsigned __int64 *>(profile->get_random_seed_ref());
             __vector4 length;
             length.v[0] = profile->get_cumulative_length();
@@ -1433,13 +1433,13 @@ void c_contrail_gpu::queue_profile(unsigned long queue_context, const c_contrail
             length.v[2] = 0.0f;
             length.v[3] = 0.0f;
             __vector4 color;
-            color.v[0] = profile->get_color()->red;
-            color.v[1] = profile->get_color()->green;
-            color.v[2] = profile->get_color()->blue;
-            color.v[3] = profile->get_color()->alpha;
+            color.v[0] = profile->get_initial_color()->red;
+            color.v[1] = profile->get_initial_color()->green;
+            color.v[2] = profile->get_initial_color()->blue;
+            color.v[3] = profile->get_initial_color()->alpha;
             unsigned long column = profile_address % 16;
             unsigned long row = profile_address / 16;
-            x_queued_buffer_system.next->write_lock();
+            x_queued_buffer_system.next->lock_gpu_buffers();
             s_queued_gpu_buffer<s_layout, 128> *layout = x_queued_buffer_system.next;
             layout->position.set_value(index, position);
             contrail_gpu_queue_half4(&layout->velocity, index, velocity);
@@ -1453,7 +1453,7 @@ void c_contrail_gpu::queue_profile(unsigned long queue_context, const c_contrail
             address.v[3] = 0.0f;
             contrail_gpu_queue_address(&x_queued_buffer_system.next->address_group.address, index, address);
             x_queued_buffer_system.next->count++;
-            x_queued_buffer_system.next->unlock();
+            x_queued_buffer_system.next->unlock_gpu_buffers();
         }
     }
 }

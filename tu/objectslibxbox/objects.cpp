@@ -327,11 +327,11 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0xfa0e8 game_engine_object_get_emblem_player
 // @address 0x117c20 object_initialize_node_orientations
 // @address 0x120a30 ?objects_handle_deleted_object@@YAXJ@Z
-// @address 0x21e870 objects_hierarchy_list_add_cluster
+// @address 0x21e870 ?visit_cluster@c_main_render_object_collector@@QAAXPBUs_cluster_reference@@@Z
 // @address 0x332520 ?object_set_base_change_color_by_index@@YA_NJJPBTreal_rgb_color@@@Z
 // @address 0x3773a8 ?scenery_compute_activation@@YA_NJPBUs_game_cluster_bit_vectors@@PA_N@Z
 // @address 0x591770 ?sound_scenery_compute_activation@@YA_NJPBUs_game_cluster_bit_vectors@@PA_N@Z
-// @address 0x21ea48 objects_hierarchy_list_add_object
+// @address 0x21ea48 ?add_object_internal@c_main_render_object_collector@@QAAXJ@Z
 // @address 0xf29c8 ?object_set_velocities@@YAXJPBTreal_vector3d@@0@Z
 // @address 0xf2ec8 ?object_set_requires_motion@@YAXJ@Z
 // @address 0x10c700 ?object_update_collision_culling@@YAXJ@Z
@@ -1472,7 +1472,7 @@ static __forceinline long cluster_partition_get_next_datum_and_payload(
 // 0x20e030
 /* the object list of a hierarchy: a bit per object index, the object indices and their definition indices */
 /* the objects of the two cluster partitions in one cluster that flag themselves for hierarchy lists (payload flag 3) */
-void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, const s_cluster_reference *cluster)
+void c_main_render_object_collector::visit_cluster(const s_cluster_reference *cluster)
 {
     const s_object_cluster_payload *payload;
     {
@@ -1484,9 +1484,9 @@ void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, co
                 sizeof(s_object_cluster_payload), (const void **)&payload))
             {
             if (payload->object_visibility_cull_flags & 8) {
-                if (!list->m_visited_objects.test(object_index & 0xffff))
-                    objects_hierarchy_list_add_object(list, object_index);
-                list->m_object_visit_count++;
+                if (!m_visited_objects.test(object_index & 0xffff))
+                    add_object_internal(object_index);
+                m_object_visit_count++;
             }
         }
     }
@@ -1499,24 +1499,24 @@ void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, co
                 sizeof(s_object_cluster_payload), (const void **)&payload))
             {
             if (payload->object_visibility_cull_flags & 8) {
-                if (!list->m_visited_objects.test(object_index & 0xffff))
-                    objects_hierarchy_list_add_object(list, object_index);
-                list->m_object_visit_count++;
+                if (!m_visited_objects.test(object_index & 0xffff))
+                    add_object_internal(object_index);
+                m_object_visit_count++;
             }
         }
     }
 }
 
 // 0x20e208
-void objects_hierarchy_list_add_object(c_main_render_object_collector *list, long object_index)
+void c_main_render_object_collector::add_object_internal(long object_index)
 {
     do {
         object_datum *object = object_get(object_index);
-        list->m_predicted_object_indices.add(object_index);
-        list->m_predicted_object_definition_indices.add(object);
-        list->m_visited_objects.set(object_index & 0xffff);
+        m_predicted_object_indices.add(object_index);
+        m_predicted_object_definition_indices.add(object);
+        m_visited_objects.set(object_index & 0xffff);
         if (object->next_object_index != -1)
-            objects_hierarchy_list_add_object(list, object->next_object_index);
+            add_object_internal(object->next_object_index);
         object_index = object->first_child_object_index;
     } while (object_index != -1);
 }
@@ -1663,7 +1663,7 @@ void object_delete(long object_index)
     object_set_garbage(object_index, false, -1);
     simulation_action_object_delete(object_index);
     object_scripting_clear_all_function_variables(object_index);
-    g_object_message_queue->remove_messages_for_object(object_index);
+    g_object_message_queue->filter_messages(object_index);
 }
 
 /* set_memory_pool_address: stores the memory pool's address; every live object header's datum is rebased into the pool

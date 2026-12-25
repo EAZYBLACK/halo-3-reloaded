@@ -42,7 +42,7 @@
 // @address 0x50b5b8 ?update_widget_visiblility@c_gui_screen_pregame_lobby@@AAAXXZ
 // @address 0x50c3b8 ?handle_list_item_chosen@c_gui_screen_pregame_lobby@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 // @address 0x4e4a90 ??0c_load_player_select_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@JPBUs_player_identifier@@2_N@Z
-// @address 0x50b8c0 gui_screen_pregame_lobby_get_start_status_text
+// @address 0x50b8c0 ?get_start_status_text@c_gui_screen_pregame_lobby@@SAJ_N@Z
 // @address 0x50c850 ?handle_dialog_result@c_gui_screen_pregame_lobby@@UAA_NPBVc_dialog_result_message@@@Z
 // @address 0x50c938 ?handle_back_out@c_gui_screen_pregame_lobby@@AAA_NW4e_controller_index@@@Z
 // @address 0x50ca90 ?get_current_variant@c_gui_screen_pregame_lobby@@IAAPBVc_game_variant@@XZ
@@ -303,7 +303,7 @@ void c_gui_screen_pregame_lobby::update_status()
         (((unsigned int)::user_interface_get_session_game_start_status(0, (unsigned long *)(0))) - 7 ==
             0);
     bool is_leader = ::network_life_cycle_squad_local_peer_is_leader();
-    unsigned int label = gui_screen_pregame_lobby_get_start_status_text(is_leader);
+    unsigned int label = c_gui_screen_pregame_lobby::get_start_status_text(is_leader);
 #if !defined(_XBOX) || defined(__clang__)
     if (label == _pregame_lobby_string_error_account_not_online_enabled ||
         label == _pregame_lobby_string_match_error_must_have_online_enabled_profiles_for_match ||
@@ -368,7 +368,7 @@ void c_gui_screen_pregame_lobby::update_widget_visiblility()
     c_gui_widget *results_text = this->get_child_widget(_gui_text_widget, _pregame_lobby_string_postgame_stats);
     bool show_start = !countdown && advanced_options_enabled();
     if (start_text) {
-        ((c_gui_text_widget *)start_text)->set_text_from_string_id(this, get_start_status_text(is_leader));
+        ((c_gui_text_widget *)start_text)->set_text_from_string_id(this, get_options_button_name(is_leader));
         gui_widget_set_use_alternate_ambient_state(start_text, !show_start);
         if (show_start && !start_visible)
             start_text->start_animation_at_time(_animation_state_custom0, 0xffffffff, false);
@@ -404,7 +404,7 @@ void c_gui_screen_pregame_lobby::update_widget_visiblility()
 }
 
 
-extern "C" unsigned int gui_screen_pregame_lobby_get_start_status_text(unsigned char alternate)
+long c_gui_screen_pregame_lobby::get_start_status_text(bool is_leader)
 {
   int countdown_culprit;
   unsigned int start_status;
@@ -422,7 +422,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_status_text(unsigned 
     text_id = _pregame_lobby_string_status_not_pregame;
     break;
   case 2:
-    if (!(alternate == '\0')) {
+    if (!(is_leader == '\0')) {
       text_id = _pregame_lobby_string_status_changing_settings_member;
     }
     else {
@@ -443,7 +443,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_status_text(unsigned 
       text_id = _pregame_lobby_string_status_countdown_delayed;
     }
     else {
-      if (!(alternate == '\0')) {
+      if (!(is_leader == '\0')) {
         text_id = _pregame_lobby_string_status_countdown_leader;
       }
       else {

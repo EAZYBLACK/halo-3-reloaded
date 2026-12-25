@@ -396,8 +396,8 @@ static __forceinline real_point3d *path_obstacles_effect_position(
                         }
 return position;
 }
-// @address 0xe0050 obstacles_compute_effect_clusters
-extern "C" void obstacles_compute_effect_clusters(path_obstacle_cluster *clusters)
+// @address 0xe0050 effects_gather_damage_obstacles
+extern "C" void effects_gather_damage_obstacles(path_obstacle_cluster *clusters)
 {
     for (long effect_index = data_next_index(effect_data, -1); effect_index != -1;
          effect_index = path_obstacles_effect_next_index(effect_data, effect_index)) {
@@ -601,7 +601,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             }
         }
     }
-    obstacles_compute_effect_clusters(&clusters);
+    effects_gather_damage_obstacles(&clusters);
 
     for (short point_index = 0; point_index < point_count; point_index++)
     {

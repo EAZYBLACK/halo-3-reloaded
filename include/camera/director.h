@@ -4,6 +4,7 @@
 #include "camera/camera_mode_types.h"
 #include "camera/observer_director.h"
 #include "cache/restricted_memory_regions.h"
+#include "camera/director_vtables.h"
 
 // Functions defined in tu/blamlibxbox/director.cpp.
 
@@ -20,11 +21,10 @@ class c_director;
 
 void saved_film_manager_update_snippet_authored_cameras(void);
 extern "C" void director_set_watched_player(c_director *director, long player_index);
-extern "C" void director_draw_fade_and_camera_debug(void);
+extern "C" void director_render(void);
 extern "C" void director_reset(void);
 
 extern "C" int director_get_effective_perspective(c_director *object);
-extern "C" bool director_dispose_controller_screen(c_director *director);
 extern "C" int director_new_portal_bitvectors(void *object, int a, int b);
 extern "C" int director_new_camera_scripted(void *object, int a, int b);
 extern "C" void director_initialize_table_reset(void);

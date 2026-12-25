@@ -43,7 +43,7 @@ struct s_matchmaking_tips
 struct gui_screen_matchmaking_searching_tip_downloader
 {
     __forceinline gui_screen_matchmaking_searching_tip_downloader() :
-        downloader(), last_attempt_index(downloader.get_retry_count()), last_chunk_data(0), last_data_length(0)
+        downloader(), last_attempt_index(downloader.get_attempt_index()), last_chunk_data(0), last_data_length(0)
     {
     }
     long get_data(const s_matchmaking_tips **data);

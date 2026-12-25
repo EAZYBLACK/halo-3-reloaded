@@ -12,6 +12,6 @@ bool bitmap_format_is_default_srgb(short format);
 
 extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short height,
     short mipmap_count, short format, unsigned short flags, unsigned char external, unsigned char tiled);
-extern "C" void bitmaps_dispose_resource(bitmap_data *bitmap);
+extern "C" void bitmap_delete(bitmap_data *bitmap);
 
 #endif // BITMAPS_BITMAPS_H

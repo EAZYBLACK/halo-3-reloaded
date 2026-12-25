@@ -487,7 +487,7 @@ void user_interface_controller_update(void)
     for (long controller = 0; controller != -1; controller = controller_next(controller)) {
     }
   }
-  controller_update_all(milliseconds);
+  controllers_update(milliseconds);
 }
 
 

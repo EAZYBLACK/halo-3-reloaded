@@ -56,7 +56,7 @@ void c_gui_list_item_widget::initialize(const s_list_item_widget_block *list_ite
     real_rectangle2d bounds;
     if (list_item_widget_block)
     {
-        robust_pointer_get_repaired_value(&m_parent)->get_authored_bounds(&bounds);
+        m_parent.get_value()->get_authored_bounds(&bounds);
         c_gui_widget::add_definition_fields(m_type, (const s_core_widget_definition *)list_item_widget_block,
             (s_runtime_core_widget_definition *)&m_definition, &bounds, false);
         m_name = m_definition.widget_identifier;
@@ -136,7 +136,7 @@ bool c_gui_list_item_widget::handle_widget_back_out()
     {
         c_gui_widget *outer = gui_widget_get_parent_list(list_widget);
         outer->start_animation_at_time(_animation_state_unload_submenu_focused, -1, false);
-        for (c_gui_widget *child = robust_pointer_get_repaired_value(&outer->m_children); child != 0; child = robust_pointer_get_repaired_value(&child->m_next))
+        for (c_gui_widget *child = outer->m_children.get_value(); child != 0; child = child->m_next.get_value())
         {
             child->start_animation_at_time(
                 (e_animation_state)(_animation_state_unload_submenu_focused +

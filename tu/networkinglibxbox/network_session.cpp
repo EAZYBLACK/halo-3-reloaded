@@ -68,7 +68,7 @@ enum e_transport_platform;
 // @address 0x3e0ac0 ?set_peer_properties@c_network_session_membership@@QAAXJPBUs_network_session_peer_properties@@@Z
 // @address 0x3e3040 ?create_host_session@c_network_session@@QAA_NV?$c_flags@W4e_session_creation_flags@@E$03@@W4e_network_session_class@@W4e_transport_platform@@PBVc_network_session_membership@@PBUs_online_context@@J@Z
 // @address 0x3e6250 ?is_peer_joining_this_session@c_network_session@@QBA_NXZ
-// @address 0x3e65a8 ?channel_is_load_bearing@c_network_session@@UBAJJ@Z
+// @address 0x3e65a8 ?channel_get_state@c_network_session@@UBAJJ@Z
 // @address 0x3e6b40 ?reset_local_host_state@c_network_session@@AAAX_N@Z
 // @address 0x3e6bf8 ?handoff_remove_peer_from_consideration@c_network_session@@AAAXJ@Z
 // @address 0x3e7778 ??0s_network_message_membership_update@@QAA@XZ
@@ -586,7 +586,7 @@ void c_network_session_membership::set_peer_properties(long peer_index, const s_
         long observer_channel_index = get_observer_channel_index(peer_index);
         if (observer_channel_index != -1) {
             if (!g_network_configuration.observer.disable_bad_client_anticheating)
-                session->m_observer->observer_channel_set_quality_statistics_ignored(observer_channel_index, network_owner_entry_is_pending(this, peer_index));
+                session->m_observer->observer_channel_set_observer_is_bad_client(observer_channel_index, network_owner_entry_is_pending(this, peer_index));
             session->m_observer->observer_channel_set_peer_properties(observer_channel_index, peer_properties->peer_estimated_downstream_bandwidth_bps,
                 peer_properties->peer_estimated_upstream_bandwidth_bps);
         }
@@ -985,7 +985,7 @@ void c_network_session::handoff_remove_peer_from_consideration(long peer_index) 
     }
 }
 
-long c_network_session::channel_is_load_bearing(long observer_channel_index) const
+long c_network_session::channel_get_state(long observer_channel_index) const
 {
     return desire_channel_heartbeat(observer_channel_index) != false;
 }
@@ -1621,7 +1621,7 @@ bool c_network_session::handle_leave_internal(long peer_index)
     bool result = false;
     long observer_channel_index = m_session_membership.get_observer_channel_index(peer_index);
     if (m_session_class == 2)
-        m_observer->quality_statistics_notify_peer_left(observer_owner(), observer_channel_index); // TU2
+        m_observer->quality_statistics_notify_peer_left_gracefully(observer_owner(), observer_channel_index); // TU2
     long state = m_local_state;
     bool membership_locked = state == 8 || state == 7 || state == 9;
     if (!membership_locked && (m_session_membership.m_shared_network_membership.peer_valid_flags.m_storage[peer_index >> 5] & (1 << (peer_index & 31))) != 0) {
@@ -2142,7 +2142,7 @@ __forceinline void c_network_session::update_membership()
         needs_update = needs_update && update_number != m_session_membership.m_shared_network_membership.update_number;
         if (needs_update && m_observer->observer_channel_backlogged(observer_owner(), observer_channel, _network_message_type_membership_update)) {
             needs_update = false;
-            m_observer->network_session_mark_message_waiting(observer_channel, 26);
+            m_observer->observer_channel_set_waiting_on_backlog(observer_channel, 26);
         }
         if (needs_update && m_local_state == _network_session_state_host_reestablish)
             needs_update = false;
@@ -2173,7 +2173,7 @@ __forceinline void c_network_session::update_membership()
             continue;
         if (m_observer->m_channel_observers[observer_channel].state == 7) {
             if (m_observer->observer_channel_backlogged(observer_owner(), observer_channel, _network_message_type_membership_update)) {
-                m_observer->network_session_mark_message_waiting(observer_channel, 26);
+                m_observer->observer_channel_set_waiting_on_backlog(observer_channel, 26);
             }
             else {
                 m_session_membership.set_membership_update_number(peer_index, m_session_membership.m_shared_network_membership.update_number);

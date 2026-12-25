@@ -168,7 +168,7 @@ bool measure_text_ink(c_gui_text_widget *label, const pointer_hit &hit, rectangl
     label->assemble_render_data(&data, &hit.viewport, _controller0, true, true, true);
     if (!data.text[0] || !(data.color >> 24))
         return false;
-    c_user_interface_draw_string draw;
+    c_hardware_draw_string draw;
     draw.set_font(static_cast<e_font_id>(data.font));
     draw.m_drop_shadow_style = data.drop_shadow_style;
     draw.m_style = static_cast<e_text_style>(data.style);

@@ -758,8 +758,8 @@ static __forceinline void matrix_math_store_rotation(real_matrix3x3 *matrix, __v
     __stvewx(__vspltw(up, 2), matrix, 32);
 }
 
-// @address 0x12a4c0 matrix3x3_rotation_from_angles
-extern "C" void matrix3x3_rotation_from_angles(real_matrix3x3 *matrix, float yaw, float pitch, float roll)
+// @address 0x12a4c0 matrix3x3_from_angles
+extern "C" void matrix3x3_from_angles(real_matrix3x3 *matrix, float yaw, float pitch, float roll)
 {
     __vector4 cosines;
     cosines.v[0] = roll;

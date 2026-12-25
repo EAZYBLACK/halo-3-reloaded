@@ -72,7 +72,7 @@ struct s_render_method_postprocess_definition
         _query_alpha_map,
         _query_pad
     };
-    __forceinline bool query_sprite_bitmap(const s_render_method_texture **reference) const;
+    __forceinline bool query_bitmap_reference(const s_render_method_texture **reference) const;
     bool sample_texture(e_runtime_queryable_property property, real_point2d point, long sampler, real_argb_color *color) const;
     bool query_texture_transform(e_runtime_queryable_property property, real_vector4d *transform, long *bitmap_index, long *mipmap) const;
     s_tag_reference m_template;

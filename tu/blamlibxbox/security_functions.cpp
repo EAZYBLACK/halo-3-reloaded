@@ -112,9 +112,9 @@ template<long k_maximum_count> long c_static_string<k_maximum_count>::length() c
 }
 template long c_static_string<1024>::length() const;
 
-// @address 0x9fef0 security_get_section_data
+// @address 0x9fef0 security_get_working_memory
 // match: 0x9fef0: pointer __restrict qualifier prevents alias reload
-void security_get_section_data(long index, const void **address, unsigned long *__restrict size)
+void security_get_working_memory(long index, const void **address, unsigned long *__restrict size)
 {
     void *section_data = 0;
     unsigned long section_data_size = 0;

@@ -68,7 +68,7 @@ static __forceinline const s_game_preferences_mode_settings *game_preferences_ge
     return &global_preferences_get_game_setup_storage()->serialized_settings;
 }
 
-// Per-thread preferences published by c_thread_globals_lock.
+// Per-thread preferences published by c_global_preferences_scope_lock.
 extern __declspec(thread) s_global_preferences *thread_global_preferences;
 
 #endif // MAIN_GAME_PREFERENCES_TYPES_H

@@ -57,7 +57,7 @@ class c_gui_level_subitem_selectable_item_datasource : public c_gui_ordered_data
 public:
     c_gui_level_subitem_selectable_item_datasource();
     // Initializes the level entries for the given controller, name, and campaign.
-    virtual bool initialize_levels(long controller, long name, long campaign);
+    virtual bool initialize(long controller, long name, long campaign);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_string_id_value(long item_index, long string_id, long *value);
     virtual bool get_integer_value(long item_index, long string_id, long *value);

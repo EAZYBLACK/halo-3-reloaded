@@ -1846,7 +1846,7 @@ void c_network_observer::quality_statistics_notify_established_connectivity(long
 // @address 0x3f1fd8 c_network_observer::quality_statistics_notify_peer_left (guessed name)
 // TU2: a peer leaving with an active voice channel is still reported as a graceful leave,
 // and its machine is now marked excluded in the current game results.
-void c_network_observer::quality_statistics_notify_peer_left(e_network_observer_owner owner, long observer_index)
+void c_network_observer::quality_statistics_notify_peer_left_gracefully(e_network_observer_owner owner, long observer_index)
 {
     (void)owner;
     s_channel_observer *observer = &m_channel_observers[observer_index];

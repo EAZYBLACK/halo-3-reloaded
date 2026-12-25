@@ -1584,15 +1584,15 @@ void c_particle_emitter_gpu::render() const
 extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *build, long row, void *owner)
 {
     s_gpu_storage_interface *entry = *build->entries;
-    unsigned long largest = entry->size();
+    unsigned long largest = entry->get_size();
     unsigned long total = largest;
-    largest = entry->size();
-    largest = entry->size();
+    largest = entry->get_size();
+    largest = entry->get_size();
     entry = *build->entries;
     unsigned long stride = ((total + largest - 1) / largest) * largest;
     entry->m_gpu_buffer = owner;
-    entry->layout(stride, 0);
-    unsigned long used = entry->size();
+    entry->initialize_layout(stride, 0);
+    unsigned long used = entry->get_size();
     unsigned long padding = stride - used;
     real_point2d size;
     size.x = (float)entry->m_stride;
@@ -1625,7 +1625,7 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
     vertex_declaration->declaration_index = 17;
     entry = *build->entries;
     vertex_declaration->register_mappings[0].attribute = (signed char)entry->m_decl_usage;
-    unsigned char kind = entry->kind();
+    unsigned char kind = entry->get_vertex_format();
     vertex_declaration->register_mappings[0].format = kind;
     vertex_declaration->register_mappings[0].usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
     vertex_declaration->register_mappings[0].usage_index = (unsigned char)entry->m_decl_usage_index;
@@ -1652,8 +1652,8 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
         return;
     entry = *build->entries;
     term->Stream = 2;
-    term->Offset = (unsigned short)(entry->size() * entry->m_offset);
-    unsigned long declaration_type = entry->declaration_type();
+    term->Offset = (unsigned short)(entry->get_size() * entry->m_offset);
+    unsigned long declaration_type = entry->get_d3d_type();
     term->Type = declaration_type;
     term->Method = 0;
     term->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];

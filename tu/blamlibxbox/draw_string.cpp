@@ -451,14 +451,14 @@ c_draw_string::c_draw_string() :
     {
     rectangle2d render_bounds;
     rectangle2d render_title_safe_bounds;
-    rasterizer_main_get_display_and_render_bounds(NULL, NULL, &render_bounds, &render_title_safe_bounds);
+    interface_get_current_display_settings(NULL, NULL, &render_bounds, &render_title_safe_bounds);
     set_bounds(&render_title_safe_bounds);
     memset(&m_saved_parse_state, 0, sizeof(m_saved_parse_state));
     }
 }
 static __forceinline const s_font_header *draw_string_font_get_header_internal(long font_index)
 {
-    const s_font_package *package = g_font_globals.package_file_header;
+    const s_font_package_file_header *package = g_font_globals.package_file_header;
     const s_font_header *header = 0;
     if (package && font_index >= 0 && font_index < package->font_count)
         header = (const s_font_header *)((const char *)package + package->fonts[font_index].header_offset);
@@ -468,7 +468,7 @@ static __forceinline const s_font_header *draw_string_font_get_header_internal(l
 const s_font_header *font_get_header(long font_id)
 {
     long font_index = -1;
-    const s_font_package *package = g_font_globals.package_file_header;
+    const s_font_package_file_header *package = g_font_globals.package_file_header;
     if (package && font_id >= 0 && font_id < sizeof(package->font_mapping) / sizeof(package->font_mapping[0]))
         font_index = package->font_mapping[font_id];
     return draw_string_font_get_header_internal(font_index);

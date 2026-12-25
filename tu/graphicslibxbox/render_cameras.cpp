@@ -257,7 +257,7 @@ c_curved_hud_test::c_curved_hud_test()
         render_cameras_normalize3d(&m_basis[i].xyz);
     m_projection_scale.i = (m_basis[1].k + m_offset_z) / m_basis[1].i;
     m_projection_scale.j = (m_basis[1].k + m_offset_z) / m_basis[1].j;
-    c_player_view *view = c_player_view::get_current();
+    c_player_view *view = c_player_view::get_global_player_view();
     m_origin.x = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 - view->rasterizer_camera.window_pixel_bounds.x0);
     m_origin.y = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 - view->rasterizer_camera.window_pixel_bounds.y0);
     m_half_size.i = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0) * 0.5f;

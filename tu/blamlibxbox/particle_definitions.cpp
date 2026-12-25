@@ -84,6 +84,6 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
         emitter->set_rendered_last_frame(true);
         return;
     }
-    render_objects_add_transparent_element(position, 0, sort_bias, sort_layer, callback, gpu, -1, 0.0f);
+    c_transparency_renderer::add_element(position, 0, sort_bias, sort_layer, callback, gpu, -1, 0.0f);
     emitter->set_rendered_last_frame(true);
 }

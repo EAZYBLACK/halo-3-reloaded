@@ -35,7 +35,7 @@ public:
         m_friend_count = other.m_friend_count;
         return *this;
     }
-    unsigned long get_friend_count() const { return m_friend_count; }
+    unsigned long get_friends_count() const { return m_friend_count; }
     const XONLINE_FRIEND *get_friend(long index) const { return &m_friends[index]; }
     e_controller_index get_controller_index() const { return m_controller_index; }
     virtual ~c_online_find_friend_task();

@@ -2,7 +2,7 @@
 #define MAIN_GAME_PREFERENCES_INLINES_H
 #include "main/game_preferences_types.h"
 
-#include "main/thread_globals_lock_inlines.h"
+#include "main/global_preferences_scope_lock_inlines.h"
 #include "multithreading/threads.h"
 #include "multithreading/thread_tls.h"
 

@@ -3,7 +3,7 @@
 
 extern "C++" {
 class c_content_catalogue;
-struct s_online_files_encrypted_writer;
+struct c_minidump_secure_writer_helper;
 struct s_file_reference;
 enum e_game_content_type;
 

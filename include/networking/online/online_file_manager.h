@@ -46,7 +46,7 @@ public:
         memset(m_enqueue_queue, 0, sizeof(m_enqueue_queue));
     }
     static __forceinline e_async_completion (*enqueue_callback())(s_async_task *) { return async_do_enqueue_for_transfer; }
-    __forceinline void enqueue(const s_queued_work_item *item)
+    __forceinline void enqueue_for_transfer(const s_queued_work_item *item)
     {
         if (m_enqueue_for_transfer_async_task_id != -1)
             internal_async_yield_until_done(&m_enqueue_for_transfer_async_task_signal, simple_yield_function, true, false, 0, 0);

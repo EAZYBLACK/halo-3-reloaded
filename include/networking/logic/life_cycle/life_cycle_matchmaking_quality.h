@@ -32,8 +32,8 @@ public:
     __forceinline void set_aborted() { m_aborted = true; }
     __forceinline void set_left_arbitration() { m_left_arbitration = true; }
     __forceinline void set_not_enough_hosts() { m_not_enough_hosts = true; }
-    __forceinline void set_registration_timed_out() { m_hit_arbitration_waiting_for_establishment_and_connectivity_give_up_time = true; }
-    __forceinline void set_completion_timed_out() { m_hit_arbitration_waiting_for_completion_give_up_time = true; }
+    __forceinline void set_hit_arbitration_waiting_for_establishment_and_connectivity_give_up_time() { m_hit_arbitration_waiting_for_establishment_and_connectivity_give_up_time = true; }
+    __forceinline void set_hit_arbitration_waiting_for_completion_give_up_time() { m_hit_arbitration_waiting_for_completion_give_up_time = true; }
     __forceinline void set_left_prepare_map() { m_left_prepare_map = true; }
     __forceinline void add_session_search(const s_matchmaking_session_search *search)
     {

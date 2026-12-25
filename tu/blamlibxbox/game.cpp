@@ -2270,7 +2270,7 @@ void game_tick()
             {
                 c_chud_manager::x_persistent_global_data->m_equipment_effect_manager.reset_for_new_tick(game_time_globals->time);
             }
-            game_sound_update_timeline();
+            cortana_effect_update();
             players_update_before_game(&update);
             refresh_listener(false);
             game_tick_pulse_random_seed_deterministic(&update);

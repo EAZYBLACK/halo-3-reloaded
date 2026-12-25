@@ -324,7 +324,7 @@ void c_gui_screen_widget::dispose_child_screens()
     do
     {
         disposed_screen = false;
-        for (c_gui_widget *child = robust_pointer_get_repaired_value(&m_children); child != 0; child = robust_pointer_get_repaired_value(&child->m_next))
+        for (c_gui_widget *child = m_children.get_value(); child != 0; child = child->m_next.get_value())
         {
             if (child->m_type == _gui_screen_widget)
             {
@@ -486,7 +486,7 @@ bool c_gui_screen_widget::handle_controller_input_message(const c_controller_inp
 extern "C" bool gui_screen_widget_handle_controller_alt_stick_attempt(c_gui_screen_widget *screen, const c_controller_input_message *message)
 {
     c_gui_widget *widget = screen->m_suppress_focus ? 0 : (c_gui_widget *)screen->m_current_focused_widget;
-    for (; widget != 0; widget = robust_pointer_get_repaired_value(&widget->m_parent))
+    for (; widget != 0; widget = widget->m_parent.get_value())
     {
         c_gui_model_widget *model = (c_gui_model_widget *)gui_widget_get_first_child_widget_by_type(widget, 2);
         if (model != 0)
@@ -1145,7 +1145,7 @@ bool c_alternate_controller_datasource::get_string_id_value(long index, long id,
                 switch (found)
                 {
                 case _start_menu_string_display_subtitles: expect = global_preferences_get_subtitle_setting(m_profile); break;
-                case _start_menu_string_display_brightness: expect = global_preferences_get_brightness_setting(); break;
+                case _start_menu_string_display_brightness: expect = global_preferences_get_display_brightness(); break;
                 }
                 for (long element = item->get_first_element_handle(); element != -1; element = item->get_next_element_handle(element))
                 {
@@ -1316,7 +1316,7 @@ static __forceinline void c_gui_screen_widget_offset_real_rectangle2d(real_recta
 // @address 0x49e250 gui_screen_widget_reposition_for_splitscreen
 extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget *screen)
 {
-    if (robust_pointer_get_repaired_value(&screen->m_parent) != 0)
+    if (screen->m_parent.get_value() != 0)
         return;
     e_window_index window = screen->get_render_window();
     if (window < 0 || window > 3)
@@ -1326,7 +1326,7 @@ extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget
         return;
     rectangle2d inset_render_bounds;
     rectangle2d render_bounds;
-    rasterizer_main_get_display_and_render_bounds(0, 0, &render_bounds, &inset_render_bounds);
+    interface_get_current_display_settings(0, 0, &render_bounds, &inset_render_bounds);
     long width = (render_bounds.x1 - render_bounds.x0) - (inset_render_bounds.x1 - inset_render_bounds.x0);
     long height = (render_bounds.y1 - render_bounds.y0) - (inset_render_bounds.y1 - inset_render_bounds.y0);
     float dy = (float)height * 0.25f;

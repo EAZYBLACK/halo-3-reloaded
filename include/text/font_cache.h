@@ -14,8 +14,8 @@ extern "C" void font_initialize_emergency(void);
 extern "C" bool fonts_begin_loading(bool block);
 extern "C" void fonts_close(void);
 extern "C" void font_idle(void);
-extern "C" void font_cache_initialize_channels(void);
-extern "C" void font_cache_reset_channels(void);
+extern "C" void font_package_cache_new(void);
+extern "C" void font_package_cache_flush(void);
 
 struct s_font_package_cache_entry;
 
@@ -29,7 +29,7 @@ extern "C" unsigned long font_cache_compute_hash(void *character_key);
 extern "C" unsigned char font_cache_test_keys_equal(void *first_key, void *second_key);
 extern "C" void font_package_do_work(unsigned char flag, s_font_package_cache_entry *channel);
 extern "C" void font_cache_handle_exit(void);
-extern "C" unsigned char font_cache_is_page_valid(void *data);
+extern "C" unsigned char font_package_make_ready(void *data);
 void font_cache_idle();
 
 // Data defined in tu/blamlibxbox/font_cache.cpp that other units use.
@@ -44,14 +44,14 @@ template<typename, typename, long> class c_flags;
 enum e_character_data_index;
 enum e_font_index;
 struct s_font_character;
-struct s_font_cache_channel_block;
+struct s_font_package_cache;
 struct font_cache_swap_definition;
 
 e_character_data_index character_data_allocate(c_font_cache_base *, e_font_index, s_font_character *, long, const void *);
 void character_data_detach(c_font_cache_base *font_cache, e_character_data_index character_data_index);
-extern "C" long font_cache_try_and_get_character(void *, long, long, c_flags<long, unsigned long, 2>, void *, void *, void *);
+extern "C" long font_cache_load_internal(void *, long, long, c_flags<long, unsigned long, 2>, void *, void *, void *);
 extern c_synchronized_long g_font_cache_initialized;
-extern s_font_cache_channel_block g_font_cache_channels;
+extern s_font_package_cache g_font_package_cache;
 extern "C" {
 extern font_cache_swap_definition k_font_cache_metrics_swap_definition;
 }

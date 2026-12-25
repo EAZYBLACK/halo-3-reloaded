@@ -2,6 +2,7 @@
 #define NETWORKING_ONLINE_ONLINE_FILES_H
 
 #include "shell/shell.h"
+#include "memory/data_compress_encrypted_writer_types.h"
 
 // Functions defined in tu/networkinglibxbox/online_files.cpp.
 
@@ -33,11 +34,8 @@ class c_online_file_manager;
 extern c_online_file_manager g_online_file_manager;
 
 struct s_online_files_writer_statistics;
-struct s_online_files_encrypted_writer;
+struct c_minidump_secure_writer_helper;
 extern "C" s_online_files_writer_statistics g_online_files_writer_statistics[];
-extern "C" unsigned char data_compress_encrypted_writer_write(s_online_files_encrypted_writer *writer, const void *data, unsigned long size, bool finish);
-extern "C" unsigned char data_compress_encrypted_writer_initialize(s_online_files_encrypted_writer *writer);
-extern "C" void data_compress_encrypted_writer_dispose(s_online_files_encrypted_writer *writer);
 
 enum e_map_memory_configuration;
 void online_files_memory_initialize(e_map_memory_configuration configuration);

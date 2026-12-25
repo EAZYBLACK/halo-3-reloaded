@@ -200,7 +200,7 @@ void widget_submit_transparent(long widget_index)
         real_point3d position;
         s_widgets_submit_query query;
         type_definition->get_location(datum->type_datum_index, &position, &query.location, &query.structure_index);
-        render_objects_add_transparent_element(
+        c_transparency_renderer::add_element(
             &position, 0, 0.0f, _transparent_sort_layer_normal, type_definition->transparent_render, 0, datum->type_datum_index, 0.0f);
     }
 }

@@ -26,8 +26,8 @@
 #include "interface/gui_screens/alpha/gui_screen_alpha_motd.h"
 
 
-// @address 0x4eeb60 ?start_timeout@c_gui_screen_alpha_legal@@QAAXXZ
-void c_gui_screen_alpha_legal::start_timeout()
+// @address 0x4eeb60 ?post_initialize@c_gui_screen_alpha_legal@@QAAXXZ
+void c_gui_screen_alpha_legal::post_initialize()
 {
     m_allow_dismissal_milliseconds = GetTickCount() + 2000;
     m_bink_was_active = bink_globals.initialized && bink_globals.playing;
@@ -163,8 +163,8 @@ bool c_gui_screen_alpha_locked_down::handle_controller_input_message(const c_con
 
 
 
-// @address 0x4ef008 ?handle_controller_input_message@c_gui_screen_alpha_motd_editor@@UAA_NPBVc_controller_input_message@@@Z
-bool c_gui_screen_alpha_motd_editor::handle_controller_input_message(const c_controller_input_message *message)
+// @address 0x4ef008 ?handle_controller_input_message@c_gui_screen_forge_legal@@UAA_NPBVc_controller_input_message@@@Z
+bool c_gui_screen_forge_legal::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
     if (message->get_event_type() == 13) {
@@ -172,13 +172,13 @@ bool c_gui_screen_alpha_motd_editor::handle_controller_input_message(const c_con
         case 0:
             tls_game_engine_globals()->sandbox.legal_accepted = true;
             if (m_save_as) {
-                c_start_menu_game_editor *editor = m_editor;
+                c_start_menu_game_editor *editor = m_invoked_from;
                 start_menu_game_editor_begin_save_as_current_edited_variant(editor, message->get_controller());
                 editor->m_confirmation_action = -1;
                 editor->m_confirmation_result = 0;
             }
             else {
-                start_menu_game_editor_post_save_map(m_editor, message);
+                start_menu_game_editor_post_save_map(m_invoked_from, message);
             }
             transition_out_with_transition_type(0, _screen_transition_normal);
             handled = true;

@@ -5,6 +5,7 @@
 #include "objects/object_reference_types.h"
 #include "math/real_math_types.h"
 #include "tag_files/tag_index.h"
+#include "effects/particle_location_runtime_types.h"
 
 extern "C" void particle_system_initialize_for_game(void);
 struct s_game_non_bsp_zone_set;
@@ -21,7 +22,6 @@ struct s_particle_location_datum;
 struct s_observer_result;
 
 namespace particle_system_lod { float compute_distance_fade(const c_particle_system *system, float distance); }
-extern "C" float particle_location_compute_fade(const s_particle_location_datum *location, long user_index);
 extern "C" int particle_location_update_emitters(s_particle_location_datum *location, c_particle_state_list *state_list, float delta);
 extern "C" void particle_system_render(c_particle_system *system, long user_index, bool first_person, long pass);
 extern "C" void particle_emitter_gpu_initialize_for_game(void);
@@ -115,7 +115,7 @@ extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stat
     &__tls_set_g_particle_system_data_array_allocator> g_particle_system_allocator;
 
 
-extern "C" void effect_update_particle_query_record(c_particle_system *system);
+extern "C" void effect_update_particle_system(c_particle_system *system);
 
 extern "C" long particle_system_compute_visibility(const c_particle_system *system, long player_index, bool *out_first_person);
 #endif // EFFECTS_PARTICLE_SYSTEM_H

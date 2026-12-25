@@ -53,6 +53,7 @@
 #include <new>
 
 #include "interface/gui_screen_take_screenshot_externs.h"
+#include "saved_games/saved_screenshot.h"
 #include "networking/online/online_globals_types.h"
 #include "cseries/async.h"
 #include "saved_games/saved_film_globals.h"
@@ -458,7 +459,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
             {
                 buffer = storage->scratch_buffer;
                 // TU2 (12070): also passes the capture's camera data (the new 'scnc' chunk, 0x170 more bytes).
-                saved_film_encode_screenshot_header(buffer, storage->data_size, m_controller_index, 13, m_screenshot_name,
+                s_blf_saved_screenshot::write_into_buffer(buffer, storage->data_size, m_controller_index, 13, m_screenshot_name,
                     m_screenshot_description, (__int64)(long)storage->data_size, 0, &storage->saved_camera);
             }
             task.buffer = reinterpret_cast<const void *>(buffer);
@@ -737,19 +738,19 @@ extern "C" bool gui_screen_take_screenshot_begin_capture(s_screenshot_capture_st
     return result;
 }
 
-void c_gui_screen_saved_film_snippet::initialize()
+void c_saved_film_snippet_screen::initialize()
 {
     c_gui_screen_widget::initialize();
 }
 
-// @address 0x4f9408 ?initialize_datasource@c_gui_screen_saved_film_snippet@@UAAXXZ
-void c_gui_screen_saved_film_snippet::initialize_datasource()
+// @address 0x4f9408 ?initialize_datasource@c_saved_film_snippet_screen@@UAAXXZ
+void c_saved_film_snippet_screen::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
 }
 
-// @address 0x4f9410 ?dispose@c_gui_screen_saved_film_snippet@@UAAXXZ
-void c_gui_screen_saved_film_snippet::dispose()
+// @address 0x4f9410 ?dispose@c_saved_film_snippet_screen@@UAAXXZ
+void c_saved_film_snippet_screen::dispose()
 {
     c_gui_screen_widget::dispose();
     void *memory = user_interface_malloc_tracked(sizeof(c_load_screen_message), 0, 0);
@@ -771,14 +772,14 @@ void c_gui_screen_saved_film_snippet::dispose()
     user_interface_messaging_post(message);
 }
 
-// @address 0x4f94f0 ?update@c_gui_screen_saved_film_snippet@@UAAXK@Z
-void c_gui_screen_saved_film_snippet::update(unsigned long time)
+// @address 0x4f94f0 ?update@c_saved_film_snippet_screen@@UAAXK@Z
+void c_saved_film_snippet_screen::update(unsigned long time)
 {
     c_gui_screen_widget::update(time);
 }
 
-// @address 0x4f94f8 ?handle_controller_input_message@c_gui_screen_saved_film_snippet@@UAA_NPBVc_controller_input_message@@@Z
-bool c_gui_screen_saved_film_snippet::handle_controller_input_message(const c_controller_input_message *message)
+// @address 0x4f94f8 ?handle_controller_input_message@c_saved_film_snippet_screen@@UAA_NPBVc_controller_input_message@@@Z
+bool c_saved_film_snippet_screen::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool result = false;
     e_controller_component component = message->get_component();
@@ -788,8 +789,8 @@ bool c_gui_screen_saved_film_snippet::handle_controller_input_message(const c_co
     return result;
 }
 
-// @address 0x4f9530 ?handle_list_item_chosen@c_gui_screen_saved_film_snippet@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
-bool c_gui_screen_saved_film_snippet::handle_list_item_chosen(const c_controller_input_message *message,
+// @address 0x4f9530 ?handle_list_item_chosen@c_saved_film_snippet_screen@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
+bool c_saved_film_snippet_screen::handle_list_item_chosen(const c_controller_input_message *message,
     long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;

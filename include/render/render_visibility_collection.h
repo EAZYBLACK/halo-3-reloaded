@@ -26,6 +26,6 @@ struct s_render_visibility_collection_globals;
 
 extern s_render_visibility_collection_globals render_visibility_collection_globals;
 
-extern "C" void render_visibility_compute_object_state(long object_index, s_render_object_info *info);
+extern "C" void render_object_get_object_values(long object_index, s_render_object_info *info);
 
 #endif // RENDER_RENDER_VISIBILITY_COLLECTION_H

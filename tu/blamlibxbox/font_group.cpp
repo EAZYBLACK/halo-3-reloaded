@@ -4,7 +4,7 @@
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 #include "cseries/async_helpers.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "memory/static_arrays.h"
 #include <string.h>
 #include <xtl.h>
@@ -572,7 +572,7 @@ void cache_files_copy_fonts()
     file_reference_create_from_path(&source_directory, "d:\\maps\\fonts\\", true);
     file_reference_create_from_path(&destination_directory, "cache0:\\maps\\cached_fonts\\", true);
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         previous_date = thread_global_preferences->primary_file.data.fonts_modification_date;
     }
     s_file_last_modification_date source_date;
@@ -631,7 +631,7 @@ void cache_files_copy_fonts()
             return;
         global_preferences_set_last_font_language(font_globals->language);
         if (!global_preferences_should_use_defaults()) {
-            c_thread_globals_lock lock;
+            c_global_preferences_scope_lock lock;
             // match: 0x1b0408: retain one preferences pointer for both stores after TLS unification.
             s_global_preferences *preferences = thread_global_preferences;
             preferences->primary_file.data.fonts_modification_date = source_date;

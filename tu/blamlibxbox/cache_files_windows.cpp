@@ -7,7 +7,7 @@
 #endif
 #include "memory/basic_buffer.h"
 #include "memory/tls_globals.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "tag_files/file_open_disposition_types.h"
 #include "tag_files/files_windows_types.h"
 #include <xtl.h>
@@ -32,7 +32,7 @@
 #include "cseries/create_file_task_types.h"
 #include "multithreading/threads.h"
 #include "main/game_preferences_types.h"
-#include "main/thread_globals_lock_inlines.h"
+#include "main/global_preferences_scope_lock_inlines.h"
 #include "main/game_preferences_inlines.h"
 #include "cseries/async_globals.h"
 #include "multithreading/synchronization_types.h"
@@ -327,7 +327,7 @@ static __forceinline int cache_files_thread_language_get(void)
     blocked = cache_files_requests_blocked();
     if (blocked == 0)
     {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         language = global_preferences_thread_storage()->primary_file.data.last_language;
         result = language;
     }
@@ -341,7 +341,7 @@ static __forceinline void cache_files_thread_language_set(long language)
     blocked = cache_files_requests_blocked();
     if (blocked == 0)
     {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         prefs = global_preferences_thread_storage();
         prefs->primary_file.data.last_language = language;
         prefs->dirty = 1;
@@ -370,7 +370,7 @@ void cache_files_delete_if_build_number_has_changed(void)
     unsigned char blocked = cache_files_requests_blocked();
     if ((((unsigned char)blocked) == 0)) {
         {
-            c_thread_globals_lock lock;
+            c_global_preferences_scope_lock lock;
             build_number = global_preferences_thread_storage()->primary_file.data.build_number;
         }
         if (build_number == 12070)
@@ -390,7 +390,7 @@ void cache_files_delete_if_build_number_has_changed(void)
     ::cached_map_files_delete(_map_file_index_mainmenu, k_number_of_map_files);
     blocked = cache_files_requests_blocked();
     if ((((unsigned char)blocked) == 0)) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         s_global_preferences *prefs = global_preferences_thread_storage();
         prefs->primary_file.data.build_number = 12070;
         prefs->dirty = 1;

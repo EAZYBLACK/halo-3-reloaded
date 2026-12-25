@@ -54,6 +54,7 @@ public:
       bool possible_redundant_skinning_mesh_constant_update);
   static void render_transparent_object_mesh_part(const void *user_data, long user_context);
   static void render_shield_impact_mesh_part(const void *user_data, long user_context);
+  static void render_static_lighting(long p1);
 };
 
 #endif // RENDER_OBJECT_RENDERER_H

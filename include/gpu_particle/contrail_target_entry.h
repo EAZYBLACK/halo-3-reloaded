@@ -14,11 +14,11 @@ public:
     {
     }
 
-    virtual void layout(unsigned long vertex_stride, unsigned long element_offset) = 0;
+    virtual void initialize_layout(unsigned long vertex_stride, unsigned long element_offset) = 0;
     virtual void refresh() = 0;
-    virtual unsigned long size() = 0;
-    virtual long kind() = 0;
-    virtual unsigned long declaration_type() = 0;
+    virtual unsigned long get_size() = 0;
+    virtual long get_vertex_format() = 0;
+    virtual unsigned long get_d3d_type() = 0;
 
     long m_decl_usage;
     long m_decl_usage_index;

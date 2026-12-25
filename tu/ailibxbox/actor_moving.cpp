@@ -522,9 +522,9 @@ static __forceinline float actor_moving_reserve_actor_distance3d(const real_poin
     return sqrtf(dy * dy + (dz * dz + dx * dx));
 }
 
-// @address 0xdca18 actor_moving_compute_reserved_hints
+// @address 0xdca18 actor_penalty_cache_new
 // match: 0xdca18: without it the linked body grows by 4 bytes (872 to 876)
-extern "C" void actor_moving_compute_reserved_hints(long actor_index, s_hint_penalty_cache *__restrict reserved)
+extern "C" void actor_penalty_cache_new(long actor_index, s_hint_penalty_cache *__restrict reserved)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     memset(reserved, 0, sizeof(*reserved));
@@ -2771,7 +2771,7 @@ bool actor_path_refresh(long actor_index, bool changed, path_state *extra)
         else
         {
             path_refresh_scratch scratch;
-            actor_moving_compute_reserved_hints(actor_index, &scratch.reserved);
+            actor_penalty_cache_new(actor_index, &scratch.reserved);
             actor_moving_path_result_reset(actor_index, false);
             actor->path_status = 0;
             result = orders->to_raw(actor_index, &destination, &mode);

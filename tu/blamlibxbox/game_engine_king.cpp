@@ -82,8 +82,8 @@ e_simulation_entity_type c_king_engine::get_simulation_entity_type() const
     return _simulation_entity_type_king_engine_globals;
 }
 
-// @address 0x1c3400 ?leader_event_lead_enabled@c_king_engine@@UBA_NXZ
-bool c_king_engine::leader_event_lead_enabled() const
+// @address 0x1c3400 ?enable_tied_leader_messages@c_king_engine@@UBA_NXZ
+bool c_king_engine::enable_tied_leader_messages() const
 {
     return false;
 }

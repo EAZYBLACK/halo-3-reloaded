@@ -19,9 +19,9 @@ extern "C" bool find_new_random_vector(long actor_index, const real_vector3d *re
     bool direction_from_idle, bool aiming, c_ai_direction *direction_out);
 
 // Idle-vector validation.
-extern "C" bool actor_looking_valid_idle_vector(
+bool valid_idle_vector(
     long, const real_vector3d *, unsigned char, real_vector3d *);
-extern "C" unsigned char actor_looking_valid_idle_direction(
+unsigned char valid_idle_vector(
     long, const real_vector3d *, unsigned char, c_ai_direction *);
 
 #endif // AI_ACTOR_LOOKING_H

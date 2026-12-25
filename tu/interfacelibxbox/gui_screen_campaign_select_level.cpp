@@ -268,7 +268,7 @@ void c_gui_screen_campaign_select_level::initialize_datasource()
         if (datasource != 0)
         {
             e_controller_index controller = this->get_any_responding_controller();
-            if (datasource->initialize_levels(controller, _campaign_select_level_string_level, m_campaign_id))
+            if (datasource->initialize(controller, _campaign_select_level_string_level, m_campaign_id))
             {
                 m_datasource[m_datasource_count] = (gui_screen_campaign_select_level_element *)datasource;
                 m_datasource_count = m_datasource_count + 1;

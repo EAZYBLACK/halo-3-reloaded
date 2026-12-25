@@ -71,7 +71,7 @@ struct s_unit_animation_motor_tasks { c_motor_task tasks[4]; };
 // @address 0x7bd4a0 ?g_mixing_board_definition_list@@3PAVc_mixing_board_definition@@A
 // @address 0xec5c0 ?valid@c_animation_manager@@QBA_NXZ
 // @address 0xd0a88 ?unit_animation_weapon_raised@@YA_NJ@Z
-// @address 0xebc18 ?unit_animation_allows_playback_adjustment@@YA_NJW4e_animation_playback_flags@@@Z
+// @address 0xebc18 ?unit_animations_find_playback_flag@@YA_NJW4e_animation_playback_flags@@@Z
 // @address 0x119910 ?unit_animation_preprocess_root_node_matrix@@YAXJPAUreal_matrix4x3@@@Z
 // @address 0x11e4b8 unit_animation_allows_weapon_ik
 // @address 0x12fb70 ?unit_set_emotional_state@@YAXJJMM@Z
@@ -201,7 +201,7 @@ bool unit_animation_weapon_raised(long unit_index)
 }
 
 // 0xdbdc8
-bool unit_animation_allows_playback_adjustment(long unit_index, e_animation_playback_flags playback_flag)
+bool unit_animations_find_playback_flag(long unit_index, e_animation_playback_flags playback_flag)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
@@ -287,9 +287,9 @@ extern "C" bool unit_animation_allows_weapon_ik(long unit_index)
             result = true;
             break;
     }
-    if (unit_animation_allows_playback_adjustment(unit_index, _disable_weapon_ik))
+    if (unit_animations_find_playback_flag(unit_index, _disable_weapon_ik))
         result = false;
-    if (unit_animation_allows_playback_adjustment(unit_index, _force_weapon_ik))
+    if (unit_animations_find_playback_flag(unit_index, _force_weapon_ik))
         result = true;
     return result;
 }
@@ -1024,7 +1024,7 @@ void unit_animation_update_mixing_board(long unit_index)
                     unit_animation_copy_bounds(state->aim_bounds, &((c_aiming_channel *)aim0)->m_yaw_min);
                     unit_animation_set_aim(aim0, aim_angles);
                 }
-                suppress = !unit_animation_allows_playback_adjustment(unit_index, _disable_weapon_aiming_screen);
+                suppress = !unit_animations_find_playback_flag(unit_index, _disable_weapon_aiming_screen);
                 if (!definition->m_flags.test(_unit_definition_allow_aim_while_opening_or_closing_bit) &&
                     (manager_state->m_goal_settings.state == _string_id_opening || manager_state->m_goal_settings.state == _string_id_closing) &&
                     !manager->state_channel_paused())
@@ -1125,7 +1125,7 @@ void unit_animation_update_mixing_board(long unit_index)
                     state->look_bounds[3] = a[3] * inverse + b[3] * blend;
                     look_blend_slider->freeze(); look_blend_slider->m_value = blend_value;
                 }
-                suppress = !unit_animation_allows_playback_adjustment(unit_index, _disable_look_aiming_screen);
+                suppress = !unit_animations_find_playback_flag(unit_index, _disable_look_aiming_screen);
             }
             if (suppress)
                 look_slider->move_to_target(_slider_target_on, _movement_pattern_light_ease_in_and_out, k_standard_interpolation_time);

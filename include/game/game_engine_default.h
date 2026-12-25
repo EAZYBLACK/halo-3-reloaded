@@ -104,7 +104,7 @@ public:
     virtual bool handle_incoming_simulation_event(e_simulation_event_type event_type, const void *payload) const; // 72
     // The leader-scoring calls establish the return type of both; neither is in March's class.
     virtual bool enable_lead_change_messages() const;                                         // 73
-    virtual bool leader_event_lead_enabled() const;                                    // 74
+    virtual bool enable_tied_leader_messages() const;                                    // 74
     // Every engine keeps this base stub, which returns NONE; nothing calls it.
     virtual long get_none_index() const;                                                // 75
     virtual long get_message_chud_reference() const;                                   // 76

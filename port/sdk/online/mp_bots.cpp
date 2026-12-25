@@ -5178,7 +5178,7 @@ static float bot_radar_range(const player_datum *me, bool *always)
     *always = (setting == 4); // "enhanced": everyone in range shows, moving or not
     if (setting != 3 && setting != 4)
         return 0.0f; // off, or allies only
-    float meters = range_setting == 0 ? 25.0f : me->player_traits.m_sensors.get_motion_tracker_range();
+    float meters = range_setting == 0 ? 25.0f : me->player_traits.m_sensors.get_motion_tracker_range_meters();
     return meters * 0.328084f;
 }
 

@@ -167,8 +167,8 @@ void c_gui_roster_data::get_column_names(long *const column_names, long *column_
     ++*column_count;
 }
 
-// @address 0x502fc8 ?get_player_identifier@c_gui_roster_data@@UAA_NJPAUs_player_identifier@@@Z
-bool c_gui_roster_data::get_player_identifier(long element_handle, s_player_identifier *identifier) {
+// @address 0x502fc8 ?get_player_identifier_value@c_gui_roster_data@@UAA_NJPAUs_player_identifier@@@Z
+bool c_gui_roster_data::get_player_identifier_value(long element_handle, s_player_identifier *identifier) {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_player_count) {
         s_player_row *row = &m_players[element_handle];

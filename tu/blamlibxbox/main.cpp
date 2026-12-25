@@ -51,7 +51,7 @@
 // @address 0x236d58 ?__tls_set_g_physics_constants_allocator@@YAXPAX@Z
 // @address 0x4617f0 ?__tls_set_g_water_interaction_event_allocator@@YAXPAX@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
-// @address 0x1bd2b8 ??0c_main_crash_report_path@@QAA@XZ
+// @address 0x1bd2b8 ??0c_crash_report_output_path@@QAA@XZ
 // @address 0x1b9f30 ?main_switch_zone_set@@YAXJ@Z
 // @address 0x4917d8 ?chud_messaging_special_load@@YAX_N@Z
 // @address 0x1bace0 ?main_startup_sequence@@YA_NXZ
@@ -148,6 +148,7 @@
 enum e_controller_index;
 enum e_window_index;
 #include "interface/user_interface_messages.h"
+#include "interface/gui_screens/gui_screen_in_progress.h"
 #include "tag_files/string_ids.h"
 #include "interface/gui_screens/campaign/campaign_select_difficulty_message.h"
 #include <new>
@@ -1281,7 +1282,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
     memset(file_bytes + 1, 0, sizeof(file) - 1);
     char text[0x6000] = "";
     bool enabled = g_network_configuration.display_crash_handling_ui || g_minidump_always_force_regular_minidumps_with_ui;
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
 
     g_main_crash_recursion_lock = true;
     if (enabled)
@@ -1291,7 +1292,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
         crash_uploading_render_pregame_safe(text);
     }
     input_clear_all_rumblers();
-    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
+    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string,
         "minidump.sdmp");
     if (file_reference_create_from_path(&file, crash_report_path.m_path.m_string, false) && file_exists(&file))
         file_delete(&file);
@@ -1314,7 +1315,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
             else
                 flags &= ~4;
             crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
-                crash_report_path.m_folder.m_string, "minidump.sdmp");
+                crash_report_path.m_crash_folder_name.m_string, "minidump.sdmp");
             main_write_crash_minidump(flags, crash_report_path.m_path.m_string, exception_code, exception_record);
         }
     }
@@ -1342,9 +1343,9 @@ extern "C" void crash_uploading_render_pregame_safe(const char *text)
 extern "C" void crash_report_folder_create_if_not_present(void)
 {
     s_file_reference file;
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
     c_static_string<260> path;
-    path.print("%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string);
+    path.print("%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string);
     if (file_reference_create_from_path(&file, path, true) != 0 && !file_exists(&file))
     {
         file_create_parent_directories_if_not_present(&file);
@@ -1352,11 +1353,11 @@ extern "C" void crash_report_folder_create_if_not_present(void)
     }
 }
 
-c_main_crash_report_path::c_main_crash_report_path()
+c_crash_report_output_path::c_crash_report_output_path()
 {
     clear();
     main_status_strncpy(m_root.m_string, "cache1:\\", 32);
-    main_status_strncpy(m_folder.m_string, "crash_report\\", 32);
+    main_status_strncpy(m_crash_folder_name.m_string, "crash_report\\", 32);
 }
 
 // @address 0x1bd450 ?print@?$c_static_string@$0EIE@@@QAAPBDPBDZZ
@@ -1439,8 +1440,8 @@ extern "C" bool upload_debug_get_output(char *buffer, long buffer_size)
 
 
 
-// @address 0x1f49a0 main_crash_set_user_input_finished
-extern "C" void main_crash_set_user_input_finished(bool, void *)
+// @address 0x1f49a0 crash_text_buffer_upload_callback
+extern "C" void crash_text_buffer_upload_callback(bool, void *)
 {
     g_crash_text.upload_completed = true;
 }
@@ -1453,10 +1454,10 @@ extern "C" void main_crash_set_user_input_finished(bool, void *)
 
 
 
-// @address 0x1f4c20 main_crash_initialize_upload
-extern "C" void main_crash_initialize_upload(void)
+// @address 0x1f4c20 upload_debug_start
+extern "C" void upload_debug_start(void)
 {
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
 
     g_main_crash_upload_progress.active.set(1);
     g_main_crash_upload_progress.current.set(0);
@@ -1486,30 +1487,30 @@ extern "C" void main_crash_initialize_upload(void)
     if (g_network_configuration.minidump_generation == 0)
     {
         crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
-            crash_report_path.m_folder.m_string, "crash_screenshot.dds");
-        bink_playback_queue_file_request(NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, progress_finish_crash_report, NULL);
+            crash_report_path.m_crash_folder_name.m_string, "crash_screenshot.dds");
+        netdebug_upload_file(NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, progress_finish_crash_report, NULL);
     }
     else
     {
         crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
-            crash_report_path.m_folder.m_string, "minidump.sdmp");
-        bink_playback_queue_file_request(
-            NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, main_crash_handle_minidump_upload, NULL);
+            crash_report_path.m_crash_folder_name.m_string, "minidump.sdmp");
+        netdebug_upload_file(
+            NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, upload_debug_minidump_sequential_completion_callback, NULL);
     }
 }
 
-// @address 0x1f4da8 main_crash_handle_minidump_upload
-extern "C" void main_crash_handle_minidump_upload(bool minidump_success, void *)
+// @address 0x1f4da8 upload_debug_minidump_sequential_completion_callback
+extern "C" void upload_debug_minidump_sequential_completion_callback(bool minidump_success, void *)
 {
     if (minidump_success != 0)
     {
-        c_main_crash_report_path crash_report_path;
+        c_crash_report_output_path crash_report_path;
 
         g_main_crash_upload_progress.current.set(0);
         g_main_crash_upload_progress.total.set(100);
         crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
-            crash_report_path.m_folder.m_string, "crash_screenshot.dds");
-        bink_playback_queue_file_request(NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, progress_finish_crash_report, NULL);
+            crash_report_path.m_crash_folder_name.m_string, "crash_screenshot.dds");
+        netdebug_upload_file(NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, progress_finish_crash_report, NULL);
         return;
     }
 
@@ -1529,12 +1530,12 @@ extern "C" int write_crash_text_buffer_to_disk()
     unsigned long error = 0;
     s_file_reference reference;
     s_main_crash_report_writer writer;
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
 
     writer.m_write_buffer = 0;
     writer.m_write_buffer_size = 0;
     writer.m_write_buffer_count = 0;
-    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
+    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string,
         "crash_user_input.txt");
     file_reference_create_from_path(&reference, crash_report_path.m_path.m_string, false);
     bool opened = ::file_create(&reference) && file_open(&reference, 2, &error);
@@ -1556,11 +1557,11 @@ extern "C" void crash_user_input_upload_now(const char *source, long size)
     strncpy(destination, source, size);
     g_crash_text.buffer[size - 1] = 0;
     write_crash_text_buffer_to_disk();
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
     g_crash_text.upload_in_progress = true;
-    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
+    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string,
         "crash_user_input.txt");
-    bink_playback_queue_file_request(NULL, crash_report_path.m_path.m_string, NULL, main_crash_set_user_input_finished, NULL);
+    netdebug_upload_file(NULL, crash_report_path.m_path.m_string, NULL, crash_text_buffer_upload_callback, NULL);
 }
 
 void __tls_set_g_physics_constants_allocator(void *allocator)
@@ -2076,7 +2077,7 @@ void __tls_set_g_water_interaction_event_allocator(void *allocator)
 
 // 0x211810: one pass over the four controllers. Each signed-in controller's cached profile summary is compared with the
 // live one; when the live element handle is better, a load screen message is posted and the profile gets the handle.
-// @address 0x4ecd0 ??_7c_load_campaign_select_difficulty_screen_message@@6B@
+// @address 0x4ecd0 ??_7c_load_spartan_rank_screen_message@@6B@
 
 
 
@@ -2190,12 +2191,12 @@ void c_spartan_program_handler::update_ranks()
             }
             if (rank_grade > saved_rank_grade &&
                 !is_rank_or_milestone_dialog_showing()) {
-                void *message_storage = user_interface_malloc_tracked(sizeof(c_load_campaign_select_difficulty_screen_message), 0, 0);
+                void *message_storage = user_interface_malloc_tracked(sizeof(c_load_spartan_rank_screen_message), 0, 0);
                 if (message_storage != 0) {
-                    c_load_campaign_select_difficulty_screen_message *message =
-                        new (message_storage) c_load_campaign_select_difficulty_screen_message(_string_id_spartan_rank_dialog,
-                            (e_controller_index)controller_index, _console_window, _string_id_top_most,
-                            saved_rank_grade >> 2, saved_rank_grade & 3, entry->player_stats.rank, entry->player_stats.grade);
+                    c_load_spartan_rank_screen_message *message =
+                        new (message_storage) c_load_spartan_rank_screen_message((e_controller_index)controller_index, _console_window,
+                            (e_experience_rank)(saved_rank_grade >> 2), (e_experience_grade)(saved_rank_grade & 3),
+                            (e_experience_rank)entry->player_stats.rank, (e_experience_grade)entry->player_stats.grade);
                     ::user_interface_messaging_post(message);
                 }
                 player_profile->set_spartan_program_best_rank(entry->xlast_index, entry->hopper_id, rank_grade, true);
@@ -2223,11 +2224,10 @@ void c_spartan_program_handler::update_milestones()
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
             if (entry->milestone > player_profile->m_multiplayer.spartan_program_best_milestone &&
                 !is_rank_or_milestone_dialog_showing()) {
-                void *message_storage = user_interface_malloc_tracked(sizeof(c_load_object_creation_screen_message), 0, 0);
+                void *message_storage = user_interface_malloc_tracked(sizeof(c_load_spartan_milestone_screen_message), 0, 0);
                 if (message_storage != 0) {
-                    c_load_object_creation_screen_message *message = new (message_storage) c_load_object_creation_screen_message(
-                        _string_id_spartan_milestone_dialog, (e_controller_index)controller_index,
-                        _console_window, _string_id_top_most, entry->milestone);
+                    c_load_spartan_milestone_screen_message *message = new (message_storage) c_load_spartan_milestone_screen_message(
+                        (e_controller_index)controller_index, _console_window, (e_experience_milestone)entry->milestone);
                     ::user_interface_messaging_post(message);
                 }
                 switch (entry->milestone) {
@@ -2261,11 +2261,11 @@ extern "C" {
 }
 
 // 0x126b38 natural source
-// @address 0x136a20 main_update_effects_and_sound
+// @address 0x136a20 game_frame
 struct s_scripted_exposure;
 
 
-extern "C" void main_update_effects_and_sound(float delta_time)
+extern "C" void game_frame(float delta_time)
 {
     if (delta_time > 0.0f)
     {
@@ -2627,7 +2627,7 @@ extern "C" {
 static __forceinline void main_render_purge_pending_messages_inline()
 {
     ((t_message_queue<s_object_render_thread_message, 2048> *)g_object_message_queue)->clear();
-    main_render_purge_effect_messages(false);
+    reset_effect_render_message_queue(false);
     g_decal_message_queue->clear();
 }
 
@@ -3018,7 +3018,7 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_other);
 #endif
-            main_update_effects_and_sound(game_seconds_elapsed);
+            game_frame(game_seconds_elapsed);
             director_update(world_seconds_elapsed);
             observer_update(world_seconds_elapsed);
             game_engine_interface_update(world_seconds_elapsed);
@@ -3565,7 +3565,7 @@ extern "C" bool minidump_writer_write(s_main_block_writer *writer, const char *p
         upload.buffered_writer.m_write_buffer = NULL;
         upload.buffered_writer.m_write_buffer_size = 0;
         upload.buffered_writer.m_write_buffer_count = 0;
-        memset(&upload.encrypted_writer, 0, offsetof(s_online_files_encrypted_writer, writer));
+        memset(&upload.encrypted_writer, 0, offsetof(c_minidump_secure_writer_helper, writer));
         upload.encrypted_writer.writer = NULL;
 #else
         c_minidump_file_output_secure upload{};
@@ -3579,7 +3579,7 @@ extern "C" bool minidump_writer_write(s_main_block_writer *writer, const char *p
             result = opened && finished;
         }
         writer->device = NULL;
-        data_compress_encrypted_writer_dispose(&upload.encrypted_writer);
+        upload.encrypted_writer.clear();
     }
     return result;
 }
@@ -3845,7 +3845,7 @@ static __forceinline bool main_crash_upload_start()
     g_main_crash_upload_progress.active.set(0);
     g_main_crash_upload_progress.failed.set(0);
     if (!g_suppress_upload_debug)
-        main_crash_initialize_upload();
+        upload_debug_start();
     return g_main_crash_upload_progress.active.peek() != 0;
 }
 
@@ -4034,14 +4034,14 @@ static const char *main_exception_thread_name(unsigned long thread_id)
     return name;
 }
 
-static __forceinline void main_exception_build_screenshot_path(c_main_crash_report_path *path)
+static __forceinline void main_exception_build_screenshot_path(c_crash_report_output_path *path)
 {
-    ((c_static_string<260> *)&path->m_path)->print("%s%s%s", path->m_root.m_string, path->m_folder.m_string, "crash_screenshot.dds");
+    ((c_static_string<260> *)&path->m_path)->print("%s%s%s", path->m_root.m_string, path->m_crash_folder_name.m_string, "crash_screenshot.dds");
 }
 
 static __forceinline void main_exception_screenshot(bool release_sections)
 {
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
     if (release_sections)
         release_locks_safe_for_crash_release();
     main_exception_build_screenshot_path(&crash_report_path);

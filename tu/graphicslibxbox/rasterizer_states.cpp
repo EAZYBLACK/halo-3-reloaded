@@ -554,8 +554,8 @@ const s_global_shader_parameter k_global_shader_parameters[49] = {
 }
 // @rdata-end
 
-// @address 0x1859c0 rasterizer_set_global_shader_parameter
-extern "C" void rasterizer_set_global_shader_parameter(long index)
+// @address 0x1859c0 render_method_submit_single_extern
+extern "C" void render_method_submit_single_extern(long index)
 {
     long parameter_index = index;
     if (k_global_shader_parameters[parameter_index].register_count >= 1)
@@ -576,7 +576,7 @@ extern "C" void rasterizer_set_global_shader_parameter(long index)
         else
             c_rasterizer::get_device()->SetVertexShaderConstantF(k_global_shader_parameters[parameter_index].register_index, value.n, 1);
     }
-    render_method_submit_set_extern_sampler(0, 0, index, k_global_shader_parameters[parameter_index].register_index);
+    submit_extern_texture(0, 0, index, k_global_shader_parameters[parameter_index].register_index);
 }
 
 // @address 0x1870b8 ?set_separate_alpha_blend_mode@c_rasterizer@@SAXW4e_separate_alpha_blend_mode@1@@Z
@@ -993,7 +993,7 @@ void c_screenshot_render_engine::render_single_tile()
     memory->GPU_frontend_remaining = 98304.0f;
     memory->maximum_offset = 0;
     memory->allocation_bytes = 0;
-    player_view_render_frame(view, 0);
+    main_render_view(view, 0);
     c_rasterizer::g_HDR_alpha_blend = 0;
     c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_HDR);
     cinematic_render(1, 0);

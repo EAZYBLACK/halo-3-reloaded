@@ -989,7 +989,7 @@ __forceinline void c_contrail::submit() const
     const s_contrail_system_definition *definition =
         (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
     const c_contrail_definition *contrail_definition = &definition->contrails[m_definition_block_index];
-    render_objects_add_transparent_element(&c_contrail_location::get(m_parent_location_index)->matrix.position, 0, 0.0f,
+    c_transparency_renderer::add_element(&c_contrail_location::get(m_parent_location_index)->matrix.position, 0, 0.0f,
         (e_transparent_sort_layer)contrail_definition->sort_layer, render_callback, this, -1, 0.0f);
 }
 

@@ -13,12 +13,10 @@ union real_vector3d;
 
 extern "C" void particle_system_begin_view(int particle_user);
 void render_texture_camera_set_object_marker(long object_index, long marker_name, float field_of_view_degrees);
-extern "C" void player_view_render_transparent_objects(bool render_objects, bool render_decals);
 extern "C" void render_player_view_sort_transparents();
 extern "C" void render_player_view_find_transparent_boundary(void *buffer, unsigned short first, unsigned short last, unsigned short *boundary);
-extern "C" void player_view_render_opaque_objects(long p1);
 extern "C" void atmosphere_fog_interface_set_atmosphere_constants_by_index(long atmosphere_index);
-extern "C" void player_view_render_frame(c_player_view *frame, long p1);
+extern "C" void main_render_view(c_player_view *frame, long p1);
 extern "C" void render_prepare_for_window(long view_index, long user_index);
 void render_objects_prepare_for_window(long user_index);
 void lights_prepare_for_window(long user_index);

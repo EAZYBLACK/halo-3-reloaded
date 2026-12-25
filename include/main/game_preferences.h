@@ -25,7 +25,7 @@ void global_preferences_set_eviction_count(long value);
 extern "C" void global_preferences_update_last_game_setup(int *p);
 extern "C" void gui_pregame_setup_manager_restore_from_last(c_gui_pregame_setup_manager *manager, int type);
 extern "C" int global_preferences_get_subtitle_setting(void);
-extern "C" int global_preferences_get_brightness_setting(void);
+extern "C" int global_preferences_get_display_brightness(void);
 extern "C" unsigned char shell_mount_utility_drive(unsigned char format);
 extern "C" void shell_initialize_utility_drive(void);
 extern "C" void global_preferences_set_last_font_language(long value);

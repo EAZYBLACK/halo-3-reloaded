@@ -917,8 +917,8 @@ static const float geometry_sampling_model_zero = 0.0f;
 static const float geometry_sampling_model_one = 1.0f;
 
 
-// @address 0x2ce4e8 geometry_sampling_sample_model_probes
-extern "C" bool geometry_sampling_sample_model_probes(
+// @address 0x2ce4e8 get_volume_sample_at_location
+extern "C" bool get_volume_sample_at_location(
     // match: 0x2ce4e8: pointer __restrict qualifier prevents alias reload
     const render_model_definition *model, const real_point3d *point, const void *, s_geometry_sampling_model_result *__restrict result)
 {
@@ -1445,7 +1445,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                                 real_point3d model_point;
                                 matrix4x3_inverse_transform_point(matrix, &point, &model_point);
                                 s_geometry_sampling_model_result model_result;
-                                if (geometry_sampling_sample_model_probes(render_model, &model_point, matrix, &model_result) && cached_render_state_index != -1)
+                                if (get_volume_sample_at_location(render_model, &model_point, matrix, &model_result) && cached_render_state_index != -1)
                                 {
                                     const object_render_state *lightprobe = geometry_sampling_cached_lightprobe_get(
                                         cached_render_state_index);

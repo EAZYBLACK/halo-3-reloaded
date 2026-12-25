@@ -128,8 +128,8 @@ static __forceinline void bitmaps_clear_handle(long *handle)
     if (bitmaps_handle_valid(*handle))
         *handle = -1;
 }
-// @address 0x2bc8a8 bitmaps_dispose_resource
-extern "C" void bitmaps_dispose_resource(bitmap_data *resource)
+// @address 0x2bc8a8 bitmap_delete
+extern "C" void bitmap_delete(bitmap_data *resource)
 {
     if (resource) {
         if (!(resource->flags & 0x80))

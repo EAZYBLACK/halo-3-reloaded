@@ -32,7 +32,7 @@ public:
 
     // c_network_channel_owner
     virtual bool desire_channel_heartbeat(long observer_channel_index) const;
-    virtual long channel_is_load_bearing(long observer_channel_index) const;
+    virtual long channel_get_state(long observer_channel_index) const;
     virtual bool attempt_channel_reconnection(long observer_channel_index, bool far_side_requested) const;
     virtual void notify_channel_connection(long observer_channel_index, unsigned long connection_identifier, bool connected);
     virtual void notify_channel_died(long observer_channel_index);

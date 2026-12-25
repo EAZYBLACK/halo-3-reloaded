@@ -35,7 +35,7 @@ struct s_rasterizer_main_noise_vertex;
 #include "gpu_particle/target_table_types.h"
 
 extern "C" float rasterizer_get_aspect_ratio(void);
-extern "C" void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds, rectangle2d *title_safe_bounds,
+extern "C" void interface_get_current_display_settings(rectangle2d *display_bounds, rectangle2d *title_safe_bounds,
     rectangle2d *render_bounds, rectangle2d *render_title_safe_bounds);
 extern "C" void rasterizer_main_compute_surface_overlaps(void);
 extern "C" void rasterizer_main_decompress_texture(unsigned char *output, const rasterizer_main_texture_definition *definition);

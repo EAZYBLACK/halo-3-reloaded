@@ -900,8 +900,8 @@ const s_tag_resource_interop_type *k_tag_resource_interop_types[4] = {
 };
 }
 
-// @address 0x1c12c0 cache_file_tag_resource_accumulate_interop_types
-extern "C" bool cache_file_tag_resource_accumulate_interop_types(const s_cache_file_tag_resource_data *resource_data,
+// @address 0x1c12c0 accumulate_interop_types
+extern "C" bool accumulate_interop_types(const s_cache_file_tag_resource_data *resource_data,
     c_cache_file_tag_interop_bulk_sizer *sizer,
     unsigned long *offset, unsigned long *size)
 {
@@ -4166,10 +4166,10 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     for (long resource_index = 0; resource_index < resource_count; resource_index++)
     {
         const s_cache_file_tag_resource_data *resource = &((const s_cache_file_tag_resource_data *)gestalt->resources.address)[resource_index];
-        cache_file_tag_resource_accumulate_interop_types(resource, &sizer, NULL, NULL);
+        accumulate_interop_types(resource, &sizer, NULL, NULL);
         if (cache_file_tag_resource_flag_test(resource->flags, 1))
         {
-            cache_file_tag_resource_accumulate_interop_types(resource, &sizer, NULL, NULL);
+            accumulate_interop_types(resource, &sizer, NULL, NULL);
             sizer.add_type_manually(resource->control_alignment_bits, resource->control_size);
         }
     }
@@ -4187,13 +4187,13 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
         const s_cache_file_tag_resource_data *resource = &((const s_cache_file_tag_resource_data *)gestalt->resources.address)[resource_index];
         unsigned long interop_offset;
         unsigned long interop_buffer_size;
-        if (cache_file_tag_resource_accumulate_interop_types(resource, &runtime_sizer, &interop_offset, &interop_buffer_size))
+        if (accumulate_interop_types(resource, &runtime_sizer, &interop_offset, &interop_buffer_size))
             manager->m_resource_runtime_data[resource_index].m_interop_buffer = cache_file_tag_resource_buffer_get_range(
                 manager->m_resource_interop_buffer, interop_offset, interop_buffer_size);
         unsigned long optional_offset;
         unsigned long optional_size;
         if (cache_file_tag_resource_flag_test(resource->flags, 1)
-            && cache_file_tag_resource_accumulate_interop_types(resource, &runtime_sizer, &optional_offset, &optional_size))
+            && accumulate_interop_types(resource, &runtime_sizer, &optional_offset, &optional_size))
             manager->m_resource_runtime_data[resource_index].m_optional_interop_buffer = cache_file_tag_resource_buffer_get_range(
                 manager->m_resource_interop_buffer, optional_offset, optional_size);
         if (cache_file_tag_resource_flag_test(resource->flags, 1))

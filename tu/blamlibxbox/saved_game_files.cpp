@@ -74,7 +74,7 @@
 #include "saved_games/saved_film_globals.h"
 #include "memory/bitstream_wide_strings.h"
 #include "saved_games/saved_game_item_metadata_packed.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "main/game_preferences_types.h"
 #include "main/game_preferences_inlines.h"
 #include "saved_games/saved_game_files_globals.h"
@@ -150,8 +150,8 @@ struct s_file_reference;
 
 
 // ---- saved game files: pending thread-global values ----
-// @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
-// @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
+// @address 0x1af320 ??0c_global_preferences_scope_lock@@QAA@XZ
+// @address 0x1af378 ??1c_global_preferences_scope_lock@@QAA@XZ
 extern "C" {
 // @address 0x8c3fcd g_saved_games_uniqify_seed_dirty
 signed char g_saved_games_uniqify_seed_dirty;
@@ -429,7 +429,7 @@ void saved_game_files_initialize(void)
     for (; index < 14; index++) {
         long value = 0;
         if (!saved_game_files_requests_blocked()) {
-            c_thread_globals_lock lock(_inline_thread_globals_lock);
+            c_global_preferences_scope_lock lock(_inline_global_preferences_scope_lock);
             if ((unsigned long)index <= 13) {
                 s_global_preferences *globals = global_preferences_thread_storage();
                 value = globals->primary_file.data.saved_game_unique_name_numeral_seed[index];
@@ -486,8 +486,8 @@ void saved_film_manager_initialize_for_new_map(void)
                 compare_full_digest = 1;
             if (map_digest_size == 60) {
                 digests_match = cache_file_compare_digests((const unsigned char *)map_digest_data,
-                    saved_film_manager_globals.saved_film.get_content_name_size(),
-                    saved_film_manager_globals.saved_film.get_content_name(), ((unsigned char)compare_full_digest));
+                    saved_film_manager_globals.saved_film.get_map_signature_size(),
+                    saved_film_manager_globals.saved_film.get_map_signature_bytes(), ((unsigned char)compare_full_digest));
             }
             else {
                 digests_match = 0;
@@ -554,7 +554,7 @@ void saved_game_files_update(void)
             long value = g_saved_games_uniqify_seed[index];
             if (!saved_game_files_requests_blocked()) {
                 if ((unsigned long)index <= 13) {
-                    c_thread_globals_lock lock;
+                    c_global_preferences_scope_lock lock;
                     s_global_preferences *globals = global_preferences_thread_storage();
                     globals->dirty = value != globals->primary_file.data.saved_game_unique_name_numeral_seed[index];
                     globals->primary_file.data.saved_game_unique_name_numeral_seed[index] = value;
@@ -3288,7 +3288,7 @@ long c_player_marketplace::update_subscription_get_details(c_controller_interfac
                 unsigned __int64 seconds = 0;
                 c_static_wchar_string<256> status;
                 bool valid = true;
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "Status: ", &status);
+                valid = valid && parser.read_string("Status: ", &status);
                 if (valid) {
                     if (wcsncmp(status.get_string(), L"NeverSubscribed", 256) == 0)
                         m_subscription_status = _subscription_status_never_subscribed;
@@ -3304,14 +3304,14 @@ long c_player_marketplace::update_subscription_get_details(c_controller_interfac
                     }
                 }
                 valid = valid && parser.read_qword("NextOfferID: ", &m_subscription_next_offer_id);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "HQButton: ", &m_subscription_message[_message_type_headquarters_button]);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "HQMessage: ", &m_subscription_message[_message_type_headquarters_message]);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareButton: ", &m_subscription_message[_message_type_file_share_button]);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareMessage: ", &m_subscription_message[_message_type_file_share_message]);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareHelp: ", &m_subscription_message[_message_type_file_share_help]);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "JustSubscribedMessage: ", &m_subscription_message[_message_type_just_subscribed_message]);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "CurrentlySubscribedMessage: ", &m_subscription_message[_message_type_currently_subscribed_message]);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "OverQuotaMessage: ", &m_subscription_message[_message_type_over_quota_message]);
+                valid = valid && parser.read_string("HQButton: ", &m_subscription_message[_message_type_headquarters_button]);
+                valid = valid && parser.read_string("HQMessage: ", &m_subscription_message[_message_type_headquarters_message]);
+                valid = valid && parser.read_string("FileShareButton: ", &m_subscription_message[_message_type_file_share_button]);
+                valid = valid && parser.read_string("FileShareMessage: ", &m_subscription_message[_message_type_file_share_message]);
+                valid = valid && parser.read_string("FileShareHelp: ", &m_subscription_message[_message_type_file_share_help]);
+                valid = valid && parser.read_string("JustSubscribedMessage: ", &m_subscription_message[_message_type_just_subscribed_message]);
+                valid = valid && parser.read_string("CurrentlySubscribedMessage: ", &m_subscription_message[_message_type_currently_subscribed_message]);
+                valid = valid && parser.read_string("OverQuotaMessage: ", &m_subscription_message[_message_type_over_quota_message]);
                 valid = valid && parser.read_qword("SubscriptionSecondsPast19700101: ", &seconds);
                 valid = valid && parser.read_long("SubscriptionHash: ", &m_subscription_hash);
                 m_subscription_expiration_time = seconds;

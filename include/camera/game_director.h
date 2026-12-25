@@ -18,6 +18,6 @@ extern "C" unsigned char director_player_switch_update(c_director *director);
 
 class c_gui_screen_widget;
 
-extern "C" c_gui_screen_widget *director_get_scoreboard_screen(e_window_index window_index);
+extern "C" c_gui_screen_widget *try_and_get_camera_list_screen_for_window(e_window_index window_index);
 
 #endif // CAMERA_GAME_DIRECTOR_H

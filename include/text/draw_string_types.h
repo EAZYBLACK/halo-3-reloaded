@@ -154,10 +154,10 @@ public:
 // The draw string the user interface measures and precaches text with: it predicts and
 // precaches through the rasterizer glyph cache (the bodies it shares with
 // c_rasterizer_draw_string) and draws nothing. March builds c_draw_string itself here.
-class c_user_interface_draw_string : public c_draw_string
+class c_hardware_draw_string : public c_draw_string
 {
 public:
-    __forceinline c_user_interface_draw_string() {}
+    __forceinline c_hardware_draw_string() {}
     virtual bool predict_character(c_font_cache_base *font_cache, e_font_id font, utf32 character);
     virtual bool precache_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, const s_font_character **out_character);
 };

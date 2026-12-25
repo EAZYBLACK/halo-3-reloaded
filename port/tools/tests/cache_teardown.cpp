@@ -98,9 +98,9 @@ static void release_owner(const void *owner)
 
 struct c_shell_font_cache_scope_lock { c_shell_font_cache_scope_lock() {} };
 static struct { bool initialized; } g_font_globals;
-static struct { c_synchronized_long active; } g_font_cache_channels = {c_synchronized_long(1)};
+static struct { c_synchronized_long active; } g_font_package_cache = {c_synchronized_long(1)};
 static int stage;
-static void font_cache_reset_channels() { assert(!g_font_cache_channels.active.peek() && ++stage == 1); }
+static void font_package_cache_flush() { assert(!g_font_package_cache.initialized.peek() && ++stage == 1); }
 static void fonts_close() { assert(++stage == 2); }
 static void font_cache_delete() { assert(++stage == 3); }
 static int g_sound_manager_reference_count = 2, g_sound_manager_globals, g_sound_channels;

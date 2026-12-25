@@ -215,7 +215,7 @@ extern "C" float actor_look_compute_object_interest(long actor_index, const real
         object->object.relative_position.j - actor->position.body_position.j,
         object->object.relative_position.k - actor->position.body_position.k };
     float distance = normalize3d(&direction);
-    if (object_type == 0 || actor_looking_valid_idle_vector(actor_index, reference, 0, &direction))
+    if (object_type == 0 || valid_idle_vector(actor_index, reference, 0, &direction))
     {
     if (actor_looking_classify(actor, object, type, type_score, friend_score, activity_score))
     {
@@ -448,8 +448,8 @@ bool allow_idle_looking(long actor_index, bool combat)
 }
 
 // match: 0x582b50: the fully typed validator rewrite changes one FMA operand pair.
-// @address 0x582b50 actor_looking_valid_idle_vector
-bool actor_looking_valid_idle_vector(long actor_index, const real_vector3d *reference_in, unsigned char aiming, real_vector3d *direction_in)
+// @address 0x582b50 ?valid_idle_vector@@YA_NJPBTreal_vector3d@@EPAT1@@Z
+bool valid_idle_vector(long actor_index, const real_vector3d *reference_in, unsigned char aiming, real_vector3d *direction_in)
 {
     bool valid = true;
     actor_datum * actor = actor_looking_affect_actor_get(actor_index);
@@ -500,14 +500,14 @@ bool actor_looking_valid_idle_vector(long actor_index, const real_vector3d *refe
     return valid;
 }
 
-// @address 0x582ad0 actor_looking_valid_idle_direction
-unsigned char actor_looking_valid_idle_direction(long looking_actor_index, const real_vector3d *reference_vector,
+// @address 0x582ad0 ?valid_idle_vector@@YAEJPBTreal_vector3d@@EPAVc_ai_direction@@@Z
+unsigned char valid_idle_vector(long looking_actor_index, const real_vector3d *reference_vector,
     unsigned char aiming_flag, c_ai_direction *look_direction)
 {
     real_vector3d resolved_vector;
     bool result = false;
     if (look_direction->get(looking_actor_index, (e_ai_direction_mode)((aiming_flag != 0) + 2), 0, &resolved_vector, 0, 0))
-        result = actor_looking_valid_idle_vector(looking_actor_index, reference_vector, aiming_flag, &resolved_vector);
+        result = valid_idle_vector(looking_actor_index, reference_vector, aiming_flag, &resolved_vector);
     return result;
 }
 
@@ -807,7 +807,7 @@ bool find_new_random_vector(long actor_index, const real_vector3d *reference, bo
                         unit_datum *object = OBJECT_GET(actor->current_interest_object_index, unit_datum, _object_mask_all);
                         real_vector3d object_direction;
                         vector_from_points3d(&actor->position.body_position, &object->object.relative_position, &object_direction);
-                        valid = actor_looking_valid_idle_vector(actor_index, reference, aiming, &object_direction);
+                        valid = valid_idle_vector(actor_index, reference, aiming, &object_direction);
                     }
 
                     if (valid)
@@ -945,7 +945,7 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
         else if ((actor->flags & 1) == 0 && actor->idle_major_direction.direction_type == 7)
             idle_valid = 1;
         else
-            idle_valid = actor_looking_valid_idle_direction(actor_index, reference, 1, &actor->idle_major_direction);
+            idle_valid = valid_idle_vector(actor_index, reference, 1, &actor->idle_major_direction);
         if ((idle_valid & 0xff) == 0)
         {
             c_ai_direction *idle_direction = &actor->idle_major_direction;
@@ -970,7 +970,7 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
         if ((looking & 0xff) != 0)
         {
             if (actor->idle_minor_timer == 0 ||
-                (actor_looking_valid_idle_direction(actor_index, reference, 0, &actor->idle_minor_direction) & 0xff) == 0)
+                (valid_idle_vector(actor_index, reference, 0, &actor->idle_minor_direction) & 0xff) == 0)
                 changed = find_new_random_vector(actor_index, reference, false, false, &actor->idle_minor_direction);
         }
         if ((changed & 0xff) != 0)

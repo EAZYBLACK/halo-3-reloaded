@@ -19,8 +19,8 @@ typedef char gui_simple_selected_item_size[(sizeof(void *) != 4 || ((sizeof(c_gu
 
 enum { _string_id_pregame_selection = 0x100ac };
 
-// @address 0x232610 ?get_description_ascii@c_gui_simple_selected_item@@UBAPADPADJ@Z
-char *c_gui_simple_selected_item::get_description_ascii(char *destination, long size) const {
+// @address 0x232610 ?get_description@c_gui_simple_selected_item@@UBAPADPADJ@Z
+char *c_gui_simple_selected_item::get_description(char *destination, long size) const {
     wchar_string_to_utf8_string(get_description(), destination, size, 0);
     return destination;
 }

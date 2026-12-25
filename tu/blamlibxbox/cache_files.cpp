@@ -6,7 +6,7 @@
 #include "cache/cached_map_file_read.h"
 #include "tag_files/tag_groups.h"
 #include "game/game_globals.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "multithreading/thread_tls.h"
 #include "cseries/crt_xdk.h"
 #include <ppcintrinsics.h>
@@ -35,7 +35,7 @@
 #include "scenario/scenario_tag.h"
 #include "rasterizer/rasterizer_global_definitions.h"
 #include "main/game_preferences_types.h"
-#include "main/thread_globals_lock_inlines.h"
+#include "main/global_preferences_scope_lock_inlines.h"
 #include "main/game_preferences_inlines.h"
 #include "text/text_group.h"
 
@@ -285,7 +285,7 @@ extern "C" inline s_cache_file_security_globals *cache_file_get_security_globals
 {
     const void *section_address = 0;
     unsigned long section_size = 0;
-    security_get_section_data(0, &section_address, &section_size);
+    security_get_working_memory(0, &section_address, &section_size);
     if (section_size >= sizeof(s_cache_file_security_globals))
         return (s_cache_file_security_globals *)section_address;
     return 0;
@@ -534,7 +534,7 @@ extern "C" unsigned char cache_files_verify_header_rsa_signature(const s_cache_f
         cache_file_builder_security_clean_header(&copy);
         cache_file_header_to_disk(&copy);
         const s_cache_file_digest *expected = &header->digest;
-        if (text_group_verify_digest(&copy, sizeof(copy), true, &expected->hashes[0], 0))
+        if (security_validate_hash(&copy, sizeof(copy), true, &expected->hashes[0], 0))
         {
             s_network_http_request_hash hash;
             security_calculate_hash((const char *)expected, 60, true, &hash);
@@ -768,7 +768,7 @@ static __forceinline void global_preferences_invalidate_maps()
 {
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         s_global_preferences *preferences = global_preferences_thread_storage();
         preferences->primary_file.data.build_number = 0;
         preferences->dirty = true;

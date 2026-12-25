@@ -14,14 +14,14 @@ class c_service_record_motd_downloader
 {
 public:
     __forceinline c_service_record_motd_downloader() :
-        m_last_attempt_index(m_downloader.get_retry_count()),
+        m_last_attempt_index(m_downloader.get_attempt_index()),
         m_last_chunk_data(0),
         m_last_data_length(0)
     {
     }
 
     __forceinline long get_data(const char **buffer, long *buffer_size) { return m_downloader.get_data(buffer, buffer_size); }
-    __forceinline long get_retry_count() const { return m_downloader.get_retry_count(); }
+    __forceinline long get_attempt_index() const { return m_downloader.get_attempt_index(); }
     __forceinline c_http_buffer_downloader *buffer_downloader() { return &m_downloader; }
 private:
     c_http_stored_buffer_downloader<2721> m_downloader;

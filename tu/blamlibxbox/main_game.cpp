@@ -794,7 +794,7 @@ void main_game_load_panic()
     bool main_menu_loaded = false;
     unsigned long resume_token = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 0x5e1));
     g_object_message_queue->clear();
-    main_render_purge_effect_messages(0);
+    reset_effect_render_message_queue(0);
     g_decal_message_queue->clear();
     main_game_unload_and_prepare_for_next_game(0);
     if ((unsigned char)debug_load_panic_to_main_menu == 0)
@@ -858,7 +858,7 @@ void main_game_reset_map(bool reset_random_seed)
     game_dispose_from_old_map();
     memset(input_globals.gamepads, 0, sizeof(input_globals.gamepads));
     g_object_message_queue->clear();
-    main_render_purge_effect_messages(0);
+    reset_effect_render_message_queue(0);
     g_decal_message_queue->clear();
     bool started = main_game_start(&options);
     main_game_globals.map_reset_in_progress = false;
@@ -1007,7 +1007,7 @@ bool main_game_change_immediate(const game_options *options)
     // The shared halt signals the render thread before acquiring the map's regions and device.
     const unsigned long lock = ::_internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 526);
     g_object_message_queue->clear();
-    main_render_purge_effect_messages(0);
+    reset_effect_render_message_queue(0);
     g_decal_message_queue->clear();
     main_game_effects_flush_messages();
     main_game_unload_and_prepare_for_next_game(options);

@@ -1405,9 +1405,9 @@ void c_window_manager::insert_screen_after_named_screen(e_window_index window_in
 // @address 0x4a91a8 ??_Ec_gui_screen_alpha_motd@@UAAPAXI@Z
 // @address 0x55ef0 ??_7c_gui_screen_alpha_locked_down@@6B@
 // @address 0x4a91a8 ??_Ec_gui_screen_alpha_locked_down@@UAAPAXI@Z
-// @address 0x55fb8 ??_7c_gui_screen_alpha_motd_editor@@6B@
-// @address 0x4a91a8 ??_Ec_gui_screen_alpha_motd_editor@@UAAPAXI@Z
-// @address 0x233de8 ?post_initialize@c_gui_screen_alpha_motd_editor@@UAAXXZ
+// @address 0x55fb8 ??_7c_gui_screen_forge_legal@@6B@
+// @address 0x4a91a8 ??_Ec_gui_screen_forge_legal@@UAAPAXI@Z
+// @address 0x233de8 ?post_initialize@c_gui_screen_forge_legal@@UAAXXZ
 // @address 0x562c0 ??_7c_gui_screen_carnage_report@@6B@
 // @address 0x4a91a8 ??_Ec_gui_screen_carnage_report@@UAAPAXI@Z
 // @address 0x4f3a8 ??_7c_gui_screen_scoreboard@@6B@
@@ -1432,9 +1432,9 @@ void c_window_manager::insert_screen_after_named_screen(e_window_index window_in
 // @tu0-address 0x55d28 ??_7c_saved_film_take_screenshot@@6B@
 // @address 0x4a91a8 ??_Ec_saved_film_take_screenshot@@UAAPAXI@Z
 // @address 0x4a91a8 ??_Gc_saved_film_take_screenshot@@UAAPAXI@Z
-// @tu0-address 0x55df0 ??_7c_gui_screen_saved_film_snippet@@6B@
-// @address 0x4a91a8 ??_Ec_gui_screen_saved_film_snippet@@UAAPAXI@Z
-// @address 0x4a91a8 ??_Gc_gui_screen_saved_film_snippet@@UAAPAXI@Z
+// @tu0-address 0x55df0 ??_7c_saved_film_snippet_screen@@6B@
+// @address 0x4a91a8 ??_Ec_saved_film_snippet_screen@@UAAPAXI@Z
+// @address 0x4a91a8 ??_Gc_saved_film_snippet_screen@@UAAPAXI@Z
 // @tu0-address 0x4e3b8 ??_7c_gui_screen_terminal@@6B@
 // @address 0x4a91a8 ??_Ec_gui_screen_terminal@@UAAPAXI@Z
 
@@ -1577,9 +1577,9 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
         else if (screen_name == _string_id_in_progress_mini_me)
             screen = UI_MALLOC_NEW c_gui_screen_in_progress(screen_name);
         else if (screen_name == _string_id_spartan_milestone_dialog)
-            screen = UI_MALLOC_NEW c_gui_screen_spartan_milestone_dialog(screen_name);
+            screen = UI_MALLOC_NEW c_gui_spartan_milestone(screen_name);
         else if (screen_name == _string_id_spartan_rank_dialog)
-            screen = UI_MALLOC_NEW c_gui_screen_spartan_rank_dialog(screen_name);
+            screen = UI_MALLOC_NEW c_gui_spartan_rank(screen_name);
         else if (screen_name == _player_select_string_campaign_settings)
             screen = UI_MALLOC_NEW c_gui_screen_campaign_settings(screen_name);
         else if (screen_name == _string_id_campaign_select_difficulty)
@@ -1637,7 +1637,7 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
         else if (screen_name == _start_menu_string_alpha_locked_down)
             screen = UI_MALLOC_NEW c_gui_screen_alpha_locked_down(screen_name);
         else if (screen_name == _string_id_forge_legal)
-            screen = UI_MALLOC_NEW c_gui_screen_alpha_motd_editor(screen_name);
+            screen = UI_MALLOC_NEW c_gui_screen_forge_legal(screen_name);
         else if (screen_name == _string_id_carnage_report)
             screen = UI_MALLOC_NEW c_gui_screen_carnage_report(screen_name);
         else if (screen_name == _player_select_string_carnage_report_player_details)
@@ -1684,7 +1684,7 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
         else if (screen_name == _string_id_saved_film_take_screenshot)
             screen = UI_MALLOC_NEW c_saved_film_take_screenshot(screen_name);
         else if (screen_name == _string_id_saved_film_snippet)
-            screen = UI_MALLOC_NEW c_gui_screen_saved_film_snippet(screen_name);
+            screen = UI_MALLOC_NEW c_saved_film_snippet_screen(screen_name);
         else if (screen_name == _string_id_terminal_screen)
             screen = UI_MALLOC_NEW c_gui_screen_terminal(screen_name);
     }

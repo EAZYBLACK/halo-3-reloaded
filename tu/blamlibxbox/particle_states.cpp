@@ -147,7 +147,7 @@ extern "C" void particle_set_scales(
     c_particle_state_list list;
     c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, particle->get_emitter_index());
     c_particle_location *location = datum_get<c_particle_location>(g_particle_location_data_array, emitter->m_parent_location_index);
-    list.set_particle_system(datum_get<c_particle_system>(g_particle_system_data_array, location->get_system_index()));
+    list.set_particle_system(datum_get<c_particle_system>(g_particle_system_data_array, location->get_parent_system_index()));
     (&list)->set_particle_location(location);
     particle_state_list_set_particle(&list, particle);
     if (mask_a & k_particle_states_available_mask)

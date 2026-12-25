@@ -2,8 +2,8 @@
 // @compiler xdk6130
 // @flags /TP /O2
 // @address 0x1af810 ?global_preferences_set_last_game_setup@@YAXPBUs_gui_game_setup_storage@@@Z
-// @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
-// @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
+// @address 0x1af320 ??0c_global_preferences_scope_lock@@QAA@XZ
+// @address 0x1af378 ??1c_global_preferences_scope_lock@@QAA@XZ
 
 #include "main/levels_map_datum_types.h"
 #include "networking/online/online_cached_user.h"
@@ -58,10 +58,10 @@
 #include "networking/logic/network_session_game_setup.h"
 #include "interface/user_interface_session_game_setup.h"
 #include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "main/game_preferences_types.h"
 #include "main/game_preferences_defaults.h"
-#include "main/thread_globals_lock_inlines.h"
+#include "main/global_preferences_scope_lock_inlines.h"
 #include "interface/gui_selected_items.h"
 #include "interface/gui_screens/game_browser/gui_game_browser.h"
 #include "main/levels_globals.h"
@@ -261,7 +261,7 @@ typedef char pregame_manager_size[(sizeof(c_gui_pregame_setup_manager) == 0xfa54
 
 void global_preferences_set_last_game_setup(const s_gui_game_setup_storage *last_game_setup) {
  if(!global_preferences_should_use_defaults()) {
-  c_thread_globals_lock lock;
+  c_global_preferences_scope_lock lock;
   s_global_preferences *preferences=thread_global_preferences;
   memcpy(&preferences->primary_file.data.last_game_setup,last_game_setup,sizeof(*last_game_setup));
   preferences->dirty=true;

@@ -2092,8 +2092,8 @@ static __forceinline void game_engine_set_player_spawn_influence(s_player_spawn_
 // TU2 (12070), guessed name (in game_engine_teleporters.obj's part of the image, called only from here): fixes
 // TU2 makes to the loaded tags of two maps, from determinism version 4 on. Lockout (map 520) gets new player
 // spawn influences; Avalanche (map 470) takes the script name off one of its vehicle placements.
-// @address 0x2af930 game_engine_apply_map_fixups
-static void game_engine_apply_map_fixups(const game_options *options)
+// @address 0x2af930 game_engine_fix_spawn_influencers
+static void game_engine_fix_spawn_influencers(const game_options *options)
 {
     if (main_game_globals.map_reset_in_progress || options->determinism_version < 4)
         return;
@@ -2215,7 +2215,7 @@ void game_engine_initialize_for_new_map(void)
     ((c_area_set<c_teleporter_area, 32> *)game_engine_globals->teleporter_globals)->initialize(0x440, 112, _multiplayer_team_designator_none);
     game_engine_globals->game_time_at_last_respawn = 0;
     game_engine_globals->respawn_count_current_tick = 0;
-    game_engine_apply_map_fixups(&game_globals->options); // TU2
+    game_engine_fix_spawn_influencers(&game_globals->options); // TU2
 }
 
 c_datamine::~c_datamine() {}

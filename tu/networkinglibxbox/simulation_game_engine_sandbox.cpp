@@ -181,8 +181,8 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
     return result;
 }
 
-// @address 0x444130 ?update_minimum_required_bits@c_simulation_map_variant_group_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_entity_update_data@@@Z
-long c_simulation_map_variant_group_entity_definition::update_minimum_required_bits(
+// @address 0x444130 ?update_minimum_required_bits@c_simulation_map_variant_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_entity_update_data@@@Z
+long c_simulation_map_variant_entity_definition::update_minimum_required_bits(
     const s_simulation_entity *entity, const s_entity_update_data *update_data)
 {
     int mask = *(const int *)update_data;
@@ -216,8 +216,8 @@ long c_simulation_map_variant_group_entity_definition::update_minimum_required_b
 
 // 0x42d610
 
-// @address 0x444348 ?create_game_entity@c_simulation_map_variant_group_entity_definition@@UAA_NJJPBXKJ0@Z
-bool c_simulation_map_variant_group_entity_definition::create_game_entity(
+// @address 0x444348 ?create_game_entity@c_simulation_map_variant_entity_definition@@UAA_NJJPBXKJ0@Z
+bool c_simulation_map_variant_entity_definition::create_game_entity(
     long handle, long creation_data_size, const void *creation_data,
     unsigned long update_mask, long state_data_size, const void *state_data)
 {
@@ -242,8 +242,8 @@ static __forceinline void simulation_sandbox_salt_bump(int *handle)
     }
 }
 
-// @address 0x444478 ?rotate_entity_indices@c_simulation_map_variant_group_entity_definition@@UAAXPBUs_simulation_entity@@@Z
-void c_simulation_map_variant_group_entity_definition::rotate_entity_indices(const s_simulation_entity *entity)
+// @address 0x444478 ?rotate_entity_indices@c_simulation_map_variant_entity_definition@@UAAXPBUs_simulation_entity@@@Z
+void c_simulation_map_variant_entity_definition::rotate_entity_indices(const s_simulation_entity *entity)
 {
     int count = 2;
     s_sandbox_map_variant_object_state *target = (s_sandbox_map_variant_object_state *)((s_simulation_entity *)entity)->state_data;
@@ -261,11 +261,11 @@ void c_simulation_map_variant_group_entity_definition::rotate_entity_indices(con
     } while ((unsigned int)count != 0);
 }
 
-// @address 0x48e88 ??_7c_simulation_map_variant_group_entity_definition@@6B@
+// @address 0x48e88 ??_7c_simulation_map_variant_entity_definition@@6B@
 // @address 0x720118 ??__Eg_simulation_sandbox_engine_globals_definition@@YAXXZ
 // @address 0x722a48 ??__Fg_simulation_sandbox_engine_globals_definition@@YAXXZ
 // @address 0x7dbed4 g_simulation_map_variant_entity_definition
-c_simulation_map_variant_group_entity_definition g_simulation_map_variant_entity_definition;
+c_simulation_map_variant_entity_definition g_simulation_map_variant_entity_definition;
 
 // 0x42da98
 
@@ -283,8 +283,8 @@ static __forceinline void simulation_game_engine_sandbox_gamestate_index_encode(
     packet->write_integer("gamestate-index-absolute", (unsigned short)gamestate_index, 11);
 }
 
-// @address 0x4447d0 ?entity_update_encode@c_simulation_map_variant_group_entity_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
-bool c_simulation_map_variant_group_entity_definition::entity_update_encode(bool initial_update,
+// @address 0x4447d0 ?entity_update_encode@c_simulation_map_variant_entity_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
+bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initial_update,
     unsigned long update_mask, unsigned long *updated_mask, long state_data_size,
     const void *state_data, const s_simulation_view_telemetry_data *telemetry,
     c_bitstream *packet, long maximum_bits, bool is_replicated)
@@ -439,8 +439,8 @@ bool c_simulation_map_variant_group_entity_definition::entity_update_encode(bool
 
 
 
-// @address 0x444638 ?build_baseline_state_data@c_simulation_map_variant_group_entity_definition@@UAA_NJPBXJPAX@Z
-bool c_simulation_map_variant_group_entity_definition::build_baseline_state_data(
+// @address 0x444638 ?build_baseline_state_data@c_simulation_map_variant_entity_definition@@UAA_NJPBXJPAX@Z
+bool c_simulation_map_variant_entity_definition::build_baseline_state_data(
     long creation_size, const void *creation_data, long state_size, void *state_data)
 {
     s_sandbox_map_variant_object_state *states = (s_sandbox_map_variant_object_state *)state_data;
@@ -471,8 +471,8 @@ static __forceinline long simulation_game_engine_sandbox_gamestate_index_decode(
     return (identifier << 16) | index;
 }
 
-// @address 0x444eb8 ?entity_update_decode@c_simulation_map_variant_group_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
-bool c_simulation_map_variant_group_entity_definition::entity_update_decode(bool initial_update, unsigned long *updated_mask,
+// @address 0x444eb8 ?entity_update_decode@c_simulation_map_variant_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
+bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initial_update, unsigned long *updated_mask,
     long state_data_size, void *state_data, c_bitstream *packet, bool is_replicated)
 {
     s_sandbox_map_variant_object_state *states = (s_sandbox_map_variant_object_state *)state_data;
@@ -573,75 +573,75 @@ static_assert(__builtin_offsetof(s_sandbox_map_variant_object_state, entity_inde
     __builtin_offsetof(s_sandbox_map_variant_object_state, parent_gamestate_index) == 84, "retail 0x8242d5a8 record offsets");
 #endif
 
-// @address 0x44e8f0 ?entity_type@c_simulation_map_variant_group_entity_definition@@UAA?AW4e_simulation_entity_type@@XZ
-e_simulation_entity_type c_simulation_map_variant_group_entity_definition::entity_type()
+// @address 0x44e8f0 ?entity_type@c_simulation_map_variant_entity_definition@@UAA?AW4e_simulation_entity_type@@XZ
+e_simulation_entity_type c_simulation_map_variant_entity_definition::entity_type()
 {
     return _simulation_entity_type_map_variant;
 }
 
-// @address 0x443fb8 ?entity_type_name@c_simulation_map_variant_group_entity_definition@@UAAPBDXZ
-const char *c_simulation_map_variant_group_entity_definition::entity_type_name()
+// @address 0x443fb8 ?entity_type_name@c_simulation_map_variant_entity_definition@@UAAPBDXZ
+const char *c_simulation_map_variant_entity_definition::entity_type_name()
 {
     return "map-variant";
 }
 
-// @address 0x443fc8 ?state_data_size@c_simulation_map_variant_group_entity_definition@@UAAJXZ
-long c_simulation_map_variant_group_entity_definition::state_data_size()
+// @address 0x443fc8 ?state_data_size@c_simulation_map_variant_entity_definition@@UAAJXZ
+long c_simulation_map_variant_entity_definition::state_data_size()
 {
     return 8 * sizeof(s_sandbox_map_variant_object_state);
 }
 
-// @address 0x415240 ?creation_data_size@c_simulation_map_variant_group_entity_definition@@UAAJXZ
-long c_simulation_map_variant_group_entity_definition::creation_data_size()
+// @address 0x415240 ?creation_data_size@c_simulation_map_variant_entity_definition@@UAAJXZ
+long c_simulation_map_variant_entity_definition::creation_data_size()
 {
     return sizeof(long);
 }
 
-// @address 0x415870 ?update_flag_count@c_simulation_map_variant_group_entity_definition@@UAAJXZ
-long c_simulation_map_variant_group_entity_definition::update_flag_count()
+// @address 0x415870 ?update_flag_count@c_simulation_map_variant_entity_definition@@UAAJXZ
+long c_simulation_map_variant_entity_definition::update_flag_count()
 {
     return 32;
 }
 
-// @address 0x1c3400 ?entity_replication_required_for_view_activation@c_simulation_map_variant_group_entity_definition@@UAA_NPBUs_simulation_entity@@@Z
-bool c_simulation_map_variant_group_entity_definition::entity_replication_required_for_view_activation(const s_simulation_entity *entity)
+// @address 0x1c3400 ?entity_replication_required_for_view_activation@c_simulation_map_variant_entity_definition@@UAA_NPBUs_simulation_entity@@@Z
+bool c_simulation_map_variant_entity_definition::entity_replication_required_for_view_activation(const s_simulation_entity *entity)
 {
     return false;
 }
 
-// @address 0x1c3400 ?entity_type_is_gameworld_object@c_simulation_map_variant_group_entity_definition@@UAA_NXZ
-bool c_simulation_map_variant_group_entity_definition::entity_type_is_gameworld_object()
+// @address 0x1c3400 ?entity_type_is_gameworld_object@c_simulation_map_variant_entity_definition@@UAA_NXZ
+bool c_simulation_map_variant_entity_definition::entity_type_is_gameworld_object()
 {
     return false;
 }
 
-// @address 0x55a910 ?entity_can_be_created@c_simulation_map_variant_group_entity_definition@@UAA_NPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
-bool c_simulation_map_variant_group_entity_definition::entity_can_be_created(const s_simulation_entity *entity,
+// @address 0x55a910 ?entity_can_be_created@c_simulation_map_variant_entity_definition@@UAA_NPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
+bool c_simulation_map_variant_entity_definition::entity_can_be_created(const s_simulation_entity *entity,
     const s_simulation_view_telemetry_data *telemetry)
 {
     return true;
 }
 
-// @address 0x415870 ?creation_minimum_required_bits@c_simulation_map_variant_group_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
-long c_simulation_map_variant_group_entity_definition::creation_minimum_required_bits(const s_simulation_entity *entity,
+// @address 0x415870 ?creation_minimum_required_bits@c_simulation_map_variant_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
+long c_simulation_map_variant_entity_definition::creation_minimum_required_bits(const s_simulation_entity *entity,
     const s_simulation_view_telemetry_data *telemetry)
 {
     return 32;
 }
 
-// @address 0x55a910 ?entity_state_lossy_compare@c_simulation_map_variant_group_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_map_variant_group_entity_definition::entity_state_lossy_compare(void *first, void *second, long size)
+// @address 0x55a910 ?entity_state_lossy_compare@c_simulation_map_variant_entity_definition@@UAA_NPAX0J@Z
+bool c_simulation_map_variant_entity_definition::entity_state_lossy_compare(void *first, void *second, long size)
 {
     return true;
 }
 
-// @address 0x55a910 ?entity_creation_lossy_compare@c_simulation_map_variant_group_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_map_variant_group_entity_definition::entity_creation_lossy_compare(void *first, void *second, long size)
+// @address 0x55a910 ?entity_creation_lossy_compare@c_simulation_map_variant_entity_definition@@UAA_NPAX0J@Z
+bool c_simulation_map_variant_entity_definition::entity_creation_lossy_compare(void *first, void *second, long size)
 {
     return true;
 }
 
-// @address 0x233de8 ?prepare_creation_data_for_gameworld@c_simulation_map_variant_group_entity_definition@@UAAXJPAX@Z
-void c_simulation_map_variant_group_entity_definition::prepare_creation_data_for_gameworld(long size, void *creation_data)
+// @address 0x233de8 ?prepare_creation_data_for_gameworld@c_simulation_map_variant_entity_definition@@UAAXJPAX@Z
+void c_simulation_map_variant_entity_definition::prepare_creation_data_for_gameworld(long size, void *creation_data)
 {
 }

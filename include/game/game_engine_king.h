@@ -15,7 +15,7 @@ public:
     virtual e_simulation_entity_type get_simulation_entity_type() const;
     virtual bool initialize_for_new_round() const;
     virtual void promote_to_simulation_authority() const;
-    virtual bool leader_event_lead_enabled() const;
+    virtual bool enable_tied_leader_messages() const;
     virtual void player_killed_player(
         long killer, long assistant, long victim, bool betrayal, c_flags<e_game_engine_kill_flags, long, 24> flags, long damage) const;
     virtual float compute_object_function(long object_index, long function_name) const;

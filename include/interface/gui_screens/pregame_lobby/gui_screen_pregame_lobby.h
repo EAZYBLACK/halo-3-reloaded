@@ -173,7 +173,7 @@ public:
     virtual long get_lobby_header() = 0;
     virtual long get_lobby_title() = 0;
     virtual long get_start_button_name() = 0;
-    virtual long get_start_status_text(bool is_leader) = 0;
+    virtual long get_options_button_name(bool is_leader) = 0;
     virtual long get_gui_game_mode() = 0;
     virtual void start_fade_during_countdown();
     virtual void stop_fade_during_countdown();
@@ -184,6 +184,9 @@ protected:
 private:
     bool handle_back_out(e_controller_index controller_index);
     void update_widget_visiblility();
+public:
+    static long get_start_status_text(bool is_leader);
+private:
     long m_countdown_time;
     bool m_countdown_teams_visible;
     bool start_visible;
@@ -199,7 +202,6 @@ class c_gui_screen_widget;
 class c_gui_widget;
 
 extern "C" void gui_screen_pregame_lobby_update_precaching(c_gui_widget *widget, long milliseconds);
-extern "C" unsigned int gui_screen_pregame_lobby_get_start_status_text(unsigned char alternate);
 extern "C" const c_game_variant *gui_pregame_lobby_get_current_variant();
 extern "C" bool parse_xml_lobby_header(void *context, wchar_t *output, long capacity);
 extern "C" bool parse_xml_lobby_title(void *context, wchar_t *output, long capacity);

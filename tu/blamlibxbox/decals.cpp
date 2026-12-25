@@ -1217,7 +1217,7 @@ float c_decal_system::get_distance_fade() const
 {
     const s_decals_system_definition *definition = s_decals_system_definition::get(m_definition_index);
     float distance = decals_camera_distance(&m_projection.position,
-        &c_player_view::get_current()->rasterizer_camera.position) * g_decal_distance_inverse;
+        &c_player_view::get_global_player_view()->rasterizer_camera.position) * g_decal_distance_inverse;
     return decals_fade_ratio(definition, distance);
 }
 
@@ -1481,7 +1481,7 @@ void c_decal_system::change_pvs(const s_game_cluster_bit_vectors *old_pvs, const
 // @address 0x1fc628 ?data_new@@YAPAUs_data_array@@PBDJJJPAVc_allocation_base@@@Z
 
 
-__forceinline bool s_render_method_postprocess_definition::query_sprite_bitmap(const s_render_method_texture **reference) const
+__forceinline bool s_render_method_postprocess_definition::query_bitmap_reference(const s_render_method_texture **reference) const
 {
     bool result = false;
     if (query_constants[1] != NONE)
@@ -1570,7 +1570,7 @@ void c_decal::choose_sprite()
     {
         const s_render_method_postprocess_definition *postprocess = definition->shader.get_postprocess_definition();
         const s_render_method_texture *reference = 0;
-        if (postprocess->query_sprite_bitmap(&reference) && reference->bitmap.index != NONE)
+        if (postprocess->query_bitmap_reference(&reference) && reference->bitmap.index != NONE)
         {
             const bitmap_group *bitmap = (const bitmap_group *)global_tag_instances[datum_index_to_absolute_index(reference->bitmap.index)].definition;
             const bitmap_group_sequence *sequence = 0;

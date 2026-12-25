@@ -220,7 +220,7 @@ s_runtime_group_widget_definition::s_runtime_group_widget_definition()
 void c_gui_list_widget::add_definition_fields(const s_list_widget_definition *definition, bool use_defaults)
 {
     real_rectangle2d parent_bounds;
-    robust_pointer_get_repaired_value(&m_parent)->get_authored_bounds(&parent_bounds);
+    m_parent.get_value()->get_authored_bounds(&parent_bounds);
     c_gui_widget::add_definition_fields((e_gui_widget_type)m_type, &definition->core,
         &m_definition, &parent_bounds, use_defaults);
     if (definition->datasource_name != -1 && definition->datasource_name != 0)

@@ -31,8 +31,8 @@
 // @address 0x492d10 ?set_as_unsigned_in_user@c_controller_interface@@QAAX_N@Z
 // @address 0x492e90 ?sign_in_controller@c_controller_interface@@AAAXPBUs_player_identifier@@_N@Z
 // @address 0x4c0448 main_menu_screen_widget_compute_active_players
-// @address 0x4d9d50 controller_get_signed_in_mask1
-// @address 0x4d9de0 controller_get_signed_in_mask
+// @address 0x4d9d50 get_unlocked_primary_skulls
+// @address 0x4d9de0 get_unlocked_secondary_skulls
 // @address 0x596d30 ?start@c_online_marketplace_consume_asset_task@@UAAKPAX@Z
 #include <ppcintrinsics.h>
 #include "memory/data.h"
@@ -130,8 +130,8 @@ static __forceinline long controller_window_value(c_enum<e_window_index, long, 0
     return window;
 }
 
-// @address 0x99640 controller_update_all
-extern "C" void controller_update_all(unsigned long milliseconds)
+// @address 0x99640 controllers_update
+extern "C" void controllers_update(unsigned long milliseconds)
 {
     game_globals_storage *game_globals = tls_game_globals();
     bool game_active = false;
@@ -578,7 +578,7 @@ extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_shar
 }
 
 // 0x4c1ec0
-extern "C" unsigned long controller_get_signed_in_mask1()
+extern "C" unsigned long get_unlocked_primary_skulls()
 {
     unsigned long result = 0;
     for (e_controller_index index = first_controller(); index != _controller_none; index = next_controller(index))
@@ -593,7 +593,7 @@ extern "C" unsigned long controller_get_signed_in_mask1()
 }
 
 // 0x4c1f50
-extern "C" unsigned long controller_get_signed_in_mask()
+extern "C" unsigned long get_unlocked_secondary_skulls()
 {
     unsigned long result = 0;
     for (e_controller_index index = first_controller(); index != _controller_none; index = next_controller(index))

@@ -30,11 +30,11 @@ unsigned int g_ui_memory_pool_size;
 // @address 0x7e25e0 ?g_physical_memory_allocation@@3Vc_physical_memory_allocation@@A
 c_physical_memory_allocation g_physical_memory_allocation = c_physical_memory_allocation((memory_stage)4);
 namespace {
-class c_user_interface_memory_scope
+class c_ui_memory_scope_lock
 {
 public:
-    __forceinline c_user_interface_memory_scope() { internal_critical_section_enter(19); }
-    __forceinline ~c_user_interface_memory_scope()
+    __forceinline c_ui_memory_scope_lock() { internal_critical_section_enter(19); }
+    __forceinline ~c_ui_memory_scope_lock()
     {
         c_critical_section_data *section = &g_synch_globals.critical_sections[19];
         _InterlockedDecrement(&section->lock_count.value);
@@ -92,7 +92,7 @@ void user_interface_memory_dispose()
 }
 void *user_interface_malloc_tracked(unsigned int size, const char *file, long line)
 {
-    c_user_interface_memory_scope lock;
+    c_ui_memory_scope_lock lock;
     void *pointer;
     if (!memory_pool_block_allocate(g_ui_memory_pool, &pointer, size, file, line) &&
         !memory_pool_block_allocate(g_ui_memory_pool, &pointer, size, file, line)) {
@@ -103,7 +103,7 @@ void *user_interface_malloc_tracked(unsigned int size, const char *file, long li
 }
 void user_interface_free(const void *pointer)
 {
-    c_user_interface_memory_scope lock;
+    c_ui_memory_scope_lock lock;
     void **reference = (void **)&pointer;
     memory_pool_block_free(g_ui_memory_pool, reference);
 }

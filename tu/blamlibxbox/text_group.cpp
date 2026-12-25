@@ -89,8 +89,8 @@ static __forceinline long text_group_round_up_read_size(long size)
 
 // @address 0x1aefc8 ?security_calculate_hash@@YA_NPBDK_NPAUs_network_http_request_hash@@@Z
 
-// @address 0x151dc8 text_group_verify_digest
-extern "C" bool text_group_verify_digest(const void *data, long size, bool salted,
+// @address 0x151dc8 security_validate_hash
+extern "C" bool security_validate_hash(const void *data, long size, bool salted,
     const s_network_http_request_hash *expected, s_network_http_request_hash *actual)
 {
     bool result = false;
@@ -202,9 +202,9 @@ bool c_language_pack::load_data()
 
     bool digests_valid = true;
     long string_references_size = count * sizeof(s_language_pack_string_reference);
-    digests_valid &= text_group_verify_digest(strings, string_references_size, false,
+    digests_valid &= security_validate_hash(strings, string_references_size, false,
         &m_string_reference_checksum, (s_network_http_request_hash *)&scratch.computed_digests[8]);
-    digests_valid &= text_group_verify_digest(data, m_string_data_size, false, &m_string_data_checksum, (s_network_http_request_hash *)scratch.computed_digests);
+    digests_valid &= security_validate_hash(data, m_string_data_size, false, &m_string_data_checksum, (s_network_http_request_hash *)scratch.computed_digests);
     if (digests_valid) {
 #if !defined(_XBOX) || defined(__clang__)
         // The string references are big-endian {string_id, offset} pairs on disc and the digest covers those

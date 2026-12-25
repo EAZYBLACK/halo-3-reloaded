@@ -40,7 +40,7 @@ struct s_main_stream_block;
 void __tls_set_g_main_render_timing_data_allocator(void *address);
 void main_thread_combine_timing_data(void *address);
 extern "C" const char *exception_code_get_string(unsigned long status);
-extern "C" void main_crash_handle_minidump_upload(bool minidump_success, void *context);
+extern "C" void upload_debug_minidump_sequential_completion_callback(bool minidump_success, void *context);
 extern "C" int write_crash_text_buffer_to_disk();
 extern "C" void crash_user_input_upload_now(const char *source, long size);
 extern "C" bool minidump_writer_should_ignore_memory_region(s_main_block_writer *writer, unsigned long start, long length);

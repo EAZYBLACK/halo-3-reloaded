@@ -50,9 +50,7 @@ struct s_blf_chunk_content_header
 typedef char saved_film_content_header_size[(sizeof(s_blf_chunk_content_header) == 0x108) ? 1 : -1];
 typedef char saved_film_content_header_metadata_offset[(offsetof(s_blf_chunk_content_header, metadata) == 0x10) ? 1 : -1];
 
-// TU2 (12070): new last argument, the saved camera of the 'scnc' (screenshot camera) chunk.
-struct s_saved_camera;
-extern "C" void saved_film_encode_screenshot_header(char *buffer, long, e_controller_index, long, const wchar_t *, const wchar_t *, __int64, long, const s_saved_camera *);
+struct s_blf_saved_screenshot;
 
 class s_blffile_saved_game_file
 {
@@ -62,7 +60,7 @@ public:
     const s_saved_game_item_metadata_packed &get_metadata() const { return m_content_header.metadata; }
 private:
     friend class c_saved_film;
-    friend void saved_film_encode_screenshot_header(char *, long, e_controller_index, long, const wchar_t *, const wchar_t *, __int64, long, const s_saved_camera *);
+    friend struct s_blf_saved_screenshot;
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
     friend bool saved_film_history_revert_internal(long index);
     s_blf_chunk_start_of_file m_start_of_file;
@@ -161,14 +159,14 @@ public:
     void reset_internal_state();
     __forceinline void dispose();
     bool close();
-    long get_mode() const { return m_film_state; }
+    long get_film_state() const { return m_film_state; }
     const s_saved_game_item_metadata_packed *get_metadata() const
     {
         return &m_film_header.m_start.m_content_header.metadata;
     }
-    const game_options *get_options() const { return &m_film_header.film_header.options; }
-    __forceinline unsigned long get_content_name_size() const { return m_film_header.film_header.map_signature_size; }
-    __forceinline const unsigned char *get_content_name() const { return reinterpret_cast<const unsigned char *>(m_film_header.film_header.map_signature_bytes); }
+    const game_options *get_game_options() const { return &m_film_header.film_header.options; }
+    __forceinline unsigned long get_map_signature_size() const { return m_film_header.film_header.map_signature_size; }
+    __forceinline const unsigned char *get_map_signature_bytes() const { return reinterpret_cast<const unsigned char *>(m_film_header.film_header.map_signature_bytes); }
     __forceinline bool allocate_storage();
     __forceinline void write_game_state();
     bool header_valid(const s_blf_saved_film *film, bool ignore_version);
@@ -183,7 +181,7 @@ public:
     long get_current_tick() const { return m_current_tick; }
     c_async_double_buffer *get_async_double_buffer() { return &m_async_double_buffer; }
     bool contains_gamestate() const { return m_film_header.film_header.contains_gamestate; }
-    void set_snippet_start_tick(long start_tick)
+    void mark_film_as_snippet(long start_tick)
     {
         m_film_header.film_header.is_snippet = true;
         m_film_header.film_header.snippet_start_tick = start_tick;
@@ -204,7 +202,7 @@ private:
     friend bool saved_film_write_simulation_update(c_saved_film *film, const simulation_update *update);
     friend void saved_film_manager_write_simulation_update(const simulation_update *update);
     friend void saved_film_manager_memory_dispose(void);
-    friend void saved_film_encode_screenshot_header(char *, long, e_controller_index, long, const wchar_t *, const wchar_t *, __int64, long, const s_saved_camera *); // TU2
+    friend struct s_blf_saved_screenshot;
     friend bool saved_film_snippet_finished_revert_for_seek(long, const void *, long);
     bool write_game_state_internal(long zone_set_index, void *buffer, long size);
 #ifdef HALO3_64BIT

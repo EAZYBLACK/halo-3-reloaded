@@ -31,7 +31,7 @@ struct s_object_render_context;
 
 extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_reference cluster_reference, const real_point3d *point);
 
-// Set while the hierarchical-Z stencil pass is in use: render_albedo, player_view_render_opaque_objects and the
+// Set while the hierarchical-Z stencil pass is in use: render_albedo, c_object_renderer::render_static_lighting and the
 // transparency pass set the hi-z stencil state only then.
 extern "C" bool use_command_buffers;
 

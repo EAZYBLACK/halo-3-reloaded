@@ -577,7 +577,7 @@ extern "C" unsigned char minidump_file_output_secure_begin_current_stream(c_mini
         statistics->state = 0;
         statistics->file_size = object->buffered_writer.m_file->position + object->buffered_writer.m_write_buffer_count;
         statistics->checksum = object->tell();
-        if (data_compress_encrypted_writer_initialize(&object->encrypted_writer))
+        if (object->encrypted_writer.begin_stream())
             success = 1;
     }
     return success;
@@ -585,10 +585,10 @@ extern "C" unsigned char minidump_file_output_secure_begin_current_stream(c_mini
 // @address 0x315180 minidump_file_output_secure_end_current_stream
 extern "C" unsigned char minidump_file_output_secure_end_current_stream(c_minidump_file_output_secure *object)
 {
-    s_online_files_encrypted_writer *writer = &object->encrypted_writer;
+    c_minidump_secure_writer_helper *writer = &object->encrypted_writer;
     s_online_files_writer_statistics *statistics = &g_online_files_writer_statistics[object->m_count];
     bool success = false;
-    unsigned char result = data_compress_encrypted_writer_finish(writer);
+    unsigned char result = writer->end_stream();
     statistics->compressed_size = writer->compressed_size;
     statistics->uncompressed_size = writer->uncompressed_size;
     statistics->written_size = writer->written_size;
@@ -627,7 +627,7 @@ bool c_minidump_file_output_secure::close()
     {
         if (minidump_file_output_secure_end_current_stream(this))
             success = flush_and_write_header(this);
-        data_compress_encrypted_writer_dispose(&encrypted_writer);
+        encrypted_writer.clear();
         file_close(&file);
     }
     m_open = false;
@@ -698,7 +698,7 @@ void c_online_file_manager::enqueue_for_transfer(e_queued_work_item_type type, c
     work_item.user_xuid = owner_xuid;
     work_item.share_identifier = requester_xuid;
     work_item.slot_index = slot;
-    m_enqueuer.enqueue(&work_item);
+    m_enqueuer.enqueue_for_transfer(&work_item);
 }
 
 // 0x3b7a18
@@ -953,7 +953,7 @@ void c_minidump_file_output_secure::open(const char *path)
         online_files_initialize_buffered_writer(&buffered_writer, &file);
         if (minidump_file_output_secure_write_header_and_directory_entries(this, 1))
         {
-            s_online_files_encrypted_writer *writer = &encrypted_writer;
+            c_minidump_secure_writer_helper *writer = &encrypted_writer;
             XeCryptRandom(writer, 16);
             writer->writer = &buffered_writer;
             m_count = 0;
@@ -971,7 +971,7 @@ void c_minidump_file_output_secure::open(const char *path)
 bool c_minidump_file_output_secure::write(const void *data, long size)
 {
     bool success = false;
-    if (data_compress_encrypted_writer_write(&encrypted_writer, data, size, false))
+    if (encrypted_writer.write_to_stream_internal(data, size, false))
     {
         success = true;
         m_value += size;
@@ -2591,13 +2591,12 @@ const char *c_static_string<k_capacity>::print(const char *format, ...)
 template const char *c_static_string<17>::print(const char *format, ...);
 
 // 0x3bc8e0
-// @address 0x3d2df8 online_file_game_api_parser_read_wstring
-extern "C" bool online_file_game_api_parser_read_wstring(
-    c_online_file_game_api_parser *parser, const char *key, c_static_wchar_string<256> *message)
+// @address 0x3d2df8 ?read_string@c_online_file_game_api_parser@@QAA_NPBDPAV?$c_static_wchar_string@$0BAA@@@@Z
+bool c_online_file_game_api_parser::read_string(const char *key, c_static_wchar_string<256> *message)
 {
     bool result = false;
     wchar_t buffer[256];
-    if (parser->read_string(key, buffer, 256))
+    if (read_string(key, buffer, 256))
     {
         message->set(buffer);
         result = true;
@@ -2893,7 +2892,7 @@ bool c_online_files_enumerator::process_request_result()
     success &= parser.read_long("SlotCount: ", &slot_count);
     success &= parser.read_long("VisibleSlots: ", &visible_slots);
     success &= parser.read_long("SubscriptionHash: ", &subscription_hash);
-    success &= online_file_game_api_parser_read_wstring(&parser, "Message: ", &m_custom_message_text);
+    success &= parser.read_string("Message: ", &m_custom_message_text);
 
     for (long slot_number = 0; slot_number < slot_count; slot_number++)
     {

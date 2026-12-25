@@ -30,7 +30,6 @@ struct s_font_package_file_header
     long package_table_count;
 };
 
-typedef s_font_package_file_header s_font_package;
 
 struct s_font_globals {
     signed char initialized;

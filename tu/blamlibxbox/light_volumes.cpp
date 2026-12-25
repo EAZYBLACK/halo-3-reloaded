@@ -480,7 +480,7 @@ void c_beam::submit() const
         beams_get_global_camera_collection()->get_region()->projections[0].volume.vector_planes,
         location->get_origin(), get_capped_length())) {
         e_transparent_sort_layer sort_layer = (e_transparent_sort_layer)get_definition()->get_shader()->get_sort_layer();
-        render_objects_add_transparent_element(location->get_origin(), 0, 0.0f, sort_layer, render_callback, this, -1, 0.0f);
+        c_transparency_renderer::add_element(location->get_origin(), 0, 0.0f, sort_layer, render_callback, this, -1, 0.0f);
     }
 }
 

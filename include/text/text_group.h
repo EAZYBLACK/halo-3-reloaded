@@ -8,7 +8,7 @@
 
 // Functions defined in tu/blamlibxbox/text_group.cpp.
 
-extern "C" bool text_group_verify_digest(const void *data, long size, bool salted,
+extern "C" bool security_validate_hash(const void *data, long size, bool salted,
     const s_network_http_request_hash *expected, s_network_http_request_hash *actual);
 extern "C" bool multilingual_unicode_string_list_test_string(long tag_index, long string_id);
 extern "C" char *security_print_hash(const s_network_http_request_hash *digest, char *buffer, long size);

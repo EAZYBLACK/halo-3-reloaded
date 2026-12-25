@@ -955,16 +955,16 @@ extern "C" void beam_gpu_initialize_targets(void)
     unsigned long total = 0;
     for (unsigned long i = 0; i < 4; i++) {
         s_gpu_storage_interface *entry = targets->entries[i];
-        total += entry->size();
-        largest = GPU_MAX(largest, entry->size());
+        total += entry->get_size();
+        largest = GPU_MAX(largest, entry->get_size());
     }
     unsigned long stride = ((total + largest - 1) / largest) * largest;
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 4; i++) {
         s_gpu_storage_interface *entry = targets->entries[i];
         entry->m_gpu_buffer = &c_beam_gpu::x_overall_storage;
-        entry->layout(stride, offset);
-        offset += entry->size();
+        entry->initialize_layout(stride, offset);
+        offset += entry->get_size();
         real_point2d size;
         size.x = (float)entry->m_stride;
         size.y = (float)entry->m_offset;
@@ -1001,7 +1001,7 @@ extern "C" void beam_gpu_initialize_targets(void)
         s_gpu_storage_interface *entry = targets->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
         register_mapping->attribute = (signed char)entry->m_decl_usage;
-        register_mapping->format = entry->kind();
+        register_mapping->format = entry->get_vertex_format();
         register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
         register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
@@ -1024,8 +1024,8 @@ extern "C" void beam_gpu_initialize_targets(void)
             s_gpu_storage_interface *entry = targets->entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->m_offset);
-            element->Type = entry->declaration_type();
+            element->Offset = (unsigned short)(entry->get_size() * entry->m_offset);
+            element->Type = entry->get_d3d_type();
             element->Method = 0;
             element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
             element->UsageIndex = (unsigned char)entry->m_decl_usage_index;

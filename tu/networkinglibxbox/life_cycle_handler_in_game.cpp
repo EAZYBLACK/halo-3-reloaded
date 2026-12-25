@@ -591,9 +591,9 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.record_saved_film = false;
                 options.playback_length_in_ticks = saved->length_in_ticks;
                 options.playback_start_tick = saved->start_tick;
-                if (host && (saved_film_manager_globals.saved_film.get_mode() || !game_options_match(&options, saved_film_manager_globals.saved_film.get_options()) ||
-                    options.game_instance != saved_film_manager_globals.saved_film.get_options()->game_instance
-                    || options.random_seed != saved_film_manager_globals.saved_film.get_options()->random_seed))
+                if (host && (saved_film_manager_globals.saved_film.get_film_state() || !game_options_match(&options, saved_film_manager_globals.saved_film.get_game_options()) ||
+                    options.game_instance != saved_film_manager_globals.saved_film.get_game_options()->game_instance
+                    || options.random_seed != saved_film_manager_globals.saved_film.get_game_options()->random_seed))
                     valid = false;
             } else valid = false;
         } else {

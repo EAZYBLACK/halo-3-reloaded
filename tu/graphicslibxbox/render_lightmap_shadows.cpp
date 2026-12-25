@@ -684,7 +684,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
             c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
-        const render_projection *player_projection = c_player_view::get_current()->get_rasterizer_projection();
+        const render_projection *player_projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
         XMMATRIX inverse_projection = XMMatrixIdentity();
         inverse_projection._11 = -1.0f / player_projection->projection_matrix[0][0];
         inverse_projection._12 = 0.0f;
@@ -745,7 +745,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
         c_rasterizer::set_pixel_shader_constant(10, 1, &direction);
         // match: 0x474990: address-taken shadow_project keeps its frame home; without it r18 is not saved and shadow_size moves 96->112
         if (false) c_rasterizer::set_pixel_shader_constant(11, 4, (const real_vector4d *)&shadow_project);
-        const render_camera *camera = c_player_view::get_current()->get_rasterizer_camera();
+        const render_camera *camera = c_player_view::get_global_player_view()->get_rasterizer_camera();
         real_rectangle2d frustum;
         render_camera_build_viewport_frustum_bounds(camera, &frustum);
         render_projection projection;
@@ -1005,7 +1005,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
             c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
-        const render_projection *player_projection = c_player_view::get_current()->get_rasterizer_projection();
+        const render_projection *player_projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
         XMMATRIX inverse_projection = XMMatrixIdentity();
         inverse_projection._11 = -1.0f / player_projection->projection_matrix[0][0];
         inverse_projection._12 = 0.0f;
@@ -1205,10 +1205,10 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                 if (object_index != ignored_object_index && object->parent_object_index == -1 && visible && hierarchy->lod_transparency.shadow_alpha != 0)
                 {
                     float scale = 0.0f;
-                    if (c_player_view::get_current())
+                    if (c_player_view::get_global_player_view())
                     {
                         long pixels = (long)render_projection_sphere_diameter_in_pixels(
-                            (const render_projection *)&c_player_view::get_current()->m_render_projection,
+                            (const render_projection *)&c_player_view::get_global_player_view()->m_render_projection,
                             &object->bounding_center, object->scale * object->bounding_radius);
 #if !defined(_XBOX) || defined(__clang__)
                         scale = (float)pixels * c_performance_throttles::m_current_throttles.shadow_quality_lod / 512.0f;

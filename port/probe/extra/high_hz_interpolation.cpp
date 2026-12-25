@@ -1564,7 +1564,7 @@ void blend_lights(const s_tick_record *previous, float t)
 
 // ---- antennas (object widgets: a two-vertex spring on an object's marker, in world space) ----
 
-// antennas_update runs every frame (main_update_effects_and_sound) and moves the vertices once a tick
+// antennas_update runs every frame (game_frame) and moves the vertices once a tick
 // (antenna_update): the base onto the marker of the tick's pose, the tip by its spring. Drawn as they are, an antenna
 // leads its blended object by up to a tick.
 void record_antennas(s_tick_record *record)

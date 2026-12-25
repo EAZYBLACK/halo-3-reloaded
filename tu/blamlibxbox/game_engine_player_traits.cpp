@@ -54,7 +54,7 @@
 // @address 0x277bd0 ?decode@c_player_trait_appearance@@QAAXPAVc_bitstream@@@Z
 // @address 0x277c78 ?set@c_player_trait_sensors@@QAAXPBV1@_N@Z
 // @address 0x277cf0 ?decode@c_player_trait_sensors@@QAAXPAVc_bitstream@@@Z
-// @address 0x277d58 ?get_motion_tracker_range@c_player_trait_sensors@@QBAMXZ
+// @address 0x277d58 ?get_motion_tracker_range_meters@c_player_trait_sensors@@QBAMXZ
 // @address 0x277e10 ?initialize@c_player_traits@@QAAXXZ
 
  
@@ -383,7 +383,7 @@ void c_player_trait_sensors::decode(c_bitstream *packet)
     set_motion_tracker_range_setting(packet->read_integer("player-traits-sensors-motion-tracker-range", 3), true);
 }
 // 0x266908
-float c_player_trait_sensors::get_motion_tracker_range() const
+float c_player_trait_sensors::get_motion_tracker_range_meters() const
 {
     switch (m_motion_tracker_range_setting) {
     case _motion_tracker_range_10_meters: return 10.0f;

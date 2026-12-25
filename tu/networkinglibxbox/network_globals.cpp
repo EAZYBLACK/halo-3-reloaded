@@ -594,7 +594,7 @@ extern "C" void network_update(void)
         network_webstats_update();
         online_guide_update_gamercard_dynamic_actions();
         online_guide_update_get_game_details();
-        online_guide_update_service_record();
+        online_guide_update_get_service_record();
         g_rich_presence_manager.update();
         g_online_file_manager.update();
         long last_time = g_network_request_cache_globals.time_of_first_entry_add;

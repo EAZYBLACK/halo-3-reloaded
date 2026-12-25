@@ -184,7 +184,7 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
   s_network_storage_cache_entry *entry=&cache->m_storage.entries[i];
   if(entry->state==2 && network_storage_cache_synchronized_get(&entry->io_done)) {
    if(network_storage_cache_synchronized_get(&entry->io_success)) {
-    bool ok=text_group_verify_digest(entry->read_buffer,entry->file_size,true,&entry->hash,0);
+    bool ok=security_validate_hash(entry->read_buffer,entry->file_size,true,&entry->hash,0);
     entry->read_buffer=0;
     entry->state=ok!=0;
    } else {

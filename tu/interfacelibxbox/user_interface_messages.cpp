@@ -272,6 +272,16 @@ c_load_in_progress_screen_message::c_load_in_progress_screen_message(long screen
     m_applies_even_to_codeless_screens = true;
 }
 
+void c_load_spartan_milestone_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+{
+    static_cast<c_gui_spartan_milestone *>(screen)->setup(m_player_milestone);
+}
+
+void c_load_spartan_rank_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+{
+    static_cast<c_gui_spartan_rank *>(screen)->setup(m_old_player_rank, m_old_player_grade, m_new_player_rank, m_new_player_grade);
+}
+
 // @address 0x49a7e8 ?apply_initial_state@c_load_in_progress_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
 void c_load_in_progress_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
@@ -279,7 +289,7 @@ void c_load_in_progress_screen_message::apply_initial_state(c_gui_screen_widget 
     in_progress_screen->setup(m_title, m_message);
     if (!m_blocking)
         screen->set_responds_to_controller_events(false);
-    in_progress_screen->set_show_progress(m_loaded_manually);
+    in_progress_screen->set_loaded_manually(m_loaded_manually);
 }
 
 // Unexpected notifications only log in debug builds ("ui: XNotifyGetNext() unexpected ...").

@@ -608,8 +608,8 @@ bool c_simulation_watcher::desire_channel_heartbeat(long observer_channel_index)
     return true;
 }
 
-// @address 0x3eefb0 ?channel_is_load_bearing@c_simulation_watcher@@UBAJJ@Z
-long c_simulation_watcher::channel_is_load_bearing(long observer_channel_index) const
+// @address 0x3eefb0 ?channel_get_state@c_simulation_watcher@@UBAJJ@Z
+long c_simulation_watcher::channel_get_state(long observer_channel_index) const
 {
     long result = 1;
     c_simulation_world *world = m_world;

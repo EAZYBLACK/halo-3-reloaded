@@ -121,7 +121,7 @@ void c_gui_bitmap_widget::initialize(const struct s_bitmap_widget_block *bitmap_
     {
         const s_bitmap_widget_block *block = bitmap_widget_block;
         real_rectangle2d parent_bounds;
-        robust_pointer_get_repaired_value(&m_parent)->get_authored_bounds(&parent_bounds);
+        m_parent.get_value()->get_authored_bounds(&parent_bounds);
         s_runtime_bitmap_widget_definition *definition = &m_definition;
         bool replace = false;
         if (block->widget_template_reference.index != -1)
@@ -460,7 +460,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     if (m_animated_state.bitmap_sprite_sequence == 0 && m_animated_state.bitmap_sprite_frame == 0 &&
         bitmap_definition_index != -1 && !scaled && !player_emblem)
     {
-        for (c_gui_widget *w = this; w != 0; w = robust_pointer_get_repaired_value(&w->m_parent))
+        for (c_gui_widget *w = this; w != 0; w = w->m_parent.get_value())
         {
             if (w->m_name == 0x1038c || w->m_name == 0x10331)
             {

@@ -513,7 +513,7 @@ static __forceinline c_network_link network_memory_create_link(s_network_base_me
 s_network_base_memory_globals::s_network_base_memory_globals()
     : link(network_memory_create_link(this))
 {
-    simulation_type_collection.initialize();
+    simulation_type_collection.clear_types();
 }
 
 static __forceinline void network_memory_track_allocation(long size, void *address) {

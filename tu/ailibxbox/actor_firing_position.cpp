@@ -2333,7 +2333,7 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
                     actor->danger_zone.danger_radius, actor->danger_zone.object_index, 10.0f, true);
             }
             actor_special_movement_new(actor_index, &special);
-            actor_moving_compute_reserved_hints(actor_index, &hints);
+            actor_penalty_cache_new(actor_index, &hints);
             path_state_new(&input, area_path_state, 0, 0, &special, &hints);
             if (path_state_find(area_path_state))
                 *area_path_state_valid = true;
@@ -3274,7 +3274,7 @@ void runtime_firing_position_setup_cornering_info(long actor_index, firing_posit
     position->marker_alignment = normal;
     if (type == 1 || type == 2) {
      real_point3d point;
-     actor_firing_position_cornering_test_point(corner.get_point(), &normal, type, left, &point);
+     actor_firing_position_cornering_test_point(corner.point(), &normal, type, left, &point);
      ai_reference_frame_transform_point(position->definition->position.attachment_index, &point, &position->world_position);
     }
    }

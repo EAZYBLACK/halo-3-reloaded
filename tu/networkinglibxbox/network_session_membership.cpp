@@ -1220,7 +1220,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
                     long observer_channel = m_local_peer_state[peer->peer_index].observer_channel_index;
                     if (peer->peer_update_type == 0) {
                         if (observer_channel != -1 && network_session->m_session_class == 2)
-                            network_session->m_observer->quality_statistics_notify_peer_left(network_session->observer_owner(), observer_channel); // TU2
+                            network_session->m_observer->quality_statistics_notify_peer_left_gracefully(network_session->observer_owner(), observer_channel); // TU2
                     }
                     if (peer->peer_update_type == 0 || peer->peer_info_updated) {
                         s_network_session_peer *session_peer = &m_shared_network_membership.peers[peer->peer_index];
@@ -1276,7 +1276,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
                     long observer_channel = m_local_peer_state[peer_index_value].observer_channel_index;
                     if (observer_channel != -1) {
                         if (!g_network_configuration.observer.disable_bad_client_anticheating)
-                            network_session->m_observer->observer_channel_set_quality_statistics_ignored(
+                            network_session->m_observer->observer_channel_set_observer_is_bad_client(
                                 observer_channel, network_owner_entry_is_pending(this, peer_index_value));
                         network_session->m_observer->observer_channel_set_peer_properties(observer_channel,
                             session_peer->properties.peer_estimated_downstream_bandwidth_bps, session_peer->properties.peer_estimated_upstream_bandwidth_bps);

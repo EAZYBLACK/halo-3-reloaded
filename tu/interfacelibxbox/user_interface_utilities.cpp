@@ -684,7 +684,7 @@ extern "C" bool user_interface_get_year_number(void *context, wchar_t *output, l
 // 0x4838c0
 static __forceinline bool uiu_precache_charset(const wchar_t *charset, long font)
 {
-    c_user_interface_draw_string draw;
+    c_hardware_draw_string draw;
     c_font_cache_base cache;
     return draw.precache_wchar_string_for_font(&cache, charset, (e_font_id)font);
 }

@@ -173,7 +173,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                             info->render_info->lighting = *lighting;
                         }
                         if (info->render_info != 0)
-                            render_visibility_compute_object_state(visibility_object->object_index, info);
+                            render_object_get_object_values(visibility_object->object_index, info);
                         added++;
                     }
                 }
@@ -297,7 +297,7 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
     float zoom_magnification;
     zoom_magnification = 1.0f;
     int current_view_index;
-    current_view_index = c_player_view::get_current()->view_index;
+    current_view_index = c_player_view::get_global_player_view()->view_index;
     int unit_index;
     if (current_view_index != -1) {
         long player_index = tls_player_mapping_globals()->output_user_player_mapping[current_view_index];

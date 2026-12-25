@@ -145,7 +145,7 @@ extern "C" c_network_storage_manifest *network_storage_manifest_get(void)
     c_network_storage_manifest *result = 0;
     const void *manifest = 0;
     unsigned long size = 0;
-    security_get_section_data(1, &manifest, &size);
+    security_get_working_memory(1, &manifest, &size);
     if (manifest != 0 && size >= 0x50cc)
         result = (c_network_storage_manifest *)manifest;
     return result;
@@ -162,7 +162,7 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
         buffer = 0;
         long status = downloader->get_data(&buffer, &size);
         if (status == 2 && buffer) {
-            if (downloader->m_last_attempt_index != downloader->get_retry_count())
+            if (downloader->m_last_attempt_index != downloader->get_attempt_index())
                 downloader->m_last_chunk_data = static_cast<const s_online_file_manifest *>(network_blf_buffer_reader_find_chunk(buffer,
                     (unsigned long)size, 0x6f6e666d, 1,
                     _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length));

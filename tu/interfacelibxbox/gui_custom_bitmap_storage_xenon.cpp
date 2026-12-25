@@ -106,7 +106,7 @@ extern "C" void saved_film_take_screenshot_start_screenshot(void)
 
     if (XGSetTextureHeader(aligned_width, height, 1, 4, format, 1, 0, -1, 0, storage.m_texture_header, 0, 0) != 0)
     {
-        gui_custom_bitmap_storage_set_buffer(&storage, aligned_width, height, data_address, data_trailing);
+        gui_custom_bitmap_storage_item_initialize_pointers(&storage, aligned_width, height, data_address, data_trailing);
         storage.m_bitmap_ready = true;
     }
 
@@ -119,7 +119,7 @@ extern "C" void saved_film_take_screenshot_start_screenshot(void)
 
     internal_critical_section_enter(k_gui_custom_bitmap_storage_xenon_critical_section);
 
-    bool result = gui_custom_bitmap_storage_encode_image(&storage, 1, 0, destination, output_size, base, limit, &c_saved_film_take_screenshot::m_screenshot_storage.data_size);
+    bool result = gui_custom_bitmap_storage_item_save_to_file_or_buffer(&storage, 1, 0, destination, output_size, base, limit, &c_saved_film_take_screenshot::m_screenshot_storage.data_size);
 
     internal_critical_section_leave(k_gui_custom_bitmap_storage_xenon_critical_section);
 
@@ -159,7 +159,7 @@ bool c_gui_custom_bitmap_storage_item::initialize(long width, long height, bool 
 
         if (data_address != 0)
         {
-            gui_custom_bitmap_storage_set_buffer(storage, width, height, data_address, allocation_size);
+            gui_custom_bitmap_storage_item_initialize_pointers(storage, width, height, data_address, allocation_size);
             result = true;
         }
     }
@@ -169,8 +169,8 @@ bool c_gui_custom_bitmap_storage_item::initialize(long width, long height, bool 
     return result;
 }
 
-// @address 0x509760 gui_custom_bitmap_storage_set_buffer
-extern "C" void gui_custom_bitmap_storage_set_buffer(
+// @address 0x509760 gui_custom_bitmap_storage_item_initialize_pointers
+extern "C" void gui_custom_bitmap_storage_item_initialize_pointers(
     s_gui_custom_bitmap_storage_xenon *storage, unsigned long width, unsigned long height, uintptr_t data_address, long trailing_size)
 {
     unsigned long allocated_size;
@@ -312,8 +312,8 @@ extern "C" bool gui_custom_bitmap_storage_item_load_from_file_or_buffer(s_gui_cu
     return success;
 }
 
-// @address 0x509ba0 gui_custom_bitmap_storage_encode_image
-extern "C" bool gui_custom_bitmap_storage_encode_image(
+// @address 0x509ba0 gui_custom_bitmap_storage_item_save_to_file_or_buffer
+extern "C" bool gui_custom_bitmap_storage_item_save_to_file_or_buffer(
     s_gui_custom_bitmap_storage_xenon *storage,
     long,
     long,

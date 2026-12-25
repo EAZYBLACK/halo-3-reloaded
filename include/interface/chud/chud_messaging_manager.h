@@ -76,6 +76,9 @@ public:
     __forceinline void update(long user_index);
 private:
     void update_state_messages(long user_index);
+public:
+    void set_state_text_from_buffer(const wchar_t *text, long value, long unused, long index);
+private:
 
 };
 

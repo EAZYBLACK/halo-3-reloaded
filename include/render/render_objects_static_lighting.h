@@ -3,6 +3,7 @@
 
 #include "effects/transparent_sort_layer_types.h"
 #include "math/real_math_trigonometry.h"
+#include "render/render_transparents.h"
 
 // Functions defined in tu/graphicslibxbox/render_objects_static_lighting.cpp.
 
@@ -44,8 +45,6 @@ extern s_render_object_first_person_globals render_object_globals;
 struct real_plane3d;
 
 // match: 0x1729c8: noalias keeps the 0x980 frame, r14/r15 global coloring and __savefpr_22 spills in submit_visibility
-extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const real_point3d *point, const real_plane3d *plane,
-    float bias, e_transparent_sort_layer sort_layer, void (*callback)(const void *, long), const void *context, long user, float radius);
 
 extern "C" render_lighting g_fallback_render_lighting;
 

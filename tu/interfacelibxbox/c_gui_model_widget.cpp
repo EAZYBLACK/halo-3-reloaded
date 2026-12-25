@@ -81,7 +81,7 @@ s_runtime_core_widget_definition *c_gui_model_widget::get_core_definition()
 void c_gui_model_widget::add_definition_fields(const s_model_widget_definition *model_widget_definition, bool require_nonzero_bounds)
 {
     long bounds[6];
-    robust_pointer_get_repaired_value(&m_parent)->get_authored_bounds((real_rectangle2d *)bounds);
+    m_parent.get_value()->get_authored_bounds((real_rectangle2d *)bounds);
     ::c_gui_widget::add_definition_fields((e_gui_widget_type)m_type, (s_core_widget_definition const *)model_widget_definition,
         (s_runtime_core_widget_definition *)&m_definition, (real_rectangle2d const *)bounds, require_nonzero_bounds);
     const s_model_widget_definition *definition = model_widget_definition;

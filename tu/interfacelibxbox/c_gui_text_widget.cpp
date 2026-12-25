@@ -111,7 +111,7 @@ void c_gui_text_widget::initialize(const struct s_text_widget_block *text_widget
     {
         const s_text_widget_block *block = text_widget_block;
         real_rectangle2d parent_bounds;
-        robust_pointer_get_repaired_value(&m_parent)->get_authored_bounds(&parent_bounds);
+        m_parent.get_value()->get_authored_bounds(&parent_bounds);
         s_runtime_text_widget_definition *definition = &this->definition;
         bool replace = false;
         if (block->widget_template_reference.index != -1)
@@ -387,10 +387,10 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
     this->get_text_internal()->set_justification(justification);
     this->get_text_internal()->set_font(m_animated_state.font);
     this->get_text_internal()->set_unknown_flag2(unknown_flag2);
-    if (robust_pointer_get_repaired_value(&this->m_parent) == 0)
+    if (this->m_parent.get_value() == 0)
         return;
-    c_gui_widget *parent = robust_pointer_get_repaired_value(&this->m_parent);
-    c_gui_widget *screen = parent->m_type == 4 ? robust_pointer_get_repaired_value(&this->m_parent) : (c_gui_widget *)this->get_parent_screen();
+    c_gui_widget *parent = this->m_parent.get_value();
+    c_gui_widget *screen = parent->m_type == 4 ? this->m_parent.get_value() : (c_gui_widget *)this->get_parent_screen();
     if (screen == 0)
         return;
     c_gui_text_widget::s_text_source_data source_data;

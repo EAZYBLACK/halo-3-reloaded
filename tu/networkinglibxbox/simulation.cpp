@@ -325,7 +325,7 @@ void simulation_initialize(void)
   g_simulation_globals.world = &network_base_memory_globals.simulation_world;
   g_simulation_globals.watcher = &network_base_memory_globals.simulation_watcher;
   g_simulation_globals.type_collection = &network_base_memory_globals.simulation_type_collection;
-  g_simulation_globals.type_collection->initialize();
+  g_simulation_globals.type_collection->clear_types();
   simulation_game_register_types((c_simulation_type_collection *)g_simulation_globals.type_collection, &out.entity_count, &out.event_count);
   type_collection = g_simulation_globals.type_collection;
   stored_entity_count = out.entity_count;
@@ -983,7 +983,7 @@ static __forceinline void simulation_get_game_description(c_static_string<260> *
 static __forceinline bool simulation_saved_film_write_open(const char *description, const game_options *options)
 {
     bool success = false;
-    if (saved_film_manager_globals.saved_film.get_mode() == -1)
+    if (saved_film_manager_globals.saved_film.get_film_state() == -1)
     {
         c_static_string<128> file_path;
         file_path.print("%s\\%s_%s.temp", k_saved_game_autosave_directory, "asq", description);
@@ -1339,7 +1339,7 @@ void simulation_update(void)
         bool update_failed = false;
         if (playback_type == 1 || playback_type == 2) {
           long film_ticks_remaining = 0;
-          if (saved_film_manager_globals.saved_film.get_mode() == 0) {
+          if (saved_film_manager_globals.saved_film.get_film_state() == 0) {
             film_ticks_remaining = saved_film_manager_globals.saved_film.get_ticks_remaining();
             if (film_ticks_remaining > 0) {
               long updates_read = 0;
@@ -1377,7 +1377,7 @@ void simulation_update(void)
   }
   if (g_simulation_globals.initialized && g_simulation_globals.simulation_aborted) {
     long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
-    if (world_type != 0 && simulation_world_type_is_networked(world_type) && saved_film_manager_globals.saved_film.get_mode() == 0)
+    if (world_type != 0 && simulation_world_type_is_networked(world_type) && saved_film_manager_globals.saved_film.get_film_state() == 0)
       saved_film_manager_close();
   }
   if (g_simulation_globals.initialized && g_simulation_globals.must_close_saved_film) {

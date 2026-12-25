@@ -67,8 +67,8 @@ public:
     virtual bool get_file_path(char *path, long size) const { return false; }
     virtual const wchar_t *get_title() const;
     // Converts the description to UTF-8.
-    virtual char *get_description_ascii(char *buffer, long size) const;
     virtual const wchar_t *get_description() const;    /* slot 5 */
+    virtual char *get_description(char *buffer, long buffer_length) const;
     virtual const void *get_metadata(void *metadata) const;
 
     virtual bool get_enabled() const;

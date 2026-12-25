@@ -64,7 +64,7 @@ public:
     __forceinline long get_title() const { return m_title_string; }
     __forceinline long get_message() const { return m_message_string; }
     __forceinline bool get_requires_resolution() const { return requires_resolution; }
-    __forceinline bool get_final_flag() const { return blocking; }
+    __forceinline bool get_blocking() const { return blocking; }
     __forceinline const wchar_t *get_custom_title() const
     {
         if (custom_title.length() > 0)

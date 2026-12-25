@@ -21,7 +21,7 @@
 //     cache, with its drop shadow), in the game's own fonts from font_package.bin: conduit-32 titles (font 2),
 //     conduit-23 headings (4), conduit-18 items and hints (6) and conduit-16 small text (1); the controller buttons are
 //     the font's glyphs U+E100 (A) and U+E101 (B), as the game's own "(A) Select (B) Back" footers. Text is measured
-//     with c_user_interface_draw_string, the UI's measuring draw string.
+//     with c_hardware_draw_string, the UI's measuring draw string.
 //     Fonts and key prompts use native-resolution tiles in a persistent GPU atlas.
 //     The game supplies its original controller symbols.
 // The colours are the game's UI palette (the user interface globals' text colours: white D8D8D8, hilite D1DAEF, ice
@@ -380,7 +380,7 @@ static void measure(const s_frame *frame, const wchar_t *text, long font, float 
     *width = *height = 0.0f;
     if (text[0] == 0)
         return;
-    c_user_interface_draw_string draw;
+    c_hardware_draw_string draw;
     c_font_cache_base cache;
     draw.set_font((e_font_id)font);
     draw.m_justification = _text_justification_left;
@@ -2644,7 +2644,7 @@ extern "C" void guide_ingame_ui_render(void)
     {
         // a draw string scales its glyphs by the display's glyph scale itself (1 at 1152x640; at a custom resolution the
         // UI's own authored -> render scale, the same fit as frame.scale): text takes the rest of frame.scale
-        const c_user_interface_draw_string reference;
+        const c_hardware_draw_string reference;
         const float display_scale = reference.get_scale_internal() / reference.get_scale();
         frame.text_scale = display_scale > 0.0f ? frame.scale / display_scale : frame.scale;
     }
@@ -2682,8 +2682,8 @@ extern "C" void guide_ingame_ui_render(void)
     const long z_buffer_mode = g_rasterizer_current_z_buffer_mode;
     const c_rasterizer::e_stencil_mode stencil_mode = c_rasterizer::g_current_stencil_mode;
     const c_rasterizer::e_alpha_blend_mode alpha_blend_mode = c_rasterizer::get_current_alpha_blend_mode();
-    c_player_view *player_view = c_player_view::get_current(); // the guide covers the whole frame, as the UI view
-    c_player_view::set_current(NULL);
+    c_player_view *player_view = c_player_view::get_global_player_view(); // the guide covers the whole frame, as the UI view
+    c_player_view::set_global_player_view(NULL);
 
     c_screen_postprocess::setup_rasterizer_for_postprocess(false);
     c_rasterizer::set_render_target(0, c_rasterizer::_surface_display);
@@ -2729,5 +2729,5 @@ extern "C" void guide_ingame_ui_render(void)
         c_rasterizer::set_current_alpha_blend_mode(alpha_blend_mode);
         rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
     }
-    c_player_view::set_current(player_view);
+    c_player_view::set_global_player_view(player_view);
 }

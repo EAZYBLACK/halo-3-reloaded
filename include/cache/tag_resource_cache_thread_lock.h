@@ -150,7 +150,7 @@ public:
         __lwsync();
         return chain;
     }
-    __forceinline s_entry *acquire_event_queue_member()
+    __forceinline s_entry *try_to_allocate_event()
     {
         s_entry *event = (s_entry *)InterlockedPopEntrySList((slist_header_ptr)&m_free);
         __lwsync();
@@ -222,7 +222,7 @@ public:
     void publish_access_cache(c_tag_resource_cache_file_access_cache *cache);
     __forceinline t_event_queue<s_access_cache_available_event,3>::s_entry *allocate_on_release_event(c_synchronized_access_cache *cache)
     {
-        t_event_queue<s_access_cache_available_event,3>::s_entry *event = m_on_release_events.acquire_event_queue_member();
+        t_event_queue<s_access_cache_available_event,3>::s_entry *event = m_on_release_events.try_to_allocate_event();
         event->event.cache = cache;
         return event;
     }
@@ -266,7 +266,7 @@ public:
     }
     static __forceinline void queue_access_cache(c_synchronized_access_cache *cache, t_event_queue<s_access_cache_available_event,3> *queue)
     {
-        t_event_queue<s_access_cache_available_event,3>::s_entry *event = queue->acquire_event_queue_member();
+        t_event_queue<s_access_cache_available_event,3>::s_entry *event = queue->try_to_allocate_event();
         event->event.cache = cache;
         queue->queue_event(event);
     }

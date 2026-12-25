@@ -215,23 +215,23 @@ bool online_user_is_friend(e_controller_index controller_index, unsigned __int64
 }
 
 
-// @address 0x4d9e70 ?update@c_player_select_primary_skulls_datasource@@UAAXXZ
-void c_player_select_primary_skulls_datasource::update()
+// @address 0x4d9e70 ?update@c_gui_primary_skulls_data@@UAAXXZ
+void c_gui_primary_skulls_data::update()
 {
-    long first_mask = (long)controller_get_signed_in_mask1();
-    long second_mask = network_life_cycle_session_get_campaign_active_primary_skulls();
+    long unlocked_skulls = (long)get_unlocked_primary_skulls();
+    long active_skulls = network_life_cycle_session_get_campaign_active_primary_skulls();
     for (short index = 0; index < 9; index++)
     {
         long bit = 1 << index;
-        if ((bit & first_mask) != 0)
-            m_skull_states[index] = ((bit & second_mask) == 0) + 1;
+        if ((bit & unlocked_skulls) != 0)
+            m_skull_state[index] = (e_skull_state)(((bit & active_skulls) == 0) + _skull_enabled);
         else
-            m_skull_states[index] = 0;
+            m_skull_state[index] = _skull_locked;
     }
 }
 
-// @address 0x4d9f10 ?get_column_names@c_player_select_primary_skulls_datasource@@UAAXQAJPAJ@Z
-void c_player_select_primary_skulls_datasource::get_column_names(long *const names, long *count)
+// @address 0x4d9f10 ?get_column_names@c_gui_primary_skulls_data@@UAAXQAJPAJ@Z
+void c_gui_primary_skulls_data::get_column_names(long *const names, long *count)
 {
     *count = 0;
     names[0] = _player_select_string_primary_skull_image;
@@ -242,8 +242,8 @@ void c_player_select_primary_skulls_datasource::get_column_names(long *const nam
     ++*count;
 }
 
-// @address 0x4d9fa8 ?get_integer_value@c_player_select_primary_skulls_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_primary_skulls_datasource::get_integer_value(long index, long property, long *out_value)
+// @address 0x4d9fa8 ?get_integer_value@c_gui_primary_skulls_data@@UAA_NJJPAJ@Z
+bool c_gui_primary_skulls_data::get_integer_value(long index, long property, long *out_value)
 {
     bool result = false;
     switch (property)
@@ -251,7 +251,7 @@ bool c_player_select_primary_skulls_datasource::get_integer_value(long index, lo
     case _player_select_string_primary_skull_image:
         if (index >= 0 && index < 9)
         {
-            if (m_skull_states[index] == 0)
+            if (m_skull_state[index] == _skull_locked)
                 *out_value = 0;
             else
                 *out_value = index + 1;
@@ -261,7 +261,7 @@ bool c_player_select_primary_skulls_datasource::get_integer_value(long index, lo
     case _player_select_string_primary_skull_state:
         if (index >= 0 && index < 9)
         {
-            *out_value = m_skull_states[index];
+            *out_value = m_skull_state[index];
             result = true;
         }
         break;
@@ -277,27 +277,27 @@ const long k_primary_skull_string_ids[2][9] = {
 };
 #endif
 
-// @address 0x4da020 ?get_string_id_value@c_player_select_primary_skulls_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_primary_skulls_datasource::get_string_id_value(long index, long property, long *out_value)
+// @address 0x4da020 ?get_string_id_value@c_gui_primary_skulls_data@@UAA_NJJPAJ@Z
+bool c_gui_primary_skulls_data::get_string_id_value(long index, long property, long *out_value)
 {
     bool result = false;
     long slot = index;
     if ((unsigned long)slot <= 8) {
-        long value = m_skull_states[slot];
+        e_skull_state skull_state = m_skull_state[slot];
         switch (property) {
         case _player_select_string_skull_status:
-            switch ((unsigned long)value) {
-            case 0: *out_value = _player_select_string_skulls_locked_title; break;
-            case 1: *out_value = _player_select_string_status_on; break;
-            case 2: *out_value = _player_select_string_status_off; break;
+            switch ((unsigned long)skull_state) {
+            case _skull_locked: *out_value = _player_select_string_skulls_locked_title; break;
+            case _skull_enabled: *out_value = _player_select_string_status_on; break;
+            case _skull_disabled: *out_value = _player_select_string_status_off; break;
             }
             break;
         case _player_select_string_skull_description:
-            if (value == 0) *out_value = _player_select_string_skulls_locked;
+            if (skull_state == _skull_locked) *out_value = _player_select_string_skulls_locked;
             else *out_value = k_primary_skull_string_ids[1][slot];
             break;
         case _player_select_string_skull_name:
-            if (value == 0) *out_value = _player_select_string_skulls_locked_title;
+            if (skull_state == _skull_locked) *out_value = _player_select_string_skulls_locked_title;
             else *out_value = k_primary_skull_string_ids[0][slot];
             break;
         }
@@ -306,22 +306,22 @@ bool c_player_select_primary_skulls_datasource::get_string_id_value(long index, 
     return result;
 }
 
-// @address 0x4da108 ?update@c_player_select_secondary_skulls_datasource@@UAAXXZ
-void c_player_select_secondary_skulls_datasource::update()
+// @address 0x4da108 ?update@c_gui_secondary_skulls_data@@UAAXXZ
+void c_gui_secondary_skulls_data::update()
 {
-    long controllers = controller_get_signed_in_mask();
-    long precache_status = network_life_cycle_session_get_campaign_active_secondary_skulls();
+    long unlocked_skulls = get_unlocked_secondary_skulls();
+    long active_skulls = network_life_cycle_session_get_campaign_active_secondary_skulls();
     for (short i = 0; i < 5; i++)
     {
-        if ((controllers & (1 << i)) != 0)
-            m_skull_states[i] = ((precache_status & (1 << i)) == 0) + 1;
+        if ((unlocked_skulls & (1 << i)) != 0)
+            m_skull_state[i] = (e_skull_state)(((active_skulls & (1 << i)) == 0) + _skull_enabled);
         else
-            m_skull_states[i] = 0;
+            m_skull_state[i] = _skull_locked;
     }
 }
 
-// @address 0x4da198 ?get_column_names@c_player_select_secondary_skulls_datasource@@UAAXQAJPAJ@Z
-void c_player_select_secondary_skulls_datasource::get_column_names(long *const names, long *count)
+// @address 0x4da198 ?get_column_names@c_gui_secondary_skulls_data@@UAAXQAJPAJ@Z
+void c_gui_secondary_skulls_data::get_column_names(long *const names, long *count)
 {
     *count = 0;
     names[0] = _player_select_string_secondary_skull_image;
@@ -330,8 +330,8 @@ void c_player_select_secondary_skulls_datasource::get_column_names(long *const n
 }
 
 
-// @address 0x4da1d8 ?get_integer_value@c_player_select_secondary_skulls_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_secondary_skulls_datasource::get_integer_value(long index, long property, long *out_value)
+// @address 0x4da1d8 ?get_integer_value@c_gui_secondary_skulls_data@@UAA_NJJPAJ@Z
+bool c_gui_secondary_skulls_data::get_integer_value(long index, long property, long *out_value)
 {
     bool result = false;
     long slot = index + 1;
@@ -340,7 +340,7 @@ bool c_player_select_secondary_skulls_datasource::get_integer_value(long index, 
     case _player_select_string_secondary_skull_image:
         if ((unsigned long)slot <= 4)
         {
-            if (m_skull_states[slot] == 0)
+            if (m_skull_state[slot] == _skull_locked)
                 *out_value = 0;
             else
                 *out_value = slot;
@@ -350,7 +350,7 @@ bool c_player_select_secondary_skulls_datasource::get_integer_value(long index, 
     case _player_select_string_secondary_skull_state:
         if ((unsigned long)slot <= 4)
         {
-            *out_value = m_skull_states[slot];
+            *out_value = m_skull_state[slot];
             result = true;
         }
         break;
@@ -365,27 +365,27 @@ const long k_secondary_skull_string_ids[2][5] = {
 };
 #endif
 
-// @address 0x4da240 ?get_string_id_value@c_player_select_secondary_skulls_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_secondary_skulls_datasource::get_string_id_value(long index, long property, long *out_value)
+// @address 0x4da240 ?get_string_id_value@c_gui_secondary_skulls_data@@UAA_NJJPAJ@Z
+bool c_gui_secondary_skulls_data::get_string_id_value(long index, long property, long *out_value)
 {
     bool result = false;
     long slot = index + 1;
     if ((unsigned long)slot <= 4) {
-        long value = m_skull_states[slot];
+        e_skull_state skull_state = m_skull_state[slot];
         switch (property) {
         case _player_select_string_skull_status:
-            switch ((unsigned long)value) {
-            case 0: *out_value = _player_select_string_skulls_locked_title; break;
-            case 1: *out_value = _player_select_string_status_on; break;
-            case 2: *out_value = _player_select_string_status_off; break;
+            switch ((unsigned long)skull_state) {
+            case _skull_locked: *out_value = _player_select_string_skulls_locked_title; break;
+            case _skull_enabled: *out_value = _player_select_string_status_on; break;
+            case _skull_disabled: *out_value = _player_select_string_status_off; break;
             }
             break;
         case _player_select_string_skull_description:
-            if (value == 0) *out_value = _player_select_string_skulls_locked;
+            if (skull_state == _skull_locked) *out_value = _player_select_string_skulls_locked;
             else *out_value = k_secondary_skull_string_ids[1][slot];
             break;
         case _player_select_string_skull_name:
-            if (value == 0) *out_value = _player_select_string_skulls_locked_title;
+            if (skull_state == _skull_locked) *out_value = _player_select_string_skulls_locked_title;
             else *out_value = k_secondary_skull_string_ids[0][slot];
             break;
         }
@@ -775,14 +775,14 @@ extern "C" void gui_screen_campaign_settings_set_focus(c_gui_screen_widget *scre
 
 
 // @address 0x49c238 ?user_interface_free@@YAXPBX@Z
-// @address 0x53fd0 ??_7c_player_select_primary_skulls_datasource@@6B@
-// @address 0x5040a8 ??_Gc_player_select_primary_skulls_datasource@@UAAPAXI@Z
-// @address 0x5040a8 ??_Ec_player_select_primary_skulls_datasource@@UAAPAXI@Z
-// @address 0x43fd28 ?get_current_item_count_internal@c_player_select_primary_skulls_datasource@@MAAJXZ
-// @address 0x54040 ??_7c_player_select_secondary_skulls_datasource@@6B@
-// @address 0x5040a8 ??_Gc_player_select_secondary_skulls_datasource@@UAAPAXI@Z
-// @address 0x5040a8 ??_Ec_player_select_secondary_skulls_datasource@@UAAPAXI@Z
-// @address 0x415240 ?get_current_item_count_internal@c_player_select_secondary_skulls_datasource@@MAAJXZ
+// @address 0x53fd0 ??_7c_gui_primary_skulls_data@@6B@
+// @address 0x5040a8 ??_Gc_gui_primary_skulls_data@@UAAPAXI@Z
+// @address 0x5040a8 ??_Ec_gui_primary_skulls_data@@UAAPAXI@Z
+// @address 0x43fd28 ?get_current_item_count_internal@c_gui_primary_skulls_data@@MAAJXZ
+// @address 0x54040 ??_7c_gui_secondary_skulls_data@@6B@
+// @address 0x5040a8 ??_Gc_gui_secondary_skulls_data@@UAAPAXI@Z
+// @address 0x5040a8 ??_Ec_gui_secondary_skulls_data@@UAAPAXI@Z
+// @address 0x415240 ?get_current_item_count_internal@c_gui_secondary_skulls_data@@MAAJXZ
 
 template<class t_type> static __forceinline void gui_player_select_screen_widget_track_delete(t_type *data)
 {
@@ -794,10 +794,10 @@ template<class t_type> static __forceinline void gui_player_select_screen_widget
 void c_gui_screen_campaign_settings::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
-    void *primary_memory = user_interface_malloc_tracked(sizeof(c_player_select_primary_skulls_datasource), 0, 0);
+    void *primary_memory = user_interface_malloc_tracked(sizeof(c_gui_primary_skulls_data), 0, 0);
     if (primary_memory)
     {
-        c_player_select_primary_skulls_datasource *primary = new (primary_memory) c_player_select_primary_skulls_datasource();
+        c_gui_primary_skulls_data *primary = new (primary_memory) c_gui_primary_skulls_data();
         if (primary->initialize(_player_select_string_primary_skulls))
         {
             m_datasource[m_datasource_count] = primary;
@@ -808,10 +808,10 @@ void c_gui_screen_campaign_settings::initialize_datasource()
             gui_player_select_screen_widget_track_delete(primary);
         }
     }
-    void *secondary_memory = user_interface_malloc_tracked(sizeof(c_player_select_secondary_skulls_datasource), 0, 0);
+    void *secondary_memory = user_interface_malloc_tracked(sizeof(c_gui_secondary_skulls_data), 0, 0);
     if (secondary_memory)
     {
-        c_player_select_secondary_skulls_datasource *secondary = new (secondary_memory) c_player_select_secondary_skulls_datasource();
+        c_gui_secondary_skulls_data *secondary = new (secondary_memory) c_gui_secondary_skulls_data();
         if (secondary->initialize(_player_select_string_secondary_skulls))
         {
             m_datasource[m_datasource_count] = secondary;
@@ -1727,7 +1727,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
     else if (list_name == _player_select_string_primary_skulls)
     {
         long element = list_item_widget->get_element_handle();
-        long available = (long)controller_get_signed_in_mask1();
+        long available = (long)get_unlocked_primary_skulls();
         if ((unsigned long)element <= 8)
         {
             if (((1 << element) & available) != 0)
@@ -1751,7 +1751,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
     else if (list_name == _player_select_string_secondary_skulls)
     {
         long element = list_item_widget->get_element_handle();
-        long available = (long)controller_get_signed_in_mask();
+        long available = (long)get_unlocked_secondary_skulls();
         long slot = element + 1;
         if ((unsigned long)slot <= 4)
         {
@@ -2324,7 +2324,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                 c_gui_roster_data *data = (c_gui_roster_data *)((c_gui_list_widget *)roster_list)->get_data();
                 for (long element = data->get_first_element_handle(); element != -1; element = data->get_next_element_handle(element))
                 {
-                    if (data->get_player_identifier(element, &candidate) &&
+                    if (data->get_player_identifier_value(element, &candidate) &&
                         memcmp(&candidate, &old_player, sizeof(s_player_identifier)) == 0)
                     {
                         long next_element = element;
@@ -2333,7 +2333,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                             next_element = forward ? data->get_next_element_handle(next_element) : data->get_previous_element_handle(next_element);
                             if (next_element == -1)
                                 break;
-                            if (data->get_player_identifier(next_element, &candidate) &&
+                            if (data->get_player_identifier_value(next_element, &candidate) &&
                                 data->get_player_configuration_value(next_element, &candidate_configuration))
                             {
                                 new_identifier = &candidate;

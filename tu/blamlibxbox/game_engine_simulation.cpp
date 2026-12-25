@@ -583,9 +583,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                     event_data, 256, (wchar_t *)(alternate_text));
                 if (!game_engine_simulation_player_index_out_of_range(perspective)) {
                     long ticks = (long)((float)tls_game_time_globals()->tick_rate * (float)response->primary_string_duration_in_seconds + 0.5f);
-                    chud_messaging_set_text(
-                        (s_chud_text_block *)&chud_persistent_user_data()[perspective].m_messaging_manager,
-                        alternate_text, ticks, -1, 3);
+                    ((s_chud_text_block *)&chud_persistent_user_data()[perspective].m_messaging_manager)->set_state_text_from_buffer(alternate_text, ticks, -1, 3);
                 }
             }
         }

@@ -152,10 +152,10 @@ void c_life_cycle_state_handler_matchmaking_arbitration::exit(c_life_cycle_state
                 quality->set_aborted();
             if (!life_cycle_arbitration_flag_test(m_flags, 18) &&
                 arbitration_network_time_since(arbitration_start_time) >= g_network_configuration.arbitration_wait_for_establishment_and_connectivity_threshold_seconds * 1000)
-                quality->set_registration_timed_out();
+                quality->set_hit_arbitration_waiting_for_establishment_and_connectivity_give_up_time();
             else if (life_cycle_arbitration_flag_test(m_flags, 18) &&
                 arbitration_network_time_since(m_arbitration_waiting_for_completion_start_time) >= g_network_configuration.arbitration_wait_for_completion_threshold_seconds * 1000)
-                quality->set_completion_timed_out();
+                quality->set_hit_arbitration_waiting_for_completion_give_up_time();
             quality->set_left_arbitration();
             if (life_cycle_arbitration_flag_test(m_flags, 16))
                 quality->set_not_enough_hosts();

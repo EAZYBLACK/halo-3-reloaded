@@ -48,12 +48,12 @@ public:
     __forceinline void reset()
     {
         m_downloader.reset();
-        m_last_attempt_index = m_downloader.get_retry_count();
+        m_last_attempt_index = m_downloader.get_attempt_index();
     }
     __forceinline void set_automatic_retries_enabled(bool enabled) { m_downloader.set_automatic_retries_enabled(enabled); }
     __forceinline void set_fixed_retries_enabled(bool enabled) { m_downloader.set_fixed_retries_enabled(enabled); }
     __forceinline c_http_buffer_downloader *buffer_downloader() { return &m_downloader; }
-    __forceinline long get_retry_count() const { return m_downloader.get_retry_count(); }
+    __forceinline long get_attempt_index() const { return m_downloader.get_attempt_index(); }
     __forceinline long get_data(const char **buffer, long *buffer_size) { return m_downloader.get_data(buffer, buffer_size); }
 private:
     typename s_http_blf_simple_downloader_storage<t_blf_type>::type m_downloader;
@@ -68,7 +68,7 @@ __forceinline c_http_blf_simple_downloader<t_blf_type>::c_http_blf_simple_downlo
 {
     m_last_chunk_data = 0;
     m_last_data_length = 0;
-    m_last_attempt_index = m_downloader.get_retry_count();
+    m_last_attempt_index = m_downloader.get_attempt_index();
 }
 
 // This instantiation has an out-of-line constructor; every lobby screen that holds one calls it.

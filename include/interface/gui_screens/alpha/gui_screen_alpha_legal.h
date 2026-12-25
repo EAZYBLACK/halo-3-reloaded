@@ -9,7 +9,7 @@ public:
     __forceinline c_gui_screen_alpha_legal(long name) : c_gui_screen_widget(name),
         m_allow_dismissal_milliseconds(0x7fffffffL), m_bink_was_active(false), m_exiting(false) {}
     virtual ~c_gui_screen_alpha_legal() {}
-    void start_timeout();
+    void post_initialize();
     virtual void update(unsigned long current_milliseconds);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
 

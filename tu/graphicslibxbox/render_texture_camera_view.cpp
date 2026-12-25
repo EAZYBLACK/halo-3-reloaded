@@ -257,7 +257,7 @@ static const float k_render_texture_camera_zero = 0.0f;
 
 static __forceinline void render_texture_camera_build_simple_lights(c_lights_view *lights)
 {
-    render_lights_iterate_lights(lights, lights->m_user_index, 0, c_performance_throttles::m_current_throttles.gpu_dynamic_light_max_count, 0, 1, lights->exposure,
+    lights->fade_and_process_highest_priority_visible_lights(lights->m_user_index, 0, c_performance_throttles::m_current_throttles.gpu_dynamic_light_max_count, 0, 1, lights->exposure,
         add_simple_light_callback);
 }
 
@@ -276,7 +276,7 @@ static __forceinline void render_texture_camera_clear_simple_lights(c_lights_vie
 
 static __forceinline void render_texture_camera_submit_simple_lights(c_lights_view *lights)
 {
-    render_lights_submit_simple_light_draw_list_to_shader(lights->simple_light_data, lights->m_simple_light_count);
+    c_lights_view::submit_light_draw_list_to_shader(lights->simple_light_data, lights->m_simple_light_count);
 }
 
 static __forceinline void render_texture_camera_set_albedo_buffer_source_texture(c_rasterizer_texture_ref albedo, c_rasterizer_texture_ref normal)
@@ -293,8 +293,7 @@ static __forceinline void render_texture_camera_render_lights(c_lights_view *lig
     lights->m_user_index = user_index;
     lights->depth_stencil = surface_c;
     const s_performance_throttles &settings = c_performance_throttles::m_current_throttles;
-    render_lights_iterate_lights(
-        lights, lights->m_user_index, window_index, settings.cpu_dynamic_light_max_count, 1, 0, lights->exposure, (void (*)(int, int, float,
+    lights->fade_and_process_highest_priority_visible_lights(lights->m_user_index, window_index, settings.cpu_dynamic_light_max_count, 1, 0, lights->exposure, (void (*)(int, int, float,
         void *))render_cpu_light_callback);
 }
 
@@ -357,7 +356,7 @@ void c_texture_camera_view::render()
             c_structure_renderer::render_albedo();
         if (view->m_flags & 8)
             object_renderer_submit_and_render_sky(0, view->user_index);
-        player_view_render_transparent_objects((view->m_flags >> 3) & 1, 0);
+        c_player_view::render_albedo_decals((view->m_flags >> 3) & 1, 0);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_albedo_surface);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, view->m_normal_surface);
         render_texture_camera_restore_viewport_and_scissor();
@@ -368,8 +367,8 @@ void c_texture_camera_view::render()
         c_rasterizer::resolve_entire_surface(texture, 1);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_render_surface);
         render_texture_camera_set_albedo_buffer_source_texture(view->m_albedo_texture, view->m_normal_texture);
-        rasterizer_set_global_shader_parameter(1);
-        rasterizer_set_global_shader_parameter(2);
+        render_method_submit_single_extern(1);
+        render_method_submit_single_extern(2);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
         if (render_texture_camera_get_render_mode() == _render_texture_camera_mode_object || (view->m_flags & 2))
             c_rasterizer::clear(15, 0, k_render_texture_camera_one, 0);
@@ -381,7 +380,7 @@ void c_texture_camera_view::render()
         render_texture_camera_submit_simple_lights(&view->m_lights_view);
         c_rasterizer::set_using_albedo_sampler(true);
         if (view->m_flags & 8)
-            player_view_render_opaque_objects(1);
+            c_object_renderer::render_static_lighting(1);
         if (view->m_flags & 4)
             structure_renderer_render_static_lighting();
         if (view->m_flags & 8)

@@ -1698,8 +1698,8 @@ long unattached_impulse_sound_new(long handle, const s_sound_location *location,
     return result;
 }
 
-// @address 0xb6d60 game_sound_update_timeline
-extern "C" void game_sound_update_timeline(void)
+// @address 0xb6d60 cortana_effect_update
+extern "C" void cortana_effect_update(void)
 {
     s_cortana_globals *cortana_globals = g_cortana_globals;
     if (cortana_globals->cortana_effect_index != -1) {

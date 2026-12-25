@@ -5,9 +5,9 @@
 
 // Functions defined in tu/interfacelibxbox/c_controller.cpp.
 
-extern "C" void controller_update_all(unsigned long milliseconds);
-extern "C" unsigned long controller_get_signed_in_mask1();
-extern "C" unsigned long controller_get_signed_in_mask();
+extern "C" void controllers_update(unsigned long milliseconds);
+extern "C" unsigned long get_unlocked_primary_skulls();
+extern "C" unsigned long get_unlocked_secondary_skulls();
 extern "C" void controllers_process_messages();
 
 struct c_controller_interface;

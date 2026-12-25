@@ -356,8 +356,8 @@ bool c_simulation_game_statborg_entity_definition::promote_game_entity_to_author
     return result;
 }
 
-// @address 0x443fe0 ?promote_game_entity_to_authority@c_simulation_map_variant_group_entity_definition@@UAA_NJ@Z
-bool c_simulation_map_variant_group_entity_definition::promote_game_entity_to_authority(long gamestate_index)
+// @address 0x443fe0 ?promote_game_entity_to_authority@c_simulation_map_variant_entity_definition@@UAA_NJ@Z
+bool c_simulation_map_variant_entity_definition::promote_game_entity_to_authority(long gamestate_index)
 {
     bool success = false;
     if (gameworld_attachment_valid(gamestate_index)) {
@@ -469,14 +469,14 @@ bool c_simulation_breakable_surface_group_entity_definition::update_game_entity(
     return true;
 }
 
-// @address 0x443fd0 ?initial_update_mask@c_simulation_map_variant_group_entity_definition@@UAAKXZ
-unsigned long c_simulation_map_variant_group_entity_definition::initial_update_mask()
+// @address 0x443fd0 ?initial_update_mask@c_simulation_map_variant_entity_definition@@UAAKXZ
+unsigned long c_simulation_map_variant_entity_definition::initial_update_mask()
 {
     return 0xCCCCCCCC;
 }
 
-// @address 0x444260 ?build_creation_data@c_simulation_map_variant_group_entity_definition@@UAAXJJPAX@Z
-void c_simulation_map_variant_group_entity_definition::build_creation_data(long gamestate_index, long size, void *creation_data)
+// @address 0x444260 ?build_creation_data@c_simulation_map_variant_entity_definition@@UAAXJJPAX@Z
+void c_simulation_map_variant_entity_definition::build_creation_data(long gamestate_index, long size, void *creation_data)
 {
     *static_cast<long *>(creation_data) = simulation_gamestate_entity_get_object_index(gamestate_index);
 }

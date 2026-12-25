@@ -10,14 +10,14 @@ struct s_font_cache_range {
     unsigned int end;
 };
 
-struct s_font_cache_page_header
+struct s_font_package
 {
     unsigned short entries_offset;
     unsigned short entry_count;
     unsigned short data_offset;
     unsigned short data_size;
 };
-struct s_font_cache_page_entry
+struct s_font_package_character
 {
     union
     {
@@ -52,7 +52,7 @@ struct s_character_datum
 typedef char font_cache_character_data_size[(sizeof(s_character_datum) == 24) ? 1 : -1];
 typedef char font_cache_character_hardware_offset[(offsetof(s_character_datum, hardware_block_index) == 8) ? 1 : -1];
 typedef char font_cache_character_character_offset[(offsetof(s_character_datum, character) == 12) ? 1 : -1];
-typedef char font_cache_page_header_size[(sizeof(s_font_cache_page_header) == 8) ? 1 : -1];
-typedef char font_cache_page_entry_size[(sizeof(s_font_cache_page_entry) == 8) ? 1 : -1];
+typedef char font_cache_page_header_size[(sizeof(s_font_package) == 8) ? 1 : -1];
+typedef char font_cache_page_entry_size[(sizeof(s_font_package_character) == 8) ? 1 : -1];
 
 #endif

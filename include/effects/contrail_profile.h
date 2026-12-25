@@ -23,8 +23,8 @@ public:
     __forceinline const real_vector3d *get_velocity() const { return &velocity; }
     __forceinline const unsigned short *get_random_seed_ref() const { return m_random_seed; }
     __forceinline float get_cumulative_length() const { return cumulative_length; }
-    __forceinline const real_argb_color *get_color() const { return &m_initial_color; }
-    __forceinline float get_scale() const { return initial_alpha; }
+    __forceinline const real_argb_color *get_initial_color() const { return &m_initial_color; }
+    __forceinline float get_initial_alpha() const { return initial_alpha; }
     long identifier;
     long m_next_sibling_index;
     unsigned long flags;

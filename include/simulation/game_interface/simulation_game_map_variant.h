@@ -3,10 +3,10 @@
 
 #include "networking/simulation/simulation_entity_definition_types.h"
 
-class c_simulation_map_variant_group_entity_definition : public c_simulation_entity_definition
+class c_simulation_map_variant_entity_definition : public c_simulation_entity_definition
 {
 public:
-    ~c_simulation_map_variant_group_entity_definition() {}
+    ~c_simulation_map_variant_entity_definition() {}
 
     virtual bool gameworld_attachment_valid(long gamestate_index);
     virtual long update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update);

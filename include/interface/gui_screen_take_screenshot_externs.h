@@ -19,8 +19,6 @@ struct c_screenshots_uploader;
 struct s_saved_camera;
 struct s_file_reference;
 extern "C" long D3DDevice_IsFencePending(long fence);
-extern "C" void saved_film_encode_screenshot_header(char *buffer, long size, e_controller_index controller, long content_type,
-    const wchar_t *title, const wchar_t *description, __int64 length, long flags, const s_saved_camera *saved_camera);
 extern "C" long screenshots_uploader_begin_screenshot_upload(c_screenshots_uploader *playback, e_controller_index controller, long content_index,
     const s_file_reference *source, unsigned __int64 game_instance);
 

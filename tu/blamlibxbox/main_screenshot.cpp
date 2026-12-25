@@ -250,7 +250,7 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
         m_view->get_rasterizer_camera()->z_near, m_view->get_rasterizer_camera()->z_far, 0, &bounds, 0);
     if (globals->render_ui && !globals->raw_HDR)
     {
-        c_player_view::set_current(m_view);
+        c_player_view::set_global_player_view(m_view);
         c_view::begin(m_view);
         c_rasterizer::set_render_target(0, target);
         rasterizer_setup_render_target_globals_with_exposure(1.0f, 1.0f, 7.0f, true);
@@ -263,7 +263,7 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
         chud_draw_screen(0);
         player_effect_render(0);
         c_view::end();
-        c_player_view::set_current(0);
+        c_player_view::set_global_player_view(0);
         c_ui_view ui_view;
         ui_view_setup_camera(&ui_view, 0, target);
         c_view::begin(&ui_view);

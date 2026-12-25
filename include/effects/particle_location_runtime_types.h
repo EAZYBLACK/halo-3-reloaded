@@ -39,6 +39,7 @@ public:
     static __forceinline void initialize_for_map();
     static __forceinline void dispose_from_map();
     static __forceinline void dispose_from_game();
+    float calc_lod_amount(long user_index) const;
     __forceinline const real_point3d *get_position() const { return &m_matrix.position; }
     __forceinline const real_matrix4x3 *get_matrix() const { return &m_matrix; }
     __forceinline void set_matrix(const real_matrix4x3 *value) { memcpy(&m_matrix, value, sizeof(m_matrix)); }
@@ -50,7 +51,7 @@ public:
             m_flags &= ~1;
     }
     __forceinline long get_next_location() const { return m_next_sibling_index; }
-    __forceinline long get_system_index() const { return m_parent_system_index; }
+    __forceinline long get_parent_system_index() const { return m_parent_system_index; }
     __forceinline float get_lod_amount() const { return m_lod_amount; }
     __forceinline float get_bounding_sphere_radius() const { return m_bounding_sphere_radius; }
     __forceinline float get_random_seed() const { return m_random_seed * (1.0f / 255.0f); }

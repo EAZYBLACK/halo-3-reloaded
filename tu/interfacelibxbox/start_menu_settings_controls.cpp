@@ -1,7 +1,7 @@
 // interfacelibxbox/start_menu_settings_controls.obj: from the records 0x4a5398 0x4b92e0 0x4b9518 0x4b9600 0x4b9718 0x4b9918 0x4b99e8 0x4b9b70 0x4b9bf0 0x4ba030 0x4ba8b0 0x4ba970 0x4ba9f0 0x4bd600 0x4bd850 0x4bd8d8 0x4bd9f0 0x4bdae8 0x4bdce8 0x4bdd80 0x4bed18 0x4bed78 0x4bee58 0x4bf048 0x4bf2d8 0x4bf4d8 0x4bf560 0x4bf678 0x4bf888 0x4bf920
 // @flags /TP /O2 /J /Oc
 #include "memory/static_arrays.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "main/game_preferences.h"
 #include "interface/voice_mute_setting_types.h"
 #include "multithreading/thread_tls.h"
@@ -39,7 +39,7 @@
 #include "interface/c_gui_widget.h"
 #include <new>
 #include "main/game_preferences_types.h"
-#include "main/thread_globals_lock_inlines.h"
+#include "main/global_preferences_scope_lock_inlines.h"
 
 
 // String ids of the settings panes' list items (cache string table, set 0 and set 1).
@@ -658,7 +658,7 @@ void c_start_menu_settings_display::reset_brightness()
     if (m_pending_value != -1)
     {
         get_any_responding_controller();
-        long value = global_preferences_get_brightness_setting();
+        long value = global_preferences_get_display_brightness();
         long old_value = m_pending_value;
         if (value != old_value && old_value >= 0)
         {
@@ -688,7 +688,7 @@ void c_start_menu_settings_display::update(unsigned long current_milliseconds)
                     if (data->get_integer_value(list->get_focused_element_handle(), _string_id_value, &value))
                     {
                         get_any_responding_controller();
-                        int current = global_preferences_get_brightness_setting();
+                        int current = global_preferences_get_display_brightness();
                         if (current != value && value >= 0)
                         {
                             player_profile_set_global_value(value);
@@ -723,8 +723,8 @@ void c_start_menu_settings_display::submenu_invoked(c_gui_list_widget *list_widg
         value = ((int (*)(c_player_profile_interface *))global_preferences_get_subtitle_setting)(profile);
         break;
     case _start_menu_string_display_brightness:
-        value = global_preferences_get_brightness_setting();
-        m_pending_value = global_preferences_get_brightness_setting();
+        value = global_preferences_get_display_brightness();
+        m_pending_value = global_preferences_get_display_brightness();
         break;
     default:
         return;
@@ -1160,7 +1160,7 @@ static __forceinline void start_menu_settings_controls_apply_lock(long value)
         bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
         if (!skip)
         {
-            c_thread_globals_lock lock;
+            c_global_preferences_scope_lock lock;
             s_global_preferences *preferences = thread_global_preferences;
             preferences->primary_file.data.subtitle_setting = value;
             preferences->dirty = 1;
@@ -1176,7 +1176,7 @@ extern "C" PORT_MS_ABI int port_display_preference_get(int setting)
 {
     switch (setting)
     {
-    case PORT_DISPLAY_BRIGHTNESS: return global_preferences_get_brightness_setting();
+    case PORT_DISPLAY_BRIGHTNESS: return global_preferences_get_display_brightness();
     case PORT_DISPLAY_SUBTITLES: return global_preferences_get_subtitle_setting();
     default: return -1;
     }

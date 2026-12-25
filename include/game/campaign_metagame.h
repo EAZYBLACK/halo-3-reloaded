@@ -32,9 +32,9 @@ extern "C" float campaign_metagame_get_player_count_scale(void);
 extern "C" float campaign_metagame_get_skull_bonus(void);
 extern "C" float campaign_metagame_scenario_subtotal_multiplier_get(void);
 extern "C" void campaign_metagame_add_negative_points(long player_index, float points);
-extern "C" s_metagame_state *campaign_metagame_try_and_get_owner_slot(s_campaign_metagame_runtime_globals *globals, long index,
+s_metagame_state *template_metagame_state_get(s_campaign_metagame_runtime_globals *globals, long index,
     unsigned char allocate);
-extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player_slot(s_campaign_metagame_runtime_globals_secondary *globals,
+s_metagame_state_secondary *template_metagame_state_get(s_campaign_metagame_runtime_globals_secondary *globals,
     long player_index, int allocate);
 extern "C" void campaign_metagame_initialize_atexit(void);
 extern "C" void campaign_metagame_dispose_atexit(void);

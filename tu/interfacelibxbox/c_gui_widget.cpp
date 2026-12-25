@@ -245,29 +245,28 @@ static __forceinline bool c_gui_widget_robust_values_consistent(void *const *val
     return values[0] == values[1] && values[0] == values[2];
 }
 
-static __forceinline void c_gui_widget_robust_pointer_store(c_robust_pointer<c_gui_widget> *pointer, c_gui_widget *value)
+static __forceinline void c_gui_widget_robust_pointer_store(c_robust_void_pointer *pointer, void *value)
 {
     do {
-        pointer->m_values[0] = value;
-        pointer->m_values[1] = value;
-        pointer->m_values[2] = value;
-    } while (!c_gui_widget_robust_pointer_valid(pointer));
+        pointer->m_value[0] = value;
+        pointer->m_value[1] = value;
+        pointer->m_value[2] = value;
+    } while (!pointer->internally_consistent());
 }
 
-// @address 0x499d20 robust_pointer_get_repaired_value
-extern "C" c_gui_widget *robust_pointer_get_repaired_value(c_robust_pointer<c_gui_widget> *pointer)
+// @address 0x499d20 ?get_corrected_value@c_robust_void_pointer@@QAAPAXXZ
+void *c_robust_void_pointer::get_corrected_value()
 {
-    if (!c_gui_widget_robust_values_consistent(pointer->m_values))
-        c_gui_widget_robust_pointer_store(pointer, static_cast<c_gui_widget *>(robust_pointer_resolve_majority_value(pointer->m_values)));
-    return static_cast<c_gui_widget *>(pointer->m_values[0]);
+    if (!c_gui_widget_robust_values_consistent(m_value))
+        c_gui_widget_robust_pointer_store(this, robust_pointer_resolve_majority_value(m_value));
+    return m_value[0];
 }
 
-// @address 0x499db0 ??$c_gui_widget_robust_pointer_valid@Vc_gui_widget@@@@YA_NPAV?$c_robust_pointer@Vc_gui_widget@@@@@Z
-template<typename t_type> bool c_gui_widget_robust_pointer_valid(c_robust_pointer<t_type> *pointer)
+// @address 0x499db0 ?internally_consistent@c_robust_void_pointer@@QBA_NXZ
+bool c_robust_void_pointer::internally_consistent() const
 {
-    return c_gui_widget_robust_values_consistent(pointer->m_values);
+    return c_gui_widget_robust_values_consistent(m_value);
 }
-template bool c_gui_widget_robust_pointer_valid<c_gui_widget>(c_robust_pointer<c_gui_widget> *pointer);
 
 
 
@@ -1145,7 +1144,7 @@ extern "C" c_gui_list_widget *gui_widget_get_parent_list(c_gui_widget *widget)
 {
     c_gui_widget *ancestor;
 
-    for (ancestor = robust_pointer_get_repaired_value(&widget->m_parent); ancestor; ancestor = robust_pointer_get_repaired_value(&ancestor->m_parent)) {
+    for (ancestor = widget->m_parent.get_value(); ancestor; ancestor = ancestor->m_parent.get_value()) {
         if (ancestor->m_type == 7)
             return (c_gui_list_widget *)ancestor;
     }
@@ -1159,7 +1158,7 @@ extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item(c_gui_widget 
 {
     c_gui_widget *ancestor;
 
-    for (ancestor = robust_pointer_get_repaired_value(&widget->m_parent); ancestor; ancestor = robust_pointer_get_repaired_value(&ancestor->m_parent)) {
+    for (ancestor = widget->m_parent.get_value(); ancestor; ancestor = ancestor->m_parent.get_value()) {
         if (ancestor->m_type == 5)
             return (c_gui_list_item_widget *)ancestor;
     }
@@ -1395,7 +1394,7 @@ extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget
 {
     c_gui_widget *next;
 
-    for (next = robust_pointer_get_repaired_value(&widget->m_next); next; next = robust_pointer_get_repaired_value(&next->m_next)) {
+    for (next = widget->m_next.get_value(); next; next = next->m_next.get_value()) {
         if (next->m_type == type)
             break;
     }
@@ -1684,7 +1683,7 @@ static __forceinline unsigned long c_gui_widget_ustrnlen(const wchar_t *string, 
 extern "C" c_robust_pointer<c_gui_widget> *robust_pointer_initialize_to_null(c_robust_pointer<c_gui_widget> *pointer, c_gui_widget *value)
 {
     c_gui_widget_robust_pointer_store(pointer, 0);
-    robust_pointer_set_value(pointer, 0);
+    pointer->set_value(0);
     return pointer;
 }
 
@@ -1727,7 +1726,7 @@ template<> void c_sized_user_interface_text<1024>::update(long user_index)
         if ((long)m_flags & (1 << 4))
             valid = valid && user_interface_parse_string(user_index, buffer, 1024);
         if (valid && wcsncmp(m_string, buffer, 1024) != 0) {
-            c_user_interface_draw_string draw;
+            c_hardware_draw_string draw;
             c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, buffer, (e_font_id)m_font))
                 m_string.set(buffer);
@@ -1776,7 +1775,7 @@ template<> void c_sized_user_interface_text<256>::update(long user_index)
         if ((long)m_flags & (1 << 4))
             valid = valid && user_interface_parse_string(user_index, buffer, 256);
         if (valid && wcsncmp(m_string, buffer, 256) != 0) {
-            c_user_interface_draw_string draw;
+            c_hardware_draw_string draw;
             c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, buffer, (e_font_id)m_font))
                 m_string.set(buffer);
@@ -1835,7 +1834,7 @@ template<> void c_sized_user_interface_text<48>::update(long user_index)
         if ((long)m_flags & (1 << 4))
             valid = valid && user_interface_parse_string(user_index, buffer, 48);
         if (valid && wcsncmp(m_string, buffer, 48) != 0) {
-            c_user_interface_draw_string draw;
+            c_hardware_draw_string draw;
             c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, buffer, (e_font_id)m_font))
                 m_string.set(buffer);
@@ -1881,10 +1880,10 @@ c_gui_text_widget *c_gui_widget::create_text_widget(const s_runtime_text_widget_
     return 0;
 }
 
-// @address 0x4a5230 robust_pointer_set_value
-extern "C" void robust_pointer_set_value(c_robust_pointer<c_gui_widget> *pointer, c_gui_widget *value)
+// @address 0x4a5230 ?set_value@c_robust_void_pointer@@QAAXPAX@Z
+void c_robust_void_pointer::set_value(void *value)
 {
-    c_gui_widget_robust_pointer_store(pointer, value);
+    c_gui_widget_robust_pointer_store(this, value);
 }
 
 // @address 0x4fceb8 gui_list_widget_try_and_get_child_list_item_widget_by_element_handle

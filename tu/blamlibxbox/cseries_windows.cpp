@@ -34,9 +34,9 @@ void system_memory_information_get(s_system_memory_information *information)
 // @address 0x1f4b10 upload_screenshot_start
 extern "C" bool upload_screenshot_start(long unused, s_file_reference *reference)
 {
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
 
-    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.get_string(), crash_report_path.m_folder.get_string(),
+    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.get_string(), crash_report_path.m_crash_folder_name.get_string(),
         "crash_screenshot.dds");
     file_reference_create_from_path(reference, crash_report_path.m_path.get_string(), false);
     return true;

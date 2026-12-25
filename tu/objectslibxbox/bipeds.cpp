@@ -796,7 +796,7 @@ bool unit_animation_allows_vehicle_ik(long unit_index)
                 result = false;
                 break;
         }
-        if (unit_animation_allows_playback_adjustment(unit_index, _disable_mode_ik))
+        if (unit_animations_find_playback_flag(unit_index, _disable_mode_ik))
             result = false;
     }
     return result;
@@ -1045,7 +1045,7 @@ extern "C" void biped_offset_first_person_camera(long biped_index, real_point3d 
 // @address 0xaa0a0 ?unit_get_active_primary_weapon@@YAJJPAJ@Z
 // @address 0xec5c0 ?valid@c_animation_manager@@QBA_NXZ
 // @address 0xfd088 ?mover_is_in_entering_state@@YA_NJ@Z
-// @address 0xebc18 ?unit_animation_allows_playback_adjustment@@YA_NJW4e_animation_playback_flags@@@Z
+// @address 0xebc18 ?unit_animations_find_playback_flag@@YA_NJW4e_animation_playback_flags@@@Z
 // @address 0x76b74c ?global_up3d@@3PBTreal_vector3d@@B
 // @address 0x76b758 ?global_down3d@@3PBTreal_vector3d@@B
 
@@ -3218,7 +3218,7 @@ void biped_postprocess_node_matrices(long biped_index, long node_count, real_mat
     {
         bool vehicle_ik = unit_animation_allows_vehicle_ik(biped_index);
         bool weapon_ik = unit_animation_allows_weapon_ik(biped_index);
-        bool interpolate = !unit_animation_allows_playback_adjustment(biped_index, _disable_interpolation_in);
+        bool interpolate = !unit_animations_find_playback_flag(biped_index, _disable_interpolation_in);
         if (bipeds_unit_is_dual_wielding(biped_index))
             weapon_ik = false;
         c_mixing_board_slider *vehicle_slider = animation->get_mixing_board_slider(6);

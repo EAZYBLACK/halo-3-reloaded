@@ -102,7 +102,7 @@ static __forceinline bool encode_entity_update(c_simulation_entity_database *dat
 
 class c_replication_entity_manager;
 class c_replication_entity_manager_view;
-__forceinline void c_replication_entity_manager::replication_entity_manager_view_notify_delete_remote_entity(
+__forceinline void c_replication_entity_manager::notify_delete_remote_entity(
     c_replication_entity_manager *manager, long entity_index, bool force_cleanup)
 {
     s_replication_entity_data *entity = manager->get_entity(entity_index);
@@ -112,7 +112,7 @@ __forceinline void c_replication_entity_manager::replication_entity_manager_view
     manager->m_client->entity_delete_internal(entity_index);
     entity->flags &= ~1;
 }
-__forceinline void c_replication_entity_manager::replication_entity_manager_view_process_creation(c_replication_entity_manager *manager, long entity_index,
+__forceinline void c_replication_entity_manager::process_creation(c_replication_entity_manager *manager, long entity_index,
     long entity_type, unsigned long update_mask, long block_count, s_replication_allocation_block *blocks)
 {
     s_replication_entity_data *entity = manager->get_entity(entity_index);
@@ -462,7 +462,7 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
             success = false;
         }
         if (success) {
-            c_replication_entity_manager::replication_entity_manager_view_process_creation(
+            c_replication_entity_manager::process_creation(
                 m_entity_manager, index, data->entity_creation_type, data->entity_update_mask, r->block_count, r->blocks);
             set_state(data->entity_index, _replication_entity_view_state_active);
         }
@@ -473,7 +473,7 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
             && m_entity_data[absolute].entity_index == index
             && m_entity_data[absolute].state == _replication_entity_view_state_active) {
             set_state(index, _replication_entity_view_state_none);
-            c_replication_entity_manager::replication_entity_manager_view_notify_delete_remote_entity(m_entity_manager, index, false);
+            c_replication_entity_manager::notify_delete_remote_entity(m_entity_manager, index, false);
         }
         break;
     case 3: {
@@ -504,7 +504,7 @@ bool c_replication_entity_manager_view::handle_incoming_creation(long entity_ind
         }
         if (replace) {
             set_state(existing_entity_index, _replication_entity_view_state_none);
-            c_replication_entity_manager::replication_entity_manager_view_notify_delete_remote_entity(m_entity_manager, existing_entity_index, true);
+            c_replication_entity_manager::notify_delete_remote_entity(m_entity_manager, existing_entity_index, true);
             result = true;
         }
     } else {

@@ -118,7 +118,7 @@ void c_gui_error_manager::initialize_for_new_map()
                     {
                         m_error_queue[index].set(description, m_error_queue[index].get_custom_title(), m_error_queue[index].get_custom_message(),
                             m_error_queue[index].get_controller_index(), m_error_queue[index].get_posted_time(), m_error_queue[index].get_requires_resolution(),
-                            m_error_queue[index].get_final_flag());
+                            m_error_queue[index].get_blocking());
                         break;
                     }
                 }
@@ -346,7 +346,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
             }
         }
         window_alerts[4].error = current_error;
-        window_alerts[4].screen_name = current_error && !current_error->get_final_flag() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_toast;
+        window_alerts[4].screen_name = current_error && !current_error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_toast;
     }
     else
     {
@@ -356,7 +356,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
             if (window_index == 4)
             {
                 c_gui_queued_error *error = window_alerts[4].error;
-                window_alerts[4].screen_name = error && !error->get_final_flag() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_ingame_full;
+                window_alerts[4].screen_name = error && !error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_ingame_full;
             }
             else if (user_interface_error_manager_count_active_controllers() >= 2)
                 window_alerts[window_index].screen_name = _string_id_gui_alert_ingame_split;

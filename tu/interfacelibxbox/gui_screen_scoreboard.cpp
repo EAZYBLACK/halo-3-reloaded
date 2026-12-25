@@ -1,8 +1,8 @@
 // interfacelibxbox/gui_screen_scoreboard.obj: from the records 0x8b1e0 0x8b288 0x8b8e8 0x18eba8 0x1e2f00 0x244198 0x482b68 0x48e200 0x48e250 0x48e260 0x48e268 0x48e420 0x48e488 0x48ecd8 0x48eeb0 0x48f040 0x48f198 0x48f250 0x48f2b8 0x48f4c8 0x48f4d8 0x48f600 0x48f6c8 0x48f730 0x48f9b8 0x48fab8 0x490108 0x490508 0x490910 0x4909d0 0x490b20 0x490c08 0x490ed0 0x490f48 0x491048
 // @flags /TP /O2 /Oc
-// @address 0x4f470 ??_7c_load_scoreboard_screen_message@@6B@
-// @address 0x4bff10 ??_Gc_load_scoreboard_screen_message@@UAAPAXI@Z
-// @address 0x4bff10 ??_Ec_load_scoreboard_screen_message@@UAAPAXI@Z
+// @address 0x4f470 ??_7c_scoreboard_load_screen_message@@6B@
+// @address 0x4bff10 ??_Gc_scoreboard_load_screen_message@@UAAPAXI@Z
+// @address 0x4bff10 ??_Ec_scoreboard_load_screen_message@@UAAPAXI@Z
 // @address 0x4a6128 ?get_column_names@c_gui_scoreboard_data@@UAAXQAJPAJ@Z
 // @address 0x4a62b8 ?get_integer_value@c_gui_scoreboard_data@@UAA_NJJPAJ@Z
 // @address 0x4a6410 ?get_text_value@c_gui_scoreboard_data@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
@@ -98,10 +98,10 @@ unsigned char g_user_interface_network_search_started;
 
 struct s_scoreboard_round_limit { long value; };
 
-class c_load_scoreboard_screen_message : public c_load_screen_message
+class c_scoreboard_load_screen_message : public c_load_screen_message
 {
 public:
-    __forceinline c_load_scoreboard_screen_message(long screen_name, e_controller_index controller, long layered_position, bool interactive)
+    __forceinline c_scoreboard_load_screen_message(long screen_name, e_controller_index controller, long layered_position, bool interactive)
         : c_load_screen_message(screen_name, controller, (e_window_index)player_get_user_from_controller(controller), layered_position)
     {
         m_interactive = interactive;
@@ -135,8 +135,8 @@ void user_interface_messaging_post(class c_message const * message)
   }
 }
 
-// @address 0x4a54c8 ?apply_initial_state@c_load_scoreboard_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_scoreboard_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+// @address 0x4a54c8 ?apply_initial_state@c_scoreboard_load_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
+void c_scoreboard_load_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
     static_cast<c_gui_screen_scoreboard *>(screen)->m_interactive = m_interactive;
 }
@@ -569,11 +569,11 @@ void c_gui_screen_scoreboard::show_scoreboard(e_controller_index controller_inde
                 single_window = player_window_count == 1;
             }
         }
-        c_load_scoreboard_screen_message *message = (c_load_scoreboard_screen_message *)user_interface_malloc_tracked(
-            sizeof(c_load_scoreboard_screen_message), 0, 0);
+        c_scoreboard_load_screen_message *message = (c_scoreboard_load_screen_message *)user_interface_malloc_tracked(
+            sizeof(c_scoreboard_load_screen_message), 0, 0);
         if (message != 0) {
             long screen_name = single_window ? _string_id_scoreboard : _string_id_scoreboard_half;
-            new (message) c_load_scoreboard_screen_message(screen_name, controller_index, _string_id_top_most, interactive);
+            new (message) c_scoreboard_load_screen_message(screen_name, controller_index, _string_id_top_most, interactive);
             ::user_interface_messaging_post(message);
         }
     }

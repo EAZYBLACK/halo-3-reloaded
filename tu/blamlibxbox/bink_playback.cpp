@@ -673,8 +673,8 @@ bool netdebug_initialize(const char *project_name, const char *build_version, co
     return true;
 }
 
-// @address 0x3be408 bink_playback_queue_file_request
-extern "C" void bink_playback_queue_file_request(const char *, const char *path, void (*progress)(long, long),
+// @address 0x3be408 netdebug_upload_file
+extern "C" void netdebug_upload_file(const char *, const char *path, void (*progress)(long, long),
     void (*completion)(bool, void *), void *)
 {
     bool success = false;
@@ -1332,7 +1332,7 @@ extern "C" void bink_display_frame(const rectangle2d *rect)
             vertices[i].v = v;
             vertices[i].color = -1;
         }
-        bink_playback_bind_frame_textures(frame);
+        bink_setup_rasterizer(frame);
         short width = (short)c_rasterizer::render_globals.k_render_resolution_x;
         short height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         short display_width;
@@ -1651,8 +1651,8 @@ static __forceinline void bink_playback_set_sampler_filter_mode(long sampler, c_
 }
 
 
-// @address 0x21ffb8 bink_playback_bind_frame_textures
-extern "C" void bink_playback_bind_frame_textures(long index)
+// @address 0x21ffb8 bink_setup_rasterizer
+extern "C" void bink_setup_rasterizer(long index)
 {
     s_bink_runtime *runtime = &bink_globals.runtime;
     s_bink_frame_buffers *frame_buffers = &runtime->video_frame.buffers;

@@ -155,7 +155,7 @@ public:
  long compute_actual_widget_state(long, long, long, long, long, long, long);
  unsigned long get_sound_flags();
  float evaluate_external_input(long input_type, long weapon_index, long state_index, float value);
- __forceinline bool has_primary_weapons() const
+ __forceinline bool has_primary_and_backpack_weapons() const
  {
   bool result = false;
   if (m_incoming_definition_infos[0].chud_definition_index != -1 && m_incoming_definition_infos[2].chud_definition_index != -1)

@@ -36,7 +36,7 @@ int x_target_height;
 // 0x18e730
 void interface_get_current_window_settings(rectangle2d *bounds, rectangle2d *, rectangle2d *scaled_bounds, rectangle2d *)
 {
-    const render_camera *camera = c_player_view::get_current()->get_rasterizer_camera();
+    const render_camera *camera = c_player_view::get_global_player_view()->get_rasterizer_camera();
     if (bounds)
         *bounds = camera->window_pixel_bounds;
     if (scaled_bounds)

@@ -15,9 +15,9 @@ public:
     bool read_string(const char *prefix, char *value, long count);
     bool read_dword(const char *prefix, unsigned long *value);
     bool read_string(const char *prefix, wchar_t *value, long count);
+    bool read_string(const char *key, c_static_wchar_string<256> *message);
 };
 template<long> class c_static_wchar_string;
 
-extern "C" bool online_file_game_api_parser_read_wstring(c_online_file_game_api_parser *parser, const char *key, c_static_wchar_string<256> *message);
 
 #endif // NETWORKING_ONLINE_ONLINE_FILE_GAME_API_PARSER_H

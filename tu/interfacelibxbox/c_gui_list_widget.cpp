@@ -75,10 +75,10 @@
 // @address 0x7f0f8c ?global_tag_instances@@3PBUcache_file_tag_instance@@B
 // @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache_base@@UAAJW4e_character_data_index@@@Z
 // @address 0x201890 ?character_data_set_hardware_block_index@c_font_cache_base@@UAAXW4e_character_data_index@@J@Z
-// @address 0x19ace0 ?character_data_touch@c_font_cache_base@@UAAXW4e_character_data_index@@@Z
+// @address 0x19ace0 ?character_data_hardware_block_touched@c_font_cache_base@@UAAXW4e_character_data_index@@@Z
 // @address 0x2018f8 ?get_pixels@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@PBUs_font_character@@PAG@Z
-// @address 0x2019b0 ?font_character_predict@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@@Z
-// @address 0x201970 ?character_data_get_character@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
+// @address 0x2019b0 ?character_predict@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@@Z
+// @address 0x201970 ?character_load@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
 
 template <class T> __forceinline const T &list_maximum(const T &a, const T &b) { return a > b ? a : b; }
 template <class T> __forceinline const T &list_minimum(const T &a, const T &b) { return a < b ? a : b; }
@@ -131,7 +131,7 @@ void c_gui_list_widget::update(unsigned long current_milliseconds)
         c_gui_screen_widget *submenu_screen = ((c_gui_widget *)submenu)->get_parent_screen();
         submenu_screen->transfer_focus_without_animations((c_gui_widget *)submenu->m_submenu_item, false, true);
         submenu->m_submenu_item = 0;
-        c_gui_widget *parent = (c_gui_widget *)robust_pointer_get_repaired_value(&this->m_parent);
+        c_gui_widget *parent = (c_gui_widget *)this->m_parent.get_value();
         gui_widget_remove_child_widget(parent, (c_gui_widget *)this);
         this->~c_gui_list_widget();
         user_interface_free(this);
@@ -433,12 +433,12 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *block, long da
         }
         if (data) {
             c_gui_widget *item = (c_gui_widget *)((c_gui_widget *)submenu)->get_deepest_widget_that_can_receive_focus();
-            if (item && item->type == 5 && robust_pointer_get_repaired_value(&item->m_parent) == (c_gui_widget *)submenu) {
+            if (item && item->type == 5 && item->m_parent.get_value() == (c_gui_widget *)submenu) {
                 screen->transfer_focus_without_animations((c_gui_widget *)item, true, false);
                 submenu->post_initialize();
                 this->start_animation_at_time(_animation_state_load_submenu_focused, (unsigned long)-1, false);
-                for (c_gui_widget *child = robust_pointer_get_repaired_value(&this->m_children); child;
-                    child = robust_pointer_get_repaired_value(&child->m_next))
+                for (c_gui_widget *child = this->m_children.get_value(); child;
+                    child = child->m_next.get_value())
                     ((c_gui_widget *)child)->start_animation_at_time(
                         (e_animation_state)(_animation_state_load_submenu_focused + ((c_gui_widget *)child != focused)), (unsigned long)-1, true);
                 ((c_gui_widget *)submenu)->start_animation_at_time(_animation_state_load_as_submenu, (unsigned long)-1, true);
@@ -458,7 +458,7 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *block, long da
 
 void c_gui_list_widget::dispose_submenu(c_gui_list_widget *object)
 {
-    void *parent = robust_pointer_get_repaired_value(&object->m_parent);
+    void *parent = object->m_parent.get_value();
     gui_widget_remove_child_widget((c_gui_widget *)parent, (c_gui_widget *)object);
     static_cast<c_gui_widget *>(object)->~c_gui_widget();
     user_interface_free(object);
@@ -468,12 +468,12 @@ void c_gui_list_widget::dispose_submenu(c_gui_list_widget *object)
 void c_gui_list_widget::get_child_list_item_widget_bounds(real_rectangle2d *bounds)
 {
     memset(bounds, 0, sizeof(*bounds));
-    for (c_gui_widget *list_item = robust_pointer_get_repaired_value(&this->m_children); list_item;
-        list_item = robust_pointer_get_repaired_value(&list_item->m_next))
+    for (c_gui_widget *list_item = this->m_children.get_value(); list_item;
+        list_item = list_item->m_next.get_value())
     {
         if (list_item->type == 5) {
-            for (c_gui_widget *child = robust_pointer_get_repaired_value(&list_item->m_children); child;
-                child = robust_pointer_get_repaired_value(&child->m_next))
+            for (c_gui_widget *child = list_item->m_children.get_value(); child;
+                child = child->m_next.get_value())
             {
                 real_rectangle2d child_bounds;
                 child->get_container_current_bounds(&child_bounds);
@@ -495,12 +495,12 @@ void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache_base *font_
     bounds->x1 = -32768;
     bounds->y1 = -32768;
     *all_text_precached = true;
-    for (c_gui_widget *list_item = robust_pointer_get_repaired_value(&this->m_children); list_item;
-        list_item = robust_pointer_get_repaired_value(&list_item->m_next))
+    for (c_gui_widget *list_item = this->m_children.get_value(); list_item;
+        list_item = list_item->m_next.get_value())
     {
         if (list_item->type == 5) {
-            for (c_gui_widget *child = robust_pointer_get_repaired_value(&list_item->m_children); child;
-                child = robust_pointer_get_repaired_value(&child->m_next))
+            for (c_gui_widget *child = list_item->m_children.get_value(); child;
+                child = child->m_next.get_value())
             {
                 if (child->type == 0) {
                     c_gui_widget *text_widget = child;
@@ -564,7 +564,7 @@ void c_gui_group_widget::add_definition_fields(const s_group_widget_definition *
 {
     c_gui_group_widget *self = this;
     real_rectangle2d parent_bounds;
-    ((c_gui_widget *)robust_pointer_get_repaired_value(&((c_gui_widget *)self)->m_parent))->get_authored_bounds(&parent_bounds);
+    ((c_gui_widget *)((c_gui_widget *)self)->m_parent.get_value())->get_authored_bounds(&parent_bounds);
     c_gui_widget::add_definition_fields((e_gui_widget_type)((c_gui_widget *)self)->type, (const s_core_widget_definition *)definition,
         (s_runtime_core_widget_definition *)&self->m_definition, &parent_bounds, require_nonzero_bounds);
     if (definition->list_blocks.count > 0 && definition->list_blocks.address != 0) {

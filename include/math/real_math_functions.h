@@ -96,7 +96,7 @@ extern "C" bool real_update_smooth_value(float *value, float *velocity, float ta
 float vector_to_line_distance_squared3d(const real_point3d *point0, const real_vector3d *vector0, const real_point3d *point1, const real_vector3d *vector1);
 extern "C" float point_to_triangle_distance3d(const real_point3d *point, const real_point3d *triangle, real_point3d *closest_point);
 void matrix4x3_inverse_kinematics_adjust_matrices_new(real_matrix4x3 *target, real_matrix4x3 *root, real_matrix4x3 *joint, real_matrix4x3 *end);
-extern "C" void vectors_interpolate_toward(const real_vector3d *a, const real_vector3d *b, float fraction, real_vector3d *out);
+extern "C" void normals_interpolate_experiment(const real_vector3d *a, const real_vector3d *b, float fraction, real_vector3d *out);
 
 // Data defined in tu/blamlibxbox/real_math.cpp that other units use.
 extern const real_matrix4x3 *global_identity4x3;

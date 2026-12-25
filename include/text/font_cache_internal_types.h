@@ -15,7 +15,20 @@ struct s_font_package_cache_entry
     int status;
     char package[32768];
 };
-struct s_font_cache_channel_block { c_synchronized_long active; long reserved; s_font_package_cache_entry channels[8]; };
+enum e_font_package_status
+{
+    _font_package_unavailable = 0,
+    _font_package_delayed_loading,
+    _font_package_loading,
+    _font_package_ready,
+    k_font_package_status_count
+};
+struct s_font_package_cache
+{
+    c_synchronized_long initialized;
+    long time;
+    s_font_package_cache_entry entries[8];
+};
 
 struct font_cache_swap_definition
 {

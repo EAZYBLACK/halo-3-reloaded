@@ -31,7 +31,7 @@ struct s_data_compress_file_writer
     s_file_reference file;
     c_aligned_buffered_file_writer buffered_writer;
     char buffer[4096];
-    s_online_files_encrypted_writer encrypted_writer;
+    c_minidump_secure_writer_helper encrypted_writer;
 };
 
 typedef char data_compress_writer_file_offset[(sizeof(void *) != 4 || ((offsetof(s_data_compress_file_writer, file) == 0x10))) ? 1 : -1];
@@ -53,38 +53,38 @@ static __forceinline void *data_compress_secure_zero_memory(void *pointer, unsig
     return pointer;
 }
 
-// @address 0x1b7cf8 data_compress_encrypted_writer_dispose
-extern "C" void data_compress_encrypted_writer_dispose(s_online_files_encrypted_writer *writer)
+// @address 0x1b7cf8 ?clear@c_minidump_secure_writer_helper@@QAAXXZ
+void c_minidump_secure_writer_helper::clear()
 {
     data_compress_secure_zero_memory(data_compress_uncompressed_buffer, sizeof(data_compress_uncompressed_buffer));
     data_compress_secure_zero_memory(data_compress_deflate_buffer, sizeof(data_compress_deflate_buffer));
     data_compress_secure_zero_memory(data_compress_output_buffer, sizeof(data_compress_output_buffer));
-    data_compress_secure_zero_memory(writer->key, sizeof(writer->key));
+    data_compress_secure_zero_memory(key, sizeof(key));
 }
 
-// @address 0x1b7d78 data_compress_encrypted_writer_initialize
-extern "C" unsigned char data_compress_encrypted_writer_initialize(s_online_files_encrypted_writer *writer)
+// @address 0x1b7d78 ?begin_stream@c_minidump_secure_writer_helper@@QAAEXZ
+unsigned char c_minidump_secure_writer_helper::begin_stream()
 {
-    memset(&writer->stream, 0, sizeof(writer->stream));
-    memset(&writer->zlib_memory, 0, sizeof(writer->zlib_memory));
-    memset(writer->feedback, 0, sizeof(writer->feedback));
-    memset(writer->aes_state, 0, sizeof(writer->aes_state));
-    writer->pending_size = 0;
-    writer->compressed_size = 0;
-    writer->uncompressed_size = 0;
-    writer->written_size = 0;
+    memset(&stream, 0, sizeof(stream));
+    memset(&zlib_memory, 0, sizeof(zlib_memory));
+    memset(feedback, 0, sizeof(feedback));
+    memset(aes_state, 0, sizeof(aes_state));
+    pending_size = 0;
+    compressed_size = 0;
+    uncompressed_size = 0;
+    written_size = 0;
 
     memset(data_compress_uncompressed_buffer, 0, sizeof(data_compress_uncompressed_buffer));
     memset(data_compress_deflate_buffer, 0, sizeof(data_compress_deflate_buffer));
     memset(data_compress_output_buffer, 0, sizeof(data_compress_output_buffer));
-    bool success = agnostic_stream_start(true, &writer->zlib_memory, (char *)g_shell_havok_memory, 0x4b000, &writer->stream, _zlib_compression_level_fast);
-    XeCryptAesKey(writer->aes_state, writer->key);
+    bool success = agnostic_stream_start(true, &zlib_memory, (char *)g_shell_havok_memory, 0x4b000, &stream, _zlib_compression_level_fast);
+    XeCryptAesKey(aes_state, key);
     return success;
 }
 
 
 
-static __forceinline bool data_compress_encrypted_writer_flush(s_online_files_encrypted_writer *writer, long size)
+static __forceinline bool data_compress_encrypted_writer_flush(c_minidump_secure_writer_helper *writer, long size)
 {
     XeCryptAesCbc(writer->aes_state, data_compress_output_buffer, size, data_compress_output_buffer, writer->feedback, true);
     bool success = aligned_buffered_file_writer_write(writer->writer, data_compress_output_buffer, size);
@@ -93,8 +93,8 @@ static __forceinline bool data_compress_encrypted_writer_flush(s_online_files_en
     return success;
 }
 
-// @address 0x1b7e58 data_compress_encrypted_writer_write
-extern "C" unsigned char data_compress_encrypted_writer_write(s_online_files_encrypted_writer *writer, const void *data, unsigned long size, bool finish)
+// @address 0x1b7e58 ?write_to_stream_internal@c_minidump_secure_writer_helper@@QAAEPBXK_N@Z
+unsigned char c_minidump_secure_writer_helper::write_to_stream_internal(const void *data, unsigned long size, bool finish)
 {
     bool done = false;
     unsigned char success = true;
@@ -122,29 +122,29 @@ extern "C" unsigned char data_compress_encrypted_writer_write(s_online_files_enc
                 memset(data_compress_uncompressed_buffer, 0xfc, chunk);
             }
         }
-        success = agnostic_stream_write(true, &writer->zlib_memory, &writer->stream, (char *)data_compress_uncompressed_buffer, chunk, &consumed,
+        success = agnostic_stream_write(true, &zlib_memory, &stream, (char *)data_compress_uncompressed_buffer, chunk, &consumed,
             (char *)data_compress_deflate_buffer, sizeof(data_compress_deflate_buffer), &written, finish, &done);
         if (success && written > 0)
         {
-            unsigned long pending = writer->pending_size;
+            unsigned long pending = pending_size;
             long copy_size = sizeof(data_compress_output_buffer) - pending;
             if (written <= copy_size)
                 copy_size = written;
             long remaining = written - copy_size;
-            writer->uncompressed_size += written;
+            uncompressed_size += written;
             if (copy_size > 0)
             {
                 memcpy(data_compress_output_buffer + pending, data_compress_deflate_buffer, copy_size);
-                writer->pending_size += copy_size;
+                pending_size += copy_size;
             }
-            if (writer->pending_size == sizeof(data_compress_output_buffer))
+            if (pending_size == sizeof(data_compress_output_buffer))
             {
-                success = data_compress_encrypted_writer_flush(writer, sizeof(data_compress_output_buffer));
+                success = data_compress_encrypted_writer_flush(this, sizeof(data_compress_output_buffer));
             }
             if (remaining > 0)
             {
                 memcpy(data_compress_output_buffer, data_compress_deflate_buffer + copy_size, remaining);
-                writer->pending_size += remaining;
+                pending_size += remaining;
             }
         }
         offset += consumed;
@@ -152,25 +152,25 @@ extern "C" unsigned char data_compress_encrypted_writer_write(s_online_files_enc
             break;
     }
     if (success)
-        writer->compressed_size += size;
+        compressed_size += size;
     return success;
 }
 
-extern "C" unsigned char data_compress_encrypted_writer_finish(s_online_files_encrypted_writer *writer)
+unsigned char c_minidump_secure_writer_helper::end_stream()
 {
-    unsigned char success = data_compress_encrypted_writer_write(writer, 0, 0, true);
-    long pending_size = writer->pending_size;
+    unsigned char success = write_to_stream_internal(0, 0, true);
+    long pending_size = this->pending_size;
     if (pending_size > 0)
     {
         long size = pending_size;
         if ((pending_size & 15) != 0)
             size = (pending_size | 15) + 1;
-        XeCryptAesCbc(writer->aes_state, data_compress_output_buffer, size, data_compress_output_buffer, writer->feedback, true);
-        success = aligned_buffered_file_writer_write(writer->writer, data_compress_output_buffer, size);
-        writer->written_size += size;
+        XeCryptAesCbc(aes_state, data_compress_output_buffer, size, data_compress_output_buffer, feedback, true);
+        success = aligned_buffered_file_writer_write(this->writer, data_compress_output_buffer, size);
+        written_size += size;
     }
-    z_deflateEnd(&writer->stream);
-    s_blam_zlib_memory *memory = &writer->zlib_memory;
+    z_deflateEnd(&stream);
+    s_blam_zlib_memory *memory = &zlib_memory;
     memory->heap = 0;
     return success;
 }
@@ -250,7 +250,7 @@ bool agnostic_stream_write(bool deflate, struct s_blam_zlib_memory *memory, stru
 extern "C" bool data_compress_file_writer_write(s_data_compress_file_writer *writer, const void *data, unsigned long size)
 {
     bool success = false;
-    if (data_compress_encrypted_writer_write(&writer->encrypted_writer, data, size, false)) {
+    if (writer->encrypted_writer.write_to_stream_internal(data, size, false)) {
         success = true;
         writer->m_size += size;
     }

@@ -428,7 +428,7 @@ void c_particle_controller::update_particles_collider(
                             particle->m_velocity.k = perpendicular.k * elasticity - parallel.k * friction;
                             particle->m_angular_velocity *= elasticity;
                             if (!TEST_BIT(particle->m_flags, 4)) {
-                                if (system->get_particle_system_definition()->get_camera_mode() != 1 && definition->get_has_collision_effect())
+                                if (system->get_particle_system_definition()->get_camera_mode() != 1 && definition->get_particle_has_collision_attachment())
                                     particle_play_attachments(particle, 1, -1, &collision_event, &state_list);
                                 particle->m_flags |= FLAG(4);
                             }

@@ -51,10 +51,10 @@ private:
 typedef char gui_screen_take_screenshot_size[
     (sizeof(void *) != 4 || sizeof(c_saved_film_take_screenshot) == 0x1dd8) ? 1 : -1];
 
-class c_gui_screen_saved_film_snippet : public c_gui_screen_widget
+class c_saved_film_snippet_screen : public c_gui_screen_widget
 {
 public:
-    __forceinline c_gui_screen_saved_film_snippet(long name) : c_gui_screen_widget(name) {}
+    __forceinline c_saved_film_snippet_screen(long name) : c_gui_screen_widget(name) {}
 
     virtual void initialize();
     virtual void dispose();

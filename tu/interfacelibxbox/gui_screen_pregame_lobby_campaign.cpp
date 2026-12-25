@@ -51,7 +51,7 @@
 class c_message;
 struct s_data_array;
 
-// @address 0x4dc9f0 ?get_start_status_text@c_gui_screen_pregame_lobby_campaign@@UAAJ_N@Z
+// @address 0x4dc9f0 ?get_options_button_name@c_gui_screen_pregame_lobby_campaign@@UAAJ_N@Z
 // @address 0x4dca10 ?get_lobby_header@c_gui_screen_pregame_lobby_campaign@@UAAJXZ
 // @address 0x4dca20 ?get_lobby_title@c_gui_screen_pregame_lobby_campaign@@UAAJXZ
 // @address 0x4dca50 ?initialize@c_gui_screen_pregame_lobby_campaign@@UAAXXZ
@@ -60,7 +60,7 @@ struct s_data_array;
 // @address 0x4dd710 parse_xml_lobby_campaign_insertion
 // @address 0x4dcf28 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_campaign@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 
-long c_gui_screen_pregame_lobby_campaign::get_start_status_text(bool is_leader)
+long c_gui_screen_pregame_lobby_campaign::get_options_button_name(bool is_leader)
 {
     return is_leader ? _pregame_lobby_campaign_string_options_leader_campaign : _pregame_lobby_campaign_string_options_member_campaign;
 }
@@ -147,7 +147,7 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
         ::user_interface_get_session_game_start_status(0, &blocking_players) == (e_session_game_start_status)7;
     if (start_text)
     {
-        long label = (long)gui_screen_pregame_lobby_get_start_status_text(::network_life_cycle_squad_local_peer_is_leader());
+        long label = (long)c_gui_screen_pregame_lobby::get_start_status_text(::network_life_cycle_squad_local_peer_is_leader());
         unsigned long alternate_title_players = 0;
         for (long player_index = 0; player_index < 16; player_index++)
         {

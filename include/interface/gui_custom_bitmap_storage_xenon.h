@@ -7,9 +7,9 @@
 
 struct s_gui_custom_bitmap_storage_xenon;
 
-extern "C" void gui_custom_bitmap_storage_set_buffer(
+extern "C" void gui_custom_bitmap_storage_item_initialize_pointers(
     s_gui_custom_bitmap_storage_xenon *storage, unsigned long width, unsigned long height, uintptr_t data_address, long trailing_size);
-extern "C" bool gui_custom_bitmap_storage_encode_image(
+extern "C" bool gui_custom_bitmap_storage_item_save_to_file_or_buffer(
     s_gui_custom_bitmap_storage_xenon *storage, long, long, void *output_destination, unsigned long output_size,
     void *base, long limit, unsigned long *out_size);
 

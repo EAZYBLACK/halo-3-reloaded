@@ -5,7 +5,7 @@
 #include "rasterizer/rasterizer_sampler_filter_state.h"
 #include "camera/observer_gamestate_tls.h"
 #include "rasterizer/rasterizer_synchronization.h"
-#include "rasterizer/xenon/rasterizer_xenon_memory.h"
+#include "rasterizer/xenon/command_buffer_cache.h"
 #include "math/d3dx_matrix.h"
 #include "cseries/placement_new.h"
 #include "cutscene/cinematic_new_globals_types.h"
@@ -765,7 +765,7 @@ void c_object_renderer::render_unattached_widgets(e_entry_point entry_point)
 
 // @address 0x8e6889 g_use_motion_blur_alpha_blend_mode
 
-// @address 0x1152710 g_rasterizer_xenon_memory
+// @address 0x1152710 g_command_buffer_cache
 
 
 // @address 0x1808f8 ?render_albedo@c_object_renderer@@SAXJ@Z
@@ -777,7 +777,7 @@ void c_object_renderer::render_albedo(long p1)
       g_rasterizer_alpha_blend_mode = 0;
       D3DDevice_SetRenderState_AlphaBlendEnable(g_rasterizer_device, 0);
     }
-    render_objects_set_hiz_stencil_state(&g_rasterizer_xenon_memory);
+    render_objects_set_hiz_stencil_state(&g_command_buffer_cache);
   }
   D3DDevice_SetRenderState_CullMode(g_rasterizer_device, 2);
   D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
@@ -961,7 +961,7 @@ extern "C" void render_objects_update_clip_planes(void *view)
     const s_cinematic_clip_global *entries = cinematic_new_globals->clip;
     long count = cinematic_new_globals->clip_count;
     D3DXMATRIX projection;
-    memcpy(&projection, &c_player_view::get_current()->get_rasterizer_projection()->projection_matrix, sizeof(projection));
+    memcpy(&projection, &c_player_view::get_global_player_view()->get_rasterizer_projection()->projection_matrix, sizeof(projection));
     D3DXMatrixTranspose(&projection, &projection);
     D3DXMatrixInverse(&projection, 0, &projection);
     long time = game_time_globals->time;
@@ -981,7 +981,7 @@ extern "C" void render_objects_update_clip_planes(void *view)
             if (time >= entry->game_start && time < entry->game_end)
             {
                 render_objects_clip_plane_from_entry(entry, &plane);
-                matrix4x3_transform_plane(&c_player_view::get_current()->get_rasterizer_projection()->world_to_view,
+                matrix4x3_transform_plane(&c_player_view::get_global_player_view()->get_rasterizer_projection()->world_to_view,
                     &plane, new (&transformed_plane.engine) real_plane3d);
                 const real_plane3d view_plane = transformed_plane.engine;
                 transformed_plane.d3d.a = view_plane.normal.i;
@@ -1247,7 +1247,7 @@ bool c_object_renderer::add_transparent_mesh_part(
     float sort_value = (float)p3 * 0.1f;
     if (p8)
         sort_value = sort_value + 100000.0f;
-    return render_objects_add_transparent_element(&transformed, 0, sort_value, (e_transparent_sort_layer)p9, p10, context, p6, 0.0f);
+    return c_transparency_renderer::add_element(&transformed, 0, sort_value, (e_transparent_sort_layer)p9, p10, context, p6, 0.0f);
 }
 
 struct D3DSurface;
@@ -1285,7 +1285,7 @@ extern "C" void player_view_queue_patchy_fog(c_player_view *view)
         plane.distance = point.x * plane.normal.i + (point.y * plane.normal.j + point.z * plane.normal.k);
         if (sort_layer == 0)
             sort_layer = 2;
-        render_objects_add_transparent_element(&point, &plane, 0.0f, (e_transparent_sort_layer)sort_layer,
+        c_transparency_renderer::add_element(&point, &plane, 0.0f, (e_transparent_sort_layer)sort_layer,
             c_player_view::get_patchy_fog_callback(), view, 0, distance);
     }
 }
@@ -1329,10 +1329,10 @@ bool use_command_buffers = true;
 // @address 0x18fb10 render_objects_render_transparent_pass
 extern "C" void render_objects_render_transparent_pass(c_player_view *view)
 {
-  rasterizer_set_global_shader_parameter(3);
-  rasterizer_set_global_shader_parameter(45);
+  render_method_submit_single_extern(3);
+  render_method_submit_single_extern(45);
   c_lights_view *light_block = &view->m_lights_view;
-  render_lights_submit_simple_light_draw_list_to_shader(light_block->simple_light_data, light_block->m_simple_light_count);
+  c_lights_view::submit_light_draw_list_to_shader(light_block->simple_light_data, light_block->m_simple_light_count);
   bool use_second_target = c_screen_postprocess::x_editable_settings.m_postprocess || screenshot_globals_get_header()->in_progress;
   rasterizer_setup_targets_static_lighting_alpha_blend(use_second_target, true);
   if (g_active_camo_capture_pending) {
@@ -1374,7 +1374,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
   s_rasterizer_implicit_geometry_globals *submit_list = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals;
   for (long index = 0; index < submit_list->implicit_object_count; index++) {
     s_implicit_geometry_primitive *entry = &submit_list->implicit_objects[index];
-    render_objects_add_transparent_element(&entry->transform.position, 0, 0.0f, _transparent_sort_layer_normal,
+    c_transparency_renderer::add_element(&entry->transform.position, 0, 0.0f, _transparent_sort_layer_normal,
         rasterizer_implicit_object_render_callback, entry, -1, 0.0f);
   }
   effects_render_pass(view->view_index, 1);
@@ -1836,7 +1836,7 @@ void c_object_renderer::submit_object_hierarchy_for_special_traits_recursive(lon
                     render_context->use_special_alpha_constant = use_special_alpha(visibility_object->object_index);
                     if (parent_origin == 0)
                         parent_origin = &object_get(visibility_object->object_index)->bounding_center;
-                    render_objects_add_transparent_element(parent_origin, 0, 0.0f, _transparent_sort_layer_normal,
+                    c_transparency_renderer::add_element(parent_origin, 0, 0.0f, _transparent_sort_layer_normal,
                         render_active_camo_object_context,
                         reinterpret_cast<const void *>(static_cast<intptr_t>(context_index)), active_camo_amount, 0.0f);
                     submit_object_mesh_parts_for_active_camo(render_context, visibility_object, submit_for_shield_impact, is_first_person);
@@ -2142,7 +2142,7 @@ __forceinline void c_lights_view::build_simple_light_draw_list(long window, cons
     const c_lights_view *const &self = this;
     // match: 0x1745b0: const reference binding preserves the scale reload.
     const float *const &scale_address = &scale;
-    render_lights_iterate_lights(this, self->m_user_index, window,
+    fade_and_process_highest_priority_visible_lights(self->m_user_index, window,
         c_performance_throttles::m_current_throttles.gpu_dynamic_light_max_count,
         false, true, *scale_address, add_simple_light_callback);
 }
@@ -2154,7 +2154,7 @@ static __forceinline void render_objects_build_lighting(
     lights->render_target1 = surface1;
     lights->m_user_index = user;
     lights->depth_stencil = surface2;
-    render_lights_iterate_lights(lights, user, window, c_performance_throttles::m_current_throttles.cpu_dynamic_light_max_count, true, false, data->exposure,
+    lights->fade_and_process_highest_priority_visible_lights(user, window, c_performance_throttles::m_current_throttles.cpu_dynamic_light_max_count, true, false, data->exposure,
         reinterpret_cast<void (*)(int, int, float, void *)>(&render_cpu_light_callback));
 }
 static __forceinline D3DSurface *render_objects_get_hdr_surface()
@@ -2424,8 +2424,8 @@ void c_player_view::render()
         {
             render_objects_set_hdr_alpha_blend(false);
             c_rasterizer::resolve_surface((c_rasterizer::e_surface)13, 0, 0, 0, 0);
-            rasterizer_set_global_shader_parameter(45);
-            rasterizer_set_global_shader_parameter(3);
+            render_method_submit_single_extern(45);
+            render_method_submit_single_extern(3);
             water_renderer_render_underwater_fog();
             water_renderer_render_tessellation(screenshot_in_progress());
             c_water_renderer::render_shading();
@@ -2455,7 +2455,7 @@ void c_player_view::render()
         render_setup_window(get_rasterizer_camera(), get_rasterizer_projection());
         c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, true, c_camera_fx_values::g_HDR_target_stops, false);
         c_screen_postprocess::resolve_frame_buffers(&get_rasterizer_camera()->window_pixel_bounds);
-        rasterizer_set_global_shader_parameter(45);
+        render_method_submit_single_extern(45);
         render_weather_occlusion();
         if (screenshot_allow_ui_render())
         {

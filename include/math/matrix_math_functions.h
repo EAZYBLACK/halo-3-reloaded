@@ -82,7 +82,7 @@ struct real_matrix3x4;
 extern "C" void matrix4x3_compute_product(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix4x3 *result);
 extern "C" void quaternion_to_euler_angles(const real_quaternion *quaternion, real_euler_angles3d *angles);
 extern "C" void matrix4x3_multiply_to_matrix3x4(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix3x4 *result);
-extern "C" void matrix3x3_rotation_from_angles(real_matrix3x3 *matrix, float yaw, float pitch, float roll);
+extern "C" void matrix3x3_from_angles(real_matrix3x3 *matrix, float yaw, float pitch, float roll);
 extern "C" void matrix4x3_multiply_by_orientation(const real_matrix4x3 *matrix, const real_orientation *orientation, real_matrix4x3 *result);
 
 #endif // MATH_MATRIX_MATH_FUNCTIONS_H

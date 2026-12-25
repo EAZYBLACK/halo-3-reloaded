@@ -23,9 +23,9 @@ struct rasterizer_vertex_world;
 struct rasterizer_dynamic_screen_geometry_parameters;
 struct s_rasterizer_render_globals;
 struct s_rasterizer_tiling_settings;
-struct s_rasterizer_entry;
+struct s_cached_command_buffer;
 struct s_displacement_motion_blur_transforms;
-class c_rasterizer_xenon_memory;
+class c_command_buffer_cache;
 struct s_mesh;
 class c_render_method;
 class c_rasterizer_pixel_shader;
@@ -44,8 +44,6 @@ extern "C" bool render_method_submit_volatile_per_node(long, const c_render_meth
 extern "C" void render_method_submit_externs(const c_render_method *, long, long, unsigned char);
 extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *render_method, int vertex_type, int transfer_type, int entry_point, bool force);
 extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d *position, const real_point2d *anchor, D3DTexture *texture, float scale);
-extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory *, s_rasterizer_entry *, long, const c_render_method *,
-    const s_mesh *, long);
 
 class c_rasterizer
 {
@@ -300,7 +298,7 @@ private:
     friend class c_lights_view;
     friend class c_rasterizer_draw_string;
     friend class c_tag_resource_cache_dpc_event;
-    friend class c_rasterizer_xenon_memory;
+    friend class c_command_buffer_cache;
     friend void lens_flares_garbage_collect(void);
     friend void render_initialize_loading_screen(void);
     friend void lens_flares_submit_occlusions(long, int);
@@ -317,8 +315,6 @@ private:
     friend void breakable_surface_render_cracks(long, long, long);
     friend bool render_method_submit_volatile_per_shader(const c_render_method *, int, int, int, bool);
     friend void emblem_draw_screen_quad(void *, const real_point2d *, const real_point2d *, D3DTexture *, float);
-    friend void render_method_submit_set_cached_state(c_rasterizer_xenon_memory *, s_rasterizer_entry *, long, const c_render_method *,
-        const s_mesh *, long);
     static bool initialize_device(bool, bool);
     static void update_tiling_configuration();
 public:

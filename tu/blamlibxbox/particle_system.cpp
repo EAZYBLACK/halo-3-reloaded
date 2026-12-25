@@ -172,7 +172,7 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
     unsigned long sub_index, unsigned short def_index, unsigned short location_index, unsigned long seed)
 {
     long result = -1;
-    unsigned char type = definition->get_type();
+    unsigned char type = definition->get_priority();
     if (definition->get_allowed_to_create() && definition->get_valid()) {
         if ((unsigned long)(g_particle_system_data_array->actual_count + 1) <=
             effect_globals->component_holdbacks[_effect_holdback_type_particle_system].holdbacks[type].m_budget) {
@@ -184,7 +184,7 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
             system->set_flag(0x20, true);
             system->set_flag(8, true);
             system->set_flag(0x10, true);
-            if (definition->get_bit12() || definition->get_cinematics())
+            if (definition->get_particle_system_die_when_orphaned() || definition->get_freeze_when_offscreen())
                 system->set_flag(4, true);
             else
                 system->set_flag(4, false);
@@ -193,7 +193,7 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
                 system->m_random_seeds[i] = _real_random_range(&system->m_random_seed, 0.0f, 1.0f);
             system->m_effect_index = effect_index;
             system->m_definition_index = tag_index;
-            system->m_priority = definition->get_type();
+            system->m_priority = definition->get_priority();
             system->m_next_sibling_index = -1;
             system->m_previous_sibling_index = -1;
             system->m_first_location_index = -1;
@@ -273,10 +273,10 @@ static __forceinline long particle_system_first_active_user()
     }
     return result;
 }
-// @address 0x15a288 particle_location_compute_fade
-extern "C" float particle_location_compute_fade(const s_particle_location_datum *location, long user_index)
+// @address 0x15a288 ?calc_lod_amount@c_particle_location@@QBAMJ@Z
+float c_particle_location::calc_lod_amount(long user_index) const
 {
-    c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, location->m_parent_system_index);
+    c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, m_parent_system_index);
     if (bit_test(system->m_flags, 8)) {
         const c_atmosphere_setting *render_object =
             c_atmosphere_fog_interface::get_atmosphere_setting(system->m_location.cluster_reference, 0);
@@ -284,11 +284,11 @@ extern "C" float particle_location_compute_fade(const s_particle_location_datum 
             return render_object->effect_weight;
         return 0.0f;
     }
-    if (location->m_flags & 1)
+    if (m_flags & 1)
         return 1.0f;
     if (user_index != -1) {
-        const real_point3d *position = &location->m_matrix.position;
-        float dy = location->m_matrix.position.y - g_observer_globals->observers[user_index].camera_result.position.y;
+        const real_point3d *position = &m_matrix.position;
+        float dy = m_matrix.position.y - g_observer_globals->observers[user_index].camera_result.position.y;
         float dz = position->z - g_observer_globals->observers[user_index].camera_result.position.z;
         float dx = position->x - g_observer_globals->observers[user_index].camera_result.position.x;
         return particle_system_lod::compute_distance_fade(system,
@@ -297,9 +297,9 @@ extern "C" float particle_location_compute_fade(const s_particle_location_datum 
     float result = 0.0f;
     long user = particle_system_first_active_user();
     if (user != -1) {
-        float x = location->m_matrix.position.x;
-        float y = location->m_matrix.position.y;
-        float z = location->m_matrix.position.z;
+        float x = m_matrix.position.x;
+        float y = m_matrix.position.y;
+        float z = m_matrix.position.z;
         const s_observer_globals *observers = g_observer_globals;
         do {
             const real_point3d *camera = &observers->observers[user].camera_result.position;
@@ -321,7 +321,7 @@ extern "C" int particle_location_update_emitters(s_particle_location_datum *loca
 {
     long count = 0;
     c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, location->m_parent_system_index);
-    location->m_lod_amount = particle_location_compute_fade(location, -1);
+    location->m_lod_amount = location->calc_lod_amount(-1);
     if ((short)system->m_particle_count > 0 && !(delta <= 0.0f)) {
         long emitter_index = location->m_emitter_list_head;
         if (emitter_index != -1) {
@@ -357,7 +357,7 @@ static __forceinline bool particle_system_effect_should_render(long effect_index
 // @address 0x159db0 ?query_effect@c_particle_system@@QAAXXZ
 void c_particle_system::query_effect()
 {
-    effect_update_particle_query_record(this);
+    effect_update_particle_system(this);
     switch (effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age)) {
     case _event_dead:
         set_flag(0x8, false);
@@ -504,7 +504,7 @@ extern "C" long particle_system_compute_visibility(const c_particle_system *syst
         if (player_index != -1)
             zoom_level = player_control_globals->output_state[player_index].output.desired_zoom_level;
         if (zoom_level != -1)
-            visible_final = definition->get_bit8() & 1;
+            visible_final = definition->get_render_when_zoomed() & 1;
     }
 
     if (!visible_final)
@@ -524,15 +524,15 @@ extern "C" void particle_system_render(c_particle_system *system, long user_inde
 {
     const c_particle_system_definition *definition = system->get_particle_system_definition();
     bool should_render = bit_test(system->m_flags, 6) && (short)system->m_particle_count > 0 &&
-        !definition->get_bit7() && (system->m_location.cluster_reference.bsp_index != -1 || particle_system_cinematic_active());
+        !definition->get_invisible() && (system->m_location.cluster_reference.bsp_index != -1 || particle_system_cinematic_active());
     if (should_render) {
-        if (definition->get_bit13())
+        if (definition->get_gpu_occlusion())
             effect_update_weather_occlusion(definition);
         long location_index = system->m_first_location_index;
         if (location_index != -1) {
             do {
                 s_particle_location_datum *location = particle_system_location_get(location_index);
-                if (first_person == (location->m_flags & 1) && particle_location_compute_fade(location, user_index) > 0.0f) {
+                if (first_person == (location->m_flags & 1) && location->calc_lod_amount(user_index) > 0.0f) {
                     long emitter_index = location->m_emitter_list_head;
                     while (emitter_index != -1) {
                         c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);
@@ -664,8 +664,8 @@ inline float particle_system_lod::compute_distance_fade(const c_particle_system 
     float zero = 0.0f;
 #endif
     const c_particle_system_definition *definition = system->get_particle_system_definition();
-    if (!definition->get_distance_fade_disabled()) {
-        if (!definition->get_distance_in_world_units())
+    if (!definition->get_lod_always_1()) {
+        if (!definition->get_lod_same_in_splitscreen())
             scaled = c_particle_system::x_distance_lod_scale * scaled;
         if (scaled <= definition->m_lod_in_distance)
             return zero;

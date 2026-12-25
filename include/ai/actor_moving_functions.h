@@ -107,7 +107,7 @@ class c_hint_ref;
 struct path_input;
 
 // match: 0xdca18: pointer __restrict qualifier prevents alias reload
-extern "C" void actor_moving_compute_reserved_hints(long actor_index, s_hint_penalty_cache *__restrict reserved);
+extern "C" void actor_penalty_cache_new(long actor_index, s_hint_penalty_cache *__restrict reserved);
 void actor_path_input_new(long actor_index, path_input *input);
 bool actor_moving_jump(
     long actor_index,

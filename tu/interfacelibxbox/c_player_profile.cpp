@@ -37,7 +37,7 @@
 #include <time.h>
 #include "networking/session/network_session_class.h"
 #include "cseries/async_xoverlapped_types.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "interface/user_interface_controller.h"
 
 // @address 0x9a4c8 ?is_signed_in_to_machine@c_controller_interface@@QBA_NXZ
@@ -93,8 +93,8 @@
 // @address 0x9a590 ?update@c_player_profile_interface@@QAAXW4e_controller_index@@@Z
 // @address 0x9a6f0 ?update_service_tag@c_player_profile_interface@@AAAXXZ
 // @address 0x3c9520 ?network_squad_session_get_session_class@@YA?AW4e_network_session_class@@XZ
-// @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
-// @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
+// @address 0x1af320 ??0c_global_preferences_scope_lock@@QAA@XZ
+// @address 0x1af378 ??1c_global_preferences_scope_lock@@QAA@XZ
 // @address 0x495ba8 ?propagate_settings@c_player_profile_interface@@QAAXXZ
 // @address 0x21ec28 ?input_abstraction_get_default_preferences@@YAXPAUs_gamepad_input_preferences@@@Z
 // @address 0x486ba8 ?user_interface_controller_update_network_properties@@YAXW4e_controller_index@@@Z
@@ -603,7 +603,7 @@ extern "C" void player_profile_set_global_value(long value)
 {
     if (value < 5) {
         if (!global_preferences_should_use_defaults()) {
-            c_thread_globals_lock lock;
+            c_global_preferences_scope_lock lock;
             s_global_preferences *globals = thread_global_preferences;
             globals->primary_file.data.display_brightness = value;
             globals->dirty = true;

@@ -7,7 +7,7 @@
 #include "cseries/async_helpers.h"
 // @address 0x94468 global_preferences_get_game_setup_storage
 // @address 0x1a0f68 global_preferences_get_subtitle_setting
-// @address 0x1a5660 global_preferences_get_brightness_setting
+// @address 0x1a5660 global_preferences_get_display_brightness
 // @address 0x1a8448 shell_mount_utility_drive
 // @address 0x1a86f0 shell_initialize_utility_drive
 // @address 0x129ba0 ?global_preferences_get_betrayal_count@@YAJXZ
@@ -18,8 +18,8 @@
 // @address 0x129c28 ?global_preferences_get_ejection_count@@YAJXZ
 // @address 0x1af658 ?global_preferences_set_betrayal_count@@YAXJ@Z
 // @address 0x1af6f0 ?global_preferences_set_eviction_count@@YAXJ@Z
-// @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
-// @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
+// @address 0x1af320 ??0c_global_preferences_scope_lock@@QAA@XZ
+// @address 0x1af378 ??1c_global_preferences_scope_lock@@QAA@XZ
 // @address 0x1af8a8 global_preferences_update_last_game_setup
 // @address 0x1afce8 global_preferences_create_default
 // @address 0x4ba1a8 gui_pregame_setup_manager_restore_from_last
@@ -84,7 +84,7 @@ __declspec(thread) s_global_preferences *thread_global_preferences;
 // @address 0x91500 ?global_preferences_update@@YAXXZ
 void global_preferences_update(void)
 {
-    c_thread_globals_lock lock(_inline_thread_globals_lock);
+    c_global_preferences_scope_lock lock(_inline_global_preferences_scope_lock);
     if (global_preferences_thread_storage()->dirty)
         global_preferences_write();
     s_global_preferences *preferences = global_preferences_thread_storage();
@@ -104,7 +104,7 @@ extern "C" s_gui_game_setup_storage *global_preferences_get_game_setup_storage(v
     s_gui_game_setup_storage *result = 0;
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         result = &global_preferences_thread_storage()->primary_file.data.last_game_setup;
     }
     return result;
@@ -115,7 +115,7 @@ long global_preferences_get_betrayal_count()
 {
     long result = 0;
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         result = global_preferences_thread_storage()->primary_file.data.betrayal_count;
     }
     return result;
@@ -126,7 +126,7 @@ long global_preferences_get_ejection_count(void)
 {
     long result = 0;
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         result = global_preferences_thread_storage()->primary_file.data.eviction_count;
     }
     return result;
@@ -137,18 +137,18 @@ int global_preferences_get_subtitle_setting(void)
 {
     int result = 0;
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         result = global_preferences_thread_storage()->primary_file.data.subtitle_setting;
     }
     return result;
 }
 
 // 0x195908
-int global_preferences_get_brightness_setting(void)
+int global_preferences_get_display_brightness(void)
 {
     int result = 2;
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         result = global_preferences_thread_storage()->primary_file.data.display_brightness;
     }
     return result;
@@ -216,25 +216,25 @@ s_gui_game_setup_storage::s_multiplayer_settings::s_multiplayer_settings()
 }
 
 // 0x19f3b0
-c_thread_globals_lock::c_thread_globals_lock()
+c_global_preferences_scope_lock::c_global_preferences_scope_lock()
 {
-    this->m_acquired = false;
+    this->m_master_lock = false;
     if (global_preferences_thread_storage() == 0) {
         internal_critical_section_enter(57);
-        this->m_acquired = true;
+        this->m_master_lock = true;
         global_preferences_thread_storage() = &g_global_preferences;
     }
 }
 
 // 0x19f408
-c_thread_globals_lock::~c_thread_globals_lock()
+c_global_preferences_scope_lock::~c_global_preferences_scope_lock()
 {
-    if (this->m_acquired) {
+    if (this->m_master_lock) {
         global_preferences_thread_storage() = 0;
         s_synchronization_globals *globals = &g_synch_globals;
         _InterlockedDecrement(&globals->critical_sections[57].lock_count.value);
         RtlLeaveCriticalSection(&globals->critical_sections[57].critical_section);
-        this->m_acquired = false;
+        this->m_master_lock = false;
     }
 }
 
@@ -242,7 +242,7 @@ c_thread_globals_lock::~c_thread_globals_lock()
 // 0x19f488
 void global_preferences_flush(void)
 {
-    c_thread_globals_lock lock(_inline_thread_globals_lock);
+    c_global_preferences_scope_lock lock(_inline_global_preferences_scope_lock);
     void *handle = global_preferences_thread_storage()->file_handle;
     bool handle_valid = handle != 0 && handle != (void *)-1;
     if (handle_valid)
@@ -267,7 +267,7 @@ void global_preferences_flush(void)
 void global_preferences_set_last_font_language(long value)
 {
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         s_global_preferences *preferences = global_preferences_thread_storage();
         preferences->primary_file.data.last_font_language = value;
         preferences->dirty = true;
@@ -279,7 +279,7 @@ int global_preferences_get_last_font_language(void)
 {
     int result = -1;
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         result = global_preferences_thread_storage()->primary_file.data.last_font_language;
     }
     return result;
@@ -289,7 +289,7 @@ int global_preferences_get_last_font_language(void)
 void global_preferences_set_betrayal_count(long value)
 {
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         volatile s_global_preferences *preferences = global_preferences_thread_storage();
         preferences->dirty = preferences->primary_file.data.betrayal_count != value;
         preferences->primary_file.data.betrayal_count = value;
@@ -300,7 +300,7 @@ void global_preferences_set_betrayal_count(long value)
 void global_preferences_set_eviction_count(long value)
 {
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         volatile s_global_preferences *preferences = global_preferences_thread_storage();
         preferences->dirty = preferences->primary_file.data.eviction_count != value;
         preferences->primary_file.data.eviction_count = value;
@@ -311,7 +311,7 @@ void global_preferences_set_eviction_count(long value)
 void global_preferences_set_last_main_menu_item(long value)
 {
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         s_global_preferences *preferences = global_preferences_thread_storage();
         preferences->primary_file.data.last_main_menu_item = value;
         preferences->dirty = true;
@@ -324,7 +324,7 @@ extern "C" void global_preferences_update_last_game_setup(int *p)
     s_game_preferences_snapshot *setup = (s_game_preferences_snapshot *)p;
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         switch (setup->type) {
         case _gui_game_mode_campaign:
         {
@@ -362,7 +362,7 @@ extern "C" void global_preferences_update_last_game_setup(int *p)
 void global_preferences_set_xbox_live_private_privacy_setting(e_gui_network_session_advertisement_mode privacy_setting)
 {
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         s_global_preferences *preferences = global_preferences_thread_storage();
         preferences->primary_file.data.last_xbox_live_private_privacy_setting = privacy_setting;
         preferences->dirty = true;

@@ -17,7 +17,7 @@ struct s_http_download
   {
     state = 0;
     result = 0;
-    buffer_size = m_downloader.get_retry_count();
+    buffer_size = m_downloader.get_attempt_index();
   }
   c_http_stored_buffer_downloader<k_buffer_size> m_downloader;
   union {

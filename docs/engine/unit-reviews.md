@@ -161,7 +161,7 @@ The checked claim is table structure. Script dispatch ([`hs_function_table`](../
 
 **Understood** · [`breakable_surface_crack`](../../tu/blamlibxbox/breakable_surface_crack.cpp#L1)
 
-The file contains comments only. Its note points to [`collision_bsp_test_context_initialize`](../../tu/blamlibxbox/collisions.cpp#L1536), called in the collision path ([`collision_bsp_test_context_initialize`](../../tu/blamlibxbox/collisions.cpp#L317)). No standalone function exists here to test. That finding says nothing about visual crack effects elsewhere.
+The file contains comments only. Its note points to [`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L1536), called in the collision path ([`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L317)). No standalone function exists here to test. That finding says nothing about visual crack effects elsewhere.
 
 ### Start menu placeholder
 

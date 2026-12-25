@@ -1002,7 +1002,7 @@ void user_interface_text_fit_single_line(s_user_interface_text_render_data *data
 
     // Measure the resolved text without the clipping that applies when drawing it.
     const rectangle2d measure_area = { 0, 0, 1024, 8192 };
-    c_user_interface_draw_string draw;
+    c_hardware_draw_string draw;
     user_interface_text_set_font(&draw, data->font);
     draw.set_style((e_text_style)data->style);
     draw.set_bounds(&measure_area);
@@ -1269,7 +1269,7 @@ bool c_user_interface_text::compute_bounds_internal(c_font_cache_base *cache, lo
     const rectangle2d *clip, short caret, rectangle2d *text_bounds, rectangle2d *caret_bounds)
 {
     const wchar_t *source = get_string();
-    c_user_interface_draw_string draw;
+    c_hardware_draw_string draw;
     wchar_t text[1024];
     if (source && *source)
     {

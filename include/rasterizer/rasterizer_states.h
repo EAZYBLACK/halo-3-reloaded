@@ -4,7 +4,7 @@
 
 // Functions defined in tu/graphicslibxbox/rasterizer_states.cpp that other units call.
 
-extern "C" void rasterizer_set_global_shader_parameter(long index);
+extern "C" void render_method_submit_single_extern(long index);
 extern "C" void rasterizer_draw_quads(const void *vertices, long quad_count);
 // Rebuild HiZ from the resolved depth surface after the static lighting pass.
 extern "C" void rasterizer_rebuild_hierarchical_z_buffer(void);

@@ -622,7 +622,7 @@ void c_observer_director::update(float dt)
         if (use_secondary)
             director_player_switch_gui_create_or_update(this);
         else
-            director_dispose_controller_screen(this);
+            player_switch_gui_destroy();
         update_changing_cameras(input);
         if (g_window_manager.get_screen_by_name(_console_window, 0x10081) == 0 && input->abstract_gamepad_buttons[11].down_frames() == 1)
             advance_mode = true;

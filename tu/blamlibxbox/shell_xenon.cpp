@@ -59,7 +59,7 @@
 #include "multithreading/synchronization_types.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_dynamic_render_target_types.h"
-#include "main/thread_globals_lock_inlines.h"
+#include "main/global_preferences_scope_lock_inlines.h"
 #include "saved_games/game_state_procs_externs.h"
 #include "saved_games/game_state_procs_types.h"
 extern "C" {
@@ -83,7 +83,7 @@ void *g_shell_havok_memory;
 #endif
 
 // @address 0x95fe50 g_font_globals
-// @address 0x990818 g_font_cache_channels
+// @address 0x990818 g_font_package_cache
 // @address 0x8e6719 g_rasterizer_main_initialized
 
 struct D3DDevice;
@@ -260,9 +260,9 @@ static void shell_dispose_font_cache()
         c_font_cache_scope_lock lock;
         // Block new channel reads, then wait for the existing reads while
         // both the file and the idle callbacks used by the wait are alive.
-        if (g_font_cache_channels.active.peek() != 0) {
-            g_font_cache_channels.active.set(0);
-            font_cache_reset_channels();
+        if (g_font_package_cache.initialized.peek() != 0) {
+            g_font_package_cache.initialized.set(0);
+            font_package_cache_flush();
         }
     }
     fonts_close();
@@ -292,10 +292,10 @@ extern "C" void shell_dispose(void)
         fonts_close();
         font_cache_delete();
         c_font_cache_scope_lock lock;
-        if (g_font_cache_channels.active.peek() != 0) {
-            font_cache_reset_channels();
+        if (g_font_package_cache.initialized.peek() != 0) {
+            font_package_cache_flush();
             __lwsync();
-            _InterlockedExchange(&g_font_cache_channels.active.value, 0);
+            _InterlockedExchange(&g_font_package_cache.initialized.value, 0);
         }
     }
 #endif
@@ -388,7 +388,7 @@ extern "C" unsigned char shell_initialize(long parameter) {
     netdebug_initialize("halo3",
         "12070.08.09.05.2031.halo3_ship__cache_release", system_name);
     {
-        c_thread_globals_lock lock(_inline_thread_globals_lock);
+        c_global_preferences_scope_lock lock(_inline_global_preferences_scope_lock);
         global_preferences_init();
     }
     memset(&g_font_globals, 0, sizeof(g_font_globals));
@@ -396,7 +396,7 @@ extern "C" unsigned char shell_initialize(long parameter) {
     fonts_select_language();
     cache_files_copy_fonts();
     fonts_begin_loading(false);
-    font_cache_initialize_channels();
+    font_package_cache_new();
     font_cache_new();
     g_font_globals.initialized = 1;
     cache_files_initialize();

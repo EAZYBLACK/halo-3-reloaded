@@ -44,8 +44,8 @@ enum e_pregame_selection_name
 
 
 
-// @address 0x4de548 ?get_start_status_text@c_gui_screen_pregame_lobby_multiplayer@@UAAJ_N@Z
-long c_gui_screen_pregame_lobby_multiplayer::get_start_status_text(bool flag) {
+// @address 0x4de548 ?get_options_button_name@c_gui_screen_pregame_lobby_multiplayer@@UAAJ_N@Z
+long c_gui_screen_pregame_lobby_multiplayer::get_options_button_name(bool flag) {
  return flag ? 0x102c1 : 0x102c6;
 }
 
@@ -194,8 +194,8 @@ bool c_gui_screen_pregame_lobby_campaign::handle_controller_input_message(const 
 
 
 
-// @address 0x4de8d0 ?get_start_status_text@c_gui_screen_pregame_lobby_mapeditor@@UAAJ_N@Z
-long c_gui_screen_pregame_lobby_mapeditor::get_start_status_text(bool is_leader)
+// @address 0x4de8d0 ?get_options_button_name@c_gui_screen_pregame_lobby_mapeditor@@UAAJ_N@Z
+long c_gui_screen_pregame_lobby_mapeditor::get_options_button_name(bool is_leader)
 {
     return is_leader ? 0x102c2 : 0x102c7;
 }

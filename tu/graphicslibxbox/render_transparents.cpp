@@ -7,7 +7,7 @@
 // @address 0x7df520 ?transparent_sorted_order@c_transparency_renderer@@0V?$c_sorter@Us_transparent_types@@$0EAA@@@A
 // @address 0x8e68a8 g_transparent_sort_mode
 // @address 0x74cb03 use_command_buffers
-// @address 0x1152710 g_rasterizer_xenon_memory
+// @address 0x1152710 g_command_buffer_cache
 #include <xtl.h>
 #include <ppcintrinsics.h>
 #define REAL_MATH_PLANE_DISTANCE_LINKAGE extern
@@ -18,7 +18,7 @@
 #include "render/render_structure.h"
 #include "render/lighting_interface.h"
 #include "rasterizer/rasterizer.h"
-#include "rasterizer/xenon/rasterizer_xenon_memory.h"
+#include "rasterizer/xenon/command_buffer_cache.h"
 #include "render/render_structure_globals_types.h"
 
 s_transparency_marker c_transparency_renderer::m_markers[6];
@@ -64,7 +64,7 @@ extern "C" bool render_transparents_test_sort_order(unsigned short index_a, unsi
 void c_transparency_renderer::render(bool set_z_buffer)
 {
     if (use_command_buffers)
-        render_objects_set_hiz_stencil_state(&g_rasterizer_xenon_memory);
+        render_objects_set_hiz_stencil_state(&g_command_buffer_cache);
     if (set_z_buffer)
         ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);

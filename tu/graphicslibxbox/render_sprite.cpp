@@ -121,7 +121,7 @@ static void build_sprite_transform_input(unsigned long flags, const real_point3d
     __assume(transformed_origin != NULL);
     // match: 0x47e7d8: non-null direction outputs settle link-time schedule ties
     __assume(transformed_direction != NULL);
-    const render_projection *projection = c_player_view::get_current()->get_rasterizer_projection();
+    const render_projection *projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
     if (TEST_BIT(flags, _sprite_input_in_view_space_bit))
     {
         *transformed_origin = *untransformed_origin;
@@ -144,7 +144,7 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
 {
     // match: 0x47e7d8: non-null origin settles link-time schedule ties
     __assume(origin != NULL);
-    const render_camera *camera = c_player_view::get_current()->get_rasterizer_camera();
+    const render_camera *camera = c_player_view::get_global_player_view()->get_rasterizer_camera();
     if (orientation == _sprite_orientation_screen_facing)
     {
         basis->forward.i = 1.0f;
@@ -189,7 +189,7 @@ static void build_sprite_basis(short orientation, unsigned long flags, const rea
 
 static void build_sprite_scale(short orientation, unsigned long flags, const real_point3d *origin, const bitmap_data *bitmap, float *scale)
 {
-    const render_projection *projection = c_player_view::get_current()->get_rasterizer_projection();
+    const render_projection *projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
     if (orientation == _sprite_orientation_screen_facing && *scale == 0.0f)
         *scale = -origin->z / projection->world_to_screen_size.i;
     *scale *= (float)bitmap->width;
@@ -211,7 +211,7 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
     // match: 0x47e7d8: value range assumption guides branch lowering
     __assume(VALID_INDEX(sprite->bitmap_index, bitmap->bitmaps.count));
     const bitmap_data *bitmap_entry = TAG_BLOCK_GET_ELEMENT(&bitmap->bitmaps, sprite->bitmap_index, const bitmap_data);
-    const render_projection *projection = c_player_view::get_current()->get_rasterizer_projection();
+    const render_projection *projection = c_player_view::get_global_player_view()->get_rasterizer_projection();
 
     float rotation_sine = 0.0f;
     float rotation_cosine = 1.0f;

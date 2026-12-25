@@ -1646,7 +1646,7 @@ void effects_dispose_from_old_map(void)
  (g_event_data)->valid = 0;
  ((s_data_array *)g_effect_location_data)->valid = 0;
  ((s_data_array *)g_effect_lightprobe_slot_data)->valid = 0;
- main_render_purge_effect_messages(true);
+ reset_effect_render_message_queue(true);
  g_effect_render_message_count = 0;
 }
 
@@ -2332,8 +2332,8 @@ void effects_handle_deleted_object(long object_index)
     }
 }
 
-// @address 0x107db8 effect_update_particle_query_record
-extern "C" void effect_update_particle_query_record(c_particle_system *record)
+// @address 0x107db8 effect_update_particle_system
+extern "C" void effect_update_particle_system(c_particle_system *record)
 {
     s_data_array *effect_data = ::effect_data;
     long effect_index = record->m_effect_index;
@@ -3705,7 +3705,7 @@ extern "C" void light_volume_submit(c_light_volume *element)
             datum_get<c_light_volume_system>(g_light_volume_system_data, location_index);
         const s_tag_block *block = (const s_tag_block *)global_tag_instances[datum_index_to_absolute_index(location->m_definition_index)].definition;
         const c_light_volume_definition *entries = (const c_light_volume_definition *)block->address;
-        render_objects_add_transparent_element(center, 0, 0.0f,
+        c_transparency_renderer::add_element(center, 0, 0.0f,
             (e_transparent_sort_layer)entries[element->m_definition_block_index].m_shader.sort_layer,
             (void (*)(const void *, long))light_volume_render_callback, element, -1, 0.0f);
     }
@@ -5325,7 +5325,7 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
         {
             c_particle_system *system =
                 datum_get<c_particle_system>(g_particle_system_data_array, s_effect_message::x_last_referenced_particle_system_index);
-            effect_update_particle_query_record(system);
+            effect_update_particle_system(system);
         }
         s_effect_message::x_last_referenced_particle_system_index = -1;
         break;

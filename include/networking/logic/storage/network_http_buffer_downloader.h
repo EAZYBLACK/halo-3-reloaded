@@ -70,7 +70,7 @@ public:
     void set_extra_headers(const char *headers);
     __forceinline long get_download_status() const { return network_http_buffer_downloader_get_public_status(m_internal_status); }
     // Retry policy and progress are available to GUI consumers.
-    __forceinline long get_retry_count() const { return m_attempt_index; }
+    __forceinline long get_attempt_index() const { return m_attempt_index; }
     __forceinline void set_automatic_retries_enabled(bool enabled) { m_automatic_retry_mode = enabled ? 2 : 0; }
     __forceinline void set_fixed_retries_enabled(bool enabled) { m_automatic_retry_mode = enabled ? 1 : 0; }
 private:

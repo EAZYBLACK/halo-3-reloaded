@@ -146,9 +146,9 @@ class c_gui_file_share_slots_datasource;
 
 
 
-// @address 0x51bb8 ??_7c_gui_insignia_data@@6B@
-// @address 0x5040a8 ??_Gc_gui_insignia_data@@UAAPAXI@Z
-// @address 0x5040a8 ??_Ec_gui_insignia_data@@UAAPAXI@Z
+// @address 0x51bb8 ??_7c_gui_start_menu_hq_service_record_insignia_datasource@@6B@
+// @address 0x5040a8 ??_Gc_gui_start_menu_hq_service_record_insignia_datasource@@UAAPAXI@Z
+// @address 0x5040a8 ??_Ec_gui_start_menu_hq_service_record_insignia_datasource@@UAAPAXI@Z
 
 #include <new>
 
@@ -210,8 +210,8 @@ extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
         memset(widget->m_map_image, 0, sizeof(widget->m_map_image));
 }
 
-// @address 0x4c6878 ?get_column_names@c_gui_insignia_data@@UAAXQAJPAJ@Z
-void c_gui_insignia_data::get_column_names(long *const column_names, long *column_count)
+// @address 0x4c6878 ?get_column_names@c_gui_start_menu_hq_service_record_insignia_datasource@@UAAXQAJPAJ@Z
+void c_gui_start_menu_hq_service_record_insignia_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
     column_names[*column_count] = _start_menu_string_name;
@@ -236,17 +236,17 @@ void c_gui_start_menu_hq_service_record_pane::initialize_datasource()
     c_gui_data *campaign = find_data(_start_menu_string_insignia_campaign, 0);
     if (training && spartan && officer && campaign)
     {
-        void *memory = user_interface_malloc_tracked(sizeof(c_gui_insignia_data), 0, 0);
+        void *memory = user_interface_malloc_tracked(sizeof(c_gui_start_menu_hq_service_record_insignia_datasource), 0, 0);
         if (memory != 0)
         {
-            c_gui_insignia_data *datasource = new (memory) c_gui_insignia_data(training, spartan, officer, campaign);
+            c_gui_start_menu_hq_service_record_insignia_datasource *datasource = new (memory) c_gui_start_menu_hq_service_record_insignia_datasource(training, spartan, officer, campaign);
             if (datasource->initialize(_start_menu_string_insignia_data))
             {
                 m_datasource[m_datasource_count] = datasource;
                 m_datasource_count++;
                 return;
             }
-            datasource->~c_gui_insignia_data();
+            datasource->~c_gui_start_menu_hq_service_record_insignia_datasource();
             user_interface_free(datasource);
         }
     }

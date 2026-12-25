@@ -13,7 +13,7 @@ void water_renderer_set_fetch_constant(int *fetch_constant_words, void *fetch_ve
     t_d3d_type, t_pack_type>
 
 GPU_STORAGE_TEMPLATE
-inline void GPU_STORAGE::layout(unsigned long vertex_stride, unsigned long element_offset)
+inline void GPU_STORAGE::initialize_layout(unsigned long vertex_stride, unsigned long element_offset)
 {
     m_stride = vertex_stride / sizeof(t_type);
     m_offset = element_offset / sizeof(t_type);
@@ -28,19 +28,19 @@ inline void GPU_STORAGE::refresh()
 }
 
 GPU_STORAGE_TEMPLATE
-inline unsigned long GPU_STORAGE::size()
+inline unsigned long GPU_STORAGE::get_size()
 {
     return sizeof(t_type);
 }
 
 GPU_STORAGE_TEMPLATE
-inline long GPU_STORAGE::kind()
+inline long GPU_STORAGE::get_vertex_format()
 {
     return t_vertex_format;
 }
 
 GPU_STORAGE_TEMPLATE
-inline unsigned long GPU_STORAGE::declaration_type()
+inline unsigned long GPU_STORAGE::get_d3d_type()
 {
     return t_d3d_type;
 }

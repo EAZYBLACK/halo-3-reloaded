@@ -464,7 +464,7 @@ void game_state_save()
     game_state_call_before_save_procs(0x200);
     if (g_game_state_async_file_state.storage_mode != 1)
     {
-        game_state_save_async(game_state_globals.index);
+        game_state_write_to_file(game_state_globals.index);
     }
     else
     {
@@ -708,7 +708,7 @@ extern "C" bool game_state_security_verify_signature_internal(s_game_state_heade
         game_state_digest_payload *digest = &header->scenario.digest_payload;
         memcpy(&saved, digest, sizeof(saved));
         memset(digest, 0, sizeof(saved));
-        valid = text_group_verify_digest(buffer, k_game_state_file_size, true, &saved, &actual);
+        valid = security_validate_hash(buffer, k_game_state_file_size, true, &saved, &actual);
         memcpy(digest, &saved, sizeof(saved));
     }
     if (valid)
@@ -1134,8 +1134,8 @@ extern "C" void game_state_drain_prepared_checkpoint()
 c_game_state_saving_optional_cache_callback g_game_state_saving_optional_cache_callback;
 #endif
 
-// @address 0x1e62c0 game_state_save_async
-extern "C" void game_state_save_async(int p0)
+// @address 0x1e62c0 game_state_write_to_file
+extern "C" void game_state_write_to_file(int p0)
 {
     if (g_game_state_async_file_state.async_save_address != 0)
         game_state_wait_for_async_save(g_game_state_async_file_state.async_save_address);
@@ -1212,8 +1212,8 @@ static void game_state_release_load_buffer(void *buffer)
 #endif
 
 
-// @address 0x1e6448 game_state_load_from_slot
-extern "C" bool game_state_load_from_slot(long index, unsigned long flags)
+// @address 0x1e6448 game_state_read_from_file
+extern "C" bool game_state_read_from_file(long index, unsigned long flags)
 {
     bool success = false;
     void *pending = g_game_state_async_file_state.async_save_address;
@@ -1478,7 +1478,7 @@ void game_state_revert(unsigned long flags)
                 load_flags = base & ~32u;
             bool loaded;
             if (g_game_state_async_file_state.storage_mode != 1) {
-                loaded = game_state_load_from_slot(game_state_globals.index, load_flags);
+                loaded = game_state_read_from_file(game_state_globals.index, load_flags);
             } else {
                 bool success = false;
                 if (g_game_state_async_file_state.memory_save_valid
@@ -1736,7 +1736,7 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
 #endif
         if (loaded)
         {
-            if (saved_film_manager_globals.saved_film.get_mode() == 1)
+            if (saved_film_manager_globals.saved_film.get_film_state() == 1)
                 saved_film_manager_notify_gamestate_load();
             game_state_save();
             game_state_globals.loaded_from_persistent_storage = true;

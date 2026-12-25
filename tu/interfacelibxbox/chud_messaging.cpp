@@ -102,10 +102,10 @@ void chud_get_string(long message_index, long string_index, c_static_wchar_strin
 }
 
 
-// @address 0x144400 chud_messaging_set_text
-extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const wchar_t *text, long value, long unused, long index)
+// @address 0x144400 ?set_state_text_from_buffer@c_chud_messaging_manager@@QAAXPB_WJJJ@Z
+void c_chud_messaging_manager::set_state_text_from_buffer(const wchar_t *text, long value, long unused, long index)
 {
-    s_state_message *entry = &block->m_state_messages[index];
+    s_state_message *entry = &m_state_messages[index];
     if (entry->valid && chud_strings_equal(entry->text, text))
     {
         ustrnzcpy_inline(entry->text, text, k_chud_message_length);
@@ -506,10 +506,10 @@ void c_chud_messaging_manager::clear_messages()
         s_normal_message *message = &m_normal_messages[message_index];
         message->valid = false;
     }
-    chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 1);
-    chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 0);
-    chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 2);
-    chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 3);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 1);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 0);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 2);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 3);
 }
 
 // @address 0x491ef8 chud_set_state_text
@@ -517,7 +517,7 @@ extern "C" void chud_set_state_text(long user_index, long string_index, long unu
 {
     c_static_wchar_string<256> string;
     chud_get_string(user_index, string_index, &string);
-    chud_messaging_set_text(chud_messaging_user_manager(user_index), string.m_string, -1, -1, index);
+    chud_messaging_user_manager(user_index)->set_state_text_from_buffer(string.m_string, -1, -1, index);
 }
 
 // 0x47b7d8
@@ -830,12 +830,12 @@ void chud_post_action_response(long user_index)
     if (chud_debug_messages == 0)
     {
         if (!secondary_posted)
-            chud_messaging_set_text(chud_messaging_user_manager(user_index), (const wchar_t *)L"", -1, -1, 1);
+            chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 1);
         if (!primary_posted)
-            chud_messaging_set_text(chud_messaging_user_manager(user_index), (const wchar_t *)L"", -1, -1, 0);
+            chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 0);
     }
     if (game_engine_hud_get_state_message(user_index, text_buffer, 256, true))
-        chud_messaging_set_text(chud_messaging_user_manager(user_index), text_buffer, -1, -1, 2);
+        chud_messaging_user_manager(user_index)->set_state_text_from_buffer(text_buffer, -1, -1, 2);
     else
-        chud_messaging_set_text(chud_messaging_user_manager(user_index), (const wchar_t *)L"", -1, -1, 2);
+        chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 2);
 }

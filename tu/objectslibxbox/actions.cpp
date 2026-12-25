@@ -1216,7 +1216,7 @@ static __forceinline long actions_melee_object_timeout(biped_datum *object)
     bool enabled = object->biped.physics.get_mode_melee()->is_initialized();
     if (enabled)
     {
-        result = object->biped.physics.get_mode_melee()->get_ticks_remaining();
+        result = object->biped.physics.get_mode_melee()->get_time_to_target();
     }
     else
     {

@@ -19,6 +19,9 @@ public:
 private:
     void change_state_update();
     void update_game_shell_music_state();
+public:
+    static int get_music_fade_time_milliseconds(void);
+private:
 
     long m_music_state;
     long m_next_music_state;
@@ -31,7 +34,6 @@ typedef char user_interface_main_menu_music_size[(sizeof(c_user_interface_main_m
 
 // Functions defined in tu/interfacelibxbox/user_interface_main_menu_music.cpp that other units call.
 
-extern "C" int user_interface_main_menu_music_get_delay(void);
 
 extern "C" bool g_should_music_be_playing;
 

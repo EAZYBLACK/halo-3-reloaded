@@ -159,7 +159,7 @@ struct unit_weapon_pickup_result;
 void unit_drop_item(long unit_index, long object_index, e_unit_drop_type drop_type);
 void unit_inventory_set_weapon_index(long unit_index, short inventory_index, long object_index, e_unit_drop_type drop_type);
 e_unit_animation_key_frame_status unit_animation_get_key_frame_status(long unit_index, bool flag);
-bool unit_animation_allows_playback_adjustment(long unit_index, e_animation_playback_flags playback_flag);
+bool unit_animations_find_playback_flag(long unit_index, e_animation_playback_flags playback_flag);
 bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_addition_method method, unit_weapon_pickup_result *result);
 bool unit_test_pickup_with_mode(long unit_index, const unit_weapon_pickup_result *result, e_weapon_addition_method method, short *inventory_index);
 

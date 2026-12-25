@@ -11,7 +11,7 @@ class c_simulation_entity_definition;
 class c_simulation_type_collection
 {
 public:
-    __forceinline void initialize()
+    __forceinline void clear_types()
     {
         m_entity_type_count = -1;
         memset(m_entity_definitions, 0, sizeof(m_entity_definitions));

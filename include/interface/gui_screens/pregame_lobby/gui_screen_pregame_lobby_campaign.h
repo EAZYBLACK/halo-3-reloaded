@@ -38,7 +38,7 @@ public:
     virtual void update(unsigned long milliseconds);
     virtual long get_lobby_header();
     virtual long get_lobby_title();
-    virtual long get_start_status_text(bool is_leader);
+    virtual long get_options_button_name(bool is_leader);
     virtual long get_start_button_name();
     virtual long get_gui_game_mode();
     virtual void update_status();

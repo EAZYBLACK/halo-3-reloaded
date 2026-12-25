@@ -43,6 +43,9 @@ public:
 private:
     bool set_camera_mode_internal(e_camera_mode camera_mode, float blend, bool force);
 public:
+    bool player_switch_gui_destroy();
+private:
+public:
     union {
         mutable s_camera_interface m_camera;
 #ifdef HALO3_64BIT

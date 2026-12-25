@@ -78,8 +78,8 @@ static __forceinline bool simulation_entity_type_is_object(long entity_type)
 
 
 // 0x42d388: the "map-variant creation" debug line with the entity's creation relevance
-// @address 0x4440c0 ?write_creation_description_to_string@c_simulation_map_variant_group_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@JPAD@Z
-void c_simulation_map_variant_group_entity_definition::write_creation_description_to_string(
+// @address 0x4440c0 ?write_creation_description_to_string@c_simulation_map_variant_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@JPAD@Z
+void c_simulation_map_variant_entity_definition::write_creation_description_to_string(
     const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, long buffer_size, char *buffer)
 {
     float relevance = 0.0f;
@@ -88,8 +88,8 @@ void c_simulation_map_variant_group_entity_definition::write_creation_descriptio
 }
 
 // 0x42d4a8: the "map-variant update" debug line with the entity's update relevance and period
-// @address 0x4441e0 ?write_update_description_to_string@c_simulation_map_variant_group_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
-void c_simulation_map_variant_group_entity_definition::write_update_description_to_string(
+// @address 0x4441e0 ?write_update_description_to_string@c_simulation_map_variant_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
+void c_simulation_map_variant_entity_definition::write_update_description_to_string(
     const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
 {
     float relevance = 0.0f;

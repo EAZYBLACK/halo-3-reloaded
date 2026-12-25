@@ -1,3 +1,4 @@
+#include "objects/objects_hierarchy_list.h"
 #ifndef OBJECTS_OBJECTS_H
 #define OBJECTS_OBJECTS_H
 
@@ -180,8 +181,6 @@ void object_set_position_direct(long object_index, const real_point3d *position,
 
 struct c_main_render_object_collector;
 
-extern "C" void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, const s_cluster_reference *cluster);
-extern "C" void objects_hierarchy_list_add_object(c_main_render_object_collector *list, long object_index);
 
 // Data defined in tu/objectslibxbox/objects.cpp that other units use.
 extern bool object_memory_non_gamestate;

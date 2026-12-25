@@ -115,7 +115,7 @@ static __forceinline bool online_guide_xenon_get_friend(const c_online_find_frie
 {
     bool found = false;
     memset(friend_info, 0, sizeof(*friend_info));
-    for (unsigned long friend_index = 0; friend_index < (unsigned long)task->get_friend_count(); ++friend_index)
+    for (unsigned long friend_index = 0; friend_index < (unsigned long)task->get_friends_count(); ++friend_index)
     {
         if (task->get_friend(friend_index)->xuid == xuid)
         {
@@ -763,8 +763,8 @@ extern "C" void gui_player_select_screen_widget_show_service_record_or_file_shar
 // The stored buffer holds 2768 bytes.
 
 
-// @address 0xa6218 online_guide_update_service_record
-extern "C" void online_guide_update_service_record(void)
+// @address 0xa6218 online_guide_update_get_service_record
+extern "C" void online_guide_update_get_service_record(void)
 {
     long mode = g_online_guide_globals.service_record_mode;
     if (mode == 1 || mode == 2)

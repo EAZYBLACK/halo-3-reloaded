@@ -2,6 +2,7 @@
 #define INTERFACE_CHUD_CHUD_MESSAGING_H
 
 #include "interface/chud/chud_messaging_handle_types.h"
+#include "interface/chud/chud_messaging_manager.h"
 
 // Functions defined in tu/interfacelibxbox/chud_messaging.cpp.
 
@@ -15,7 +16,6 @@ template<long k_maximum_count> class c_static_wchar_string;
 
 void chud_get_string(long user_index, long string_index, c_static_wchar_string<256> *string);
 
-extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const wchar_t *text, long value, long unused, long index);
 extern "C" void chud_messaging_special_autosave(bool p0);
 extern "C" void chud_messaging_special_saving(bool p0);
 extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_value);

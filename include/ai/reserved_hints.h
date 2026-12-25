@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-// actor_moving_compute_reserved_hints fills four hint reservations.
+// actor_penalty_cache_new fills four hint reservations.
 // path_state_new copies this 18-byte list to path_state +0x280d8; the separate
 // 242-byte flying-area evaluation cache starts at +0x280ea.
 struct s_hint_penalty

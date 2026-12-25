@@ -817,7 +817,7 @@ void c_gui_screen_pregame_selection::set_current_category(class c_gui_data * dat
             if (datasource)
             {
                 long controller_index = this->get_any_responding_controller();
-                if (datasource->initialize_levels(controller_index, _string_id_subitem, category))
+                if (datasource->initialize(controller_index, _string_id_subitem, category))
                     this->m_subitem_datasource = datasource;
                 else
                     gui_screen_pregame_selection_track_delete(datasource);

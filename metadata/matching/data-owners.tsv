@@ -2104,7 +2104,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82048c64	-	0	0	??_7c_simulation_damage_aftermath_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_damage.obj
 0x82048c9c	-	0	0	??_7c_simulation_damage_section_response_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_damage.obj
 0x82048cd4	-	0	0	??_7c_simulation_breakable_surface_damage_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_damage.obj
-0x82048e88	-	0	0	??_7c_simulation_map_variant_group_entity_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_engine_sandbox.obj
+0x82048e88	-	0	0	??_7c_simulation_map_variant_entity_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_engine_sandbox.obj
 0x82048f00	0x82074a30	1	1	??_C@_0BD@EIFDDBGL@unit_enter_vehicle?$AA@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x82048f14	0x82074a44	1	1	??_C@_0BC@GFJICCNC@unit_exit_vehicle?$AA@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x82048f28	0x82074a58	1	1	??_C@_0BD@MJMOPICF@unit_board_vehicle?$AA@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
@@ -2217,7 +2217,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8204a828	-	0	0	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_render_game_globals_allocator@@YAXPAX@Z@@6B@	0	blamlibxbox 360cache_release:restricted_memory_regions.obj
 0x8204b12c	0x8205b874	1	1	??_C@_0BM@GFBNGBOK@cached?5object?5render?5states?$AA@	0	graphicslibxbox 360cache_release:render_objects_static_lighting.obj
 0x8204b148	-	0	0	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_cached_object_render_states_allocator@@YAXPAX@Z@@6B@	0	graphicslibxbox 360cache_release:render_objects_static_lighting.obj
-0x8204b644	-	0	0	??_7c_user_interface_draw_string@@6B@	0	graphicslibxbox 360cache_release:rasterizer_text.obj
+0x8204b644	-	0	0	??_7c_hardware_draw_string@@6B@	0	graphicslibxbox 360cache_release:rasterizer_text.obj
 0x8204b660	-	0	0	??_7c_rasterizer_draw_string@@6B@	0	graphicslibxbox 360cache_release:rasterizer_text.obj
 0x8204b680	0x8205b788	1	1	DAT_8204ae90	0	graphicslibxbox 360cache_release:screen_postprocess_xenon.obj
 0x8204bf98	-	0	0	k_screen_bitmap_quad_vertices	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
@@ -5667,7 +5667,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x829907c0	-	0	0	g_optional_cache_globals	0	blamlibxbox 360cache_release:game_state_procs.obj
 0x82990800	0x828e4f48	1	1	?g_internal_font_cache_globals@@3Us_font_cache_globals@@A	0	blamlibxbox 360cache_release:font_cache.obj
 0x82990814	-	0	0	?g_font_cache_initialized@@3Vc_synchronized_long@@A	0	blamlibxbox 360cache_release:font_cache.obj
-0x82990818	-	0	0	?g_font_cache_channels@@3Us_font_cache_channel_block@@A	0	blamlibxbox 360cache_release:font_cache.obj
+0x82990818	-	0	0	?g_font_package_cache@@3Us_font_package_cache@@A	0	blamlibxbox 360cache_release:font_cache.obj
 0x829d0920	0x8296b488	1	1	?cache_file_table_of_contents@@3Us_cache_file_table_of_contents@@A	0	blamlibxbox 360cache_release:game_state_xenon.obj
 0x829fe260	-	1	1	cache_file_copy_globals	0	blamlibxbox 360cache_release:cache_files_windows.obj
 0x82a015b8	0x8296f828	2	2	?x_global_array@s_exposed_variable@@0PAU1@A	0	blamlibxbox 360cache_release:cache_files.obj
@@ -5991,7 +5991,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x831526cc	0x828821f4	2	2	?g_render_method_submit_cache@@3Us_render_method_submit_cache@@A	12	graphicslibxbox 360cache_release:render_method_submit.obj
 0x831526d0	0x826c7920	1	1	?x_settings_internal@c_screen_postprocess@@0Us_settings@1@A	0	graphicslibxbox 360cache_release:screen_postprocess_xenon.obj
 0x831526d0	-	0	0	c_screen_postprocess::x_settings_internal	0	graphicslibxbox 360cache_release:screen_postprocess_xenon.obj
-0x83152710	-	1	1	?g_rasterizer_xenon_memory@@3Vc_rasterizer_xenon_memory@@A	0	graphicslibxbox 360cache_release:rasterizer_xenon_main.obj
+0x83152710	-	1	1	?g_command_buffer_cache@@3Vc_command_buffer_cache@@A	0	graphicslibxbox 360cache_release:rasterizer_xenon_main.obj
 0x83199860	0x8288c130	1	1	?render_visibility_collection_globals@@3Us_render_visibility_collection_globals@@A	0	graphicslibxbox 360cache_release:render_visibility_collection.obj
 0x83199a60	0x82994700	2	2	?c_particle_emitter_gpu::x_queued_buffer_system@@3Uparticle_block_queue_system@@A	0	graphicslibxbox 360cache_release:particle_block.obj
 0x8319a2c0	0x82994da0	2	2	?x_queued_buffer_system@c_particle_emitter_gpu@@0U?$s_queued_gpu_buffer_system@Us_layout@c_particle_emitter_gpu@@$0CAA@@@A	1696	graphicslibxbox 360cache_release:particle_block.obj

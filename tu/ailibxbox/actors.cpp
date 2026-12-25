@@ -1640,7 +1640,7 @@ static __forceinline long actors_vehicle_seconds_to_ticks(float seconds)
   float ticks = (float)TLS_GAME_TIME_GLOBALS->tick_rate * seconds;
   return (long)(ticks + 0.5f);
 }
-static __forceinline bool actors_vehicle_ready_for_lockdown(long vehicle_index, e_game_team team)
+static __forceinline bool ai_vehicle_ready_for_lockdown(long vehicle_index, e_game_team team)
 {
   bool ready = true;
   if (::vehicle_is_flipped(vehicle_index)) {
@@ -1714,7 +1714,7 @@ void actor_vehicle_update(long actor_index)
         actor->attachment_pending_ticks = 0;
     }
     if (actor->attachment_pending_ticks <= 0 && (short)actor->attached_seat_index_unsigned != -1) {
-      if (actors_vehicle_ready_for_lockdown(actor->attached_vehicle_index, (e_game_team)actor->team_index)) {
+      if (ai_vehicle_ready_for_lockdown(actor->attached_vehicle_index, (e_game_team)actor->team_index)) {
         ai_vehicle_lock_actors(actor->attached_vehicle_index, (e_game_team)actor->team_index);
         return;
       }

@@ -129,7 +129,7 @@ extern "C" void map_editor_process_player_control(long player_index, player_acti
 extern "C" void players_force_detach_from_object(long object_index);
 void player_prepare_action(long player_index, struct player_action * action);
 extern "C" bool saved_film_director_unit_is_film_recorder(long object_index);
-extern "C" bool players_is_object_campaign_companion(long object_index);
+extern "C" bool unit_is_arbiter(long object_index);
 void __tls_set_g_player_mapping_globals_allocator(void *address);
 extern "C" void player_mapping_initialize(void);
 extern "C" long players_get_next_user_with_player(long user_index);

@@ -1325,8 +1325,8 @@ bool c_game_engine::handle_incoming_simulation_event(e_simulation_event_type eve
     return false;
 }
 
-// @address 0x55a910 ?leader_event_lead_enabled@c_game_engine@@UBA_NXZ
-bool c_game_engine::leader_event_lead_enabled() const
+// @address 0x55a910 ?enable_tied_leader_messages@c_game_engine@@UBA_NXZ
+bool c_game_engine::enable_tied_leader_messages() const
 {
     return true;
 }

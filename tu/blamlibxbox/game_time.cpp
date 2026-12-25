@@ -288,7 +288,7 @@ extern "C" unsigned char saved_film_manager_seeking(long *out)
 {
     bool result = false;
     s_saved_film_manager_globals *timers = &saved_film_manager_globals;
-    if (game_time_saved_film_in_progress() && game_is_playback() && timers->saved_film.get_mode() == 0) {
+    if (game_time_saved_film_in_progress() && game_is_playback() && timers->saved_film.get_film_state() == 0) {
         long limit = timers->seek_film_tick;
         long now = g_universal_saved_film_tick.peek();
         if (timers->seek_film_tick != -1 && limit >= now) {

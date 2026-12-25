@@ -25,7 +25,7 @@ union real_vector3d;
 extern "C" long chud_get_active_skin_index(long id);
 extern "C" chud_table_entry *chud_compute_curvature_info(long id, long flag_index);
 extern "C" float chud_get_scoreboard_fade(long user_index);
-extern "C" long chud_get_layout_index(long user_index);
+extern "C" long chud_get_current_resolution(long user_index);
 extern "C" void chud_apply_distortion(int width, int height);
 extern "C" void chud_picked_up_ammunition(long user_index, long definition_index, short count);
 extern "C" void chud_picked_up_grenade(long user_index, long grenade_index);

@@ -83,7 +83,7 @@ public:
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
     virtual bool get_player_appearance(long element_handle, s_player_appearance *appearance);
-    virtual bool get_player_identifier(long element_handle, s_player_identifier *identifier);
+    virtual bool get_player_identifier_value(long element_handle, s_player_identifier *identifier);
     virtual bool get_player_configuration_value(long element_handle, s_player_configuration *configuration);
 protected:
     c_gui_roster_data(e_controller_index controller_index);

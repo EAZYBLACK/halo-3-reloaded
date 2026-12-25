@@ -69,7 +69,7 @@ static __forceinline void c_storage_device_clear_controller_flag(long index)
 // @address 0x30b900 ?failure@c_storage_device_selector_overlapped_task@@UAAXKKK@Z
 void c_storage_device_selector_overlapped_task::failure(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error) {
     if (overlapped_error == 0x65b && overlapped_extended_error == 0x4c7) {
-        m_storage_device->cancel_and_release();
+        m_storage_device->storage_device_selection_cancelled();
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory == 0) return;
         c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(m_controller_index, _console_window, 0x1000c, 0x103dc, 0x103dc);

@@ -612,7 +612,7 @@ void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_l
             {
                 if (tied)
                 {
-                    if (current_game_engine()->leader_event_lead_enabled())
+                    if (current_game_engine()->enable_tied_leader_messages())
                         event = (teams != 0) + 30;
                 }
                 else

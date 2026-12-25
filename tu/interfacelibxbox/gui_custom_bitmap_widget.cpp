@@ -133,15 +133,15 @@ bool c_gui_custom_bitmap_widget::get_dimensions(long *width, long *__restrict he
     return result;
 }
 
-// @address 0x4a9690 ?is_ready@c_gui_custom_bitmap_widget@@QAA_NPA_N@Z
-bool c_gui_custom_bitmap_widget::is_ready(bool *loading)
+// @address 0x4a9690 ?should_render@c_gui_custom_bitmap_widget@@UAA_NPA_N@Z
+bool c_gui_custom_bitmap_widget::should_render(bool *render_with_bounds)
 {
     int state = m_type;
     unsigned char visible = m_visible;
-    if (loading)
+    if (render_with_bounds)
     {
         bool is_loading = state == 0 || state == 1 || state == 2;
-        *loading = is_loading;
+        *render_with_bounds = is_loading;
     }
     return visible && m_async_task_id == -1;
 }

@@ -58,7 +58,7 @@ public:
     }
     __forceinline bool is_being_selected() const { return m_task.busy(); }
     __forceinline void release() { m_flags &= ~1; m_device_id = 0xcacacaca; }
-    __forceinline void cancel_and_release() { unsigned long flags = m_flags; m_device_id = 0xcacacaca; m_flags = (flags & ~3) | 2; }
+    __forceinline void storage_device_selection_cancelled() { unsigned long flags = m_flags; m_device_id = 0xcacacaca; m_flags = (flags & ~3) | 2; }
     __forceinline e_controller_index get_controller_index() const { return m_controller_index; }
     __forceinline void set_controller_index(e_controller_index controller_index) { m_controller_index = controller_index; }
     __forceinline bool is_valid() const { return (m_flags & 1) != 0; }

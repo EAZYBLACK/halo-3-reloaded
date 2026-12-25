@@ -231,7 +231,7 @@ static void input_abstraction_reset_keyboard()
     memset(g_input_abstraction_keyboard_frames, 0, sizeof(g_input_abstraction_keyboard_frames));
     for (long action_index = 0; action_index < k_input_action_count; action_index++)
     {
-        g_input_abstraction_keyboard_buttons[action_index].set_access(-1);
+        g_input_abstraction_keyboard_buttons[action_index].set_accessor(-1);
         g_input_abstraction_keyboard_buttons[action_index].unlock();
     }
     g_input_abstraction_keyboard_time = 0;
@@ -266,7 +266,7 @@ c_input_action c_input_actions::get_button(long action, long keyboard_action)
     if (m_controller_index == 0)
     {
         keys = &g_input_abstraction_keyboard_buttons[keyboard_action];
-        keys->set_access(keyboard_action);
+        keys->set_accessor(keyboard_action);
     }
     return c_input_action(pad, keys);
 }
@@ -279,7 +279,7 @@ unsigned char input_abstraction_action_down_input_frames(long controller_index, 
     if (controller_index != 0)
         return pad;
     c_abstract_button &button = g_input_abstraction_keyboard_buttons[action];
-    button.set_access(action);
+    button.set_accessor(action);
     unsigned char keys = button.get_down_frames();
     if (keys && g_input_abstraction_last_frame >= 0)
         keys = g_input_abstraction_keyboard_frames[action];

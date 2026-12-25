@@ -241,7 +241,7 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
         {
             ai_reference_frame_inverse_transform_vector(position->position.reference_frame(), &forward, &forward);
             path_collision_result collision;
-            pathfinding_test_vector(position->position.get_point(), position->sector_ref, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
+            pathfinding_test_vector(position->position.point(), position->sector_ref, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
             real_point3d corner;
             if (position->posture_flags & 4)
             {
@@ -301,11 +301,11 @@ bool runtime_cornering_get_entry(long actor_index, const c_ai_point3d *search, c
     if (entry != -1)
     {
         real_point3d point;
-        if (sector_analysis_root_entry_point(actor_index, entry, marker->get_point(), direction, &point))
+        if (sector_analysis_root_entry_point(actor_index, entry, marker->point(), direction, &point))
         {
-            point.z = marker->get_point()->z;
+            point.z = marker->point()->z;
             c_sector_ref found;
-            if (sector_from_point_and_sector(search->get_point(), search_sector, &point, &found))
+            if (sector_from_point_and_sector(search->point(), search_sector, &point, &found))
             {
                 if (out)
                     out->set(&point, search->reference_frame());

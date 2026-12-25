@@ -32,10 +32,10 @@ typedef char gui_start_menu_hq_service_record_pane_size[
 
 // The pane's insignia_data datasource: one sub-datasource and its selected element per insignia column.
 // Each element handle is a column index; values come from that column's selected element.
-class c_gui_insignia_data : public c_gui_ordered_data
+class c_gui_start_menu_hq_service_record_insignia_datasource : public c_gui_ordered_data
 {
 public:
-    __forceinline c_gui_insignia_data(c_gui_data *training, c_gui_data *spartan, c_gui_data *officer, c_gui_data *campaign)
+    __forceinline c_gui_start_menu_hq_service_record_insignia_datasource(c_gui_data *training, c_gui_data *spartan, c_gui_data *officer, c_gui_data *campaign)
     {
         m_insignia_data[0] = training;
         m_insignia_data[1] = spartan;
@@ -49,27 +49,30 @@ public:
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
-    void set_selected_item(long element_handle, long value);
+    void set_sub_value(long element_handle, long sub_value);
 
-    __forceinline long get_bitmap_name(long element_handle)
+    __forceinline long get_image_id(long element_handle)
     {
         long result = -1;
         if (VALID_INDEX(element_handle, 4))
             result = m_insignia_data[element_handle]->get_name();
         return result;
     }
-    __forceinline bool get_sprite_frame(long element_handle, long *frame)
+    __forceinline bool get_insignia_enabled(long element_handle)
     {
         bool result = false;
         if (VALID_INDEX(element_handle, 4))
-            result = get_integer_value(element_handle, 0x3f5, frame);
+        {
+            long sprite_index;
+            result = get_integer_value(element_handle, 0x3f5, &sprite_index);
+        }
         return result;
     }
-    __forceinline bool bitmap_is_visible(long element_handle, long name)
+    __forceinline bool get_image_visible(long image_id, long element_handle)
     {
         bool result = false;
         if (VALID_INDEX(element_handle, 4))
-            result = name == m_insignia_data[element_handle]->get_name();
+            result = image_id == m_insignia_data[element_handle]->get_name();
         return result;
     }
 

@@ -18,11 +18,11 @@ struct s_gpu_storage : s_gpu_storage_interface
     {
     }
 
-    virtual void layout(unsigned long vertex_stride, unsigned long element_offset);
+    virtual void initialize_layout(unsigned long vertex_stride, unsigned long element_offset);
     virtual void refresh();
-    virtual unsigned long size();
-    virtual long kind();
-    virtual unsigned long declaration_type();
+    virtual unsigned long get_size();
+    virtual long get_vertex_format();
+    virtual unsigned long get_d3d_type();
 
     void set_value(unsigned long index, const t_type &value);
 };

@@ -18,10 +18,10 @@
 // @address 0x3c5610 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_simulation_gamestate_entity_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x3c56b0 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_simulation_gamestate_entity_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x4248a8 ?apply_game_event@c_simulation_object_refresh_event_definition@@UAA_NJPBJJPBX@Z
-// @address 0x444068 ?gameworld_attachment_valid@c_simulation_map_variant_group_entity_definition@@UAA_NJ@Z
-// @address 0x4443d8 ?delete_game_entity@c_simulation_map_variant_group_entity_definition@@UAA_NJ@Z
-// @address 0x4446f0 ?build_updated_state_data@c_simulation_map_variant_group_entity_definition@@UAA_NPBUs_simulation_entity@@PAKJPAX@Z
-// @address 0x444740 ?update_game_entity@c_simulation_map_variant_group_entity_definition@@UAA_NJKJPBX@Z
+// @address 0x444068 ?gameworld_attachment_valid@c_simulation_map_variant_entity_definition@@UAA_NJ@Z
+// @address 0x4443d8 ?delete_game_entity@c_simulation_map_variant_entity_definition@@UAA_NJ@Z
+// @address 0x4446f0 ?build_updated_state_data@c_simulation_map_variant_entity_definition@@UAA_NPBUs_simulation_entity@@PAKJPAX@Z
+// @address 0x444740 ?update_game_entity@c_simulation_map_variant_entity_definition@@UAA_NJKJPBX@Z
 #include <string.h>
 #include "cache/restricted_memory_regions.h"
 #include "simulation/game_interface/simulation_game_entities.h"
@@ -217,7 +217,7 @@ bool c_simulation_object_refresh_event_definition::apply_game_event(long referen
     return result;
 }
 
-bool c_simulation_map_variant_group_entity_definition::gameworld_attachment_valid(long gamestate_index)
+bool c_simulation_map_variant_entity_definition::gameworld_attachment_valid(long gamestate_index)
 {
     bool valid = false;
     long group_index = simulation_gamestate_entity_get_object_index(gamestate_index);
@@ -226,7 +226,7 @@ bool c_simulation_map_variant_group_entity_definition::gameworld_attachment_vali
     return valid;
 }
 
-bool c_simulation_map_variant_group_entity_definition::delete_game_entity(long gamestate_index)
+bool c_simulation_map_variant_entity_definition::delete_game_entity(long gamestate_index)
 {
     bool success = false;
     if (gameworld_attachment_valid(gamestate_index))
@@ -239,7 +239,7 @@ bool c_simulation_map_variant_group_entity_definition::delete_game_entity(long g
     return success;
 }
 
-bool c_simulation_map_variant_group_entity_definition::build_updated_state_data(const s_simulation_entity *entity,
+bool c_simulation_map_variant_entity_definition::build_updated_state_data(const s_simulation_entity *entity,
     unsigned long *update_mask, long size, void *state)
 {
     long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
@@ -247,7 +247,7 @@ bool c_simulation_map_variant_group_entity_definition::build_updated_state_data(
         static_cast<s_map_variant_object_simulation_state *>(state));
 }
 
-bool c_simulation_map_variant_group_entity_definition::update_game_entity(long gamestate_index, unsigned long update_mask,
+bool c_simulation_map_variant_entity_definition::update_game_entity(long gamestate_index, unsigned long update_mask,
     long state_size, const void *state_data)
 {
     bool result = false;

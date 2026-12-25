@@ -25,7 +25,7 @@ class c_character_physics_mode_melee_datum
 public:
     __forceinline void initialize();
     __forceinline bool is_initialized() const { return ((m_flags.get_unsafe() >> 2) & 1) != 0; }
-    __forceinline long get_ticks_remaining() const { return m_time_to_target; }
+    __forceinline long get_time_to_target() const { return m_time_to_target; }
     __forceinline bool is_uber_dash() const { return (m_flags.get_unsafe() & 1) != 0; }
     __forceinline long get_exit_invisible_crouched_uber_melee_offset() const { return m_exit_invisible_crouched_uber_melee_offset; }
     __forceinline bool is_running_invisible_crouched_uber_melee() const { return (m_flags.get_unsafe() & (1 << 4)) != 0; }

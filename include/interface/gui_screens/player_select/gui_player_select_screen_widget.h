@@ -185,11 +185,19 @@ public:
     short m_medal_count;
 };
 
-// The skull lists the player-select screen offers; m_skull_states: 0 locked, 1 on, 2 off.
-class c_player_select_primary_skulls_datasource : public c_gui_ordered_data
+// The skull lists the player-select screen offers; m_skull_state: 0 locked, 1 on, 2 off.
+enum e_skull_state
+{
+    _skull_locked = 0,
+    _skull_enabled,
+    _skull_disabled,
+    k_skull_state_count
+};
+
+class c_gui_primary_skulls_data : public c_gui_ordered_data
 {
 public:
-    c_player_select_primary_skulls_datasource() { update(); }
+    c_gui_primary_skulls_data() { update(); }
     virtual void update();
     virtual void get_column_names(long *const names, long *count);
     virtual bool get_integer_value(long index, long property, long *out_value);
@@ -199,13 +207,13 @@ protected:
     virtual long get_current_item_count_internal() { return 9; }
 
 public:
-    long m_skull_states[9];
+    e_skull_state m_skull_state[9];
 };
 
-class c_player_select_secondary_skulls_datasource : public c_gui_ordered_data
+class c_gui_secondary_skulls_data : public c_gui_ordered_data
 {
 public:
-    c_player_select_secondary_skulls_datasource() { update(); }
+    c_gui_secondary_skulls_data() { update(); }
     virtual void update();
     virtual void get_column_names(long *const names, long *count);
     virtual bool get_integer_value(long index, long property, long *out_value);
@@ -215,11 +223,11 @@ protected:
     virtual long get_current_item_count_internal() { return 4; }
 
 public:
-    long m_skull_states[5];
+    e_skull_state m_skull_state[5];
 };
 
-typedef char player_select_primary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_player_select_primary_skulls_datasource) == 0x130) ? 1 : -1];
-typedef char player_select_secondary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_player_select_secondary_skulls_datasource) == 0x120) ? 1 : -1];
+typedef char player_select_primary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_gui_primary_skulls_data) == 0x130) ? 1 : -1];
+typedef char player_select_secondary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_gui_secondary_skulls_data) == 0x120) ? 1 : -1];
 
 extern "C" void player_select_actions_datasource_update_actions(c_player_select_actions_datasource *datasource);
 extern "C" void player_select_actions_datasource_set_player(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,

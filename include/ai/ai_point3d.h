@@ -33,7 +33,7 @@ public:
         location[1] = -1;
     }
 
-    __forceinline const real_point3d *get_point() const { return &m_point; }
+    __forceinline const real_point3d *point() const { return &m_point; }
     __forceinline short reference_frame() const { return location[0]; }
     __forceinline short bsp_index() const { return location[1]; }
 };

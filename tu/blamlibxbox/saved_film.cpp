@@ -27,9 +27,9 @@ struct utf8;
 // @address 0x1fec18 ?set_position@c_async_double_buffer@@QAA_NJ@Z
 // @address 0x290260 ?write_finish@c_saved_film@@AAA_NXZ
 // @address 0x947d0 ?internal_critical_section_leave@@YAXJ@Z
-// @address 0x1bd2b8 ??0c_main_crash_report_path@@QAA@XZ
-// @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
-// @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
+// @address 0x1bd2b8 ??0c_crash_report_output_path@@QAA@XZ
+// @address 0x1af320 ??0c_global_preferences_scope_lock@@QAA@XZ
+// @address 0x1af378 ??1c_global_preferences_scope_lock@@QAA@XZ
 // @address 0x1be3f8 ?find_files_start@@YAXPAUs_find_file_data@@KPBUs_file_reference@@PBD@Z
 // @address 0x1bdfe8 ?file_close@@YA_NPAUs_file_reference@@@Z
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
@@ -162,7 +162,7 @@ struct simulation_update;
 #include <new>
 // match: 0x1afa10: preserve existing optimization scope for relocated inline definitions
 #pragma optimize("t", on)
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "main/game_preferences_types.h"
 #include "main/main_crash_report.h"
 #include "saved_games/saved_film_globals.h"
@@ -170,6 +170,7 @@ struct simulation_update;
 #include <ppcintrinsics.h>
 #include "cseries/async_double_buffer.h"
 #include "saved_games/saved_film_recording_types.h"
+#include "saved_games/saved_screenshot.h"
 #include "saved_games/saved_film_recording_state.h"
 #include "memory/datum_index.h"
 #include "saved_games/saved_film_runtime_api.h"
@@ -316,26 +317,6 @@ struct s_saved_film_game_state_header
     s_saved_film_game_state_metadata metadata;
 };
 
-// TU2 (12070): the screenshot's camera, written by the capture (screenshot_to_memory), stored in a
-// new 'scnc' chunk (version 2.1, 0x170 bytes) between the content header and the 'scnd' data chunk.
-struct s_blf_chunk_saved_screenshot_camera
-{
-    s_blf_header header;
-    long dummy_data_size;
-    s_saved_camera camera;
-    long game_time;
-    long film_tick;
-};
-
-struct s_saved_film_screenshot_header
-{
-    __forceinline s_saved_film_screenshot_header() {}
-    s_blffile_saved_game_file file;
-    s_blf_chunk_saved_screenshot_camera camera;
-    s_blf_header screenshot;
-    long data_size;
-};
-
 struct s_saved_film_screenshot_chunk
 {
     s_blf_header header;
@@ -350,8 +331,6 @@ struct s_saved_film_chunk_header
 };
 
 typedef char saved_film_timer_globals_size[(sizeof(void *) != 4 || ((sizeof(s_saved_film_manager_globals) == 0x10258))) ? 1 : -1];
-typedef char saved_film_screenshot_camera_chunk_size[(sizeof(s_blf_chunk_saved_screenshot_camera) == 0x170) ? 1 : -1];
-typedef char saved_film_screenshot_header_size[(sizeof(s_saved_film_screenshot_header) == 0x2b8) ? 1 : -1];
 typedef char saved_film_screenshot_chunk_flags_offset[(offsetof(s_saved_film_screenshot_chunk, flags) == 0x10) ? 1 : -1];
 
 // match: 0x140d00: speed form keeps the plain add (size form fuses addic.)
@@ -384,7 +363,7 @@ extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void)
     long result = 0;
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
-        c_thread_globals_lock lock;
+        c_global_preferences_scope_lock lock;
         result = thread_global_preferences->primary_file.data.last_xbox_live_private_privacy_setting;
         if (get_alpha_is_internal_beta())
             result = 0;
@@ -401,11 +380,11 @@ extern template const char *c_static_string<260>::print(const char *format, ...)
 // @address 0x1bd1b8 saved_film_delete_crash_reports
 extern "C" void saved_film_delete_crash_reports(void)
 {
-    c_main_crash_report_path crash_report_path;
-    if (strlen(crash_report_path.m_folder.get_string()) != 0) {
+    c_crash_report_output_path crash_report_path;
+    if (strlen(crash_report_path.m_crash_folder_name.get_string()) != 0) {
         s_file_reference directory;
         c_static_string<260> path;
-        path.print("%s%s", crash_report_path.m_root.get_string(), crash_report_path.m_folder.get_string());
+        path.print("%s%s", crash_report_path.m_root.get_string(), crash_report_path.m_crash_folder_name.get_string());
         file_reference_create_from_path(&directory, path.get_string(), true);
         if (file_exists(&directory)) {
             s_find_file_data find_file_data;
@@ -442,7 +421,7 @@ s_saved_film_manager_globals saved_film_manager_globals;
 bool saved_film_is_recording_to_file(const s_file_reference *file)
 {
     const c_saved_film &film = saved_film_manager_globals.saved_film;
-    return film.get_mode() == 1 &&
+    return film.get_film_state() == 1 &&
         file->location == film.m_file_reference.location &&
         csstricmp(file->path, film.m_file_reference.path) == 0;
 }
@@ -574,7 +553,7 @@ extern "C" void saved_film_manager_close(void)
 extern "C" bool saved_film_manager_film_valid(long controller_index, const char *name)
 {
     bool result = false;
-    if (saved_film_manager_globals.saved_film.get_mode() == -1)
+    if (saved_film_manager_globals.saved_film.get_film_state() == -1)
     {
         result = saved_film_manager_open_film_for_reading(controller_index, name);
         saved_film_manager_close();
@@ -784,7 +763,7 @@ void saved_film_manager_notify_gamestate_load(void)
 extern "C" bool saved_film_manager_load_pending_gamestate_to_compressor(void)
 {
     bool result = false;
-    if (saved_film_manager_globals.saved_film.get_mode() == 0 && saved_film_manager_globals.gamestate_file_position != -1
+    if (saved_film_manager_globals.saved_film.get_film_state() == 0 && saved_film_manager_globals.gamestate_file_position != -1
         && game_state_globals.compressed.locked)
     {
         long position = saved_film_manager_globals.saved_film.m_async_double_buffer.get_position();
@@ -843,7 +822,7 @@ extern "C" bool saved_film_manager_can_revert(int mode)
 extern "C" void saved_film_manager_update_seeking(long tick)
 {
     game_globals_storage *game = game_globals;
-    if (game_in_progress_inline() && game_is_playback() && saved_film_manager_globals.saved_film.get_mode() == 0 && saved_film_manager_globals.seek_film_tick != -1)
+    if (game_in_progress_inline() && game_is_playback() && saved_film_manager_globals.saved_film.get_film_state() == 0 && saved_film_manager_globals.seek_film_tick != -1)
     {
         long limit = saved_film_manager_globals.seek_film_tick;
         if (tick < limit)
@@ -944,7 +923,7 @@ extern "C" bool saved_film_manager_snippets_available(void)
 {
     game_globals_storage *game = game_globals;
     bool result = false;
-    if (game_in_progress_inline() && game->options.game_playback == 1 && saved_film_manager_globals.saved_film.get_mode() == 0 && !saved_film_manager_globals.film_ended)
+    if (game_in_progress_inline() && game->options.game_playback == 1 && saved_film_manager_globals.saved_film.get_film_state() == 0 && !saved_film_manager_globals.film_ended)
         result = true;
     return result;
 }
@@ -1016,7 +995,7 @@ long c_async_double_buffer::get_position()
 bool saved_film_manager_open_film_for_reading(long controller_index, const char *name)
 {
     bool result = false;
-    if (saved_film_manager_globals.saved_film.get_mode() == -1)
+    if (saved_film_manager_globals.saved_film.get_film_state() == -1)
     {
         c_static_string<128> path;
         path.m_string[0] = 0;
@@ -1253,7 +1232,7 @@ bool saved_film_write_data(c_saved_film *film, const void *data, long size)
         // Both the initial and final header use this path. Keep the full-size
         // preflight above, and account for partial writes on each span.
         if (data == &film->m_film_header && size == k_saved_film_snapshot_header_size) {
-            return variant_layout::write_film_header(data, size, film->get_options()->multiplayer_variant,
+            return variant_layout::write_film_header(data, size, film->get_game_options()->multiplayer_variant,
                 [film](const void *bytes, long count) {
                     long written = 0;
                     film->m_async_double_buffer.write(bytes, count, &written);
@@ -2079,7 +2058,7 @@ extern "C" bool saved_film_snippet_stop_recording(void)
         long start_tick = saved_film_snippet_globals.destination_film.get_current_tick() - tick + saved_film_snippet_globals.recording_start_tick;
         if (start_tick >= 0)
         {
-            saved_film_snippet_globals.destination_film.set_snippet_start_tick(start_tick);
+            saved_film_snippet_globals.destination_film.mark_film_as_snippet(start_tick);
             saved_film_snippet_globals.recording_stop_tick = tick;
             if (saved_film_snippet_globals.destination_film.close() && saved_film_snippet_pad_camera_file_for_write_completion())
             {
@@ -2265,7 +2244,7 @@ void saved_film_manager_write_simulation_update(const simulation_update *update)
     if (simulation_globals_get()->recording_film)
     {
         bool wrote = false;
-        if (saved_film_manager_globals.saved_film.get_mode() == 1)
+        if (saved_film_manager_globals.saved_film.get_film_state() == 1)
         {
             wrote = saved_film_write_simulation_update(&saved_film_manager_globals.saved_film, update);
             if (wrote)
@@ -2379,14 +2358,14 @@ extern "C" void screenshots_uploader_update(c_screenshots_uploader *unused)
 }
 
 
-// @address 0x2c5740 saved_film_encode_screenshot_header
+// @address 0x2c5740 ?write_into_buffer@s_blf_saved_screenshot@@SAXPADJW4e_controller_index@@JPB_W2_JJPBUs_saved_camera@@@Z
 // TU2: the saved camera (0x158 bytes) goes into a new 'scnc' chunk (size 0x170, version 2.1) after the content header,
 // with the game time and the film's storage position; the header grows 0x148 -> 0x2b8.
-extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_controller_index p2, long p3, const wchar_t *p4,
-                                                    const wchar_t *p5, __int64 p6, long flags, const s_saved_camera *saved_camera)
+void s_blf_saved_screenshot::write_into_buffer(char *data, long data_size, e_controller_index controller_index, long saved_game_file_type,
+    const wchar_t *name, const wchar_t *description, __int64 size, long flags, const s_saved_camera *saved_camera)
 {
-    s_saved_film_screenshot_header header;
-    header.data_size = p1;
+    s_blf_saved_screenshot header;
+    header.data_size = data_size;
     s_saved_film_screenshot_chunk chunk;
     header.screenshot.chunk_type = 1935896164;
     header.screenshot.version_major = 1;
@@ -2396,25 +2375,25 @@ extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_control
     chunk.header.version_major = 1;
     chunk.header.version_minor = 1;
     chunk.flags = 0;
-    header.camera.header.chunk_type = 'scnc';
-    header.camera.header.chunk_size = sizeof(s_blf_chunk_saved_screenshot_camera);
-    header.camera.header.version_major = 2;
-    header.camera.header.version_minor = 1;
-    memcpy(&header.camera.camera, saved_camera, sizeof(header.camera.camera));
-    header.camera.dummy_data_size = p1;
-    header.camera.game_time = game_time_get();
-    header.camera.film_tick = saved_film_manager_globals.saved_film.m_current_tick;
-    header.screenshot.chunk_size = p1 + 16;
-    strncpy(header.file.m_start_of_file.file_type, "halo 3 saved screenshot", 32);
-    int tr31 = p1 + (int)sizeof(s_saved_film_screenshot_header);
-    header.file.m_start_of_file.file_type[31] = 0;
-    chunk.eof_offset = tr31;
-    new (&header.file.m_content_header) s_blf_chunk_content_header();
+    header.screenshot_camera.header.chunk_type = 'scnc';
+    header.screenshot_camera.header.chunk_size = sizeof(s_blf_chunk_saved_screenshot_camera);
+    header.screenshot_camera.header.version_major = 2;
+    header.screenshot_camera.header.version_minor = 1;
+    memcpy(&header.screenshot_camera.camera, saved_camera, sizeof(header.screenshot_camera.camera));
+    header.screenshot_camera.dummy_data_size = data_size;
+    header.screenshot_camera.game_time = game_time_get();
+    header.screenshot_camera.film_tick = saved_film_manager_globals.saved_film.m_current_tick;
+    header.screenshot.chunk_size = data_size + 16;
+    strncpy(header.m_start_of_file.file_type, "halo 3 saved screenshot", 32);
+    int picture_end = data_size + (int)sizeof(s_blf_saved_screenshot);
+    header.m_start_of_file.file_type[31] = 0;
+    chunk.eof_offset = picture_end;
+    new (&header.m_content_header) s_blf_chunk_content_header();
     saved_game_item_metadata_initialize_from_current_game_settings(
-        (s_saved_game_item_metadata_record *)(&header.file.m_content_header.metadata), p2, 13,
-        (const wchar_t *)p4, (const wchar_t *)p5, (__int64)p6);
-    memcpy(p0, &header, sizeof(header));
-    memcpy(p0 + tr31, &chunk, offsetof(s_saved_film_screenshot_chunk, flags) + sizeof(chunk.flags));
+        (s_saved_game_item_metadata_record *)(&header.m_content_header.metadata), controller_index, 13,
+        name, description, size);
+    memcpy(data, &header, sizeof(header));
+    memcpy(data + picture_end, &chunk, offsetof(s_saved_film_screenshot_chunk, flags) + sizeof(chunk.flags));
 }
 
 
@@ -2422,7 +2401,7 @@ extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_control
 extern "C" void saved_film_snippet_build_auto_name(long controller_index, c_static_wchar_string<16> *out_name)
 {
     const s_saved_game_item_metadata_packed *metadata = 0;
-    if (saved_film_manager_globals.saved_film.get_mode() == 0 && saved_game_metadata_is_valid(saved_film_manager_globals.saved_film.get_metadata()))
+    if (saved_film_manager_globals.saved_film.get_film_state() == 0 && saved_game_metadata_is_valid(saved_film_manager_globals.saved_film.get_metadata()))
         metadata = saved_film_manager_globals.saved_film.get_metadata();
 
     wchar_t name[16];
@@ -2445,12 +2424,12 @@ extern "C" void saved_film_snippet_build_auto_name(long controller_index, c_stat
 extern "C" void saved_film_snippet_build_auto_description(long controller_index, c_static_wchar_string<128> *out_description)
 {
     const s_saved_game_item_metadata_packed *metadata = 0;
-    long mode = saved_film_manager_globals.saved_film.get_mode();
+    long mode = saved_film_manager_globals.saved_film.get_film_state();
     if (mode == 0 && saved_game_metadata_is_valid(saved_film_manager_globals.saved_film.get_metadata()))
         metadata = saved_film_manager_globals.saved_film.get_metadata();
     const game_options *options = 0;
     if (mode == 0)
-        options = saved_film_manager_globals.saved_film.get_options();
+        options = saved_film_manager_globals.saved_film.get_game_options();
 
     wchar_t scenario_name[128];
     wchar_t text[128];

@@ -353,7 +353,7 @@ void c_user_interface_main_menu_music::change_state_update()
   int now = g_user_interface_globals.m_current_milliseconds.peek();
   if (m_last_music_state_set_time != 0)
   {
-    int delay = user_interface_main_menu_music_get_delay();
+    int delay = c_user_interface_main_menu_music::get_music_fade_time_milliseconds();
     if (now - m_last_music_state_set_time <= delay)
       return;
   }
@@ -694,7 +694,7 @@ void user_interface_initialize_for_new_map(void)
     user_interface_detect_blue_disk();
     user_interface_update_toast_position();
     if (tls_game_globals()->options.game_mode == 2)
-        network_banhammer_test_map_signature(cache_files_get_header()->signature);
+        network_banhammer_check_manifest_for_file_hash(cache_files_get_header()->signature);
     user_interface_networking_globals.start_game_when_ready = 0;
     content_catalogue_initialize_for_new_map();
 }

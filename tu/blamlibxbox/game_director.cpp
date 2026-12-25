@@ -52,7 +52,7 @@ class c_gui_list_widget;
 enum e_director_perspective;
 enum e_seat_state;
 // @address 0xaa1a0 ?director_game_desired_perspective@@YA?AW4e_director_perspective@@JPAW4e_seat_state@@@Z
-// @address 0x13abb8 director_get_scoreboard_screen
+// @address 0x13abb8 try_and_get_camera_list_screen_for_window
 // @address 0x2122d0 ?player_set_desired_respawn_player@@YAXJJ@Z
 
 
@@ -108,7 +108,7 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
 }
 
 extern "C" {
-c_gui_screen_widget *director_get_scoreboard_screen(e_window_index window_index)
+c_gui_screen_widget *try_and_get_camera_list_screen_for_window(e_window_index window_index)
 {
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(window_index, _string_id_observer_camera_list_screen);
     if (!screen)
@@ -160,7 +160,7 @@ extern "C" void director_player_switch_gui_update(c_director *director)
     long controller_index = controller_index_from_user_index(user_index);
     if (controller_index == -1)
         return;
-    c_gui_screen_widget *screen = director_get_scoreboard_screen(
+    c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(
         (e_window_index)controller_globals().controller_windows[controller_index]);
     if (!screen || screen->m_suppress_focus)
         return;
@@ -223,7 +223,7 @@ extern "C" void director_player_switch_gui_button_pressed(c_director *director)
     if (controller_index == -1)
         return;
     e_window_index window_index = (e_window_index)controller_globals().controller_windows[controller_index];
-    c_gui_screen_widget *screen = director_get_scoreboard_screen(window_index);
+    c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(window_index);
     if (!screen || game_is_playback())
         return;
     gui_widget_set_use_alternate_ambient_state(screen, true);
@@ -235,7 +235,7 @@ extern "C" void director_player_switch_gui_button_pressed(c_director *director)
 extern "C" void director_player_switch_gui_create_or_update(c_director *director)
 {
     if (tls_game_globals()->options.game_mode != 2 && tls_game_globals()->game_lost != 0) {
-        director_dispose_controller_screen(director);
+        director->player_switch_gui_destroy();
         return;
     }
     long user_index = director->m_user_index;
@@ -243,7 +243,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
     if (controller_index == -1)
         return;
     int screen_slot = controller_globals().controller_windows[controller_index];
-    c_gui_screen_widget *screen = director_get_scoreboard_screen((e_window_index)screen_slot);
+    c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window((e_window_index)screen_slot);
     if (!screen) {
         long list_name;
         if (players_get_active_user_count() > 1)
@@ -272,7 +272,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
         long controller2 = controller_index_from_user_index(user_index);
         if (controller2 != -1) {
             int screen2_slot = controller_globals().controller_windows[controller2];
-            c_gui_screen_widget *screen2 = director_get_scoreboard_screen((e_window_index)screen2_slot);
+            c_gui_screen_widget *screen2 = try_and_get_camera_list_screen_for_window((e_window_index)screen2_slot);
             if (screen2) {
                 long animation;
                 if (game_is_playback()) {
@@ -461,7 +461,7 @@ void c_game_director::update(float dt)
                 set_camera_mode(_camera_mode_first_person, changed ? 0.0f : g_camera_globals.game_director_exit_vehicle_transition_time);
             else
                 set_camera_mode(_camera_mode_following, changed ? 0.0f : g_camera_globals.game_director_enter_vehicle_transition_time);
-            director_dispose_controller_screen(this);
+            player_switch_gui_destroy();
         }
 
     }

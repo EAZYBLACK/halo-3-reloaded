@@ -794,8 +794,8 @@ template<> void t_restricted_allocation_manager<3,
 
 class c_window_manager;
 
-// @address 0x227330 player_control_is_ui_blocking_input
-extern "C" bool player_control_is_ui_blocking_input(e_controller_index controller_index, s_player_control_input *input)
+// @address 0x227330 process_user_interface_input
+extern "C" bool process_user_interface_input(e_controller_index controller_index, s_player_control_input *input)
 {
     c_gui_screen_scoreboard *scoreboard = c_gui_screen_scoreboard::get_scoreboard_screen(controller_index);
     bool suppress = scoreboard && gui_screen_scoreboard_get_is_interactive(scoreboard);
@@ -826,7 +826,7 @@ extern "C" unsigned char player_control_compute_input_inhibition(
     long user_index, e_controller_index controller_index, s_game_input_state *input_states, s_player_control_input *input)
 {
     unsigned char inhibited = tls_director_globals()->directors[user_index].get_director()->inhibits_input();
-    inhibited |= player_control_is_ui_blocking_input(controller_index, input);
+    inhibited |= process_user_interface_input(controller_index, input);
     inhibited |= main_events_pending();
     bool globals_inhibited = false;
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;

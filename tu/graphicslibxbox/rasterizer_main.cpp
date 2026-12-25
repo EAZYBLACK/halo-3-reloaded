@@ -508,7 +508,7 @@ void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_
     // 32:9) the title-safe area is that of the centred 16:9 frame, so the HUD keeps its proportions (chud lays out
     // between these bounds: chud_draw_begin) and stays in view, while the 3D view fills the screen (Hor+). A
     // narrower display (16:10, 4:3) takes the full-width 16:9 band: the widescreen HUD layouts are all laid out for 16:9,
-    // those chud_get_layout_index picks for displays narrower than about 1.54 (aspect ratio squared under 64:27: 4:3)
+    // those chud_get_current_resolution picks for displays narrower than about 1.54 (aspect ratio squared under 64:27: 4:3)
     // included, as a 16:9 picture the 360 letterboxes (one player's: 1138x640). 16:9 displays (the 360's, and 1280x720
     // ... 3840x2160) are unchanged.
     const float display_aspect_ratio = rasterizer_main_get_display_aspect_ratio();
@@ -627,8 +627,8 @@ void rasterizer_setup_targets_static_lighting_alpha_blend(bool use_second_target
 }
 
 
-// @address 0x1995b8 rasterizer_main_get_display_and_render_bounds
-void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds, rectangle2d *title_safe_bounds,
+// @address 0x1995b8 interface_get_current_display_settings
+void interface_get_current_display_settings(rectangle2d *display_bounds, rectangle2d *title_safe_bounds,
     rectangle2d *render_bounds, rectangle2d *render_title_safe_bounds)
 {
     if (display_bounds) {
@@ -2489,16 +2489,16 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
     unsigned long total = 0;
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
-        total += entry->size();
-        largest = RASTERIZER_MAIN_MAX(largest, entry->size());
+        total += entry->get_size();
+        largest = RASTERIZER_MAIN_MAX(largest, entry->get_size());
     }
     unsigned long stride = ((total + largest - 1) / largest) * largest;
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
         entry->m_gpu_buffer = owner;
-        entry->layout(stride, offset);
-        offset += entry->size();
+        entry->initialize_layout(stride, offset);
+        offset += entry->get_size();
         real_point2d size;
         size.x = (float)entry->m_stride;
         size.y = (float)entry->m_offset;
@@ -2535,7 +2535,7 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
         s_gpu_storage_interface *entry = table->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
         register_mapping->attribute = (signed char)entry->m_decl_usage;
-        register_mapping->format = entry->kind();
+        register_mapping->format = entry->get_vertex_format();
         register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
         register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
@@ -2557,8 +2557,8 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
             s_gpu_storage_interface *entry = table->entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->m_offset);
-            element->Type = entry->declaration_type();
+            element->Offset = (unsigned short)(entry->get_size() * entry->m_offset);
+            element->Type = entry->get_d3d_type();
             element->Method = 0;
             element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
             element->UsageIndex = (unsigned char)entry->m_decl_usage_index;

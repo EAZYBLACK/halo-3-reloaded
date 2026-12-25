@@ -49,7 +49,7 @@
 #include "render/render_structure_lighting.h"
 #include "render/render_view_stack_globals.h"
 
-// @address 0x1894f8 ?render_lights_submit_simple_light_draw_list_to_shader@@YAXPBMJ@Z
+// @address 0x1894f8 ?submit_light_draw_list_to_shader@c_lights_view@@SAXPBMJ@Z
 // @address 0x473900 ?render_setup@c_lights_view@@UAAXXZ
 // @address 0x473e98 ?setup_clip_planes@c_lights_view@@QAAXXZ
 // @address 0x4742c0 render_lights_insert_sorted
@@ -94,7 +94,7 @@ __forceinline real_plane3d *render_lights_transform_plane(const real_matrix4x3 *
  return out;
 }
 
-void render_lights_submit_simple_light_draw_list_to_shader(const float *lights,long count) {
+void c_lights_view::submit_light_draw_list_to_shader(const float *lights,long count) {
     int light_counts[4]={count,0,5,0};
     c_rasterizer::get_device()->SetPixelShaderConstantI(0,light_counts,1);
     float light_count_float[4];
@@ -120,7 +120,7 @@ void c_lights_view::render_setup() {
 void c_lights_view::setup_clip_planes(void) {
  c_rasterizer::get_device()->SetRenderState(D3DRS_CLIPPLANEENABLE,63);
  D3DXMATRIX player_matrix;
- memcpy(&player_matrix,&c_player_view::get_current()->get_rasterizer_projection()->projection_matrix,sizeof(player_matrix));
+ memcpy(&player_matrix,&c_player_view::get_global_player_view()->get_rasterizer_projection()->projection_matrix,sizeof(player_matrix));
  D3DXMatrixTranspose(&player_matrix, &player_matrix);
  D3DXMatrixInverse(&player_matrix, 0, &player_matrix);
  const render_projection *rasterizer=&rasterizer_projection;
@@ -137,7 +137,7 @@ void c_lights_view::setup_clip_planes(void) {
       &gel_matrix);
   transformed.distance=-transformed.distance;
   render_lights_transform_plane(&rasterizer->view_to_world,&transformed,&world);
-  render_lights_transform_plane(&c_player_view::get_current()->get_rasterizer_projection()->world_to_view,&world,&player);
+  render_lights_transform_plane(&c_player_view::get_global_player_view()->get_rasterizer_projection()->world_to_view,&world,&player);
   player.distance=-player.distance;
   D3DXPlaneTransform((D3DXPLANE *)&final_plane, (const D3DXPLANE *)&player,
       &player_matrix);
@@ -247,7 +247,7 @@ extern "C" void lights_view_submit_single_expensive_light(c_lights_view *state, 
  if(exponent<=0.0f) exponent=1.0f;
  s_simple_light *light=&state->m_local_light;
  c_lights_view::initialize_simple_light(light,position,color,intensity,radius,direction,angle,exponent,diffuse);
- render_lights_submit_simple_light_draw_list_to_shader((const float *)light,1);
+ c_lights_view::submit_light_draw_list_to_shader((const float *)light,1);
 }
 
 
@@ -503,8 +503,8 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
 }
 
 struct light_datum;
-// @address 0x17c318 render_lights_iterate_lights
-extern "C" void render_lights_iterate_lights(void *context, long unused_user_index, long view_index, long maximum, unsigned char direct,
+// @address 0x17c318 ?fade_and_process_highest_priority_visible_lights@c_lights_view@@QAAXJJJEEMP6AXHHMPAX@Z@Z
+void c_lights_view::fade_and_process_highest_priority_visible_lights(long unused_user_index, long view_index, long maximum, unsigned char direct,
     unsigned char indirect, float scale, void (*callback)(int, int, float, void *))
 {
     int count = 0;
@@ -522,9 +522,9 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
         if (render) {
             s_nondeterministic_light_data *entry = &g_nondeterministic_light_data[datum_index_to_absolute_index(id)];
             if (light_adjust_position_from_attachment_last_minute((light_datum *)light,
-                c_player_view::get_current()->get_rasterizer_camera())) {
+                c_player_view::get_global_player_view()->get_rasterizer_camera())) {
                 if (definition->flags & 0x100) {
-                    callback(id, view_index, entry->distance_fade * entry->distance_fade * scale, context);
+                    callback(id, view_index, entry->distance_fade * entry->distance_fade * scale, this);
                     --maximum;
                 } else if (render_lights_insert_sorted(id, entry->priority, values, items, &count) == -1) {
                     entry->window[view_index].fade = 0;
@@ -542,7 +542,7 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
                     &g_nondeterministic_light_data[datum_index_to_absolute_index(items[i])].window[view_index];
                 state->fade_out_pause_frames = 0;
                 state->fade = 255;
-                callback(items[i], view_index, scale, context);
+                callback(items[i], view_index, scale, this);
             }
             return;
         }
@@ -574,7 +574,7 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
             if (amount > 100)
                 amount = 100;
             float factor = entry->distance_fade * (float)(long)amount * 0.01f;
-            callback(items[i], view_index, factor * factor * scale, context);
+            callback(items[i], view_index, factor * factor * scale, this);
         }
     }
 }

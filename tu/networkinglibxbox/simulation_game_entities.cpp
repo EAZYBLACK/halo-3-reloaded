@@ -12,7 +12,7 @@
 // @address 0x3eae00 simulation_entity_delete
 // @address 0x3eb0a8 ?simulation_entity_get_gamestate_index@@YAJJ@Z
 // @address 0x3eb128 simulation_entity_is_object_entity
-// @address 0x4442e0 ?prepare_state_data_for_gameworld@c_simulation_map_variant_group_entity_definition@@UAAXKJPAX@Z
+// @address 0x4442e0 ?prepare_state_data_for_gameworld@c_simulation_map_variant_entity_definition@@UAAXKJPAX@Z
 #include <ppcintrinsics.h>
 #include "tag_files/tag_types.h"
 #include "tag_files/tag_groups.h"
@@ -202,7 +202,7 @@ extern "C" bool simulation_entity_is_object_entity(long entity_index)
     return result;
 }
 
-void c_simulation_map_variant_group_entity_definition::prepare_state_data_for_gameworld(unsigned long update_mask, long size, void *state)
+void c_simulation_map_variant_entity_definition::prepare_state_data_for_gameworld(unsigned long update_mask, long size, void *state)
 {
     s_simulation_game_entity_entry *entries = static_cast<s_simulation_game_entity_entry *>(state);
     for (long i = 0; i < 8; ++i)

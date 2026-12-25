@@ -25,7 +25,7 @@
 #include "networking/online/online_files.h"
 #include "main/game_preferences.h"
 #include "tag_files/file_reference.h"
-#include "rasterizer/xenon/rasterizer_xenon_memory_request_types.h"
+#include "rasterizer/xenon/command_buffer_cache_entry_types.h"
 #include "saved_games/buffered_file_writer_types.h"
 #include "saved_games/saved_game_files_io.h"
 #include "rasterizer/rasterizer_render_globals_types.h"
@@ -34,11 +34,11 @@
 #include "rasterizer/rasterizer_LUT_control.h"
 #include "multithreading/synchronized_value.h"
 #include "multithreading/thread_tls.h"
-#include "rasterizer/xenon/rasterizer_xenon_memory_types.h"
+#include "rasterizer/xenon/command_buffer_cache_types.h"
 #include "rasterizer/xenon/rasterizer_xenon_device_info_types.h"
 #include "bitmaps/dds_header.h"
 
-class c_rasterizer_xenon_memory;
+class c_command_buffer_cache;
 
 struct s_resolve_short_rectangle;
 
@@ -356,7 +356,7 @@ void c_rasterizer::set_DAC_LUT_curve()
 {
     D3DGAMMARAMP ramp;
     D3DPWLGAMMA pwl;
-    g_LUT_control.m_display_brightness = global_preferences_get_brightness_setting();
+    g_LUT_control.m_display_brightness = global_preferences_get_display_brightness();
     bool same = g_LUT_control.m_buffer_gamma_curve == g_last_LUT_control.m_buffer_gamma_curve &&
         g_LUT_control.m_buffer_gamma == g_last_LUT_control.m_buffer_gamma &&
         g_LUT_control.m_screen_gamma == g_last_LUT_control.m_screen_gamma &&
@@ -392,7 +392,7 @@ D3DDevice *g_command_buffer_device;
 
 
 
-c_rasterizer_xenon_memory g_rasterizer_xenon_memory;
+c_command_buffer_cache g_command_buffer_cache;
 
 
 // @address 0x83f628 g_rasterizer_xenon_device_info
@@ -546,7 +546,7 @@ static void rasterizer_xenon_main_check_live_resolution(D3DDevice *device)
     parameters.VideoScalerParameters.ScalerSourceRect.y2 = new_h;
     device->Reset(&parameters);
     rasterizer_main_recreate_surfaces_for_resize();
-    g_rasterizer_xenon_memory.reset();
+    g_command_buffer_cache.reset();
     g_last_LUT_control.m_buffer_gamma = 0.0f;
     char text[96];
     csnzprintf(text, sizeof(text), "port: rasterizer: rendering at %ldx%ld%s\n", c_rasterizer::render_globals.k_render_resolution_x,
@@ -583,7 +583,7 @@ bool c_rasterizer::initialize_device(bool, bool)
         }
     }
     Direct3D_CreateDevice(0, D3DDEVTYPE_COMMAND_BUFFER, NULL, D3DCREATE_NO_SHADER_PATCHING, NULL, &g_command_buffer_device);
-    g_rasterizer_xenon_memory.initialize();
+    g_command_buffer_cache.initialize();
     if (success)
         g_rasterizer_frame_has_ended = false;
     c_rasterizer::g_tiling_configuration = (c_rasterizer::e_tiling_configuration)-1;
@@ -843,142 +843,142 @@ extern "C" void rasterizer_setup_targets_dynamic_light(D3DSurface *render_target
 // @address 0x465988 render_state_cache_initialize_for_new_structure_bsp
 extern "C" void render_state_cache_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
 {
-    g_rasterizer_xenon_memory.reset();
+    g_command_buffer_cache.reset();
 }
 
-// @address 0x46dc30 ?initialize@c_rasterizer_xenon_memory@@QAA_NXZ
-bool c_rasterizer_xenon_memory::initialize()
+// @address 0x46dc30 ?initialize@c_command_buffer_cache@@QAA_NXZ
+bool c_command_buffer_cache::initialize()
 {
-    g_rasterizer_xenon_memory.m_runtime_buffer = ::runtime_state_malloc("", "", 0xc0000);
+    g_command_buffer_cache.m_runtime_buffer = ::runtime_state_malloc("", "", 0xc0000);
     void *physical_buffer = ::_physical_memory_malloc((memory_stage)1, (char const *)(NULL), 0x1c0000, 0, (char const *)(NULL), -1);
-    g_rasterizer_xenon_memory.m_physical_buffer = physical_buffer;
+    g_command_buffer_cache.m_physical_buffer = physical_buffer;
     if (physical_buffer)
     {
         XPhysicalProtect(physical_buffer, 0x1c0000, PAGE_READWRITE | PAGE_WRITECOMBINE);
         XQueryMemoryProtect(physical_buffer);
     }
-    g_rasterizer_xenon_memory.m_command_buffer = D3DDevice_CreateCommandBuffer(0x4000, 0);
-    return g_rasterizer_xenon_memory.m_command_buffer && g_rasterizer_xenon_memory.m_physical_buffer;
+    g_command_buffer_cache.m_command_buffer = D3DDevice_CreateCommandBuffer(0x4000, 0);
+    return g_command_buffer_cache.m_command_buffer && g_command_buffer_cache.m_physical_buffer;
 }
 
 #ifdef HALO3_64BIT
-// Backing request storage matching s_rasterizer_entry's 24-byte 64-bit layout and offsets
-// (s_rasterizer_xenon_memory_request in rasterizer_xenon_memory_request_types.h is 20 bytes
+// Backing request storage matching s_cached_command_buffer's 24-byte 64-bit layout and offsets
+// (s_command_buffer_cache_entry in command_buffer_cache_entry_types.h is 20 bytes
 // on LP64/LLP64 because `long pad;` is 4 bytes instead of an 8-byte D3DCommandBuffer *).
-typedef char rasterizer_entry_buffer_offset_64[(offsetof(s_rasterizer_entry, buffer) == 8) ? 1 : -1];
-typedef char rasterizer_entry_flags_offset_64[(offsetof(s_rasterizer_entry, flags) == 16) ? 1 : -1];
-typedef char rasterizer_entry_key_index_offset_64[(offsetof(s_rasterizer_entry, key_index) == 20) ? 1 : -1];
-typedef char rasterizer_entry_size_64[(sizeof(s_rasterizer_entry) == 24) ? 1 : -1];
-static s_rasterizer_entry g_rasterizer_requests_64[3072];
+typedef char rasterizer_entry_buffer_offset_64[(offsetof(s_cached_command_buffer, buffer) == 8) ? 1 : -1];
+typedef char rasterizer_entry_flags_offset_64[(offsetof(s_cached_command_buffer, flags) == 16) ? 1 : -1];
+typedef char rasterizer_entry_key_index_offset_64[(offsetof(s_cached_command_buffer, key_index) == 20) ? 1 : -1];
+typedef char rasterizer_entry_size_64[(sizeof(s_cached_command_buffer) == 24) ? 1 : -1];
+static s_cached_command_buffer g_command_buffer_cache_entries_64[3072];
 #endif
 
-// @address 0x46de50 ?reset@c_rasterizer_xenon_memory@@QAAXXZ
-void c_rasterizer_xenon_memory::reset()
+// @address 0x46de50 ?reset@c_command_buffer_cache@@QAAXXZ
+void c_command_buffer_cache::reset()
 {
     if (c_rasterizer::g_device)
         c_rasterizer::g_device->BlockUntilIdle();
-    g_rasterizer_xenon_memory.m_request_count = 0;
-    g_rasterizer_xenon_memory.m_stage = 0;
-    g_rasterizer_xenon_memory.m_entry_count = 0;
-    g_rasterizer_xenon_memory.runtime_offset = 0;
-    g_rasterizer_xenon_memory.physical_offset = 0;
-    g_rasterizer_xenon_memory.collision_overflow_count = 0;
-    g_rasterizer_xenon_memory.collision_count = 0;
-    g_rasterizer_xenon_memory.command_buffer_build_count = 0;
-    g_rasterizer_xenon_memory.command_buffer_invalidation_count = 0;
-    g_rasterizer_xenon_memory.command_buffer_clone_failure_count = 0;
-    g_rasterizer_xenon_memory.texture_entry_count = 0;
-    memset(g_rasterizer_xenon_memory.hash_table, 0, sizeof(g_rasterizer_xenon_memory.hash_table));
-    memset(g_rasterizer_xenon_memory.m_requests, 0, sizeof(g_rasterizer_xenon_memory.m_requests));
+    g_command_buffer_cache.m_entry_count = 0;
+    g_command_buffer_cache.m_constant_count = 0;
+    g_command_buffer_cache.m_resource_snapshot_count = 0;
+    g_command_buffer_cache.runtime_offset = 0;
+    g_command_buffer_cache.physical_offset = 0;
+    g_command_buffer_cache.collision_overflow_count = 0;
+    g_command_buffer_cache.collision_count = 0;
+    g_command_buffer_cache.command_buffer_build_count = 0;
+    g_command_buffer_cache.command_buffer_invalidation_count = 0;
+    g_command_buffer_cache.command_buffer_clone_failure_count = 0;
+    g_command_buffer_cache.texture_entry_count = 0;
+    memset(g_command_buffer_cache.hash_table, 0, sizeof(g_command_buffer_cache.hash_table));
+    memset(g_command_buffer_cache.m_entries, 0, sizeof(g_command_buffer_cache.m_entries));
 #ifdef HALO3_64BIT
-    memset(g_rasterizer_requests_64, 0, sizeof(g_rasterizer_requests_64));
+    memset(g_command_buffer_cache_entries_64, 0, sizeof(g_command_buffer_cache_entries_64));
 #endif
-    g_rasterizer_xenon_memory.m_command_buffer_flags = 16;
-    g_rasterizer_xenon_memory.m_tile_rects = NULL;
-    g_rasterizer_xenon_memory.m_tile_count = 0;
+    g_command_buffer_cache.m_command_buffer_flags = 16;
+    g_command_buffer_cache.m_tile_rects = NULL;
+    g_command_buffer_cache.m_tile_count = 0;
     if (c_rasterizer::get_is_tiling_enabled())
     {
-        g_rasterizer_xenon_memory.m_command_buffer_flags = 18;
-        g_rasterizer_xenon_memory.m_tile_count = c_rasterizer::get_tiling_settings(c_rasterizer::g_screen_resolution,
+        g_command_buffer_cache.m_command_buffer_flags = 18;
+        g_command_buffer_cache.m_tile_count = c_rasterizer::get_tiling_settings(c_rasterizer::g_screen_resolution,
         c_rasterizer::g_tiling_configuration)->k_tile_count;
-        g_rasterizer_xenon_memory.m_tile_rects = c_rasterizer::get_tiling_settings(c_rasterizer::g_screen_resolution,
+        g_command_buffer_cache.m_tile_rects = c_rasterizer::get_tiling_settings(c_rasterizer::g_screen_resolution,
         c_rasterizer::g_tiling_configuration)->k_tiling_rectangles;
     }
 }
 
-// @address 0x46dfe8 ?new_request@c_rasterizer_xenon_memory@@QAA_NPAPAUs_rasterizer_xenon_memory_request@@_KJ@Z
-bool c_rasterizer_xenon_memory::new_request(s_rasterizer_xenon_memory_request **out_request, unsigned __int64 data, long type)
+// @address 0x46dfe8 ?new_entry@c_command_buffer_cache@@QAA_NPAPAUs_command_buffer_cache_entry@@_KJ@Z
+bool c_command_buffer_cache::new_entry(s_command_buffer_cache_entry **out_entry, unsigned __int64 data, long type)
 {
     bool result = false;
-    if (g_rasterizer_xenon_memory.m_request_count < 3072)
+    if (g_command_buffer_cache.m_entry_count < 3072)
     {
 #ifdef HALO3_64BIT
-        s_rasterizer_entry *entry = &g_rasterizer_requests_64[g_rasterizer_xenon_memory.m_request_count];
-        *out_request = (s_rasterizer_xenon_memory_request *)entry;
+        s_cached_command_buffer *entry = &g_command_buffer_cache_entries_64[g_command_buffer_cache.m_entry_count];
+        *out_entry = (s_command_buffer_cache_entry *)entry;
         entry->key_low = (unsigned int)data;
         entry->key_high = (unsigned int)(data >> 32);
         entry->buffer = 0;
         entry->flags = (((unsigned int)type & 0x3fu) << 26) |
-                       (((unsigned int)g_rasterizer_xenon_memory.m_stage & 0x1fffu) << 8);
-        entry->key_index = (unsigned short)g_rasterizer_xenon_memory.m_entry_count;
+                       (((unsigned int)g_command_buffer_cache.m_constant_count & 0x1fffu) << 8);
+        entry->key_index = (unsigned short)g_command_buffer_cache.m_resource_snapshot_count;
         entry->key_count = 0;
 #else
-        *out_request = &g_rasterizer_xenon_memory.m_requests[g_rasterizer_xenon_memory.m_request_count];
-        (*out_request)->data_low = (unsigned long)data;
-        (*out_request)->data_high = (unsigned long)(data >> 32);
-        (*out_request)->type = type;
-        (*out_request)->shared_type = 0;
-        (*out_request)->unknown_flag0 = 0;
-        (*out_request)->unknown_flag1 = 0;
-        (*out_request)->unknown_bits = 0;
-        (*out_request)->stage = g_rasterizer_xenon_memory.m_stage;
-        (*out_request)->entry_count = 0;
-        (*out_request)->first_entry = (unsigned short)g_rasterizer_xenon_memory.m_entry_count;
+        *out_entry = &g_command_buffer_cache.m_entries[g_command_buffer_cache.m_entry_count];
+        (*out_entry)->key_low = (unsigned long)data;
+        (*out_entry)->key_high = (unsigned long)(data >> 32);
+        (*out_entry)->entry_point = type;
+        (*out_entry)->state = 0;
+        (*out_entry)->has_extern_textures = 0;
+        (*out_entry)->has_volatile_parameters = 0;
+        (*out_entry)->constant_count = 0;
+        (*out_entry)->first_constant = g_command_buffer_cache.m_constant_count;
+        (*out_entry)->resource_snapshot_count = 0;
+        (*out_entry)->first_resource_snapshot = (unsigned short)g_command_buffer_cache.m_resource_snapshot_count;
 #endif
-        g_rasterizer_xenon_memory.m_request_count++;
+        g_command_buffer_cache.m_entry_count++;
         result = true;
     }
     return result;
 }
 
-// @address 0x46e0d8 ?new_entry@c_rasterizer_xenon_memory@@QAAPAUs_rasterizer_xenon_memory_entry@@PAUs_rasterizer_xenon_memory_request@@@Z
-s_rasterizer_xenon_memory_entry *c_rasterizer_xenon_memory::new_entry(s_rasterizer_xenon_memory_request *request)
+// @address 0x46e0d8 ?new_resource_snapshot@c_command_buffer_cache@@QAAPAUs_command_buffer_resource_snapshot@@PAUs_command_buffer_cache_entry@@@Z
+s_command_buffer_resource_snapshot *c_command_buffer_cache::new_resource_snapshot(s_command_buffer_cache_entry *request)
 {
-    s_rasterizer_xenon_memory_entry *entry = NULL;
+    s_command_buffer_resource_snapshot *entry = NULL;
 #ifdef HALO3_64BIT
-    s_rasterizer_entry *cached = (s_rasterizer_entry *)request;
+    s_cached_command_buffer *cached = (s_cached_command_buffer *)request;
     if (((cached->flags >> 23) & 7u) == 0)
     {
         long entry_index = -1;
-        if (g_rasterizer_xenon_memory.m_entry_count < 12288)
-            entry_index = g_rasterizer_xenon_memory.m_entry_count++;
+        if (g_command_buffer_cache.m_resource_snapshot_count < 12288)
+            entry_index = g_command_buffer_cache.m_resource_snapshot_count++;
         if (entry_index != -1)
         {
             cached->key_count++;
-            entry = &g_rasterizer_xenon_memory.m_entries[entry_index];
+            entry = &g_command_buffer_cache.m_resource_snapshots[entry_index];
         }
     }
     else
     {
-        long entry_index = cached->key_index + g_rasterizer_xenon_memory.m_shared_entry_count++;
-        entry = &g_rasterizer_xenon_memory.m_entries[entry_index];
+        long entry_index = cached->key_index + g_command_buffer_cache.m_recorded_snapshot_count++;
+        entry = &g_command_buffer_cache.m_resource_snapshots[entry_index];
     }
 #else
-    if (!request->shared_type)
+    if (!request->state)
     {
         long entry_index = -1;
-        if (g_rasterizer_xenon_memory.m_entry_count < 12288)
-            entry_index = g_rasterizer_xenon_memory.m_entry_count++;
+        if (g_command_buffer_cache.m_resource_snapshot_count < 12288)
+            entry_index = g_command_buffer_cache.m_resource_snapshot_count++;
         if (entry_index != -1)
         {
-            request->entry_count++;
-            entry = &g_rasterizer_xenon_memory.m_entries[entry_index];
+            request->resource_snapshot_count++;
+            entry = &g_command_buffer_cache.m_resource_snapshots[entry_index];
         }
     }
     else
     {
-        long entry_index = request->first_entry + g_rasterizer_xenon_memory.m_shared_entry_count++;
-        entry = &g_rasterizer_xenon_memory.m_entries[entry_index];
+        long entry_index = request->first_resource_snapshot + g_command_buffer_cache.m_recorded_snapshot_count++;
+        entry = &g_command_buffer_cache.m_resource_snapshots[entry_index];
     }
 #endif
     return entry;
@@ -986,18 +986,18 @@ s_rasterizer_xenon_memory_entry *c_rasterizer_xenon_memory::new_entry(s_rasteriz
 
 static const unsigned char rasterizer_xenon_main_mask_bits[8] = { 52, 52, 53, 27, 27, 27, 27, 23 };
 
-// @address 0x46dd10 rasterizer_xenon_memory_initialize_masks
-extern "C" void rasterizer_xenon_memory_initialize_masks(c_rasterizer_xenon_memory *)
+// @address 0x46dd10 ?initialize_masks@c_command_buffer_cache@@QAAXXZ
+void c_command_buffer_cache::initialize_masks()
 {
-    g_rasterizer_xenon_memory.vertex_constant_mask.words[0] = 0;
-    memset(&g_rasterizer_xenon_memory.vertex_constant_mask.words[1], 0, sizeof(s_rasterizer_xenon_mask) - sizeof(unsigned __int64));
-    g_rasterizer_xenon_memory.pixel_constant_masks[1].words[0] = 0;
-    memset(&g_rasterizer_xenon_memory.pixel_constant_masks[1].words[1], 0, sizeof(s_rasterizer_xenon_mask) - sizeof(unsigned __int64));
-    g_rasterizer_xenon_memory.pixel_constant_masks[0].words[0] = 0;
-    memset(&g_rasterizer_xenon_memory.pixel_constant_masks[0].words[1], 0, sizeof(s_rasterizer_xenon_mask) - sizeof(unsigned __int64));
-    s_rasterizer_xenon_mask *mask_a = &g_rasterizer_xenon_memory.pixel_constant_masks[0];
-    s_rasterizer_xenon_mask *mask_b = &g_rasterizer_xenon_memory.pixel_constant_masks[1];
-    s_rasterizer_xenon_mask *mask_c = &g_rasterizer_xenon_memory.vertex_constant_mask;
+    g_command_buffer_cache.vertex_constant_mask.words[0] = 0;
+    memset(&g_command_buffer_cache.vertex_constant_mask.words[1], 0, sizeof(s_rasterizer_xenon_mask) - sizeof(unsigned __int64));
+    g_command_buffer_cache.pixel_constant_masks[1].words[0] = 0;
+    memset(&g_command_buffer_cache.pixel_constant_masks[1].words[1], 0, sizeof(s_rasterizer_xenon_mask) - sizeof(unsigned __int64));
+    g_command_buffer_cache.pixel_constant_masks[0].words[0] = 0;
+    memset(&g_command_buffer_cache.pixel_constant_masks[0].words[1], 0, sizeof(s_rasterizer_xenon_mask) - sizeof(unsigned __int64));
+    s_rasterizer_xenon_mask *mask_a = &g_command_buffer_cache.pixel_constant_masks[0];
+    s_rasterizer_xenon_mask *mask_b = &g_command_buffer_cache.pixel_constant_masks[1];
+    s_rasterizer_xenon_mask *mask_c = &g_command_buffer_cache.vertex_constant_mask;
     for (long index = 0; index < 8; index++)
         mask_b->words[0] |= 1ui64 << rasterizer_xenon_main_mask_bits[index];
     for (long index = 0; index < 25; index++)
@@ -1008,11 +1008,11 @@ extern "C" void rasterizer_xenon_memory_initialize_masks(c_rasterizer_xenon_memo
         mask_c->words[0] |= 1ui64 << index;
 }
 
-// @address 0x46dad8 ??0c_rasterizer_xenon_memory@@QAA@XZ
-c_rasterizer_xenon_memory::c_rasterizer_xenon_memory()
+// @address 0x46dad8 ??0c_command_buffer_cache@@QAA@XZ
+c_command_buffer_cache::c_command_buffer_cache()
 {
     // match: 0x46dad8: this constructor initializes the global singleton.
-    __assume(this == &g_rasterizer_xenon_memory);
+    __assume(this == &g_command_buffer_cache);
     m_runtime_buffer = NULL;
     m_physical_buffer = NULL;
     m_command_buffer = NULL;
@@ -1033,7 +1033,7 @@ c_rasterizer_xenon_memory::c_rasterizer_xenon_memory()
     opaque_state.m_Mask[3] = -2;
     transparent_state.m_Mask[2] = -0x1e0408;
     opaque_state.m_Mask[2] = -0x1e0001;
-    rasterizer_xenon_memory_initialize_masks(this);
+    initialize_masks();
     reset();
 }
 

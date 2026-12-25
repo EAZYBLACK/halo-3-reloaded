@@ -31,8 +31,8 @@ private:
 public:
     __forceinline void register_view(long view_index, c_replication_entity_manager_view *view);
     void reset();
-    static void replication_entity_manager_view_notify_delete_remote_entity(c_replication_entity_manager *, long, bool);
-    static void replication_entity_manager_view_process_creation(c_replication_entity_manager *, long, long, unsigned long, long,
+    static void notify_delete_remote_entity(c_replication_entity_manager *, long, bool);
+    static void process_creation(c_replication_entity_manager *, long, long, unsigned long, long,
         s_replication_allocation_block *);
     long create_local_entity();
     void delete_local_entity(long entity_index);

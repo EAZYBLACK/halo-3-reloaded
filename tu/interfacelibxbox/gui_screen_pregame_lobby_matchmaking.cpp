@@ -50,7 +50,7 @@ struct s_hopper_information;
 // @address 0x49e790 ?get_magic_string@c_magic_string_game_tag_parser@@UAA_NPA_WJ@Z
 // @address 0x4ac720 ?network_squad_session_get_hopper@@YAGXZ
 // @address 0x197538 ?print@?$c_static_wchar_string@$0BAA@@@QAAPB_WPB_WZZ
-// @address 0x4dd7b0 ?get_start_status_text@c_gui_screen_pregame_lobby_matchmaking@@UAAJ_N@Z
+// @address 0x4dd7b0 ?get_options_button_name@c_gui_screen_pregame_lobby_matchmaking@@UAAJ_N@Z
 // @address 0x4dd7d0 ?get_lobby_header@c_gui_screen_pregame_lobby_matchmaking@@UAAJXZ
 // @address 0x4dd7e0 ?get_lobby_title@c_gui_screen_pregame_lobby_matchmaking@@UAAJXZ
 // @address 0x4dd7f0 ?get_start_button_name@c_gui_screen_pregame_lobby_matchmaking@@UAAJXZ
@@ -98,7 +98,7 @@ struct s_hopper_information;
 
 
 
-long c_gui_screen_pregame_lobby_matchmaking::get_start_status_text(bool is_leader)
+long c_gui_screen_pregame_lobby_matchmaking::get_options_button_name(bool is_leader)
 {
     return is_leader ? 0x102c0 : 0x102c5;
 }
@@ -275,7 +275,7 @@ template<> c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics>
 {
     m_last_chunk_data = 0;
     m_last_data_length = 0;
-    m_last_attempt_index = m_downloader.get_retry_count();
+    m_last_attempt_index = m_downloader.get_attempt_index();
 }
 
 

@@ -15515,7 +15515,7 @@ bool xe_reflection_fill(const s_port_vk_draw *draw, bool two, xe_system *sys)
         if (entry != 0 && entry->reflection != 0 && g_reflections[entry->reflection - 1u].distances != 0)
             maps[i] = &g_reflections[entry->reflection - 1u];
     }
-    // Pixel shaders with both maps mix them by c15 (render_method_submit_set_lightmap_texture): first * c15 +
+    // Pixel shaders with both maps mix them by c15 (render_method_submit_dynamic_cubemap): first * c15 +
     // second * (1 - c15). Nothing is followed for the one that does not show.
     if (two && g_shadows.pixel_float != 0) {
         const float *blend = g_shadows.pixel_float + 4 * 15;

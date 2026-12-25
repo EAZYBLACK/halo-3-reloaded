@@ -17,6 +17,5 @@ struct s_simple_light {
 };
 typedef char simple_light_size_check[(sizeof(s_simple_light) == 80) ? 1 : -1];
 
-void render_lights_submit_simple_light_draw_list_to_shader(const float *lights, long count);
 
 #endif

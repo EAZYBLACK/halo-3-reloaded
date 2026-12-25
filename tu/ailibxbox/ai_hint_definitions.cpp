@@ -813,7 +813,7 @@ bool ai_hint_get_jump_maneuver_point(pathfinding_data *data, pathfinding_hint_da
             real_point3d destination_end;
             c_sector_ref destination_sector;
             short destination_reference_frame;
-            if (ai_hint_get_jump_destination_rail(sector.m_bsp_index, jump, point->get_point(),
+            if (ai_hint_get_jump_destination_rail(sector.m_bsp_index, jump, point->point(),
                 &destination_start, &destination_end, &destination_sector, &destination_reference_frame))
             {
                 const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&((pathfinding_data *)data)->sector_vertices, hint->jump.vertex1, real_point3d);
@@ -831,7 +831,7 @@ bool ai_hint_get_jump_maneuver_point(pathfinding_data *data, pathfinding_hint_da
                         if (destination_length > 0.0f)
                         {
                             float inverse_length = 1.0f / length;
-                            float t = (ai_hint_definitions_rail_dot(&direction, point->get_point())
+                            float t = (ai_hint_definitions_rail_dot(&direction, point->point())
                                 - ai_hint_definitions_rail_dot(&direction, start)) * inverse_length;
                             if (length > 2.0f * radius)
                                 t = PIN(t, inverse_length * radius, 1.0f - inverse_length * radius);

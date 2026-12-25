@@ -986,8 +986,8 @@ extern "C" unsigned char chud_should_draw_screen_saved_film(int user_index)
 // 0x472440
 
 struct D3DDevice;
-// @address 0x140e80 chud_get_layout_index
-extern "C" long chud_get_layout_index(long user_index)
+// @address 0x140e80 chud_get_current_resolution
+extern "C" long chud_get_current_resolution(long user_index)
 {
     bool widescreen = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     long player_count = players_get_active_user_count();
@@ -2828,14 +2828,14 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
 
     if (!hud_changed)
     {
-        if (!update_data->has_primary_weapons() || update_data->zoom_level != -1 || !m_flags[1])
+        if (!update_data->has_primary_and_backpack_weapons() || update_data->zoom_level != -1 || !m_flags[1])
             hud_changed = true;
     }
     update_data->suppress_weapon_swap_animations = hud_changed;
-    m_flags[1] = update_data->has_primary_weapons();
+    m_flags[1] = update_data->has_primary_and_backpack_weapons();
     if (display->campaign_objective_timer > 0)
         display->campaign_objective_timer--;
-    display->thread_safe_current_resolution = chud_get_layout_index(user_index);
+    display->thread_safe_current_resolution = chud_get_current_resolution(user_index);
 }
 
 static __forceinline unsigned long chud_game_campaign_skulls()
@@ -3001,8 +3001,8 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
             while (iterator.next())
             {
                 long index = iterator.get_index();
-                s_metagame_state *owner_slot = campaign_metagame_try_and_get_owner_slot(g_campaign_metagame_runtime_globals, index, 1);
-                s_campaign_metagame_player_slot *player_slot = campaign_metagame_try_and_get_player_slot(&g_campaign_metagame_runtime_globals_secondary, index, 1);
+                s_metagame_state *owner_slot = template_metagame_state_get(g_campaign_metagame_runtime_globals, index, 1);
+                s_metagame_state_secondary *player_slot = template_metagame_state_get(&g_campaign_metagame_runtime_globals_secondary, index, 1);
                 long slot;
                 if (index == player_index)
                     slot = 0;
@@ -3353,15 +3353,15 @@ float c_chud_update_user_data::evaluate_external_input(long input_type, long wea
 extern "C" void curved_hud_test_transform_simple(c_curved_hud_test *data, float first, float second, real_point2d *point)
 {
     real_vector3d first_direction;
-    vectors_interpolate_toward(&data->m_basis[0].xyz, &data->m_basis[1].xyz,
+    normals_interpolate_experiment(&data->m_basis[0].xyz, &data->m_basis[1].xyz,
         first,
         &first_direction);
     real_vector3d second_direction;
-    vectors_interpolate_toward(&data->m_basis[3].xyz, &data->m_basis[2].xyz,
+    normals_interpolate_experiment(&data->m_basis[3].xyz, &data->m_basis[2].xyz,
         first,
         &second_direction);
     real_vector3d direction;
-    vectors_interpolate_toward(&first_direction, &second_direction, second, &direction);
+    normals_interpolate_experiment(&first_direction, &second_direction, second, &direction);
     normalize3d(&direction);
     float distance = data->m_offset_z;
     float y_scale = data->m_projection_scale.j;
@@ -4342,7 +4342,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long last_unit
     case 2: active_flags[1] |= 4; break;
     }
     chud_bit_flag_set(active_flags[0], 15, chud_game_session_active() && game_globals->options.game_playback != 0);
-    active_flags[3] |= FLAG(chud_get_layout_index(user_index));
+    active_flags[3] |= FLAG(chud_get_current_resolution(user_index));
     if (player->unit_index != -1 && game_engine_is_player_in_edit_mode(this->player_index, 0, 0))
         active_flags[6] |= FLAG(m_game_engine_state.crosshair_state) | 0x10;
 
@@ -4379,7 +4379,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long last_unit
     game_globals_storage *game = game_globals;
     float motion_tracker_range;
     if (game->options.game_mode == 2)
-        motion_tracker_range = player->player_traits.m_sensors.get_motion_tracker_range();
+        motion_tracker_range = player->player_traits.m_sensors.get_motion_tracker_range_meters();
     else
         motion_tracker_range = 25.0f;
     motion_sensor_range = motion_tracker_range;
@@ -4653,7 +4653,7 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
 
     s_chud_shared_persistent_user_data *persistent_user_data =
         &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
-    const c_player_view *view = c_player_view::get_current();
+    const c_player_view *view = c_player_view::get_global_player_view();
     const render_camera *rasterizer_camera = view->get_rasterizer_camera();
 
     g_chud_draw_globals.user_index = user_index;

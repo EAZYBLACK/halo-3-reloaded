@@ -27,7 +27,7 @@ struct s_screenshot_capture_storage
     short height;
     short rows_per_block;
     // TU2 (12070): filled by the screenshot capture (screenshot_to_memory) and written into the screenshot
-    // file as the new 'scnc' chunk (saved_film_encode_screenshot_header).
+    // file as the new 'scnc' chunk (s_blf_saved_screenshot::write_into_buffer).
     s_saved_camera saved_camera;
     c_synchronized_long lock;
 };

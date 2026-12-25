@@ -1494,7 +1494,7 @@ extern "C" void chud_get_crosshair_screen_position(long user_index, real_point2d
     real_point3d point;
     point.x = 0.0f;
     s_observer_globals *observer_globals = g_observer_globals;
-    c_player_view *view = c_player_view::get_current();
+    c_player_view *view = c_player_view::get_global_player_view();
     point.z = -1.0f;
     // match: 0x4b7c50: without __restrict the window_pixel_bounds halfword loads at 0x34/0x36 swap order and the two subtracts swap operands
     render_camera * __restrict camera = &view->rasterizer_camera;
@@ -1835,7 +1835,7 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw, real_matrix4x3 *
 void chud_geometry_build_transform(s_widget_geometry *geometry, real_matrix4x3 *matrix)
 {
     real_matrix3x3 rotation;
-    matrix3x3_rotation_from_angles(&rotation, geometry->widget_orientation.yaw, geometry->widget_orientation.pitch, geometry->widget_orientation.roll);
+    matrix3x3_from_angles(&rotation, geometry->widget_orientation.yaw, geometry->widget_orientation.pitch, geometry->widget_orientation.roll);
     matrix->forward = (*global_identity4x3).forward;
     matrix->left = (*global_identity4x3).left;
     matrix->up = (*global_identity4x3).up;
@@ -2525,7 +2525,7 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
 {
     bool result = true;
     bool use_widget_transform = false;
-    c_player_view *view = c_player_view::get_current();
+    c_player_view *view = c_player_view::get_global_player_view();
     render_camera *camera = &view->rasterizer_camera;
     render_projection *projection = &view->rasterizer_projection;
     real_vector3d forward = (*global_identity4x3).forward;
@@ -2776,7 +2776,7 @@ extern "C" void chud_point_tracker_prepare_for_draw(c_chud_point_tracker *tracke
 {
     if (!tracker->m_active)
         return;
-    c_player_view *view = c_player_view::get_current();
+    c_player_view *view = c_player_view::get_global_player_view();
     render_camera *camera = &view->rasterizer_camera;
     render_projection *projection = &view->rasterizer_projection;
     real_euler_angles2d *reference = chud_draw_view_reference_get(view->view_index);
@@ -3498,7 +3498,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
 {
     bool result = true;
     bool use_widget_transform = false;
-    c_player_view *view = c_player_view::get_current();
+    c_player_view *view = c_player_view::get_global_player_view();
     render_camera *camera = &view->rasterizer_camera;
     render_projection *projection = &view->rasterizer_projection;
     real_vector3d forward = global_identity4x3->forward;

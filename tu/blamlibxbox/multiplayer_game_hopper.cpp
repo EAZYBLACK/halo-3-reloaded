@@ -533,7 +533,7 @@ long multiplayer_game_hopper_compute_skill_match_delta(long index)
 // rank and grade (the host's calculated statistics, 0 when not valid) and the rank in the player's current playlist:
 // the playlist's experience pair (TU2 carries it in displayed_statistics.hopper_experience_base/hopper_experience_penalty, see
 // network_leaderboard_build_user_stats) ranked against the second rank tables, capped by the global highest skill.
-// Called by c_spartan_program_handler::update_player_state, gui_screen_in_progress_update_player_display and the player select
+// Called by c_spartan_program_handler::update_player_state, c_gui_spartan_milestone::update_player_strip and the player select
 // and start menu statistics displays.
 // @address 0x2b8cb8 multiplayer_game_hopper_compute_player_experience_rank_and_grade
 extern "C" void multiplayer_game_hopper_compute_player_experience_rank_and_grade(const s_player_configuration *player,

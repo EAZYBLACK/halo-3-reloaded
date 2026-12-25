@@ -19,7 +19,7 @@ extern "C" bool gui_screen_widget_handle_controller_alt_stick_attempt(c_gui_scre
 extern "C" c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);
 extern "C" c_gui_list_widget *gui_widget_get_parent_list(c_gui_widget *widget);
 extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, long type);
-extern "C" void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds,
+extern "C" void interface_get_current_display_settings(rectangle2d *display_bounds,
     rectangle2d *title_safe_bounds, rectangle2d *render_bounds,
     rectangle2d *render_title_safe_bounds);
 extern "C" c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool require_valid);
@@ -28,7 +28,7 @@ extern "C" {
 extern const wchar_t k_focused_item_tag_text[];
 bool parse_xml_display_setting_description(void *context, wchar_t *buffer, long buffer_length);
 int global_preferences_get_subtitle_setting(c_player_profile_interface *profile);
-int global_preferences_get_brightness_setting(void);
+int global_preferences_get_display_brightness(void);
 }
 
 #endif

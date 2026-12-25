@@ -23,7 +23,7 @@ class c_dynamic_cubemap_sample
 public:
     static long get_cluster_cubemap_index(s_cluster_reference cluster_reference);
     bool search_for_cubemap_sample_in_cluster(s_cluster_reference cluster_reference, const real_point3d *point, float tolerance);
-    bool update(const real_point3d *current_position, float blend);
+    bool search_for_cubemap_sample(const real_point3d *current_position, float blend);
 
     void set_defaults()
     {

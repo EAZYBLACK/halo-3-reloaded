@@ -544,8 +544,8 @@ c_rasterizer::e_surface c_screen_postprocess::blur_display(float sigma_x, float 
 {
     if (c_rasterizer::get_render_target(0) == (c_rasterizer::e_surface)1) {
         long surface = 20;
-        if (c_player_view::get_current() != 0) {
-            long view_surface = c_player_view::get_current()->window_type;
+        if (c_player_view::get_global_player_view() != 0) {
+            long view_surface = c_player_view::get_global_player_view()->window_type;
             if (view_surface != 0)
                 surface = view_surface;
         }
@@ -1196,11 +1196,10 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
 {
     const render_projection *projection = &player_view->rasterizer_projection;
     const render_camera *camera = &player_view->rasterizer_camera;
-    s_main_render_view_layout layout;
-    main_render_get_view_layout(&layout);
+    c_player_render_camera_iterator camera_iterator;
     const unsigned long &motion_blur_enabled = g_motion_blur_enabled;
     bool motion_blur = motion_blur_enabled && (!cinematic_in_progress_inline() || g_rasterizer_game_states->cinematic_motion_blur) &&
-        !screenshot_globals_get()->in_progress && layout.window_count <= g_motion_blur_max_viewport_count;
+        !screenshot_globals_get()->in_progress && camera_iterator.get_window_count() <= g_motion_blur_max_viewport_count;
     if (motion_blur)
     {
         real_vector3d delta;

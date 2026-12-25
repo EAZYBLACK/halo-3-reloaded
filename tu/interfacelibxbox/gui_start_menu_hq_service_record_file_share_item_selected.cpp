@@ -773,7 +773,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
         {
             bool found = false;
             XONLINE_FRIEND record;
-            unsigned long count = m_find_friend_task.get_friend_count();
+            unsigned long count = m_find_friend_task.get_friends_count();
             for (unsigned long index = 0; index < count; ++index)
             {
                 record = *m_find_friend_task.get_friend(index);

@@ -49,7 +49,7 @@ public:
     virtual void build_simulation_baseline(long state_data_size, void *state_data) const;
     virtual void build_simulation_update(unsigned long *update_mask, long state_data_size, void *state_data) const;
     virtual bool apply_simulation_update(unsigned long update_mask, long state_data_size, const void *state_data) const;
-    virtual bool leader_event_lead_enabled() const;
+    virtual bool enable_tied_leader_messages() const;
     virtual void emit_game_start_event(long player_index) const;
 };
 

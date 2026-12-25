@@ -684,9 +684,9 @@ static __forceinline real_plane3d *render_objects_static_lighting_copy_plane(con
     return result;
 }
 
-// @address 0x173540 render_objects_add_transparent_element
+// @address 0x173540 ?add_element@c_transparency_renderer@@SA_NPBTreal_point3d@@PBUreal_plane3d@@MW4e_transparent_sort_layer@@P6AXPBXJ@Z3JM@Z
 // match: 0x173540: noalias declaration preserves caller live registers
-extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const real_point3d *point, const
+__declspec(noalias) bool c_transparency_renderer::add_element(const real_point3d *point, const
     real_plane3d *plane,
     float bias, e_transparent_sort_layer sort_layer, void (*callback)(const void *, long),
     const void *context, long user, float radius)
@@ -899,8 +899,8 @@ extern "C" long render_objects_sample_effect_lightprobe(long p0, long object_ind
     return (0 != ok) << 1;
 }
 
-// @address 0x596718 render_objects_get_sky_lightprobe
-extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_sample *info)
+// @address 0x596718 lights_sky_lighting_at_point_new
+extern "C" long lights_sky_lighting_at_point_new(long object_index, s_geometry_sample *info)
 {
     long result = 2;
     s_location location;
@@ -970,8 +970,8 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
     return result;
 }
 
-// @address 0x16c678 ?update@c_dynamic_cubemap_sample@@QAA_NPBTreal_point3d@@M@Z
-bool c_dynamic_cubemap_sample::update(const real_point3d *current_position, float /*blend*/)
+// @address 0x16c678 ?search_for_cubemap_sample@c_dynamic_cubemap_sample@@QAA_NPBTreal_point3d@@M@Z
+bool c_dynamic_cubemap_sample::search_for_cubemap_sample(const real_point3d *current_position, float /*blend*/)
 {
     bool result = false;
     if (m_blend_factor >= 1.0f)
@@ -1149,7 +1149,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
     {
         result = &g_fallback_render_lighting;
         lights_prepare_for_object_static_new(ultimate_parent_index, 1, &g_fallback_render_lighting.lightprobe_sample, 0);
-        g_fallback_render_lighting.cubemap_state.update(&object->bounding_center, 0.1f);
+        g_fallback_render_lighting.cubemap_state.search_for_cubemap_sample(&object->bounding_center, 0.1f);
     }
     if ((object->flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0)
         cinematic_sh_lighting_interface_apply_cinematic_lighting(object_index, result);
@@ -1292,7 +1292,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
         }
     } else {
         float projected_radius = render_projection_sphere_diameter_in_pixels(
-            &c_player_view::get_current()->m_render_projection, &object->bounding_center, bounding_radius);
+            &c_player_view::get_global_player_view()->m_render_projection, &object->bounding_center, bounding_radius);
 #if !defined(_XBOX) || defined(__clang__)
         projected_radius *= draw_distance_scale;
 #endif
@@ -1336,7 +1336,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
     fade[0] = 0;
     fade[2] = 0;
     fade[1] = 0;
-    c_player_view *view = c_player_view::get_current();
+    c_player_view *view = c_player_view::get_global_player_view();
     if (view != 0)
     {
         const render_camera *camera = view->get_rasterizer_camera();
@@ -1665,7 +1665,7 @@ long c_visibility_collection::add_root_object(long object_index, const real_poin
         float screen_pixels = 1280.0f;
         if (calculate_lod)
         {
-            c_player_view *view = c_player_view::get_current();
+            c_player_view *view = c_player_view::get_global_player_view();
             if (view)
             {
                 screen_pixels = render_projection_sphere_diameter_in_pixels(&view->m_render_projection, object_center,
@@ -1737,7 +1737,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
     // match: 0x16ca78: const reference binding preserves temporary lifetime
     const unsigned char &effects_only = (unsigned char)effects_only_value;
     if (sky_only)
-        return render_objects_static_lighting_sample_sky(render_objects_get_sky_lightprobe, object_index, sample);
+        return render_objects_static_lighting_sample_sky(lights_sky_lighting_at_point_new, object_index, sample);
 
     bool sampled = false;
     const scenario *scenario_definition =
@@ -1852,7 +1852,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         }
         if ((unsigned char)needs_fallback && !(unlit && (unsigned char)unused))
         {
-            if (render_objects_get_sky_lightprobe(object_index,  sample) == 0)
+            if (lights_sky_lighting_at_point_new(object_index,  sample) == 0)
                 needs_fallback = false;
         }
         return !(unsigned char)needs_fallback;
@@ -1994,7 +1994,7 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
             snap = true;
         if (refresh_sample)
         {
-            state->render_info.cubemap_state.update(&object->bounding_center,
+            state->render_info.cubemap_state.search_for_cubemap_sample(&object->bounding_center,
                 k_render_objects_static_lighting_refresh_cubemap_rate);
             state->refresh_frame_index = c_render_globals::get_frame_index();
             if (lights_prepare_for_object_static_new(object_index, invalid, &state->target_sample, state->valid_lighting))

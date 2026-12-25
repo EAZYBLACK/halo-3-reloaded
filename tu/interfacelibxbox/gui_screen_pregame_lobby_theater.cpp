@@ -68,8 +68,8 @@ const wchar_t k_theater_film_duration_tag[] = {
 }
 // @rdata-end
 
-// @address 0x4ded08 ?get_start_status_text@c_gui_screen_pregame_lobby_theater@@UAAJ_N@Z
-long c_gui_screen_pregame_lobby_theater::get_start_status_text(bool is_leader)
+// @address 0x4ded08 ?get_options_button_name@c_gui_screen_pregame_lobby_theater@@UAAJ_N@Z
+long c_gui_screen_pregame_lobby_theater::get_options_button_name(bool is_leader)
 {
     if (is_leader)
         return _pregame_lobby_theater_string_options_leader_theater;

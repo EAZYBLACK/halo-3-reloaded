@@ -108,8 +108,6 @@ public:
 #endif
 
 private:
-    friend bool render_objects_add_transparent_element(const real_point3d *point, const real_plane3d *plane, float bias,
-        e_transparent_sort_layer sort_layer, void (*callback)(const void *, long), const void *context, long user, float radius);
     friend void render_player_view_find_transparent_boundary(void *buffer, unsigned short first, unsigned short last,
         unsigned short *boundary);
     friend void render_player_view_sort_transparents();
@@ -120,6 +118,7 @@ private:
 public:
     static long plane_location_testing(unsigned short index_a, unsigned short index_b);
     static void sort_plane_and_point(void *buffer, unsigned short first, unsigned short last, unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth);
+    static __declspec(noalias) bool add_element(const real_point3d *point, const real_plane3d *plane, float bias, e_transparent_sort_layer sort_layer, void (*callback)(const void *, long), const void *context, long user, float radius);
 private:
     friend class c_texture_camera_view;
 

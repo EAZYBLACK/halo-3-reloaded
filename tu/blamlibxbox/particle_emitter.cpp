@@ -324,7 +324,7 @@ const real_point3d *c_particle_emitter::get_position_world(
         return point;
     } else if ((bool)((particle_system->m_flags >> 7) & 1)) {
         *point = m_matrix.position;
-        sum_points3d(point, &c_player_view::get_current()->rasterizer_camera.position, point);
+        sum_points3d(point, &c_player_view::get_global_player_view()->rasterizer_camera.position, point);
         return point;
     } else {
         return emitter_position;

@@ -5,7 +5,7 @@
 #include "interface/gui_screen_widget_text.h"
 #include "saved_games/saved_game_files.h"
 #include "saved_games/campaign_autosave.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "cseries/crt_xdk.h"
 #include "shell/shell.h"
 #include "game/game_globals_storage.h"
@@ -92,8 +92,8 @@ struct _bink_globals;
 // @address 0x4c0818 ?dispose@c_main_menu_screen_widget@@UAAXXZ
 // @address 0x4c0820 ?update@c_main_menu_screen_widget@@UAAXK@Z
 // @address 0x4c0b60 ?handle_dialog_result@c_main_menu_screen_widget@@UAA_NPBVc_dialog_result_message@@@Z
-// @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
-// @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
+// @address 0x1af320 ??0c_global_preferences_scope_lock@@QAA@XZ
+// @address 0x1af378 ??1c_global_preferences_scope_lock@@QAA@XZ
 // @address 0x49c830 ?post_initialize@c_gui_screen_widget@@UAAXXZ
 // @address 0x49a518 ??0c_load_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
 // @address 0x9db58 ?get_screen_by_name@c_window_manager@@QAAPAVc_gui_screen_widget@@W4e_window_index@@J@Z
@@ -141,7 +141,7 @@ void c_main_menu_screen_widget::post_initialize()
         long id = 0;
         bool skip = g_thread_system_initialized.value == 0 || get_current_thread_index() == 3;
         if (!skip) {
-            c_thread_globals_lock lock;
+            c_global_preferences_scope_lock lock;
             id = thread_global_preferences->primary_file.data.last_main_menu_item;
         }
         this->c_main_menu_screen_widget::set_list_elements();

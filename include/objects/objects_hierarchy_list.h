@@ -23,6 +23,8 @@ struct c_main_render_object_collector {
     s_objects_index_set m_visited_objects;
     s_objects_index_list m_predicted_object_indices;
     s_objects_definition_list m_predicted_object_definition_indices;
+    void visit_cluster(const s_cluster_reference *cluster);
+    void add_object_internal(long object_index);
 };
 
 typedef char objects_hierarchy_definition_offset[(offsetof(c_main_render_object_collector, m_predicted_object_definition_indices) == 0x2108) ? 1 : -1];

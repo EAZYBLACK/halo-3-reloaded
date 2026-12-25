@@ -1951,7 +1951,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                             e_transparent_sort_layer sort_layer = (e_transparent_sort_layer)c_render_method::get(
                                 materials[part->render_method_index].render_method.index)
                                                                       ->get_sort_layer();
-                            render_objects_add_transparent_element(&point, &plane, 0.0f, sort_layer,
+                            c_transparency_renderer::add_element(&point, &plane, 0.0f, sort_layer,
                                 c_structure_renderer::render_transparent_cluster_mesh_part, 0, g_render_structure_globals.render_cluster_part_count,
                                 radius);
                         }
@@ -2036,7 +2036,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                 e_transparent_sort_layer sort_layer = (e_transparent_sort_layer)c_render_method::get(
                                     materials[part->render_method_index].render_method.index)
                                                                           ->get_sort_layer();
-                                render_objects_add_transparent_element(&point, &plane, 0.0f, sort_layer,
+                                c_transparency_renderer::add_element(&point, &plane, 0.0f, sort_layer,
                                     (void (*)(const void *, long))structure_renderer_render_transparent_instance_mesh_part, 0,
                                     g_render_structure_globals.render_instance_part_count, radius);
                             }
@@ -2145,7 +2145,7 @@ static __forceinline void render_structure_submit_data(bool valid, long structur
         for (long i = 0; i < 49; i++)
         {
             if (render_structure_shader_parameters.parameters[i].type == 2)
-                rasterizer_set_global_shader_parameter(i);
+                render_method_submit_single_extern(i);
         }
         g_render_method_submit_cached_definition_index = structure_bsp_index;
     }
@@ -2196,8 +2196,8 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
 }
 
 
-// @address 0x17f938 ?decorator_set_wind@@YAXPBUs_wind_definition@@@Z
-void decorator_set_wind(const s_wind_definition *wind)
+// @address 0x17f938 ?setup_wind_constants@@YAXPBUs_wind_definition@@@Z
+void setup_wind_constants(const s_wind_definition *wind)
 {
     c_rasterizer_texture_ref texture;
     if (wind != 0 && wind->m_decorator_gust_bitmap.index != -1)
@@ -2238,7 +2238,7 @@ void c_structure_renderer::render_decorators()
         return;
     const float draw_distance_scale = port_config_draw_distance();
 
-    const real_point3d camera_position = c_player_view::get_current()->m_render_camera.position;
+    const real_point3d camera_position = c_player_view::get_global_player_view()->m_render_camera.position;
     const s_cluster_reference camera_cluster = scenario_cluster_reference_from_point(&camera_position);
     const scenario *scenario_definition = global_scenario_get();
     long wind_index = global_game_globals->default_wind_settings.index;
@@ -2255,7 +2255,7 @@ void c_structure_renderer::render_decorators()
     D3DDevice *device = c_rasterizer::get_device();
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     D3DDevice_SetRenderState_ColorWriteEnable(device, 0xF);
-    decorator_set_wind(wind);
+    setup_wind_constants(wind);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_decorators);
 
     const c_visibility_collection collection(g_visibility_globals.collection_input);

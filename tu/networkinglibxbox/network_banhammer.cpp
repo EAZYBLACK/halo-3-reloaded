@@ -587,8 +587,8 @@ static __forceinline void network_banhammer_local_box_caught_cheating(unsigned l
         user_interface_controller_update_network_properties((e_controller_index)controller_index);
 }
 
-// @address 0x3ea828 network_banhammer_test_map_signature
-extern "C" bool network_banhammer_test_map_signature(const unsigned char *signature)
+// @address 0x3ea828 network_banhammer_check_manifest_for_file_hash
+extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned char *signature)
 {
     bool valid = true;
     s_network_banhammer_map_signatures *map_signatures = &g_network_banhammer_globals.map_signatures;
@@ -698,7 +698,7 @@ static __forceinline long network_banhammer7_simple_get_data(c_http_blf_simple_d
     result = downloader->get_data(&data, &size);
     if (result == 2 && data != 0)
     {
-        if (downloader->m_last_attempt_index != downloader->get_retry_count())
+        if (downloader->m_last_attempt_index != downloader->get_attempt_index())
             downloader->m_last_chunk_data = (const t_blf_type *)network_blf_buffer_reader_find_chunk(
                 data, size, chunk_type, major_version, _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length);
     }
@@ -1267,7 +1267,7 @@ static long network_banhammer_get_map_manifest(
     long result = downloader->get_data(&data, &size);
     if (result == 2 && data != 0)
     {
-        if (downloader->m_last_attempt_index != downloader->get_retry_count())
+        if (downloader->m_last_attempt_index != downloader->get_attempt_index())
             downloader->m_last_chunk_data = (const s_map_file_manifest *)network_blf_buffer_reader_find_chunk(data, size,
                 0x6d61706d, 1, _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length);
     }
@@ -1290,7 +1290,7 @@ extern "C" void network_banhammer_update_map_file_manifest()
     url.m_request_type = 0;
     http_buffer_downloader_set_url(g_network_banhammer_globals.map_file_manifest_downloader.buffer_downloader(), &url);
     g_network_banhammer_globals.map_file_manifest_downloader.buffer_downloader()->get_data();
-    long retry_count = g_network_banhammer_globals.map_file_manifest_downloader.get_retry_count();
+    long retry_count = g_network_banhammer_globals.map_file_manifest_downloader.get_attempt_index();
     if (g_network_banhammer_globals.map_signatures.map_file_manifest_attempt_index == retry_count)
         return;
     if (!network_life_cycle_can_download_files())

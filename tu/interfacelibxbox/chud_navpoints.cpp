@@ -284,7 +284,7 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
     long player_index = player_index_from_user_index_render(user_index);
     if (tls_game_globals()->options.game_mode == 1 && !game_is_cooperative() && manager->show_arbiter_ai_navpoint) {
         long object_index = manager->cached_arbiter_unit_index;
-        if (object_index == -1 || !object_try_and_get_and_verify_type(object_index, 0x1003) || !players_is_object_campaign_companion(object_index))
+        if (object_index == -1 || !object_try_and_get_and_verify_type(object_index, 0x1003) || !unit_is_arbiter(object_index))
             manager->cached_arbiter_unit_index = -1;
         if (manager->cached_arbiter_unit_index == -1) {
             if (!g_chud_navpoint_companion_search_timer) {
@@ -292,7 +292,7 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                 objects.begin(1, 1);
                 while (objects.next()) {
                     long candidate = objects.get_index();
-                    if (players_is_object_campaign_companion(candidate)) {
+                    if (unit_is_arbiter(candidate)) {
                         manager->cached_arbiter_unit_index = candidate;
                         break;
                     }

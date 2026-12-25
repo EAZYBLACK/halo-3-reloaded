@@ -115,8 +115,8 @@ extern "C" void render_visibility_camera_collection_compute(
         ->compute(_visibility_collection_type_camera, flag ? 256 : 0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, cluster, a, b);
 }
 
-// @address 0x16a978 render_visibility_compute_object_state
-extern "C" void render_visibility_compute_object_state(long object_index, s_render_object_info *info)
+// @address 0x16a978 render_object_get_object_values
+extern "C" void render_object_get_object_values(long object_index, s_render_object_info *info)
 {
     object_header_datum *header = object_header_get(object_index);
     object_datum *object = OBJECT_GET(object_index, object_datum, _object_mask_all);
@@ -335,7 +335,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
                 return false;
 #endif
             if (info->render_info)
-                render_visibility_compute_object_state(object_index, info);
+                render_object_get_object_values(object_index, info);
 
             bool reuse_skinning = previous_lod != -1 && info->lod_index == previous_lod && info->render_info &&
                 info->render_info->cpu_memory_pool_designator != -1 &&

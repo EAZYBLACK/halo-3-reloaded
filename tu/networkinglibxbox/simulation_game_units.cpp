@@ -262,15 +262,15 @@ struct cache_file_tag_instance;
 // @address 0xfdec0 ?action_submit@@YA_NJPBUaction_request@@@Z
 struct action_request;
 
-// @address 0x444288 ?entity_creation_encode@c_simulation_map_variant_group_entity_definition@@UAAXJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@_N@Z
-void c_simulation_map_variant_group_entity_definition::entity_creation_encode(long size, const void *creation_data,
+// @address 0x444288 ?entity_creation_encode@c_simulation_map_variant_entity_definition@@UAAXJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@_N@Z
+void c_simulation_map_variant_entity_definition::entity_creation_encode(long size, const void *creation_data,
     const s_simulation_view_telemetry_data *telemetry, c_bitstream *packet, bool final_update)
 {
     packet->write_integer("integer", *static_cast<const long *>(creation_data), 32);
 }
 
-// @address 0x4442a0 ?entity_creation_decode@c_simulation_map_variant_group_entity_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-bool c_simulation_map_variant_group_entity_definition::entity_creation_decode(long size, void *creation_data,
+// @address 0x4442a0 ?entity_creation_decode@c_simulation_map_variant_entity_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
+bool c_simulation_map_variant_entity_definition::entity_creation_decode(long size, void *creation_data,
     c_bitstream *packet, bool final_update)
 {
     *static_cast<long *>(creation_data) = packet->read_integer("integer", 32);

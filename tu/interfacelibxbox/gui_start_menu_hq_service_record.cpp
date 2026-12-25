@@ -98,8 +98,8 @@ unsigned __int64 c_start_menu_pane_screen_widget::get_owner_xuid() const
         controller_get(get_any_responding_controller()));
 }
 
-// @address 0x4c6900 ?get_integer_value@c_gui_insignia_data@@UAA_NJJPAJ@Z
-bool c_gui_insignia_data::get_integer_value(long element_handle, long value_name, long *value)
+// @address 0x4c6900 ?get_integer_value@c_gui_start_menu_hq_service_record_insignia_datasource@@UAA_NJJPAJ@Z
+bool c_gui_start_menu_hq_service_record_insignia_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
     if ((unsigned long)element_handle <= 3)
@@ -107,8 +107,8 @@ bool c_gui_insignia_data::get_integer_value(long element_handle, long value_name
     return result;
 }
 
-// @address 0x4c6940 ?get_string_id_value@c_gui_insignia_data@@UAA_NJJPAJ@Z
-bool c_gui_insignia_data::get_string_id_value(long element_handle, long value_name, long *value)
+// @address 0x4c6940 ?get_string_id_value@c_gui_start_menu_hq_service_record_insignia_datasource@@UAA_NJJPAJ@Z
+bool c_gui_start_menu_hq_service_record_insignia_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
     if ((unsigned long)element_handle <= 3)
@@ -116,8 +116,8 @@ bool c_gui_insignia_data::get_string_id_value(long element_handle, long value_na
     return result;
 }
 
-// @address 0x4c6980 ?set_selected_item@c_gui_insignia_data@@QAAXJJ@Z
-void c_gui_insignia_data::set_selected_item(long element_handle, long value)
+// @address 0x4c6980 ?set_sub_value@c_gui_start_menu_hq_service_record_insignia_datasource@@QAAXJJ@Z
+void c_gui_start_menu_hq_service_record_insignia_datasource::set_sub_value(long element_handle, long sub_value)
 {
     if (element_handle < 4)
     {
@@ -128,7 +128,7 @@ void c_gui_insignia_data::set_selected_item(long element_handle, long value)
             if (item != -1)
             {
                 long integer;
-                while (!data->get_integer_value(item, 266, &integer) || integer != value)
+                while (!data->get_integer_value(item, 266, &integer) || integer != sub_value)
                 {
                     item = data->get_next_element_handle(item);
                     if (item == -1)
@@ -255,7 +255,7 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         motd_status = motd_fetcher->get_data(&motd_data, &motd_size);
         if (motd_status == 2 && motd_data != 0)
         {
-            if (motd_fetcher->m_last_attempt_index != motd_fetcher->get_retry_count())
+            if (motd_fetcher->m_last_attempt_index != motd_fetcher->get_attempt_index())
                 motd_fetcher->m_last_chunk_data = (const s_service_record_motd_chunk *)network_blf_buffer_reader_find_chunk(
                     motd_data, motd_size, 0x6d6f7464, 1, _blf_file_authentication_none, (unsigned long *)&motd_fetcher->m_last_data_length);
         }
@@ -527,17 +527,17 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         next_rank_text->set_text(next_rank_string.get_string());
     }
 
-    c_gui_insignia_data *data = 0;
+    c_gui_start_menu_hq_service_record_insignia_datasource *insignia_data = 0;
     for (long i = 0; i < m_datasource_count; ++i)
     {
         if (m_datasource[i]->get_name() == 0x10204)
         {
-            data = static_cast<c_gui_insignia_data *>(m_datasource[i]);
+            insignia_data = static_cast<c_gui_start_menu_hq_service_record_insignia_datasource *>(m_datasource[i]);
             break;
         }
     }
     c_gui_widget *list = get_child_widget(_gui_list_widget, 0x10204);
-    if (data != 0 && list != 0)
+    if (insignia_data != 0 && list != 0)
     {
         s_player_profile_summary profile;
         profile.global_rank = dynamic_identity->experience_rank;
@@ -550,33 +550,32 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         bool has_grade = player_class >= 3;
         const long &has_skill = static_cast<unsigned char>(player_class >= 4);
         long color_index = dynamic_identity->campaign_progress;
-        data->set_selected_item(0, has_rank);
-        data->set_selected_item(1, has_grade);
+        insignia_data->set_sub_value(0, has_rank);
+        insignia_data->set_sub_value(1, has_grade);
         const unsigned char &skill_value = static_cast<unsigned char>(has_skill);
-        data->set_selected_item(2, skill_value);
-        data->set_selected_item(3, color_index);
+        insignia_data->set_sub_value(2, skill_value);
+        insignia_data->set_sub_value(3, color_index);
         list->set_visible(true);
         c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
         while (item != 0)
         {
             for (long i = 0; i < 4; ++i)
             {
-                c_gui_bitmap_widget *bitmap = static_cast<c_gui_bitmap_widget *>(item->get_child_widget(_gui_bitmap_widget, data->get_bitmap_name(i)));
+                c_gui_bitmap_widget *bitmap = static_cast<c_gui_bitmap_widget *>(item->get_child_widget(_gui_bitmap_widget, insignia_data->get_image_id(i)));
                 if (bitmap != 0)
                 {
                     long name = bitmap->get_name();
-                    bool visible = data->bitmap_is_visible(item->get_element_handle(), name);
+                    bool visible = insignia_data->get_image_visible(name, item->get_element_handle());
                     bitmap->set_visible(visible);
                     if (visible)
                     {
                         long frame = -1;
-                        if (data->get_integer_value(item->get_element_handle(), 0x3f5, &frame))
+                        if (insignia_data->get_integer_value(item->get_element_handle(), 0x3f5, &frame))
                             bitmap->set_sprite_frame(frame);
                     }
                 }
             }
-            long frame;
-            gui_widget_set_use_alternate_ambient_state(item, !data->get_sprite_frame(item->get_element_handle(), &frame));
+            gui_widget_set_use_alternate_ambient_state(item, !insignia_data->get_insignia_enabled(item->get_element_handle()));
             item = gui_widget_get_next_widget_of_type(item, _gui_list_item_widget);
         }
     }

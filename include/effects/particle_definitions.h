@@ -15,7 +15,7 @@ public:
     __forceinline bool get_particle_is_particle_model() const { return (m_appearance_flags & 0x8000) != 0; }
     __forceinline bool get_particle_dies_on_structure_collision() const { return (m_main_flags >> 1) & 1; }
     __forceinline bool get_particle_dies_on_media_collision() const { return (m_main_flags >> 2) & 1; }
-    __forceinline bool get_has_collision_effect() const { return (m_main_flags >> 7) & 1; }
+    __forceinline bool get_particle_has_collision_attachment() const { return (m_main_flags >> 7) & 1; }
 private:
     __forceinline bool get_particle_tint_from_lightmap() const { return (m_appearance_flags & 8) != 0; }
     __forceinline bool get_particle_tint_from_diffuse_texture() const { return (m_appearance_flags & 0x10) != 0; }

@@ -9,7 +9,7 @@ void online_guide_update_gamercard_dynamic_actions();
 void online_guide_handle_custom_gamercard(bool closing);
 void online_guide_update_get_game_details(void);
 extern "C" void online_guide_handle_custom_action_pressed(void);
-extern "C" void online_guide_update_service_record(void);
+extern "C" void online_guide_update_get_service_record(void);
 
 struct s_network_squad_status_data;
 

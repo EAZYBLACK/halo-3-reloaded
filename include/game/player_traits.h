@@ -403,7 +403,7 @@ public:
 class c_player_trait_sensors {
 public:
     void set(const c_player_trait_sensors *source, bool force);
-    float get_motion_tracker_range() const;
+    float get_motion_tracker_range_meters() const;
     void encode(c_bitstream *packet) const;
     void decode(c_bitstream *packet);
 

@@ -313,7 +313,7 @@ bool collision_test_point(s_collision_test_flags flags, const real_point3d *poin
                     cluster.bsp_index = (signed char)structure_bsp_index;
                     cluster.cluster_index = ((const unsigned char *)structure_bsp->leaves.address)[leaf_index];
                     structure_context context;
-                    collision_bsp_test_context_initialize(structure_bsp_index, &context);
+                    structure_context_build(structure_bsp_index, &context);
                     if ((bool)(_rotl(flags.collision_flags, 29) & 1) && !hit) {
                         const structure_cluster *structure_cluster =
                             &((const struct structure_cluster *)context.structure_bsp->clusters.address)[cluster.cluster_index];
@@ -1507,7 +1507,7 @@ extern "C" bool instanced_geometry_test_vector(long structure_bsp_index, long in
     bool success = false;
     collisions_initialize_vector_result(result);
     structure_context context;
-    collision_bsp_test_context_initialize(structure_bsp_index, &context);
+    structure_context_build(structure_bsp_index, &context);
     const unsigned long &bsp_flags = build_bsp_flags_from_collision_flags(flags);
 #if defined(__clang__)
     if (instanced_geometry_test_vector_internal(&context, instance_index, flags, bsp_flags, point, vector, result))
@@ -1531,8 +1531,8 @@ extern "C" bool instanced_geometry_test_vector(long structure_bsp_index, long in
 }
 
 
-// @address 0x132c68 ?collision_bsp_test_context_initialize@@YAXJPAUstructure_context@@@Z
-inline void collision_bsp_test_context_initialize(long structure_bsp_index, structure_context *context)
+// @address 0x132c68 ?structure_context_build@@YAXJPAUstructure_context@@@Z
+inline void structure_context_build(long structure_bsp_index, structure_context *context)
 {
     context->structure_bsp_index = structure_bsp_index;
     const scenario_structure_bsp_reference *reference =
@@ -1681,7 +1681,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
     if (bsp_index != -1) {
         do {
             structure_context context;
-            collision_bsp_test_context_initialize(bsp_index, &context);
+            structure_context_build(bsp_index, &context);
             radius += 0.0625f;
             const s_breakable_surface_set *sets = collisions_ground_plane_first_set(bsp_index);
             if (collision_bsp_test_sphere((const collision_bsp *)context.collision_bsp, c_collision_bsp_test_sphere_flags(6),
@@ -1853,7 +1853,7 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
         if (test_structure || collision_flag_test(flags.collision_flags, 3) || (flags.object_flags & 1)) {
             structure_context context;
             collision_bsp_test_sphere_result sphere_result;
-            collision_bsp_test_context_initialize(bsp_index, &context);
+            structure_context_build(bsp_index, &context);
             const s_breakable_surface_set *sets = collisions_ground_plane_first_set(bsp_index);
             if (collision_bsp_test_sphere((const collision_bsp *)context.collision_bsp, c_collision_bsp_test_sphere_flags(6),
                 collisions_ground_plane_surface_set_count(bsp_index), sets, point, radius, &sphere_result) && test_structure) {
@@ -2017,7 +2017,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
                     || (flags.object_flags & 1)) &&
                 !(hit && collision_flag_test(flags.collision_flags, 16))) {
                 structure_context context;
-                collision_bsp_test_context_initialize(structure_bsp_index, &context);
+                structure_context_build(structure_bsp_index, &context);
                 collisions_cluster_marker_begin();
                 if (collision_flag_test(flags.collision_flags, 3))
                     collisions_instanced_geometry_marker_begin();
@@ -2045,7 +2045,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
                                 const s_cluster_reference *connected_cluster = &connected.m_elements[connected_index];
                                 s_cluster_reference connected_reference = *connected_cluster;
                                 structure_context connected_context;
-                                collision_bsp_test_context_initialize((long)connected_reference.bsp_index, &connected_context);
+                                structure_context_build((long)connected_reference.bsp_index, &connected_context);
                                 if (collisions_cluster_mark(connected_reference) &&
                                     collision_test_cluster(&connected_context, *connected_cluster, flags, bsp_flags, point, vector,
                                         first_ignore_object_index, second_ignore_object_index, ignore_index, collision)) {

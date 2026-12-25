@@ -236,11 +236,11 @@ static inline float path_traverse_attractor_weight(
     float weight = 0.0f;
     float nearest_distance = maximum_distance;
     real_point3d local_end;
-    ai_reference_frame_inverse_transform_point(start->reference_frame(), end->get_point(), &local_end);
+    ai_reference_frame_inverse_transform_point(start->reference_frame(), end->point(), &local_end);
     real_point3d local_attractor;
     ai_reference_frame_inverse_transform_point(start->reference_frame(), &state->input.attractor_point, &local_attractor);
     real_point3d closest;
-    closest_point_to_attractor(start->get_point(), &local_end, &local_attractor, &closest);
+    closest_point_to_attractor(start->point(), &local_end, &local_attractor, &closest);
     real_vector3d delta;
     vector_from_points3d(&local_attractor, &closest, &delta);
     float distance_squared = magnitude_squared3d(&delta);
@@ -324,7 +324,7 @@ bool path_state_traverse(path_state *state)
             long reference_frame = link->base_point.reference_frame();
             real_point3d midpoint;
             c_ai_point3d point;
-            point_from_line3d(link->base_point.get_point(), &link->link_vector, 0.5f, &midpoint);
+            point_from_line3d(link->base_point.point(), &link->link_vector, 0.5f, &midpoint);
             point.set(&midpoint, reference_frame);
             unsigned long has_goal = state->destination_valid;
             if (has_goal && length_squared > 16.0f && length_squared > path_traverse_minimum_width_squared(radius, width_scale))
@@ -335,7 +335,7 @@ bool path_state_traverse(path_state *state)
                 const real_vector3d *projection_vector = &link->link_vector;
                 float fraction = dot_product3d(&direction, projection_vector) / magnitude_squared3d(&link->link_vector);
                 fraction = MIN(MAX(fraction, radius / length), 1.0f - radius / length);
-                point_from_line3d(link->base_point.get_point(), &link->link_vector, fraction, &point.m_point);
+                point_from_line3d(link->base_point.point(), &link->link_vector, fraction, &point.m_point);
             }
             float distance;
             switch (link->source_type)
@@ -353,14 +353,14 @@ bool path_state_traverse(path_state *state)
                     vector_from_points3d(start, end, &edge);
                     float length = normalize3d(&edge);
                     real_vector3d relative;
-                    vector_from_points3d(start, cheapest_node->entry_point.get_point(), &relative);
+                    vector_from_points3d(start, cheapest_node->entry_point.point(), &relative);
                     float fraction = dot_product3d(&relative, &edge);
                     fraction = MIN(MAX(fraction, 0.0f), length);
                     real_point3d closest;
                     point_from_line3d(start, &edge, fraction, &closest);
                     c_ai_point3d source_point;
                     source_point.set(&closest, (short)hint->fields.reference_frame);
-                    distance = distance3d(cheapest_node->entry_point.get_point(), source_point.get_point()) + path_traverse_distance(&source_point, &point);
+                    distance = distance3d(cheapest_node->entry_point.point(), source_point.point()) + path_traverse_distance(&source_point, &point);
                     break;
                 }
             }
@@ -372,7 +372,7 @@ bool path_state_traverse(path_state *state)
                 const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->data.data[0] & 0xffff, real_point3d);
                 c_ai_point3d source_point;
                 source_point.set(start, reference_frame);
-                distance = distance3d(cheapest_node->entry_point.get_point(), source_point.get_point()) + path_traverse_distance(&source_point, &point);
+                distance = distance3d(cheapest_node->entry_point.point(), source_point.point()) + path_traverse_distance(&source_point, &point);
                 break;
             }
             default:

@@ -307,8 +307,8 @@ static __forceinline bool gui_selected_items_level_global_string_get(long string
         result = string_list_get_interface_string(globals->ui_string_list.index, string_id, string);
     return result;
 }
-// @address 0x50a2f0 ?initialize_levels@c_gui_level_subitem_selectable_item_datasource@@UAA_NJJJ@Z
-bool c_gui_level_subitem_selectable_item_datasource::initialize_levels(long controller, long name, long campaign)
+// @address 0x50a2f0 ?initialize@c_gui_level_subitem_selectable_item_datasource@@UAA_NJJJ@Z
+bool c_gui_level_subitem_selectable_item_datasource::initialize(long controller, long name, long campaign)
 {
     m_name = name;
     c_player_profile_interface *player = controller_get((e_controller_index)controller)->get_player_profile_interface();

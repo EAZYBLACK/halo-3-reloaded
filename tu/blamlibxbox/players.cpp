@@ -1543,8 +1543,8 @@ bool saved_film_director_unit_is_film_recorder(long object_index)
     return player_index != NONE && player_is_film_recorder(player_index);
 }
 
-// @address 0x4a8b80 players_is_object_campaign_companion
-bool players_is_object_campaign_companion(long object_index)
+// @address 0x4a8b80 unit_is_arbiter
+bool unit_is_arbiter(long object_index)
 {
     bool result = false;
     object_datum *object = object_get(object_index);

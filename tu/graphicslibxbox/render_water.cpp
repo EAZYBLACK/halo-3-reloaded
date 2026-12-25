@@ -946,7 +946,7 @@ static __forceinline void render_water_submit_data(bool valid, long definition_i
         for (long i = 0; i < 49; i++)
         {
             if (render_water_shader_parameters.parameters[i].type == 2)
-                rasterizer_set_global_shader_parameter(i);
+                render_method_submit_single_extern(i);
         }
         g_render_method_submit_cached_definition_index = definition_index;
     }
@@ -1300,7 +1300,7 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
             export_d3d_buffer->Address, export_d3d_buffer->Size / 4, 0, 7, 36, 2);
         render_water_set_vertex_shader_constant_f(g_rasterizer_device, 130, stream_constant.c, 1);
         render_water_set_vertex_shader_constant_f(g_rasterizer_device, 135, g_water_memexport_stream_constants->n, 1);
-        const render_camera *camera = &c_player_view::get_current()->m_render_camera;
+        const render_camera *camera = &c_player_view::get_global_player_view()->m_render_camera;
 #if defined(_XBOX) && !defined(__clang__)
         render_water_set_vertex_shader_constant_f(g_rasterizer_device, 132, camera->position.n, 1);
         c_rasterizer::set_vertex_shader_constant(133, 1, (const real_vector4d *)camera->forward.n);
@@ -1391,7 +1391,7 @@ void c_water_renderer::ripple_apply()
     c_rasterizer::clear(15, 0, one, 0);
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
     c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vector_vertex_none, _entry_point_albedo);
-    const render_camera *camera = &c_player_view::get_current()->rasterizer_camera;
+    const render_camera *camera = &c_player_view::get_global_player_view()->rasterizer_camera;
 #if defined(_XBOX) && !defined(__clang__)
     c_rasterizer::set_vertex_shader_constant(131, 1, (const real_vector4d *)&camera->position);
 #else
@@ -1715,7 +1715,7 @@ bool c_water_renderer::update_water_part_list()
     bool result = true;
     if (g_water_render_structure_part_count <= 0)
         result = false;
-    const render_camera *camera = &c_player_view::get_current()->rasterizer_camera;
+    const render_camera *camera = &c_player_view::get_global_player_view()->rasterizer_camera;
     g_camera_position = camera->position;
     if (result)
     {

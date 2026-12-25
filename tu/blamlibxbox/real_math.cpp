@@ -8,7 +8,7 @@
 // @address 0x11faf8 orientations_interpolate
 // @address 0x129f40 real_update_smooth_value
 // @address 0x18ca78 ?rectangle3d_build_edges@@YAJPBTreal_rectangle3d@@JQAY01Treal_point3d@@@Z
-// @address 0x19e920 vectors_interpolate_toward
+// @address 0x19e920 normals_interpolate_experiment
 // @address 0x1ac998 ?real_vector3d_build_axes_from_vectors_using_up@@YAXPBTreal_vector3d@@0PAT1@11@Z
 // @address 0x1acc18 ?normals_interpolate@@YAXPBTreal_vector3d@@0MPAT1@@Z
 // @address 0x1acd50 ?quaternions_interpolate_long_and_normalize@@YAXPBUreal_quaternion@@0MPAU1@@Z
@@ -1538,7 +1538,7 @@ static __forceinline void real_math_rotate_about_unit_axis(const real_vector3d *
     vector->j = y - cross_y * sine_angle;
     vector->k = vector->k * cosine_angle + scale * axis->k - cross_z * sine_angle;
 }
-extern "C" void vectors_interpolate_toward(const real_vector3d *a, const real_vector3d *b, float fraction, real_vector3d *out)
+extern "C" void normals_interpolate_experiment(const real_vector3d *a, const real_vector3d *b, float fraction, real_vector3d *out)
 {
     float angle = angle_between_vectors3d(a, b) * fraction;
     real_vector3d axis;
@@ -1694,7 +1694,7 @@ __forceinline float c_particle_emitter::calc_matrix(
     if (fabsf(pitch - 0.0f) >= k_real_epsilon || fabsf(yaw - 0.0f) >= k_real_epsilon)
     {
         real_matrix3x3 rotation;
-        matrix3x3_rotation_from_angles(&rotation, yaw, pitch, 0.0f);
+        matrix3x3_from_angles(&rotation, yaw, pitch, 0.0f);
         matrix3x3_multiply(&m_matrix.rotation, &rotation, &m_matrix.rotation);
     }
     real_vector3d offset;

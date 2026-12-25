@@ -11,6 +11,7 @@
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
 // @flags /TP /O2
 #include "game/player_control_globals.h"
+#include "camera/director_vtables.h"
 // @address 0x970410 saved_film_manager_globals
 #include "first_person/first_person_weapon_visibility.h"
 #include "text/font_id_types.h"
@@ -193,13 +194,13 @@ int director_get_effective_perspective(c_director *object)
 // 0x12abb8
 
 
-// @address 0x13ab28 director_dispose_controller_screen
-bool director_dispose_controller_screen(c_director *director)
+// @address 0x13ab28 ?player_switch_gui_destroy@c_director@@QAA_NXZ
+bool c_director::player_switch_gui_destroy()
 {
-    long controller_index = controller_index_from_user_index(director->m_user_index);
+    long controller_index = controller_index_from_user_index(m_user_index);
     bool result = false;
     if (controller_index != -1) {
-        c_gui_screen_widget *screen = director_get_scoreboard_screen(((e_window_index *)g_controller_globals.controller_windows)[controller_index]);
+        c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(((e_window_index *)g_controller_globals.controller_windows)[controller_index]);
         if (screen) {
             screen->transition_out_with_transition_type(0, _screen_transition_normal);
             result = true;
@@ -1182,8 +1183,8 @@ static __forceinline rectangle2d *director_camera_debug_set_rectangle(rectangle2
     rectangle->y1 = y1;
     return rectangle;
 }
-// @address 0x1a0380 director_draw_fade_and_camera_debug
-extern "C" void director_draw_fade_and_camera_debug(void)
+// @address 0x1a0380 director_render
+extern "C" void director_render(void)
 {
     if (game_is_playback()) {
         short width;

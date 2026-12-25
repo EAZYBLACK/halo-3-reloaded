@@ -92,7 +92,7 @@ public:
             result = m_down_msec;
         return result;
     }
-    void set_access(long action) { m_button_accessor_index = (signed char)action; }
+    void set_accessor(long action) { m_button_accessor_index = (signed char)action; }
     void lock()
     {
         if (access_valid() && m_button_locked_index != -1)
@@ -157,7 +157,7 @@ struct s_game_input_state
 
     c_abstract_button &get_button(long action)
     {
-        abstract_gamepad_buttons[button_remap[action]].set_access(action);
+        abstract_gamepad_buttons[button_remap[action]].set_accessor(action);
         return abstract_gamepad_buttons[button_remap[action]];
     }
 };

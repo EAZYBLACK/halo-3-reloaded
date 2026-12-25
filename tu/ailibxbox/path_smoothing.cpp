@@ -377,7 +377,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
         short raw_step_index = 0;
         short smoothed_step_index = 0;
         bool finished = false;
-        real_point3d current_point = *state->input.start_point.get_point();
+        real_point3d current_point = *state->input.start_point.point();
         short current_reference_frame = state->input.start_point.reference_frame();
         c_sector_ref current_sector_ref = raw_steps->sector_ref;
 
@@ -459,7 +459,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                 {
                     pathfinding_test_pill2d_result pill_result;
                     real_vector3d direction;
-                    vector_from_points3d(&current_point, raw_steps[test_step_index].point.get_point(), &direction);
+                    vector_from_points3d(&current_point, raw_steps[test_step_index].point.point(), &direction);
                     float distance = normalize3d(&direction);
                     if (distance > 0.0f &&
                         pathfinding_test_pill2d(false, 0, NONE, projection, projection_sign, &current_point, current_sector_ref,
@@ -495,13 +495,13 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     if (counterclockwise_valid && clockwise_valid)
                     {
                         const real_point3d *previous_point = collision_step_index > 0
-                            ? raw_steps[collision_step_index - 1].point.get_point()
-                            : state->input.start_point.get_point();
+                            ? raw_steps[collision_step_index - 1].point.point()
+                            : state->input.start_point.point();
                         real_point3d projected_previous_point;
                         project_point3d(previous_point, projection, projection_sign, &projected_previous_point);
                         real_point3d projected_collision_point;
                         project_point3d(
-                            raw_steps[collision_step_index].point.get_point(), projection, projection_sign, &projected_collision_point);
+                            raw_steps[collision_step_index].point.point(), projection, projection_sign, &projected_collision_point);
                         bool clockwise = choose_turning_point(&projected_point, &clockwise_point, &counterclockwise_point,
                             &projected_previous_point, &projected_collision_point);
                         for (short attempt = 0; attempt < 2; attempt++)
@@ -522,7 +522,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                             {
                                 c_sector_ref new_sector_ref = collision_result.sector_ref;
                                 path_collision_result final_collision_result;
-                                if (!pathfinding_test_line(&new_point, new_sector_ref, raw_steps[collision_step_index].point.get_point(),
+                                if (!pathfinding_test_line(&new_point, new_sector_ref, raw_steps[collision_step_index].point.point(),
                                         raw_steps[collision_step_index].sector_ref, &state->error_info, &final_collision_result))
                                 {
                                     current_sector_ref = new_sector_ref;
@@ -541,14 +541,14 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                 {
                     if (collision_step_index == 0 || collision_step_index == raw_step_index)
                     {
-                        current_point = *raw_steps[collision_step_index].point.get_point();
+                        current_point = *raw_steps[collision_step_index].point.point();
                         current_sector_ref = raw_steps[collision_step_index].sector_ref;
                         current_reference_frame = raw_steps[collision_step_index].point.reference_frame();
                         collision_step_index = raw_step_index + 1;
                     }
                     else
                     {
-                        current_point = *raw_steps[collision_step_index - 1].point.get_point();
+                        current_point = *raw_steps[collision_step_index - 1].point.point();
                         current_reference_frame = raw_steps[collision_step_index - 1].point.reference_frame();
                         current_sector_ref = raw_steps[collision_step_index - 1].sector_ref;
                     }

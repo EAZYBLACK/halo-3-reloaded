@@ -6,15 +6,6 @@
 
 struct s_observer_result;
 
-struct s_main_render_view_layout
-{
-    long window_count;
-    long window_arrangement;
-    long next_window_index;
-    long current_user_index;
-    const s_observer_result *current_observer_result;
-};
-
 struct pregame_frame_definition
 {
     real_rgb_color background;
@@ -22,10 +13,6 @@ struct pregame_frame_definition
     real_rgb_color shadow;
 };
 
-typedef char main_render_view_layout_size[(sizeof(void *) != 4 || ((sizeof(s_main_render_view_layout) == 0x14))) ? 1 : -1];
-typedef char main_render_view_layout_camera_offset[(offsetof(s_main_render_view_layout, next_window_index) == 8) ? 1 : -1];
-typedef char main_render_view_layout_user_offset[(offsetof(s_main_render_view_layout, current_user_index) == 12) ? 1 : -1];
-typedef char main_render_view_layout_observer_offset[(offsetof(s_main_render_view_layout, current_observer_result) == 16) ? 1 : -1];
 typedef char main_render_pregame_frame_colors_size[(sizeof(pregame_frame_definition) == 0x24) ? 1 : -1];
 
 enum e_main_pregame_frame
@@ -39,6 +26,7 @@ enum e_main_pregame_frame
 // March main_render.cpp: render camera and PVS iteration interfaces.
 class c_player_render_camera_iterator {
 public:
+    c_player_render_camera_iterator();
     long m_window_count;
     long m_window_arrangement;
     long m_next_window_index;
@@ -69,6 +57,9 @@ public:
 
 typedef char main_render_camera_iterator_size[(sizeof(void *) != 4 || ((sizeof(c_player_render_camera_iterator) == 0x14))) ? 1 : -1];
 typedef char main_render_camera_arrangement_offset[(offsetof(c_player_render_camera_iterator, m_window_arrangement) == 4) ? 1 : -1];
+typedef char main_render_camera_next_window_offset[(offsetof(c_player_render_camera_iterator, m_next_window_index) == 8) ? 1 : -1];
+typedef char main_render_camera_user_offset[(offsetof(c_player_render_camera_iterator, m_current_user_index) == 12) ? 1 : -1];
+typedef char main_render_camera_observer_offset[(offsetof(c_player_render_camera_iterator, m_current_observer_result) == 16) ? 1 : -1];
 typedef char main_render_pvs_iterator_size[(sizeof(void *) != 4 || ((sizeof(c_pvs_cluster_iterator) == 0x88))) ? 1 : -1];
 
 #endif

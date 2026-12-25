@@ -46,7 +46,7 @@ public:
     __forceinline long get_emitter_count() const { return m_emitters.count(); }
     __forceinline const c_particle_emitter_definition *get_emitter(long index) const;
     __forceinline float get_sort_bias() const { return (float)m_sort_bias * 0.05f; }
-    __forceinline unsigned char get_type() const { return m_priority; }
+    __forceinline unsigned char get_priority() const { return m_priority; }
     __forceinline bool get_allowed_to_create() const {
         unsigned char result = (m_flags >> 5) & 1;
         return !result;
@@ -61,28 +61,28 @@ public:
             result = true;
         return result;
     }
-    __forceinline bool get_cinematics() const { return (m_flags & 1) != 0; }
-    __forceinline bool get_distance_fade_disabled() const {
+    __forceinline bool get_freeze_when_offscreen() const { return (m_flags & 1) != 0; }
+    __forceinline bool get_lod_always_1() const {
         unsigned char result = (m_flags >> 2) & 1;
         return result != 0;
     }
-    __forceinline bool get_distance_in_world_units() const {
+    __forceinline bool get_lod_same_in_splitscreen() const {
         unsigned char result = (m_flags >> 3) & 1;
         return result != 0;
     }
-    __forceinline unsigned char get_bit8() const {
+    __forceinline unsigned char get_render_when_zoomed() const {
         unsigned char result = (m_flags >> 8) & 1;
         return result;
     }
-    __forceinline unsigned char get_bit12() const {
+    __forceinline unsigned char get_particle_system_die_when_orphaned() const {
         unsigned char result = (m_flags >> 12) & 1;
         return result;
     }
-    __forceinline bool get_bit7() const {
+    __forceinline bool get_invisible() const {
         unsigned char result = (m_flags >> 7) & 1;
         return result != 0;
     }
-    __forceinline bool get_bit13() const {
+    __forceinline bool get_gpu_occlusion() const {
         unsigned char result = (m_flags >> 13) & 1;
         return result != 0;
     }

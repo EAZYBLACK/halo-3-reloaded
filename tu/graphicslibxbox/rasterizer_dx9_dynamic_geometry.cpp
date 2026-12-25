@@ -616,7 +616,7 @@ extern "C" void set_motion_blur_parameters()
     constants.blur_scale.l = -g_motion_blur_scale_y;
     {
         real_rgb_color multiplier;
-        player_effect_get_motion_blur_adjustment(c_player_view::get_current()->view_index, &multiplier);
+        player_effect_get_motion_blur_adjustment(c_player_view::get_global_player_view()->view_index, &multiplier);
         constants.blur_scale.i *= multiplier.red;
         constants.blur_scale.j *= multiplier.red;
         constants.blur_scale.k *= multiplier.green;
@@ -628,7 +628,7 @@ extern "C" void set_motion_blur_parameters()
     constants.blur_scale.l *= constants.blur_parameters.j;
     {
         real_point2d screen_point;
-        chud_get_crosshair_screen_position(c_player_view::get_current()->view_index, &screen_point);
+        chud_get_crosshair_screen_position(c_player_view::get_global_player_view()->view_index, &screen_point);
         constants.screen_center.i = screen_point.x * 2.0f - 1.0f;
         constants.screen_center.j = 1.0f - screen_point.y * 2.0f;
         constants.screen_center.l = 0.0f;
@@ -1133,8 +1133,8 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
                 rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
             }
             rectangle2d bounds;
-            if (c_player_view::get_current())
-                bounds = c_player_view::get_current()->get_rasterizer_camera()->window_pixel_bounds;
+            if (c_player_view::get_global_player_view())
+                bounds = c_player_view::get_global_player_view()->get_rasterizer_camera()->window_pixel_bounds;
             else
             {
                 bounds.x0 = bounds.y0 = 0;

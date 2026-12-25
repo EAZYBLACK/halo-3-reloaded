@@ -154,8 +154,8 @@ extern "C" float lens_flares_evaluate_corona_rotation_function(int rotation_func
     float cosine = 1.0f;
     float sine = 0.0f;
     float rotation = 0.0f;
-    const render_projection *projection = &c_player_view::get_current()->m_render_projection;
-    const render_camera *camera = &c_player_view::get_current()->m_render_camera;
+    const render_projection *projection = &c_player_view::get_global_player_view()->m_render_projection;
+    const render_camera *camera = &c_player_view::get_global_player_view()->m_render_camera;
     real_vector3d incident_direction;
     real_vector3d projected_direction;
     switch (rotation_function)
@@ -474,9 +474,9 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
     bool valid = false;
     lens_flare_entry *flare = &g_lens_flare_globals.entries[lens_flare_index];
     const s_lens_flare_definition *definition = (const s_lens_flare_definition *)tag_get('lens', definition_index);
-    const render_camera *camera = &c_player_view::get_current()->m_render_camera;
+    const render_camera *camera = &c_player_view::get_global_player_view()->m_render_camera;
     const render_projection *projection =
-        &c_player_view::get_current()->m_render_projection;
+        &c_player_view::get_global_player_view()->m_render_projection;
 
     real_vector3d camera_forward = camera->forward;
     real_point3d camera_position = camera->position;
@@ -687,7 +687,7 @@ bool lens_flare_project_billboard(const real_point3d *point, float radius, const
     real_vector4d *__restrict projected_point, real_vector2d *projected_size)
 {
     bool result = false;
-    const render_projection *projection = &c_player_view::get_current()->m_render_projection;
+    const render_projection *projection = &c_player_view::get_global_player_view()->m_render_projection;
     real_point3d view_point;
     matrix4x3_transform_point(&projection->world_to_view, point, &view_point);
     float clip_x = projection->projection_matrix[0][0] * view_point.x + projection->projection_matrix[1][0] * view_point.y +
@@ -814,7 +814,7 @@ extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index,
                     parameters.radius /= pow(2.0f, (float)definition->occlusion_inner_radius_scale_enum);
                     if (!screenshot_globals_get()->in_progress)
                     {
-                        rectangle2d window = c_player_view::get_current()->m_render_camera.window_pixel_bounds;
+                        rectangle2d window = c_player_view::get_global_player_view()->m_render_camera.window_pixel_bounds;
                         short window_width = render_lens_flares_rectangle_width(&window);
                         short window_height = render_lens_flares_rectangle_height(&window);
                         real_point2d center;

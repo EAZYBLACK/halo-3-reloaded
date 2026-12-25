@@ -6,7 +6,7 @@
 #include "zlib/blam_zlib_memory_types.h"
 
 // Shared by the compression owner and the online archive writer.
-struct s_online_files_encrypted_writer
+struct c_minidump_secure_writer_helper
 {
     unsigned char key[16];
     c_aligned_buffered_file_writer *writer;
@@ -18,9 +18,13 @@ struct s_online_files_encrypted_writer
     long compressed_size;
     long uncompressed_size;
     long written_size;
+    unsigned char begin_stream();
+    unsigned char write_to_stream_internal(const void *data, unsigned long size, bool finish);
+    unsigned char end_stream();
+    void clear();
 };
 
-typedef char encrypted_writer_writer_offset[(offsetof(s_online_files_encrypted_writer, writer) == 0x10) ? 1 : -1];
-typedef char encrypted_writer_pending_offset[(sizeof(void *) != 4 || ((offsetof(s_online_files_encrypted_writer, pending_size) == 0x1c0))) ? 1 : -1];
-typedef char encrypted_writer_size[(sizeof(void *) != 4 || ((sizeof(s_online_files_encrypted_writer) == 0x1d0))) ? 1 : -1];
+typedef char encrypted_writer_writer_offset[(offsetof(c_minidump_secure_writer_helper, writer) == 0x10) ? 1 : -1];
+typedef char encrypted_writer_pending_offset[(sizeof(void *) != 4 || ((offsetof(c_minidump_secure_writer_helper, pending_size) == 0x1c0))) ? 1 : -1];
+typedef char encrypted_writer_size[(sizeof(void *) != 4 || ((sizeof(c_minidump_secure_writer_helper) == 0x1d0))) ? 1 : -1];
 #endif

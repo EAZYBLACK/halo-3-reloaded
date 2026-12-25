@@ -12,12 +12,21 @@ class c_gui_widget;
 template<typename t_type> class c_robust_pointer;
 extern "C" c_robust_pointer<c_gui_widget> *robust_pointer_initialize_to_null(c_robust_pointer<c_gui_widget> *pointer, c_gui_widget *value);
 
+// A pointer stored three times over, so that a damaged copy can be noticed and put right.
+class c_robust_void_pointer {
+public:
+    bool internally_consistent() const;
+    void *get_corrected_value();
+    void set_value(void *value);
+    void *m_value[3];
+};
+
 template<typename t_type>
-class c_robust_pointer {
+class c_robust_pointer : public c_robust_void_pointer {
 public:
     // The constructor initializes each redundant copy of the stored pointer.
     __forceinline c_robust_pointer(t_type *value = 0) { robust_pointer_initialize_to_null(this, value); }
-    void *m_values[3];
+    __forceinline t_type *get_value() { return static_cast<t_type *>(get_corrected_value()); }
 };
 
 #pragma pack(push, 2)

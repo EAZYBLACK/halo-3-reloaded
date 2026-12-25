@@ -35,8 +35,8 @@ public:
     }
     static void (*get_patchy_fog_callback())(const void *, long) { return &render_patchy_fog_callback; }
 #endif
-    static __forceinline c_player_view *get_current() { return x_current_player_view; }
-    static __forceinline void set_current(c_player_view *view) { x_current_player_view = view; }
+    static __forceinline c_player_view *get_global_player_view() { return x_current_player_view; }
+    static __forceinline void set_global_player_view(c_player_view *view) { x_current_player_view = view; }
     c_player_view();
     void create_frame_textures(long view_index);
     void setup_camera(long user_index, long window_count, long window_index, long controller_index,
@@ -86,6 +86,7 @@ protected:
   void submit_attachments();
 public:
   virtual void render_setup();
+  static void render_albedo_decals(bool render_objects, bool render_decals);
 };
 
 typedef char player_view_occlusion_projection_offset[

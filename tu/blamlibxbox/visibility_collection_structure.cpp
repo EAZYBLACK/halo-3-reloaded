@@ -471,7 +471,7 @@ void c_visibility_collection::generate_instance_visible_parts(s_visible_instance
 
 // @address 0x166f40 ?compute_instance_alpha@c_visibility_collection@@KAMPAUstructure_instanced_geometry_instance@@J@Z
 float c_visibility_collection::compute_instance_alpha(structure_instanced_geometry_instance *geometry,long bsp_index){
- c_player_view *view=c_player_view::get_current();
+ c_player_view *view=c_player_view::get_global_player_view();
  long fade_start=instance_default_fade_start_pixels;
  long fade_end=instance_default_fade_end_pixels;
  float alpha=1.0f;

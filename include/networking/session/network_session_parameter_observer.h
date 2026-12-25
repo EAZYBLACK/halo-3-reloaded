@@ -106,8 +106,8 @@ public:
     {
         return m_channel_observers[observer_index].state == _observer_state_dead;
     }
-    void quality_statistics_notify_peer_left(e_network_observer_owner owner, long observer_index); // TU2 0x3f1fd8
-    __forceinline void observer_channel_set_quality_statistics_ignored(long observer_channel_index, bool ignored)
+    void quality_statistics_notify_peer_left_gracefully(e_network_observer_owner owner, long observer_index); // TU2 0x3f1fd8
+    __forceinline void observer_channel_set_observer_is_bad_client(long observer_channel_index, bool ignored)
     {
         m_channel_observers[observer_channel_index].is_bad_client = ignored;
     }
@@ -117,7 +117,7 @@ public:
         channel_observer->remote_machine_upstream_bandwidth_bps = upstream_bandwidth_bps;
         channel_observer->remote_machine_downstream_bandwidth_bps = downstream_bandwidth_bps;
     }
-    __forceinline void network_session_mark_message_waiting(long index, long type)
+    __forceinline void observer_channel_set_waiting_on_backlog(long index, long type)
     {
         s_channel_observer *observer = &m_channel_observers[index];
         if (observer->channel.get_state() == _network_channel_state_connected)

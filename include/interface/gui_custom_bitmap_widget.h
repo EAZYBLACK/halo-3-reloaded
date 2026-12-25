@@ -41,11 +41,8 @@ struct c_gui_custom_bitmap_widget : c_gui_bitmap_widget
     void set_map_image(e_custom_map_image_type type, e_map_id map_id, bool loading);
     long get_current_buffer();
     long get_current_buffer_length();
-    bool is_ready(bool *loading);
-#if !defined(_XBOX) || defined(__clang__)
-    // should_render() is is_ready() (0x4923b0): render only while visible with no load in flight.
-    virtual bool should_render(bool *render_with_bounds) { return is_ready(render_with_bounds); }
-#endif
+    // Render only while visible with no load in flight.
+    virtual bool should_render(bool *render_with_bounds);
     int acquire_from_custom_bitmap(c_gui_custom_bitmap_widget *other);
     virtual void dispose();
     virtual const bitmap_data *get_current_bitmap() const;

@@ -109,18 +109,18 @@ struct s_start_menu_game_editor_saved_context
     e_campaign_id campaign_id;
 };
 
-class c_load_game_editor_variant_screen_message : public c_load_screen_message
+class c_load_legal_screen_message : public c_load_screen_message
 {
 public:
-    __forceinline c_load_game_editor_variant_screen_message(
-        e_controller_index controller, e_window_index window, c_start_menu_game_editor *screen, bool save_as)
+    __forceinline c_load_legal_screen_message(
+        e_controller_index controller, e_window_index window, c_start_menu_game_editor *invoked_from, bool save_as)
         : c_load_screen_message(0x100ca, controller, window, _string_id_top_most)
     {
-        m_screen = screen;
+        m_invoked_from = invoked_from;
         m_save_as = save_as;
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
-    c_start_menu_game_editor *m_screen;
+    c_start_menu_game_editor *m_invoked_from;
     bool m_save_as;
 };
 
@@ -697,23 +697,23 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
 
 
 extern "C" {
-// @address 0x51890 ??_7c_load_game_editor_variant_screen_message@@6B@
+// @address 0x51890 ??_7c_load_legal_screen_message@@6B@
 }
 
 
-// @address 0x4c5800 ?apply_initial_state@c_load_game_editor_variant_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_game_editor_variant_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+// @address 0x4c5800 ?apply_initial_state@c_load_legal_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
+void c_load_legal_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
-    c_gui_screen_alpha_motd_editor *prompt = static_cast<c_gui_screen_alpha_motd_editor *>(screen);
-    prompt->m_editor = m_screen;
-    prompt->m_save_as = m_save_as;
+    c_gui_screen_forge_legal *legal_screen = static_cast<c_gui_screen_forge_legal *>(screen);
+    legal_screen->set_invoked_from(m_invoked_from);
+    legal_screen->set_save_as(m_save_as);
 }
 
 static __forceinline void start_menu_game_editor_load_variant(c_start_menu_game_editor *screen, const c_controller_input_message *message, bool save_as)
 {
-    void *memory = user_interface_malloc_tracked(sizeof(c_load_game_editor_variant_screen_message), 0, 0);
-    c_load_game_editor_variant_screen_message *load = memory
-        ? new (memory) c_load_game_editor_variant_screen_message(message->get_controller(), screen->get_render_window(), screen, save_as)
+    void *memory = user_interface_malloc_tracked(sizeof(c_load_legal_screen_message), 0, 0);
+    c_load_legal_screen_message *load = memory
+        ? new (memory) c_load_legal_screen_message(message->get_controller(), screen->get_render_window(), screen, save_as)
         : 0;
     if (load)
     {

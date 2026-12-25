@@ -66,7 +66,7 @@ public:
     virtual bool draw(c_font_cache_base *font_cache, const utf32 *string);
     virtual bool predict_character(c_font_cache_base *font_cache, e_font_id font, utf32 character);
     virtual bool precache_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, const s_font_character **out_character);
-    void flush();
+    void render_and_flush_character_cache();
 
 private:
     virtual void draw_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color, unsigned long shadow_color,

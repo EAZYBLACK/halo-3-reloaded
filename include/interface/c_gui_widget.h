@@ -41,6 +41,5 @@ extern "C" void apply_sprite_animation(s_animation_transform *transform, float t
     const s_sprite_keyframe_block *start, const s_sprite_keyframe_block *end, const c_function_definition *function);
 
 template<typename t_type> class c_robust_pointer;
-template<typename t_type> bool c_gui_widget_robust_pointer_valid(c_robust_pointer<t_type> *pointer);
 
 #endif // INTERFACE_C_GUI_WIDGET_H
