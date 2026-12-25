@@ -47,7 +47,7 @@ struct pointer_hit {
 
 bool locate_pointer(const port_ui_mouse_event &event, e_window_index window, pointer_hit &hit)
 {
-    const int width = c_rasterizer::render_globals.width, height = c_rasterizer::render_globals.height;
+    const int width = c_rasterizer::render_globals.k_render_resolution_x, height = c_rasterizer::render_globals.k_render_resolution_y;
     int target_w = width, target_h = height;
     port_vk_presented_extent(&target_w, &target_h);
     float u, v;
@@ -170,29 +170,29 @@ bool measure_text_ink(c_gui_text_widget *label, const pointer_hit &hit, rectangl
         return false;
     c_user_interface_draw_string draw;
     draw.set_font(static_cast<e_font_id>(data.font));
-    draw.m_initial_line = data.shadow_style;
+    draw.m_drop_shadow_style = data.drop_shadow_style;
     draw.m_style = static_cast<e_text_style>(data.style);
     draw.m_justification = static_cast<e_text_justification>(data.justification);
     draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, data.wrap_horizontally);
     draw.m_flags.set(c_draw_string::_text_flag_align_bottom, data.align_vertically);
-    draw.m_bounds = data.bounds;
-    draw.m_clip_bounds = data.clip_bounds;
+    draw.m_bounds = data.bounds_rect;
+    draw.m_clip = data.clip_rect;
     draw.set_scale(data.glyph_scale);
-    draw.m_tab_count = data.tab_count;
-    memcpy(draw.m_tab_stops, data.tabs, data.tab_count * sizeof(data.tabs[0]));
+    draw.m_tab_stop_count = data.tab_stop_count;
+    memcpy(draw.m_tab_stops, data.tab_stops, data.tab_stop_count * sizeof(data.tab_stops[0]));
 
     real_point2d point = hit.point;
-    if (data.rotation != 0.0f) {
+    if (data.rotation_angle_radians != 0.0f) {
         const auto *state = label->get_animated_state();
         const float ox = data.rotation_origin.x - hit.viewport.x0, oy = data.rotation_origin.y - hit.viewport.y0;
         const float dx = point.x - ox, dy = point.y - oy;
-        point.x = ox + state->rotation_cosine * dx + state->rotation_sine * dy;
-        point.y = oy - state->rotation_sine * dx + state->rotation_cosine * dy;
+        point.x = ox + state->cosine_rotation_angle * dx + state->sine_rotation_angle * dy;
+        point.y = oy - state->sine_rotation_angle * dx + state->cosine_rotation_angle * dy;
     }
     if (out_point)
         *out_point = point;
     if (out_clip)
-        *out_clip = data.clip_bounds;
+        *out_clip = data.clip_rect;
 
     c_font_cache_base cache;
     return draw.compute_wchar_string_bounds(&cache, data.text, &ink, nullptr) &&
@@ -689,15 +689,15 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
                 ? static_cast<c_gui_screen_widget *>(start->get_child_widget(_gui_screen_widget, start->m_pane))
                 : nullptr;
             const float translation = pane && start_menu_pane_is_valid_type(pane)
-                ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_translation
+                ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_appearance_camera_zoom
                 : 0.0f;
             const float rotation = pane && start_menu_pane_is_valid_type(pane)
-                ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_rotation
+                ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_appearance_camera_yaw
                 : 0.0f;
             start->load_pane(pane_name, true,
                              go_right ? _screen_transition_type_cycle_next : _screen_transition_type_cycle_previous,
                              -1, -1, translation, rotation);
-            window_manager_play_input_sound(screen->m_core_definition.sound_override_index,
+            window_manager_play_input_sound(screen->m_definition.sound_override_reference_index,
                                             go_right ? _event_type_tab_right : _event_type_tab_left,
                                             go_right ? _controller_component_dpad_right : _controller_component_dpad_left);
             return true;
@@ -760,7 +760,7 @@ const float k_keycap_letters_per_height = 2.5f;
 float kbm_label_weight(const char *label)
 {
     const unsigned character = port_keycap_character(label, k_keycap_silver);
-    // the record's native s_font_cache_character_metrics: advance, pixel count, width, height (shorts)
+    // the record's native s_font_character: advance, pixel count, width, height (shorts)
     const unsigned char *record = character ? (const unsigned char *)port_keycap_record(character, 24) : nullptr;
     if (record) {
         short width, height;
@@ -1008,7 +1008,7 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
     }
     // the lobby's friends panel (lobby_friends.h): its Invites are over the frame, not the screen's widgets
     if (event.action == port_ui_mouse_move || event.action == port_ui_mouse_choose) {
-        const int width = c_rasterizer::render_globals.width, height = c_rasterizer::render_globals.height;
+        const int width = c_rasterizer::render_globals.k_render_resolution_x, height = c_rasterizer::render_globals.k_render_resolution_y;
         int target_w = width, target_h = height;
         port_vk_presented_extent(&target_w, &target_h);
         float u, v;
@@ -1059,8 +1059,8 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
             if (screen->get_focused_widget() != item)
                 return false;
             list = hovered;
-            g_user_interface_globals.last_event_handled_milliseconds.set(g_user_interface_globals.milliseconds.peek());
-            window_manager_play_input_sound(screen->m_core_definition.sound_override_index,
+            g_user_interface_globals.last_event_handled_milliseconds.set(g_user_interface_globals.m_current_milliseconds.peek());
+            window_manager_play_input_sound(screen->m_definition.sound_override_reference_index,
                 _event_type_tab_down, _controller_component_dpad_down);
         }
     }

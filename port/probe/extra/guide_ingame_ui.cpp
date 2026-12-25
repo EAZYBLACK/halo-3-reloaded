@@ -392,7 +392,7 @@ static void measure(const s_frame *frame, const wchar_t *text, long font, float 
     bounds.x1 = wrap_width > 0.0f ? wrap_width * frame->scale : 8192.0f;
     bounds.y1 = 8192.0f;
     draw.m_bounds = bounds;
-    draw.m_clip_bounds = bounds;
+    draw.m_clip = bounds;
     rectangle2d measured;
     if (draw.compute_wchar_string_bounds(&cache, text, &measured, NULL) && measured.x1 >= measured.x0) {
         *width = (float)(measured.x1 - measured.x0) / frame->scale;
@@ -449,17 +449,17 @@ static void text(const s_frame *frame, const wchar_t *string, long font, float x
     data.font = font;
     data.style = _text_style_plain;
     data.justification = justification;
-    data.shadow_style = 1; // a drop shadow
+    data.drop_shadow_style = 1; // a drop shadow
     data.color = faded(frame, color);
     const float shadow_alpha = (float)(k_text_shadow >> 24) * (float)(color >> 24) / 255.0f;
     data.shadow_color = faded(frame, (unsigned long)shadow_alpha << 24);
     data.wrap_horizontally = wrap;
     data.glyph_scale = frame->text_scale;
-    data.bounds.x0 = fx(frame, x0);
-    data.bounds.y0 = fy(frame, y0);
-    data.bounds.x1 = fx(frame, x1);
-    data.bounds.y1 = fy(frame, y1);
-    data.clip_bounds = data.bounds;
+    data.bounds_rect.x0 = fx(frame, x0);
+    data.bounds_rect.y0 = fy(frame, y0);
+    data.bounds_rect.x1 = fx(frame, x1);
+    data.bounds_rect.y1 = fy(frame, y1);
+    data.clip_rect = data.bounds_rect;
     wide_copy(data.text, sizeof(data.text) / sizeof(data.text[0]), string);
     rectangle2d viewport;
     viewport.x0 = 0;
@@ -1354,7 +1354,7 @@ static void draw_guide(s_frame *frame, const guide_view *view, bool interactive,
         blur_data.corners[3].y = frame->height;
         blur_data.bitmap_definition_index = NONE;
         const unsigned long blur_a = (unsigned long)(frame->alpha * 255.0f + 0.5f);
-        blur_data.tint = ((blur_a > 255u ? 255u : blur_a) << 24) | 0x00ffffffu;
+        blur_data.argb_tint = ((blur_a > 255u ? 255u : blur_a) << 24) | 0x00ffffffu;
         blur_data.frame_buffer_blend_function = c_rasterizer::_alpha_blend_alpha_blend;
         blur_data.explicit_shader_index = NONE;
         rectangle2d window;
@@ -1828,11 +1828,11 @@ static bool tag_resources_render_ready()
     if (manager == NULL || manager->m_cache_file_resource_gestalt_index == NONE)
         return false;
     const long thread = get_current_thread_index();
-    const c_tag_resource_thread_access &access = manager->m_resource_cache.m_render_access;
+    const c_tag_resource_thread_access &access = manager->m_threaded_tag_resource_cache.m_render_access;
     if (thread < 0 || thread >= access.m_access_cache_count || access.m_per_thread_access_cache == NULL)
         return false;
     const c_tag_resource_cache_file_access_cache *cache = access.m_per_thread_access_cache[thread];
-    return cache != NULL && cache->m_resource_handles.begin() != NULL && cache->m_cached_resources.begin() != NULL;
+    return cache != NULL && cache->m_cached_resource_handles.begin() != NULL && cache->m_cached_resources.begin() != NULL;
 }
 
 } // namespace
@@ -2598,7 +2598,7 @@ extern "C" void guide_ingame_ui_render(void)
     // in its own window instead (guide_ingame.h)
     const bool drawable = global_game_globals && global_game_globals->rasterizer_globals_ref.index != NONE &&
                           tag_resources_render_ready() && c_rasterizer::get_device() != NULL &&
-                          c_rasterizer::render_globals.width > 0 && c_rasterizer::render_globals.height > 0;
+                          c_rasterizer::render_globals.k_render_resolution_x > 0 && c_rasterizer::render_globals.k_render_resolution_y > 0;
     const bool showing = guide_ingame_frame(&state->view, drawable) != 0;
     const unsigned long now = GetTickCount();
     // the guide: showing, fading out, or not drawn
@@ -2633,8 +2633,8 @@ extern "C" void guide_ingame_ui_render(void)
     if (!guide && !toast_shows && !map_shows)
         return; // nothing to draw: no state touched
     s_frame frame;
-    frame.width = (float)c_rasterizer::render_globals.width;
-    frame.height = (float)c_rasterizer::render_globals.height;
+    frame.width = (float)c_rasterizer::render_globals.k_render_resolution_x;
+    frame.height = (float)c_rasterizer::render_globals.k_render_resolution_y;
     // A minimised window may briefly have no drawable area during a mode switch.
     if (frame.width <= 0 || frame.height <= 0)
         return;

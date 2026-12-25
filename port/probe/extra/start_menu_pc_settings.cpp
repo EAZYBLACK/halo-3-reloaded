@@ -114,7 +114,7 @@ public:
 
     void reload_assets() override
     {
-        m_core_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
+        m_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
         c_gui_screen_widget::reload_assets();
         m_name = PORT_SETTINGS_PANE_ID + category;
     }
@@ -306,17 +306,17 @@ private:
         if (!groups) return;
         auto *group = static_cast<const s_group_widget_block *>((void *)groups->address);
         for (long i = 0; i < groups->count; ++i) {
-            const auto *definition = &group[i].definition;
-            if (!definition->list_widgets.count && group[i].group_widget_template.index != NONE)
-                definition = TAG_GET('grup', s_group_widget_definition, group[i].group_widget_template.index);
-            auto *blocks = static_cast<const s_list_widget_block *>((void *)definition->list_widgets.address);
-            for (long j = 0; j < definition->list_widgets.count; ++j) {
-                const auto *donor = &blocks[j].definition;
-                if (donor->previous.index == NONE && blocks[j].list_widget_template.index != NONE)
-                    donor = TAG_GET('lst3', s_list_widget_definition, blocks[j].list_widget_template.index);
-                if (donor->previous.index == NONE || donor->next.index == NONE) continue;
-                list->m_definition.previous_indicator_bitmap_reference_index = donor->previous.index;
-                list->m_definition.next_indicator_bitmap_reference_index = donor->next.index;
+            const auto *definition = &group[i].override_definition;
+            if (!definition->list_blocks.count && group[i].widget_template_reference.index != NONE)
+                definition = TAG_GET('grup', s_group_widget_definition, group[i].widget_template_reference.index);
+            auto *blocks = static_cast<const s_list_widget_block *>((void *)definition->list_blocks.address);
+            for (long j = 0; j < definition->list_blocks.count; ++j) {
+                const auto *donor = &blocks[j].override_definition;
+                if (donor->previous_indicator_bitmap_reference.index == NONE && blocks[j].widget_template_reference.index != NONE)
+                    donor = TAG_GET('lst3', s_list_widget_definition, blocks[j].widget_template_reference.index);
+                if (donor->previous_indicator_bitmap_reference.index == NONE || donor->next_indicator_bitmap_reference.index == NONE) continue;
+                list->m_definition.previous_indicator_bitmap_reference_index = donor->previous_indicator_bitmap_reference.index;
+                list->m_definition.next_indicator_bitmap_reference_index = donor->next_indicator_bitmap_reference.index;
                 list->create_and_add_additional_items_indicators_bitmaps();
                 for (auto *item = list->get_children(); item; item = item->get_next()) {
                     if (item->get_type() != _gui_list_item_widget) continue;
@@ -333,8 +333,8 @@ private:
                     bounds.y0 = (row.y0 + row.y1 - height) * 0.5f;
                     bounds.x1 = bounds.x0 + width;
                     bounds.y1 = bounds.y0 + height;
-                    core->current_bounds = bounds;
-                    scale_and_position_rectangle_for_display_resolution(_gui_bitmap_widget, &core->current_bounds,
+                    core->runtime_bounds = bounds;
+                    scale_and_position_rectangle_for_display_resolution(_gui_bitmap_widget, &core->runtime_bounds,
                         static_cast<e_widget_anchoring>(core->scaled_anchoring));
                 }
                 return;
@@ -563,10 +563,10 @@ void switch_view(c_gui_screen_widget *pane, bool next)
         pane->transitioning_in() || pane->transitioning_out() || port_settings_listening(pane->get_screen_index()))
         return;
     const long target = pane->get_name() == k_controls_pane ? kbm_pane_name() : k_controls_pane;
-    menu->m_breadcrumbs.get_top()->screen = target;
+    menu->m_breadcrumbs.get_top()->screen_id = target;
     const auto *from = static_cast<c_start_menu_pane_screen_widget *>(pane);
     menu->load_pane_direct(target, next ? _screen_transition_type_cycle_next : _screen_transition_type_cycle_previous,
-        -1, -1, from->m_translation, from->m_rotation);
+        -1, -1, from->m_appearance_camera_zoom, from->m_appearance_camera_yaw);
 }
 } // namespace
 
@@ -596,8 +596,8 @@ void controls_map_update()
             const rectangle2d viewport = g_window_manager.m_last_known_viewport_bounds[page->get_render_window()];
             memset(&data, 0, sizeof(data));
             title->assemble_render_data(&data, &viewport, _controller0, true, true, true);
-            view.x = (data.bounds.x0 + viewport.x0) * g_interface_aspect_ratio_scaling.i;
-            view.y = (data.bounds.y0 + viewport.y0) * g_interface_aspect_ratio_scaling.j;
+            view.x = (data.bounds_rect.x0 + viewport.x0) * g_interface_aspect_ratio_scaling.i;
+            view.y = (data.bounds_rect.y0 + viewport.y0) * g_interface_aspect_ratio_scaling.j;
         }
         view.alpha = (float)(data.color >> 24) / 255.0f;
         if (page->get_name() == k_controls_pane) {

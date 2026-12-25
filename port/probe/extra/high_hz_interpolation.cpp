@@ -648,7 +648,7 @@ bool camera_result_valid(const s_observer *block)
 
 real_point3d observer_world_focus_point(const s_observer *block)
 {
-    real_point3d p = block->focus_point;
+    real_point3d p = block->focus_position;
     if (block->is_relative) {
         const real_matrix4x3 *m = &block->focus_space;
         const float x = p.x * m->scale;
@@ -1196,7 +1196,7 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
             g_interpolation.anchor_pass_driven_until[user] = time + k_pass_driven_ticks;
         const s_camera_record *entry = &previous->cameras[user];
         if (!same_tick || !seen->valid) {
-            const bool cin_active = (cinematic_globals != 0 && cinematic_globals->in_progress) &&
+            const bool cin_active = (cinematic_globals != 0 && cinematic_globals->cinematic_in_progress) &&
                                     (cinematic_new_globals != 0 && cinematic_new_globals->cinematic_tag_index != -1);
             const s_camera_script_globals *script = g_camera_script_globals;
             seen->valid = true;
@@ -1205,7 +1205,7 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
             seen->is_cinematic_cut = false;
             seen->has_prev_step = false;
             seen->cinematic_scene = cin_active ? cinematic_new_globals->cinematic_tag_index : -1;
-            seen->cinematic_shot = cin_active ? cinematic_new_globals->current_shot : -1;
+            seen->cinematic_shot = cin_active ? cinematic_new_globals->shot_index : -1;
             seen->script_mode = script != 0 ? script->mode : 0;
             if (script != 0 && script->mode == 5) {
                 seen->track_tag = script->camera_track.tag;
@@ -1324,7 +1324,7 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
             continue; // pass-driven: drawn as it is
         const bool player_attached = block->collision_ignore_object_b != -1 || block->collision_ignore_object_a != -1;
         const bool first_person =
-            g_director_globals && g_director_globals->slots[user].camera_mode == _camera_mode_first_person;
+            g_director_globals && g_director_globals->director_info[user].camera_mode == _camera_mode_first_person;
         const bool look_driven = first_person || player_attached ||
             holds_until(g_interpolation.look_driven_until[user], time, k_look_driven_ticks);
         if (look_driven) {
@@ -1510,8 +1510,8 @@ void record_lights(s_tick_record *record)
         entry->position = light->position;
         entry->endpoint = light->target_position;
         entry->valid_point = light->offset_origin;
-        entry->bounding_sphere_center = light->bounding_sphere_center;
-        entry->lod_bounding_sphere_center = light->lod_bounding_sphere_center;
+        entry->bounding_sphere_center = light->bounding_center;
+        entry->lod_bounding_sphere_center = light->lod_sphere_center;
         entry->collision_sphere_center = light->origin;
         entry->forward = light->forward;
         entry->up = light->up;
@@ -1539,10 +1539,10 @@ void blend_lights(const s_tick_record *previous, float t)
             point_lerp(&entry->endpoint, &light->target_position, t, &light->target_position);
         if (!same_point3d(&entry->valid_point, &light->offset_origin))
             point_lerp(&entry->valid_point, &light->offset_origin, t, &light->offset_origin);
-        if (!same_point3d(&entry->bounding_sphere_center, &light->bounding_sphere_center))
-            point_lerp(&entry->bounding_sphere_center, &light->bounding_sphere_center, t, &light->bounding_sphere_center);
-        if (!same_point3d(&entry->lod_bounding_sphere_center, &light->lod_bounding_sphere_center))
-            point_lerp(&entry->lod_bounding_sphere_center, &light->lod_bounding_sphere_center, t, &light->lod_bounding_sphere_center);
+        if (!same_point3d(&entry->bounding_sphere_center, &light->bounding_center))
+            point_lerp(&entry->bounding_sphere_center, &light->bounding_center, t, &light->bounding_center);
+        if (!same_point3d(&entry->lod_bounding_sphere_center, &light->lod_sphere_center))
+            point_lerp(&entry->lod_bounding_sphere_center, &light->lod_sphere_center, t, &light->lod_sphere_center);
         if (!same_point3d(&entry->collision_sphere_center, &light->origin))
             point_lerp(&entry->collision_sphere_center, &light->origin, t, &light->origin);
         if (!same_vector3d(&entry->forward, &light->forward) || !same_vector3d(&entry->up, &light->up)) {
@@ -1642,7 +1642,7 @@ void record_chud(s_tick_record *record)
         const c_chud_persistent_user_data *data = &users[user];
         s_chud_record *entry = &record->chud[user];
         for (long index = 0; index < k_navpoint_count; index++) {
-            const c_chud_navpoint_manager::s_managed_navpoint *navpoint = &data->m_navpoint_manager.navpoints[index];
+            const c_chud_navpoint_manager::s_managed_navpoint *navpoint = &data->m_navpoint_manager.m_managed_navpoints[index];
             s_navpoint_record *seen = &entry->navpoints[index];
             seen->valid = navpoint->valid;
             if (!seen->valid)
@@ -1652,8 +1652,8 @@ void record_chud(s_tick_record *record)
             seen->position = navpoint->position_worldspace;
             seen->scale = navpoint->scale;
         }
-        entry->tracking = data->m_display_state.lockable_target_available;
-        entry->tracked_position = data->m_display_state.lockable_target_point;
+        entry->tracking = data->m_shared_data.lockable_target_available;
+        entry->tracked_position = data->m_shared_data.lockable_target_point;
     }
 }
 
@@ -1669,7 +1669,7 @@ long blend_chud(const s_tick_record *previous, float t)
         c_chud_persistent_user_data *data = &users[user];
         const s_chud_record *entry = &previous->chud[user];
         for (long index = 0; index < k_navpoint_count; index++) {
-            c_chud_navpoint_manager::s_managed_navpoint *navpoint = &data->m_navpoint_manager.navpoints[index];
+            c_chud_navpoint_manager::s_managed_navpoint *navpoint = &data->m_navpoint_manager.m_managed_navpoints[index];
             const s_navpoint_record *seen = &entry->navpoints[index];
             // the slot held another navpoint at the previous tick (submit_navpoint reuses a slot by id), or the
             // navpoint jumped (a respawn waypoint, a teleport): shown as it is
@@ -1682,7 +1682,7 @@ long blend_chud(const s_tick_record *previous, float t)
             }
             navpoint->scale = lerp(seen->scale, navpoint->scale, t);
         }
-        s_chud_shared_persistent_user_data *display = &data->m_display_state;
+        s_chud_shared_persistent_user_data *display = &data->m_shared_data;
         if (display->lockable_target_available && entry->tracking &&
             distance_squared(&entry->tracked_position, &display->lockable_target_point) <= max_d2 &&
             memcmp(&entry->tracked_position, &display->lockable_target_point, sizeof(real_point3d)) != 0) {
@@ -1782,7 +1782,7 @@ void render_interpolation_apply()
 
     // The frames published since the last one: game time stood still in one of them (shell paused, game time not
     // advanced or paused, no simulation; main_loop_body's timing flags 1, 2, 3, 5): show the current tick as it is.
-    const unsigned long flags = g_main_render_timing_data != 0 ? (unsigned long)g_main_render_timing_data->count : 0;
+    const unsigned long flags = g_main_render_timing_data != 0 ? g_main_render_timing_data->flags.get_unsafe() : 0;
     const bool advancing = (flags & ((1u << 1) | (1u << 2) | (1u << 3) | (1u << 5))) == 0;
     float t = 1.0f;
     // Keep recording both poses while displaying the current one. Switching
@@ -1799,10 +1799,10 @@ void render_interpolation_apply()
         if (same_tick) {
             if (raw_leftover <= 0.0f || raw_leftover + 1e-4f < globals->last_raw_leftover) {
                 float wall_leftover = 0.0f;
-                if (globals->qpc_freq > 0 && time_globals->ticks_per_second > 0 && time_globals->speed > 0.0f) {
+                if (globals->qpc_freq > 0 && time_globals->tick_rate > 0 && time_globals->speed > 0.0f) {
                     const double dt = (double)(qpc_now - globals->tick_qpc) / (double)globals->qpc_freq;
                     if (dt > 0.0)
-                        wall_leftover = (float)(dt * (double)time_globals->ticks_per_second * (double)time_globals->speed);
+                        wall_leftover = (float)(dt * (double)time_globals->tick_rate * (double)time_globals->speed);
                 }
                 effective_leftover = PIN(wall_leftover, 0.0f, 1.0f);
             }

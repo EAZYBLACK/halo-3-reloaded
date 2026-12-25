@@ -258,7 +258,7 @@ struct s_templates
 
 bool visible(const s_render &render)
 {
-    const unsigned long color = render.base.type == _gui_text_widget ? render.text.color : render.bitmap.tint;
+    const unsigned long color = render.base.type == _gui_text_widget ? render.text.color : render.bitmap.argb_tint;
     return (color >> 24) != 0;
 }
 
@@ -269,7 +269,7 @@ void unfocused(s_render *render, bool *has, unsigned long focused_alpha)
     if (!*has)
         return;
     const bool text = render->base.type == _gui_text_widget;
-    unsigned long color = text ? render->text.color : render->bitmap.tint;
+    unsigned long color = text ? render->text.color : render->bitmap.argb_tint;
     unsigned long alpha = color >> 24;
     if (focused_alpha > alpha)
         alpha = focused_alpha;
@@ -281,7 +281,7 @@ void unfocused(s_render *render, bool *has, unsigned long focused_alpha)
     if (text)
         render->text.color = color;
     else
-        render->bitmap.tint = color;
+        render->bitmap.argb_tint = color;
 }
 
 // A widget's render data, as the window manager assembles it (the widget's own kind).
@@ -320,14 +320,14 @@ void move(s_render *render, float dx, float dy)
         render->base.corners[i].y += dy;
     }
     if (render->base.type == _gui_text_widget) {
-        render->text.bounds.x0 += dx;
-        render->text.bounds.x1 += dx;
-        render->text.bounds.y0 += dy;
-        render->text.bounds.y1 += dy;
-        render->text.clip_bounds.x0 += dx;
-        render->text.clip_bounds.x1 += dx;
-        render->text.clip_bounds.y0 += dy;
-        render->text.clip_bounds.y1 += dy;
+        render->text.bounds_rect.x0 += dx;
+        render->text.bounds_rect.x1 += dx;
+        render->text.bounds_rect.y0 += dy;
+        render->text.bounds_rect.y1 += dy;
+        render->text.clip_rect.x0 += dx;
+        render->text.clip_rect.x1 += dx;
+        render->text.clip_rect.y0 += dy;
+        render->text.clip_rect.y1 += dy;
     }
 }
 
@@ -354,11 +354,11 @@ void set_text(s_render *render, const char *utf8, float x0, float y0, float x1, 
         render->text.text[n++] = (wchar_t)(c > 0xffff ? '?' : c);
     }
     render->text.text[n] = 0;
-    render->text.bounds.x0 = x0;
-    render->text.bounds.y0 = y0;
-    render->text.bounds.x1 = x1;
-    render->text.bounds.y1 = y1;
-    render->text.clip_bounds = render->text.bounds;
+    render->text.bounds_rect.x0 = x0;
+    render->text.bounds_rect.y0 = y0;
+    render->text.bounds_rect.x1 = x1;
+    render->text.bounds_rect.y1 = y1;
+    render->text.clip_rect = render->text.bounds_rect;
     render->base.corners[0].x = render->base.corners[1].x = x0;
     render->base.corners[2].x = render->base.corners[3].x = x1;
     render->base.corners[0].y = render->base.corners[2].y = y0;
@@ -445,8 +445,8 @@ void sprite_to_look(const s_render &sprite, const float plate[4], short out[6])
     const float h = plate[3] - plate[1];
     float b[4];
     bounds_of(sprite, b);
-    out[0] = sprite.bitmap.sprite.sequence_index;
-    out[1] = sprite.bitmap.sprite.frame_index;
+    out[0] = sprite.bitmap.source.sequence_index;
+    out[1] = sprite.bitmap.source.frame_index;
     for (int i = 0; i < 4; i++)
         out[2 + i] = (short)((b[i] - plate[i & 1]) * 1000.0f / h);
 }
@@ -454,8 +454,8 @@ void sprite_to_look(const s_render &sprite, const float plate[4], short out[6])
 void sprite_from_look(s_render *sprite, const short look[6], const float plate[4])
 {
     const float h = plate[3] - plate[1];
-    sprite->bitmap.sprite.sequence_index = look[0];
-    sprite->bitmap.sprite.frame_index = look[1];
+    sprite->bitmap.source.sequence_index = look[0];
+    sprite->bitmap.source.frame_index = look[1];
     const float x0 = plate[0] + look[2] * h / 1000.0f, y0 = plate[1] + look[3] * h / 1000.0f;
     const float x1 = plate[0] + look[4] * h / 1000.0f, y1 = plate[1] + look[5] * h / 1000.0f;
     sprite->base.corners[0].x = sprite->base.corners[1].x = x0;
@@ -528,7 +528,7 @@ bool read_roster(c_gui_screen_widget *top, const rectangle2d &viewport, s_templa
             assemble(part, viewport, &render);
             const long id = part->get_name();
             const e_gui_widget_type type = part->get_type();
-            const unsigned long alpha = (type == _gui_text_widget ? render.text.color : render.bitmap.tint) >> 24;
+            const unsigned long alpha = (type == _gui_text_widget ? render.text.color : render.bitmap.argb_tint) >> 24;
             if (type == _gui_bitmap_widget && id == k_widget_plate_focused)
                 plate_focus = alpha > plate_focus ? alpha : plate_focus;
             else if (type == _gui_text_widget && id == k_widget_name_focused)
@@ -594,7 +594,7 @@ bool read_roster(c_gui_screen_widget *top, const rectangle2d &viewport, s_templa
         append_wide(tag, sizeof(tag), name.text.text, NUMBEROF(name.text.text));
         if (me[0] != 0 && same_gamertag(tag, me)) {
             memset(own, 0, sizeof(*own));
-            own->tint = plate.bitmap.tint;
+            own->tint = plate.bitmap.argb_tint;
             if (has_emblem) {
                 own->parts |= 1;
                 memcpy(own->emblem, &emblem.bitmap.emblem, sizeof(own->emblem));
@@ -748,7 +748,7 @@ void lay_out(const s_templates &t, const float last_plate[4], const rectangle2d 
         *e = t.plate_data;
         move(e, 0.0f, dy);
         const unsigned long plate_tint = looks ? (look.tint | 0xff000000) : k_unknown_tint;
-        e->bitmap.tint = plate_tint;
+        e->bitmap.argb_tint = plate_tint;
         if (t.rank_box) {
             e = &entries[entry_count++];
             *e = t.rank_box_data;
@@ -797,7 +797,7 @@ void lay_out(const s_templates &t, const float last_plate[4], const rectangle2d 
             587 * ((plate_tint >> 8) & 255) + 114 * (plate_tint & 255);
         const unsigned long ink = brightness >= 160000 ? 0xff000000 : 0xffffffff;
         if (ink == 0xff000000) {
-            e->text.shadow_style = 0;
+            e->text.drop_shadow_style = 0;
             e->text.shadow_color = 0;
         }
         set_text(e, f->gamertag, name[0], name[1], name[2], name[3], e->text.justification, ink);
