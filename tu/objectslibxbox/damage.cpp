@@ -173,14 +173,14 @@ struct s_damage_object_datum : object_datum {
 };
 
 
-struct s_damage_armor_modifier {
-    long armor_type;
-    float modifier;
+struct s_armor_modifier_definition {
+    long name;
+    float adjustment;
 };
 struct s_damage_material_modifiers {
     long material_type;
     long count;
-    TAG_POINTER(s_damage_armor_modifier) modifiers;
+    TAG_POINTER(s_armor_modifier_definition) modifiers;
     long definition;
 };
 enum { k_damage_object_flag_unknown2 = 1 << 2, k_damage_object_flag_vitality_pinned = 1 << 16 };
@@ -253,10 +253,10 @@ float damage_armor_table_lookup(long default_damage_type, long specific_damage_t
             s_damage_material_modifiers *material = TAG_BLOCK_GET_ELEMENT(table, element_index, s_damage_material_modifiers);
             for (unsigned long armor_index = 0; armor_index < 2; armor_index++) {
                 long armor_type = armor_types[armor_index];
-                long modifier_index = bsearch_elements(&armor_type, material->modifiers, material->count, sizeof(s_damage_armor_modifier),
+                long modifier_index = bsearch_elements(&armor_type, material->modifiers, material->count, sizeof(s_armor_modifier_definition),
                     armor_modifier_bsearch_proc, 0);
                 if (modifier_index != -1)
-                    scale *= material->modifiers[modifier_index].modifier;
+                    scale *= material->modifiers[modifier_index].adjustment;
             }
         }
     }
@@ -319,9 +319,9 @@ inline long c_runtime_node_to_physics_model_rigid_body_index_mapping::get_rigid_
 inline long c_runtime_node_to_physics_model_rigid_body_index_mapping::get_rigid_body_index(long node_index, long node_rigid_body_index) const
 {
     if (node_index == -1) {
-        return entries[256].indices[node_rigid_body_index];
+        return entries[256].rigid_body_indices[node_rigid_body_index];
     }
-    return entries[node_index].indices[node_rigid_body_index];
+    return entries[node_index].rigid_body_indices[node_rigid_body_index];
 }
 
 // @address 0x34c1a8 ?object_initialize_vitality@@YAXJPAM0@Z
@@ -399,13 +399,13 @@ void object_damage_handle_resurrection(long object_index)
         const s_model_damage_info *damage_info = object_get_damage_info(object_index);
         object->damage_flags = 0;
         if (damage_info) {
-            s_damage_object_section_state *states = (s_damage_object_section_state *)((char *)object + object->damage_sections.offset);
+            object_damage_section *states = (object_damage_section *)((char *)object + object->damage_sections.offset);
             for (long section_index = 0; section_index < damage_info->damage_sections.count; section_index++) {
-                const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_damage_section);
+                const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_model_damage_section);
                 if (section->flags & 16) {
                     states[section_index].response_flags = 0;
-                    if (section->model_state != -1)
-                        ::object_set_model_state(object_index, section->model_state, 0, true);
+                    if (section->runtime_resurrection_restored_region_index != -1)
+                        ::object_set_model_state(object_index, section->runtime_resurrection_restored_region_index, 0, true);
                 }
             }
         }
@@ -432,11 +432,11 @@ void damage_handle_vehicle_exit(long unit_index, long parent_unit_index)
             if (vehicle->body_vitality < 0.25f)
                 vehicle->body_vitality = 0.25f;
             long count = (unsigned int)(short)object->damage_sections.size / 8;
-            s_damage_object_section_state *states = (s_damage_object_section_state *)((char *)object + object->damage_sections.offset);
+            object_damage_section *states = (object_damage_section *)((char *)object + object->damage_sections.offset);
             for (long i = 0; i < count; ++i) {
-                if (states[i].damage > 0) {
-                    states[i].damage = 0;
-                    states[i].recharge_delay_ticks = 0;
+                if (states[i].current_damage > 0) {
+                    states[i].current_damage = 0;
+                    states[i].damage_section_recharge_ticks = 0;
                 }
             }
         }
@@ -476,8 +476,8 @@ void damage_section_damage_one_constraint(struct s_model_damage_info const *dama
     }
 }
 
-// @address 0x34ca70 damage_compare_float
-extern "C" long damage_compare_float(const float *a, const float *b)
+// @address 0x34ca70 area_of_effect_object_comparison_function
+extern "C" long area_of_effect_object_comparison_function(const float *a, const float *b)
 {
     if (*a > *b)
         return 1;
@@ -590,8 +590,8 @@ void object_destroy_notify_children(long object_index)
 bool damage_section_response_is_valid(const s_model_damage_info *model_damage_info, long object_index, const s_damage_owner *damage_owner,
     long damage_section_index, long response_index)
 {
-    const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&model_damage_info->damage_sections, damage_section_index, s_damage_section);
-    const s_instantaneous_damage_response *response = TAG_BLOCK_GET_ELEMENT(&section->responses, response_index, s_instantaneous_damage_response);
+    const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&model_damage_info->damage_sections, damage_section_index, s_model_damage_section);
+    const s_instantaneous_damage_response *response = TAG_BLOCK_GET_ELEMENT(&section->instantaneous_health_responses, response_index, s_instantaneous_damage_response);
     bool valid = true;
     long region_count;
     char *region_a;
@@ -882,8 +882,8 @@ void object_set_damage_taking_internal(long object_list_index, unsigned char can
     }
 }
 
-// @address 0x34fe18 damage_get_object_scale
-float damage_get_object_scale(int object_index)
+// @address 0x34fe18 object_acceleration_scale_get
+float object_acceleration_scale_get(int object_index)
 {
     object_datum *object = object_header_get(object_index)->datum;
     int definition_index = object->definition_index;
@@ -896,7 +896,7 @@ float damage_get_object_scale(int object_index)
     object_index = object->parent_object_index;
     if (object_index == -1)
         return scale;
-    scale = damage_get_object_scale(object_index);
+    scale = object_acceleration_scale_get(object_index);
     return scale;
 }
 
@@ -911,7 +911,7 @@ extern "C" void object_apply_damage_acceleration(long object_index, long damage_
 {
     s_damage_effect_definition *effect = (s_damage_effect_definition *)tag_get('jpt!', damage_definition_index);
     s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0u);
-    float object_scale = damage_get_object_scale(object_index);
+    float object_scale = object_acceleration_scale_get(object_index);
     if (object_scale > 0.001f && primary_recipient)
     {
         real_vector3d acceleration_direction = *direction;
@@ -1065,7 +1065,7 @@ extern "C" void object_deplete_body_internal(long object_index, const s_damage_d
             const s_model_damage_info *info = object_get_damage_info(object_index);
             if (info) {
                 for (long section_index = 0; section_index < info->damage_sections.count; section_index++) {
-                    if (TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_damage_section)->flags & 2)
+                    if (TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_model_damage_section)->flags & 2)
                         damage_section_deplete(info, object_index, depleter, damage_reporting_info, section_index, (s_damage_response_data *)response_loc);
                 }
             }
@@ -1147,7 +1147,7 @@ void object_destroy_with_information(long object_index, long damage_owner_player
         damage_response.being_damaged_flags &= ~1024UL;
     if (info) {
         for (long section_index = 0; section_index < info->damage_sections.count; section_index++) {
-            const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_damage_section);
+            const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_model_damage_section);
             if (section->flags & 8)
                 damage_section_deplete(info, object_index, &k_damage_owner_unknown, 0, section_index, (s_damage_response_data *)&damage_response);
         }
@@ -1311,7 +1311,7 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
                                             result = value;
                                             value = object_header_get(value)->datum->parent_object_index;
                                         } while (value != -1);
-                                        if ((unsigned char)vehicle_has_element_value(result, 863) != 0) {
+                                        if ((unsigned char)vehicle_is_type(result, 863) != 0) {
                                             game_grant_achievement_to_player(player_index, _achievement_too_close_to_the_sun);
                                             return;
                                         } else {
@@ -1618,9 +1618,9 @@ static __forceinline long damage_mapping_body_index(const c_runtime_node_to_phys
 {
     signed char body;
     if (node == -1)
-        body = mapping->entries[256].indices[index];
+        body = mapping->entries[256].rigid_body_indices[index];
     else
-        body = mapping->entries[node].indices[index];
+        body = mapping->entries[node].rigid_body_indices[index];
     return body;
 }
 
@@ -1829,7 +1829,7 @@ extern "C" void object_kill_instantly(
     if ((unsigned char)((OBJECT_GET(object_index, s_damage_object_datum, ~0u)->damage_flags >> 2) & 1))
         return;
 
-    s_falling_damage_definition *options = (s_falling_damage_definition *)global_game_globals->falling_damage.address;
+    s_game_globals_falling_damage *options = (s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
     if (options->falling_damage.index == -1)
         return;
 
@@ -2193,7 +2193,7 @@ void object_cause_fatal_damage_aftermath(long object_index)
     if ((unsigned char)((object->damage_flags >> 2) & 1))
         return;
 
-    const s_falling_damage_definition *options = (s_falling_damage_definition *)global_game_globals->falling_damage.address;
+    const s_game_globals_falling_damage *options = (s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
     if (options->falling_damage.index == -1)
         return;
 
@@ -2390,9 +2390,9 @@ void area_of_effect_cause_damage_to_object_targets(s_damage_data *damage_data, f
         for (long target_index = 0; target_index < model->targets.count; target_index++)
         {
             const s_model_target *target = &((const s_model_target *)model->targets.address)[target_index];
-            s_damage_section *damage_section = 0;
+            s_model_damage_section *damage_section = 0;
             if (target->damage_section_index >= 0 && target->damage_section_index < damage_info->damage_sections.count)
-                damage_section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, target->damage_section_index, s_damage_section);
+                damage_section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, target->damage_section_index, s_model_damage_section);
             if (damage_section && damage_section->vitality <= 0.0f)
                 continue;
 
@@ -2460,7 +2460,7 @@ void area_of_effect_cause_damage_to_object_targets(s_damage_data *damage_data, f
                         target_damage = target_weights[index] / total_weight * scaled_damage;
                     if (target->damage_section_index >= 0 && target->damage_section_index < damage_info->damage_sections.count)
                     {
-                        s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, target->damage_section_index, s_damage_section);
+                        s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, target->damage_section_index, s_model_damage_section);
                         damage_section_respond_to_damage(damage_info, object_index, &damage_data->damage_owner, damage_data->damage_reporting_info,
                             target->damage_section_index, target_damage / section->vitality, damage->custom_response_label, damage_response_data);
                     }
@@ -2518,7 +2518,7 @@ void object_damage_damage_section(long object_index, long damage_section_string_
         return;
     long section_index = 0;
     if (damage_info->damage_sections.count > 0) {
-        const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, 0, s_damage_section);
+        const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, 0, s_model_damage_section);
         do {
             if (section->name == damage_section_string_id)
                 break;
@@ -2644,7 +2644,7 @@ long area_of_effect_cause_damage(s_damage_data *damage_data, long collision_obje
             high_priority_count++;
     }
     long low_priority_maximum = PIN(20 - high_priority_count, 5, 20);
-    qsort(objects, object_count, sizeof(s_area_of_effect_object), (int (__cdecl *)(const void *, const void *))damage_compare_float);
+    qsort(objects, object_count, sizeof(s_area_of_effect_object), (int (__cdecl *)(const void *, const void *))area_of_effect_object_comparison_function);
     for (long i = 0; i < object_count; i++) {
         long object_index = objects[i].object_index;
         bool low_priority = objects[i].is_non_critical;
@@ -2719,7 +2719,7 @@ void object_deplete_shield_internal(long object_index, const s_damage_owner *dep
                 object->m_damage_flags.set(_object_shield_depleted_permanently_bit, true);
             if (!game_uses_predicted_simulation()) {
                 for (long section_index = 0; section_index < info->damage_sections.count; section_index++) {
-                    if (TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_damage_section)->flags & (1 << 9))
+                    if (TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_model_damage_section)->flags & (1 << 9))
                         damage_section_deplete(info, object_index, depleter, 0, section_index, response_data);
                 }
             }
@@ -2758,7 +2758,7 @@ static __forceinline float apply_body_damage_to_damage_section(const s_model_dam
         section_index = model_material->damage_section_index;
     if (section_index >= 0 && section_index < damage_info->damage_sections.count)
     {
-        s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_damage_section);
+        s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_model_damage_section);
         if (section->vitality > 0.0f)
             damage_section_respond_to_damage(damage_info, object_index, damage_owner, damage_reporting_info, section_index, scaled_damage / section->vitality,
                 custom_response_label, damage_response_data);
@@ -2787,7 +2787,7 @@ void object_damage_body(long object_index, const damage_definition *damage, s_da
         {
             short section_index = material->damage_section_index;
             if (section_index >= 0 && section_index < info->damage_sections.count &&
-                ((TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_damage_section)->flags) & (1 << 7)))
+                ((TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_model_damage_section)->flags) & (1 << 7)))
                 headshot = true;
         }
         if (headshot && ((damage->flags) & (1 << 1)))
@@ -3058,8 +3058,8 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
 {
     s_damage_response_data child_response;
     object_datum *object = (object_datum *)OBJECT_GET(object_index, s_damage_object_datum, ~0UL);
-    const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&model_damage_info->damage_sections, damage_section_index, s_damage_section);
-    const s_instantaneous_damage_response *instantaneous_response = TAG_BLOCK_GET_ELEMENT(&section->responses, response_index, s_instantaneous_damage_response);
+    const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&model_damage_info->damage_sections, damage_section_index, s_model_damage_section);
+    const s_instantaneous_damage_response *instantaneous_response = TAG_BLOCK_GET_ELEMENT(&section->instantaneous_health_responses, response_index, s_instantaneous_damage_response);
     if (!damage_response_is_predicted() && object->gamestate_index != NONE) {
         simulation_action_damage_section_response(object_index, damage_section_index, response_index, _damage_section_response_fire);
         simulation_action_object_update(object_index, 256);
@@ -3225,10 +3225,10 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
         giant_set_buckle_desire(object_index, true);
     if (TEST_BIT(instantaneous_response->response_flags, 28)
         && TEST_BIT(FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type), 12)) {
-        s_giant_datum *giant = (s_giant_datum *)OBJECT_GET(object_index, s_damage_object_datum, FLAG(12));
-        damage_response_set_flag(&giant->giant_flags, 0, true);
-        damage_response_set_flag(&giant->giant_flags, 2, false);
-        damage_response_set_flag(&giant->giant_flags, 3, true);
+        giant_datum *giant = (giant_datum *)OBJECT_GET(object_index, s_damage_object_datum, FLAG(12));
+        damage_response_set_flag(&giant->flags, 0, true);
+        damage_response_set_flag(&giant->flags, 2, false);
+        damage_response_set_flag(&giant->flags, 3, true);
     }
 }
 
@@ -3237,19 +3237,19 @@ extern "C" void damage_section_respond_to_damage(const s_model_damage_info *dama
     unsigned char damage_reporting_info, long damage_section_index, float section_relative_damage, long custom_response_label, s_damage_response_data *damage_response_data)
 {
     s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0UL);
-    const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, damage_section_index, s_damage_section);
+    const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, damage_section_index, s_model_damage_section);
     bool section_depleted = false;
-    long section_count = (unsigned long)(short)object->damage_sections.size / sizeof(s_damage_object_section_state);
-    s_damage_object_section_state *states = (s_damage_object_section_state *)((char *)object + object->damage_sections.offset);
+    long section_count = (unsigned long)(short)object->damage_sections.size / sizeof(object_damage_section);
+    object_damage_section *states = (object_damage_section *)((char *)object + object->damage_sections.offset);
     if (VALID_INDEX(damage_section_index, section_count)) {
-        s_damage_object_section_state *state = &states[damage_section_index];
+        object_damage_section *state = &states[damage_section_index];
         const float minimum_interval = 1.0f / 255.0f;
         float previous_threshold = 1.0f;
         float next_threshold = 0.0f;
         long index;
-        for (index = 0; index < section->responses.count; ++index) {
+        for (index = 0; index < section->instantaneous_health_responses.count; ++index) {
             const s_instantaneous_damage_response *instantaneous_response = TAG_BLOCK_GET_ELEMENT(
-                    &section->responses, index, s_instantaneous_damage_response);
+                    &section->instantaneous_health_responses, index, s_instantaneous_damage_response);
             if (!(state->response_flags & FLAG(index))) {
                 next_threshold = instantaneous_response->damage_threshold;
                 break;
@@ -3261,23 +3261,23 @@ extern "C" void damage_section_respond_to_damage(const s_model_damage_info *dama
         float interval = MAX(previous_threshold - next_threshold, minimum_interval);
         float scaled_damage = section_relative_damage / interval;
         if (scaled_damage > 0.0f) {
-            long new_damage = (long)((float)state->damage + 255.0f * scaled_damage);
-            state->damage = (unsigned char)PIN(new_damage, 0, 255);
-            state->recharge_delay_ticks = (short)damage_seconds_to_ticks_round(section->damage_stun_time, 0.5f);
+            long new_damage = (long)((float)state->current_damage + 255.0f * scaled_damage);
+            state->current_damage = (unsigned char)PIN(new_damage, 0, 255);
+            state->damage_section_recharge_ticks = (short)damage_seconds_to_ticks_round(section->stun_time, 0.5f);
         }
-        if (state->damage == 255 && TEST_BIT(section->flags, 2) && object_is_vehicle_occupied_by_object_or_player(object_index, false, false, NONE, 0, 0))
-            state->damage = 254;
-        if (state->damage == 255) {
+        if (state->current_damage == 255 && TEST_BIT(section->flags, 2) && object_is_vehicle_occupied_by_object_or_player(object_index, false, false, NONE, 0, 0))
+            state->current_damage = 254;
+        if (state->current_damage == 255) {
             bool found_threshold = false;
             float response_threshold = 0.0f;
             unsigned long responses_to_fire = 0;
-            state->damage = 0;
-            for (index = 0; index < section->responses.count; ++index) {
+            state->current_damage = 0;
+            for (index = 0; index < section->instantaneous_health_responses.count; ++index) {
                 long response_bit = FLAG(index);
                 if (state->response_flags & response_bit)
                     continue;
                 const s_instantaneous_damage_response *instantaneous_response = TAG_BLOCK_GET_ELEMENT(
-                    &section->responses, index, s_instantaneous_damage_response);
+                    &section->instantaneous_health_responses, index, s_instantaneous_damage_response);
                 bool fire_response = false;
                 bool skip_response = false;
                 if (!found_threshold) {
@@ -3371,7 +3371,7 @@ extern "C" void damage_section_respond_to_damage(const s_model_damage_info *dama
                         state->delayed_response = 0;
                 }
             }
-            for (index = 0; index < section->responses.count; ++index) {
+            for (index = 0; index < section->instantaneous_health_responses.count; ++index) {
                 if (TEST_BIT(responses_to_fire, index)) {
                     damage_section_response_fire(damage_info, object_index, damage_owner, damage_reporting_info, damage_section_index, index, damage_response_data);
                 }
@@ -3384,15 +3384,15 @@ extern "C" void damage_section_respond_to_damage(const s_model_damage_info *dama
 void damage_section_deplete(const s_model_damage_info *model_damage_info, long object_index, const s_damage_owner *damage_owner,
     unsigned char damage_reporting_info, long damage_section_index, s_damage_response_data *response_data)
 {
-    const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&model_damage_info->damage_sections, damage_section_index, s_damage_section);
+    const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&model_damage_info->damage_sections, damage_section_index, s_model_damage_section);
     s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0UL);
-    s_damage_object_section_state *state = &((s_damage_object_section_state *)((char *)object + object->damage_sections.offset))[damage_section_index];
-    for (long index = 0; index < section->responses.count; ++index) {
+    object_damage_section *state = &((object_damage_section *)((char *)object + object->damage_sections.offset))[damage_section_index];
+    for (long index = 0; index < section->instantaneous_health_responses.count; ++index) {
         long response_bit = 1 << index;
         if (state->response_flags & response_bit)
             continue;
         const s_instantaneous_damage_response *instantaneous_response = TAG_BLOCK_GET_ELEMENT(
-                    &section->responses, index, s_instantaneous_damage_response);
+                    &section->instantaneous_health_responses, index, s_instantaneous_damage_response);
         if (instantaneous_response->damage_threshold != 0.0f)
             continue;
         bool matches_condition = true;
@@ -3445,7 +3445,7 @@ void damage_section_deplete(const s_model_damage_info *model_damage_info, long o
             damage_section_response_fire(model_damage_info, object_index, damage_owner, damage_reporting_info, damage_section_index, index, response_data);
         }
     }
-    state->damage = 255;
+    state->current_damage = 255;
 }
 
 static const float damage_shield_max_resistance = 1000.0f; // @rdata 0x82033cec
@@ -3758,7 +3758,7 @@ bool area_effect_damage_test_obstruction(long object_index, const real_point3d *
                     const s_object_header *header = object_header_get(child_index);
                     const s_damage_object_datum *child = (const s_damage_object_datum *)header->datum;
                     if (TEST_BIT(FLAG(header->object_type), 3) &&
-                        TEST_BIT(((const s_equipment_definition *)tag_get('eqip', child->definition_index))->flags, 3))
+                        TEST_BIT(((const equipment_definition *)tag_get('eqip', child->definition_index))->flags, 3))
                     {
                         real_vector3d test_vector;
                         vector_from_points3d(&test_point, closest_point, &test_vector);
@@ -3956,7 +3956,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
 
             long section_index = response.model_material ? response.model_material->damage_section_index : damage_info->indirect_damage_section_index;
             if (VALID_INDEX(section_index, damage_info->damage_sections.count) &&
-                TEST_BIT(TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_damage_section)->flags, 8))
+                TEST_BIT(TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_model_damage_section)->flags, 8))
                 ignores_shields = true;
 
             if (current_damage == 0.0f && i == 0)
@@ -4105,15 +4105,15 @@ void object_damage_new(long object_index)
         memset(&damage_response, 0, sizeof(damage_response));
         s_damage_owner damage_owner;
         damage_compute_damage_owner_from_object_index(object_index, &damage_owner);
-        long section_count = (unsigned long)object->damage_section_bytes / sizeof(s_damage_object_section_state);
-        s_damage_object_section_state *states = (s_damage_object_section_state *)((char *)object + object->damage_section_offset);
+        long section_count = (unsigned long)object->damage_section_bytes / sizeof(object_damage_section);
+        object_damage_section *states = (object_damage_section *)((char *)object + object->damage_section_offset);
         for (long section_index = 0; section_index < section_count; ++section_index)
         {
-            s_damage_object_section_state *state = &states[section_index];
-            const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_damage_section);
-            for (long response_index = 0; response_index < section->responses.count; ++response_index)
+            object_damage_section *state = &states[section_index];
+            const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_model_damage_section);
+            for (long response_index = 0; response_index < section->instantaneous_health_responses.count; ++response_index)
             {
-                const s_instantaneous_damage_response *response = TAG_BLOCK_GET_ELEMENT(&section->responses, response_index, s_instantaneous_damage_response);
+                const s_instantaneous_damage_response *response = TAG_BLOCK_GET_ELEMENT(&section->instantaneous_health_responses, response_index, s_instantaneous_damage_response);
                 if (!TEST_BIT(state->response_flags, response_index) && TEST_BIT(response->response_flags, 18))
                 {
                     if (!(response->response_delay_seconds <= 0.0f))
@@ -4228,8 +4228,8 @@ bool object_damage_update(long object_index)
         s_damage_owner deplete_owner;
         if (damage_info->damage_sections.count > 0 && !game_uses_predicted_simulation())
         {
-            long section_count = (unsigned long)(short)object->damage_sections.size / sizeof(s_damage_object_section_state);
-            s_damage_object_section_state *states = (s_damage_object_section_state *)((char *)object + object->damage_sections.offset);
+            long section_count = (unsigned long)(short)object->damage_sections.size / sizeof(object_damage_section);
+            object_damage_section *states = (object_damage_section *)((char *)object + object->damage_sections.offset);
             for (long section_index = 0; section_index < section_count; ++section_index)
             {
                 if ((states[section_index].delayed_response & 0xfff) != 0)
@@ -4254,7 +4254,7 @@ bool object_damage_update(long object_index)
                                 object_damage_constraints(object_index, response.destroyed_constraints, response.loosened_constraints);
                             if (game_is_authoritative() && TEST_BIT(response.being_damaged_flags, 0) && (FLAG(object->object_type) & 0x1003))
                             {
-                                const s_falling_damage_definition *options = (const s_falling_damage_definition *)global_game_globals->falling_damage.address;
+                                const s_game_globals_falling_damage *options = (const s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
                                 s_damage_aftermath_result_data aftermath;
                                 memset(&aftermath, 0, sizeof(aftermath));
                                 aftermath.flags |= FLAG(0);
@@ -4452,30 +4452,30 @@ bool object_damage_update(long object_index)
         }
         if (object->maximum_body_vitality > 0.0f && !object->m_damage_flags.test(_object_dead_bit))
         {
-            long section_count = (unsigned long)(short)object->damage_sections.size / sizeof(s_damage_object_section_state);
-            s_damage_object_section_state *states = (s_damage_object_section_state *)((char *)object + object->damage_sections.offset);
+            long section_count = (unsigned long)(short)object->damage_sections.size / sizeof(object_damage_section);
+            object_damage_section *states = (object_damage_section *)((char *)object + object->damage_sections.offset);
             for (long section_index = 0; section_index < section_count; ++section_index)
             {
-                if (states[section_index].damage)
+                if (states[section_index].current_damage)
                 {
-                    if (states[section_index].recharge_delay_ticks == 0 && damage_info->damage_sections.count > section_index)
+                    if (states[section_index].damage_section_recharge_ticks == 0 && damage_info->damage_sections.count > section_index)
                     {
-                        const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_damage_section);
-                        if (section->recharge_rate > 0.0f)
+                        const s_model_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_model_damage_section);
+                        if (section->runtime_recharge_velocity > 0.0f)
                         {
-                            long recharge = (long)(game_time_globals->tick_length * section->recharge_rate * 255.0f + 0.5f);
-                            if (states[section_index].damage > recharge)
+                            long recharge = (long)(game_time_globals->tick_length * section->runtime_recharge_velocity * 255.0f + 0.5f);
+                            if (states[section_index].current_damage > recharge)
                             {
-                                states[section_index].damage -= recharge;
+                                states[section_index].current_damage -= recharge;
                                 update = true;
                             }
                             else
-                                states[section_index].damage = 0;
+                                states[section_index].current_damage = 0;
                         }
                     }
                     else
                     {
-                        --states[section_index].recharge_delay_ticks;
+                        --states[section_index].damage_section_recharge_ticks;
                         update = true;
                     }
                 }

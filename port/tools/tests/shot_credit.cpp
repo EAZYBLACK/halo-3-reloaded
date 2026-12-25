@@ -31,9 +31,9 @@ struct s_game_engine_globals {
     int game_engine_index;
     s_juggernaut_globals juggernaut() { return {NONE,0}; }
 };
-struct game_engine_infection_state { int zombies; };
+struct s_infection_globals { int zombies; };
 struct game_engine_infection_engine_globals : s_game_engine_globals {
-    game_engine_infection_state infection;
+    s_infection_globals infection;
 } engine;
 s_game_engine_globals *game_engine_globals=&engine;
 struct Variant { bool get_allied_against_juggernaut() { return false; } } *juggernaut_variant;

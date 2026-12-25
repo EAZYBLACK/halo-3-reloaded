@@ -815,13 +815,13 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
         {
             for (long index = 0; index < model->model_occlusion_spheres.count; ++index)
             {
-                const s_model_shadow_capsule *capsule =
-                    &static_cast<const s_model_shadow_capsule *>(model->model_occlusion_spheres.address)[index];
+                const s_model_occlusion_sphere *capsule =
+                    &static_cast<const s_model_occlusion_sphere *>(model->model_occlusion_spheres.address)[index];
                 real_point3d start, end;
                 real_vector3d axis;
                 (void)&axis;
-                bool end_valid = get_marker_position_in_world_space(object_index, capsule->end_marker_name, capsule->end_marker_index, &end);
-                bool start_valid = get_marker_position_in_world_space(object_index, capsule->start_marker_name, capsule->start_marker_index, &start);
+                bool end_valid = get_marker_position_in_world_space(object_index, capsule->marker_two_name, capsule->marker_two_index, &end);
+                bool start_valid = get_marker_position_in_world_space(object_index, capsule->marker_one_name, capsule->marker_one_index, &start);
                 if ((start_valid & end_valid) && (unsigned long)capsule_count < 20)
                 {
                     vector_from_points3d(&end, &start, &axis);

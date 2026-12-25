@@ -207,7 +207,7 @@ extern "C" void player_effect_start(long unit_index, long user_index, long effec
         s_damage_effect_definition *definition = player_effect_tag_definition(effect_index);
         response_index = definition->damage_response.index;
         if (response_index == -1)
-            response_index = ((s_player_information_definition *)global_game_globals->player_information.address)->damage_response.index;
+            response_index = ((s_game_globals_player_information *)global_game_globals->player_information.address)->default_damage_response.index;
     }
     if (response_index != -1) {
         if (user_index == -1) {
@@ -310,7 +310,7 @@ extern "C" void player_effect_start_response(long unit_index, long user_index, l
                         user_index, direction, r->directional_flash.duration, r->directional_flash.fade_function,
                             r->directional_flash.size, r->directional_flash.inner_scale, r->directional_flash.outer_scale, &r->directional_flash.flash_color);
                 }
-                player_effect_update_screen_tint(user_index, effect, &r->motion_blur, shake_scale);
+                player_effect_update_motion_blur(user_index, effect, &r->motion_blur, shake_scale);
                 rumble_player_impulse(user_index, damage_response_definition_index, i, shake_scale);
                 player_effect_update_camera_impulse(user_index, effect, &r->camera_impulse, direction, shake_scale);
                 player_effect_update_camera_shake(user_index, effect, &r->camera_shake, shake_scale);
@@ -320,8 +320,8 @@ extern "C" void player_effect_start_response(long unit_index, long user_index, l
     }
 }
 
-// @address 0x24f930 player_effect_update_screen_tint
-extern "C" void player_effect_update_screen_tint(long user_index, player_effect_datum *effect, const void *tint, float scale)
+// @address 0x24f930 player_effect_update_motion_blur
+extern "C" void player_effect_update_motion_blur(long user_index, player_effect_datum *effect, const void *tint, float scale)
 {
     const s_damage_response_motion_blur_definition *definition = (const s_damage_response_motion_blur_definition *)tint;
     bool apply = true;
@@ -666,11 +666,11 @@ static void player_effect_apply_damage_camera_interpolated(long user_index, floa
         real_matrix4x3 shake = k_real_math_identity_matrix_storage;
         get_shake_matrix_eased(user_index, k_shake_stream_rotation, 0.0f,
             MAX(datum->camera_shake.random_translation_magnitude * amount, 0.0f), MAX(datum->camera_shake.random_rotation_magnitude * amount, 0.0f), &shake);
-        matrix4x3_compute_product(&damage, &shake, &damage);
+        matrix4x3_multiply(&damage, &shake, &damage);
     }
     g_damage_camera_interpolation[user_index].sample(TLS_GAME_TIME_GLOBALS->time, leftover, &damage);
     if (memcmp(&damage, &k_real_math_identity_matrix_storage, sizeof(damage)) != 0)
-        matrix4x3_compute_product(matrix, &damage, matrix);
+        matrix4x3_multiply(matrix, &damage, matrix);
 }
 
 // Scripted and Cortana effects continue to evaluate at the time of this pass.
@@ -717,7 +717,7 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
         }
         get_shake_matrix_eased(user_index, k_shake_stream_cortana_rotation, leftover, translation, rotation, &effect);
     }
-    matrix4x3_compute_product(matrix, &effect, matrix);
+    matrix4x3_multiply(matrix, &effect, matrix);
 }
 #endif
 
@@ -767,7 +767,7 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
             effect.position.x = datum->jitter.i*scale + datum->direction.i*push;
             effect.position.y = datum->jitter.j*scale + datum->direction.j*push;
             effect.position.z = datum->jitter.k*scale + datum->direction.k*push;
-            matrix4x3_compute_product(matrix, &effect, matrix);
+            matrix4x3_multiply(matrix, &effect, matrix);
         }
         if (datum->camera_shake_time_left > 0 || (datum->flags & 8)) {
             effect = k_real_math_identity_matrix_storage;
@@ -781,7 +781,7 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
             float amount = ((1.0f-datum->camera_shake.periodic_weight) + wave*datum->camera_shake.periodic_weight)*scale;
             float translation = MAX(datum->camera_shake.random_translation_magnitude * amount, 0.0f);
             float rotation = MAX(datum->camera_shake.random_rotation_magnitude * amount, 0.0f);
-            get_shake_matrix(translation, rotation, &effect); matrix4x3_compute_product(matrix, &effect, matrix);
+            get_shake_matrix(translation, rotation, &effect); matrix4x3_multiply(matrix, &effect, matrix);
         }
         if (g_cortana_globals->cortana_effect_index == -1) return;
         effect = k_real_math_identity_matrix_storage;
@@ -799,7 +799,7 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
         }
         get_shake_matrix(translation, rotation, &effect);
     }
-    matrix4x3_compute_product(matrix, &effect, matrix);
+    matrix4x3_multiply(matrix, &effect, matrix);
 }
 
 // @address 0x74d076 ?g_render_enable_screen_flashes@@3_NA

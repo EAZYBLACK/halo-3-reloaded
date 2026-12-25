@@ -22,8 +22,8 @@ extern "C" unsigned char character_cache_locked_block_proc(long unused, unsigned
 extern "C" unsigned char font_cache_pixel_block_is_locked(unsigned long handle);
 extern "C" void character_cache_delete_block_proc(void *client_data, long character_data_index);
 extern "C" void font_cache_flush(void);
-extern "C" unsigned long font_cache_compute_hash(void *character_key);
-extern "C" unsigned char font_cache_test_keys_equal(void *first_key, void *second_key);
+extern "C" unsigned long font_character_hash_function(void *character_key);
+extern "C" unsigned char font_character_compare_function(void *first_key, void *second_key);
 extern "C" void font_package_do_work(unsigned char flag, s_font_package_cache_entry *channel);
 extern "C" void font_cache_handle_exit(void);
 extern "C" unsigned char font_package_make_ready(void *package);

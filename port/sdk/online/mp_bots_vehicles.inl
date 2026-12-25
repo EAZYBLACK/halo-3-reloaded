@@ -137,7 +137,7 @@ static void veh_inspect_barrel_proj(const weapon_definition *wd, int bi, float g
     *out_damaging = false;
     if (!wd || bi < 0 || bi >= wd->barrel_count || !wd->barrels)
         return;
-    const s_weapon_barrel_definition &b = wd->barrels[bi];
+    const weapon_barrel_definition &b = wd->barrels[bi];
     const projectile_definition *pd = (b.projectile_index != NONE)
         ? (const projectile_definition *)tag_get(0, b.projectile_index) : 0;
     if (pd) {
@@ -705,10 +705,10 @@ static void veh_scan(long now_tick)
             if (wd && wd->barrel_count > 0 && wd->barrels) {
                 float grav = veh_world_gravity();
                 int p_barrel = 0;
-                if (wd->trigger_count > 0 && wd->triggers && wd->triggers[0].primary_barrel >= 0 &&
-                    wd->triggers[0].primary_barrel < wd->barrel_count)
+                if (wd->trigger_count > 0 && wd->triggers && wd->triggers[0].primary_barrel_index >= 0 &&
+                    wd->triggers[0].primary_barrel_index < wd->barrel_count)
                 {
-                    p_barrel = wd->triggers[0].primary_barrel;
+                    p_barrel = wd->triggers[0].primary_barrel_index;
                 }
                 bool p_expl = false, p_dmg = false;
                 veh_inspect_barrel_proj(wd, p_barrel, grav, &v.primary_speed, &v.primary_gravity, &p_expl, &p_dmg);
@@ -718,10 +718,10 @@ static void veh_scan(long now_tick)
                         v.driver_is_mortar = true;
                     // Secondary trigger on the primary vehicle weapon (Hornet rockets input=1, Banshee fuel-rod input=2).
                     for (long ti = 0; ti < wd->trigger_count && wd->triggers && !v.has_secondary; ti++) {
-                        const s_weapon_trigger_definition &tr = wd->triggers[ti];
-                        if ((tr.input == 1 || tr.input == 2) && tr.primary_barrel >= 0 && tr.primary_barrel < wd->barrel_count) {
+                        const weapon_trigger_definition &tr = wd->triggers[ti];
+                        if ((tr.input == 1 || tr.input == 2) && tr.primary_barrel_index >= 0 && tr.primary_barrel_index < wd->barrel_count) {
                             bool s_dmg = false;
-                            veh_inspect_barrel_proj(wd, tr.primary_barrel, grav, &v.sec_speed, &v.sec_gravity, &v.sec_is_explosive, &s_dmg);
+                            veh_inspect_barrel_proj(wd, tr.primary_barrel_index, grav, &v.sec_speed, &v.sec_gravity, &v.sec_is_explosive, &s_dmg);
                             if (s_dmg) {
                                 v.has_secondary = true;
                                 v.sec_input = (unsigned char)tr.input;

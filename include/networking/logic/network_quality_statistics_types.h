@@ -3,15 +3,15 @@
 
 #include "networking/logic/network_bandwidth_globals.h"
 
-struct s_network_observer_quality_statistics
+struct s_network_quality_session_statistics
 {
-    unsigned __int64 client_badness[2];
-    unsigned __int64 host_badness[2];
+    unsigned __int64 client_badness_history[2];
+    unsigned __int64 host_badness_history[2];
 };
 
 struct s_network_observer_quality_statistics_set
 {
-    s_network_observer_quality_statistics type[2];
+    s_network_quality_session_statistics type[2];
     unsigned __int64 connectivity[2];
 };
 

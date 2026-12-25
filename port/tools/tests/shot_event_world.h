@@ -5,13 +5,13 @@ enum e_simulation_event_type { _simulation_event_type_weapon_fire,
     _simulation_event_type_projectile_impact_effect, _simulation_event_type_projectile_object_impact_effect };
 #include "simulation/simulation_node_space_encoding_types.h"
 enum { _weapon_barrel_fires_locked_projectiles_bit=13 };
-struct s_weapon_barrel_definition {
+struct weapon_barrel_definition {
     short prediction_type;
     unsigned char damage_reporting_type;
     struct Flags { unsigned long bits; bool test(int i) const { return (bits>>i)&1; } };
     union { unsigned long flags; Flags barrel_flags; };
 };
-struct weapon_definition { long barrel_count; s_weapon_barrel_definition barrels[2]; } definition;
+struct weapon_definition { long barrel_count; weapon_barrel_definition barrels[2]; } definition;
 struct weapon_datum {
     long definition_index,tracked_object_index,tracked_model_target_index;
     struct { bool inventory_state; long inventory_unit_index; struct { long definition_index; } object; } item;
@@ -159,7 +159,7 @@ struct c_simulation_weapon_fire_event_definition {
     void prepare_event_data_for_gameworld(long,void *);
     bool apply_game_event(long,const long *,long,const void *);
 } receiver;
-const s_weapon_barrel_definition *simulation_game_weapons_fire_barrel_definition_get(weapon_definition *d,long i) {
+const weapon_barrel_definition *simulation_game_weapons_fire_barrel_definition_get(weapon_definition *d,long i) {
     return &d->barrels[i];
 }
 void matrix4x3_transform_point(const real_matrix4x3 *m,const real_point3d *p,real_point3d *out) {

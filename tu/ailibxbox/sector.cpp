@@ -137,7 +137,7 @@ bool sector_broken(short structure_bsp_index, pathfinding_data *pf_data, pathfin
                 result = !breakable_surface_extant(structure_bsp_index, node->variant, surface->breakable_surface_set_index, surface->breakable_surface_index);
             break;
         }
-        node_index = node->next_hint_index;
+        node_index = node->next_hint;
     }
     return result;
 }

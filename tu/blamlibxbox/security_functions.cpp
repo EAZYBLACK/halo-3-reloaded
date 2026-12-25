@@ -7,7 +7,7 @@
 #include "networking/session/network_session_parameters.h"
 #include "xbox/xboxkrnl.h"
 #include "xapi/rtlerror.h"
-// @address 0x1af030 security_initialize_hash
+// @address 0x1af030 security_incremental_hash_begin
 // @address 0x1af140 security_rsa_compute_and_verify_signature
 // @address 0x221cb0 ?length@?$c_static_string@$0EAA@@@QBAJXZ
 // @address 0x5b4690 XHashMemoryBegin
@@ -41,7 +41,7 @@ bool security_calculate_hash(const char *buffer, unsigned long buffer_size, bool
 {
     XHASH_STATE state;
     bool result = false;
-    if (security_initialize_hash(&state, 88, use_secret_hash_salt)) {
+    if (security_incremental_hash_begin(&state, 88, use_secret_hash_salt)) {
         XHashMemoryUpdate(&state, buffer, buffer_size);
         XHashMemoryEnd(&state, hash->hash);
         result = true;
@@ -50,7 +50,7 @@ bool security_calculate_hash(const char *buffer, unsigned long buffer_size, bool
 }
 
 // 0x19f0c0
-bool security_initialize_hash(XHASH_STATE *state, int size, bool salted)
+bool security_incremental_hash_begin(XHASH_STATE *state, int size, bool salted)
 {
     const void *section_data = 0;
     unsigned long section_data_size;

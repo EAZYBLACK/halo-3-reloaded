@@ -33,7 +33,7 @@
 #include "game/game_state_accessors.h"
 // @address 0x8c3f05 g_utility_drive_mounted
 // @address 0x76b8d0 g_resource_runtime_manager
-// @address 0x9900b8 ?g_level_globals@@3Us_levels_globals@@A
+// @address 0x9900b8 ?g_level_globals@@3Us_level_globals@@A
 // @address 0x200e68 loading_basic_progress_update_size
 // @address 0x91ac8 cache_files_copy_do_work
 
@@ -44,7 +44,7 @@ loading_progress_globals loading_globals = {};
 }
 
 // @address 0x8b8f38 g_loading_map_path_cache
-extern "C" { loading_map_path_cache g_loading_map_path_cache; }
+extern "C" { s_user_interface_foreign_globals g_loading_map_path_cache; }
 
 // @address 0x943f0 loading_get_campaign_map
 extern "C" void loading_get_campaign_map(int *campaign_id, int *map_id)
@@ -74,7 +74,7 @@ char *get_next_scenario_path(char *path,long maximum_characters)
             e_map_id next_map = levels_get_campaign_next_map_id((e_campaign_id)campaign,(e_map_id)map);
             if (next_map != _map_id_none) {
                 s_level_datum level;
-                if (levels_try_and_get_by_map_id((s_data_array *)g_level_globals.map_levels,next_map,&level)) csstrnzcpy(path,level.scenario_file,256);
+                if (levels_try_and_get_by_map_id((s_data_array *)g_level_globals.campaign_levels,next_map,&level)) csstrnzcpy(path,level.scenario_file,256);
             }
         }
     }
@@ -160,15 +160,15 @@ extern "C" bool main_loading_get_action(s_main_loading_action *out_action)
         int map;
         loading_get_campaign_map(&campaign, &map);
         if (campaign != -1 && map != -1) {
-            if (campaign == g_loading_map_path_cache.campaign && map == g_loading_map_path_cache.map) {
-                strncpy(map_name, g_loading_map_path_cache.path, 260);
+            if (campaign == g_loading_map_path_cache.last_campaign_id && map == g_loading_map_path_cache.last_map_id) {
+                strncpy(map_name, g_loading_map_path_cache.last_scenario_path, 260);
             }
             else {
                 map_name[0] = 0;
                 levels_get_path(campaign, map, map_name, 256);
-                strncpy(g_loading_map_path_cache.path, map_name, 260);
-                g_loading_map_path_cache.campaign = campaign;
-                g_loading_map_path_cache.map = map;
+                strncpy(g_loading_map_path_cache.last_scenario_path, map_name, 260);
+                g_loading_map_path_cache.last_campaign_id = campaign;
+                g_loading_map_path_cache.last_map_id = map;
             }
         }
         if (map_name[0] != 0)

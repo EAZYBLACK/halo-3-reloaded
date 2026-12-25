@@ -473,10 +473,10 @@ void hs_damage_object_effect(long definition_index, long object_index)
 void hs_damage_object(long object_index, long material_name, float damage_amount)
 {
     if (!game_simulation::game_is_predicted()) {
-        s_falling_damage_definition *globals =
-            (s_falling_damage_definition *)tag_block_get_element_with_size(
-                &global_game_globals->falling_damage, 0, sizeof(s_falling_damage_definition));
-        if (globals->script_damage.index != -1 && object_index != -1) {
+        s_game_globals_falling_damage *globals =
+            (s_game_globals_falling_damage *)tag_block_get_element_with_size(
+                &global_game_globals->falling_damage, 0, sizeof(s_game_globals_falling_damage));
+        if (globals->hs_damage.index != -1 && object_index != -1) {
             object_datum *object = object_get(object_index);
             _object_definition *definition = (_object_definition *)tag_get(0, object->definition_index);
             if (definition->model.index != -1) {
@@ -492,7 +492,7 @@ void hs_damage_object(long object_index, long material_name, float damage_amount
                 }
                 if (material_index < material_count) {
                     s_damage_data damage;
-                    damage_data_new(&damage, globals->script_damage.index);
+                    damage_data_new(&damage, globals->hs_damage.index);
                     object_get_origin(object_index, &damage.origin);
                     damage.epicenter = damage.origin;
                     damage.scales[2] = damage_amount;

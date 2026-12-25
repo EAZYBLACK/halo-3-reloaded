@@ -39,7 +39,7 @@ static __forceinline scenario *user_interface_objectives_scenario() { return glo
 
 void __tls_set_g_player_control_globals_deterministic_allocator(void *new_address)
 {
-    g_player_control_globals_deterministic = (s_player_control_deterministic_globals *)new_address;
+    g_player_control_globals_deterministic = (s_player_control_globals_deterministic *)new_address;
 }
 
 // @address 0x4acb68 __tls_set_g_objectives_allocator

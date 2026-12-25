@@ -237,8 +237,8 @@ static __forceinline object_datum *object_broadphase_aabb_datum(long object_inde
     return (object_datum *)object_header->datum;
 }
 
-// @address 0xf3a98 ?object_broadphase_set_handle_data@@YAXJPBUs_object_cluster_payload@@@Z
-void object_broadphase_set_handle_data(long object_index, const s_object_cluster_payload *data)
+// @address 0xf3a98 ?object_broadphase_update_object_payload@@YAXJPBUs_object_cluster_payload@@@Z
+void object_broadphase_update_object_payload(long object_index, const s_object_cluster_payload *data)
 {
     s_object_broadphase *broadphase = object_broadphase_get();
     if (broadphase->objects_in_broadphase)

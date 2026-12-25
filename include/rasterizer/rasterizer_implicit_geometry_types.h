@@ -35,9 +35,9 @@ typedef char implicit_geometry_globals_size[(sizeof(s_rasterizer_implicit_geomet
 
 struct rasterizer_implicit_geometry_binding
 {
-    unsigned short destination;
-    unsigned char source;
-    unsigned char flags;
+    unsigned short destination_index;
+    unsigned char source_index;
+    unsigned char bitmap_flags;
 };
 struct rasterizer_implicit_geometry_entry
 {

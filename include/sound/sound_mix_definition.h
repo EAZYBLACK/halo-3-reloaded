@@ -30,15 +30,15 @@ struct s_sound_global_mix_configuration {
     float remote_voice_headset_boost;
 };
 
-struct sound_manager_mix_definition {
+struct s_sound_mix_configuration_definition {
     // Opaque leading mix settings, untouched by this unit.
-    char mix_settings_storage[24];
-    s_sound_surround_mix_definition first;
-    s_sound_surround_mix_definition ambient;
-    s_sound_global_mix_configuration global;
+    char spatialized_mix_storage[24];
+    s_sound_surround_mix_definition first_person_mix;
+    s_sound_surround_mix_definition ambient_mix;
+    s_sound_global_mix_configuration global_mix;
 };
 
 typedef char sound_global_mix_configuration_size[(sizeof(s_sound_global_mix_configuration) == 0x48) ? 1 : -1];
-typedef char sound_mix_default_looping_fade_offset[(offsetof(sound_manager_mix_definition, global.game_music_fade_out_time) == 0x54) ? 1 : -1];
+typedef char sound_mix_default_looping_fade_offset[(offsetof(s_sound_mix_configuration_definition, global_mix.game_music_fade_out_time) == 0x54) ? 1 : -1];
 
 #endif

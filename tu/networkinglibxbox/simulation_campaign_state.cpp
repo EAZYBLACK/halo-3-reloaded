@@ -550,7 +550,7 @@ bool action_prepare(action_request *request)
             (!request->custom_animation.alignment_and_position_valid ||
                 (valid_real_point3d(&request->custom_animation.position) && valid_real_vector3d(&request->custom_animation.alignment)));
     case _action_posture:
-        return activities_try_and_get_posture(request->posture.mode_name) != 0 && (!request->posture.point_and_alignment_valid ||
+        return posture_info_get_by_name(request->posture.mode_name) != 0 && (!request->posture.point_and_alignment_valid ||
             (valid_real_point3d(&request->posture.point) && valid_real_vector3d(&request->posture.alignment)));
     case _action_ai_impulse:
         return !request->ai_impulse.valid_alignment || valid_real_vector3d(&request->ai_impulse.alignment);
@@ -1193,7 +1193,7 @@ void simulation_campaign_state_exit_seat(long unit_index, long parent_index, lon
     if (campaign_state_is_host()) {
         // Both the seat change and the new world-space transform must be
         // published, even if the unit stops moving on the same tick.
-        simulation_entity_latch_update(entity, unit_index, 0x8036);
+        simulation_entity_force_update(entity, unit_index, 0x8036);
     }
     if (port_diag_enabled()) {
         const auto *parent = (const object_datum *)object_try_and_get_and_verify_type(parent_index, _object_mask_unit);

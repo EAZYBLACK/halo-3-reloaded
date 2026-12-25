@@ -130,8 +130,8 @@ struct s_weapon_effect_event_data
 
 struct s_pickup_event_payload
 {
-    short type;
-    long value;
+    short pickup_type;
+    long definition_index;
     long extra;
 };
 
@@ -144,9 +144,9 @@ struct s_simulation_grenade_initiate_event_data
 
 struct s_simulation_reload_event_data
 {
-    unsigned char type;
-    bool successful;
-    bool empty;
+    unsigned char interrupt;
+    bool reload_primary;
+    bool reload_secondary;
 };
 
 struct s_empty_click_event_data
@@ -157,7 +157,7 @@ struct s_empty_click_event_data
 
 struct s_put_away_weapon_event_data
 {
-    short set_index;
+    short unit_weapon_set_index;
     short unit_inventory_index;
     long weapon_definition_index;
 };
@@ -166,11 +166,11 @@ struct s_game_action_grenade_release_data
 {
     short throw_type;
     long grenade_type;
-    real_point3d origin;
+    real_point3d aiming_origin;
     real_vector3d aiming_vector;
     bool target_valid;
     long target_gamestate_index;
-    long entity_index;
+    long target_entity_index;
     long target_model_index;
     real_point3d target_lead_vector;
 };
@@ -225,7 +225,7 @@ struct s_data_array;
 // @address 0x3c54e0 ?simulation_gamestate_entity_create@@YAJXZ
 // @address 0x3eabd8 ?simulation_entity_create@@YAJW4e_simulation_entity_type@@JJ@Z
 // @address 0x3eacc0 ?simulation_entity_update@@YAXJJK@Z
-// @address 0x3ead60 ?simulation_entity_latch_update@@YAXJJK@Z
+// @address 0x3ead60 ?simulation_entity_force_update@@YAXJJK@Z
 // @address 0x420fc8 ?simulation_event_generate@@YAXW4e_simulation_event_type@@JPBJJJPBXJ@Z
 // @address 0x4211b8 ?simulation_event_generate_exclusive@@YAXW4e_simulation_event_type@@JPBJJJPBXJ@Z
 // @address 0x4212f0 ?simulation_event_generate_exclusive_list@@YAXW4e_simulation_event_type@@JPBJPAJJJPBXJ@Z
@@ -764,7 +764,7 @@ extern "C" void simulation_action_game_map_variant_update_internal(long map_vari
     {
         if (simulation_game_action_in_range(mode))
         {
-            if (game_engine_sandbox_is_active() && !game_is_playback())
+            if (game_engine_is_sandbox() && !game_is_playback())
             {
                 long group_index = map_variant_index / 8;
                 long group_surface_index = map_variant_index % 8;
@@ -779,7 +779,7 @@ extern "C" void simulation_action_game_map_variant_update_internal(long map_vari
                         if (force)
                             simulation_entity_update(entity_index, group_index, flags << (group_surface_index * 4));
                         else
-                            simulation_entity_latch_update(entity_index, group_index, flags << (group_surface_index * 4));
+                            simulation_entity_force_update(entity_index, group_index, flags << (group_surface_index * 4));
                     }
                 }
             }
@@ -956,7 +956,7 @@ extern "C" void simulation_action_object_force_update(long object_index)
             long entity =
                 ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].simulation_entity_index;
             if (entity != -1)
-                simulation_entity_latch_update(entity, object_index, 2);
+                simulation_entity_force_update(entity, object_index, 2);
         }
     }
 }
@@ -1567,9 +1567,9 @@ extern "C" void simulation_action_pickup_powerup(long unit_index, long equipment
         if (object->unit.player_index != -1)
         {
             s_pickup_event_payload event_data = { 0 };
-            event_data.value = equipment_index;
+            event_data.definition_index = equipment_index;
             long references[1] = { unit_index };
-            event_data.type = 3;
+            event_data.pickup_type = 3;
             simulation_event_generate_exclusive(_simulation_event_type_unit_pickup, 1, references, object->unit.player_index,
                 sizeof(event_data), &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
         }
@@ -1695,9 +1695,9 @@ void simulation_action_unit_reload(long unit_index, bool reload_primary, bool re
         if (simulation_query_predictive_event(unit_index, 1, &controlling_player_index))
         {
             s_simulation_reload_event_data event_data = { 0 };
-            event_data.type = 0;
-            event_data.successful = reload_primary;
-            event_data.empty = reload_secondary;
+            event_data.interrupt = 0;
+            event_data.reload_primary = reload_primary;
+            event_data.reload_secondary = reload_secondary;
             simulation_event_generate(_simulation_event_type_weapon_reload, 1, &unit_index, controlling_player_index, sizeof(event_data),
                 &event_data, g_network_configuration.simulation_events[_simulation_event_type_weapon_reload].cancel_timer_milliseconds);
         }
@@ -1714,9 +1714,9 @@ extern "C" void simulation_action_unit_interrupt_reload(long unit_index, bool in
         if (simulation_query_predictive_event(unit_index, 1, &controlling_player_index))
         {
             s_simulation_reload_event_data event_data = { 0 };
-            event_data.type = 1;
-            event_data.successful = interrupt_reload_primary;
-            event_data.empty = interrupt_reload_secondary;
+            event_data.interrupt = 1;
+            event_data.reload_primary = interrupt_reload_primary;
+            event_data.reload_secondary = interrupt_reload_secondary;
             simulation_event_generate(_simulation_event_type_weapon_reload, 1, &unit_index, controlling_player_index, sizeof(event_data),
                 &event_data, g_network_configuration.simulation_events[_simulation_event_type_weapon_reload].cancel_timer_milliseconds);
         }
@@ -1768,7 +1768,7 @@ extern "C" void simulation_request_put_away_weapon(long unit_index, short weapon
         if (weapon_index != -1)
         {
             s_put_away_weapon_event_data event_data;
-            event_data.set_index = weapon_set_index;
+            event_data.unit_weapon_set_index = weapon_set_index;
             event_data.unit_inventory_index = unit->unit.current_weapon_set.weapon_indices[weapon_set_index];
             event_data.weapon_definition_index = ((object_datum *)object_get_and_verify_type(weapon_index, 4))->definition_index;
             simulation_event_generate(_simulation_event_type_weapon_put_away, 1, &unit_index, -1, sizeof(event_data), &event_data,
@@ -1788,7 +1788,7 @@ extern "C" void simulation_request_drop_weapon(long unit_index, short weapon_set
         if (weapon_index != -1)
         {
             s_put_away_weapon_event_data event_data;
-            event_data.set_index = weapon_set_index;
+            event_data.unit_weapon_set_index = weapon_set_index;
             event_data.unit_inventory_index = unit->unit.current_weapon_set.weapon_indices[weapon_set_index];
             event_data.weapon_definition_index = ((object_datum *)object_get_and_verify_type(weapon_index, 4))->definition_index;
             simulation_event_generate(_simulation_event_type_weapon_drop, 1, &unit_index, -1, sizeof(event_data), &event_data,
@@ -1880,9 +1880,9 @@ extern "C" void simulation_request_unit_throw_release(
         memset(&data, 0, sizeof(data));
         data.throw_type = throw_type;
         data.grenade_type = throw_type_index;
-        data.origin = *aiming_origin;
+        data.aiming_origin = *aiming_origin;
         data.aiming_vector = *aiming_vector;
-        data.entity_index = -1;
+        data.target_entity_index = -1;
         data.target_gamestate_index = -1;
         data.target_model_index = -1;
         if ((aim->flags & 4) && aim->object_index != -1 && object_try_and_get_and_verify_type(aim->object_index, ~0ul))
@@ -1896,7 +1896,7 @@ extern "C" void simulation_request_unit_throw_release(
                 {
                     data.target_valid = true;
                     data.target_model_index = aim->model_target_index;
-                    data.entity_index = entity->simulation_entity_index;
+                    data.target_entity_index = entity->simulation_entity_index;
                     memcpy(&data.target_lead_vector, &aim->target_lead_vector, sizeof(data.target_lead_vector));
                 }
             }
@@ -2104,8 +2104,8 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
         long definition_index = weapon->definition_index;
         weapon_definition *definition =
             (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(definition_index)].definition;
-        s_weapon_barrel_definition *barrel = &definition->barrels[barrel_index];
-        if (barrel->prediction_type != 1)
+        weapon_barrel_definition *barrel = &definition->barrels[barrel_index];
+        if (barrel->barrel_prediction_type != 1)
         {
             long owner_unit_index = NONE;
             if (weapon->item.inventory_state)

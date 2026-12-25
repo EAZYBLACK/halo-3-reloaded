@@ -12,7 +12,7 @@ physical_globals physical_memory_globals;
 // @address 0x59fed0 XPhysicalProtect
 // @address 0x59fe40 XPhysicalAlloc
 // @address 0x5b46e8 XMemGetPageSize
-static __forceinline physical_stage *physical_memory_get_current_stage() {
+static __forceinline s_physical_memory_stage *physical_memory_get_current_stage() {
     return &physical_memory_globals.stages[physical_memory_globals.current_stage];
 }
 static __forceinline void physical_memory_push_stage() {
@@ -45,24 +45,24 @@ void physical_memory_stage_pop(long stage) {
 
 void * _physical_memory_malloc(enum memory_stage stage, char const * name, long size, unsigned long flags, char const * file, long line) {
     void *result = 0;
-    physical_stage *current_stage = physical_memory_get_current_stage();
+    s_physical_memory_stage *current_stage = physical_memory_get_current_stage();
     unsigned long allocation_size = (size + 65535) & 0xffff0000;
     if (allocation_size > 0) {
         c_basic_buffer<void> old_buffer = physical_memory_current_stage_buffer();
-        unsigned long begin = current_stage->begin;
-        unsigned long end = current_stage->end;
+        unsigned long begin = current_stage->low_address;
+        unsigned long end = current_stage->high_address;
         unsigned long physical_address = 0;
         unsigned char from_beginning = ((~flags >> 2) & 1);
         if (from_beginning) {
             unsigned long next = begin + allocation_size;
             if (next <= end) {
-                current_stage->begin = next;
+                current_stage->low_address = next;
                 physical_address = begin;
             }
         } else {
             unsigned long next = end - allocation_size;
             if (next >= begin) {
-                current_stage->end = next;
+                current_stage->high_address = next;
                 physical_address = next;
             }
         }
@@ -81,7 +81,7 @@ void * _physical_memory_malloc(enum memory_stage stage, char const * name, long 
     }
     if (result) {
         ++current_stage->allocation_count;
-        if (flags & 4) ++current_stage->fixed_allocation_count;
+        if (flags & 4) ++current_stage->fixed_address_allocation_count;
     }
     return result;
 }

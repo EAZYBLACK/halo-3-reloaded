@@ -91,10 +91,10 @@ struct s_network_leaderboard_player_game_results
 typedef char leaderboard_player_results_size[(sizeof(s_network_leaderboard_player_game_results) == 0x120) ? 1 : -1];
 typedef char leaderboard_player_results_host_offset[(offsetof(s_network_leaderboard_player_game_results, properties) == 0xd0) ? 1 : -1];
 
-struct s_online_stat_column { long statistic; long column; };
-struct s_online_stat_table { long leaderboard_id; const s_online_stat_column *columns; long column_count; };
+struct s_online_column_statistic_map { long statistic; long column_id; };
+struct s_online_stat_table { long leaderboard_id; const s_online_column_statistic_map *column_map; long column_map_count; };
 // @rdata 0x820269b0..0x82027514
-static const s_online_stat_column k_global_statistic_columns[11] =
+static const s_online_column_statistic_map k_global_statistic_columns[11] =
 {
     { _leaderboard_statistic_experience_base, 4 },
     { _leaderboard_statistic_experience_penalty, 5 },
@@ -108,18 +108,18 @@ static const s_online_stat_column k_global_statistic_columns[11] =
     { _leaderboard_statistic_global_matchmade_ranked_games_completed, 7 },
     { _leaderboard_statistic_global_matchmade_ranked_games_won, 9 },
 };
-static const s_online_stat_column k_custom_games_statistic_columns[2] =
+static const s_online_column_statistic_map k_custom_games_statistic_columns[2] =
 {
     { _leaderboard_statistic_global_custom_games_completed, 2 },
     { _leaderboard_statistic_custom_games_won, 3 },
 };
-static const s_online_stat_column k_hopper_skill_statistic_columns[2] =
+static const s_online_column_statistic_map k_hopper_skill_statistic_columns[2] =
 {
     { _leaderboard_statistic_hopper_sigma, 1 },
     { _leaderboard_statistic_hopper_mu, 0 },
 };
 // TU2 (12070): six columns a playlist (adds the playlist experience pair); TU0 had four, columns 15 + 4h.
-static const s_online_stat_column k_hopper_statistic_columns[32][6] =
+static const s_online_column_statistic_map k_hopper_statistic_columns[32][6] =
 {
     {
         { _leaderboard_statistic_hopper_skill, 15 },
@@ -731,10 +731,10 @@ void network_leaderboard_build_query_from_statistic_list(
   for (unsigned long table_index=0;table_index<98;table_index++) {
    const s_online_stat_table *table=&k_online_leaderboard_column_statistic_map_collections[table_index];
    if (table->leaderboard_id==leaderboard_id) {
-    for (long column_index=0;column_index<table->column_count;column_index++) {
-     const s_online_stat_column *entry=&table->columns[column_index];
+    for (long column_index=0;column_index<table->column_map_count;column_index++) {
+     const s_online_column_statistic_map *entry=&table->column_map[column_index];
      if (entry->statistic==leaderboard_statistics[statistic_index]) {
-      column=entry->column;
+      column=entry->column_id;
       break;
      }
     }
@@ -819,9 +819,9 @@ static __forceinline long network_leaderboard_find_statistic(long column_id,long
   for (unsigned long i=0;i<98;i++) {
    const s_online_stat_table *table=&k_online_leaderboard_column_statistic_map_collections[i];
    if (table->leaderboard_id==leaderboard_id) {
-    for (long j=0;j<table->column_count;j++) {
-     const s_online_stat_column *entry=&table->columns[j];
-     if (entry->column==column_id) {
+    for (long j=0;j<table->column_map_count;j++) {
+     const s_online_column_statistic_map *entry=&table->column_map[j];
+     if (entry->column_id==column_id) {
       result=entry->statistic;
       break;
      }
@@ -1342,7 +1342,7 @@ void network_leaderboard_update_leaderboards(void)
  long playlist_skill_leaderboard = -1;
  long playlist_leaderboard = -1;
  bool update = true;
- if (network_life_cycle_in_squad_session(&session)
+ if (network_life_cycle_in_squad_session_inline(&session)
       && session->session_class() == 2) {
   if (session->current_local_state() == 10) {
    update = false;

@@ -6,7 +6,7 @@
 // @address 0xe1058 ?point_to_line_distance_squared3d@@YAMPBTreal_point3d@@0PBTreal_vector3d@@@Z
 // @address 0x108170 ?quaternion_from_unit_vectors@@YAXPAUreal_quaternion@@PBTreal_vector3d@@1@Z
 // @address 0x11faf8 orientations_interpolate
-// @address 0x129f40 real_update_smooth_value
+// @address 0x129f40 accelerate_to_position
 // @address 0x18ca78 ?rectangle3d_build_edges@@YAJPBTreal_rectangle3d@@JQAY01Treal_point3d@@@Z
 // @address 0x19e920 normals_interpolate_experiment
 // @address 0x1ac998 ?real_vector3d_build_axes_from_vectors_using_up@@YAXPBTreal_vector3d@@0PAT1@11@Z
@@ -14,8 +14,8 @@
 // @address 0x1acd50 ?quaternions_interpolate_long_and_normalize@@YAXPBUreal_quaternion@@0MPAU1@@Z
 // @address 0x1acde0 ?quaternions_slerp_interpolate@@YAXPBUreal_quaternion@@0MPAU1@@Z
 // @address 0x1ad3b8 ?point_in_pill2d@@YA_NPBTreal_point2d@@0PBTreal_vector2d@@M@Z
-// @address 0x1adcb8 planes_try_and_get_intersection_point
-// @address 0x1ade30 planes_try_and_get_intersection_line
+// @address 0x1adcb8 point_from_planes3d
+// @address 0x1ade30 line_from_planes3d
 #include "math/real_math_globals.h"
 #include "math/real_math_constants.h"
 #include "math/point_math.h"
@@ -601,7 +601,7 @@ void quaternion_normalize(real_quaternion *quaternion)
 
 #define real_math_pin_range(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 
-extern "C" bool real_update_smooth_value(float *value, float *velocity, float target, float dt, float acceleration, float max_speed,
+extern "C" bool accelerate_to_position(float *value, float *velocity, float target, float dt, float acceleration, float max_speed,
                              float minimum, float maximum, bool wrap)
 {
     float max_speed_squared = max_speed * max_speed;
@@ -1222,7 +1222,7 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
 }
 
 // the point where three planes meet, from the determinant of their normals (false when two are nearly parallel)
-extern "C" bool planes_try_and_get_intersection_point(const real_plane3d *p0, const real_plane3d *p1, const real_plane3d *p2, real_vector3d *out)
+extern "C" bool point_from_planes3d(const real_plane3d *p0, const real_plane3d *p1, const real_plane3d *p2, real_vector3d *out)
 {
     real_vector3d c;
     float determinant = dot_product3d(cross_product3d(&p0->n, &p1->n, &c), &p2->n);
@@ -1259,7 +1259,7 @@ static __forceinline void real_math_add_scaled_vector3d(const real_vector3d *v, 
     result->k = v->k + offset->k * s;
 }
 
-extern "C" bool planes_try_and_get_intersection_line(const real_plane3d *p0, const real_plane3d *p1, real_vector3d *point, real_vector3d *direction)
+extern "C" bool line_from_planes3d(const real_plane3d *p0, const real_plane3d *p1, real_vector3d *point, real_vector3d *direction)
 {
     real_vector3d t;
     cross_product3d(&p0->n, &p1->n, direction);

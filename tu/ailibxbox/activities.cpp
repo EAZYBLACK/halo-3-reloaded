@@ -8,7 +8,7 @@
 #include "tag_files/tag_types.h"
 #include "ai/actor_datum.h"
 #include "cseries/cseries.h"
-// @address 0x532968 ?activities_try_and_get_posture@@YAPAUs_posture_info@@H@Z
+// @address 0x532968 ?posture_info_get_by_name@@YAPAUs_posture_info@@H@Z
 // @address 0x5329d0 activity_index_get_by_name
 // @address 0x532ae8 ?actor_activity_set@@YA_NJFFF_N@Z
 // @address 0x532c18 ?actor_get_patrol_block@@YAPAUs_tag_block@@JPAF@Z
@@ -93,7 +93,7 @@ static __forceinline int activities_posture_out_of_range(short posture_index)
 }
 
 
-s_posture_info *activities_try_and_get_posture(int key)
+s_posture_info *posture_info_get_by_name(int key)
 {
     s_posture_info *table = k_behavior_posture_info;
     s_posture_info *result = 0;
@@ -205,8 +205,8 @@ s_tag_block *actor_get_patrol_block(long actor_index, short *mode_ref)
             &global_scenario_get()->ai_squads, actor->squad_index & 0xffff, sizeof(squad_definition));
         if (actor->fire_team_index >= 0 && actor->fire_team_index < squad->fire_teams.count)
         {
-            fire_team_definition *cell = (fire_team_definition *)tag_block_get_element_with_size(
-                &squad->fire_teams, actor->fire_team_index, sizeof(fire_team_definition));
+            s_fire_team_definition *cell = (s_fire_team_definition *)tag_block_get_element_with_size(
+                &squad->fire_teams, actor->fire_team_index, sizeof(s_fire_team_definition));
             if (actor->starting_location_activity)
             {
                 if (actor->starting_location_index >= 0 && actor->starting_location_index < cell->starting_locations.count)

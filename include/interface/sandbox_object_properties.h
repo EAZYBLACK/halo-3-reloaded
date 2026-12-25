@@ -18,7 +18,7 @@ struct s_text_value_pair
     long description_text;
 };
 
-struct s_object_property_definition
+struct s_sandbox_property_allowed_values_block
 {
     long property_name;
     c_typed_tag_block<s_text_value_pair> allowed_values;
@@ -26,14 +26,14 @@ struct s_object_property_definition
 
 struct s_object_properties_tag_block_definition
 {
-    c_typed_tag_block<s_object_property_definition> property_values;
+    c_typed_tag_block<s_sandbox_property_allowed_values_block> property_values;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char sandbox_text_value_pair_size[(sizeof(s_text_value_pair) == 20) ? 1 : -1];
 typedef char sandbox_text_integer_value_pair_integer_offset[(offsetof(s_text_value_pair, integer_value) == 4) ? 1 : -1];
-typedef char sandbox_object_property_size[(sizeof(s_object_property_definition) == 16) ? 1 : -1];
-typedef char sandbox_object_property_allowed_values_offset[(offsetof(s_object_property_definition, allowed_values) == 4) ? 1 : -1];
+typedef char sandbox_object_property_size[(sizeof(s_sandbox_property_allowed_values_block) == 16) ? 1 : -1];
+typedef char sandbox_object_property_allowed_values_offset[(offsetof(s_sandbox_property_allowed_values_block, allowed_values) == 4) ? 1 : -1];
 typedef char sandbox_object_properties_size[(sizeof(s_object_properties_tag_block_definition) == 12) ? 1 : -1];
 #endif
 

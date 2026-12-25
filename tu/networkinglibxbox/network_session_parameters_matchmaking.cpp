@@ -403,8 +403,8 @@ bool matchmaking_progress_search_criteria_decode_function(c_bitstream *bitstream
     return success;
 }
 
-// @address 0x42b850 matchmaking_assembly_peer_evict_mask_encode
-void matchmaking_assembly_peer_evict_mask_encode(c_bitstream *stream, const void *data, long size)
+// @address 0x42b850 matchmaking_assembly_peer_evict_mask_encode_function
+void matchmaking_assembly_peer_evict_mask_encode_function(c_bitstream *stream, const void *data, long size)
 {
     const long *value = (const long *)data;
     stream->write_integer("peer-evict-mask", *value, 16);

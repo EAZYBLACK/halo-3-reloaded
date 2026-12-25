@@ -1,7 +1,7 @@
 // blamlibxbox/byte_swapping.obj: from the records 0x21a128 0x21a188
 // @flags /TP /O2 /Oc
-// @address 0x22ac70 byte_swap_array
-// @address 0x22acd0 byte_swap_element
+// @address 0x22ac70 byte_swap_data
+// @address 0x22acd0 _byte_swap_data
 #include <ppcintrinsics.h>
 #include "memory/byte_swapping.h"
 #include "memory/byte_swapping_types.h"
@@ -15,7 +15,7 @@
 #endif
 
 
-extern "C" void byte_swap_element(element_type_t *type, char *data, void *definition, int *out_size, int *out_count)
+extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definition, int *out_size, int *out_count)
 {
     if (!BYTE_SWAP_HOST_IS_BIG_ENDIAN && data != 0)
         return; // nothing to convert; only a measuring call (data 0) walks the definition
@@ -64,7 +64,7 @@ extern "C" void byte_swap_element(element_type_t *type, char *data, void *defini
                     {
                         int local_size;
                         int local_count;
-                        byte_swap_element(type, data != 0 ? data + size : 0, element, &local_size, &local_count);
+                        _byte_swap_data(type, data != 0 ? data + size : 0, element, &local_size, &local_count);
                         index += local_count;
                         size += local_size;
                     }
@@ -77,7 +77,7 @@ extern "C" void byte_swap_element(element_type_t *type, char *data, void *defini
                     {
                         element_type_t *field_type = *(element_type_t **)(element + 1);
                         int local_size;
-                        byte_swap_element(field_type, data != 0 ? data + size : 0, field_type->definition, &local_size, 0);
+                        _byte_swap_data(field_type, data != 0 ? data + size : 0, field_type->definition, &local_size, 0);
                         index += 2;
                         size += local_size;
                     }
@@ -100,7 +100,7 @@ extern "C" void byte_swap_element(element_type_t *type, char *data, void *defini
         *out_count = index;
 }
 
-extern "C" void byte_swap_array(element_type_t *type, char *data, int count)
+extern "C" void byte_swap_data(element_type_t *type, char *data, int count)
 {
     if (BYTE_SWAP_HOST_IS_BIG_ENDIAN && data != 0)
     {
@@ -109,7 +109,7 @@ extern "C" void byte_swap_array(element_type_t *type, char *data, int count)
         {
             do
             {
-                byte_swap_element(type, type->size * index + data, type->definition, 0, 0);
+                _byte_swap_data(type, type->size * index + data, type->definition, 0, 0);
                 index++;
             } while (index < count);
         }

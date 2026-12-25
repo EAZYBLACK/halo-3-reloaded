@@ -79,28 +79,28 @@ struct s_chud_widget_base
 typedef char chud_widget_base_size[(sizeof(s_chud_widget_base) == 0x38) ? 1 : -1];
 typedef char chud_widget_base_animation_offset[(offsetof(s_chud_widget_base, animation_data) == 0x20) ? 1 : -1];
 
-struct s_chud_bitmap_widget
+struct s_chud_widget_bitmap
 {
     s_chud_widget_base base;
-    long runtime_index;
+    long runtime_widget_index;
     unsigned short flags;
     unsigned short pad3e;
-    s_tag_reference bitmap;
-    signed char sequence_index;
+    s_tag_reference bitmap_reference;
+    signed char fullscreen_sequence_index;
 };
-struct s_chud_text_widget
+struct s_chud_widget_text
 {
     s_chud_widget_base base;
-    long runtime_index;
+    long runtime_widget_index;
     unsigned short flags;
-    short font;
+    short font_type;
     long input_string;
 };
 struct s_chud_widget_collection {
  string_id name; short scripting_class; unsigned char flags; unsigned char anchor; c_typed_tag_block<state> states;
  s_tag_block placement; s_tag_block animations; s_tag_block render_data;
- long bitmap_widget_count; TAG_POINTER(s_chud_bitmap_widget) bitmap_widgets; long bitmap_widget_definition;
- long text_widget_count; TAG_POINTER(s_chud_text_widget) text_widgets; long text_widget_definition;
+ long bitmap_widget_count; TAG_POINTER(s_chud_widget_bitmap) bitmap_widgets; long bitmap_widget_definition;
+ long text_widget_count; TAG_POINTER(s_chud_widget_text) text_widgets; long text_widget_definition;
  __forceinline s_chud_widget_base *get_widget_by_index(long index) {
   if (index < bitmap_widget_count)
    return &bitmap_widgets[index].base;
@@ -109,8 +109,8 @@ struct s_chud_widget_collection {
  __forceinline long get_widget_count() { return bitmap_widget_count + text_widget_count; }
  __forceinline long get_widget_runtime_index(long widget_index) {
   if (widget_index < bitmap_widget_count)
-   return bitmap_widgets[widget_index].runtime_index;
-  return text_widgets[widget_index - bitmap_widget_count].runtime_index;
+   return bitmap_widgets[widget_index].runtime_widget_index;
+  return text_widgets[widget_index - bitmap_widget_count].runtime_widget_index;
  }
 };
 
@@ -127,12 +127,12 @@ typedef char chud_definition_loaded_warning_offset[(offsetof(s_chud_definition, 
 typedef char chud_definition_total_warning_offset[(offsetof(s_chud_definition, low_ammo_reserve_threshold) == 0x10) ? 1 : -1];
 typedef char chud_definition_low_battery_threshold_offset[(offsetof(s_chud_definition, low_battery_threshold) == 0x14) ? 1 : -1];
 
-typedef char chud_bitmap_widget_flags_offset[(offsetof(s_chud_bitmap_widget, flags) == 0x3c) ? 1 : -1];
-typedef char chud_bitmap_widget_bitmap_offset[(offsetof(s_chud_bitmap_widget, bitmap) == 0x40) ? 1 : -1];
-typedef char chud_bitmap_widget_size[(sizeof(s_chud_bitmap_widget) == 0x54) ? 1 : -1];
-typedef char chud_text_widget_flags_offset[(offsetof(s_chud_text_widget, flags) == 0x3c) ? 1 : -1];
-typedef char chud_text_widget_string_offset[(offsetof(s_chud_text_widget, input_string) == 0x40) ? 1 : -1];
-typedef char chud_text_widget_size[(sizeof(s_chud_text_widget) == 0x44) ? 1 : -1];
+typedef char chud_bitmap_widget_flags_offset[(offsetof(s_chud_widget_bitmap, flags) == 0x3c) ? 1 : -1];
+typedef char chud_bitmap_reference_widget_bitmap_reference_offset[(offsetof(s_chud_widget_bitmap, bitmap_reference) == 0x40) ? 1 : -1];
+typedef char chud_bitmap_widget_size[(sizeof(s_chud_widget_bitmap) == 0x54) ? 1 : -1];
+typedef char chud_text_widget_flags_offset[(offsetof(s_chud_widget_text, flags) == 0x3c) ? 1 : -1];
+typedef char chud_text_widget_string_offset[(offsetof(s_chud_widget_text, input_string) == 0x40) ? 1 : -1];
+typedef char chud_text_widget_size[(sizeof(s_chud_widget_text) == 0x44) ? 1 : -1];
 typedef char chud_widget_collection_size[(sizeof(s_chud_widget_collection) == 0x50) ? 1 : -1];
 
 // Animation channels occupy seven tag blocks, followed by the period.

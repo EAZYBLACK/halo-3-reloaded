@@ -317,12 +317,12 @@ static __forceinline void bitstream_construct(c_bitstream *packet, unsigned char
 }
 
 // Reads up to 64 bits from the window.
-extern "C" unsigned __int64 bitstream_read_window_bits(c_bitstream *bitstream, long size_in_bits);
+extern "C" unsigned __int64 bitstream_read_accumulator_from_memory(c_bitstream *bitstream, long size_in_bits);
 
 // Reads 32 window bits into 4 bytes, most significant first.
 static __forceinline void read_bytes32(c_bitstream *stream, unsigned char *bytes)
 {
-    unsigned __int64 value = bitstream_read_window_bits(stream, 32) << 32;
+    unsigned __int64 value = bitstream_read_accumulator_from_memory(stream, 32) << 32;
     for (unsigned long i = 4; i != 0; i--) {
         *bytes++ = (unsigned char)(value >> 56);
         value <<= 8;

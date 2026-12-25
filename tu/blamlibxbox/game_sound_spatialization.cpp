@@ -82,13 +82,13 @@ void game_sound_find_cluster_attributes(long scenario_index, const s_cluster_ref
     float best_distance = 3.4028234663852886e+38f;
     short sound_cluster_index = c_ambience_background_helper::get_sound_cluster_index(cluster);
     const s_tag_block *sound_clusters = c_ambience_background_helper::get_sound_clusters(bsp);
-    const s_structure_bsp_sound_cluster_definition *sound_entry = static_cast<const s_structure_bsp_sound_cluster_definition *>(
+    const s_structure_sound_cluster *sound_entry = static_cast<const s_structure_sound_cluster *>(
         tag_block_get_element_with_size(
-            sound_clusters, sound_cluster_index, sizeof(s_structure_bsp_sound_cluster_definition)));
-    for (long i = 0; i < sound_entry->enclosing_portal_designators.count; ++i)
+            sound_clusters, sound_cluster_index, sizeof(s_structure_sound_cluster)));
+    for (long i = 0; i < sound_entry->portal_designators.count; ++i)
     {
         // match: 0x137500: const reference binding preserves temporary lifetime
-        const short *const &references = static_cast<const short *>(sound_entry->enclosing_portal_designators.address);
+        const short *const &references = static_cast<const short *>(sound_entry->portal_designators.address);
         long portal_ref = references[i];
         unsigned short portal_index = portal_ref & 0x7fff;
         const cluster_portal *portal = static_cast<const cluster_portal *>(
@@ -244,13 +244,13 @@ void game_sound_find_cluster_attributes<c_reverb_helper, 2>(long scenario_index,
     float best_distance = *maximum_distance;
     const long &sound_cluster_index = c_reverb_helper::get_sound_cluster_index(cluster);
     const s_tag_block *sound_clusters = c_reverb_helper::get_sound_clusters(bsp);
-    const s_structure_bsp_sound_cluster_definition *sound_entry = static_cast<const s_structure_bsp_sound_cluster_definition *>(
+    const s_structure_sound_cluster *sound_entry = static_cast<const s_structure_sound_cluster *>(
         tag_block_get_element_with_size(
-            sound_clusters, (short)sound_cluster_index, sizeof(s_structure_bsp_sound_cluster_definition)));
-    for (long i = 0; i < sound_entry->enclosing_portal_designators.count; ++i)
+            sound_clusters, (short)sound_cluster_index, sizeof(s_structure_sound_cluster)));
+    for (long i = 0; i < sound_entry->portal_designators.count; ++i)
     {
         long portal_ref = *static_cast<const short *>(
-            tag_block_get_element_with_size(&sound_entry->enclosing_portal_designators, i, sizeof(short)));
+            tag_block_get_element_with_size(&sound_entry->portal_designators, i, sizeof(short)));
         unsigned short portal_index = portal_ref & 0x7fff;
         const cluster_portal *portal = static_cast<const cluster_portal *>(
             tag_block_get_element_with_size(&bsp->cluster_portals, portal_index, sizeof(cluster_portal)));

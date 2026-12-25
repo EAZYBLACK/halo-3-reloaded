@@ -30,7 +30,7 @@
 extern "C" {
 // 32 view configs: index 0 selects standard aspect, index 1 widescreen.
 // @address 0x750bb8 k_interface_splitscreen_view_configs
-const view_config k_interface_splitscreen_view_configs[2][4][4] = {
+const s_splitscreen_view_config k_interface_splitscreen_view_configs[2][4][4] = {
     {
         { { 0.0f, 0.0f, 1.0f, 1.0f, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 },
             { 0.0f, 0.0f, 0.0f, 0.0f, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 } },
@@ -174,7 +174,7 @@ static __forceinline void render_cameras_calculate_safe_bounds(const rectangle2d
 extern "C" unsigned int port_vk_render_resolution_scale(void);
 #endif
 
-const view_config &splitscreen_view_config(bool widescreen, long count, long screen)
+const s_splitscreen_view_config &splitscreen_view_config(bool widescreen, long count, long screen)
 {
     if (widescreen && ((count == 2 && screen < 2) || (count == 3 && screen == 0)) &&
         (c_rasterizer::render_globals.k_render_resolution_x != 1152 || c_rasterizer::render_globals.k_render_resolution_y != 640 ||
@@ -196,7 +196,7 @@ void render_view_compute_window_bounds(long player_window_index, long player_win
     rectangle2d fullscreen_bounds;
     get_fullscreen_render_pixel_bounds(&fullscreen_bounds);
     bool widescreen = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
-    const view_config *view = &splitscreen_view_config(widescreen, player_window_count, player_window_index);
+    const s_splitscreen_view_config *view = &splitscreen_view_config(widescreen, player_window_count, player_window_index);
     long width = fullscreen_bounds.x1 - fullscreen_bounds.x0;
     long height = fullscreen_bounds.y1 - fullscreen_bounds.y0;
     out_window_pixel_bounds->x0 = (short)(view->left * width);
@@ -453,14 +453,14 @@ static __forceinline s_first_person_weapon_user_data *render_cameras_first_perso
     return &((s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
 }
 
-static __forceinline s_first_person_weapon_data *render_cameras_first_person_weapon_get(s_first_person_weapon_user_data *first_person, long slot)
+static __forceinline first_person_weapon_data *render_cameras_first_person_weapon_get(s_first_person_weapon_user_data *first_person, long slot)
 {
-    return &first_person->weapons[slot];
+    return &first_person->weapon[slot];
 }
 
 static __forceinline const real_matrix4x3 *render_cameras_first_person_adjustment(long user_index)
 {
-    s_first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(render_cameras_first_person_get(user_index), 0);
+    first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(render_cameras_first_person_get(user_index), 0);
     const real_matrix4x3 *result = 0;
     if (weapon->camera_control_node != -1 && (weapon->flags & 16))
         result = &weapon->camera_control_offset_matrix;
@@ -501,7 +501,7 @@ extern "C" long first_person_weapon_build_models(long user_index, long first_per
     long model_count = 0;
     for (long slot = 0; slot < 2; ++slot)
     {
-        s_first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(first_person, slot);
+        first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(first_person, slot);
         active |= (weapon->flags & 2) != 0;
         visible |= (weapon->flags & 1) != 0;
     }
@@ -512,43 +512,43 @@ extern "C" long first_person_weapon_build_models(long user_index, long first_per
     {
         real_matrix4x3 inverse;
         matrix4x3_inverse(adjustment, &inverse);
-        matrix4x3_compute_product(&camera, &inverse, &camera);
+        matrix4x3_multiply(&camera, &inverse, &camera);
     }
-    memcpy(&first_person->camera_matrix, &camera, sizeof(camera));
+    memcpy(&first_person->estimated_root_matrix, &camera, sizeof(camera));
     if (active && visible && !render_cameras_first_person_hidden() &&
         first_person->unit_index == first_person_object_index && first_person->unit_index != -1)
     {
         render_first_person_model *unit_model = 0;
         for (long slot = 0; slot < 2; ++slot)
         {
-            s_first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(first_person, slot);
+            first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(first_person, slot);
             if ((weapon->flags & 2) && (weapon->flags & 1))
             {
                 render_first_person_model *weapon_model = 0;
-                if (!unit_model && model_count < maximum_model_count && (weapon->flags & 8) && weapon->object_indices[6] != -1)
+                if (!unit_model && model_count < maximum_model_count && (weapon->flags & 8) && weapon->attachment[6] != -1)
                 {
                     unit_model = &models[model_count];
                     ++model_count;
                 }
-                if (unit_model && weapon->object_indices[6] != -1)
-                    first_person_weapon_build_model(first_person_object_index, weapon->object_indices[6], 1, &camera,
-                        weapon->node_matrix_count, weapon->node_matrices, weapon->hands_matrix_remapping_table, unit_model);
-                if (model_count < maximum_model_count && (weapon->flags & 4) && weapon->object_indices[4] != -1)
+                if (unit_model && weapon->attachment[6] != -1)
+                    first_person_weapon_build_model(first_person_object_index, weapon->attachment[6], 1, &camera,
+                        weapon->node_matrices_count, weapon->node_matrices, weapon->hands_matrix_remapping_table, unit_model);
+                if (model_count < maximum_model_count && (weapon->flags & 4) && weapon->attachment[4] != -1)
                 {
                     weapon_model = &models[model_count];
                     ++model_count;
-                    first_person_weapon_build_model(weapon->object_indices[2], weapon->object_indices[4], 1, &camera,
-                        -1, weapon->node_matrices, weapon->weapon_node_remapping, weapon_model);
+                    first_person_weapon_build_model(weapon->attachment[2], weapon->attachment[4], 1, &camera,
+                        -1, weapon->node_matrices, weapon->weapon_node_remapping_table, weapon_model);
                 }
                 if (slot == 0 && unit_model && weapon_model)
                     process_first_person_weapon_ik(user_index, unit_model, weapon_model);
             }
         }
     }
-    if (model_count < maximum_model_count && first_person->object_indices[7] != -1 &&
+    if (model_count < maximum_model_count && first_person->attachment[7] != -1 &&
         first_person->unit_index == first_person_object_index && first_person->unit_index != -1)
     {
-        long render_model_index = first_person->object_indices[7];
+        long render_model_index = first_person->attachment[7];
         render_model_definition *render_model = TAG_GET('mode', render_model_definition, render_model_index);
         object_datum *object = object_get(first_person_object_index);
         _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);

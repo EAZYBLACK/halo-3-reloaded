@@ -162,7 +162,7 @@ bool c_gui_model_widget::handle_camera_input(float yaw_delta, float zoom_delta)
     if (parent != 0)
     {
         bool status = true;
-        if (start_menu_pane_is_valid_type(parent) == 0)
+        if (gui_screen_widget_is_start_menu_pane_screen(parent) == 0)
             return status;
         ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_zoom = m_zoom_factor;
         ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_yaw = m_yaw_degrees;
@@ -179,7 +179,7 @@ void c_gui_model_widget::post_initialize()
     c_gui_widget::post_initialize();
     reset_player_appearance();
     c_gui_screen_widget *parent = get_parent_screen();
-    if (parent != 0 && start_menu_pane_is_valid_type(parent) != 0)
+    if (parent != 0 && gui_screen_widget_is_start_menu_pane_screen(parent) != 0)
     {
         position = ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_zoom;
         angle = ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_yaw;

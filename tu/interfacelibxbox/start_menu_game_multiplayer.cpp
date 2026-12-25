@@ -276,7 +276,7 @@ extern "C" void start_menu_game_multiplayer_handle_leave_game_choice(c_gui_scree
     long mode = ((long)::network_life_cycle_squad_session_get_ui_game_mode());
 #ifdef HALO3_64BIT
     // A directly launched Forge map can be active before a squad mode exists.
-    if (screen->get_name() == _start_menu_string_start_menu_game_editor && game_engine_sandbox_is_active())
+    if (screen->get_name() == _start_menu_string_start_menu_game_editor && game_engine_is_sandbox())
         mode = _gui_game_mode_mapeditor;
 #endif
     switch (mode)

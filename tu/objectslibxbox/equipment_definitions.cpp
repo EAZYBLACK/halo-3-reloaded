@@ -12,7 +12,7 @@ e_equipment_type equipment_definition_get_type(long equipment_definition_index, 
     long result = -1;
     long found;
     long *p;
-    s_equipment_definition *definition = TAG_GET('eqip', s_equipment_definition, equipment_definition_index);
+    equipment_definition *definition = TAG_GET('eqip', equipment_definition, equipment_definition_index);
     order[0] = 0; order[1] = 1; order[2] = 2; order[3] = 3; order[4] = 4; order[5] = 5;
     p = order;
     found = 0;

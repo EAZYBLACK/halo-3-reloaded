@@ -1582,7 +1582,7 @@ extern "C" short ai_play_line_on_point_set2(long line_name, long point_set_ref, 
                     entries[i].priority = point_distance(source);
                 }
                 if ((unsigned long)set->point_data.count >= 2)
-                    templated_sort<long>::qsort((long *)entries, set->point_data.count, (templated_sort<long>::t_compare)ai_script_duration_compare, 0);
+                    templated_sort<long>::qsort((long *)entries, set->point_data.count, (templated_sort<long>::t_compare)point_compare, 0);
                 for (short i = 0; i < limit; i++) {
                     if (entries[i].priority < 32767) {
                         cs_point *point = &((cs_point *)set->point_data.address)[entries[i].index];

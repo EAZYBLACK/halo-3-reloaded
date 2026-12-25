@@ -54,7 +54,7 @@ In the bonus checks, assassination replaced melee, overlapping elimination flags
 - Summed scoring used the requested delta. Starting with a capped player at 30,000 and team at zero, another +1 moved the team to 1 while the player stayed capped.
 - For maximum scoring the previous team value must match the new extreme minus the requested change. A player jumping from 3 to 5 past a teammate on 4 left the team at 4. The mirrored minimum case left -4 after -3 became -5. A zero-delta call did not repair these examples. These are synthetic configurations. Playlist use and subsequent correction are open questions.
 
-[`stats_reset_for_round_switch`](../../tu/blamlibxbox/game_statborg.cpp#L84) moves nonzero round points into totals. A new round clears the round value. Finishing keeps it visible and locks it against double counting. Rounds of 1 and 3 produced a total of 4 and a final round of 3 even after repeated finalisation. Compare [`game_engine_get_player_score_for_display`](../../tu/blamlibxbox/game_engine.cpp#L598) with the team reader [`game_engine_get_scores_player_score`](../../tu/blamlibxbox/game_engine.cpp#L578).
+[`stats_reset_for_round_switch`](../../tu/blamlibxbox/game_statborg.cpp#L84) moves nonzero round points into totals. A new round clears the round value. Finishing keeps it visible and locks it against double counting. Rounds of 1 and 3 produced a total of 4 and a final round of 3 even after repeated finalisation. Compare [`game_engine_get_player_score_for_display`](../../tu/blamlibxbox/game_engine.cpp#L598) with the team reader [`game_engine_get_team_score_for_display`](../../tu/blamlibxbox/game_engine.cpp#L578).
 
 ## How changed rows reach another scoreboard
 

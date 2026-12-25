@@ -8,12 +8,12 @@
 #include "memory/datum_index.h"
 #include "cseries/crt_xdk.h"
 
-struct s_reference_list_datum
+struct data_reference
 {
     short identifier;
     short padding;
-    long element;
-    long next_reference;
+    long datum_index;
+    long next_reference_index;
 };
 
 void reference_list_remove(s_data_array *references, long *first_reference_index, long datum_index);
@@ -27,13 +27,13 @@ static __forceinline void reference_list_update_payload(
     while (reference_index != -1) {
         long absolute_index = datum_index_to_absolute_index(reference_index);
         void *allocation = datum_get_absolute(array, absolute_index);
-        s_reference_list_datum *element = (s_reference_list_datum *)allocation;
-        if (element->element == datum_index) {
+        data_reference *element = (data_reference *)allocation;
+        if (element->datum_index == datum_index) {
             destination = element + 1;
             memcpy(destination, payload, payload_size);
             break;
         } else {
-            reference_index = element->next_reference;
+            reference_index = element->next_reference_index;
         }
     }
 }
@@ -44,9 +44,9 @@ static __forceinline void reference_list_add(s_data_array *array, long *first_re
     if (index != -1) {
         long absolute_index = datum_index_to_absolute_index(index);
         void *allocation = datum_get_absolute(array, absolute_index);
-        s_reference_list_datum *element = (s_reference_list_datum *)allocation;
-        element->element = datum_index;
-        element->next_reference = *first_reference_index;
+        data_reference *element = (data_reference *)allocation;
+        element->datum_index = datum_index;
+        element->next_reference_index = *first_reference_index;
         *first_reference_index = index;
         if (payload)
             memcpy(element + 1, payload, payload_size);

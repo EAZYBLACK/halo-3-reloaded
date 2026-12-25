@@ -5,7 +5,7 @@
 #include "tag_files/tag_types.h"
 #include "math/real_math_types.h"
 
-struct scenario_audibility_room_bounds
+struct s_game_audibility_bsp_mapping
 {
     long first_room_index;
     long room_index_count;

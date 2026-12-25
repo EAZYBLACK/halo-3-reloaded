@@ -151,8 +151,8 @@ namespace { static __forceinline bool task_has_vehicle_filter(const s_task *task
 #include "hs/hs.h"
 #include "hs/hs_value_types.h"
 #include "ai/objective_task_filters.h"
-static __forceinline s_objective_record *objective_record_get_absolute(s_data_array *data,
-    long absolute_index) { return &((s_objective_record *)data->data)[absolute_index]; }
+static __forceinline s_objective_datum *objective_record_get_absolute(s_data_array *data,
+    long absolute_index) { return &((s_objective_datum *)data->data)[absolute_index]; }
 
 
 static __forceinline s_task *objective_get_task_direct(short objective_index, short task_index)
@@ -190,8 +190,8 @@ static __forceinline s_task *objective_get_task_e60(short objective_index, short
 
 static __forceinline s_task_record *objective_get_task_record_e60(short objective_index, short task_index)
 {
-    s_objective_record *o = &((s_objective_record *)g_objectives_data->data)[(unsigned short)objective_index];
-    short absolute = o->first_task + task_index;
+    s_objective_datum *o = &((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index];
+    short absolute = o->first_task_record_index + task_index;
     return &((s_task_record *)g_tasks_records)[absolute];
 }
 
@@ -403,7 +403,7 @@ void task_actor_iterator_new(short objective_index, short task_index, task_actor
     iterator->finished = false;
     if (ai_globals->ai_initialized_for_map)
     {
-        s_objective_record *objective = objective_record_get_absolute(g_objectives_data, (unsigned short)objective_index);
+        s_objective_datum *objective = objective_record_get_absolute(g_objectives_data, (unsigned short)objective_index);
         iterator->objective_index = objective_index;
         iterator->task_index = task_index;
         iterator->actor_index = NONE;
@@ -485,7 +485,7 @@ actor_datum *task_actor_iterator_next(task_actor_iterator *__restrict iterator)
 group_behavior_state global_group_states[] =
 {
     { 0, 0, 0 },
-    { 1, 0, clump_timed_entry_is_recent },
+    { 1, 0, group_state_postcombat_next_state },
     { 2, group_state_searching_override, group_state_searching_next_state },
     { 3, group_state_attacking_override, group_state_attacking_next_state },
 };
@@ -558,11 +558,11 @@ void task_squad_iterator_new(
     // match: 0xba950: __restrict on iterator preserves task_squad_iterator_new's store order
     s_task_squad_iterator *__restrict iterator, short objective_index, short task_index, bool include_child_tasks, bool allow_temporary_assignments)
 {
-    s_objective_record *objective = objective_record_get_absolute(g_objectives_data, (unsigned short)objective_index);
+    s_objective_datum *objective = objective_record_get_absolute(g_objectives_data, (unsigned short)objective_index);
     iterator->squad_index = -1;
     iterator->task_index = task_index;
     iterator->allow_temporary_assignments = allow_temporary_assignments;
-    iterator->next_squad_index = task_index == -1 ? objective->first_unassigned_squad_index : objective->first_squad_index;
+    iterator->next_squad_index = task_index == -1 ? objective->first_unassigned_squad : objective->first_squad_index;
     memset(iterator->task_vector, 0, sizeof(iterator->task_vector));
     if (task_index != -1 && include_child_tasks) {
         s_task_iterator task_iterator;
@@ -626,11 +626,11 @@ extern "C" void objective_handle_death(short objective_index,short task_index,lo
 bool objective_decide(long objective_index)
 {
     s_objective *objective = (s_objective *)tag_block_get_element_with_size(&global_scenario->ai_objectives, objective_index, sizeof(s_objective));
-    s_objective_record *record = objective_record_get_absolute(g_objectives_data, objective_index & 0xffff);
+    s_objective_datum *record = objective_record_get_absolute(g_objectives_data, objective_index & 0xffff);
     bool result = false;
     if (record->changed)
     {
-        if (record->first_squad_index != NONE || record->first_unassigned_squad_index != NONE)
+        if (record->first_squad_index != NONE || record->first_unassigned_squad != NONE)
         {
             result = true;
             long valid[1047];
@@ -685,7 +685,7 @@ bool objective_decide(long objective_index)
                     finalize_task_change(squad_index);
                 squad_index = next_squad_index;
             }
-            squad_index = record->first_unassigned_squad_index;
+            squad_index = record->first_unassigned_squad;
             while (squad_index != NONE)
             {
                 squad_datum *squad = datum_get<squad_datum>(squad_data, squad_index);
@@ -738,7 +738,7 @@ bool decide_task_group(short objective_index, short root_task_index, s_task_info
         s_task *parent = objective_get_task(objective_index, root_task_index);
         if ((_rotl((short)parent->flags, 30) & 1) != 0)
         {
-            s_objective_record *objective = objective_record_get_absolute(g_objectives_data, (unsigned short)objective_index);
+            s_objective_datum *objective = objective_record_get_absolute(g_objectives_data, (unsigned short)objective_index);
             long squad_index = objective->first_squad_index;
             while (squad_index != NONE)
             {
@@ -857,7 +857,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
             if (task->filter_type > 0 && ((unsigned short)task->filter_flags & 1U))
             {
                 s_task_record *record = &g_tasks_records[(short)(
-        ((s_objective_record *)g_objectives_data->data)[(unsigned short)objective_index].first_task + task_index)];
+        ((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index].first_task_record_index + task_index)];
                 s_task_squad_iterator iterator;
                 task_squad_iterator_new(&iterator, objective_index, task_index, true, true);
                 while (task_squad_iterator_next(&iterator))
@@ -892,7 +892,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
     {
         s_task *task = objective_get_task(objective_index, task_index);
         s_task_record *record = &g_tasks_records[(short)(
-            ((s_objective_record *)g_objectives_data->data)[(unsigned short)objective_index].first_task + task_index)];
+            ((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index].first_task_record_index + task_index)];
         if (info[task_index].broken)
             disallow_task(objective_index, task_index, disallowed_tasks);
         else if (((_rotl(task->flags, 29) & 1) != 0 && record->flags.test(_task_record_occupied)) ||
@@ -1050,7 +1050,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
 void disallowed_tasks_unassign_squads(short objective_index, short root_task_index, s_task_info *task_info,
     unsigned long *disallow_list, s_squad_info *squad_list, short *squad_count)
 {
-    s_objective_record *objective = objective_record_get_absolute(g_objectives_data, DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index));
+    s_objective_datum *objective = objective_record_get_absolute(g_objectives_data, DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index));
     long squad_index = objective->first_squad_index;
     while (squad_index != NONE)
     {
@@ -2361,9 +2361,9 @@ static __forceinline squad_datum *objectives_inl_squad_get(long index)
 {
     return datum_get<squad_datum>(squad_data, index);
 }
-static __forceinline s_objective_record *objectives_inl_objective_get(short index)
+static __forceinline s_objective_datum *objectives_inl_objective_get(short index)
 {
-    return datum_get<s_objective_record>(g_objectives_data, index);
+    return datum_get<s_objective_datum>(g_objectives_data, index);
 }
 static __forceinline void objectives_inl_list_add(short *head, short index) {
     squad_datum *squad = objectives_inl_squad_get(index);
@@ -2388,32 +2388,32 @@ bool squad_set_objective(long squad_index, short objective_index, short task_ind
         if (objective_index == previous_objective_index) {
             if (previous_task_index == -1 || task_index == -1) {
                 if (previous_task_index == -1) {
-                    remove_squad(&objectives_inl_objective_get(previous_objective_index)->first_unassigned_squad_index, (short)squad_index);
-                    s_objective_record *objective = objectives_inl_objective_get(previous_objective_index);
+                    remove_squad(&objectives_inl_objective_get(previous_objective_index)->first_unassigned_squad, (short)squad_index);
+                    s_objective_datum *objective = objectives_inl_objective_get(previous_objective_index);
                     objectives_inl_list_add(&objective->first_squad_index, (short)squad_index);
                     objective->changed = true;
                 } else {
                     remove_squad(&objectives_inl_objective_get(previous_objective_index)->first_squad_index, (short)squad_index);
-                    s_objective_record *objective = objectives_inl_objective_get(previous_objective_index);
-                    objectives_inl_list_add(&objective->first_unassigned_squad_index, (short)squad_index);
+                    s_objective_datum *objective = objectives_inl_objective_get(previous_objective_index);
+                    objectives_inl_list_add(&objective->first_unassigned_squad, (short)squad_index);
                     objective->changed = true;
                 }
             }
         } else {
             if (previous_objective_index != -1) {
                 if (previous_task_index == -1) {
-                    remove_squad(&objectives_inl_objective_get(previous_objective_index)->first_unassigned_squad_index, (short)squad_index);
+                    remove_squad(&objectives_inl_objective_get(previous_objective_index)->first_unassigned_squad, (short)squad_index);
                 } else {
                     remove_squad(&objectives_inl_objective_get(previous_objective_index)->first_squad_index, (short)squad_index);
                 }
             }
             if (objective_index != -1) {
                 if (task_index == -1) {
-                    s_objective_record *objective = objectives_inl_objective_get(objective_index);
-                    objectives_inl_list_add(&objective->first_unassigned_squad_index, (short)squad_index);
+                    s_objective_datum *objective = objectives_inl_objective_get(objective_index);
+                    objectives_inl_list_add(&objective->first_unassigned_squad, (short)squad_index);
                     objective->changed = true;
                 } else {
-                    s_objective_record *objective = objectives_inl_objective_get(objective_index);
+                    s_objective_datum *objective = objectives_inl_objective_get(objective_index);
                     objectives_inl_list_add(&objective->first_squad_index, (short)squad_index);
                     objective->changed = true;
                 }
@@ -2492,7 +2492,7 @@ static __forceinline short objectives_game_difficulty_level_get()
 
 static float objectives_objective_task_get_strength(short objective_index, short task_index)
 {
-    s_objective_record *objective = &((s_objective_record *)g_objectives_data->data)[(unsigned short)objective_index];
+    s_objective_datum *objective = &((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index];
     long squad_index = objective->first_squad_index;
     float strength = 0.0f;
     float total_weight = 0.0f;
@@ -2675,7 +2675,7 @@ extern "C" bool ai_scripting_set_task(long ai_index,long objective_name,long tas
 void task_record_new(short objective_index, short task_index)
 {
  s_task_record *tasks_data=g_tasks_records;
- s_task_record *record = &tasks_data[(short)(((s_objective_record *)g_objectives_data->data)[(unsigned short)objective_index].first_task + task_index)];
+ s_task_record *record = &tasks_data[(short)(((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index].first_task_record_index + task_index)];
  c_clump_behavior_state *rfS0 = &record->behavior_state;
  s_task *task=objective_get_task(objective_index,task_index);
  record->leader=NONE;
@@ -2719,10 +2719,10 @@ void objectives_initialize_for_new_map()
     {
         s_objective *objective = ((s_objective *)global_scenario->ai_objectives.address) + objective_index;
         long index = datum_new((s_data_array *)g_objectives_data);
-        s_objective_record *record = objective_record_get_absolute(g_objectives_data, (unsigned short)index);
+        s_objective_datum *record = objective_record_get_absolute(g_objectives_data, (unsigned short)index);
         record->first_squad_index = NONE;
-        record->first_unassigned_squad_index = NONE;
-        record->first_task = g_record_count;
+        record->first_unassigned_squad = NONE;
+        record->first_task_record_index = g_record_count;
         record->changed = true;
         for (short task_index = 0; task_index < objective->tasks.count; ++task_index)
             task_record_new(objective_index, task_index);
@@ -2738,14 +2738,14 @@ static const float k_objectives_break_timeout_seconds = 10.0f;
 // @address 0x527088 ?objective_update@@YAXJ@Z
 void objective_update(long objective_index)
 {
-    if (!((s_objective_record *)g_objectives_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index)].changed)
+    if (!((s_objective_datum *)g_objectives_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index)].changed)
         return;
     short active = 0;
     scenario *scenario_data = global_scenario;
     s_objective *objective = &((s_objective *)scenario_data->ai_objectives.address)[objective_index];
     for (short i = 0; i < objective->tasks.count; ++i)
         objective_get_task_record((unsigned short)objective_index, i)->current_count = 0;
-    s_objective_record *record = &((s_objective_record *)g_objectives_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index)];
+    s_objective_datum *record = &((s_objective_datum *)g_objectives_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index)];
     long squad_index = record->first_squad_index;
     while (squad_index != NONE)
     {
@@ -2767,7 +2767,7 @@ void objective_update(long objective_index)
             active++;
         squad_index = squad->objective_next_squad_index;
     }
-    squad_index = record->first_unassigned_squad_index;
+    squad_index = record->first_unassigned_squad;
     while (squad_index != NONE)
     {
         squad_datum *squad = &((squad_datum *)squad_data->data)[(unsigned short)squad_index];
@@ -2792,7 +2792,7 @@ void objective_update(long objective_index)
         }
     }
     if (active == 0)
-        ((s_objective_record *)g_objectives_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index)].changed = false;
+        ((s_objective_datum *)g_objectives_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index)].changed = false;
 }
 
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

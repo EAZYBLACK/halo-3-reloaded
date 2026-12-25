@@ -8,7 +8,7 @@
 #include "objects/object_iterator.h"
 // @address 0x28c9d0 ?game_engine_should_spawn_player@@YA_NJ@Z
 // @address 0x28cb58 ?game_engine_limited_lives_active@@YA_NXZ
-// @address 0x28cd70 game_engine_compare_spawn_scores
+// @address 0x28cd70 spawn_order_compare_proc
 // @address 0x28cd98 game_engine_spawning_get_spawn_location_for_biped
 #include "objects/object_header.h"
 #include "units/unit_types.h"
@@ -218,7 +218,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
   }
   if (best == -1 && total > 0) {
     if (total >= 2u)
-      templated_sort<long>::qsort(order, total, game_engine_compare_spawn_scores, scores);
+      templated_sort<long>::qsort(order, total, spawn_order_compare_proc, scores);
     long count;
     player_find_player_character_unit_and_variant_info(player_index, &count, 0);
     long unit_definition_index = count;
@@ -411,7 +411,7 @@ void game_engine_find_available_spawn_location_objects(
   *in_out_count = found;
 }
 
-bool game_engine_compare_spawn_scores(long index_a, long index_b, const void *context)
+bool spawn_order_compare_proc(long index_a, long index_b, const void *context)
 {
   const float *weights = (const float *)context;
   return weights[index_a] < weights[index_b];

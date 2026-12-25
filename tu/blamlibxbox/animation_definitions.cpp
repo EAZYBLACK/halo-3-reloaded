@@ -36,7 +36,7 @@ static const float animation_definitions_minimum_time = 0.033333335f;
 #include "tag_files/tag_groups.h"
 #include "memory/datum_index.h"
 #include "animations/animation_inheritence.h"
-struct s_animation_event_reference { s_tag_reference sound; unsigned short flags, pad2; };
+struct animation_graph_sound_reference { s_tag_reference sound; unsigned short flags, pad2; };
 class c_weapon_class;
 class c_animation_mode;
 class c_weapon_type;
@@ -61,26 +61,26 @@ struct s_foot_tracking_member {
 };
 struct s_mode_foot_tracking { short member; short defaults; };
 
-struct s_transition_destination {
+struct s_animation_transition_destination {
+    long full_name;
+    long mode_name;
     long name;
-    long mode;
-    long state;
-    char type;
+    char transition_type;
     char pad13;
-    unsigned char direction;
-    unsigned char region;
+    unsigned char index_a;
+    unsigned char index_b;
     c_animation_id animation;
 };
-struct s_transition_source {
+struct s_animation_transition_source {
+    long full_name;
     long name;
-    long state;
     short pad8;
-    unsigned char direction;
-    unsigned char region;
+    unsigned char index_a;
+    unsigned char index_b;
     s_tag_block destinations;
 };
 
-struct s_ik_point { long marker; long parent; };
+struct s_animation_ik_point { long marker; long parent; };
 #include "animations/ik_point_iterator.h"
 
 #include "animations/animation_data.h"
@@ -194,18 +194,18 @@ float c_model_animation::get_playback_ratio_from_frame_position(float frame_posi
     return result;
 }
 
-static __forceinline const s_animation_event_reference *animation_definitions_sound_reference(const c_model_animation_graph *graph, long index)
+static __forceinline const animation_graph_sound_reference *animation_definitions_sound_reference(const c_model_animation_graph *graph, long index)
 {
-  const s_animation_event_reference *result = 0;
+  const animation_graph_sound_reference *result = 0;
   if (index != -1 && index >= 0 && index < graph->m_sound_references.count)
-    result = ((const s_animation_event_reference *)graph->m_sound_references.address) + index;
+    result = ((const animation_graph_sound_reference *)graph->m_sound_references.address) + index;
   return result;
 }
-static __forceinline const s_animation_event_reference *animation_definitions_effect_reference(const c_model_animation_graph *graph, long index)
+static __forceinline const animation_graph_sound_reference *animation_definitions_effect_reference(const c_model_animation_graph *graph, long index)
 {
-  const s_animation_event_reference *result = 0;
+  const animation_graph_sound_reference *result = 0;
   if (index != -1 && index >= 0 && index < graph->m_effect_references.count)
-    result = ((const s_animation_event_reference *)graph->m_effect_references.address) + index;
+    result = ((const animation_graph_sound_reference *)graph->m_effect_references.address) + index;
   return result;
 }
 // @address 0xf0378 check_animation_frame_range_for_events
@@ -239,9 +239,9 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
     long total = (const s_animation_asset_event *)a->sound_events.address ? a->sound_events.count : 0;
     for (long i = 0; i < total; ++i) {
       const s_animation_asset_event *event = (const s_animation_asset_event *)a->sound_events.address + i;
-      float frame = (float)event->frame;
+      float frame = (float)event->frame_index;
       if (frame >= lower && frame < upper) {
-        const s_animation_event_reference *ref = animation_definitions_sound_reference(g, event->sound_index);
+        const animation_graph_sound_reference *ref = animation_definitions_sound_reference(g, event->sound_index);
         if (ref && ref->sound.index != -1 && callback) {
           if ((!(ref->flags & 2) || play->test(13)) && (!(ref->flags & 4) || play->test(12))) {
             bool valid = true;
@@ -252,8 +252,8 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
             if (valid) {
               s_animation_range_event_data data;
               data.type = 1;
-              data.frame = event->frame;
-              data.u.asset.marker = event->marker;
+              data.frame = event->frame_index;
+              data.u.asset.marker = event->marker_name;
               data.u.asset.flags = ref->flags;
               data.u.asset.asset = ref->sound.index;
               callback(&data, context);
@@ -263,15 +263,15 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       }
     }
     if (callback) {
-      long total_dialogues = (const s_animation_dialogue_event *)a->dialogue_events.address ? a->dialogue_events.count : 0;
+      long total_dialogues = (const s_dialogue_event *)a->dialogue_events.address ? a->dialogue_events.count : 0;
       for (long i = 0; i < total_dialogues; ++i) {
-        const s_animation_dialogue_event *event = (const s_animation_dialogue_event *)a->dialogue_events.address + i;
-        float frame = (float)event->frame;
+        const s_dialogue_event *event = (const s_dialogue_event *)a->dialogue_events.address + i;
+        float frame = (float)event->frame_index;
         if (frame >= lower && frame < upper) {
           s_animation_range_event_data data;
           data.type = 3;
-          data.frame = event->frame;
-          data.u.dialogue = event->dialogue;
+          data.frame = event->frame_index;
+          data.u.dialogue = event->dialogue_event_index;
           callback(&data, context);
         }
       }
@@ -281,9 +281,9 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
     long total = (const s_animation_asset_event *)a->effect_events.address ? a->effect_events.count : 0;
     for (long i = 0; i < total; ++i) {
       const s_animation_asset_event *event = (const s_animation_asset_event *)a->effect_events.address + i;
-      float frame = (float)event->frame;
+      float frame = (float)event->frame_index;
       if (frame >= lower && frame < upper) {
-        const s_animation_event_reference *ref = animation_definitions_effect_reference(g, event->sound_index);
+        const animation_graph_sound_reference *ref = animation_definitions_effect_reference(g, event->sound_index);
         if (ref && ref->sound.index != -1) {
           if ((!(ref->flags & 2) || play->test(13)) && (!(ref->flags & 4) || play->test(12))) {
             bool valid = true;
@@ -294,8 +294,8 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
             if (valid && callback) {
               s_animation_range_event_data data;
               data.type = 2;
-              data.frame = event->frame;
-              data.u.asset.marker = event->marker;
+              data.frame = event->frame_index;
+              data.u.asset.marker = event->marker_name;
               data.u.asset.flags = ref->flags;
               data.u.asset.asset = ref->sound.index;
               callback(&data, context);
@@ -579,7 +579,7 @@ bool c_model_animation_graph::find_next_mode_ik_point(ik_point_iterator *iterato
         }
         if (mode) {
             if (next_index < mode->m_ik_points.count) {
-                const s_ik_point *point = TAG_BLOCK_GET_ELEMENT(&mode->m_ik_points, next_index, s_ik_point);
+                const s_animation_ik_point *point = TAG_BLOCK_GET_ELEMENT(&mode->m_ik_points, next_index, s_animation_ik_point);
                 iterator->marker_name = point->marker;
                 iterator->attach_to_marker_name = point->parent;
                 iterator->index = (short)next_index;
@@ -640,7 +640,7 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
         }
         if (weapon_class) {
             if (next_index < weapon_class->m_ik_points.count) {
-                const s_ik_point *point = TAG_BLOCK_GET_ELEMENT(&weapon_class->m_ik_points, next_index, s_ik_point);
+                const s_animation_ik_point *point = TAG_BLOCK_GET_ELEMENT(&weapon_class->m_ik_points, next_index, s_animation_ik_point);
                 iterator->marker_name = point->marker;
                 iterator->attach_to_marker_name = point->parent;
                 iterator->index = (short)next_index;
@@ -684,12 +684,12 @@ c_animation_id c_weapon_type::find_transition(long src_action, char src_index_a,
     c_animation_id result;
     result.clear();
     for (long source_index = 0; source_index < m_transitions.count; ++source_index) {
-        const s_transition_source *source = TAG_BLOCK_GET_ELEMENT(&m_transitions, source_index, s_transition_source);
-        if (source->state == src_action && source->direction == 255 && source->region == 255) {
+        const s_animation_transition_source *source = TAG_BLOCK_GET_ELEMENT(&m_transitions, source_index, s_animation_transition_source);
+        if (source->name == src_action && source->index_a == 255 && source->index_b == 255) {
             for (long destination_index = 0; destination_index < source->destinations.count; ++destination_index) {
-                const s_transition_destination *destination = TAG_BLOCK_GET_ELEMENT(&source->destinations, destination_index, s_transition_destination);
-                if (destination->mode == dest_mode && destination->state == dest_action && destination->direction == 255 &&
-                    destination->region == 255 && destination->type == transition_type)
+                const s_animation_transition_destination *destination = TAG_BLOCK_GET_ELEMENT(&source->destinations, destination_index, s_animation_transition_destination);
+                if (destination->mode_name == dest_mode && destination->name == dest_action && destination->index_a == 255 &&
+                    destination->index_b == 255 && destination->transition_type == transition_type)
                 {
                     return destination->animation;
                 }
@@ -883,8 +883,8 @@ static __forceinline void animation_definitions_accumulate_movement(
     }
 }
 
-// @address 0x311ea0 animation_definitions_compute_movement_totals
-extern "C" void animation_definitions_compute_movement_totals(
+// @address 0x311ea0 model_animation_graph_get_axis_offsets
+extern "C" void model_animation_graph_get_axis_offsets(
     const c_model_animation_graph *graph, c_animation_id reference, short component, float *at_key, float *total)
 {
     float total_movement = 0.0f;
@@ -956,7 +956,7 @@ void c_model_animation_graph::internal_node_matrices_from_orientations(long star
     {
         if (starting_node == 0)
         {
-            matrix4x3_multiply_by_orientation(root_matrix, node_orientations, out_node_matrices);
+            matrix4x3_apply_orientation(root_matrix, node_orientations, out_node_matrices);
             starting_node = 1;
             --node_count;
         }
@@ -966,7 +966,7 @@ void c_model_animation_graph::internal_node_matrices_from_orientations(long star
             for (long node_index = 0; node_index < node_count; ++node_index)
             {
                 long parent_node_index = node[node_index].parent_node_index;
-                matrix4x3_multiply_by_orientation(&out_node_matrices[parent_node_index], &node_orientations[starting_node + node_index], &out_node_matrices[starting_node + node_index]);
+                matrix4x3_apply_orientation(&out_node_matrices[parent_node_index], &node_orientations[starting_node + node_index], &out_node_matrices[starting_node + node_index]);
             }
         }
     }
@@ -995,15 +995,15 @@ void c_model_animation_graph::node_matrices_from_orientations_with_gun_hand_swap
     matrix4x3_inverse(base, &result);
     real_matrix4x3 *weapon_matrix = &matrices_loc[weapon_root_index];
     real_matrix4x3 temp;
-    matrix4x3_compute_product(&result, weapon_matrix, &temp);
+    matrix4x3_multiply(&result, weapon_matrix, &temp);
     memcpy(&result, identity, sizeof(result));
     result.left.i = -0.0f;
     result.left.j *= -1.0f;
     result.left.k *= -1.0f;
     real_matrix4x3 *opposite_matrix = &matrices_loc[opposite_hand_node_index];
     real_matrix4x3 swapped;
-    matrix4x3_compute_product(opposite_matrix, &result, &swapped);
-    matrix4x3_compute_product(&swapped, &temp, &result);
+    matrix4x3_multiply(opposite_matrix, &result, &swapped);
+    matrix4x3_multiply(&swapped, &temp, &result);
     float forward_dot = animation_definitions_dot_product3d_kfirst(&result.forward, &opposite_matrix->left);
     float left_dot = animation_definitions_dot_product3d_kfirst(&result.left, &opposite_matrix->left);
     float up_dot = animation_definitions_dot_product3d_kfirst(&result.up, &opposite_matrix->left);
@@ -1021,6 +1021,6 @@ void c_model_animation_graph::node_matrices_from_orientations_with_gun_hand_swap
         scale_vector3d(&temp.up, -1.0f, &temp.up);
         temp.up.i = -0.0f;
     }
-    matrix4x3_compute_product(&result, &temp, weapon_matrix);
+    matrix4x3_multiply(&result, &temp, weapon_matrix);
     internal_node_matrices_from_orientations(weapon_root_index + 1, m_node_list.count - weapon_root_index - 1, matrices_loc, node_orientations, root_matrix);
 }

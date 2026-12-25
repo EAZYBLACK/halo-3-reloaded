@@ -6,14 +6,14 @@
 #include "objects/cluster_reference.h"
 #include "tag_files/tag_types.h"
 
-struct ai_flocks_spawn_source {
+struct flock_source {
   long flags;
   real_point3d position;
-  float orientation;
-  float cone_angle;
+  float yaw;
+  float pitch;
   float radius;
   float weight;
-  s_cluster_reference cluster;
+  s_cluster_reference cluster_ref;
 };
 struct boid_perch_entry_b;
 
@@ -25,7 +25,7 @@ struct s_flock_instance {
   unsigned short flags;
   float ecology_margin;
   long source_count;
-  TAG_POINTER(ai_flocks_spawn_source) sources;
+  TAG_POINTER(flock_source) sources;
   long source_definition;
   long sink_count;
   TAG_POINTER(boid_perch_entry_b) sinks;

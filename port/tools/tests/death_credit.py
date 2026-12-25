@@ -37,7 +37,7 @@ def declarations():
         results[table:results.index("\n};", table) + 3],
         notice[constants:notice.index("\n#endif", constants) + 7],
         seat[start:seat.index("\n};", start) + 3],
-        score[score.index("struct s_game_statborg_player_stats\n"):score.index("class c_game_statborg\n")],
+        score[score.index("struct s_game_statborg_player_stats_values\n"):score.index("class c_game_statborg\n")],
         (ROOT / "port/tools/tests/death_world.h").read_text(encoding="utf-8"),
         (ROOT / "port/tools/tests/death_notice.h").read_text(encoding="utf-8"),
         "",

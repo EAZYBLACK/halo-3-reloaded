@@ -416,7 +416,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             {
                 bool enabled = game_in_progress() && tls_game_globals()->options.game_mode == 2 &&
                     tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->active_output_user_count == 1 &&
-                    saved_film_manager_get_snippet_start_tick() == -1 && saved_film_manager_get_ticks_remaining() != 0 && controller_get_first_signed_in_non_guest() != -1;
+                    saved_film_manager_get_snippet_start_tick() == -1 && saved_film_manager_get_ticks_remaining() != 0 && controller_get_first_non_guest_signed_in_controller() != -1;
                 if (!enabled)
                     item->set_enabled(false);
             }

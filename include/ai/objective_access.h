@@ -9,8 +9,8 @@
 
 static __forceinline s_task_record *objective_get_task_record(short objective_index, short task_index)
 {
-    s_objective_record *record = &((s_objective_record *)g_objectives_data->data)[(unsigned short)objective_index];
-    short index = (short)(record->first_task + task_index);
+    s_objective_datum *record = &((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index];
+    short index = (short)(record->first_task_record_index + task_index);
     return &g_tasks_records[index];
 }
 

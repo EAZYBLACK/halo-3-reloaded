@@ -7,17 +7,17 @@
 
 // Collision material entry: render method, global material type, and surface mapping indices.
 // TagTool ScenarioStructureBsp.CollisionMaterial corroborates the remaining fields.
-struct s_collision_material
+struct structure_collision_material
 {
     s_tag_reference render_method;
-    c_global_material_type global_material;
+    c_global_material_type runtime_global_material_type;
     short conveyor_surface_index;
-    short seam_mapping_index;
+    short seam_mapping_block_index;
     unsigned short flags;
 };
 
-typedef char collision_material_size[(sizeof(s_collision_material) == 0x18) ? 1 : -1];
-typedef char collision_material_global_offset[(offsetof(s_collision_material, global_material) == 0x10) ? 1 : -1];
+typedef char collision_material_size[(sizeof(structure_collision_material) == 0x18) ? 1 : -1];
+typedef char collision_material_global_offset[(offsetof(structure_collision_material, runtime_global_material_type) == 0x10) ? 1 : -1];
 
 union real_point3d;
 

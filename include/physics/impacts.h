@@ -8,11 +8,11 @@
 
 // Impact-domain shared types (resolved effects, sound submission, spatial sound fixup).
 
-union impacts_material_effects {
+union s_material_effects_result {
     long indices[7];
     struct {
-        long sounds[3];
-        long effects[3];
+        long sound_definition_indices[3];
+        long effect_definition_indices[3];
         long water_ripple_definition_index;
     };
 };
@@ -46,8 +46,9 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
 union real_point3d;
 union real_vector3d;
 
-extern "C" void impact_get_material_effects(long p0, long p1, const real_vector3d *vector, long p3, bool p4,
-    const real_point3d *point, unsigned short p6, unsigned short p7, long p8, long *p9);
+extern "C" void impact_get_material_effects(long object_index, long vehicle_friction_point_index, const real_vector3d *normal,
+    long sweetener_size, bool between_pair_of_dynamic_rigid_bodies, const real_point3d *origin, unsigned short object_material_type,
+    unsigned short surface_material_type, long state, long *effects);
 
 void __tls_set_g_impact_globals_allocator(void *new_address);
 

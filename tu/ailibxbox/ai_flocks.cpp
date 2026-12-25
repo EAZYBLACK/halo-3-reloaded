@@ -517,8 +517,8 @@ bool flock_update_activation_status(long flock_index)
     if (f->instance_index >= 0 && f->instance_index < s->ai_flock_instances.count) {
       s_flock_instance *def = &((s_flock_instance *)s->ai_flock_instances.address)[f->instance_index];
       for (short source_index = 0; source_index < def->source_count; ++source_index) {
-        ai_flocks_spawn_source *src = &def->sources[source_index];
-        if (game_test_cluster_activation(&src->cluster)) {
+        flock_source *src = &def->sources[source_index];
+        if (game_test_cluster_activation(&src->cluster_ref)) {
           f->active_sources |= 1 << source_index;
           result = true;
         }
@@ -778,7 +778,7 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
         if (creature->reference.index != -1) {
           _creature_definition *definition =
               (_creature_definition *)tag_get(NONE, creature->reference.index);
-          ai_flocks_spawn_source *source = &instance->sources[(short)source_index];
+          flock_source *source = &instance->sources[(short)source_index];
           // match: 0x575448: identity rotate keeps the source +0x0c/+0x18 float loads in fr13/fr0 order for placement.position.y
           bool planar = ai_flocks_creature_planar(definition) || ((long)_rotl(_rotl(source->flags, 0), 0) & 1) != 0;
           object_placement_data_new(&placement, creature->reference.index, -1, 0);
@@ -801,9 +801,9 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
           } else {
             placement.position.z = source->position.z + ai_flocks_spawn_random_range(tls_random_seed(), -source->radius, source->radius);
           }
-          float orientation = source->orientation == 0.0f
+          float orientation = source->yaw == 0.0f
               ? ai_flocks_spawn_random_range(tls_random_seed(), 0.0f, 6.2831855f)
-              : source->orientation;
+              : source->yaw;
           placement.forward = *global_forward3d;
           rotate_vector_about_axis(&placement.forward, global_up3d, (float)sin((double)orientation), flock_cosine(orientation));
           object_index = object_new(&placement);
@@ -1197,7 +1197,7 @@ void boid_update(long flock_index, long creature_index)
   if (perch_scale_a > ai_flocks_boid_scale_threshold) {
     short perch = state->source_index;
     if (perch >= 0 && perch < instance->source_count) {
-      ai_flocks_spawn_source *entry = &instance->sources[perch];
+      flock_source *entry = &instance->sources[perch];
       float dx = position.x - entry->position.x;
       float dy = position.y - entry->position.y;
       float dz = position.z - entry->position.z;

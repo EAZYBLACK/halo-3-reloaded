@@ -500,7 +500,7 @@ apply_depth_bias:
 // @rdata 0x820250e8..0x820254bc
 extern "C" {
 // @address 0x250e8 k_global_shader_parameters
-const s_global_shader_parameter k_global_shader_parameters[49] = {
+const s_extern_description k_global_shader_parameters[49] = {
     { 0, -1, 6, false, "_render_method_extern_none" },
     { 3, 10, 0, false, "_render_method_extern_texture_global_target_texaccum" },
     { 3, 11, 0, false, "_render_method_extern_texture_global_target_normal" },

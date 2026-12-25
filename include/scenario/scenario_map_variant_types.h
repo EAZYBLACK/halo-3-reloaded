@@ -9,7 +9,7 @@
 // scenery 0x80, crates 0x7c.
 struct s_scenario_unit_placement
 {
-    s_scenario_object_permutation permutation;
+    s_scenario_object_with_permutation permutation;
     s_scenario_unit_datum unit;
     s_scenario_multiplayer_object_properties multiplayer;
 };

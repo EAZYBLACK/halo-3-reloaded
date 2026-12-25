@@ -3,6 +3,6 @@
 
 struct mission_dialogue_variant;
 
-extern "C" { mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, long sub_id, long *out); }
+extern "C" { mission_dialogue_variant *mission_dialogue_get_variant(long id, long sub_id, long *out); }
 
 #endif // AI_MISSION_DIALOGUE_VARIANT_H

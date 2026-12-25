@@ -45,12 +45,12 @@ struct s_scenario_object_datum
     unsigned short can_connect_to_bsp_flags;
 };
 
-struct s_scenario_object_permutation
+struct s_scenario_object_with_permutation
 {
     s_scenario_object_datum object;
-    long model_variant;
+    long variant_id;
     unsigned long active_change_color_flags;
-    unsigned long colors[4];
+    unsigned long change_colors[4];
 };
 
 // pathfinding_object_get_object_ref_index reads pathfinding_object_indices of each type that pathfinding tracks.
@@ -106,7 +106,7 @@ struct s_scenario_giant : s_scenario_object_datum
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char scenario_permutation_size[(sizeof(s_scenario_object_permutation) == 0x6c) ? 1 : -1];
+typedef char scenario_permutation_size[(sizeof(s_scenario_object_with_permutation) == 0x6c) ? 1 : -1];
 typedef char scenario_crate_lightmapping_policy_layout[(offsetof(s_scenario_crate, lightmapping_policy) == 0x6e) ? 1 : -1];
 typedef char scenario_crate_variant_id_layout[(offsetof(s_scenario_crate, variant_id) == 0x54) ? 1 : -1];
 typedef char scenario_giant_variant_id_layout[(offsetof(s_scenario_giant, variant_id) == 0x54) ? 1 : -1];

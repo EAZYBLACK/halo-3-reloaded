@@ -8,10 +8,10 @@
 #include "cseries/cseries_wrapped.h"
 #include "items/item_definitions.h"
 
-struct s_weapon_melee_damage
+struct s_melee_damage_effects
 {
-    s_tag_reference damage;
-    s_tag_reference response;
+    s_tag_reference damage_effect;
+    s_tag_reference response_effect;
 };
 
 struct s_magazine_ammunition {
@@ -21,39 +21,39 @@ struct s_magazine_ammunition {
     long equipment_name_length;
     long definition_index;
 };
-struct s_weapon_magazine_definition {
+struct weapon_magazine_definition {
     unsigned long flags;
-    short rounds_recharged;
+    short rounds_recharged_per_second;
     short rounds_total_initial;
     short rounds_total_maximum;
     short rounds_loaded_maximum;
     short rounds_inventory_maximum;         /* (rounds_total_maximum) */
     float reload_time;
-    short rounds_reload;
+    short rounds_reloaded;
     float chamber_time;
     // Reserved bytes in the serialized magazine definition.
     char interface_definition[0x34 - 0x1c];
-    unsigned long reload_effect_group_tag;
-    TAG_POINTER(const char) reload_effect_name;
-    long reload_effect_name_length;
-    long reload_effect;
-    s_tag_reference reload_damage_effect;
-    unsigned long chamber_effect_group_tag;
-    TAG_POINTER(const char) chamber_effect_name;
-    long chamber_effect_name_length;
-    long chamber_effect;
-    s_tag_reference chamber_damage_effect;
-    long ammunition_count;
-    TAG_POINTER(s_magazine_ammunition) ammunition;
-    long ammunition_definition;
+    unsigned long reloading_effect_group_tag;
+    TAG_POINTER(const char) reloading_effect_name;
+    long reloading_effect_name_length;
+    long reloading_effect_index;
+    s_tag_reference reloading_damage_effect;
+    unsigned long chambering_effect_group_tag;
+    TAG_POINTER(const char) chambering_effect_name;
+    long chambering_effect_name_length;
+    long chambering_effect_index;
+    s_tag_reference chambering_damage_effect;
+    long ammunition_objects_count;
+    TAG_POINTER(s_magazine_ammunition) ammunition_objects;
+    long ammunition_objects_definition;
 };
-struct s_weapon_trigger_definition {
+struct weapon_trigger_definition {
     long flags;
     short input;
     short behavior;
-    short primary_barrel;
-    short barrel_index;
-    short prediction_type; // simulation_game_build_predicted_weapon: +0x0c
+    short primary_barrel_index;
+    short secondary_barrel_index;
+    short trigger_prediction_type; // simulation_game_build_predicted_weapon: +0x0c
     float autofire_time;
     float autofire_throw;
     short secondary_action;
@@ -61,31 +61,31 @@ struct s_weapon_trigger_definition {
     float charging_time;
     float charged_time;
     short overcharged_action;
-    unsigned short cancelled_trigger_throw;
+    unsigned short cancel_trigger_throw_cutoff;
     float charged_illumination;
     float spew_time;
     unsigned long charging_effect_group_tag;
     TAG_POINTER(const char) charging_effect_name;
     long charging_effect_name_length;
-    long charging_effect; // tag-reference index
-    unsigned long charging_damage_group_tag;
-    TAG_POINTER(const char) charging_damage_name;
-    long charging_damage_name_length;
-    long charging_damage; // tag-reference index
-    unsigned long charging_damage_response_group_tag;
-    TAG_POINTER(const char) charging_damage_response_name;
-    long charging_damage_response_name_length;
-    long charging_damage_response; // tag-reference index
+    long charging_effect_index; // tag-reference index
+    unsigned long charging_damage_effect_group_tag;
+    TAG_POINTER(const char) charging_damage_effect_name;
+    long charging_damage_effect_name_length;
+    long charging_damage_effect_index; // tag-reference index
+    unsigned long charging_continuous_damage_effect_group_tag;
+    TAG_POINTER(const char) charging_continuous_damage_effect_name;
+    long charging_continuous_damage_effect_name_length;
+    long charging_continuous_damage_effect_index; // tag-reference index
     float charged_drain_rate;
-    unsigned long release_effect_group_tag;
-    TAG_POINTER(const char) release_effect_name;
-    long release_effect_name_length;
-    long release_effect; // tag-reference index
-    unsigned long release_damage_group_tag;
-    TAG_POINTER(const char) release_damage_name;
-    long release_damage_name_length;
-    long release_damage; // tag-reference index
-    float lock_time;
+    unsigned long discharge_effect_group_tag;
+    TAG_POINTER(const char) discharge_effect_name;
+    long discharge_effect_name_length;
+    long discharge_effect_index; // tag-reference index
+    unsigned long discharge_damage_effect_group_tag;
+    TAG_POINTER(const char) discharge_damage_effect_name;
+    long discharge_damage_effect_name_length;
+    long discharge_damage_effect_index; // tag-reference index
+    float lock_on_hold_time;
     float lock_on_acquire_time;
     float lock_on_grace_period;
 };
@@ -101,7 +101,7 @@ enum e_weapon_barrel_definition_flags
 {
     _weapon_barrel_fires_locked_projectiles_bit = 13
 };
-struct s_weapon_barrel_definition {
+struct weapon_barrel_definition {
     union
     {
         unsigned long flags;
@@ -109,62 +109,62 @@ struct s_weapon_barrel_definition {
     };
     float initial_rate_of_fire;
     float final_rate_of_fire;
-    float acceleration_time;
-    float deceleration_time;
+    float rate_of_fire_acceleration_time;
+    float rate_of_fire_deceleration_time;
     float barrel_spin_scale;
     float blurred_rate_of_fire;
-    short shots_minimum;
-    short shots_maximum;
-    float recovery_time;
-    float recovery_fraction;
+    short minimum_shots_per_fire;
+    short maximum_shots_per_fire;
+    float fire_recovery_time;
+    float soft_recovery_fraction;
     short magazine_index;
     short rounds_per_shot;
     short minimum_rounds_loaded_per_shot;
     short rounds_between_tracers;
-    long marker_name;
-    short prediction_type;
+    long barrel_marker_name;
+    short barrel_prediction_type;
     short firing_noise;
-    float firing_error_acceleration_time;
-    float firing_error_deceleration_time;
+    float error_acceleration_time;
+    float error_deceleration_time;
     float damage_error_lower_bound;
     float damage_error_upper_bound;
-    float pitch_min;
+    float min_error_pitch_rate;
     float full_error_pitch_rate;
     float pitch_error_power;
     float dual_error_acceleration_time;
     float dual_error_deceleration_time;
-    float dual_error_rate;
+    float runtime_dual_error_acceleration_rate;
     float runtime_dual_error_deceleration_rate;
     float projectile_dual_error_inner_cone_angle;
-    float dual_error_lower;
-    float dual_error_upper;
-    float dual_damage_scale;
-    short distribution_function;
+    float projectile_dual_error_angle_lower_bound;
+    float projectile_dual_error_angle_upper_bound;
+    float dual_weapon_damage_scale;
+    short projectile_distribution_function;
     short projectiles_per_shot;
     float projectile_distribution_angle;
     float projectile_error_inner_cone_angle;
-    float error_lower;
-    float error_upper;
-    long first_person_offset_count;
-    TAG_POINTER(real_point3d) first_person_offsets;
-    long first_person_offset_definition;
-    unsigned char damage_reporting_type;
+    float projectile_error_angle_lower_bound;
+    float projectile_error_angle_upper_bound;
+    long first_person_weapon_offset_block_count;
+    TAG_POINTER(real_point3d) first_person_weapon_offset_block;
+    long first_person_weapon_offset_block_definition;
+    unsigned char damage_effect_reporting_type;
     unsigned long projectile_group_tag;
     TAG_POINTER(const char) projectile_name;
     long projectile_name_length;
     long projectile_index;
-    unsigned long secondary_projectile_index_group_tag;
-    TAG_POINTER(const char) secondary_projectile_index_name;
-    long secondary_projectile_index_name_length;
-    long secondary_projectile_index; // tag-reference index
-    unsigned long damage_effect_index_group_tag;
-    TAG_POINTER(const char) damage_effect_index_name;
-    long damage_effect_index_name_length;
+    unsigned long optional_secondary_projectile_group_tag;
+    TAG_POINTER(const char) optional_secondary_projectile_name;
+    long optional_secondary_projectile_name_length;
+    long optional_secondary_projectile_index; // tag-reference index
+    unsigned long damage_effect_group_tag;
+    TAG_POINTER(const char) damage_effect_name;
+    long damage_effect_name_length;
     long damage_effect_index; // tag-reference index
-    unsigned long crate_index_group_tag;
-    TAG_POINTER(const char) crate_index_name;
-    long crate_index_name_length;
-    long crate_index; // tag-reference index
+    unsigned long crate_projectile_group_tag;
+    TAG_POINTER(const char) crate_projectile_name;
+    long crate_projectile_name_length;
+    long crate_projectile_index; // tag-reference index
     float crate_projectile_speed;
     float ejection_port_recovery_time;
     float illumination_recovery_time;
@@ -179,15 +179,15 @@ struct s_weapon_barrel_definition {
     short angle_change_function;
     float runtime_angle_change_acceleration_rate;
     float runtime_angle_change_deceleration_rate;
-    float illumination_recovery_rate;
-    float ejection_port_recovery_rate;
-    float rate_of_fire_acceleration;
-    float rate_of_fire_deceleration;
+    float runtime_illumination_recovery_rate;
+    float runtime_ejection_port_recovery_rate;
+    float runtime_rate_of_fire_acceleration_rate;
+    float runtime_rate_of_fire_deceleration_rate;
     float runtime_error_acceleration_rate;
     float runtime_error_deceleration_rate;
-    long firing_effect_count;
+    long firing_effects_count;
     TAG_POINTER(barrel_firing_effect) firing_effects;
-    long firing_effect_definition;          /* (0x134 bytes) */
+    long firing_effects_definition;          /* (0x134 bytes) */
 };
 typedef char weapon_item_definition_size[(sizeof(_item_definition) == 0x1ac) ? 1 : -1];
 struct weapon_definition {
@@ -236,7 +236,7 @@ struct weapon_definition {
     long melee_response_name_length;
     long melee_response;
     real_vector3d melee_bounds;
-    s_weapon_melee_damage melee_damage_parameters[6];
+    s_melee_damage_effects melee_damage_parameters[6];
     unsigned long clang_effect_group_tag;
     TAG_POINTER(const char) clang_effect_name;
     long clang_effect_name_length;
@@ -296,17 +296,17 @@ struct weapon_definition {
     s_tag_block first_person_interfaces;
     s_tag_reference chud_interface;
     s_tag_block predicted_resources;
-    c_typed_tag_block<s_weapon_magazine_definition> magazines;
+    c_typed_tag_block<weapon_magazine_definition> magazines;
     union {
         struct {
             long trigger_count;
-            TAG_POINTER(s_weapon_trigger_definition) triggers;
+            TAG_POINTER(weapon_trigger_definition) triggers;
             long trigger_definition;
         };
-        c_typed_tag_block<s_weapon_trigger_definition> trigger_definitions;
+        c_typed_tag_block<weapon_trigger_definition> trigger_definitions;
     };
     long barrel_count;
-    TAG_POINTER(s_weapon_barrel_definition) barrels;
+    TAG_POINTER(weapon_barrel_definition) barrels;
     long barrel_definition;
     float runtime_weapon_power_on_velocity;
     float runtime_weapon_power_off_velocity;
@@ -358,8 +358,8 @@ struct weapon_first_person_interface_definition;
 const weapon_first_person_interface_definition *weapon_definition_get_first_person_interface_by_character(
     const weapon_definition *definition, long player_character_type);
 
-typedef char weapon_magazine_definition_size[(sizeof(s_weapon_magazine_definition) == 0x80) ? 1 : -1];
-typedef char weapon_melee_damage_size[(sizeof(s_weapon_melee_damage) == 0x20) ? 1 : -1];
+typedef char weapon_magazine_definition_size[(sizeof(weapon_magazine_definition) == 0x80) ? 1 : -1];
+typedef char weapon_melee_damage_size[(sizeof(s_melee_damage_effects) == 0x20) ? 1 : -1];
 typedef char weapon_definition_melee_damage_offset[(offsetof(weapon_definition, melee_damage) == 0x24c) ? 1 : -1];
 typedef char weapon_definition_melee_bounds_offset[(offsetof(weapon_definition, melee_bounds) == 0x260) ? 1 : -1];
 typedef char weapon_definition_melee_parameters_offset[(offsetof(weapon_definition, melee_damage_parameters) == 0x26c) ? 1 : -1];
@@ -377,29 +377,29 @@ typedef char weapon_deployed_vehicle_offset[(offsetof(weapon_definition, deploye
 
 typedef char weapon_autoaim_offset[(offsetof(weapon_definition, autoaim_angle) == 0x348) ? 1 : -1];
 typedef char weapon_deviation_offset[(offsetof(weapon_definition, deviation_angle) == 0x360) ? 1 : -1];
-typedef char weapon_trigger_behavior_offset[(offsetof(s_weapon_trigger_definition, behavior) == 6) ? 1 : -1];
-typedef char weapon_trigger_prediction_offset[(offsetof(s_weapon_trigger_definition, prediction_type) == 0xc) ? 1 : -1];
+typedef char weapon_trigger_behavior_offset[(offsetof(weapon_trigger_definition, behavior) == 6) ? 1 : -1];
+typedef char weapon_trigger_prediction_offset[(offsetof(weapon_trigger_definition, trigger_prediction_type) == 0xc) ? 1 : -1];
 typedef char weapon_detonation_effect_offset[(offsetof(weapon_definition, detonation_effect.index) == 0x22c) ? 1 : -1];
 typedef char weapon_detonation_damage_offset[(offsetof(weapon_definition, detonation_damage_effect.index) == 0x23c) ? 1 : -1];
 typedef char weapon_definition_size[(sizeof(weapon_definition) == 0x500) ? 1 : -1];
-typedef char weapon_trigger_definition_size[(sizeof(s_weapon_trigger_definition) == 0x90) ? 1 : -1];
-typedef char weapon_barrel_definition_size[(sizeof(s_weapon_barrel_definition) == 0x134) ? 1 : -1];
+typedef char weapon_trigger_definition_size[(sizeof(weapon_trigger_definition) == 0x90) ? 1 : -1];
+typedef char weapon_barrel_definition_size[(sizeof(weapon_barrel_definition) == 0x134) ? 1 : -1];
 typedef char weapon_magazine_ammunition_size[(sizeof(s_magazine_ammunition) == 0x14) ? 1 : -1];
-typedef char weapon_magazine_reload_time_offset[(offsetof(s_weapon_magazine_definition, reload_time) == 0x10) ? 1 : -1];
-typedef char weapon_magazine_chamber_time_offset[(offsetof(s_weapon_magazine_definition, chamber_time) == 0x18) ? 1 : -1];
-typedef char weapon_magazine_reload_effect_offset[(offsetof(s_weapon_magazine_definition, reload_effect_group_tag) == 0x34) ? 1 : -1];
+typedef char weapon_magazine_reload_time_offset[(offsetof(weapon_magazine_definition, reload_time) == 0x10) ? 1 : -1];
+typedef char weapon_magazine_chamber_time_offset[(offsetof(weapon_magazine_definition, chamber_time) == 0x18) ? 1 : -1];
+typedef char weapon_magazine_reload_effect_offset[(offsetof(weapon_magazine_definition, reloading_effect_group_tag) == 0x34) ? 1 : -1];
 typedef char weapon_movement_penalty_mode_offset[(offsetof(weapon_definition, movement_penalty_mode) == 0x378) ? 1 : -1];
 typedef char weapon_magazine_ammunition_group_offset[(offsetof(s_magazine_ammunition, equipment_group_tag) == 4) ? 1 : -1];
-typedef char weapon_magazine_reload_damage_offset[(offsetof(s_weapon_magazine_definition, reload_damage_effect) == 0x44) ? 1 : -1];
-typedef char weapon_magazine_chamber_damage_offset[(offsetof(s_weapon_magazine_definition, chamber_damage_effect) == 0x64) ? 1 : -1];
-typedef char weapon_barrel_acceleration_offset[(offsetof(s_weapon_barrel_definition, acceleration_time) == 0xc) ? 1 : -1];
-typedef char weapon_barrel_projectile_group_offset[(offsetof(s_weapon_barrel_definition, projectile_group_tag) == 0x98) ? 1 : -1];
-typedef char weapon_barrel_overload_offset[(offsetof(s_weapon_barrel_definition, overloading_time) == 0xf0) ? 1 : -1];
-typedef char weapon_barrel_runtime_angle_change_acceleration_rate_offset[(offsetof(s_weapon_barrel_definition, runtime_angle_change_acceleration_rate) == 0x108) ? 1 : -1];
+typedef char weapon_magazine_reload_damage_offset[(offsetof(weapon_magazine_definition, reloading_damage_effect) == 0x44) ? 1 : -1];
+typedef char weapon_magazine_chamber_damage_offset[(offsetof(weapon_magazine_definition, chambering_damage_effect) == 0x64) ? 1 : -1];
+typedef char weapon_barrel_acceleration_offset[(offsetof(weapon_barrel_definition, rate_of_fire_acceleration_time) == 0xc) ? 1 : -1];
+typedef char weapon_barrel_projectile_group_offset[(offsetof(weapon_barrel_definition, projectile_group_tag) == 0x98) ? 1 : -1];
+typedef char weapon_barrel_overload_offset[(offsetof(weapon_barrel_definition, overloading_time) == 0xf0) ? 1 : -1];
+typedef char weapon_barrel_runtime_angle_change_acceleration_rate_offset[(offsetof(weapon_barrel_definition, runtime_angle_change_acceleration_rate) == 0x108) ? 1 : -1];
 typedef char weapon_movement_penalty_offset[(offsetof(weapon_definition, movement_penalty_forward) == 0x37c) ? 1 : -1];
-typedef char weapon_trigger_autofire_offset[(offsetof(s_weapon_trigger_definition, autofire_time) == 0x10) ? 1 : -1];
-typedef char weapon_trigger_secondary_action_offset[(offsetof(s_weapon_trigger_definition, secondary_action) == 0x18) ? 1 : -1];
-typedef char weapon_trigger_illumination_offset[(offsetof(s_weapon_trigger_definition, charged_illumination) == 0x28) ? 1 : -1];
+typedef char weapon_trigger_autofire_offset[(offsetof(weapon_trigger_definition, autofire_time) == 0x10) ? 1 : -1];
+typedef char weapon_trigger_secondary_action_offset[(offsetof(weapon_trigger_definition, secondary_action) == 0x18) ? 1 : -1];
+typedef char weapon_trigger_illumination_offset[(offsetof(weapon_trigger_definition, charged_illumination) == 0x28) ? 1 : -1];
 typedef char weapon_heat_recovery_offset[(offsetof(weapon_definition, heat_recovery_threshold) == 0x1e4) ? 1 : -1];
 typedef char weapon_heat_illumination_offset[(offsetof(weapon_definition, heat_illumination) == 0x1f8) ? 1 : -1];
 

@@ -11,14 +11,14 @@
 // Element of structure_bsp::audibility, read up to the cluster distance table. The block order follows
 // s_game_audibility (March names its readers structure_get_door_portal_pas,
 // structure_get_cluster_ai_deafening and structure_get_cluster_distance).
-struct structure_audibility
+struct s_structure_audibility
 {
-    long door_portal_count;
+    long door_occluder_count;
     real_bounds cluster_distance_bounds;
-    s_tag_block encoded_door_pas;
+    s_tag_block door_portals_encoded_pas;
     s_tag_block cluster_door_portal_encoded_pas;
-    s_tag_block ai_deafening_pas;
-    s_tag_block cluster_distances;
+    s_tag_block ai_deafening_encoded_pas;
+    s_tag_block cluster_to_cluster_encoded_distances;
 };
 
 // Per-zone-set cluster mapping built by actor_perception_initialize_audibility_table.

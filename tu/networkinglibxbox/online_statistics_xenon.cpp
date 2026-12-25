@@ -40,7 +40,7 @@ struct s_online_stat_write;
 s_online_statistics_globals g_online_statistics_globals;
 
 // @rdata 0x82025bc0..0x820266dc
-static const s_online_statistics_xenon_column_id k_online_statistics_global_columns[] =
+static const s_online_column_map k_online_statistics_global_columns[] =
 {
     { 0x0004, 0, 4 },
     { 0x0005, 0, 5 },
@@ -55,13 +55,13 @@ static const s_online_statistics_xenon_column_id k_online_statistics_global_colu
     { 0x0008, 0, 14 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_custom_games_columns[] =
+static const s_online_column_map k_online_statistics_custom_games_columns[] =
 {
     { 0x0001, 0, 2 },
     { 0x0003, 0, 3 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_skill_columns[] =
+static const s_online_column_map k_online_statistics_hopper_skill_columns[] =
 {
     { 0x003f, 0, 0 },
     { 0x0040, 0, 1 },
@@ -69,7 +69,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_skil
 
 // Hopper suffixes are XLAST indices. TU2 (12070): six columns a playlist (ids 5 and 6 are the playlist experience
 // pair); TU0 had four, columns 15 + 4h.
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_0_columns[] =
+static const s_online_column_map k_online_statistics_hopper_0_columns[] =
 {
     { 0x0004, 0, 15 },
     { 0x0001, 0, 16 },
@@ -79,7 +79,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_0_co
     { 0x0006, 0, 20 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_1_columns[] =
+static const s_online_column_map k_online_statistics_hopper_1_columns[] =
 {
     { 0x0004, 0, 21 },
     { 0x0001, 0, 22 },
@@ -89,7 +89,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_1_co
     { 0x0006, 0, 26 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_2_columns[] =
+static const s_online_column_map k_online_statistics_hopper_2_columns[] =
 {
     { 0x0004, 0, 27 },
     { 0x0001, 0, 28 },
@@ -99,7 +99,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_2_co
     { 0x0006, 0, 32 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_3_columns[] =
+static const s_online_column_map k_online_statistics_hopper_3_columns[] =
 {
     { 0x0004, 0, 33 },
     { 0x0001, 0, 34 },
@@ -109,7 +109,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_3_co
     { 0x0006, 0, 38 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_4_columns[] =
+static const s_online_column_map k_online_statistics_hopper_4_columns[] =
 {
     { 0x0004, 0, 39 },
     { 0x0001, 0, 40 },
@@ -119,7 +119,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_4_co
     { 0x0006, 0, 44 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_5_columns[] =
+static const s_online_column_map k_online_statistics_hopper_5_columns[] =
 {
     { 0x0004, 0, 45 },
     { 0x0001, 0, 46 },
@@ -129,7 +129,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_5_co
     { 0x0006, 0, 50 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_6_columns[] =
+static const s_online_column_map k_online_statistics_hopper_6_columns[] =
 {
     { 0x0004, 0, 51 },
     { 0x0001, 0, 52 },
@@ -139,7 +139,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_6_co
     { 0x0006, 0, 56 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_7_columns[] =
+static const s_online_column_map k_online_statistics_hopper_7_columns[] =
 {
     { 0x0004, 0, 57 },
     { 0x0001, 0, 58 },
@@ -149,7 +149,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_7_co
     { 0x0006, 0, 62 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_8_columns[] =
+static const s_online_column_map k_online_statistics_hopper_8_columns[] =
 {
     { 0x0004, 0, 63 },
     { 0x0001, 0, 64 },
@@ -159,7 +159,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_8_co
     { 0x0006, 0, 68 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_9_columns[] =
+static const s_online_column_map k_online_statistics_hopper_9_columns[] =
 {
     { 0x0004, 0, 69 },
     { 0x0001, 0, 70 },
@@ -169,7 +169,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_9_co
     { 0x0006, 0, 74 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_10_columns[] =
+static const s_online_column_map k_online_statistics_hopper_10_columns[] =
 {
     { 0x0004, 0, 75 },
     { 0x0001, 0, 76 },
@@ -179,7 +179,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_10_c
     { 0x0006, 0, 80 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_11_columns[] =
+static const s_online_column_map k_online_statistics_hopper_11_columns[] =
 {
     { 0x0004, 0, 81 },
     { 0x0001, 0, 82 },
@@ -189,7 +189,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_11_c
     { 0x0006, 0, 86 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_12_columns[] =
+static const s_online_column_map k_online_statistics_hopper_12_columns[] =
 {
     { 0x0004, 0, 87 },
     { 0x0001, 0, 88 },
@@ -199,7 +199,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_12_c
     { 0x0006, 0, 92 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_13_columns[] =
+static const s_online_column_map k_online_statistics_hopper_13_columns[] =
 {
     { 0x0004, 0, 93 },
     { 0x0001, 0, 94 },
@@ -209,7 +209,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_13_c
     { 0x0006, 0, 98 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_14_columns[] =
+static const s_online_column_map k_online_statistics_hopper_14_columns[] =
 {
     { 0x0004, 0, 99 },
     { 0x0001, 0, 100 },
@@ -219,7 +219,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_14_c
     { 0x0006, 0, 104 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_15_columns[] =
+static const s_online_column_map k_online_statistics_hopper_15_columns[] =
 {
     { 0x0004, 0, 105 },
     { 0x0001, 0, 106 },
@@ -229,7 +229,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_15_c
     { 0x0006, 0, 110 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_16_columns[] =
+static const s_online_column_map k_online_statistics_hopper_16_columns[] =
 {
     { 0x0004, 0, 111 },
     { 0x0001, 0, 112 },
@@ -239,7 +239,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_16_c
     { 0x0006, 0, 116 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_17_columns[] =
+static const s_online_column_map k_online_statistics_hopper_17_columns[] =
 {
     { 0x0004, 0, 117 },
     { 0x0001, 0, 118 },
@@ -249,7 +249,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_17_c
     { 0x0006, 0, 122 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_18_columns[] =
+static const s_online_column_map k_online_statistics_hopper_18_columns[] =
 {
     { 0x0004, 0, 123 },
     { 0x0001, 0, 124 },
@@ -259,7 +259,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_18_c
     { 0x0006, 0, 128 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_19_columns[] =
+static const s_online_column_map k_online_statistics_hopper_19_columns[] =
 {
     { 0x0004, 0, 129 },
     { 0x0001, 0, 130 },
@@ -269,7 +269,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_19_c
     { 0x0006, 0, 134 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_20_columns[] =
+static const s_online_column_map k_online_statistics_hopper_20_columns[] =
 {
     { 0x0004, 0, 135 },
     { 0x0001, 0, 136 },
@@ -279,7 +279,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_20_c
     { 0x0006, 0, 140 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_21_columns[] =
+static const s_online_column_map k_online_statistics_hopper_21_columns[] =
 {
     { 0x0004, 0, 141 },
     { 0x0001, 0, 142 },
@@ -289,7 +289,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_21_c
     { 0x0006, 0, 146 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_22_columns[] =
+static const s_online_column_map k_online_statistics_hopper_22_columns[] =
 {
     { 0x0004, 0, 147 },
     { 0x0001, 0, 148 },
@@ -299,7 +299,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_22_c
     { 0x0006, 0, 152 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_23_columns[] =
+static const s_online_column_map k_online_statistics_hopper_23_columns[] =
 {
     { 0x0004, 0, 153 },
     { 0x0001, 0, 154 },
@@ -309,7 +309,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_23_c
     { 0x0006, 0, 158 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_24_columns[] =
+static const s_online_column_map k_online_statistics_hopper_24_columns[] =
 {
     { 0x0004, 0, 159 },
     { 0x0001, 0, 160 },
@@ -319,7 +319,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_24_c
     { 0x0006, 0, 164 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_25_columns[] =
+static const s_online_column_map k_online_statistics_hopper_25_columns[] =
 {
     { 0x0004, 0, 165 },
     { 0x0001, 0, 166 },
@@ -329,7 +329,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_25_c
     { 0x0006, 0, 170 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_26_columns[] =
+static const s_online_column_map k_online_statistics_hopper_26_columns[] =
 {
     { 0x0004, 0, 171 },
     { 0x0001, 0, 172 },
@@ -339,7 +339,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_26_c
     { 0x0006, 0, 176 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_27_columns[] =
+static const s_online_column_map k_online_statistics_hopper_27_columns[] =
 {
     { 0x0004, 0, 177 },
     { 0x0001, 0, 178 },
@@ -349,7 +349,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_27_c
     { 0x0006, 0, 182 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_28_columns[] =
+static const s_online_column_map k_online_statistics_hopper_28_columns[] =
 {
     { 0x0004, 0, 183 },
     { 0x0001, 0, 184 },
@@ -359,7 +359,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_28_c
     { 0x0006, 0, 188 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_29_columns[] =
+static const s_online_column_map k_online_statistics_hopper_29_columns[] =
 {
     { 0x0004, 0, 189 },
     { 0x0001, 0, 190 },
@@ -369,7 +369,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_29_c
     { 0x0006, 0, 194 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_30_columns[] =
+static const s_online_column_map k_online_statistics_hopper_30_columns[] =
 {
     { 0x0004, 0, 195 },
     { 0x0001, 0, 196 },
@@ -379,7 +379,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_30_c
     { 0x0006, 0, 200 },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_31_columns[] =
+static const s_online_column_map k_online_statistics_hopper_31_columns[] =
 {
     { 0x0004, 0, 201 },
     { 0x0001, 0, 202 },
@@ -389,7 +389,7 @@ static const s_online_statistics_xenon_column_id k_online_statistics_hopper_31_c
     { 0x0006, 0, 206 },
 };
 
-static const s_online_statistics_xenon_column_view k_online_statistics_column_views[] =
+static const s_online_leaderboard_column_map k_online_statistics_column_views[] =
 {
     { 0xffff0000, k_online_statistics_hopper_skill_columns, 0x00000002 },
     { 0x00000001, k_online_statistics_global_columns, 0x0000000b },
@@ -652,7 +652,7 @@ unsigned long c_statistics_write_overlapped_task::start(void *overlapped)
     unsigned long result = E_FAIL;
     if (((unsigned char)::online_is_connected_to_live()))
     {
-        if (managed_session_is_valid_handle(m_session))
+        if (managed_session_handle_valid(m_session))
             result = XSessionWriteStats(m_session, m_xuid, m_write_count, m_views, (XOVERLAPPED *)overlapped);
     }
     return result;
@@ -711,12 +711,12 @@ extern "C" void online_statistics_dispose()
 static __forceinline unsigned short online_statistics_xenon_column_id_by_view_get(long column, long view)
 {
     unsigned long result = (unsigned long)-1;
-    const s_online_statistics_xenon_column_view *current_view = &k_online_statistics_column_views[view];
+    const s_online_leaderboard_column_map *current_view = &k_online_statistics_column_views[view];
     for (long index = 0; index < current_view->column_map_count; index++)
     {
-        if (current_view->columns[index].column == column)
+        if (current_view->column_map[index].column_id == column)
         {
-            result = current_view->columns[index].id;
+            result = current_view->column_map[index].live_column_id;
             break;
         }
     }
@@ -795,7 +795,7 @@ static __forceinline long online_statistics_xenon_column_by_id_and_view(unsigned
     long result = -1;
     for (unsigned long view_index = 0; view_index < 99; view_index++)
     {
-        const s_online_statistics_xenon_column_view *current_view = &k_online_statistics_column_views[view_index];
+        const s_online_leaderboard_column_map *current_view = &k_online_statistics_column_views[view_index];
         if ((unsigned long)current_view->leaderboard_id == view)
         {
             long column_index = 0;
@@ -803,9 +803,9 @@ static __forceinline long online_statistics_xenon_column_by_id_and_view(unsigned
             {
                 for (; column_index < current_view->column_map_count; column_index++)
                 {
-                    if (current_view->columns[column_index].id == id)
+                    if (current_view->column_map[column_index].live_column_id == id)
                     {
-                        result = current_view->columns[column_index].column;
+                        result = current_view->column_map[column_index].column_id;
                         break;
                     }
                 }

@@ -186,16 +186,16 @@ extern "C" void levels_remove_dlc(void)
 {
     c_data_iterator<s_level_datum> iterator;
 
+    iterator.begin(g_level_globals.campaigns);
+    while (iterator.next()) {
+        if (iterator.get_datum()->flags & 1)
+            ::datum_delete(g_level_globals.campaigns, iterator.get_index());
+    }
+
     iterator.begin(g_level_globals.campaign_levels);
     while (iterator.next()) {
         if (iterator.get_datum()->flags & 1)
             ::datum_delete(g_level_globals.campaign_levels, iterator.get_index());
-    }
-
-    iterator.begin(g_level_globals.map_levels);
-    while (iterator.next()) {
-        if (iterator.get_datum()->flags & 1)
-            ::datum_delete(g_level_globals.map_levels, iterator.get_index());
     }
 
     iterator.begin(g_level_globals.multiplayer_levels);
@@ -290,7 +290,7 @@ extern "C" void levels_begin_dlc_enumeration(void)
     if ((signed char)g_level_globals.enumerate_info_files != 0 ||
         (signed char)g_level_globals.enumerate_dlc_files == 0)
         return;
-    if (g_level_globals.enumeration_task_id == -1 || g_level_globals.enumeration_complete.peek() != 0)
+    if (g_level_globals.enumeration_task == -1 || g_level_globals.enumeration_complete.peek() != 0)
         idle = 0;
     else
         idle = 1;
@@ -301,7 +301,7 @@ extern "C" void levels_begin_dlc_enumeration(void)
     task.enumeration.stage = 0;
     task.enumeration.content_item_index = -1;
     task.enumeration.enumeration_data = &g_level_globals.enumeration_file_data;
-    g_level_globals.enumeration_task_id = async_task_add_ex(_async_priority_important_non_blocking,
+    g_level_globals.enumeration_task = async_task_add_ex(_async_priority_important_non_blocking,
         &task.async_task, _async_category_saved_games,
         reinterpret_cast<e_async_completion (*)(s_async_task *)>(levels_dlc_enumeration_callback),
         &g_level_globals.enumeration_complete, true);
@@ -1125,7 +1125,7 @@ extern "C" void autosave_queue_initialize_for_new_map()
     }
 
     game = tls_game_globals();
-    if (game->options.game_mode == 2 && (unsigned char)game_engine_sandbox_is_active() == 0)
+    if (game->options.game_mode == 2 && (unsigned char)game_engine_is_sandbox() == 0)
     {
         free_up_autosave_space(0);
         autosave_queue_save_current_game_variant_to_queue();

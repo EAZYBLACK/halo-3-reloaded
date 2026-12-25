@@ -511,7 +511,7 @@ void unit_custom_animation_deactivate(long unit_index)
                 const render_model_definition *render_model = unit_custom_animation_model_get_render_model(object_definition->model.index);
                 real_matrix4x3 matrix;
                 if (render_model != 0)
-                    matrix4x3_compute_product(unit_custom_animation_object_get_node_matrix(unit_index, 0),
+                    matrix4x3_multiply(unit_custom_animation_object_get_node_matrix(unit_index, 0),
                         &((const render_model_node *)render_model->nodes.address)->default_inverse_matrix, &matrix);
                 else
                     memcpy(&matrix, unit_custom_animation_object_get_node_matrix(unit_index, 0), sizeof(matrix));

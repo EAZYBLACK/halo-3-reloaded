@@ -280,7 +280,7 @@ extern "C" bool leap_orientation_update(long biped_index)
         matrix3x3_rotation_from_quaternion((real_matrix3x3 *)&local.forward, &rotation);
         point_from_line3d(&world_matrix.position, &world_matrix.up, leap_scale, &local.position);
         local.scale = world_matrix.scale;
-        matrix4x3_compute_product(&inverse, &local, &world_matrix);
+        matrix4x3_multiply(&inverse, &local, &world_matrix);
         matrix4x3_to_orientation(&world_matrix, &leap->object_space_leap_orientation);
     }
     return true;
@@ -541,7 +541,7 @@ e_motor_program biped_leap_move(long biped_index, class c_motor_request *)
         float max_distance =
             ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.collision_radius * 2.0f;
         matrix4x3_from_orientation(&orientation_matrix, &state->object_space_leap_orientation);
-        matrix4x3_compute_product(&world, &orientation_matrix, &product);
+        matrix4x3_multiply(&world, &orientation_matrix, &product);
         vector_from_points3d(&product.position, &state->world_destination_matrix.position, &offset);
         float distance = normalize3d(&offset);
         if ((move_output.flags & 1) == 0)
@@ -612,7 +612,7 @@ bool leap_build_trajectory(long biped_index, const real_point3d *destination, co
     const cache_file_tag_instance *tag_instances = global_tag_instances;
     biped_definition *definition = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition);
     float offset = definition->physics.collision_radius;
-    float gravity_scale = biped_get_scale(biped_index);
+    float gravity_scale = biped_get_gravity_scale(biped_index);
     float speed;
     long actor_index = unit->unit.actor_index;
     if (actor_index != -1)

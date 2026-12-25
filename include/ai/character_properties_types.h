@@ -23,16 +23,16 @@ struct character_movement_properties
     float walk_distance;
 };
 
-struct s_character_charge_entry
+struct character_charge_difficulty_limits
 {
-    short max_kamikazes;
-    short maximum_flagged;
-    short minimum_flagged;
+    short kamikaze_max;
+    short berserk_max;
+    short berserk_min;
 };
 
-typedef char character_charge_entry_size[(sizeof(s_character_charge_entry) == 6) ? 1 : -1];
-typedef char character_charge_entry_maximum_offset[(offsetof(s_character_charge_entry, maximum_flagged) == 2) ? 1 : -1];
-typedef char character_charge_entry_minimum_offset[(offsetof(s_character_charge_entry, minimum_flagged) == 4) ? 1 : -1];
+typedef char character_charge_entry_size[(sizeof(character_charge_difficulty_limits) == 6) ? 1 : -1];
+typedef char character_charge_entry_maximum_offset[(offsetof(character_charge_difficulty_limits, berserk_max) == 2) ? 1 : -1];
+typedef char character_charge_entry_minimum_offset[(offsetof(character_charge_difficulty_limits, berserk_min) == 4) ? 1 : -1];
 
 typedef char character_movement_throttle_scale_offset[(offsetof(character_movement_properties, throttle_scale) == 0x20) ? 1 : -1];
 
@@ -66,7 +66,7 @@ struct character_charge_properties
     float perimeter_range_close;
     float perimeter_damage_timeout;
     long entry_count;
-    TAG_POINTER(s_character_charge_entry) entries;
+    TAG_POINTER(character_charge_difficulty_limits) entries;
     TAG_POINTER(void) entries_definition;
 };
 
@@ -74,7 +74,7 @@ typedef char character_charge_properties_size[(sizeof(void *) != 4 || sizeof(cha
 typedef char character_charge_ballistic_offset[(offsetof(character_charge_properties, melee_leap_ballistic) == 0x30) ? 1 : -1];
 typedef char character_charge_weapon_offset[(offsetof(character_charge_properties, berserk_weapon) == 0x4c) ? 1 : -1];
 typedef char character_charge_entries_definition_offset[(offsetof(character_charge_properties, entries_definition) == 0x78) ? 1 : -1];
-typedef char character_charge_entry_size[(sizeof(s_character_charge_entry) == 6) ? 1 : -1];
+typedef char character_charge_entry_size[(sizeof(character_charge_difficulty_limits) == 6) ? 1 : -1];
 typedef char character_movement_properties_size[(sizeof(character_movement_properties) == 0x2c) ? 1 : -1];
 typedef char character_movement_dive_evasion_offset[(offsetof(character_movement_properties, grenade_dive_chance) == 0xc) ? 1 : -1];
 typedef char character_movement_animation_throttle_offset[(offsetof(character_movement_properties, throttle_dampening_scale) == 0x24) ? 1 : -1];
@@ -86,7 +86,7 @@ typedef char character_movement_hoist_offset[(offsetof(character_movement_proper
 typedef char character_charge_melee_leap_ideal_velocity_offset[(offsetof(character_charge_properties, melee_leap_ideal_velocity) == 0x28) ? 1 : -1];
 typedef char character_charge_melee_consider_range_offset[(offsetof(character_charge_properties, melee_consider_range) == 4) ? 1 : -1];
 typedef char character_charge_perimeter_range_offset[(offsetof(character_charge_properties, perimeter_range) == 0x64) ? 1 : -1];
-typedef char character_charge_max_kamikazes_offset[(offsetof(s_character_charge_entry, max_kamikazes) == 0) ? 1 : -1];
+typedef char character_charge_kamikaze_max_offset[(offsetof(character_charge_difficulty_limits, kamikaze_max) == 0) ? 1 : -1];
 
 typedef char character_charge_melee_attack_timer_offset[(offsetof(character_charge_properties, melee_attack_timer) == 0x14) ? 1 : -1];
 

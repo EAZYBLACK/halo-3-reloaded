@@ -669,8 +669,8 @@ void dialogue_emotion(long actor_index, short emotion, short duration)
     }
 }
 
-// @address 0x53b010 dialogue_event_can_bypass_squad
-extern "C" unsigned char dialogue_event_can_bypass_squad(short type)
+// @address 0x53b010 dialogue_category_survives_suppression
+extern "C" unsigned char dialogue_category_survives_suppression(short type)
 {
     bool result = false;
     switch (type - 62) {
@@ -717,12 +717,12 @@ extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_
                 s_task *task = &((s_task *)objective->tasks.address)[(short)task_index];
                 if ((_rotl(task->flags, 28) & 1) != 0)
                 {
-                    s_objective_record *record = &((s_objective_record *)g_objectives_data->data)[objective_index];
-                    s_task_record *task_record = &g_tasks_records[(short)((unsigned short)record->first_task + task_index)];
+                    s_objective_datum *record = &((s_objective_datum *)g_objectives_data->data)[objective_index];
+                    s_task_record *task_record = &g_tasks_records[(short)((unsigned short)record->first_task_record_index + task_index)];
                     if ((_rotl((unsigned short)task_record->flags.get_unsafe(), 21) & 1) != 0)
                         can_vocalize = true;
                     else
-                        can_vocalize = dialogue_event_can_bypass_squad(event->dialogue_index) != 0;
+                        can_vocalize = dialogue_category_survives_suppression(event->dialogue_index) != 0;
                 }
             }
         }
@@ -1707,8 +1707,8 @@ void ai_dialogue_started(long unit_index, unit_speech_item *speech)
                 }
             }
         }
-        if (record && actor && vocalization->emotion > 0)
-            dialogue_emotion(unit->unit.actor_index, vocalization->emotion, (short)(tls_game_time_globals()->tick_rate + record->duration));
+        if (record && actor && vocalization->speaker_emotion > 0)
+            dialogue_emotion(unit->unit.actor_index, vocalization->speaker_emotion, (short)(tls_game_time_globals()->tick_rate + record->duration));
     }
 
     if (actor && speech->vocalization_index != NONE && speech->vocalization_record_index != NONE && actor->clump_index != NONE)
@@ -2207,7 +2207,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     valid = false;
                 }
             }
-            if (actor && actor->combat_status > vocalization->maximum_combat_status)
+            if (actor && actor->combat_status > vocalization->max_combat_status)
             {
                 vocalization_index = NONE;
                 valid = false;
@@ -2343,14 +2343,14 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
     while (vocalization_index != NONE)
     {
         s_dialogue_vocalization *chain = &((s_dialogue_vocalization *)definitions->vocalizations.address)[vocalization_index];
-        if (chain->reply_count > 0)
+        if (chain->responses_count > 0)
         {
             c_dialogue_event event(-1, speaker_unit_index, listener_object_index, original_record_index, -1, 0);
-            for (short i = 0; i < chain->reply_count; i++)
+            for (short i = 0; i < chain->responses_count; i++)
             {
                 if (option_count >= 100)
                     break;
-                s_dialogue_reply_option *reply = &chain->replies[i];
+                s_dialogue_reply_option *reply = &chain->responses[i];
                 s_reply_vocalization_pattern pattern;
                 unsigned short entry_vocalization = reply->vocalization_index;
                 if (entry_vocalization != 0xFFFF)
@@ -2359,7 +2359,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                     pattern.vocalization_index = entry_vocalization;
                     pattern.speaker_type = _dialogue_speaker_unit;
                     pattern.hostility = 0;
-                    pattern.vocalization_name = reply->data;
+                    pattern.vocalization_name = reply->vocalization_name;
                     pattern.flags = 0;
                     pattern.cause_actor_type = 0;
                     pattern.cause_type = 0;
@@ -2377,7 +2377,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                     pattern.subject_actor_type = 0;
                     pattern.subject_type = 0;
                     pattern.subject_ai_type_name = 0;
-                    switch (reply->speaker_type)
+                    switch (reply->response_type)
                     {
                     case 0:
                         pattern.speaker_type = _dialogue_speaker_nearby_non_enemy;
@@ -2410,7 +2410,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                 }
                 else if ((reply->flags & 2) != 0)
                 {
-                    unsigned short vocalization = reply->reply_vocalization;
+                    unsigned short vocalization = reply->dialogue_index;
                     if (vocalization != 0xFFFF && object != 0
                         && (((1 << ((unit_datum *)object )->object.type) & 0x1003) != 0))
                     {

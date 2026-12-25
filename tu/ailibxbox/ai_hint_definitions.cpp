@@ -46,7 +46,7 @@
 // @address 0xe05e0 ?ai_hint_get_hoist_markers@@YAFJPAUobject_marker@@FF@Z
 enum e_action_hoist;
 
-struct s_jump_seam_jump_index {
+struct s_jump_index {
   short jump_index;
   short pad2;
 };
@@ -54,7 +54,7 @@ struct s_jump_seam {
   short user_jump_index;
   short pad2;
   float length;
-  union { s_tag_block jump_indices; struct { long jump_index_count; TAG_POINTER(s_jump_seam_jump_index) jump_index_elements; TAG_POINTER(void) jump_indices_definition; }; };
+  union { s_tag_block jump_indices; struct { long jump_index_count; TAG_POINTER(s_jump_index) jump_index_elements; TAG_POINTER(void) jump_indices_definition; }; };
 };
 // @rdata 0x82024330 k_vault_score_numerator
 static const float k_vault_score_numerator = 3.0f;
@@ -264,8 +264,8 @@ long pathfinding_find_jump_seam(pathfinding_data *current_pf_data, short user_ju
                     {
                         if (jump_seam->jump_index_count > 0)
                         {
-                            const s_jump_seam_jump_index *first = (const s_jump_seam_jump_index *)tag_block_get_element_with_size(
-                                &jump_seam->jump_indices, 0, sizeof(s_jump_seam_jump_index));
+                            const s_jump_index *first = (const s_jump_index *)tag_block_get_element_with_size(
+                                &jump_seam->jump_indices, 0, sizeof(s_jump_index));
                             if (first->jump_index >= 0 && first->jump_index < data->hints.count)
                             {
                                 jump_index = first->jump_index;
@@ -452,8 +452,8 @@ long pathfinding_find_jump_seam(pathfinding_data *current_pf_data, hint_jump_dat
         float length = normalize3d(&direction);
         if (length > 0.0f)
         {
-            const s_jump_seam_jump_index *first = (const s_jump_seam_jump_index *)tag_block_get_element_with_size(
-                &seam->jump_indices, 0, sizeof(s_jump_seam_jump_index));
+            const s_jump_index *first = (const s_jump_index *)tag_block_get_element_with_size(
+                &seam->jump_indices, 0, sizeof(s_jump_index));
             if (first->jump_index >= 0 && first->jump_index < current_pf_data->hints.count)
             {
                 const pathfinding_hint *volume = (const pathfinding_hint *)tag_block_get_element_with_size(&current_pf_data->hints,
@@ -717,7 +717,7 @@ bool ai_hint_find_root_entry_matrix(
     {
         matrix4x3_rotation_from_vectors(&entry_matrix, anchor_alignment, global_up3d);
         entry_matrix.position = *anchor_point;
-        matrix4x3_compute_product(&entry_matrix, &root_matrix, world_root_matrix);
+        matrix4x3_multiply(&entry_matrix, &root_matrix, world_root_matrix);
         result = true;
     }
     return result;
@@ -737,7 +737,7 @@ bool ai_hint_find_pill_entry_point(long actor_index, long mode_name, long state_
         && unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, 0x1dc, 12, false, 3, &pill_matrix))
     {
         matrix4x3_inverse(&pill_matrix, &inverse_matrix);
-        matrix4x3_compute_product(&root_matrix, &inverse_matrix, &pill_matrix);
+        matrix4x3_multiply(&root_matrix, &inverse_matrix, &pill_matrix);
         if (point_ref)
             *point_ref = pill_matrix.position;
         if (alignment_ref)

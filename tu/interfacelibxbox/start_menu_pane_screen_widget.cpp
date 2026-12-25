@@ -193,8 +193,8 @@ bool c_start_menu_pane_screen_widget::handle_controller_input_message(const c_co
     return handled;
 }
 
-// @address 0x502b58 start_menu_pane_is_valid_type
-extern "C" unsigned char start_menu_pane_is_valid_type(const c_gui_widget *widget)
+// @address 0x502b58 gui_screen_widget_is_start_menu_pane_screen
+extern "C" unsigned char gui_screen_widget_is_start_menu_pane_screen(const c_gui_widget *widget)
 {
     bool result = false;
     if (widget) {

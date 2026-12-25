@@ -47,7 +47,7 @@ extern "C" void compute_blend_ratio_between_animations_from_desired_velocity(con
 extern "C" bool model_animation_graph_animation_is_part_of_a_variation_chain(const c_model_animation_graph *definition, c_animation_id input);
 extern "C" c_animation_id *model_animation_graph_choose_random_permutation(c_animation_id *out, const c_model_animation_graph *definition,
     c_animation_id reference, bool deterministic);
-extern "C" void animation_definitions_compute_movement_totals(
+extern "C" void model_animation_graph_get_axis_offsets(
     const c_model_animation_graph *graph, c_animation_id reference, short component, float *at_key, float *total);
 
 #endif // ANIMATIONS_ANIMATION_DEFINITIONS_H

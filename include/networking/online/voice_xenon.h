@@ -34,12 +34,12 @@ class c_xenon_voice_engine;
 struct s_voice_interface_globals;
 
 void voice_update_poll_for_local_chat_data(void);
-extern "C" c_network_session_membership *voice_get_session_membership(void);
+extern "C" c_network_session_membership *voice_get_active_session_membership(void);
 void voice_interface_update_from_session_membership(void);
 void voice_interface_update_player_voice_registration(void);
 extern "C" bool voice_interface_register_local_player(unsigned int controller_to_register, unsigned char skip_talker_registration);
 void voice_interface_update_remote_player_voice(long player_index);
-void voice_interface_update_voice_lifecycle(void);
+void voice_interface_update_lifecycle(void);
 extern "C" void voice_interface_remove_players_with_membership(const c_network_session_membership *m);
 void voice_interface_initialize_player_speaker_states(void);
 extern "C" bool voice_players_can_communicate(long player_index, long other_player_index);
@@ -48,7 +48,7 @@ void voice_interface_update_local_player_voice(long player_index);
 // Data defined in tu/networkinglibxbox/voice_xenon.cpp that other units use.
 extern s_voice_interface_globals g_voice_interface_globals;
 extern c_xenon_voice_engine g_voice_engine;
-extern "C" void voice_get_player_voice_state(long player_index, long *state, long *talking);
+extern "C" void voice_get_local_player_hud_state(long player_index, long *state, long *talking);
 
 class c_voice_availability;
 class c_voice_observer;
@@ -59,7 +59,7 @@ void voice_queue_received_packet(long sender, const void *data, long size, e_voi
 e_controller_index voice_get_player_controller_index(long player_index);
 unsigned long voice_get_controller_settings(e_controller_index controller_index);
 void voice_interface_update_controller_network_properties(e_controller_index controller_index);
-void voice_interface_queue_voice_data_for_sending( e_controller_index controller_index, const unsigned char *data, long size,
+void network_queue_local_voice_packet_for_sending( e_controller_index controller_index, const unsigned char *data, long size,
     long packet_count, e_voice_data_type type);
 extern "C" unsigned char voice_controller_can_communicate(e_controller_index controller_index, long player_index);
 

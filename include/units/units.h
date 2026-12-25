@@ -127,7 +127,7 @@ extern "C" void unit_update_active_camouflage(long unit_index);
 void unit_update_team_index(long unit_index);
 void unit_euler_axis_couple(struct euler_axis_plan * plan1, struct euler_axis_plan * plan2, float velocity_limit, float acceleration_limit);
 void unit_delete_all_weapons_internal(long unit_index);
-extern "C" void unit_dialogue_set_variant(long object_index, unsigned char alternate);
+extern "C" void unit_dialogue_setup(long object_index, unsigned char alternate);
 extern "C" float unit_get_open_amount(long unit_index);
 void unit_running_blind(long unit_index, real_vector3d *run_vector);
 void play_unit_sound(long unit_index, short sound_index);
@@ -176,7 +176,7 @@ class c_global_material_type;
 c_global_material_type unit_override_damage_info_material_type(long object_index, c_global_material_type material_type);
 
 extern "C" void unit_set_melee_attack_resolved(long unit_index);
-extern "C" void unit_set_player_melee_remaining(long unit_index, long remaining);
+extern "C" void unit_set_player_melee_suppression(long unit_index, long remaining);
 
 void unit_delete(long unit_index);
 

@@ -15,10 +15,10 @@ void player_control_modify_desired_angles(long user_index, float delta_yaw, floa
 
 struct s_player_control_state;
 
-extern "C" bool player_control_can_use_debug_controls(void);
+extern "C" bool player_control_machinima_available(void);
 extern "C" bool player_control_get_machinima_camera_use_old_controls(void);
 extern "C" void player_control_input_set_unit_index(long input_user_index, long unit_index);
-extern "C" float player_control_get_look_pitch(void);
+extern "C" float player0_get_looking_pitch(void);
 extern "C" void player_control_scale_all_input(float target_scale, float transition_seconds);
 extern "C" void player_control_lock_gaze(long input_user_index, long point_ref, float max_velocity);
 extern "C" void player_control_copy_state_from_unit(long unit_index, s_player_control_state *action);

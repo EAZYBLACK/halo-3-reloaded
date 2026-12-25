@@ -392,7 +392,7 @@ bool ai_scripting_morph(long ai_index, short form)
 
 extern "C" {
 // @address 0x7e69d4 pureform_preferences
-actor_type_pureform_preference pureform_preferences[3] = {
+s_pureform_preferences pureform_preferences[3] = {
     { 5.0f, { _pureform_tank, _pureform_stalker, _pureform_ranged } },
     { 10.0f, { _pureform_stalker, _pureform_tank, _pureform_ranged } },
     { FLT_MAX, { _pureform_ranged, _pureform_stalker, _pureform_tank } },

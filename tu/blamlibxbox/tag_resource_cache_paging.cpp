@@ -472,8 +472,8 @@ extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_re
 }
 
 
-// @address 0x2c2390 tag_resource_page_handle_lruv_delete
-extern "C" void tag_resource_page_handle_lruv_delete(void *context, long handle, bool release)
+// @address 0x2c2390 tag_resource_page_table_lruv_delete_tag_resource_page_thunk
+extern "C" void tag_resource_page_table_lruv_delete_tag_resource_page_thunk(void *context, long handle, bool release)
 {
     c_tag_resource_page_table::lruv_delete_tag_resource_page_thunk(context, handle, release);
 }
@@ -936,8 +936,8 @@ void c_tag_resource_page_table::initialize_for_new_map(unsigned long maximum_tra
     c_tag_resource_page_range_allocator *storage_allocator)
 {
     m_tracking_data_allocator = tracking_data_allocator;
-    m_resource_page_lruv_cache.initialize_for_new_map(maximum_tracked_page_count, 12, storage_allocator, this, tag_resource_page_handle_lruv_delete,
-        c_tag_resource_page_table::lruv_is_tag_resource_page_locked_thunk, tag_resource_page_handle_lruv_move, tracking_data_allocator);
+    m_resource_page_lruv_cache.initialize_for_new_map(maximum_tracked_page_count, 12, storage_allocator, this, tag_resource_page_table_lruv_delete_tag_resource_page_thunk,
+        c_tag_resource_page_table::lruv_is_tag_resource_page_locked_thunk, tag_resource_page_table_lruv_move_tag_resource_page_thunk, tracking_data_allocator);
     m_cache_file_reader = cache_file_reader;
     m_resource_location_handler = resource_location_handler;
     m_published_resource_interface = published_resource_interface;
@@ -1163,8 +1163,8 @@ bool c_tag_resource_page_table::lruv_is_tag_resource_page_locked_thunk(void *con
 }
 
 
-// @address 0x2c2558 tag_resource_page_handle_lruv_move
-extern "C" void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index)
+// @address 0x2c2558 tag_resource_page_table_lruv_move_tag_resource_page_thunk
+extern "C" void tag_resource_page_table_lruv_move_tag_resource_page_thunk(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index)
 {
     ((c_tag_resource_page_table *)context)->lruv_move_tag_resource_page(handle, old_page_index, new_page_index);
 }

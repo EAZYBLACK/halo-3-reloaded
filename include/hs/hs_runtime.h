@@ -83,7 +83,7 @@ class t_restricted_allocation_manager;
 
 extern const hs_enum_definition hs_enum_table[];
 bool hs_evaluate(long thread_index, long expression_index, hs_destination_pointer destination_pointer, long *local_destination);
-extern "C" long *hs_destination_get_pointer(hs_thread *thread, hs_destination_pointer destination);
+extern "C" long *hs_destination(hs_thread *thread, hs_destination_pointer destination);
 extern "C" hs_inspect_procedure hs_type_inspectors[];
 extern "C" const short hs_type_sizes[];
 extern "C" long (*g_typecasting_procedures[83][83])(long);

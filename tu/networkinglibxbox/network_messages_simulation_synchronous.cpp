@@ -377,7 +377,7 @@ void network_message_synchronous_encode_game_results(c_bitstream *stream, long m
 static __forceinline void network_messages_simulation_synchronous_read_bytes(
     c_bitstream *packet, unsigned char *buffer, long size_in_bits)
 {
-    unsigned __int64 value = bitstream_read_window_bits(packet, size_in_bits) << (64 - size_in_bits);
+    unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, size_in_bits) << (64 - size_in_bits);
     unsigned long bytes = size_in_bits / 8;
     do
     {

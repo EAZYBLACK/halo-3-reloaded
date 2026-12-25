@@ -524,10 +524,10 @@ void c_chud_navpoint_manager::update(long user_index)
             }
         }
         if (entry->valid) {
-            const chud_table_row &limits = chud_globals->skins[chud_get_active_skin_index(user_index)];
+            const s_chud_skin_info &limits = chud_globals->skins[chud_get_active_skin_index(user_index)];
             float dist = distance3d(&g_observer_globals->observers[user_index].result.position, &entry->position_worldspace);
-            float min_scale = limits.navpoint_minimum_scale;
-            float max_scale = limits.navpoint_maximum_scale;
+            float min_scale = limits.waypoint_minimum_distance_scale;
+            float max_scale = limits.waypoint_maximum_distance_scale;
             if (dist > 0.0001f)
                 entry->scale = PIN(20.0f / dist, min_scale, max_scale);
             else

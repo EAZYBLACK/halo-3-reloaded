@@ -11,11 +11,11 @@
 #include "tag_files/tag_types.h"
 
 // Element of structure_bsp.widget_marker_references: the marker a widget attaches to and the widget tag.
-struct s_structure_bsp_widget_reference {
-    short marker;
+struct s_widget_marker_reference {
+    short marker_index;
     s_tag_reference widget;
 };
-typedef char structure_bsp_widget_reference_size[(sizeof(s_structure_bsp_widget_reference) == 20) ? 1 : -1];
+typedef char structure_bsp_widget_reference_size[(sizeof(s_widget_marker_reference) == 20) ? 1 : -1];
 
 struct s_structure_cluster_cubemap_info
 {
@@ -93,7 +93,7 @@ struct structure_bsp
     long import_version;
     long flags;
     c_typed_tag_block<s_structure_seam> seam_mappings;
-    c_typed_tag_block<s_structure_seam_edge_mapping> structure_edge_to_seam_edge_mapping;
+    c_typed_tag_block<s_structure_edge_to_seam_edge_mapping> structure_edge_to_seam_edge_mapping;
     s_tag_block collision_materials;
     s_tag_block leaves;
     real_rectangle3d world_bounds;

@@ -3,12 +3,12 @@
 
 class c_synchronized_long;
 
-struct s_network_storage_bitmap_load_task
+struct s_load_image_from_buffer_task
 {
-    const void *image_data;
-    unsigned long image_size;
-    long bitmap_index;
-    long aspect_index;
+    const void *buffer;
+    unsigned long buffer_length;
+    long storage_item_index;
+    long desired_aspect_ratio;
     c_synchronized_long *success;
 };
 

@@ -632,7 +632,7 @@ inline bool c_character_physics_mode_ground_datum::update_localized_physics_spac
 {
     bool result = false;
     long object_index = physics_input->accepted_early_mover_object_index;
-    if (object_index != -1 && object_early_mover_is_owner(object_index, false)) {
+    if (object_index != -1 && object_is_valid_early_mover(object_index, false)) {
         object_datum *object = character_physics_mode_ground_get_object_header(object_index)->datum;
         result = calculate_localized_physics_space_linear_velocity(object->havok_component_index, -1, &physics_input->position,
             &physics_input->ground.last_support_havok_component_matrix, &m_support_havok_component_matrix, &m_last_localized_physics_velocity, linear_velocity, space_acceleration, rotation);
@@ -722,7 +722,7 @@ bool c_character_physics_mode_ground_datum::update_ground_velocity(
                     real_matrix4x3 inverse_transform;
                     real_matrix4x3 relative_transform;
                     matrix4x3_inverse(&transform, &inverse_transform);
-                    matrix4x3_compute_product(&physics_input->ground.last_support_havok_component_matrix, &inverse_transform, &relative_transform);
+                    matrix4x3_multiply(&physics_input->ground.last_support_havok_component_matrix, &inverse_transform, &relative_transform);
                     contact_component->get_rigid_body_linear_velocity_at_point(contact->m_rigid_body_index_b, linear_velocity,
                         &physics_input->position);
                     matrix4x3_inverse(&relative_transform, &relative_transform);

@@ -267,7 +267,7 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
     if (!*handled_simulation_abort) {
         switch (g_simulation_globals.simulation_aborted_reason) {
         case 6:
-            if (game_in_progress() && game_is_playback() && !game_is_film_playback_active())
+            if (game_in_progress() && game_is_playback() && !game_is_authoritative_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
                         _string_id_saved_film_lost_connection, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);

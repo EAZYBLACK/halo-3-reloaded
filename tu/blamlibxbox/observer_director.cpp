@@ -709,7 +709,7 @@ void c_observer_director::update(float dt)
                 bool survival = false;
                 if (tls_game_globals()->options.game_simulation == 4)
                     survival = true;
-                if (survival && game_is_playback() && (coop_player->flags & 8) == 0 && game_engine_sandbox_is_active())
+                if (survival && game_is_playback() && (coop_player->flags & 8) == 0 && game_engine_is_sandbox())
                     check_coop = false;
             }
         }

@@ -70,7 +70,7 @@ struct s_transport_secure_identifier;
 // @address 0x418a68 remove_from_player_list
 // @address 0x416ce0 managed_session_game_end
 // @address 0x416c30 managed_session_game_start
-// @address 0x4172e8 managed_session_is_valid_handle
+// @address 0x4172e8 managed_session_handle_valid
 // @address 0x418f90 ?managed_session_successful_delete_complete@@YAXJ@Z
 // @address 0x419198 managed_session_successful_delete_host_migration_complete
 // @address 0x419350 ?managed_session_successful_players_add_complete@@YAXJ@Z
@@ -723,7 +723,7 @@ static __forceinline bool network_managed_session_get_handle(long index, void **
     return result;
 }
 
-extern "C" unsigned char managed_session_is_valid_handle(void *handle)
+extern "C" unsigned char managed_session_handle_valid(void *handle)
 {
     void *session_handle;
     unsigned char result = false;

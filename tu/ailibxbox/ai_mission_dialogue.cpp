@@ -6,7 +6,7 @@
 #include "ai/actor_datum.h"
 // @address 0x237448 ?__tls_set_g_scenario_soft_ceilings_allocator@@YAXPAX@Z
 // @address 0x581918 mission_dialogue_play_line
-// @address 0x581b50 ai_mission_dialogue_try_and_get_variant
+// @address 0x581b50 mission_dialogue_get_variant
 #include <stddef.h>
 #include <stdlib.h>
 #include "ai/ai_atom_scripting.h"
@@ -128,7 +128,7 @@ void __tls_set_g_scenario_soft_ceilings_allocator(void *new_address)
     g_scenario_soft_ceilings_globals = (unsigned long *)new_address;
 }
 
-mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, long sub_id, long *out)
+mission_dialogue_variant *mission_dialogue_get_variant(long id, long sub_id, long *out)
 {
     mission_dialogue_variant *result = 0;
     scenario *scenario_data = global_scenario;

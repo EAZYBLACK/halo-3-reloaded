@@ -85,11 +85,11 @@
 #include "units/vehicle_type_human_plane.h"
 
 
-struct s_vehicle_animation_context
+struct node_preprocess_data
 {
-    long count;
-    real_orientation *orientations;
-    const c_static_flags<255> *mask;
+    long node_orientation_count;
+    real_orientation *node_orientations;
+    const c_static_flags<255> *node_mask;
 };
 
 
@@ -304,25 +304,25 @@ extern "C" void vehicle_impulse_channel_node_preprocess_callback(
     long vehicle_index, const render_model_definition *render_model, c_animation_channel *animation_channel,
     float scalar_x, float scalar_y, float blend_weight, void *user_data)
 {
-    s_vehicle_animation_context *data = (s_vehicle_animation_context *)user_data;
+    node_preprocess_data *data = (node_preprocess_data *)user_data;
     if (vehicles_channel_aiming_screen_attached(animation_channel))
         (animation_channel)->apply_weighted_blend_screen_node_orientations(
-            scalar_x, scalar_y, blend_weight, data->mask, data->count,
-            data->orientations, 0, vehicle_index);
+            scalar_x, scalar_y, blend_weight, data->node_mask, data->node_orientation_count,
+            data->node_orientations, 0, vehicle_index);
     else
         (animation_channel)->apply_weighted_node_orientations_at_playback_ratio(
-            (const render_model_definition *)render_model, scalar_x, blend_weight, data->mask,
-            data->count, data->orientations, 0, vehicle_index);
+            (const render_model_definition *)render_model, scalar_x, blend_weight, data->node_mask,
+            data->node_orientation_count, data->node_orientations, 0, vehicle_index);
 }
 
 // @address 0x36a138 vehicle_preprocess_node_orientations
 extern "C" void vehicle_preprocess_node_orientations(
     long vehicle_index, const c_static_flags<255> *node_mask, long node_orientation_count, real_orientation *node_orientations)
 {
-    s_vehicle_animation_context data;
-    data.orientations = node_orientations;
-    data.mask = node_mask;
-    data.count = node_orientation_count;
+    node_preprocess_data data;
+    data.node_orientations = node_orientations;
+    data.node_mask = node_mask;
+    data.node_orientation_count = node_orientation_count;
     vehicle_process_animation_channels(vehicle_index, (vehicles_animation_callback)vehicle_impulse_channel_node_preprocess_callback, &data);
 }
 
@@ -360,8 +360,8 @@ bool vehicle_about_to_detonate_near_any_player(long * dangerous_object_index)
                 if (unit->parent_object_index != vehicles.get_index() &&
                     vehicles_distance_squared(&player_positions[i], &vehicle->bounding_center) < 100.0f &&
                     (unsigned char)((vehicle->damage_flags >> 2) & 1)) {
-                    long section_count = (unsigned long)vehicle->damage_sections.size / sizeof(s_damage_object_section_state);
-                    s_damage_object_section_state *sections = (s_damage_object_section_state *)((char *)vehicle + vehicle->damage_sections.offset);
+                    long section_count = (unsigned long)vehicle->damage_sections.size / sizeof(object_damage_section);
+                    object_damage_section *sections = (object_damage_section *)((char *)vehicle + vehicle->damage_sections.offset);
                     for (long j = 0; j < section_count; j++) {
                         if ((sections[j].delayed_response & 0xfff) > 0) {
                             *dangerous_object_index = vehicles.get_index();

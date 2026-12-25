@@ -141,7 +141,7 @@ struct s_font_header;
 struct utf32;
 struct s_font_character;
 
-// @address 0x9900b8 ?g_level_globals@@3Us_levels_globals@@A
+// @address 0x9900b8 ?g_level_globals@@3Us_level_globals@@A
 // @address 0xf84c08 g_network_session_interface_local_users
 // @address 0x10a0 k_font_cache_vtable
 // @address 0xa5668 ??4?$c_http_stored_buffer_downloader@$0IA@@@QAAAAV0@ABV0@@Z
@@ -424,7 +424,7 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *text)
     if (!level.name[0] && network_life_cycle_session_get_map(&campaign_id, &map_id))
     {
         if (campaign_id != -1)
-            levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level);
+            levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map_id, &level);
         else
             levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level);
     }
@@ -434,7 +434,7 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *text)
         long campaign = session->m_selected_campaign_id.peek();
         long map = session->m_selected_campaign_map_id.peek();
         if (campaign != -1 && map != -1)
-            levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level);
+            levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map, &level);
     }
     if (level.name[0])
         g_last_known_session_state.map_name.set(level.name);
@@ -446,7 +446,7 @@ void parse_map_load_percent(long, e_utf32, c_static_wchar_string<1024> *text)
     long map_id = g_user_interface_globals.m_selected_campaign_map_id.peek();
     float progress = 0.0f;
     s_level_datum map;
-    if (levels_try_and_get_by_map_id(g_level_globals.map_levels,
+    if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels,
             map_id, &map))
         progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.scenario_file), _cache_file_progress_completed);
     text->print(L"%d", (long)(progress * 100.0f));
@@ -549,9 +549,9 @@ bool user_interface_parse_string(long user_index, wchar_t *text, long maximum_ch
             replacement.m_string[0] = 0;
             if (character >= 0xe000 && character <= 0xf8ff) {
                 for (unsigned int i = 0; i < 127; ++i) {
-                    if (character == g_parse_text_table[i].character) {
-                        if (g_parse_text_table[i].parse) {
-                            g_parse_text_table[i].parse(user_index, (e_utf32)character, &replacement);
+                    if (character == g_parse_text_table[i].private_character) {
+                        if (g_parse_text_table[i].parser_function) {
+                            g_parse_text_table[i].parser_function(user_index, (e_utf32)character, &replacement);
                             characters_consumed = 1;
                         }
                         break;
@@ -601,7 +601,7 @@ void parse_coop_level_name(long user_index, e_utf32 character, c_static_wchar_st
     network_life_cycle_session_get_map(&campaign_id, &map_id);
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
     {
-        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
+        if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map_id, &level))
             text->set(level.name);
     }
 }
@@ -616,7 +616,7 @@ void parse_coop_level_description(long user_index, e_utf32 character, c_static_w
     network_life_cycle_session_get_map(&campaign_id, &map_id);
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
     {
-        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
+        if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map_id, &level))
             text->set(level.description);
     }
 }
@@ -1313,7 +1313,7 @@ void parse_hud_scoreboard_string(long, e_utf32, c_static_wchar_string<1024> *)
 }
 
 // @address 0x74fe38 g_parse_text_table
-s_user_interface_string_parser g_parse_text_table[127] = {
+s_parse_text_table_entry g_parse_text_table[127] = {
     { L"&", L'&', 0 },
     { L"a_button", _ui_character_a_button, 0 },
     { L"b_button", _ui_character_b_button, 0 },

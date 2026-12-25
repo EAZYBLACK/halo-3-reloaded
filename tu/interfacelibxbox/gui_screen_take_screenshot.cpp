@@ -95,14 +95,14 @@ s_screenshot_capture_storage c_saved_film_take_screenshot::m_screenshot_storage;
 #include "saved_games/saved_film_playback.h"
 #include "cseries/async_helpers.h"
 
-struct s_take_screenshot_write_task
+struct s_create_and_copy_to_content_item_task
 {
     long state;
     e_controller_index controller_index;
     wchar_t *display_name;
-    const void *buffer;
-    unsigned long buffer_size;
-    s_file_reference *file;
+    const void *source_buffer;
+    unsigned long source_buffer_count;
+    s_file_reference *destination_file;
     long *content_item_index;
     c_synchronized_long *success;
 #ifdef HALO3_64BIT
@@ -223,7 +223,7 @@ bool gui_screen_take_screenshot_parse_map_name(void *context, wchar_t *buffer, l
     int map_id;
     s_data_array *data;
     if ((tls_game_globals()->options.game_mode == 1
-        && (map_id = sc->map_id, data = g_level_globals.map_levels, levels_try_and_get_by_map_id(data, map_id, &level))) ||
+        && (map_id = sc->map_id, data = g_level_globals.campaign_levels, levels_try_and_get_by_map_id(data, map_id, &level))) ||
         (tls_game_globals()->options.game_mode == 2
         && (map_id = sc->map_id, data = g_level_globals.multiplayer_levels, levels_try_and_get_by_map_id(data, map_id, &level))))
     {
@@ -317,7 +317,7 @@ static __forceinline void gui_screen_take_screenshot_copy_description(wchar_t *d
 // @address 0x4f8170 ?update@c_saved_film_take_screenshot@@UAAXK@Z
 void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
 {
-    s_take_screenshot_write_task task;
+    s_create_and_copy_to_content_item_task task;
     switch (m_state)
     {
     case 2:
@@ -342,7 +342,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
             }
             if (gui_screen_take_screenshot_begin_capture(&c_saved_film_take_screenshot::m_screenshot_storage, (short)width, (short)height))
             {
-                if (game_is_film_playback_active()) saved_film_manager_set_playback_game_speed(0.0f);
+                if (game_is_authoritative_playback()) saved_film_manager_set_playback_game_speed(0.0f);
                 captured = true;
             }
             if (captured) m_state = 1;
@@ -463,11 +463,11 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                 s_blf_saved_screenshot::write_into_buffer(buffer, storage->data_size, m_controller_index, 13, m_screenshot_name,
                     m_screenshot_description, (__int64)(long)storage->data_size, 0, &storage->saved_camera);
             }
-            task.buffer = reinterpret_cast<const void *>(buffer);
+            task.source_buffer = reinterpret_cast<const void *>(buffer);
             unsigned long buffer_size = 0;
             if (storage->valid) buffer_size = storage->data_size + 713;
-            task.buffer_size = buffer_size;
-            task.file = &m_destination_file;
+            task.source_buffer_count = buffer_size;
+            task.destination_file = &m_destination_file;
             task.content_item_index = &m_screenshot_content_index;
             task.success = &m_save_screenshot_success;
             m_save_screenshot_task = async_task_add_ex((e_async_priority)_async_priority_important_non_blocking,

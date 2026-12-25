@@ -903,7 +903,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
                 object_set_position_direct(object_index, &position, &forward, &up, 0, false);
                 if (attach_to_parent)
                 {
-                    object_attach_to_node_with_type(parent_object_index, object_index, (short)object_state_data->parent_node_index);
+                    object_attach_to_node(parent_object_index, object_index, (short)object_state_data->parent_node_index);
                     if (object_state_data->initial_attachment)
                         object->flags |= FLAG(26);
                     else
@@ -1366,11 +1366,11 @@ void c_simulation_object_entity_definition::object_attach_to_initial_parent(
         s_model_variant *variant = (s_model_variant *)model->variants.address + parent->variant_index;
         if (object_creation_data->child_variant_index >= 0 && object_creation_data->child_variant_index < variant->objects.count)
         {
-            s_model_variant_attachment *attachment = (s_model_variant_attachment *)variant->objects.address +
+            s_model_variant_object *attachment = (s_model_variant_object *)variant->objects.address +
                 object_creation_data->child_variant_index;
             if (attachment->child_object.index != -1 && attachment->child_object.index == object_creation_data->object_definition_index)
             {
-                object_attach_to_marker_with_type(parent_object_index, attachment->parent_marker, object_index, attachment->child_marker);
+                object_attach_to_marker(parent_object_index, attachment->parent_marker_name, object_index, attachment->child_marker_name);
                 child->flags |= 1 << 26;
                 child->child_variant_index = object_creation_data->child_variant_index;
                 if (((1 << parent->object_type) & 0x1003) != 0 && ((1 << child->object_type) & 0x1003) != 0)
@@ -1517,7 +1517,7 @@ long c_simulation_object_entity_definition::object_create_object(const s_simulat
     if (object_creation_data->object_definition_index != -1 && tag_try_and_get_unsafe('obje', object_creation_data->object_definition_index))
     {
         if (object_creation_data->scenario_datum_index != -1)
-            object_index = object_placement_create_from_simulation(object_creation_data);
+            object_index = simulation_object_entity_definition_object_create_object_by_scenario_datum_index(object_creation_data);
         else
             object_index = object_new(placement_data);
 

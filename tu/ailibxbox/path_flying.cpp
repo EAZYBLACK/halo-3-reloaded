@@ -84,9 +84,9 @@ void flight_evaluation_cache_add_area(flight_evaluation_cache *cache,short zone_
       if(already_cached) break;
       short active_bsp_mask=(short)g_active_structure_bsp_mask;
       if(active_bsp_mask & (1<<(short)reference->structure_index)) {
-       s_flight_hints *flight_hints=(global_scenario)->ai_user_hints.count>0?(s_flight_hints *)global_scenario->ai_user_hints.address:0;
-       if(flight_hints && reference->flight_hint_index>=0 && reference->flight_hint_index<flight_hints->count) {
-        s_flight_points *flight_points=&flight_hints->entries[reference->flight_hint_index];
+       user_hint_data *flight_hints=(global_scenario)->ai_user_hints.count>0?(user_hint_data *)global_scenario->ai_user_hints.address:0;
+       if(flight_hints && reference->flight_hint_index>=0 && reference->flight_hint_index<flight_hints->flight_hints_count) {
+        s_flight_points *flight_points=&flight_hints->flight_hints[reference->flight_hint_index];
         for(short point_index=0;point_index<flight_points->count;point_index++) {
          cache->evaluations[cache->point_count].flight_hint_index=reference->flight_hint_index;
          cache->evaluations[cache->point_count].structure_index=reference->structure_index;
@@ -126,7 +126,7 @@ bool flight_test_points(const real_point3d *point0,const real_point3d *point1,lo
     if(collision.type==4 && ((1<<object_get_type(collision.object_index))&128))
     {
      _machine_datum *object=(_machine_datum *)object_get_and_verify_type(collision.object_index, NONE);
-     s_machine_definition *definition=(s_machine_definition *)tag_get('mach',object->definition);
+     machine_definition *definition=(machine_definition *)tag_get('mach',object->definition);
      if(definition->type==0 && object->power>0.0f && !(object->machine_flags.test(_machine_flag_0)))
      {
       point=collision.point; point0=&point; first_ignore_object_index=collision.object_index; again=true; result=true;
@@ -146,11 +146,11 @@ short test_cache_entry_internal(const real_point3d *start_point,long first_ignor
  if(state==0)
  {
   scenario *scenario_view=global_scenario;
-  s_flight_hints *flight_hints=scenario_view->ai_user_hints.count>0?((s_flight_hints *)scenario_view->ai_user_hints.address):0;
+  user_hint_data *flight_hints=scenario_view->ai_user_hints.count>0?((user_hint_data *)scenario_view->ai_user_hints.address):0;
   state=2;
   if(flight_hints)
   {
-   s_flight_points *flight_points=&flight_hints->entries[entry->flight_hint_index];
+   s_flight_points *flight_points=&flight_hints->flight_hints[entry->flight_hint_index];
    real_point3d *end=&(flight_points->data)[entry->point_index];
    state=(flight_test_points(start_point,end,first_ignore_object_index,-1)==0)+1;
   }
@@ -262,10 +262,10 @@ bool flight_hint_build_3d_path(const real_point3d *start_point, long ignore_obje
         {
           flight_hint_reference *flight_ref = &((flight_hint_reference *)area->flight_hint_references.address)[i];
           long hint_index = flight_ref->flight_hint_index;
-          s_flight_hints *flight_hints = (global_scenario)->ai_user_hints.count > 0 ? ((s_flight_hints *)global_scenario->ai_user_hints.address) : 0;
-          if (flight_hints && !hints_visited.test(flight_ref->flight_hint_index) && hint_index >= 0 && hint_index < flight_hints->count)
+          user_hint_data *flight_hints = (global_scenario)->ai_user_hints.count > 0 ? ((user_hint_data *)global_scenario->ai_user_hints.address) : 0;
+          if (flight_hints && !hints_visited.test(flight_ref->flight_hint_index) && hint_index >= 0 && hint_index < flight_hints->flight_hints_count)
           {
-            s_flight_points *hint = &flight_hints->entries[hint_index];
+            s_flight_points *hint = &flight_hints->flight_hints[hint_index];
             short first_point_index = flight_ref->point_index;
             short last_point_index = first_point_index;
             short nearest_point_index = -1;
@@ -352,8 +352,8 @@ bool flight_hint_build_3d_path(const real_point3d *start_point, long ignore_obje
         }
         if (best_hint_index != -1 && best_structure_bsp_index != -1 && best_start_point_index != -1 && best_end_point_index != -1)
         {
-          s_flight_hints *flight_hints = (global_scenario)->ai_user_hints.count > 0 ? ((s_flight_hints *)global_scenario->ai_user_hints.address) : 0;
-          s_flight_points *hint = &flight_hints->entries[best_hint_index];
+          user_hint_data *flight_hints = (global_scenario)->ai_user_hints.count > 0 ? ((user_hint_data *)global_scenario->ai_user_hints.address) : 0;
+          s_flight_points *hint = &flight_hints->flight_hints[best_hint_index];
           short point_index = best_start_point_index;
           short count = 0;
           while (count < 4)

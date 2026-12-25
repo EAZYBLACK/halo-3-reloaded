@@ -95,7 +95,7 @@ void c_atmosphere_fog_interface::populate_atmosphere_parameters(s_cluster_refere
         datum_index sky_index = global_scenario->global_atmosphere_settings.index;
         if (sky_index != NONE)
         {
-            const s_sky_atm_parameters_definition *definition = TAG_GET('skya', const s_sky_atm_parameters_definition, sky_index);
+            const c_sky_atm_parameters *definition = TAG_GET('skya', const c_sky_atm_parameters, sky_index);
             if (definition)
             {
                 for (long setting_index = 0; setting_index < definition->atmosphere_settings.count; setting_index++)
@@ -390,7 +390,7 @@ void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, 
         return;
     c_static_flags<128> used;
     used.clear();
-    const s_sky_atm_parameters_definition *sky = TAG_GET('skya', s_sky_atm_parameters_definition, sky_index);
+    const c_sky_atm_parameters *sky = TAG_GET('skya', c_sky_atm_parameters, sky_index);
     long active_mask = g_active_structure_bsp_mask;
     for (long bsp_index = 0; bsp_index < sky_scenario->structure_bsp_references.count; bsp_index++)
     {

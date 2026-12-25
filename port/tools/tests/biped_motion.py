@@ -3,7 +3,7 @@
 from source_fixture import run
 
 FUNCTIONS = {
-    "objectslibxbox/biped_ground_motor_program.cpp": ("biped_ground_can_fall", "biped_ground_move"),
+    "objectslibxbox/biped_ground_motor_program.cpp": ("biped_ground_transition_to_airborne", "biped_ground_move"),
     "objectslibxbox/biped_airborne_motor_program.cpp": ("biped_airborne_physics_move", "biped_airborne_move"),
     "blamlibxbox/character_physics_mode_ground.cpp": ("compute_velocity_delta",),
     "objectslibxbox/bipeds.cpp": ("biped_should_remain_active",),

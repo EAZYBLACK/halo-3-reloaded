@@ -6,7 +6,7 @@
 void initialize_circle_strip();
 void __tls_set_g_rasterizer_implicit_geometry_data_allocator(void *new_address);
 extern "C" void rasterizer_implicit_object_render_callback(const void *user_data, long user);
-extern "C" void *implicit_geometry_new_primitive(int object_index, const void *color, const void *transform);
+extern "C" void *submit_implicit_object(int object_index, const void *color, const void *transform);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;

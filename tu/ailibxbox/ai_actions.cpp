@@ -695,7 +695,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
         case 1:
             if (actor->unit_index != -1)
             {
-                s_posture_info *posture = activities_try_and_get_posture(m_posture_name);
+                s_posture_info *posture = posture_info_get_by_name(m_posture_name);
                 if (posture)
                 {
                     memset(&request1, 0, sizeof(request1));

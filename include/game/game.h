@@ -35,13 +35,13 @@ void game_tick();
 
 class c_bitstream;
 
-extern "C" bool game_is_map_active(void);
+extern "C" bool game_in_startup_phase(void);
 extern "C" void game_options_new(game_options *options);
 extern "C" void game_options_validate(game_options *options);
 extern "C" void game_options_encode(c_bitstream *bitstream, const game_options *options);
 extern "C" bool game_is_or_was_cooperative(void);
-extern "C" bool game_is_film_playback_active();
-extern "C" bool game_is_coop_respawn_allowed();
+extern "C" bool game_is_authoritative_playback();
+extern "C" bool game_coop_allow_respawn();
 extern "C" float compute_holiday(void);
 extern "C" void saved_film_manager_request_end_film(void);
 extern "C" void saved_film_manager_replay_film(void);

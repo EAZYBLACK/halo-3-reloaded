@@ -35,7 +35,7 @@ enum e_friction_point_definition_flags
     _friction_point_can_be_destroyed_bit
 };
 
-struct s_havok_vehicle_friction_point_definition
+struct s_friction_point_definition
 {
     long marker_name;
     union
@@ -43,20 +43,20 @@ struct s_havok_vehicle_friction_point_definition
         unsigned long flags;
         c_flags_no_init<e_friction_point_definition_flags, unsigned long, 6> m_flags;
     };
-    float fraction_of_total_mass;
+    float fraction_of_total_vehicle_mass;
     float radius;
     float damaged_radius;
     short friction_type;
-    float moving_friction_velocity_diff;
-    float e_brake_moving_friction;
-    float e_brake_friction;
-    float e_brake_moving_friction_vel_diff;
+    float moving_friction_velocity_difference;
+    float emergency_brake_moving_friction;
+    float emergency_brake_friction;
+    float emergency_braking_moving_friction_velocity_difference;
     // Reserved bytes in the serialized friction point definition.
     char pad28[0x3c - 0x28];
     long collision_global_material_name;
     c_global_material_type collision_global_material_type;
-    short destroyed_model_state;
-    long region_name;
+    short model_state_friction_point_destroyed;
+    long destroyed_region_name;
     long destroyed_runtime_region_index;
 };
 
@@ -165,7 +165,7 @@ typedef char havok_vehicle_anti_gravity_point_definition_size[
 typedef char havok_vehicle_anti_gravity_point_region_offset[
     (offsetof(s_anti_gravity_point_definition, runtime_damage_source_region_index) == 0x32) ? 1 : -1];
 typedef char havok_vehicle_friction_point_definition_size[
-    (sizeof(s_havok_vehicle_friction_point_definition) == 0x4c) ? 1 : -1];
+    (sizeof(s_friction_point_definition) == 0x4c) ? 1 : -1];
 typedef char havok_vehicle_physics_definition_size[
     (sizeof(s_havok_vehicle_physics_definition) == 0x70) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_point_size[

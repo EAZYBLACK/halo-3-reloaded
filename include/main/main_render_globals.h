@@ -54,7 +54,7 @@ struct s_observer_globals;
 struct s_cinematic_globals_definition;
 struct s_main_time_globals;
 struct s_main_render_loading_globals;
-struct s_levels_globals;
+struct s_level_globals;
 struct s_director_globals;
 struct fpw_first_person;
 #include "game/game_globals_storage.h"

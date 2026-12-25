@@ -13,7 +13,7 @@ class c_behavior_state;
 // Xbox places these three independently owned globals consecutively.
 struct s_loading_cache_controller_storage
 {
-    loading_map_path_cache cache;
+    s_user_interface_foreign_globals cache;
     c_behavior_state *new_state_data;
     s_user_interface_controller_globals controllers;
 };
@@ -32,7 +32,7 @@ struct s_screen_handle : s_datum_header
 };
 
 extern "C" c_gui_screen_widget *gui_alert_screen_widget_get_current_alert_ui_for_window(e_window_index window_index);
-extern "C" void window_manager_play_input_sound(int override_index, int input_type, unsigned int input_component);
+extern "C" void window_manager_play_controller_sound(int override_index, int input_type, unsigned int input_component);
 extern "C" void user_interface_networking_in_progress_update(void);
 
 extern "C" void window_manager_begin_transition_out(c_window_manager *window_manager, c_gui_screen_widget *screen, int transition_type);

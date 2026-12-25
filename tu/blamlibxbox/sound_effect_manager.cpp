@@ -456,12 +456,12 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
     s_sound_source source;
     source.source_flags.clear();
     sound_effect_get_source(sound_effect_index, &source);
-    sound_effect_manager_looping_parameters loop_parameters;
+    s_game_looping_sound_parameters loop_parameters;
     if (sound_effect->source_type == _sound_effect_source_looping)
     {
         long looping_index = sound_effect->source_sound_identifier;
         game_looping_sound_datum *looping = &((game_looping_sound_datum *)game_looping_sound_data.m_data->data)[datum_index_to_absolute_index(looping_index)];
-        loop_parameters.alternate = looping->flags.test(_game_looping_sound_alternate_bit);
+        loop_parameters.use_alternate = looping->flags.test(_game_looping_sound_alternate_bit);
         loop_parameters.loop_state = looping->state;
     }
     // match: 0x20a8f8: value range assumption guides branch lowering
@@ -469,19 +469,19 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
     const s_sound_effect_definition *definition = sound_effect->sound_effect_definition;
     for (long component_index = 0; component_index < definition->component_sounds.count; ++component_index)
     {
-        const sound_effect_manager_component *component = &definition->component_sounds.data[component_index];
-        if (component->definition_index != -1)
+        const s_sound_effect_component_definition *component = &definition->component_sounds.data[component_index];
+        if (component->sound_index != -1)
         {
-            switch (component->group_tag)
+            switch (component->sound_group_tag)
             {
             case 'lsnd':
             {
-                const unsigned long *looping_definition = (const unsigned long *)tag_get(0, component->definition_index);
+                const unsigned long *looping_definition = (const unsigned long *)tag_get(0, component->sound_index);
                 bool use_loop_parameters = (component->flags & (1 << 5)) && sound_effect->source_type == _sound_effect_source_looping;
                 e_looping_sound_refresh_state refresh_state = (e_looping_sound_refresh_state)(use_loop_parameters
                     ? k_sound_effect_manager_game_refresh_states[loop_parameters.loop_state]
                     : k_sound_effect_manager_effect_refresh_states[(long)effect_refresh_state]);
-                bool alternate = use_loop_parameters ? loop_parameters.alternate
+                bool alternate = use_loop_parameters ? loop_parameters.use_alternate
                     : ((component->flags & (1 << 3)) || (sound_effect->source_stopped()
                         && sound_effect->stopping_abnormally() && (component->flags & (1 << 4))));
                 unsigned long playback_flags = (unsigned short)sound_effect->playback_flags;
@@ -494,9 +494,9 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
                 if ((long)effect_refresh_state == _sound_effect_refresh_stop) flags |= 2; else flags &= ~2;
                 s_sound_source component_source;
                 memcpy(&component_source, &source, sizeof(source));
-                component_source.gain += component->gain;
+                component_source.gain += component->gain_db;
                 long identifier = sound_effect->get_identifier(sound_effect_index);
-                sound_refresh_looping(component->definition_index, playback_flags, identifier, controller_identifier, -1, &component_source,
+                sound_refresh_looping(component->sound_index, playback_flags, identifier, controller_identifier, -1, &component_source,
                     refresh_state, flags, 0.0f);
                 break;
             }
@@ -517,9 +517,9 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
                         impulse.track_data_size = 48;
                         impulse.effect_track_data.sound_effect_index = sound_effect_index;
                     }
-                    impulse.additional_gain_db = component->gain;
+                    impulse.additional_gain_db = component->gain_db;
                     impulse.valid_flags |= 128;
-                    sound_impulse_new(component->definition_index, &impulse, 0);
+                    sound_impulse_new(component->sound_index, &impulse, 0);
                 }
                 break;
             }

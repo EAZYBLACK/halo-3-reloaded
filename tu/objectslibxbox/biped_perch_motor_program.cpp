@@ -133,14 +133,14 @@ bool biped_perch_attach_finished(long unit_index, c_motor_task *task)
     ::motor_animation_posture_exit_end(unit_index, 188, 226, 226, 12);
     if (::unit_animation_build_root_matrix_by_seat_and_state(unit_index, 188, 12, false, 3, &matrix)) {
         matrix4x3_inverse(&matrix, &inverse);
-        matrix4x3_compute_product(&original, &inverse, &matrix);
+        matrix4x3_multiply(&original, &inverse, &matrix);
         ::biped_enter_climbing_physics(unit_index, &matrix.position);
         unit = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped));
         // match: 0x3a0e48: __restrict keeps node stores on base r10 with grouped rotation loads; removal recolors base to r7, interleaves loads/stores.
         real_orientation *__restrict node = (real_orientation *)((char *)unit + unit->object.original_node_orientations.offset);
         ::object_get_world_matrix(unit_index, &inverse);
         matrix4x3_inverse(&inverse, &world_inverse);
-        matrix4x3_compute_product(&world_inverse, &original, &matrix);
+        matrix4x3_multiply(&world_inverse, &original, &matrix);
         matrix3x3_rotation_to_quaternion((const real_matrix3x3 *)&matrix.forward, &rotation);
         node->translation = matrix.position;
         node->rotation = rotation;

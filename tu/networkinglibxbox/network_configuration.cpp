@@ -724,7 +724,7 @@ int network_configuration_get_player_class(s_player_profile_summary *profile)
 static_assert(sizeof(unsigned long) == 4, "Network configuration words must be four bytes");
 static_assert(sizeof(s_bandwidth_configuration_host_preference_table) == 0x34, "Network configuration layout");
 static_assert(sizeof(s_logic_matchmaking_desirability) == 0x5c, "Network configuration layout");
-static_assert(sizeof(s_entity_relevance_configuration) == 0x10, "Network configuration layout");
+static_assert(sizeof(s_simulation_zoom_relevance) == 0x10, "Network configuration layout");
 static_assert(sizeof(s_simulation_position_relevance) == 0x10, "Network configuration layout");
 static_assert(sizeof(s_simulation_range) == 0x8, "Network configuration layout");
 static_assert(sizeof(s_simulation_entity_creation_configuration) == 0x10, "Network configuration layout");
@@ -816,7 +816,7 @@ static void network_configuration_byte_swap(s_logic_matchmaking_desirability &co
     network_configuration_byte_swap(configuration.desirability_bonus_per_ping_interval);
 }
 
-static void network_configuration_byte_swap(s_entity_relevance_configuration &configuration)
+static void network_configuration_byte_swap(s_simulation_zoom_relevance &configuration)
 {
     for (float &entry : configuration.zoom_tolerance)
         network_configuration_byte_swap(entry);

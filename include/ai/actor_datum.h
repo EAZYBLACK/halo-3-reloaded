@@ -19,9 +19,9 @@
 #include "ai/path_destination.h"
 
 // Six-byte remembered firing-position entry; actor_flush_position_indices visits four entries.
-struct actor_firing_position_data {
+struct actor_discarded_firing_position {
     union { short ticks; struct { unsigned char temporary; char unused; }; };
-    firing_position_ref reference;
+    firing_position_ref index;
 };
 
 // match: 0x51c5d8: retain actors.cpp's existing aggregate-return unit-index boundary.
@@ -367,7 +367,7 @@ struct actor_datum {
         long support_object_index;
         short dynamic_firing_set_support_object_inaccessible_ticks;
         short current_discarded_firing_positions_entry;
-        actor_firing_position_data firing_positions[4];
+        actor_discarded_firing_position firing_positions[4];
         union { int current_position_index_value; firing_position_ref current_position_index; };
         c_ai_point3d proxy_point;
         bool proxy_valid;
@@ -577,8 +577,8 @@ typedef actor_datum s_actor_datum;
 
 typedef char actor_datum_off_override_movement_direction_vector[(offsetof(actor_datum, override_movement_direction_vector) == 0x628) ? 1 : -1];
 
-typedef char actor_firing_position_entry_size[(sizeof(actor_firing_position_data) == 6) ? 1 : -1];
-typedef char actor_datum_off_firing_positions[(offsetof(actor_datum, firing_positions) + offsetof(actor_firing_position_data, reference) == 0x5ba) ? 1 : -1];
+typedef char actor_firing_position_entry_size[(sizeof(actor_discarded_firing_position) == 6) ? 1 : -1];
+typedef char actor_datum_off_firing_positions[(offsetof(actor_datum, firing_positions) + offsetof(actor_discarded_firing_position, index) == 0x5ba) ? 1 : -1];
 typedef char actor_datum_off_control[((int)&((actor_datum *)0)->aim_type == 0x5e8) ? 1 : -1];
 typedef char actor_datum_control_span[(offsetof(actor_datum, actions) - offsetof(actor_datum, aim_type) == 0xa0) ? 1 : -1];
 typedef char actor_datum_off_dialogue_object[((int)&((actor_datum *)0)->current_interest_object_index == 0x454) ? 1 : -1];

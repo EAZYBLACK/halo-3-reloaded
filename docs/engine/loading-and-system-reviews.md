@@ -408,7 +408,7 @@ Looks at all four controllers for one button. It is used where it does not matte
 
 ### Turning numbers around
 
-**Understood** · [`byte_swap_element`](../../tu/blamlibxbox/byte_swapping.cpp#L18)
+**Understood** · [`_byte_swap_data`](../../tu/blamlibxbox/byte_swapping.cpp#L18)
 
 The console stores the bytes of a number in the opposite order from a PC. On the console this turns them around following a description of the data. On PC it leaves them as they are.
 
@@ -458,7 +458,7 @@ The large set of maths used everywhere: directions, distances, turning, boxes an
 
 ### Place, turn and size
 
-**Understood** · [`matrix4x3_compute_product`](../../tu/blamlibxbox/matrix_math.cpp#L95)
+**Understood** · [`matrix4x3_multiply`](../../tu/blamlibxbox/matrix_math.cpp#L95)
 
 Combines the place, turn and size of one thing with that of another. A hand follows an arm this way, and a gun follows the hand.
 

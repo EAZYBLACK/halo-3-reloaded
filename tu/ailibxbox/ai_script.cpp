@@ -260,8 +260,8 @@ long ai_index_get_actor(long ai_index)
                     &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
                 short fire_team_index = (short)((ai_index >> 8) & 0xff);
                 if (fire_team_index >= 0 && fire_team_index < squad->fire_teams.count) {
-                    fire_team_definition *fire_team = (fire_team_definition *)tag_block_get_element_with_size(
-                        &squad->fire_teams, fire_team_index, sizeof(fire_team_definition));
+                    s_fire_team_definition *fire_team = (s_fire_team_definition *)tag_block_get_element_with_size(
+                        &squad->fire_teams, fire_team_index, sizeof(s_fire_team_definition));
                     short starting_location_index = (short)(ai_index & 0xff);
                     if (starting_location_index >= 0 && starting_location_index < fire_team->starting_locations.count) {
                         actor_starting_location_definition *starting_location = (actor_starting_location_definition *)tag_block_get_element_with_size(
@@ -459,8 +459,8 @@ long ai_index_get_vehicle(long ai_index)
             short team_index=(short)((ai_index>>8)&0xff);
             if(team_index>=0 && team_index<definition->fire_teams.count)
             {
-                fire_team_definition *team=(fire_team_definition*)tag_block_get_element_with_size(&definition->fire_teams,
-                    team_index, sizeof(fire_team_definition));
+                s_fire_team_definition *team=(s_fire_team_definition*)tag_block_get_element_with_size(&definition->fire_teams,
+                    team_index, sizeof(s_fire_team_definition));
                 short location_index=(short)(ai_index&0xff);
                 if(location_index>=0 && location_index<team->starting_locations.count)
                 {
@@ -574,8 +574,8 @@ void ai_index_squad_iterator_new(long ai_index, struct ai_index_squad_iterator *
             short objective_index = (short)ai_index;
             short task_index = (ai_index >> 16) & 0x1fff;
             if (objective_index >= 0 && objective_index < global_scenario->ai_objectives.count) {
-                s_objective_record *objective = (s_objective_record *)((char *)g_objectives_data->data +
-                    (unsigned short)objective_index * sizeof(s_objective_record));
+                s_objective_datum *objective = (s_objective_datum *)((char *)g_objectives_data->data +
+                    (unsigned short)objective_index * sizeof(s_objective_datum));
                 if (task_index == 0x1fff ||
                     (task_index >= 0 &&
                         task_index <
@@ -617,8 +617,8 @@ squad_datum *ai_index_squad_iterator_next(ai_index_squad_iterator *iterator)
                 iterator->next_squad_index = current_squad->objective_next_squad_index;
                 if (iterator->next_squad_index == NONE && !iterator->unassigned)
                 {
-                    s_objective_record *objective = datum_get<s_objective_record>(g_objectives_data, iterator->objective_index);
-                    iterator->next_squad_index = objective->first_unassigned_squad_index;
+                    s_objective_datum *objective = datum_get<s_objective_datum>(g_objectives_data, iterator->objective_index);
+                    iterator->next_squad_index = objective->first_unassigned_squad;
                     iterator->unassigned = true;
                 }
             }
@@ -696,12 +696,12 @@ void ai_scripting_attach_unit(long unit_index, long ai_index)
                 &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
             if (squad->fire_teams.count > 0)
             {
-                fire_team_definition *location = (fire_team_definition *)tag_block_get_element_with_size(
-                    &squad->fire_teams, 0, sizeof(fire_team_definition));
-                if (location->character != -1)
+                s_fire_team_definition *location = (s_fire_team_definition *)tag_block_get_element_with_size(
+                    &squad->fire_teams, 0, sizeof(s_fire_team_definition));
+                if (location->character_palette_index != -1)
                 {
                     s_tag_reference *character = (s_tag_reference *)tag_block_get_element_with_size(
-                        &scenario_definition->ai_character_palette, location->character,
+                        &scenario_definition->ai_character_palette, location->character_palette_index,
                         sizeof(s_tag_reference));
                     if (character->index != -1)
                     {
@@ -1279,7 +1279,7 @@ extern "C" int ai_scripting_body_count(long ai_index)
                 s_objective *objective = (s_objective *)tag_block_get_element_with_size(
                     &scenario->ai_objectives, squad_index, sizeof(s_objective));
                 if (task >= 0 && task < objective->tasks.count) {
-                    short index = (short)(datum_get<s_objective_record>(g_objectives_data, squad_index)->first_task + task);
+                    short index = (short)(datum_get<s_objective_datum>(g_objectives_data, squad_index)->first_task_record_index + task);
                     result = g_tasks_records[index].body_count;
                 }
             }
@@ -2146,7 +2146,7 @@ extern "C" short ai_play_line_on_object(long object_index, long line_name)
     if (line_name != -1) {
         long playback_label = 0;
         float out_time = playing_time;
-        mission_dialogue_variant *variant = (mission_dialogue_variant *)ai_mission_dialogue_try_and_get_variant(line_name,
+        mission_dialogue_variant *variant = (mission_dialogue_variant *)mission_dialogue_get_variant(line_name,
             0,
             &playback_label);
         if (variant != NULL) {
@@ -2171,8 +2171,8 @@ extern "C" short ai_play_line_on_object(long object_index, long line_name)
     return (short)(int)(playing_time * 3e+01f + k_real_constant_pool_half[0]);
 }
 
-// @address 0x524a78 ai_script_duration_compare
-extern "C" bool ai_script_duration_compare(s_duration_sort_entry p0, s_duration_sort_entry p1, const void *context)
+// @address 0x524a78 point_compare
+extern "C" bool point_compare(s_duration_sort_entry p0, s_duration_sort_entry p1, const void *context)
 {
     bool result = false;
     if (p0.priority >= p1.priority) result = true;
@@ -2215,8 +2215,8 @@ void ai_scripting_place_internal(long ai_index, bool multiplayer_cinematic)
                     &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
                 short spawn_index = (short)((ai_index >> 8) & 255);
                 if (spawn_index >= 0 && spawn_index < definition->fire_teams.count) {
-                    fire_team_definition *spawn_definition = (fire_team_definition *)tag_block_get_element_with_size(
-                        &definition->fire_teams, spawn_index, sizeof(fire_team_definition));
+                    s_fire_team_definition *spawn_definition = (s_fire_team_definition *)tag_block_get_element_with_size(
+                        &definition->fire_teams, spawn_index, sizeof(s_fire_team_definition));
                     short location = (short)(ai_index & 255);
                     if (location >= 0 && location < spawn_definition->starting_locations.count) {
                         ::squad_create(squad_index, spawn_index, location, 1, false, true, multiplayer_cinematic);

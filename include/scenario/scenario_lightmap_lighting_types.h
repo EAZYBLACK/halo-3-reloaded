@@ -37,37 +37,37 @@ struct half_rgb_lightprobe_with_dominant_light {
     };
     unsigned short padding_coefficients;
 };
-struct s_lightmap_airprobe {
+struct s_scenario_lightmap_airprobe {
     real_point3d position;
     long name;
-    union { unsigned long flags; unsigned short bsp_mask; };
-    half_rgb_lightprobe_with_dominant_light lightprobe;
-};
-// Per-object static-lighting probes attached to scenery and machine instances.
-struct s_lightmap_scenery_probe {
-    c_object_identifier object_identifier;
+    union { unsigned long flags; unsigned short manual_bsp_flags; };
     half_rgb_lightprobe_with_dominant_light probe;
 };
-struct s_lightmap_machine_sample {
+// Per-object static-lighting probes attached to scenery and machine instances.
+struct s_scenario_lightmap_scenery_probe {
+    c_object_identifier object_id;
+    half_rgb_lightprobe_with_dominant_light probe;
+};
+struct s_scenario_lightmap_device_machine_probe {
     real_point3d position;
     half_rgb_lightprobe_with_dominant_light probe;
 };
-struct s_lightmap_machine_probe {
-    c_object_identifier object_identifier;
+struct s_scenario_lightmap_device_machine_probe_data {
+    c_object_identifier object_id;
     real_rectangle3d bounds;
     // probe_count, probes and probes_definition are the probes tag block (s_tag_block) spelled out.
-    long probe_count;
-    TAG_POINTER(s_lightmap_machine_sample) probes;
+    long probes_count;
+    TAG_POINTER(s_scenario_lightmap_device_machine_probe) probes;
     TAG_POINTER(void) probes_definition;
 };
-typedef char lightmap_scenery_probe_size[(sizeof(s_lightmap_scenery_probe) == 0x50) ? 1 : -1];
-typedef char lightmap_machine_probe_size[(sizeof(s_lightmap_machine_probe) == 0x2c) ? 1 : -1];
-typedef char lightmap_machine_probe_count_offset[(offsetof(s_lightmap_machine_probe, probe_count) == 0x20) ? 1 : -1];
+typedef char lightmap_scenery_probe_size[(sizeof(s_scenario_lightmap_scenery_probe) == 0x50) ? 1 : -1];
+typedef char lightmap_machine_probe_size[(sizeof(s_scenario_lightmap_device_machine_probe_data) == 0x2c) ? 1 : -1];
+typedef char lightmap_machine_probes_count_offset[(offsetof(s_scenario_lightmap_device_machine_probe_data, probes_count) == 0x20) ? 1 : -1];
 struct s_scenario_lightmap_entity_data {
     short lightprobe_texture_array_index;
     short pervertex_block_index;
 };
-typedef char sampling_airprobe_size[(sizeof(s_lightmap_airprobe) == 0x5c) ? 1 : -1];
-typedef char sampling_airprobe_bsp_mask_offset[(offsetof(s_lightmap_airprobe, bsp_mask) == 0x10) ? 1 : -1];
+typedef char sampling_airprobe_size[(sizeof(s_scenario_lightmap_airprobe) == 0x5c) ? 1 : -1];
+typedef char sampling_airprobe_manual_bsp_flags_offset[(offsetof(s_scenario_lightmap_airprobe, manual_bsp_flags) == 0x10) ? 1 : -1];
 typedef char sampling_instance_probe_size[(sizeof(half_rgb_lightprobe_with_dominant_light) == 0x48) ? 1 : -1];
 #endif

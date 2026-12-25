@@ -15,7 +15,7 @@ long map_variant_value_pair_get_value_index(long variable_name, long integer)
     {
         for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
         {
-            const s_object_property_definition *property = &properties->property_values[property_index];
+            const s_sandbox_property_allowed_values_block *property = &properties->property_values[property_index];
             if (property->property_name == variable_name)
             {
                 for (long value_index = 0; value_index < property->allowed_values.count(); ++value_index)
@@ -35,7 +35,7 @@ long map_variant_value_pair_get_value_index(long variable_name, long integer)
             long closest_value = -1;
             for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
             {
-                const s_object_property_definition *property = &properties->property_values[property_index];
+                const s_sandbox_property_allowed_values_block *property = &properties->property_values[property_index];
                 if (property->property_name == variable_name)
                 {
                     for (long value_index = 0; value_index < property->allowed_values.count(); ++value_index)
@@ -63,7 +63,7 @@ long map_variant_value_pair_get_value_index(long variable_name, float search_val
     {
         for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
         {
-            const s_object_property_definition *property = &properties->property_values[property_index];
+            const s_sandbox_property_allowed_values_block *property = &properties->property_values[property_index];
             if (property->property_name == variable_name && property->allowed_values.count() > 1)
             {
                 const s_text_value_pair *value = &property->allowed_values[0];
@@ -88,7 +88,7 @@ float map_variant_value_pair_get_real(long variable_name, long value_index)
         {
             for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
             {
-                const s_object_property_definition *property = &properties->property_values[property_index];
+                const s_sandbox_property_allowed_values_block *property = &properties->property_values[property_index];
                 if (property->property_name == variable_name)
                 {
                     const s_text_value_pair *value = &property->allowed_values[0];
@@ -112,7 +112,7 @@ long map_variant_value_pair_get_integer(long variable_name, long value_index)
         {
             for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
             {
-                const s_object_property_definition *property = &properties->property_values[property_index];
+                const s_sandbox_property_allowed_values_block *property = &properties->property_values[property_index];
                 if (property->property_name == variable_name)
                 {
                     const s_text_value_pair *value = &property->allowed_values[value_index];

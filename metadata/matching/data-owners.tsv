@@ -5660,7 +5660,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82980668	-	1	1	main_game_globals	0	blamlibxbox 360cache_release:main_game.obj
 0x8298ff90	-	1	1	?g_main_crash_upload_progress@@3Us_main_crash_report_progress@@A	0	blamlibxbox 360cache_release:progress.obj
 0x8298ffa8	-	0	0	g_game_state_pending_request	0	blamlibxbox 360cache_release:game_state.obj
-0x829900b8	-	1	1	?g_level_globals@@3Us_levels_globals@@A	0	blamlibxbox 360cache_release:levels.obj
+0x829900b8	-	1	1	?g_level_globals@@3Us_level_globals@@A	0	blamlibxbox 360cache_release:levels.obj
 0x829907c0	-	0	0	g_optional_cache_globals	0	blamlibxbox 360cache_release:game_state_procs.obj
 0x82990800	0x828e4f48	1	1	?g_internal_font_cache_globals@@3Us_font_cache_globals@@A	0	blamlibxbox 360cache_release:font_cache.obj
 0x82990814	-	0	0	?g_font_cache_initialized@@3Vc_synchronized_long@@A	0	blamlibxbox 360cache_release:font_cache.obj

@@ -15,7 +15,7 @@ extern "C" void metagame_postgame_end(void);
 extern "C" void metagame_postgame_start(void);
 extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_index(long controller_index);
 void campaign_metagame_update();
-extern "C" bool campaign_metagame_is_enabled(void);
+extern "C" bool campaign_metagame_enabled(void);
 
 struct s_metagame_state;
 struct s_campaign_metagame_runtime_globals;
@@ -26,10 +26,10 @@ extern "C" void campaign_metagame_dispose_from_old_map(void);
 extern "C" void campaign_metagame_award_points(long object_index, short point_count);
 extern "C" void campaign_metagame_award_secondary_skull(long object_index, short secondary_skull_index);
 extern "C" void campaign_metagame_award_primary_skull(long object_index, short primary_skull_index);
-extern "C" int campaign_metagame_compute_medal(unsigned char flags);
+extern "C" int campaign_metagame_style_from_damage_reporting_info(unsigned char flags);
 extern "C" float campaign_metagame_scenario_completion_multiplier_get(long tick_count, float *optional_threshold_minutes);
-extern "C" float campaign_metagame_get_player_count_scale(void);
-extern "C" float campaign_metagame_get_skull_bonus(void);
+extern "C" float campaign_metagame_scenario_difficulty_multiplier_get(void);
+extern "C" float campaign_metagame_scenario_skull_multiplier_get(void);
 extern "C" float campaign_metagame_scenario_subtotal_multiplier_get(void);
 extern "C" void campaign_metagame_add_negative_points(long player_index, float negative_points);
 s_metagame_state *template_metagame_state_get(s_campaign_metagame_runtime_globals *globals, long index,

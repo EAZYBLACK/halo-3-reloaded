@@ -47,7 +47,7 @@ struct biped_datum {
     struct { real_vector3d throttle; } unit;
     struct { c_character_physics_component physics; } biped;
 };
-struct biped_ground_program_state { signed char airborne_ticks, jump_recovery_timer; };
+struct c_biped_ground_state { signed char airborne_ticks, jump_recovery_timer; };
 struct biped_definition { struct { struct { float airborne_reaction_time_scale; } ground; } physics; };
 struct s_character_physics_move_output_datum { unsigned long flags; };
 enum e_motor_program { _motor_program_none = -1, _motor_program_ground, _motor_program_airborne };
@@ -59,7 +59,7 @@ struct c_motor_request {
 
 static biped_datum actor;
 static biped_definition definition;
-static biped_ground_program_state state;
+static c_biped_ground_state state;
 static bool jumped, moved, predicted, recent_jump, air_call;
 static unsigned long m_vehicle_friction_point_sound_only;
 static int damage_checks, landing_calls;
@@ -98,7 +98,7 @@ struct header { int object_type; };
 static header *object_header_get(long) { static header h = {0}; return &h; }
 static biped_datum *biped_ground_unit_get(long) { return &actor; }
 static biped_datum *biped_airborne_object_get(long) { return &actor; }
-static biped_ground_program_state *biped_ground_state_get(biped_datum *) { return &state; }
+static c_biped_ground_state *biped_ground_state_get(biped_datum *) { return &state; }
 static biped_definition *tag_get(int, int) { return &definition; }
 static bool biped_update_jumping(long) { return jumped; }
 static bool biped_airborne_game_is_predicted() { return predicted; }
@@ -129,22 +129,22 @@ static void check_fall_gate()
             const int at60 = multiplier == 2 ? 22 : multiplier == 0.5f ? 5 : 11;
             const int threshold = timing.tick_rate == 30 ? at30 : at60;
             state.airborne_ticks = static_cast<signed char>(threshold - 1);
-            assert(!biped_ground_can_fall(0));
+            assert(!biped_ground_transition_to_airborne(0));
             ++state.airborne_ticks;
-            assert(biped_ground_can_fall(0));
+            assert(biped_ground_transition_to_airborne(0));
         }
     }
     timing = {30, 1.0f / 30};
     definition.physics.ground.airborne_reaction_time_scale = 1;
     auto &physics = actor.biped.physics;
     actor.object.physics_flags = 1U << 9;
-    assert(!biped_ground_can_fall(0));
+    assert(!biped_ground_transition_to_airborne(0));
     actor.object.physics_flags = 0;
     physics.m_flags = 0;
-    assert(!biped_ground_can_fall(0));
+    assert(!biped_ground_transition_to_airborne(0));
     physics.m_flags = 2;
     physics.m_mode = c_character_physics_component::_mode_flying;
-    assert(!biped_ground_can_fall(0));
+    assert(!biped_ground_transition_to_airborne(0));
     physics.m_mode = c_character_physics_component::_mode_ground;
 }
 

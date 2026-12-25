@@ -13,7 +13,7 @@
 // Shared declarations for render method submission globals.
 extern "C" {
 extern long g_render_method_submit_cached_definition_index;
-extern const s_global_shader_parameter k_global_shader_parameters[49];
+extern const s_extern_description k_global_shader_parameters[49];
 extern const long k_mesh_part_type_entry_points[];
 extern float g_render_method_submit_loop_phase;
 extern long g_render_method_submit_loop_phase_tick;

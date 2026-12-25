@@ -148,8 +148,8 @@ struct s_rmtr_definition
     bool single_material;
 };
 
-struct s_structure_bsp_entry_fraction {
-    float fraction;
+struct s_structure_bounds_collision_result {
+    float t;
     long structure_bsp_index;
 };
 
@@ -166,7 +166,7 @@ struct s_structure_bsp_entry_fraction {
 // @address 0xaf170 test_object
 // @address 0xca7a8 ?build_collision_result_from_bsp_result@@YAXPAUcollision_result@@PBUcollision_bsp_test_vector_result@@PBUreal_matrix4x3@@@Z
 // @address 0xf3790 ?collision_compute_object_cull_flags@@YAGJ@Z
-// @address 0x29c358 ?collisions_compare_floats@@YAHPBM0@Z
+// @address 0x29c358 ?collision_structure_bounds_sort_proc@@YAHPBM0@Z
 // @address 0x29e208 ?collision_structure_ground_plane_process_surfaces@@YAJPBUcollision_bsp_test_sphere_result@@PBUreal_matrix4x3@@PBUcollision_bsp@@PBTreal_point3d@@PBTreal_vector3d@@JJPAUreal_plane3d@@@Z
 // @address 0x29bda0 object_test_point_internal
 // @address 0x29c388 ?collision_test_cluster@@YA_NPBUstructure_context@@Us_cluster_reference@@Us_collision_test_flags@@KPBTreal_point3d@@PBTreal_vector3d@@JJJPAUcollision_result@@@Z
@@ -497,7 +497,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
             result->bsp = bsp;
             const c_global_material_type *material = (short)bsp_result.material_index != -1
                 ? &TAG_BLOCK_GET_ELEMENT(&context->structure_bsp->collision_materials, (short)bsp_result.material_index,
-                      const s_collision_material)->global_material
+                      const structure_collision_material)->runtime_global_material_type
                 : &k_global_material_type_invalid;
             result->global_material_type = *material;
             result->fog_plane_index = -1;
@@ -649,7 +649,7 @@ extern "C" bool object_test_point_internal(long object_index, bool early_rejecti
 }
 
 // 0x28aea8
-int collisions_compare_floats(const float *a, const float *b)
+int collision_structure_bounds_sort_proc(const float *a, const float *b)
 {
     int result = 0;
     if (*a > *b)
@@ -890,12 +890,12 @@ static __forceinline const collision_bsp *collisions_global_bsp_get(long structu
 
 static __forceinline const collision_bsp *collisions_model_bsp_get(const collision_model_instance *instance, unsigned long reference)
 {
-    const s_collision_model_region *region =
-        &((const s_collision_model_region *)instance->collision_model->regions.address)[(reference >> 24) & 255];
+    const collision_model_region *region =
+        &((const collision_model_region *)instance->collision_model->regions.address)[(reference >> 24) & 255];
     const collision_model_permutation *permutation =
         &((const collision_model_permutation *)region->permutations.address)[(reference >> 16) & 255];
-    const s_collision_model_bsp *bsp =
-        &((const s_collision_model_bsp *)permutation->bsps.address)[(reference >> 8) & 255];
+    const collision_model_bsp *bsp =
+        &((const collision_model_bsp *)permutation->bsps.address)[(reference >> 8) & 255];
     return &bsp->bsp;
 }
 
@@ -940,10 +940,10 @@ inline bool get_bsp_from_collision_result(
 
 
 
-static __forceinline const s_collision_material *collisions_structure_material_get(long structure_bsp_index, short material_index)
+static __forceinline const structure_collision_material *collisions_structure_material_get(long structure_bsp_index, short material_index)
 {
     return TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get(structure_bsp_index)->collision_materials, material_index,
-        const s_collision_material);
+        const structure_collision_material);
 }
 
 // @address 0x116688 collision_calculate_structure_global_material_type
@@ -954,9 +954,9 @@ extern "C" c_global_material_type collision_calculate_structure_global_material_
     c_global_material_type material_type = k_global_material_type_invalid;
     const collision_surface *surface = &((const collision_surface *)structure_bsp_tag->surfaces.address)[surface_index];
     if ((unsigned short)surface->material_index != 0xffff) {
-        const s_collision_material *material = collisions_structure_material_get(structure_bsp_index,
+        const structure_collision_material *material = collisions_structure_material_get(structure_bsp_index,
             (unsigned short)surface->material_index);
-        material_type = collisions_structure_material_get(structure_bsp_index, (unsigned short)surface->material_index)->global_material;
+        material_type = collisions_structure_material_get(structure_bsp_index, (unsigned short)surface->material_index)->runtime_global_material_type;
         if (material->render_method.index != -1 && tag_get_group_tag(material->render_method.index) == 'rmtr') {
             const s_rmtr_definition *definition =
                 (const s_rmtr_definition *)tag_get('rmtr', material->render_method.index);
@@ -1221,7 +1221,7 @@ short collision_move_point(const real_point3d *old_position, const real_vector3d
             collisions_project_point_onto_plane(&position, &clip_plane, &clipped_position);
             if (clip_count > 0) {
                 if (dot_product3d(&clipped_velocity, &collisions[clips[0]].plane.normal) < -0.0001f &&
-                    planes_try_and_get_intersection_line(&collisions[new_clips[0]].plane, &collisions[clips[0]].plane,
+                    line_from_planes3d(&collisions[new_clips[0]].plane, &collisions[clips[0]].plane,
                         &clip_line_point, &clip_line_vector)) {
                     new_clip_count = 2;
                     new_clips[1] = clips[0];
@@ -1229,7 +1229,7 @@ short collision_move_point(const real_point3d *old_position, const real_vector3d
                     collisions_project_point_onto_line(&position, &clip_line_point, &clip_line_vector, &clipped_position);
                     if (clip_count > 1 &&
                         dot_product3d(&clipped_velocity, &collisions[clips[1]].plane.normal) < -0.0001f &&
-                        planes_try_and_get_intersection_point(&collisions[new_clips[0]].plane, &collisions[new_clips[1]].plane,
+                        point_from_planes3d(&collisions[new_clips[0]].plane, &collisions[new_clips[1]].plane,
                             &collisions[clips[1]].plane, &clip_point))
                         {
                         new_clip_count = 3;
@@ -1239,7 +1239,7 @@ short collision_move_point(const real_point3d *old_position, const real_vector3d
                     }
                 } else if (clip_count > 1 &&
                     dot_product3d(&clipped_velocity, &collisions[clips[1]].plane.normal) < -0.0001f &&
-                    planes_try_and_get_intersection_line(&collisions[new_clips[0]].plane, &collisions[clips[1]].plane,
+                    line_from_planes3d(&collisions[new_clips[0]].plane, &collisions[clips[1]].plane,
                         &clip_line_point, &clip_line_vector)) {
                     new_clip_count = 2;
                     new_clips[1] = clips[1];
@@ -1939,7 +1939,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
     bool hit = false;
     long entry_count = 0;
     float fraction = 1.0f;
-    c_static_array<s_structure_bsp_entry_fraction, 16> entries;
+    c_static_array<s_structure_bounds_collision_result, 16> entries;
 #if defined(__clang__) && defined(HALO3_64BIT)
     // Traversal appends leaf indices and writes hit fields on success. Only
     // the leaf count can be inspected for a BSP skipped by the first pass.
@@ -1962,17 +1962,17 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
             bsp_results[structure_bsp_index].leaf_count = 0;
 #endif
             entries[entry_count].structure_bsp_index = structure_bsp_index;
-            if (collision_test_rectangle3d(&bounds, point, vector, fraction, &entries[entry_count].fraction, &maximum))
+            if (collision_test_rectangle3d(&bounds, point, vector, fraction, &entries[entry_count].t, &maximum))
                 entry_count++;
         }
     }
-    qsort(&entries[0], entry_count, sizeof(s_structure_bsp_entry_fraction), (int (__cdecl *)(const void *, const void *))collisions_compare_floats);
+    qsort(&entries[0], entry_count, sizeof(s_structure_bounds_collision_result), (int (__cdecl *)(const void *, const void *))collision_structure_bounds_sort_proc);
 
     long entry_index;
     for (entry_index = 0; !(hit && collision_flag_test(flags.collision_flags, 16)) && entry_index < entry_count; entry_index++) {
-        s_structure_bsp_entry_fraction *entry = &entries[entry_index];
+        s_structure_bounds_collision_result *entry = &entries[entry_index];
         long structure_bsp_index = entry->structure_bsp_index;
-        if (fraction >= entry->fraction) {
+        if (fraction >= entry->t) {
             collision_bsp_test_vector_result *bsp_result = &bsp_results[structure_bsp_index];
             const structure_bsp *structure_bsp = global_structure_bsp_get(structure_bsp_index);
             const collision_bsp *bsp = collisions_global_bsp_get(structure_bsp_index);
@@ -1987,7 +1987,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
                     collision->bsp = bsp;
                     const c_global_material_type *material = (short)bsp_results[structure_bsp_index].material_index != -1
                         ? &TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_materials,
-                              (short)bsp_results[structure_bsp_index].material_index, const s_collision_material)->global_material
+                              (short)bsp_results[structure_bsp_index].material_index, const structure_collision_material)->runtime_global_material_type
                         : &k_global_material_type_invalid;
                     collision->global_material_type = *material;
                     collision->fog_plane_index = -1;
@@ -2008,9 +2008,9 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
     }
 
     for (entry_index = 0; !(hit && collision_flag_test(flags.collision_flags, 16)) && entry_index < entry_count; entry_index++) {
-        s_structure_bsp_entry_fraction *entry = &entries[entry_index];
+        s_structure_bounds_collision_result *entry = &entries[entry_index];
         long structure_bsp_index = entry->structure_bsp_index;
-        if (fraction >= entry->fraction) {
+        if (fraction >= entry->t) {
             const long leaf_count = bsp_results[structure_bsp_index].leaf_count;
             if (leaf_count > 0 &&
                 (collision_flag_test(flags.collision_flags, 1) || collision_flag_test(flags.collision_flags, 3)

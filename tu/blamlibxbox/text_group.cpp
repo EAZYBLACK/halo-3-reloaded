@@ -20,9 +20,9 @@
 #include "cache/cache_files.h"
 #include "cache/security_functions.h"
 class c_language_pack;
-struct s_string_definition;
-static __forceinline bool language_pack_get_string(c_language_pack *, long, s_string_definition *, long, c_static_wchar_string<256> *);
-static __forceinline bool language_pack_get_string_1024(c_language_pack *, long, s_string_definition *, long, c_static_wchar_string<1024> *);
+struct s_multilingual_unicode_string_list_group_header;
+static __forceinline bool language_pack_get_string(c_language_pack *, long, s_multilingual_unicode_string_list_group_header *, long, c_static_wchar_string<256> *);
+static __forceinline bool language_pack_get_string_1024(c_language_pack *, long, s_multilingual_unicode_string_list_group_header *, long, c_static_wchar_string<1024> *);
 #include "text/text_group.h"
 #include "cseries/cseries.h"
 #include "cseries/language.h"
@@ -50,11 +50,11 @@ static __forceinline bool language_pack_test_string(c_language_pack *pack, long 
     return result;
 }
 static __forceinline bool language_pack_get_string(c_language_pack *pack, long string_id,
-    s_string_definition *definition, long language, c_static_wchar_string<256> *string)
+    s_multilingual_unicode_string_list_group_header *definition, long language, c_static_wchar_string<256> *string)
 {
     bool result = false;
     if (pack->m_data_loaded) {
-        const utf8 *string_utf8 = pack->get_string_utf8(string_id, definition->languages[language].offset, definition->languages[language].length);
+        const utf8 *string_utf8 = pack->get_string_utf8(string_id, definition->language_pack_offsets[language].offset, definition->language_pack_offsets[language].length);
         if (string_utf8) {
             wchar_t buffer[256];
             utf8_string_to_wchar_string(string_utf8, buffer, 256, NULL);
@@ -65,11 +65,11 @@ static __forceinline bool language_pack_get_string(c_language_pack *pack, long s
     return result;
 }
 static __forceinline bool language_pack_get_string_1024(c_language_pack *pack, long string_id,
-    s_string_definition *definition, long language, c_static_wchar_string<1024> *string)
+    s_multilingual_unicode_string_list_group_header *definition, long language, c_static_wchar_string<1024> *string)
 {
     bool result = false;
     if (pack->m_data_loaded) {
-        const utf8 *string_utf8 = pack->get_string_utf8(string_id, definition->languages[language].offset, definition->languages[language].length);
+        const utf8 *string_utf8 = pack->get_string_utf8(string_id, definition->language_pack_offsets[language].offset, definition->language_pack_offsets[language].length);
         if (string_utf8) {
             wchar_t buffer[1024];
             utf8_string_to_wchar_string(string_utf8, buffer, 1024, NULL);
@@ -122,9 +122,9 @@ extern "C" bool multilingual_unicode_string_list_test_string(long tag_index, lon
     if (tag_index != -1) {
         long language = get_current_language();
         if (language == g_active_language_pack) {
-            s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
-            long offset = definition->languages[language].offset;
-            long length = definition->languages[language].length;
+            s_multilingual_unicode_string_list_group_header *definition = TAG_GET('unic', s_multilingual_unicode_string_list_group_header, tag_index);
+            long offset = definition->language_pack_offsets[language].offset;
+            long length = definition->language_pack_offsets[language].length;
             c_language_pack *pack = &global_game_globals->language_packs[language];
             result = language_pack_test_string(pack, string_id, offset, length);
         }
@@ -142,7 +142,7 @@ bool string_list_get_normal_string_by_language(long tag_index, long string, long
     bool result = false;
     if (tag_index != -1 && language == g_active_language_pack) {
         c_language_pack *pack = &global_game_globals->language_packs[language];
-        s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
+        s_multilingual_unicode_string_list_group_header *definition = TAG_GET('unic', s_multilingual_unicode_string_list_group_header, tag_index);
         result = language_pack_get_string(pack, string, definition, language, buffer);
     }
     return result;
@@ -158,7 +158,7 @@ bool string_list_get_interface_string_by_language(long tag_index, long string, l
     bool result = false;
     if (tag_index != -1 && language == g_active_language_pack) {
         c_language_pack *pack = &global_game_globals->language_packs[language];
-        s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
+        s_multilingual_unicode_string_list_group_header *definition = TAG_GET('unic', s_multilingual_unicode_string_list_group_header, tag_index);
         result = language_pack_get_string_1024(pack, string, definition, language, buffer);
     }
     return result;
@@ -170,11 +170,11 @@ bool string_list_get_string(long tag_index, long string, wchar_t *buffer, long b
     bool result = false;
     if (tag_index != -1 && language == g_active_language_pack) {
         c_language_pack *pack = &global_game_globals->language_packs[language];
-        s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
+        s_multilingual_unicode_string_list_group_header *definition = TAG_GET('unic', s_multilingual_unicode_string_list_group_header, tag_index);
         bool success = false;
         if (pack->m_data_loaded) {
-            const utf8 *string_utf8 = pack->get_string_utf8(string, definition->languages[language].offset,
-                definition->languages[language].length);
+            const utf8 *string_utf8 = pack->get_string_utf8(string, definition->language_pack_offsets[language].offset,
+                definition->language_pack_offsets[language].length);
             if (string_utf8) {
                 utf8_string_to_wchar_string(string_utf8, buffer, 256, NULL);
                 success = true;

@@ -65,10 +65,10 @@ extern "C" void chud_compute_follower_value_2d(s_cortana_effect_3d *follower, un
     real_point3d *secondary);
 
 class c_chud_state_allocator;
-struct s_chud_cinematic_strip_tuning;
+struct s_tentacle_config;
 
 extern "C" c_chud_state_allocator g_cortana_globals_allocator;
-extern "C" s_chud_cinematic_strip_tuning g_tentacle_config;
+extern "C" s_tentacle_config g_tentacle_config;
 extern bool chud_cortana_debug;
 extern "C" bool chud_debug_metagame;
 extern "C" long g_chud_debug_medal_counter;

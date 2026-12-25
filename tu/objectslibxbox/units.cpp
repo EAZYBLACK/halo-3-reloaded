@@ -200,7 +200,7 @@ struct s_game_sound_deterministic_permutation;
 // @address 0x33f870 ?unit_test_pickup_with_mode@@YA_NJPBUunit_weapon_pickup_result@@W4e_weapon_addition_method@@PAF@Z
 // @address 0x344398 ?unit_get_all_seats_internal@@YAXJPAUunit_seat_source@@PAFFE@Z
 // @address 0x33d988 ?unit_seat_test_flag@@YA_NJFW4e_unit_seat_flags@@@Z
-// @address 0x3690f0 unit_dialogue_set_variant
+// @address 0x3690f0 unit_dialogue_setup
 // @address 0xaa0a0 ?unit_get_active_primary_weapon@@YAJJPAJ@Z
 // @address 0x21d7d0 ?set_wchar@?$c_static_string@$0CA@@@QAAXPB_W@Z
 // @address 0x33adc0 ?unit_get_current_seat@@YAPAUunit_seat@@J@Z
@@ -232,7 +232,7 @@ struct s_game_sound_deterministic_permutation;
 // This unit reads the shield-stun value following the 0x44-byte scoring definition.
 struct s_emp_stun_globals
 {
-    s_campaign_metagame_definition scoring;
+    s_campaign_metagame_globals scoring;
     float shield_stun_time;
 };
 typedef char emp_stun_shield_stun_offset[(offsetof(s_emp_stun_globals, shield_stun_time) == 0x44) ? 1 : -1];
@@ -1124,7 +1124,7 @@ inline bool limit3d(real_vector3d *vector, float maximum)
 typedef bool (*units_limit_function)(real_vector3d *, float);
 units_limit_function units_limit_odr_use() { return &limit3d; }
 
-typedef char units_equipment_invincibility_offset[(offsetof(s_equipment_definition,
+typedef char units_equipment_invincibility_offset[(offsetof(equipment_definition,
     equipment_types) + 7 * sizeof(s_tag_block) == 0x218) ? 1 : -1];
 
 c_global_material_type unit_override_damage_info_material_type(long object_index, c_global_material_type material_type)
@@ -1136,7 +1136,7 @@ c_global_material_type unit_override_damage_info_material_type(long object_index
    if (equipment_index != -1) {
     short override_index = -1;
     bool overridden = false;
-    s_equipment_definition *definition = (s_equipment_definition *)tag_get(0, unit_get(equipment_index)->object.definition_index);
+    equipment_definition *definition = (equipment_definition *)tag_get(0, unit_get(equipment_index)->object.definition_index);
     if (definition->equipment_types[7].count != 0 && !(equipment_active_fraction(equipment_index) == 0.0f)) {
      overridden = true;
      override_index = ((s_equipment_type_invincibility *)definition->equipment_types[7].address)->invincibility_material_type.m_index;
@@ -1184,14 +1184,14 @@ float unit_get_zoom_magnification(long unit_index, short zoom_level)
             weapon_flag = FLAG_TEST(definition->flags, 16);
         }
         if (!weapon_flag) {
-            s_player_information_definition *information = (s_player_information_definition *)tag_block_get_element_with_size(
-                &((s_game_globals *)global_game_globals)->player_information, 0, sizeof(s_player_information_definition));
+            s_game_globals_player_information *information = (s_game_globals_player_information *)tag_block_get_element_with_size(
+                &((s_game_globals *)global_game_globals)->player_information, 0, sizeof(s_game_globals_player_information));
             if (zoom_level != NONE) {
                 float fraction;
-                if (information->zoom_level_count == 1)
+                if (information->binoculars_zoom_level_count == 1)
                     fraction = 1.0f;
                 else
-                    fraction = (float)zoom_level / (float)(information->zoom_level_count - 1);
+                    fraction = (float)zoom_level / (float)(information->binoculars_zoom_level_count - 1);
                 magnification = information->binoculars_zoom_level_min + fraction * (information->binoculars_zoom_level_max - information->binoculars_zoom_level_min);
             }
         }
@@ -1698,9 +1698,9 @@ short unit_rotate_zoom_level(long unit_index, short zoom_level)
         result = weapon_rotate_zoom_level(weapon_index, zoom_level);
     else if (!weapon_flag)
     {
-        s_player_information_definition *information = (s_player_information_definition *)tag_block_get_element_with_size(
-            &((s_game_globals *)global_game_globals)->player_information, 0, sizeof(s_player_information_definition));
-        if (information->zoom_level_count > 0 && zoom_level + 1 < information->zoom_level_count)
+        s_game_globals_player_information *information = (s_game_globals_player_information *)tag_block_get_element_with_size(
+            &((s_game_globals *)global_game_globals)->player_information, 0, sizeof(s_game_globals_player_information));
+        if (information->binoculars_zoom_level_count > 0 && zoom_level + 1 < information->binoculars_zoom_level_count)
             result = (short)(zoom_level + 1);
     }
     return result;
@@ -2107,7 +2107,7 @@ static __forceinline void units_player_notify_equipment_pickup(long player_index
 {
     long user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
     if (user_index != NONE)
-        ((s_player_training_entry_data *)player_training_globals)[user_index].equipment_pickup_ticks = (signed char)game_time_globals->tick_rate;
+        ((s_player_training_user *)player_training_globals)[user_index].recent_equipment_pickup_timer = (signed char)game_time_globals->tick_rate;
 }
 void unit_add_equipment_to_inventory(long unit_index, long equipment_index)
 {
@@ -2176,8 +2176,8 @@ bool unit_test_pickup_with_mode(long unit_index, struct unit_weapon_pickup_resul
     return result;
 }
 
-// @address 0x33f980 unit_seat_acceleration_reset_history
-extern "C" void unit_seat_acceleration_reset_history(long unit_index, const real_point3d *position)
+// @address 0x33f980 unit_seat_acceleration_clear
+extern "C" void unit_seat_acceleration_clear(long unit_index, const real_point3d *position)
 {
     unit_datum *unit = unit_get(unit_index);
     unit->unit.seat_acceleration_memory[0] = *position;
@@ -2378,8 +2378,8 @@ extern "C" void unit_determine_melee_damage(long unit_index, long unit_action, l
     long *__restrict clang_damage_response_definition_index)
 {
     long parent_index = NONE;
-    s_weapon_melee_damage *first;
-    s_weapon_melee_damage *second;
+    s_melee_damage_effects *first;
+    s_melee_damage_effects *second;
     unit_datum *object = (unit_datum *)object_get(unit_index);
     signed char weapon_slot = object->unit.current_weapon_index;
     unit_definition *definition = (unit_definition *)tag_get(0, object->object.definition_index);
@@ -2428,13 +2428,13 @@ extern "C" void unit_determine_melee_damage(long unit_index, long unit_action, l
         }
         if (first)
         {
-            *damage_definition_index = first->damage.index;
-            *damage_response_definition_index = first->response.index;
+            *damage_definition_index = first->damage_effect.index;
+            *damage_response_definition_index = first->response_effect.index;
         }
         if (second)
         {
-            *clang_damage_definition_index = second->damage.index;
-            *clang_damage_response_definition_index = second->response.index;
+            *clang_damage_definition_index = second->damage_effect.index;
+            *clang_damage_response_definition_index = second->response_effect.index;
         }
         if (*damage_definition_index == NONE)
             *damage_definition_index = parent_definition->melee_damage;
@@ -2460,8 +2460,8 @@ static __forceinline signed char units_char_max(signed char a, signed char b)
 {
     return a > b ? a : b;
 }
-// @address 0x341308 unit_set_player_melee_remaining
-extern "C" void unit_set_player_melee_remaining(long unit_index, long value)
+// @address 0x341308 unit_set_player_melee_suppression
+extern "C" void unit_set_player_melee_suppression(long unit_index, long value)
 {
     long player_index = unit_get(unit_index)->unit.player_index;
     if (player_index == NONE)
@@ -2496,7 +2496,7 @@ void unit_show_weapon_from_inventory(long weapon_index, long unit_index, e_unit_
     }
     ::item_show_inventory_unattached(weapon_index, unit_index);
     unit_get(weapon_index)->unit.kind = 1;
-    object_attach_to_marker_with_type(unit_index, parent_marker, weapon_index, child_marker);
+    object_attach_to_marker(unit_index, parent_marker, weapon_index, child_marker);
     if (FLAG_TEST(((unit_definition *)tag_get(0, unit_get(unit_index)->object.definition_index))->flags, 5))
         ::object_set_hidden(weapon_index, true);
 }
@@ -2528,7 +2528,7 @@ static __forceinline void units_weapon_set_magazine_rounds(long weapon_index, sh
 {
     weapon_datum *weapon = (weapon_datum *)unit_get(weapon_index);
     struct weapon_definition *definition = (struct weapon_definition *)tag_get(0, weapon->definition_index);
-    s_weapon_magazine_definition *magazine = &definition->magazines[0];
+    weapon_magazine_definition *magazine = &definition->magazines[0];
     short loaded = units_min(units_max(rounds_loaded, 0), magazine->rounds_loaded_maximum);
     short inventory = units_min(units_max(rounds_inventory, 0), magazine->rounds_inventory_maximum);
     weapon_magazine *magazine_state = &weapon->magazines[0];
@@ -3447,7 +3447,7 @@ static __forceinline u_unit_dialogue_state *units_get_dialogue_state(unit_datum 
     return (u_unit_dialogue_state *)((char *)unit + unit->unit.speech_storage_offset);
 }
 
-void unit_dialogue_set_variant(long object_index, unsigned char alternate)
+void unit_dialogue_setup(long object_index, unsigned char alternate)
 {
     unit_datum *unit = unit_get(object_index);
     u_unit_dialogue_state *entry = units_get_dialogue_state(unit);
@@ -3833,7 +3833,7 @@ void unit_unzoom(long unit_index, bool unzoom_binoculars_only)
 void play_unit_sound(long unit_index, short sound_index)
 {
     long definition_index =
-        ((s_player_information_definition *)((s_game_globals *)global_game_globals)->player_information.address)->unit_sounds[sound_index].index;
+        ((s_game_globals_player_information *)((s_game_globals *)global_game_globals)->player_information.address)->unit_sounds[sound_index].index;
     if (definition_index != NONE) {
         c_game_sound_impulse_parameters request(definition_index, 1.0f);
         request.submit_unattached_object_sound(unit_index, 0x9d);
@@ -4197,7 +4197,7 @@ long unit_get_best_seat_entrance_animation(long unit_index, long parent_unit_ind
                     unit_vehicle_enter_animation_names[state_index], flag, 1, &seat_matrix))
             {
                 real_matrix4x3 result;
-                matrix4x3_compute_product(&marker.matrix, &seat_matrix, &result);
+                matrix4x3_multiply(&marker.matrix, &seat_matrix, &result);
                 float distance = distance_squared3d(&actor_unit->object.bounding_center, &result.position);
                 if (distance < best_distance || best == NONE)
                 {
@@ -4289,7 +4289,7 @@ static __forceinline void units_player_notify_grenade_pickup(long player_index)
 {
     long user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
     if (user_index != NONE)
-        ((s_player_training_entry_data *)player_training_globals)[user_index].grenade_pickup_ticks = (signed char)game_time_globals->tick_rate;
+        ((s_player_training_user *)player_training_globals)[user_index].recent_grenade_pickup_timer = (signed char)game_time_globals->tick_rate;
 }
 bool unit_add_grenade_to_inventory(long unit_index, long equipment_index)
 {
@@ -4627,7 +4627,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
             s_units_new_dialogue_state *dialogue = (s_units_new_dialogue_state *)((char *)unit + unit->unit.speech_storage_offset);
             dialogue->tag = NONE;
             dialogue->last_sound_index = NONE;
-            unit_dialogue_set_variant(unit_index, 0);
+            unit_dialogue_setup(unit_index, 0);
             unit->unit.looking_vector = unit->object.forward;
             unit->unit.desired_looking_vector = unit->unit.looking_vector;
             unit->unit.aiming_vector = unit->object.forward;
@@ -4864,8 +4864,8 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     if (unit->unit.player_index != NONE) {
         float response = definition->damage.stun;
         if (response > 0.0f && game_globals->options.game_mode == 2) {
-            s_player_information_definition *info = (s_player_information_definition *)tag_block_get_element_with_size(
-                &((s_game_globals *)global_game_globals)->player_information, 0, sizeof(s_player_information_definition));
+            s_game_globals_player_information *info = (s_game_globals_player_information *)tag_block_get_element_with_size(
+                &((s_game_globals *)global_game_globals)->player_information, 0, sizeof(s_game_globals_player_information));
             float scale = result_data->scale;
             float stun_increment = scale * response;
             float maximum_stun = definition->damage.maximum_stun * scale;
@@ -4881,8 +4881,8 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
                     unit->unit.movement_stun = maximum_stun;
             }
             short a = (short)game_seconds_to_ticks_round(definition->damage.stun_time);
-            short b = (short)game_seconds_to_ticks_round(info->stun_penalty_minimum_time);
-            short c = (short)game_seconds_to_ticks_round(info->stun_penalty_maximum_time);
+            short b = (short)game_seconds_to_ticks_round(info->minimum_stun_time);
+            short c = (short)game_seconds_to_ticks_round(info->maximum_stun_time);
             if (unit->unit.movement_stun_ticks < b)
                 unit->unit.movement_stun_ticks = b;
             unit->unit.movement_stun_ticks += a;
@@ -5038,7 +5038,7 @@ extern "C" void unit_resolve_melee_attack(long unit_index, long damage_definitio
         action->player_melee_resolved = 1;
         action->last_player_melee_resolved_time = game_time_get();
         long melee_type = action->player_melee_state;
-        unit_set_player_melee_remaining(target_index, units_max(0, action->player_melee_end_tick - action->player_melee_tick));
+        unit_set_player_melee_suppression(target_index, units_max(0, action->player_melee_end_tick - action->player_melee_tick));
         long target_damage_effect_index;
         long target_unknown;
         long target_clang_effect_index;
@@ -5231,13 +5231,13 @@ void unit_seat_acceleration_update(long unit_index)
         unit_seat_acceleration *p = (unit_seat_acceleration *)&parameters;
         long cursor = unit->unit.seat_acceleration_memory_index;
         if (unit->unit.m_unit_flags.test(_unit_acceleration_clear_bit)) {
-            unit_seat_acceleration_reset_history(unit_index, &matrix.position);
+            unit_seat_acceleration_clear(unit_index, &matrix.position);
             unit->unit.m_unit_flags.set(_unit_acceleration_clear_bit, false);
         }
         game_globals_storage *game = game_globals;
         if (game->options.game_mode == 2 && unit->unit.seat_acceleration_reset_from_warping_time != -1
             && game_time_globals->time-unit->unit.seat_acceleration_reset_from_warping_time <= 30)
-            unit_seat_acceleration_reset_history(unit_index, &matrix.position);
+            unit_seat_acceleration_clear(unit_index, &matrix.position);
         const real_point3d *old = &unit->unit.seat_acceleration_memory[cursor];
         const real_point3d *middle = &unit->unit.seat_acceleration_memory[(cursor+3)%6];
         const real_point3d *current = &matrix.position;
@@ -5851,8 +5851,8 @@ static __forceinline long units_weapon_update_grenade_sound_index(s_chud_globals
         return NONE;
     if ((unsigned long)grenade_index > 3 || !chud)
         return NONE;
-    chud_table_row *skin = &chud->skins[chud_get_active_skin_index(user_index)];
-    return skin->grenade_pickup_sounds[grenade_index].index;
+    s_chud_skin_info *skin = &chud->skins[chud_get_active_skin_index(user_index)];
+    return skin->grenade_switch_sounds[grenade_index].index;
 }
 static __forceinline bool units_weapon_update_positive(signed char ticks)
 {
@@ -5890,12 +5890,12 @@ static __forceinline void units_weapon_update_zoom_sound(long unit_index, unit_d
         if (representation < globals->player_representation.count())
         {
             s_game_globals_player_representation *player_representation = &globals->player_representation[representation];
-            s_player_information_definition *information = (s_player_information_definition *)globals->player_information.address;
+            s_game_globals_player_information *information = (s_game_globals_player_information *)globals->player_information.address;
             if (unit->unit.zoom_level == NONE)
                 sound_index = player_representation->binoculars_zoom_out_sound.index;
             else
                 sound_index = player_representation->binoculars_zoom_in_sound.index;
-            zoom_level_count = information->zoom_level_count;
+            zoom_level_count = information->binoculars_zoom_level_count;
         }
         else
             return;
@@ -6635,9 +6635,9 @@ extern "C" void biped_fix_position_to_pill(long biped_index, real_point3d *posit
     if (flag_test(component->m_flags, 8L) || component->m_rigid_bodies.getSize() <= 0 || !(component->m_rigid_bodies[0].m_flags & 2))
         return;
     const void *first_shape = physics->pills.count ? (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->pills, 0,
-        physics_capsule_record)->shape : (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->spheres, 0, physics_sphere_record)->shape;
+        s_physics_model_pill)->pill_shape : (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->spheres, 0, s_physics_model_sphere)->convex_translate_shape;
     const void *second_shape = physics->pills.count ? (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->pills, 1,
-        physics_capsule_record)->shape : (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->spheres, 1, physics_sphere_record)->shape;
+        s_physics_model_pill)->pill_shape : (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->spheres, 1, s_physics_model_sphere)->convex_translate_shape;
     float radius = physics->collision_radius;
     float upper = 3.4028234663852886e38f;
     float lower = -3.4028234663852886e38f;
@@ -6932,7 +6932,7 @@ bool unit_fix_position(long unit_index, long line_of_site_object_index, real_poi
             bool reset_on_exit = false;
             if (unit->object.havok_component_index == NONE)
             {
-                object_rebuild_havok(unit_index);
+                havok_object_activate(unit_index);
                 reset_on_exit = true;
             }
             if (unit->object.havok_component_index != NONE)
@@ -7691,8 +7691,8 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_additio
             : false;
         for (long magazine_index = 0; magazine_index < weapon_definition->magazines.count(); magazine_index++)
         {
-            s_weapon_magazine_definition *magazine = (s_weapon_magazine_definition *)tag_block_get_element_with_size(
-                &weapon_definition->magazines, magazine_index, sizeof(s_weapon_magazine_definition));
+            weapon_magazine_definition *magazine = (weapon_magazine_definition *)tag_block_get_element_with_size(
+                &weapon_definition->magazines, magazine_index, sizeof(weapon_magazine_definition));
             if (magazine->rounds_total_maximum > 0)
             {
                 if (!infinite_ammo && weapon->magazines[magazine_index].rounds_loaded == 0
@@ -8079,7 +8079,7 @@ void unit_toss_item(long unit_index, long item_index, long drop_marker, float to
     object_marker marker;
     if (drop_marker == NONE || drop_marker == 0)
         drop_marker = internal_object_get_markers_by_string_id(unit_index, 37, &marker, 1, false) ? 37 : 820;
-    object_attach_to_marker_with_type(unit_index, drop_marker, item_index, 0);
+    object_attach_to_marker(unit_index, drop_marker, item_index, 0);
     object_detach(item_index);
     if (toss_randomly && (bool)((unit->object.damage_flags >> 2) & 1) && ((1 << item->object.object_type) & 4))
         item_index = weapon_respond_to_drop(item_index);

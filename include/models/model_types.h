@@ -6,7 +6,7 @@
 #include "math/real_math_types.h"
 #include "animations/animation_codec_flags.h"
 
-struct s_model_region_permutation
+struct s_model_permutation
 {
     long name;
     unsigned char flags;
@@ -46,13 +46,13 @@ typedef char model_object_data_size[(sizeof(s_model_object_data) == 0x14) ? 1 : 
 typedef char model_object_data_radius_offset[(offsetof(s_model_object_data, radius) == 0x10) ? 1 : -1];
 
 // Shadow-capsule element of s_model_definition.model_occlusion_spheres: a marker-to-marker axis plus radius.
-struct s_model_shadow_capsule
+struct s_model_occlusion_sphere
 {
-    long start_marker_name, start_marker_index;
-    long end_marker_name, end_marker_index;
+    long marker_one_name, marker_one_index;
+    long marker_two_name, marker_two_index;
     float radius;
 };
-typedef char model_shadow_capsule_size[(sizeof(s_model_shadow_capsule) == 0x14) ? 1 : -1];
+typedef char model_shadow_capsule_size[(sizeof(s_model_occlusion_sphere) == 0x14) ? 1 : -1];
 
 struct s_model_definition
 {
@@ -133,8 +133,8 @@ typedef char model_level_of_detail_offset[(offsetof(s_model_definition, level_of
 typedef char model_level_of_detail_shadow_offset[(offsetof(s_model_definition, level_of_detail.cutoff_distance) == 0x4c) ? 1 : -1];
 typedef char model_level_of_detail_lod_offset[(offsetof(s_model_definition, level_of_detail.instance_max_draw_distance) == 0x50) ? 1 : -1];
 typedef char model_collision_offset[(offsetof(s_model_definition, collision_model_index) == 0x1c) ? 1 : -1];
-typedef char model_collision_permutation_offset[(offsetof(s_model_region_permutation, collision_permutation_index) == 5) ? 1 : -1];
-typedef char model_permutation_size[(sizeof(s_model_region_permutation) == 8) ? 1 : -1];
+typedef char model_collision_permutation_offset[(offsetof(s_model_permutation, collision_permutation_index) == 5) ? 1 : -1];
+typedef char model_permutation_size[(sizeof(s_model_permutation) == 8) ? 1 : -1];
 typedef char model_region_size[(sizeof(void *) != 4 || sizeof(s_model_region) == 0x14) ? 1 : -1];
 typedef char model_physics_offset[(offsetof(s_model_definition, physics_model_index) == 0x3c) ? 1 : -1];
 typedef char model_render_offset[(offsetof(s_model_definition, render_model_index) == 0x0c) ? 1 : -1];

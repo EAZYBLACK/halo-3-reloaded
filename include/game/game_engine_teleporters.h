@@ -18,7 +18,7 @@ extern "C" unsigned char teleporter_has_object_inside_boundary_area(c_teleporter
 extern "C" bool attach_biped_to_player(long player_index);
 extern "C" void teleporter_area_update_players(c_teleporter_area *area);
 class c_teleporter_area * teleporter_try_and_get_random_available_receiver(class c_teleporter_area * sender, long object_index, long * blocked_ticks);
-extern "C" bool teleporter_has_receiver_on_channel(c_teleporter_area *area);
+extern "C" bool teleporter_sender_has_connected_receiver(c_teleporter_area *area);
 bool teleporter_can_pass_object(c_teleporter_area *teleporter, long teleported_object_index);
 extern "C" void teleporter_get_teleport_destination_position(c_teleporter_area *sender, c_teleporter_area *receiver, long teleported_object_index, real_point3d *result);
 extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_teleporter_area *receiver, long teleported_object_index);

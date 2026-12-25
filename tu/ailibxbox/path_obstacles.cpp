@@ -66,7 +66,7 @@ struct effect_location_iterator {
     const effect_datum *effect;
     long next_index;
     __forceinline const effect_location_datum *next() {
-        long index = effect_location_find_next_of_type(effect, next_index, 3);
+        long index = effect_location_get_next_valid_index(effect, next_index, 3);
         if (index == -1)
             return 0;
         const effect_location_datum *location = &((effect_location_datum *)g_effect_location_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(index)];
@@ -773,14 +773,14 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                     last_point.z = goal.z;
                     inverse_project_point3d(&last_point, projection, projection_sign, &previous_point.m_point);
                     previous_point.location[0] = reference_frame;
-                    previous_sector = last->sector;
+                    previous_sector = last->sector_ref;
                 }
                 short node_index = path->goal_step_index;
                 while (node_index != 0)
                 {
                     path_step *step = &steps[step_count++];
                     obstacle_node *node = path_obstacles_get_step(path, node_index);
-                    step->sector_ref = node->sector;
+                    step->sector_ref = node->sector_ref;
                     step->type = -1;
                     step->hint_ref.clear();
                     step->flags = 0;

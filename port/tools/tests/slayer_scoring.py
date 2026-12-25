@@ -16,8 +16,8 @@ FUNCTIONS = {
         "c_game_engine::team_is_enemy", "c_game_engine::recompute_team_score",
     ),
     "blamlibxbox/game_engine.cpp": (
-        "game_engine_adjust_team_score", "game_engine_adjust_player_score",
-        "game_engine_adjust_team_score_for_composition", "game_engine_get_scores_player_score",
+        "game_engine_recompute_team_score", "game_engine_adjust_player_score",
+        "game_engine_adjust_team_score_for_composition", "game_engine_get_team_score_for_display",
         "game_engine_get_player_score_for_display", "game_engine_player_is_out_of_lives",
         "game_engine_use_final_scores", "game_engine_get_player_place", "game_engine_get_team_place",
         "game_engine_team_activity_valid", "game_team_out_of_range", "team_is_ever_active",

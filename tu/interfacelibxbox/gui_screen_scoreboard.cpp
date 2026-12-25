@@ -1253,7 +1253,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
                     player->unit_index == -1 &&
                     game_in_progress() &&
                     !scoreboard_game_is_finished() &&
-                    !simulation_is_pending_start() &&
+                    !simulation_starting_up() &&
                     game_engine_in_round();
                 long player_index = iterator.get_index();
                 if (include_score) {
@@ -1335,8 +1335,8 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
                     long team_round_score = 0;
                     if (scoreboard_team_is_ever_active(team_index)) {
                         team_place = game_engine_get_team_place(team_index);
-                        team_score = game_engine_get_scores_player_score(team_index, true);
-                        team_round_score = game_engine_get_scores_player_score(team_index, false);
+                        team_score = game_engine_get_team_score_for_display(team_index, true);
+                        team_round_score = game_engine_get_team_score_for_display(team_index, false);
                     }
                     game_engine_get_place_string(team_place, &place_string);
                     game_engine_get_score_string(team_score, &score_string);

@@ -471,7 +471,7 @@ void phys_bvh_stream_agent::process_collision(const phys_collision_proxy &agent_
     if (prepare_ok == PHYS_SUCCESS) {
         int bvh_hit_count = hit_key_list.getSize();
         int sector_count = m_agent_track.m_track_sectors.m_size;
-        if (((bvh_hit_count / 4) + 1 - sector_count) * 512 > havok_get_available_memory()) {
+        if (((bvh_hit_count / 4) + 1 - sector_count) * 512 > havok_available_memory_get()) {
             phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
         } else {
             phys_algorithm::quick_sort(hit_key_list.begin(), hit_key_list.getSize());

@@ -692,8 +692,8 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                                 {
                                     real_matrix4x3 inverse;
                                     matrix4x3_inverse(&initial, &inverse);
-                                    matrix4x3_compute_product(&current, &inverse, &initial);
-                                    matrix4x3_compute_product(&desired, &initial, &desired);
+                                    matrix4x3_multiply(&current, &inverse, &initial);
+                                    matrix4x3_multiply(&desired, &initial, &desired);
                                 }
                             }
                             animated = true;
@@ -821,8 +821,8 @@ static __forceinline _device_datum *devices_touched_object_get(long object_index
 static __forceinline void devices_control_touched(long control_index, long unit_index)
 {
     _device_datum *control = devices_touched_object_get(control_index);
-    s_control_definition *definition = (s_control_definition *)tag_get(0, control->definition);
-    if (definition->triggers_when == 0)
+    control_definition *definition = (control_definition *)tag_get(0, control->definition);
+    if (definition->trigger == 0)
         control_toggle(control_index);
 }
 static __forceinline bool devices_terminal_allow_interaction(long terminal_index)
@@ -914,9 +914,9 @@ bool device_allow_interaction(long device_index, const real_point3d *point, cons
 }
 
 
-static __forceinline s_scenario_zone_set_visibility *devices_portal_zones_get()
+static __forceinline s_scenario_zone_set_pvs *devices_portal_zones_get()
 {
-    return (s_scenario_zone_set_visibility *)global_scenario->zone_set_pvs.address;
+    return (s_scenario_zone_set_pvs *)global_scenario->zone_set_pvs.address;
 }
 static __forceinline s_scenario_zone_set *devices_portal_sets_get()
 {
@@ -927,7 +927,7 @@ static __forceinline s_portal_reference devices_door_portal_reference_get(long z
     s_portal_reference result;
     short bsp_part = (short)(bsp_index << 10);
     const s_scenario_bsp_machine_door_mapping *mappings = (const s_scenario_bsp_machine_door_mapping *)
-        devices_portal_zones_get()[devices_portal_sets_get()[zone_set_index].zone_set_pvs_index].machine_door_mappings.address;
+        devices_portal_zones_get()[devices_portal_sets_get()[zone_set_index].zone_set_pvs_index].structure_portal_device_mapping_block.address;
     result.value = (short)((((const short *)mappings[bsp_index].machine_door_portal_references.address)[portal_index] &
                                1023) |
         bsp_part);
@@ -956,7 +956,7 @@ static __forceinline void devices_set_door_occlusion(long bsp_index, long door_i
     {
         long quantized_occlusion = quantize_real(occlusion, 0.0f, 1.0f, 16, false, false);
         long occlusion_index = game_sound_compute_group_item_offset(bsp_index, door_index);
-        g_game_sound_globals->occlusion[occlusion_index] = (short)quantized_occlusion;
+        g_game_sound_globals->portal_occlusions[occlusion_index] = (short)quantized_occlusion;
     }
 }
 
@@ -964,7 +964,7 @@ static __forceinline void devices_set_door_occlusion(long bsp_index, long door_i
 extern "C" void device_update_portals(long object_index)
 {
     _machine_datum *device = (_machine_datum *)object_header_get(object_index)->datum;
-    s_machine_definition *definition = (s_machine_definition *)tag_get(0, device->definition);
+    machine_definition *definition = (machine_definition *)tag_get(0, device->definition);
     bool active = false;
     if (device->position_group_index != -1) {
         bool present = ((device->device_flags & 0x100) != 0 &&
@@ -972,7 +972,7 @@ extern "C" void device_update_portals(long object_index)
             device->position != 0.0f;
         active = present;
     }
-    float occlusion = (definition->open_occlusion - definition->closed_occlusion) * device->position + definition->closed_occlusion;
+    float occlusion = (definition->door_occlusion_lower_bound - definition->door_occlusion_upper_bound) * device->position + definition->door_occlusion_upper_bound;
     for (long door_index = device->door_machine_first_portal_index; door_index < device->door_machine_first_portal_index + device->door_machine_portal_index_count; door_index++) {
         s_portal_reference portal = devices_door_portal_reference_get(global_zone_set_index, device->door_machine_portal_structure_bsp_index, door_index);
         devices_portal_activation_set_active(portal, active);
@@ -1049,11 +1049,11 @@ bool device_group_set_desired_value(long device_index, long device_group_index, 
         while (iterator.next()) {
             _device_datum *device = iterator.get_datum();
             long object_index = iterator.get_index();
-            s_device_definition *definition =
-                (s_device_definition *)tag_get(0, device->definition_index);
+            device_definition *definition =
+                (device_definition *)tag_get(0, device->definition_index);
             if (device->power_group_index == device_group_index) {
                 simulation_action_object_update(object_index, 0x20000);
-                device_effect_new(object_index, desired_value > 0.0f ? definition->repowered.index : definition->depowered.index);
+                device_effect_new(object_index, desired_value > 0.0f ? definition->repowered_effect.index : definition->depowered_effect.index);
                 object_wake(object_index);
             }
             if (device->position_group_index == device_group_index) {
@@ -1087,7 +1087,7 @@ static __forceinline bool devices_update_object_has_animation_manager(long objec
 bool machine_update(long machine_index)
 {
     _machine_datum *device = (_machine_datum *)object_header_get(machine_index)->datum;
-    s_control_definition *definition = (s_control_definition *)tag_get(0, device->definition_index);
+    control_definition *definition = (control_definition *)tag_get(0, device->definition_index);
     c_animation_manager *animation_manager = 0;
     bool has_animation = false;
     bool result = false;
@@ -1118,7 +1118,7 @@ bool machine_update(long machine_index)
             device->position_channel.set_frame_position_from_playback_ratio(device->position);
         device->position_velocity = 0.0f;
         float depowered_speed = definition->depowered_position_transition_time;
-        float powered_speed = definition->position_transition_time;
+        float powered_speed = definition->powered_position_transition_time;
         float speed = device->power * powered_speed + (1.0f - device->power) * depowered_speed;
         if (fabsf(speed) > devices_position_track_epsilon)
         {
@@ -1234,7 +1234,7 @@ bool device_compute_function_value(long device_index, long function, long functi
     float *out_value, bool *out_active, bool *deterministic)
 {
     _device_datum *device = (_device_datum *)object_header_get(device_index)->datum;
-    s_device_definition *definition = (s_device_definition *)tag_get(0, device->definition_index);
+    device_definition *definition = (device_definition *)tag_get(0, device->definition_index);
     bool result = true;
     float value = 0.0f;
     switch (function)
@@ -1257,8 +1257,8 @@ bool device_compute_function_value(long device_index, long function, long functi
                 if (!(device->device_flags & 32) && fabsf(device->position_track.cruise_velocity) >= 0.0001f)
                     value = fabsf(device->position_velocity) / fabsf(device->position_track.cruise_velocity);
             }
-            else if (fabsf(definition->position_transition_time) >= 0.0001f)
-                value = fabsf(device->position_velocity) / definition->position_transition_time;
+            else if (fabsf(definition->powered_position_transition_time) >= 0.0001f)
+                value = fabsf(device->position_velocity) / definition->powered_position_transition_time;
         }
         break;
     case k_device_function_unusable:

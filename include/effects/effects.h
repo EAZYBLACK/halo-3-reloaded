@@ -53,10 +53,10 @@ class c_contrail_system;
 typedef c_contrail_system s_effect_update_location;
 struct s_location;
 
-extern "C" void effect_send_render_message(const s_effect_message *message);
+extern "C" void effect_queue_message(const s_effect_message *message);
 void effects_notify_unit_user_change(long unit_index, long user_index, bool first_person);
-long effect_location_find_next_of_type(const effect_datum *effect, long location_index, short type);
-void effect_set_location_vector(long effect_index, const real_vector3d *vector);
+long effect_location_get_next_valid_index(const effect_datum *effect, long location_index, short type);
+void effect_ping_from_child_projectile(long effect_index, const real_vector3d *vector);
 void effect_update_weather_occlusion(const c_particle_system_definition *particle_system_definition);
 extern "C" int material_effect_create_effects(const long *effect_indices, const real_point3d *origin, const real_vector3d *forward,
     const real_vector3d *normal, const s_location *location, const real_plane3d *location_constraint_plane);

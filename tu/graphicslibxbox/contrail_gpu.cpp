@@ -247,12 +247,12 @@ c_rasterizer_constant_table_definition *s_gpu_global_vertex_shader<c_contrail_gp
     const s_tag_reference *source = this->shader_reference;
     s_render_method_shader_definition *render_method =
         (s_render_method_shader_definition *)((char *)global_tag_instances[(unsigned short)source->index].definition);
-    s_rasterizer_global_vertex_shader_definition *shader =
-        (s_rasterizer_global_vertex_shader_definition *)((char *)global_tag_instances[(unsigned short)render_method->shared_vertex_shader.index].definition);
+    s_global_render_method_vertex_shader *shader =
+        (s_global_render_method_vertex_shader *)((char *)global_tag_instances[(unsigned short)render_method->shared_vertex_shader.index].definition);
     s_tag_block *passes = (s_tag_block *)shader->vertex_types.address;
     s_tag_block *pass = &passes[pass_index];
-    long constant_index = ((s_global_vertex_shader_entry_point *)pass->address)->default_compiled_shader_index;
-    c_rasterizer_compiled_vertex_shader *constants = (c_rasterizer_compiled_vertex_shader *)shader->shaders.address;
+    long constant_index = ((s_global_shader_entry_point_dependency *)pass->address)->default_compiled_shader_index;
+    c_rasterizer_compiled_vertex_shader *constants = (c_rasterizer_compiled_vertex_shader *)shader->compiled_shaders.address;
     c_rasterizer_compiled_vertex_shader *constant = &constants[constant_index];
     return constant ? constant->get_constant_table() : 0;
 }
@@ -515,7 +515,7 @@ static __forceinline const c_contrail_definition *get_contrail_definition(const 
 {
     const c_contrail_location *location = datum_get<c_contrail_location>(g_contrail_location_data, contrail->m_parent_location_index);
     const c_contrail_system *system = datum_get<c_contrail_system>(g_contrail_system_data, location->m_parent_system_index);
-    const s_contrail_system_definition *system_definition = (const s_contrail_system_definition *)tag_get(0, system->definition_index);
+    const c_contrail_system_definition *system_definition = (const c_contrail_system_definition *)tag_get(0, system->definition_index);
     return &system_definition->contrails[contrail->m_definition_block_index];
 }
 // @address 0x479da8 ??$set_shader_state@Us_render_vertex_shader_constant_list@c_contrail_gpu@@@c_contrail_gpu@@ABAXPBU?$s_gpu_constant_table@Us_render_vertex_shader_constant_list@c_contrail_gpu@@@@PBVc_contrail_states@@@Z
@@ -804,12 +804,12 @@ extern "C" c_rasterizer_constant_table_definition *light_volume_gpu_get_render_c
     const s_tag_reference *source = g_light_volume_gpu_render_shader.shader_reference;
     s_render_method_shader_definition *render_method =
         (s_render_method_shader_definition *)((char *)global_tag_instances[(unsigned short)source->index].definition);
-    s_rasterizer_global_vertex_shader_definition *shared_shader =
-        (s_rasterizer_global_vertex_shader_definition *)((char *)global_tag_instances[(unsigned short)render_method->shared_vertex_shader.index].definition);
+    s_global_render_method_vertex_shader *shared_shader =
+        (s_global_render_method_vertex_shader *)((char *)global_tag_instances[(unsigned short)render_method->shared_vertex_shader.index].definition);
     s_tag_block *passes = (s_tag_block *)shared_shader->vertex_types.address;
     s_tag_block *pass = &passes[pass_index];
-    long constant_index = ((s_global_vertex_shader_entry_point *)pass->address)->default_compiled_shader_index;
-    c_rasterizer_compiled_vertex_shader *constants = (c_rasterizer_compiled_vertex_shader *)shared_shader->shaders.address;
+    long constant_index = ((s_global_shader_entry_point_dependency *)pass->address)->default_compiled_shader_index;
+    c_rasterizer_compiled_vertex_shader *constants = (c_rasterizer_compiled_vertex_shader *)shared_shader->compiled_shaders.address;
     c_rasterizer_compiled_vertex_shader *constant = &constants[constant_index];
     return constant ? constant->get_constant_table() : 0;
 }
@@ -1279,7 +1279,7 @@ void c_contrail_gpu::render(const c_contrail_states *contrail_states) const
     const c_contrail_system *system = &((c_contrail_system *)((s_data_array *)g_contrail_system_data)->data)
         [DATUM_INDEX_TO_ABSOLUTE_INDEX(location->m_parent_system_index)];
     long system_tag_index = system->definition_index;
-    const s_contrail_system_definition *system_definition = (const s_contrail_system_definition *)tag_get(0, system_tag_index);
+    const c_contrail_system_definition *system_definition = (const c_contrail_system_definition *)tag_get(0, system_tag_index);
     long definition_index = contrail->m_definition_block_index;
     const c_contrail_definition *definition = &system_definition->contrails[definition_index];
     c_rasterizer::set_vertex_stream(&c_contrail_gpu::x_overall_storage);

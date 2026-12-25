@@ -288,7 +288,7 @@ extern "C" void port_campaign_bots_tick(void)
     const long requested = port_config_campaign_bots();
     if (!bots && !requested)
         return;
-    s_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
+    s_network_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
     const long state = life_cycle->initialized ? (long)life_cycle->manager.m_current_state : (long)_life_cycle_state_none;
     if (state != _life_cycle_state_pre_game) {
         // Out of any party (the main menu): the bots go. A game starting, playing or over keeps the squad it has.
@@ -297,7 +297,7 @@ extern "C" void port_campaign_bots_tick(void)
         return;
     }
     c_network_session *squad = 0;
-    if (!network_life_cycle_try_and_get_squad_session(&squad) || squad == 0 || !squad->established())
+    if (!network_life_cycle_in_squad_session(&squad) || squad == 0 || !squad->established())
         return;
     const e_network_session_class session = squad->session_class();
     if (!requested || !squad->is_host() || network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_mode_campaign ||
@@ -396,10 +396,10 @@ static void bot_weapon_read(long definition_index, s_bot_weapon *out)
     if (wd->trigger_count > 0 && wd->triggers)
         behavior = wd->triggers[0].behavior;
     if (wd->barrel_count > 0 && wd->barrels) {
-        const s_weapon_barrel_definition &b = wd->barrels[0];
+        const weapon_barrel_definition &b = wd->barrels[0];
         float rate = b.final_rate_of_fire;
         if (rate < 0.5f)
-            rate = (b.recovery_time > 0.15f && b.recovery_time < 4.0f) ? 1.0f / b.recovery_time : 2.5f;
+            rate = (b.fire_recovery_time > 0.15f && b.fire_recovery_time < 4.0f) ? 1.0f / b.fire_recovery_time : 2.5f;
         out->rate = rate;
         if (b.projectile_index != NONE) {
             // A slow shot (a needle, a fuel rod) only reaches as far as it gets before the target has moved.
@@ -424,7 +424,7 @@ static void bot_weapon_read(long definition_index, s_bot_weapon *out)
     }
     out->automatic = behavior >= 0 ? (behavior == 0) : (out->rate >= 5.0f);
     if (wd->magazines.count() > 0) {
-        const s_weapon_magazine_definition *magazine = wd->magazines.begin();
+        const weapon_magazine_definition *magazine = wd->magazines.begin();
         if (magazine)
             out->magazine_max = magazine->rounds_loaded_maximum;
     }

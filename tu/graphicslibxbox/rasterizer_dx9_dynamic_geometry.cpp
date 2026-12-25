@@ -492,9 +492,9 @@ void c_rasterizer::draw_textured_screen_quad(const rasterizer_vertex_screen *ver
     D3DDevice_SetRenderState_CullMode(g_device, 2);
 }
 
-// @address 0x46ff18 rasterizer_draw_screen_grid
+// @address 0x46ff18 draw_tesselated_quad
 // Fill a 10x10 grid of textured screen-space triangles.
-extern "C" void rasterizer_draw_screen_grid()
+extern "C" void draw_tesselated_quad()
 {
     rasterizer_vertex_screen vertices[1500];
     for (long y = 0; y < 10; y++)
@@ -1250,7 +1250,7 @@ void c_rasterizer::draw_full_window_displacement(const rectangle2d *bounds, s_di
             c_rasterizer::set_pixel_shader_constant(164, 4, transforms.transform1);
             c_rasterizer::set_pixel_shader_constant(168, 4, transforms.transform2);
         }
-        rasterizer_draw_screen_grid();
+        draw_tesselated_quad();
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
         c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);

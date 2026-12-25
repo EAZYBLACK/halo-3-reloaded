@@ -33,10 +33,10 @@
 
 enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_toast, _alert_display_mode_in_render_window };
 
-struct s_user_interface_error_manager_window_alert
+struct s_error_to_display
 {
-    c_gui_queued_error *error;
-    long screen_name;
+    c_gui_queued_error *queued_error;
+    long error_ui_type;
 };
 
 // 0x95e28: the first queued error that matches, or null
@@ -329,7 +329,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
 {
     e_controller_index display_controller;
     e_alert_display_mode display_mode = gui_error_manager_get_error_display_mode(&display_controller);
-    s_user_interface_error_manager_window_alert window_alerts[5] = {0};
+    s_error_to_display window_alerts[5] = {0};
     gui_error_manager_clean_out_error_queue(error_manager);
     qsort(error_manager->m_error_queue, 32, sizeof(c_gui_queued_error), queued_error_sort_proc);
     if (display_mode == _alert_display_mode_toast)
@@ -345,28 +345,28 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
                 break;
             }
         }
-        window_alerts[4].error = current_error;
-        window_alerts[4].screen_name = current_error && !current_error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_toast;
+        window_alerts[4].queued_error = current_error;
+        window_alerts[4].error_ui_type = current_error && !current_error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_toast;
     }
     else
     {
         for (long window_index = 0; window_index < 5; ++window_index)
         {
-            window_alerts[window_index].error = gui_error_manager_get_current_for_window(error_manager, (e_window_index)window_index);
+            window_alerts[window_index].queued_error = gui_error_manager_get_current_for_window(error_manager, (e_window_index)window_index);
             if (window_index == 4)
             {
-                c_gui_queued_error *error = window_alerts[4].error;
-                window_alerts[4].screen_name = error && !error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_ingame_full;
+                c_gui_queued_error *error = window_alerts[4].queued_error;
+                window_alerts[4].error_ui_type = error && !error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_ingame_full;
             }
             else if (user_interface_error_manager_count_active_controllers() >= 2)
-                window_alerts[window_index].screen_name = _string_id_gui_alert_ingame_split;
+                window_alerts[window_index].error_ui_type = _string_id_gui_alert_ingame_split;
             else
-                window_alerts[window_index].screen_name = _string_id_gui_alert_ingame_full;
+                window_alerts[window_index].error_ui_type = _string_id_gui_alert_ingame_full;
         }
     }
     for (long window_index = 0; window_index < 5; ++window_index)
     {
-        c_gui_queued_error *error = window_alerts[window_index].error;
+        c_gui_queued_error *error = window_alerts[window_index].queued_error;
         c_gui_alert_screen_widget *current_screen = static_cast<c_gui_alert_screen_widget *>(gui_alert_screen_widget_get_current_alert_ui_for_window((e_window_index)window_index));
         unsigned char mode_changed = error_manager->last_error_display_mode != display_mode;
         int higher_priority_pending;
@@ -389,7 +389,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
             c_load_alert_screen_message *message = (c_load_alert_screen_message *)user_interface_malloc_tracked(sizeof(c_load_alert_screen_message), 0, 0);
             if (message)
             {
-                new (message) c_load_alert_screen_message(window_alerts[window_index].screen_name,
+                new (message) c_load_alert_screen_message(window_alerts[window_index].error_ui_type,
                     error->controller_index, (e_window_index)window_index, error);
                 ::user_interface_messaging_post(message);
             }

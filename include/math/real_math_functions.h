@@ -91,7 +91,7 @@ void make_valid_real_euler_angles2d(real_euler_angles2d *angles);
 struct real_matrix4x3;
 
 extern "C" void orientations_interpolate(const real_orientation *a, const real_orientation *b, float t, real_orientation *result);
-extern "C" bool real_update_smooth_value(float *value, float *velocity, float target, float dt,
+extern "C" bool accelerate_to_position(float *value, float *velocity, float target, float dt,
     float acceleration, float max_speed, float minimum, float maximum, bool wrap);
 float vector_to_line_distance_squared3d(const real_point3d *point0, const real_vector3d *vector0, const real_point3d *point1, const real_vector3d *height);
 extern "C" float point_to_triangle_distance3d(const real_point3d *point, const real_point3d *vertices, real_point3d *out_closest_point);

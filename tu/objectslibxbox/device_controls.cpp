@@ -29,7 +29,7 @@ void control_place(long control_index, s_scenario_control *scenario_control)
 void control_toggle(long control_index)
 {
     control_datum *control = OBJECT_GET(control_index, control_datum, _object_mask_control);
-    s_control_definition *definition = TAG_GET('ctrl', s_control_definition, control->definition_index);
+    control_definition *definition = TAG_GET('ctrl', control_definition, control->definition_index);
     long group_index = control->position_group_index;
     if (group_index == -1)
         return;
@@ -60,14 +60,14 @@ void control_toggle(long control_index)
         if (device_group_set_desired_value(control_index, group_index, value)) {
             long effect_index;
             if (value > 0.5f)
-                effect_index = definition->on.index;
+                effect_index = definition->on_effect.index;
             else
-                effect_index = definition->off.index;
+                effect_index = definition->off_effect.index;
             device_effect_new(control_index, effect_index);
             toggled = true;
             control->control_flags |= 2;
         }
     }
     if (!toggled)
-        device_effect_new(control_index, definition->deny.index);
+        device_effect_new(control_index, definition->deny_effect.index);
 }

@@ -388,9 +388,9 @@ extern "C" e_async_completion font_load_callback(s_async_task *in_task)
             s_font_package_file_header &package = font_globals->package_header;
 #if !defined(_XBOX) || defined(__clang__)
             element_type_t *type = &font_group_get_swap_storage()->package_header.type;
-            byte_swap_element(type, (char *)&package, type->definition, 0, 0);
+            _byte_swap_data(type, (char *)&package, type->definition, 0, 0);
 #else
-            byte_swap_element(&g_font_package_header_swap_definition.type, (char *)&package,
+            _byte_swap_data(&g_font_package_header_swap_definition.type, (char *)&package,
                 g_font_package_header_swap_definition.type.definition, 0, 0);
 #endif
             if (font_package_file_header_validate(&package))
@@ -406,13 +406,13 @@ extern "C" e_async_completion font_load_callback(s_async_task *in_task)
                         if (header)
                         {
                             element_type_t *const &header_type = &font_group_get_swap_storage()->font_header.type;
-                            byte_swap_element(header_type, (char *)header,
+                            _byte_swap_data(header_type, (char *)header,
                                 font_group_get_swap_storage()->font_header.type.definition, 0, 0);
                         }
                         if (font_header_validate(header))
                         {
                             if (header->kerning_pair_count > 0)
-                                byte_swap_array(&font_group_kerning_swap_definition()->type, (char *)header + header->kerning_pairs_offset,
+                                byte_swap_data(&font_group_kerning_swap_definition()->type, (char *)header + header->kerning_pairs_offset,
                                     header->kerning_pair_count);
                         }
                         else
@@ -421,7 +421,7 @@ extern "C" e_async_completion font_load_callback(s_async_task *in_task)
                     else
                         invalid = true;
                 }
-                byte_swap_array(&font_group_entry_swap_definition()->type,
+                byte_swap_data(&font_group_entry_swap_definition()->type,
                     font_globals->header_storage + package.package_table_offset, package.package_table_count);
                 if (!invalid)
                 {

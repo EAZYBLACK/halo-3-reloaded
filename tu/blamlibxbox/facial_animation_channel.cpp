@@ -105,16 +105,16 @@ extern "C" void facial_animation_channel_update_track_weights_from_audio(const c
         const s_cache_file_sound_definition *sound =
             (const s_cache_file_sound_definition *)tag_get('snd!', channel->m_sound_definition_index);
         const s_sound_extra_info *info =
-            &g_sound_cache_file_gestalt.data->extra_infos[sound->extra_info_index]
+            &g_sound_cache_file_gestalt.sound_gestalt->extra_infos[sound->extra_info_index]
                 .encoded_dialogue_section[0].new_permutation_dialogue_info[channel->m_permutation_info_index];
-        const s_lipsync_data *lipsync;
+        const s_facial_animation *lipsync;
         long keyframe_count;
-        if (info && info->facial_animation_count == 1 && (lipsync = info->lipsync) != 0 && (keyframe_count = lipsync->keyframe_count) > 0) {
+        if (info && info->facial_animation_count == 1 && (lipsync = info->lipsync) != 0 && (keyframe_count = lipsync->runtime_keys_count) > 0) {
             long last_keyframe = keyframe_count - 1;
             short time = (short)((channel->m_time_position + 0.1f) * 1000.0f);
             for (long keyframe_index = 0; keyframe_index < last_keyframe; keyframe_index++) {
-                const s_lipsync_keyframe *keyframe = &lipsync->keyframes[keyframe_index];
-                const s_lipsync_keyframe *next_keyframe = &lipsync->keyframes[keyframe_index + 1];
+                const s_lipsync_keyframe *keyframe = &lipsync->runtime_keys[keyframe_index];
+                const s_lipsync_keyframe *next_keyframe = &lipsync->runtime_keys[keyframe_index + 1];
                 if (keyframe->time <= time && time <= next_keyframe->time) {
                     s_lipsync_phoneme phonemes[6];
                     phonemes[0].index = keyframe->phoneme_index[0];

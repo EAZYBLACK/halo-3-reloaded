@@ -309,8 +309,8 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
     else
         ground_speed = vehicle_type_chopper_wheel_ground_speed(&engine, engine_definition);
     for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++) {
-            s_havok_vehicle_friction_point_definition *point_name = 
-                &((s_havok_vehicle_friction_point_definition *)instance->physics->friction_points.address)[point_index];
+            s_friction_point_definition *point_name = 
+                &((s_friction_point_definition *)instance->physics->friction_points.address)[point_index];
             unsigned long point_flags = point_name->flags;
             bool turns_forward = ((point_flags >> 2) & 1) != 0;
             bool turns_reverse = ((point_flags >> 3) & 1) != 0;
@@ -328,7 +328,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 instance->friction_points[point_index].matrix.position.y = 0.0f;
                 instance->friction_points[point_index].matrix.position.z = 0.0f;
                 instance->friction_points[point_index].matrix.scale = 1.0f;
-                matrix4x3_compute_product(&instance->world_matrix, &instance->friction_points[point_index].matrix,
+                matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].matrix,
                     &instance->friction_points[point_index].matrix);
             }
             else if (turns_reverse) {
@@ -341,7 +341,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 instance->friction_points[point_index].matrix.position.y = 0.0f;
                 instance->friction_points[point_index].matrix.position.z = 0.0f;
                 instance->friction_points[point_index].matrix.scale = 1.0f;
-                matrix4x3_compute_product(&instance->world_matrix, &instance->friction_points[point_index].matrix,
+                matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].matrix,
                     &instance->friction_points[point_index].matrix);
             }
             else {
@@ -411,7 +411,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 relative_matrix.position.y = 0.0f;
                 relative_matrix.position.z = 0.0f;
                 relative_matrix.scale = 1.0f;
-                matrix4x3_compute_product(&instance->world_matrix, &relative_matrix, &relative_matrix);
+                matrix4x3_multiply(&instance->world_matrix, &relative_matrix, &relative_matrix);
                 real_vector3d point_velocity;
                 havok_component->get_rigid_body_linear_velocity_at_point(
                     havok_component->get_object_postion_controlling_rigid_body_index(), &point_velocity, &marker.matrix.position);
@@ -456,7 +456,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
     physics_variable_position_update_seek(&bank, &seek_bounds, false, steering_target, chopper_definition->bank_rate, tick_length);
     for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++) {
         {
-            s_havok_vehicle_friction_point_definition *point_name = (s_havok_vehicle_friction_point_definition *)chopper_friction_point_get(
+            s_friction_point_definition *point_name = (s_friction_point_definition *)chopper_friction_point_get(
                 instance->physics->friction_points.address, point_index, 76);
             s_friction_vehicle_physics_point_datum *point = &instance->friction_points[point_index];
             internal_object_get_markers_by_string_id(vehicle_index, point_name->marker_name, &marker, 1, false);

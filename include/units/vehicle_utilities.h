@@ -50,7 +50,7 @@ void vehicle_compute_relative_throttle(long vehicle_index, real_vector3d *relati
 void vehicle_calculate_turning_torque(const s_havok_vehicle_physics_instance *instance, const real_vector3d *angular_velocity,
     real_vector3d *torque, bool oversized_turning_style, float torque_scale, float hover, float steering);
 extern "C" unsigned char vehicle_update_boost(long vehicle_index, unsigned char force_boost_control);
-extern "C" bool vehicle_has_element_value(long object_index, long element_value);
+extern "C" bool vehicle_is_type(long object_index, long element_value);
 
 class c_vehicle_type_human_plane;
 typedef c_vehicle_type_human_plane vehicle_utilities_engine_input;

@@ -622,10 +622,10 @@ bool c_gui_custom_bitmap_storage_manager::load_bitmap_from_buffer(
 struct s_data_array;
 
 // @address 0x4a9e88 load_image_from_buffer_callback
-extern "C" int load_image_from_buffer_callback(s_network_storage_bitmap_load_task *task)
+extern "C" int load_image_from_buffer_callback(s_load_image_from_buffer_task *task)
 {
-    if (g_gui_custom_bitmap_storage_manager.load_bitmap_from_buffer(task->bitmap_index, task->image_data, task->image_size,
-        task->aspect_index))
+    if (g_gui_custom_bitmap_storage_manager.load_bitmap_from_buffer(task->storage_item_index, task->buffer, task->buffer_length,
+        task->desired_aspect_ratio))
         network_storage_cache_synchronized_set(task->success, 1);
     return 1;
 }

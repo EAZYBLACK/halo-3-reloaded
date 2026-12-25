@@ -41,26 +41,26 @@ struct fpw_manager {
  }
 };
 struct fpw_weapon {
- __forceinline const long *get_object_indices() const { return object_indices; }
+ __forceinline const long *get_object_indices() const { return attachment; }
  __forceinline long get_weapon_class() const { const long *indices = get_object_indices(); BLAM_ASSUME(indices != NULL); return indices[3]; }
- unsigned long flags; long object_indices[10];fpw_manager animations;c_animation_channel extra_channels[2];fpw_animation_id ids[3];
- float fire_overlay_weight;
- float firing_time;
- short idle_timer;
- short idle_delay;
- short sound_timer;
- short state_timer;
- long weapon_node_remap_count, hands_node_remap_count;
- long weapon_node_remapping[64], hands_node_remapping[64];
- long hands_node_secondary_remapping[64];
+ unsigned long flags; long attachment[10];fpw_manager animation_manager;c_animation_channel extra_channels[2];fpw_animation_id ids[3];
+ float firing_push_back;
+ float firing_push_back_velocity;
+ short ticks_idle;
+ short ticks_until_pose;
+ short ticks_until_predict;
+ short ticks_until_automatic_firing_may_stop;
+ long weapon_node_remapping_table_count, hands_node_remapping_table_count;
+ long weapon_node_remapping_table[64], hands_node_remapping_table[64];
+ long hands_matrix_remapping_table[64];
  short weapon_root_node_index, opposite_hand_node_index;
- long node_count;
- long node_matrix_count;
+ long node_orientations_count;
+ long node_matrices_count;
  real_matrix4x3 node_matrices[64];
- long hands_node_count;
- real_matrix4x3 camera_adjustment;
- long weapon_index, unknown_index, sound_index;
- bool pending_suppress;
+ long camera_control_node;
+ real_matrix4x3 camera_control_offset_matrix;
+ long current_sound_index, current_sound_state, pending_state;
+ bool pending_reset_sounds;
  char end[3];
 };
 struct fpw_transition {unsigned short current,previous,count,elapsed;char pad;unsigned char flags;char end[2];};
@@ -84,7 +84,7 @@ long flags;long unit_index;long object_indices[10];fpw_weapon weapons[2];float e
 
 STATIC_ASSERT(sizeof(fpw_weapon) == 0x11bc, first_person_weapon_runtime_size);
 STATIC_ASSERT(sizeof(fpw_first_person) == 0x2430, first_person_runtime_size);
-STATIC_ASSERT(offsetof(fpw_weapon, object_indices) == 4, first_person_weapon_objects_offset);
+STATIC_ASSERT(offsetof(fpw_weapon, attachment) == 4, first_person_weapon_objects_offset);
 STATIC_ASSERT(offsetof(fpw_first_person, weapons) == 0x30, first_person_runtime_weapons_offset);
 
 #endif

@@ -9,7 +9,7 @@ using player_datum=struct player_data_entry { long unit_index; };
 using e_game_team=long;
 struct _scenery_datum { unsigned long flags; };
 struct unit_definition : _object_definition {};
-struct s_equipment_definition { long flags; };
+struct equipment_definition { long flags; };
 struct s_damage_best_choice { long object_index; float weight; };
 struct s_area_of_effect_object { float distance_squared; long object_index; bool is_non_critical; };
 struct s_damage_effect_definition {

@@ -108,9 +108,9 @@ bool c_infection_engine::initialize_for_new_map() const
     const c_game_variant *variant = options->game_mode == 2 ? &options->multiplayer_variant : 0;
     variant->get_active_variant()->can_be_cast_to(_game_engine_infection, (const void **)&infection_variant);
 
-    game_engine_infection_state *state = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
+    s_infection_globals *state = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
     if (state) {
-        new (state) game_engine_infection_state;
+        new (state) s_infection_globals;
         state->zombies = 0;
         state->starting_zombies = 0;
         state->haven_timer = 0;
@@ -128,7 +128,7 @@ bool c_infection_engine::initialize_for_new_map() const
 }
 
 namespace {
-static __forceinline game_engine_infection_state *infection_globals()
+static __forceinline s_infection_globals *infection_globals()
 {
     return &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
 }
@@ -445,7 +445,7 @@ void c_infection_engine::player_update(long player_index) const
 {
     this->c_game_engine::player_update(player_index);
     if (infection_is_authoritative()) {
-        game_engine_infection_state *globals = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
+        s_infection_globals *globals = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
         c_area *selected_area = (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->safe_havens.find_selected_area();
         long absolute_index = datum_index_to_absolute_index(player_index);
         bool was_inside = (globals->haven_players & (1 << absolute_index)) != 0;
@@ -794,7 +794,7 @@ namespace {
 static __forceinline c_game_engine_infection_variant *infection_kill_variant() {
     return (c_game_engine_infection_variant *)infection_variant;
 }
-static __forceinline game_engine_infection_state *infection_kill_tracking() {
+static __forceinline s_infection_globals *infection_kill_tracking() {
     return &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
 }
 static __forceinline void infection_initialize_event(long type, long index, s_game_engine_event_data *event) {
@@ -902,7 +902,7 @@ void c_infection_engine::player_killed_player(long killing_player_index, long ki
 }
 
 namespace {
-static __forceinline game_engine_infection_state *game_engine_infection_round_state()
+static __forceinline s_infection_globals *game_engine_infection_round_state()
 {
     return &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
 }

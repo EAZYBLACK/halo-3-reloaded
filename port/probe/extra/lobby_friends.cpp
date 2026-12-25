@@ -136,7 +136,7 @@ void level_name(bool campaign, long map_id, char *out, unsigned long capacity)
     out[0] = 0;
     s_level_datum level;
     if (map_id != -1 &&
-        levels_try_and_get_by_map_id(campaign ? g_level_globals.map_levels : g_level_globals.multiplayer_levels, map_id,
+        levels_try_and_get_by_map_id(campaign ? g_level_globals.campaign_levels : g_level_globals.multiplayer_levels, map_id,
                                  &level))
         append_wide(out, capacity, level.name, NUMBEROF(level.name));
 }
@@ -152,7 +152,7 @@ void activity(char *out, unsigned long capacity, long *match_seconds)
             *match_seconds = (long)game_ticks_to_seconds((float)game_time_get());
         const game_options &options = tls_game_globals()->options;
         char map[64];
-        if (game_is_film_playback_active()) {
+        if (game_is_authoritative_playback()) {
             append(out, capacity, "Watching a film");
             *match_seconds = -1;
         } else if (game_is_campaign()) {
@@ -773,7 +773,7 @@ void lay_out(const s_templates &t, const float last_plate[4], const rectangle2d 
             // their game sends no look (an older version): the rank icon from the server's statistics, worked out
             // as the game does its own (multiplayer_game_hopper.cpp) and shown as the roster shows it
             long difference, rank, grade;
-            multiplayer_game_hopper_compute_experience_rank(f->experience, f->experience_penalty, f->highest_skill,
+            multiplayer_game_hopper_compute_experience_rank_and_grade(f->experience, f->experience_penalty, f->highest_skill,
                 &difference, &rank, &grade);
             const long icon = rank >= 0 && rank < 14 && grade >= 0 && grade < 4
                 ? g_experience_rank_icon_element_handles[rank][grade] : -1;

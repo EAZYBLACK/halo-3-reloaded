@@ -101,7 +101,7 @@ __declspec(thread) s_data_array *clump_data;
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 // @address 0x10b820 ?clump_get_clump_prop@@YAJJJ@Z
 // @address 0x56f7c8 ?clump_qsort_compare_temp_props@@YAHPBX0@Z
-// @address 0x5719c0 clump_timed_entry_is_recent
+// @address 0x5719c0 group_state_postcombat_next_state
 // @address 0x571a10 group_state_searching_next_state
 // @address 0x571a60 group_state_attacking_next_state
 // @address 0x571a38 ?group_state_searching_override@@YA_NPAM0@Z
@@ -601,7 +601,7 @@ long clump_get_prop_datum(long clump_index, long object_index)
 }
 
 
-extern "C" short clump_timed_entry_is_recent(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions)
+extern "C" short group_state_postcombat_next_state(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions)
 {
     if ((float)(TLS_GAME_TIME_GLOBALS->time - group->state_timer) * TLS_GAME_TIME_GLOBALS->tick_length > 30.0f)
         return 0;
@@ -1141,8 +1141,8 @@ float clump_consider_object(long object_index,long clump_index,long existing_pro
      break;
     }
     case _object_type_equipment: {
-     s_equipment_definition *definition=(s_equipment_definition *)tag_get('eqip', object->definition);
-     if(definition->ai_radius>0.0f) {weight=3.0f;type=3;}
+     equipment_definition *definition=(equipment_definition *)tag_get('eqip', object->definition);
+     if(definition->ai_danger_radius>0.0f) {weight=3.0f;type=3;}
      break;
     }
     default: ignore=true; break;
@@ -2131,8 +2131,8 @@ extern "C" bool clump_actor_berserk_allowed(long clump_index, long actor_index, 
     float distance = FLT_MAX;
     actor_datum *actor = clump_berserk_actor_get(actor_index);
     actor_datum *actors = (actor_datum *)actor_data->data;
-    s_character_charge_entry *entry = actor_charge_difficulty_limits_get(actor_index);
-    if (entry) { maximum = entry->maximum_flagged; minimum_value = entry->minimum_flagged; }
+    character_charge_difficulty_limits *entry = actor_charge_difficulty_limits_get(actor_index);
+    if (entry) { maximum = entry->berserk_max; minimum_value = entry->berserk_min; }
     else { maximum = 0x7fff; minimum_value = 0; }
     const long &signed_minimum = minimum_value & 0xffff;
     short minimum = (short)signed_minimum;

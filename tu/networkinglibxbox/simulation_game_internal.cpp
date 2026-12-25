@@ -169,7 +169,7 @@ bool object_is_dead_or_dying_biped(long object_index)
     return result;
 }
 
-static __forceinline const s_entity_relevance_configuration &entity_relevance_configuration()
+static __forceinline const s_simulation_zoom_relevance &entity_relevance_configuration()
 {
     return g_network_configuration.zoom_relevance;
 }
@@ -288,7 +288,7 @@ void simulation_calculate_velocity_for_velocity_adjustment(long object_index, co
     ::object_get_world_matrix(object_index, &world);
     matrix4x3_from_point_and_vectors(&desired, position, forward, up);
     matrix4x3_inverse(&world, &inverse);
-    matrix4x3_compute_product(&desired, &inverse, &world);
+    matrix4x3_multiply(&desired, &inverse, &world);
     matrix3x3_rotation_to_quaternion(&world.rotation, &rotation);
     quaternion_to_angle_and_vector(&rotation, &angle, &angular_adjustment);
     scale_vector3d(&angular_adjustment, angle * 5.0f, &angular_adjustment);

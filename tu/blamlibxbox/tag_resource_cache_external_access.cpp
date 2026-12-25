@@ -82,13 +82,13 @@ struct s_bit_vector {
 #include "cache/tag_resource_cache_published_interface.h"
 
 struct s_tag_resource_cache_external_access_verified_resource {
-    long handle;
-    long external_handle;
-    bool optional;
-    bool enabled;
-    void *owner;
-    void *datum;
-    void *handler;
+    long internal_resource_handle;
+    long external_resource_handle;
+    bool is_optional;
+    bool optional_caching_enabled;
+    void *datum_info;
+    void *resource_datum;
+    void *resource_datum_handler;
 };
 
 // @address 0x3eab8 ??_7c_tag_resource_cache_dynamic_predictor_atom_collector@@6B@
@@ -559,7 +559,7 @@ static __forceinline void tag_resource_cache_external_access_bit_plane_set_from_
 static __forceinline bool tag_resource_cache_external_access_verify_resource(
     const s_tag_resource_cache_external_access_verified_resource *resource, long handle)
 {
-    return resource->optional == tag_resource_cache_external_access_index_is_optional(handle);
+    return resource->is_optional == tag_resource_cache_external_access_index_is_optional(handle);
 }
 // @address 0x97dd8 tag_resource_cache_controller_verify_published_state
 // match: 0x97dd8: noalias declaration preserves caller live registers
@@ -597,7 +597,7 @@ extern "C" __declspec(noalias) void tag_resource_cache_controller_verify_publish
         if (data_iterator.m_datum) {
             do {
                 s_tag_resource_cache_external_access_verified_resource resource;
-                resource.optional = tag_resource_cache_external_access_index_is_optional(data_iterator.m_iterator.index);
+                resource.is_optional = tag_resource_cache_external_access_index_is_optional(data_iterator.m_iterator.index);
                 bool (*verify)(const s_tag_resource_cache_external_access_verified_resource *, long) = tag_resource_cache_external_access_verify_resource;
                 // match: 0x97dd8: value range assumption guides branch lowering
                 __assume(verify(&resource, data_iterator.m_iterator.index));

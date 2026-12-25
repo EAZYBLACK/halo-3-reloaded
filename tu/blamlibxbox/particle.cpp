@@ -265,18 +265,18 @@ extern "C" void effect_new_attached_from_particle(c_tag_index definition_index, 
     s_effect_pool_node *node = (s_effect_pool_node *)InterlockedPopEntrySList(&g_effect_reverse_event_queue.free_list);
     __lwsync();
     if (node != 0) {
-        effects_async_payload *payload = &node->creation;
+        s_spawn_effect_from_particle *payload = &node->creation;
         node->definition_index = definition_index;
         node->reserved = 0;
-        payload->point = *position;
+        payload->position = *position;
         payload->forward = *forward;
-        payload->up = *normal;
+        payload->normal = *normal;
         payload->scale_a = scale_a;
         payload->scale_b = scale_b;
-        payload->object_index = particle_datum_index;
-        payload->lightprobe_slot = scale_a_index;
-        payload->user_mask = scale_b_index;
-        payload->location_hint = *(const s_location *)location;
+        payload->parent_particle_datum_index = particle_datum_index;
+        payload->scale_a_index = scale_a_index;
+        payload->scale_b_index = scale_b_index;
+        payload->location = *(const s_location *)location;
         normalize3d_with_default(&payload->forward, global_down3d);
         __lwsync();
         InterlockedPushEntrySList(&g_effect_reverse_event_queue.pending, node);

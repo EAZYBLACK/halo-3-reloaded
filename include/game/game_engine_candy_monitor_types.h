@@ -43,7 +43,7 @@ public:
     }
 };
 class c_candy_spawner {
-    friend void game_engine_candy_monitor_delete_entry(int object_name);
+    friend void game_engine_unregister_map_variant_object(int object_name);
     signed char flags;
     long map_variant_index;
     long m_last_object_spawned_index;

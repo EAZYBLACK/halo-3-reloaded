@@ -47,9 +47,9 @@ long c_walker_physics::change_leg_group_stuck_state(const s_walker_physics_defin
     if (physics_model_instance_new(&instance, object_index)) {
         c_runtime_node_to_havok_component_rigid_body_index_mapping mapping(object_index);
         for (long leg_index = 0; leg_index < walker_physics_definition->leg_count; leg_index++) {
-            const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
-            if (leg->enabled && leg->group == leg_group && leg->node != -1) {
-                long body_index = mapping.get_rigid_body_index(leg->node);
+            const s_walker_physics_leg *leg = &walker_physics_definition->legs[leg_index];
+            if (leg->valid && leg->leg_group == leg_group && leg->runtime_foot_node_index != -1) {
+                long body_index = mapping.get_rigid_body_index(leg->runtime_foot_node_index);
                 if (body_index != -1) {
                     c_havok_contact_point_iterator iterator(object_index, false);
                     for (; iterator.valid(); iterator.next()) {
@@ -77,32 +77,32 @@ bool c_walker_physics::calculate_foot_group_center_matrix(const s_walker_physics
     bool result = false;
     for (long leg_index = 0; leg_index < walker_physics_definition->leg_count; leg_index++)
     {
-        const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
-        if (leg->enabled && leg->group == leg_group)
+        const s_walker_physics_leg *leg = &walker_physics_definition->legs[leg_index];
+        if (leg->valid && leg->leg_group == leg_group)
         {
             if (leg->leg_side == 0)
             {
-                if (front_min_leg == -1 || leg->height < front_min_height)
+                if (front_min_leg == -1 || leg->leg_side_order < front_min_height)
                 {
-                    front_min_height = leg->height;
+                    front_min_height = leg->leg_side_order;
                     front_min_leg = leg_index;
                 }
-                if (front_max_leg == -1 || leg->height > front_max_height)
+                if (front_max_leg == -1 || leg->leg_side_order > front_max_height)
                 {
-                    front_max_height = leg->height;
+                    front_max_height = leg->leg_side_order;
                     front_max_leg = leg_index;
                 }
             }
             else
             {
-                if (rear_min_leg == -1 || leg->height < rear_min_height)
+                if (rear_min_leg == -1 || leg->leg_side_order < rear_min_height)
                 {
-                    rear_min_height = leg->height;
+                    rear_min_height = leg->leg_side_order;
                     rear_min_leg = leg_index;
                 }
-                if (rear_max_leg == -1 || leg->height > rear_max_height)
+                if (rear_max_leg == -1 || leg->leg_side_order > rear_max_height)
                 {
-                    rear_max_height = leg->height;
+                    rear_max_height = leg->leg_side_order;
                     rear_max_leg = leg_index;
                 }
             }
@@ -155,28 +155,28 @@ bool c_walker_physics::calculate_foot_group_center_matrix(const s_walker_physics
 void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_physics_definition, long object_index, long leg_index, bool stuck,
     const real_matrix4x3 *pivot_matrix, const real_matrix4x3 *inverse_pivot_matrix, const real_vector3d *pivot_center_foot_offset, float turn)
 {
-    const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
+    const s_walker_physics_leg *leg = &walker_physics_definition->legs[leg_index];
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
     const _object_definition *object_definition = (const _object_definition *)tag_get('obje', object->definition_index);
     const s_model_definition *model_definition = (const s_model_definition *)tag_get('hlmt', object_definition->model.index);
     s_physics_model_definition *physics_definition = (s_physics_model_definition *)tag_get('phmo', model_definition->physics_model_index);
     const s_model_node *element_a =
         (const s_model_node *)tag_block_get_element_with_size(
-            &model_definition->runtime_nodes, leg->node_a, sizeof(s_model_node));
+            &model_definition->runtime_nodes, leg->runtime_hip_node_index, sizeof(s_model_node));
     const s_model_node *element_b =
         (const s_model_node *)tag_block_get_element_with_size(
-            &model_definition->runtime_nodes, leg->node_b, sizeof(s_model_node));
+            &model_definition->runtime_nodes, leg->runtime_knee_node_index, sizeof(s_model_node));
     c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
     c_havok_component::s_powered_chain_link_reference reference_b = k_invalid_powered_chain_link_reference;
     c_havok_component::s_powered_chain_link_reference reference_a = k_invalid_powered_chain_link_reference;
-    if (element_a->parent_node_index != -1 && leg->node_a != -1)
-        reference_a = component->find_powered_chain_reference_connecting_nodes(element_a->parent_node_index, leg->node_a);
-    if (element_b->parent_node_index != -1 && leg->node_b != -1)
-        reference_b = component->find_powered_chain_reference_connecting_nodes(element_b->parent_node_index, leg->node_b);
-    const real_vector3d leg_vector = leg->vector;
-    const real_matrix4x3 *node_matrix = object_get_node_matrix(object_index, leg->node_a);
+    if (element_a->parent_node_index != -1 && leg->runtime_hip_node_index != -1)
+        reference_a = component->find_powered_chain_reference_connecting_nodes(element_a->parent_node_index, leg->runtime_hip_node_index);
+    if (element_b->parent_node_index != -1 && leg->runtime_knee_node_index != -1)
+        reference_b = component->find_powered_chain_reference_connecting_nodes(element_b->parent_node_index, leg->runtime_knee_node_index);
+    const real_vector3d leg_vector = leg->initial_hip_to_foot_offset;
+    const real_matrix4x3 *node_matrix = object_get_node_matrix(object_index, leg->runtime_hip_node_index);
     real_matrix4x3 node_transform;
-    matrix4x3_compute_product(inverse_pivot_matrix, node_matrix, &node_transform);
+    matrix4x3_multiply(inverse_pivot_matrix, node_matrix, &node_transform);
     real_vector3d offset = leg_vector;
     add_vectors3d(&offset, &node_transform.position, &offset);
     real_vector3d direction = offset;
@@ -199,8 +199,8 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_ph
     set_real_point2d(&leg_point, square_root(leg_i2 + leg_j2), leg_vector.k);
     float offset_length = distance2d(global_origin2d, &offset_point);
     float leg_length = distance2d(global_origin2d, &leg_point);
-    float angle_a = calculate_law_off_cosines_angle(offset_length, leg->bone_length_a, leg->bone_length_b);
-    float angle_b = calculate_law_off_cosines_angle(leg_length, leg->bone_length_a, leg->bone_length_b);
+    float angle_a = calculate_law_off_cosines_angle(offset_length, leg->upper_leg_length, leg->lower_leg_length);
+    float angle_b = calculate_law_off_cosines_angle(leg_length, leg->upper_leg_length, leg->lower_leg_length);
     float angle_difference = angle_a - angle_b;
     real_vector2d leg_vector2d;
     set_real_vector2d(&leg_vector2d, leg_vector.i, leg_vector.j);
@@ -211,8 +211,8 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_ph
     float signed_angle = signed_angle_between_vectors2d(&leg_vector2d, &offset_vector2d);
     float elevation_a = arctangent(offset_point.y, offset_point.x);
     float elevation_b = arctangent(leg_point.y, leg_point.x);
-    float combined_a = calculate_law_off_cosines_angle(leg->bone_length_b, leg->bone_length_a, offset_length);
-    float combined_b = calculate_law_off_cosines_angle(leg->bone_length_b, leg->bone_length_a, leg_length);
+    float combined_a = calculate_law_off_cosines_angle(leg->lower_leg_length, leg->upper_leg_length, offset_length);
+    float combined_b = calculate_law_off_cosines_angle(leg->lower_leg_length, leg->upper_leg_length, leg_length);
     float combined_angle = (combined_a + elevation_a) - (combined_b + elevation_b);
     if (reference_a.constraint_index != -1) {
         float sine_signed = (float)sin((double)signed_angle);
@@ -234,11 +234,11 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_ph
         s_physics_model_constraint_reference constraint_reference = component->get_physics_model_constraint_reference(reference_a.constraint_index);
         s_physics_model_powered_chain *chain = (s_physics_model_powered_chain *)tag_block_get_element_with_size(
             &physics_definition->powered_chains_block, constraint_reference.constraint_type_index, sizeof(s_physics_model_powered_chain));
-        const s_physics_model_powered_chain_link *link =
-            (const s_physics_model_powered_chain_link *)tag_block_get_element_with_size(
-                &chain->constraints_block, reference_a.link_index, sizeof(s_physics_model_powered_chain_link));
+        const s_physics_model_powered_chain_constraint *link =
+            (const s_physics_model_powered_chain_constraint *)tag_block_get_element_with_size(
+                &chain->constraints_block, reference_a.link_index, sizeof(s_physics_model_powered_chain_constraint));
         s_walker_constraint_bodies *bodies =
-            (s_walker_constraint_bodies *)(ptrdiff_t)physics_model_constraint_reference_get_constraint_bodies(physics_definition, &link->constraint);
+            (s_walker_constraint_bodies *)(ptrdiff_t)physics_model_constraint_reference_get_constraint_bodies(physics_definition, &link->constraint_reference);
         const real_matrix4x3 *parent = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[0] : &bodies->bodies[1];
         const real_matrix4x3 *child = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[1] : &bodies->bodies[1];
         real_matrix3x3 temp;
@@ -255,11 +255,11 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_ph
         s_physics_model_constraint_reference constraint_reference = component->get_physics_model_constraint_reference(reference_b.constraint_index);
         s_physics_model_powered_chain *chain = (s_physics_model_powered_chain *)tag_block_get_element_with_size(
             &physics_definition->powered_chains_block, constraint_reference.constraint_type_index, sizeof(s_physics_model_powered_chain));
-        const s_physics_model_powered_chain_link *link =
-            (const s_physics_model_powered_chain_link *)tag_block_get_element_with_size(
-                &chain->constraints_block, reference_b.link_index, sizeof(s_physics_model_powered_chain_link));
+        const s_physics_model_powered_chain_constraint *link =
+            (const s_physics_model_powered_chain_constraint *)tag_block_get_element_with_size(
+                &chain->constraints_block, reference_b.link_index, sizeof(s_physics_model_powered_chain_constraint));
         s_walker_constraint_bodies *bodies =
-            (s_walker_constraint_bodies *)(ptrdiff_t)physics_model_constraint_reference_get_constraint_bodies(physics_definition, &link->constraint);
+            (s_walker_constraint_bodies *)(ptrdiff_t)physics_model_constraint_reference_get_constraint_bodies(physics_definition, &link->constraint_reference);
         const real_matrix4x3 *parent = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[0] : &bodies->bodies[1];
         const real_matrix4x3 *child = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[1] : &bodies->bodies[1];
         real_matrix3x3 temp;
@@ -276,9 +276,9 @@ void c_walker_physics::keyframe_leg_group(const s_walker_physics_definition *wal
     real_point3d center = *global_origin3d;
     long count = 0;
     for (long leg_index = 0; leg_index < walker_physics_definition->leg_count; leg_index++) {
-        const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
-        if (leg->enabled && leg->group == planted_leg_group) {
-            const real_matrix4x3 *node_matrix = object_get_node_matrix(object_index, leg->node_a);
+        const s_walker_physics_leg *leg = &walker_physics_definition->legs[leg_index];
+        if (leg->valid && leg->leg_group == planted_leg_group) {
+            const real_matrix4x3 *node_matrix = object_get_node_matrix(object_index, leg->runtime_hip_node_index);
             add_points3d(&center, &node_matrix->position, &center);
             count++;
         }
@@ -292,8 +292,8 @@ void c_walker_physics::keyframe_leg_group(const s_walker_physics_definition *wal
     real_matrix4x3 inverse;
     matrix4x3_inverse(&matrix, &inverse);
     for (long leg_index = 0; leg_index < walker_physics_definition->leg_count; leg_index++) {
-        const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
-        if (leg->enabled && leg->group == leg_group)
+        const s_walker_physics_leg *leg = &walker_physics_definition->legs[leg_index];
+        if (leg->valid && leg->leg_group == leg_group)
             keyframe_leg(walker_physics_definition, object_index, leg_index, ((*stuck_foot_bit_vector & (1 << leg_index)) != 0), &matrix, &inverse, foot_displacement, turn);
     }
     *(long *)stuck_foot_bit_vector = *stuck_foot_bit_vector;

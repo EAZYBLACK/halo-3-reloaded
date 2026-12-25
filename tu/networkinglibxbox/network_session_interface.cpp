@@ -555,7 +555,7 @@ extern "C" bool network_squad_session_get_membership(long *update_number, long *
 {
   s_network_session *session = 0;
   bool result = false;
-  if (network_life_cycle_in_squad_session(&session))
+  if (network_life_cycle_in_squad_session_inline(&session))
     result = network_session_get_membership((const s_network_session *)session, 0, local_peer_index, 0, leader_peer_index, peer_count,
         peer_valid_flags, peers, player_count, player_valid_flags, players);
   return result;
@@ -566,7 +566,7 @@ enum e_gui_game_mode network_life_cycle_squad_session_get_ui_game_mode(void)
 {
   s_network_session *session = 0;
   long result = -1;
-  if (network_life_cycle_in_squad_session(&session)) {
+  if (network_life_cycle_in_squad_session_inline(&session)) {
     if (session->established()) {
       const s_session_membership *settings = network_session_interface_parameters(session);
       if (settings->ui_game_mode.m_flags & 1)
@@ -584,7 +584,7 @@ bool map_variant_is_valid(const s_map_variant_validation *variant_view)
   if (variant->m_map_variant_version != 12)
     return false;
   if (variant->map_id != -1) {
-    if (!variant->built_in && game_is_map_active() && tls_game_globals()->options.game_mode != 3) {
+    if (!variant->built_in && game_in_startup_phase() && tls_game_globals()->options.game_mode != 3) {
       unsigned long checksum = crc_checksum_buffer(-1, g_cache_file_globals.header.signature, sizeof(g_cache_file_globals.header.signature));
       if ((long)checksum != (long)variant->m_original_map_signature_hash)
         valid = false;
@@ -648,7 +648,7 @@ e_network_join_refuse_reason network_squad_session_is_joinable(void)
 {
   e_network_join_refuse_reason reason = _network_join_refuse_reason_none;
   s_network_session *session = 0;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     if (network_life_cycle_in_matchmaking())
       reason = _network_join_refuse_reason_in_matchmaking;
     else if (session->m_session_membership.m_shared_network_membership.player_count > network_session_get_maximum_player_count(session))
@@ -662,7 +662,7 @@ extern "C" long network_squad_session_get_host_player_index(void)
 {
   s_network_session *session = 0;
   long player_index = -1;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const c_network_session_membership *membership = &session->m_session_membership;
     long host_peer_index = membership->m_shared_network_membership.host_peer_index;
     for (long index = 0; index < 16; index++) {
@@ -691,7 +691,7 @@ bool network_squad_session_set_maximum_player_count(long maximum_player_count)
 {
     bool result = false;
     s_network_session *session = 0;
-    if (network_life_cycle_in_squad_session(&session)) {
+    if (network_life_cycle_in_squad_session_inline(&session)) {
         if (maximum_player_count >= session->m_session_membership.m_shared_network_membership.player_count) {
             c_network_session_parameter_session_size *parameter = &network_session_interface_parameters(session)->session_size;
             result = parameter->request_set_max_player_count(maximum_player_count);
@@ -727,7 +727,7 @@ bool network_squad_session_request_campaign_quit(long quit_reason, long observer
 {
   bool result = false;
   s_network_session *session = 0;
-  if (network_life_cycle_in_squad_session(&session) && network_session_interface_session_is_established(session)) {
+  if (network_life_cycle_in_squad_session_inline(&session) && network_session_interface_session_is_established(session)) {
     const c_network_session_membership *membership = &session->m_session_membership;
     s_session_membership *parameters = network_session_interface_parameters(session);
     long peer = -1;
@@ -788,7 +788,7 @@ bool network_squad_session_set_coop_game_options(
 {
   bool result = false;
   s_network_session *session = 0;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     if (session->get_session_membership()->is_leader()) {
       s_session_membership *parameters = network_session_interface_parameters(session);
       s_network_session_parameter_map map;
@@ -817,7 +817,7 @@ void network_squad_session_get_map(e_campaign_id *__restrict campaign_id, e_map_
   *campaign_id = _campaign_id_none;
   *map_id = _map_id_none;
   s_network_session *session = 0;
-  if (network_life_cycle_in_squad_session(&session)) {
+  if (network_life_cycle_in_squad_session_inline(&session)) {
     const s_network_session_parameter_map *data = membership_slot_get_data(&network_session_interface_parameters(session)->map);
     if (data) {
       *campaign_id = data->campaign_id;
@@ -834,7 +834,7 @@ bool network_squad_session_set_map(e_campaign_id campaign_id, e_map_id map_id, c
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     s_session_membership *parameters = network_session_interface_parameters(session);
     s_network_session_parameter_map map;
     memset(&map, 0, sizeof(map));
@@ -870,7 +870,7 @@ extern "C" bool network_squad_session_set_ui_game_mode(e_gui_game_mode ui_game_m
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    if (network_life_cycle_in_squad_session(&session))
+    if (network_life_cycle_in_squad_session_inline(&session))
       result = ((c_network_session_parameter_ui_game_mode *)&network_session_interface_parameters(session)->ui_game_mode)->request_change(
         ui_game_mode);
   }
@@ -883,7 +883,7 @@ bool network_squad_session_set_map_variant(const c_map_variant *map_variant)
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     result = network_session_interface_parameters(session)->map_variant.request_change(map_variant);
   }
   return result;
@@ -917,7 +917,7 @@ extern "C" bool network_squad_session_set_game_variant(const s_network_session_i
     bool result = false;
     if (network_squad_session_can_set_game_settings()) {
         s_network_session *session = 0;
-        network_life_cycle_in_squad_session(&session);
+        network_life_cycle_in_squad_session_inline(&session);
         s_session_membership *parameters = network_session_interface_parameters(session);
         long mode;
         if (session->session_class() == 0)
@@ -942,7 +942,7 @@ bool network_squad_session_set_film(const s_saved_film_description *description)
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     s_session_membership *parameters = network_session_interface_parameters(session);
     bool success = ((c_generic_network_session_parameter<s_saved_film_description> *)&parameters->film)->request_change(description);
     result = success &
@@ -975,7 +975,7 @@ extern "C" bool network_squad_session_set_saved_film_game_options(long length_in
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     result = network_squad_session_request_game_options(&network_session_interface_parameters(session)->game_options, length_in_ticks, start_tick, game_options);
   }
   return result;
@@ -986,7 +986,7 @@ extern "C" long network_squad_session_get_campaign_difficulty(void)
 {
   s_network_session *session = 0;
   long result = 1;
-  if (network_life_cycle_in_squad_session(&session)) {
+  if (network_life_cycle_in_squad_session_inline(&session)) {
     const long *value = network_session_interface_parameters(session)->difficulty.get();
     if (value)
       result = *value;
@@ -1000,7 +1000,7 @@ bool network_squad_session_set_campaign_difficulty(e_campaign_difficulty_level c
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     bool success = ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&network_session_interface_parameters(
         session)->difficulty)->request_change(&campaign_difficulty);
     result = success &&
@@ -1016,7 +1016,7 @@ extern "C" bool network_squad_session_set_campaign_active_primary_skulls(long ac
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     result = network_session_interface_parameters(session)->campaign_active_primary_skulls
         .request_change((const e_network_game_simulation_protocol *)&active_primary_skulls)
       &&network_session_interface_parameters(session)->countdown_timer.request_change(false, 0,
@@ -1031,7 +1031,7 @@ extern "C" bool network_squad_session_set_campaign_active_secondary_skulls(long 
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     result = network_session_interface_parameters(session)->campaign_active_secondary_skulls
         .request_change((const e_network_game_simulation_protocol *)&active_secondary_skulls)
       &&network_session_interface_parameters(session)->countdown_timer.request_change(false, 0,
@@ -1046,7 +1046,7 @@ extern "C" bool network_squad_session_set_campaign_metagame_scoring(short metaga
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     result = ((c_generic_network_session_parameter<short> *)&network_session_interface_parameters(
         session)->campaign_metagame_scoring)->request_change(&metagame_scoring)
       &&network_session_interface_parameters(session)->countdown_timer.request_change(false, 0,
@@ -1061,7 +1061,7 @@ extern "C" bool network_squad_session_set_campaign_insertion_point(short inserti
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     result = ((c_generic_network_session_parameter<short> *)&network_session_interface_parameters(
         session)->coop_insertion_point)->request_change(&insertion_point)
       &&network_session_interface_parameters(session)->countdown_timer.request_change(false, 0,
@@ -1075,7 +1075,7 @@ enum e_network_game_start_mode network_squad_session_get_start_mode(void)
 {
   s_network_session *session = 0;
   long result = 0;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const s_session_membership *membership = network_session_interface_parameters(session);
     if (membership->start_mode.m_flags & 1)
       result = *membership->start_mode.get();
@@ -1088,7 +1088,7 @@ enum e_network_session_privacy network_squad_session_get_privacy_mode(void)
 {
   s_network_session *session = 0;
   long result = 0;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const s_session_membership *membership = network_session_interface_parameters(session);
     if (membership->privacy_mode.m_flags & 1)
       result = membership->privacy_mode.get()->privacy_mode;
@@ -1101,7 +1101,7 @@ extern "C" bool network_squad_session_delegate_leadership(long peer_index)
 {
   s_network_session *session = 0;
   bool result = false;
-  if (network_life_cycle_in_squad_session(&session)) {
+  if (network_life_cycle_in_squad_session_inline(&session)) {
     long local_peer_index;
     long leader_peer_index;
     long peer_count;
@@ -1126,7 +1126,7 @@ extern "C" bool network_squad_session_boot_player(long peer_index)
 {
   s_network_session *session = 0;
   bool result = false;
-  if (network_life_cycle_in_squad_session(&session)) {
+  if (network_life_cycle_in_squad_session_inline(&session)) {
     long local_peer_index;
     long leader_peer_index;
     long peer_count;
@@ -1237,7 +1237,7 @@ long network_session_interface_get_user_team_index(long user_index)
     team_index = user->desired_team_index;
   } else {
     s_network_session *session;
-    if (network_life_cycle_in_squad_session(&session) && session->established()) {
+    if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
       const c_network_session_membership *membership = &session->m_session_membership;
       long player_index = membership->m_shared_network_membership.peers[membership->m_local_peer_index].user_player_indices[user_index];
       if (player_index != -1)
@@ -1300,7 +1300,7 @@ bool network_squad_session_set_countdown_timer(bool timer_running, long countdow
 {
   s_network_session *session = 0;
   bool result = false;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     if ((long)session_interface_globals.users[user_index].user_state == 1) {
       if (network_session_interface_parameters(session)->countdown_timer.request_change(timer_running, countdown_timer,
               delayed_reason,
@@ -1316,7 +1316,7 @@ long network_squad_session_get_countdown_timer(void)
 {
   s_network_session *session = 0;
   long result = -1;
-  if (network_life_cycle_in_squad_session(&session) && session->established())
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established())
     result = membership_slot_get_valid_value(&network_session_interface_parameters(session)->countdown_timer);
   return result;
 }
@@ -1326,7 +1326,7 @@ extern "C" long network_squad_session_get_countdown_delayed_culprit(void)
 {
   s_network_session *session = 0;
   long culprit_index = -1;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const s_player_identifier *culprit = countdown_timer_get_delayed_culprit((
         const c_generic_network_session_parameter<s_network_session_parameter_countdown_timer> *)&network_session_interface_parameters(
         session)->countdown_timer);
@@ -1350,7 +1350,7 @@ e_network_session_class network_squad_session_get_session_class(void)
 {
   s_network_session *session = 0;
   e_network_session_class session_class = _network_session_class_none;
-  if (network_life_cycle_in_squad_session(&session)) {
+  if (network_life_cycle_in_squad_session_inline(&session)) {
     if (session->established())
       session_class = session->session_class();
   }
@@ -1801,7 +1801,7 @@ unsigned short network_squad_session_get_hopper(void)
 {
   s_network_session *session = 0;
   unsigned short result = 0xffff;
-  if (network_life_cycle_in_squad_session(&session)) {
+  if (network_life_cycle_in_squad_session_inline(&session)) {
     if (session->established()) {
       s_session_membership *membership = network_session_interface_parameters(session);
       if (membership->local_peer.m_flags & 1)
@@ -1817,7 +1817,7 @@ extern "C" bool network_squad_session_end_game(void)
   bool result = false;
   s_network_session *session = 0;
   if (network_life_cycle_globals_get()->initialized && network_life_cycle_globals_get()->manager.get_current_state() == 3
-      && network_life_cycle_in_squad_session(&session) && session->get_session_membership()->is_leader()) {
+      && network_life_cycle_in_squad_session_inline(&session) && session->get_session_membership()->is_leader()) {
     bool value = true;
     c_generic_network_session_parameter<bool> *parameter =
         (c_generic_network_session_parameter<bool> *)&network_session_interface_parameters(session)->end_game;
@@ -1901,7 +1901,7 @@ extern "C" void network_session_inteface_update_host_framerate_quality(void)
   long last = g_network_frame_rate_update_time;
   if (network_session_interface_system_time_get() - last >= 1000) {
     s_network_session *session = 0;
-    if (network_life_cycle_in_squad_session(&session) && session->established() &&
+    if (network_life_cycle_in_squad_session_inline(&session) && session->established() &&
         ((const c_network_session *)session)->is_host())
     {
       long value = main_time_compute_frame_rate_average();
@@ -2419,7 +2419,7 @@ extern "C" void network_leaderboard_update_highest_skill(void)
       case _network_leaderboard_user_highest_skill_update_ready:
         if (user->queried_stats.state == _network_leaderboard_statistics_ready) {
           c_network_session *session = 0;
-          if (network_life_cycle_try_and_get_squad_session(&session)) {
+          if (network_life_cycle_in_squad_session(&session)) {
             bool in_game = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
             if (in_game && session->m_session_class == 2) {
               s_session_membership *parameters = network_session_interface_parameters(session);
@@ -2612,7 +2612,7 @@ extern "C" void network_session_interface_update()
   }
   network_session_inteface_update_host_framerate_quality();
   s_network_session *session = 0;
-  if (network_life_cycle_in_squad_session(&session)) {
+  if (network_life_cycle_in_squad_session_inline(&session)) {
     const s_session_membership *membership = network_session_interface_parameters(session);
     if (membership->session_string.m_flags & 1) {
       char name[64];
@@ -2719,7 +2719,7 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
 {
   s_network_session *session = 0;
   bool result = false;
-  if (network_life_cycle_in_squad_session(&session) && session->session_class() != 0 && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->session_class() != 0 && session->established()) {
     const c_game_variant *game_variant = 0;
     const s_session_membership *parameters = network_session_interface_parameters(session);
     const s_network_session_parameter_map *map = 0;
@@ -2835,7 +2835,7 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
     game_status->game_details.game_has_teams = game_variant ? nsi_game_variant_has_teams(game_variant) : false;
     game_status->game_details.game_team_count =
         (short)(game_status->game_details.game_has_teams && map ? game_engine_variant_get_maximum_team_count(game_variant, (e_map_id)map->map_id) : 0);
-    if (game_is_map_active() && nsi_game_is_multiplayer() && game_in_progress() && game_engine_running()) {
+    if (game_in_startup_phase() && nsi_game_is_multiplayer() && game_in_progress() && game_engine_running()) {
       if (game_engine_get_score_to_win_round() == 1) {
         short round_limit = 0;
         if (nsi_current_game_variant())
@@ -2941,7 +2941,7 @@ void network_session_interface_update_local_state()
   case _life_cycle_state_start_game:
   case _life_cycle_state_in_game:
   case _life_cycle_state_end_game_write_stats:
-    in_session = network_life_cycle_try_and_get_squad_session(&session);
+    in_session = network_life_cycle_in_squad_session(&session);
     map_loading = &g_last_network_map_failed_to_load_for_non_matchmaking;
     break;
   case _life_cycle_state_matchmaking_start:

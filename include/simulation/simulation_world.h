@@ -23,7 +23,7 @@ extern "C" void simulation_world_synchronous_authority_dispatch_update(c_simulat
     const s_simulation_update_metadata *metadata);
 extern "C" void simulation_world_update_authority_join_initiate(c_simulation_world *world);
 extern "C" void simulation_world_update_establishing_view(c_simulation_world *world, c_simulation_view *view);
-extern "C" void simulation_world_update_all_view_establishments(c_simulation_world *world);
+extern "C" void simulation_world_update_authority_handoff(c_simulation_world *world);
 extern "C" void simulation_world_update_authority_active(c_simulation_world *world);
 extern "C" bool simulation_world_handle_synchronous_update(c_simulation_world *world, const simulation_update *update,
     const s_simulation_update_metadata *metadata);

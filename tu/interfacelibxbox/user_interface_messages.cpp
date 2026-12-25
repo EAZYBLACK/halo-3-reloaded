@@ -56,8 +56,8 @@ long c_load_dialog_screen_message::get_dialog_screen_name(long dialog_name)
     const s_user_interface_shared_globals *shared = ::user_interface_shared_tag_globals_try_and_get();
     if (shared) {
         for (long i=0;i<shared->gui_dialog_descriptions.count;++i) {
-            s_gui_dialog_definition *dialog = &((s_gui_dialog_definition *)shared->gui_dialog_descriptions.address)[i];
-            if (dialog->name==dialog_name) {
+            s_gui_dialog_description *dialog = &((s_gui_dialog_description *)shared->gui_dialog_descriptions.address)[i];
+            if (dialog->dialog_name==dialog_name) {
                 screen_name=dialog->choices[2]==-1 ? _string_id_gui_dialog_two_items : _string_id_gui_dialog_four_items;
                 break;
             }

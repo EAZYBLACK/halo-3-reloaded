@@ -341,7 +341,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         if (box_h < 2.2f && box_horiz < 2.4f)
             continue;
 
-        const s_physics_model_phantom *phantoms = (const s_physics_model_phantom *)phmo->materials.address;
+        const s_physics_model_material *phantoms = (const s_physics_model_material *)phmo->materials.address;
         const s_physics_model_phantom_type *ptypes = (const s_physics_model_phantom_type *)phmo->phantom_types.address;
 
         // Order sub-phantoms on this object by peak velocity descending so the primary launch volume runs first,
@@ -351,7 +351,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         float order_v[8];
         int n_order = 0;
         for (long pi = 0; pi < pcount; pi++) {
-            short pt_idx = phantoms[pi].phantom_type_index;
+            short pt_idx = phantoms[pi].phantom_type_block_index;
             if (pt_idx < 0 || pt_idx >= phmo->phantom_types.count)
                 continue;
             const s_physics_model_phantom_type &pt = ptypes[pt_idx];
@@ -375,7 +375,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         bool obj_linked = false;
         for (int oi = 0; oi < n_order && !obj_linked; oi++) {
             long pi = order[oi];
-            const s_physics_model_phantom_type &pt = ptypes[phantoms[pi].phantom_type_index];
+            const s_physics_model_phantom_type &pt = ptypes[phantoms[pi].phantom_type_block_index];
 
             object_marker marker;
             memset(&marker, 0, sizeof(marker));

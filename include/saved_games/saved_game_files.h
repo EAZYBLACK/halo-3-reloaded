@@ -45,7 +45,7 @@ extern "C" bool saved_game_item_metadata_get_metadata_integer(const s_saved_game
 extern "C" long saved_game_files_compute_film_type(const s_saved_game_item_metadata *metadata);
 extern "C" void saved_game_item_metadata_encode(const s_saved_game_item_metadata *metadata, c_bitstream *packet);
 extern "C" void saved_game_item_metadata_decode(s_saved_game_item_metadata *metadata, c_bitstream *packet);
-extern "C" long saved_game_files_set_async_result(unsigned char success, long unused, volatile long *result, volatile long *complete);
+extern "C" long saved_games_async_work_slice_finish(unsigned char success, long unused, volatile long *result, volatile long *complete);
 bool saved_game_read_metadata_from_open_file_internal(s_file_reference *file, s_saved_game_item_metadata *out_metadata);
 extern "C" int saved_game_write_metadata_to_open_file_internal(s_file_reference *reference, const s_saved_game_item_metadata *metadata, int file_type);
 extern "C" void saved_game_files_register_text_parsers(const s_saved_game_file_text_parser_input *text_parser_input);

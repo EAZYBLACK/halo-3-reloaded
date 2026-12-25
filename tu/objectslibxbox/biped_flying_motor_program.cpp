@@ -42,17 +42,17 @@
 // The flying program's state in the biped's motor program block (unit.motor_state). biped_flying_activate
 // clears activation_flags the way biped_ground_activate and biped_vehicle_activate clear theirs;
 // angular_velocity is the turning rate character_physics_flying_update_turning keeps between ticks.
-struct biped_flying_motor_state : c_motor_program_state
+struct c_biped_flying_state : c_motor_program_state
 {
-    unsigned short activation_flags;
+    unsigned short flags;
     unsigned char state;
     unsigned char last_desired_biped_state;
     unsigned char idle_enter_ticks;
     float bank;
 };
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char biped_flying_motor_state_flying_offset[((unsigned long)&((biped_flying_motor_state *)0)->state == 0xa) ? 1 : -1];
-typedef char biped_flying_motor_state_angular_velocity_offset[((unsigned long)&((biped_flying_motor_state *)0)->bank == 0x10) ? 1 : -1];
+typedef char biped_flying_motor_state_flying_offset[((unsigned long)&((c_biped_flying_state *)0)->state == 0xa) ? 1 : -1];
+typedef char biped_flying_motor_state_angular_velocity_offset[((unsigned long)&((c_biped_flying_state *)0)->bank == 0x10) ? 1 : -1];
 #endif
 
 
@@ -94,9 +94,9 @@ e_motor_result biped_flying_land_submit(long unit_index, const c_motor_request *
 bool biped_flying_activate(long biped_index)
 {
     biped_datum *biped = biped_flying_unit_get(biped_index);
-    biped_flying_motor_state *motor = (biped_flying_motor_state *)((char *)biped + biped->unit.motor_offset);
+    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)biped + biped->unit.motor_offset);
     motor->bank = 0.0f;
-    motor->activation_flags = 0;
+    motor->flags = 0;
     motor->generic_flags = 0;
     motor->state = 0;
     biped_flying_unit_get(biped_index)->biped.physics.set_mode(c_character_physics_component::_mode_flying);
@@ -112,7 +112,7 @@ static const float k_biped_flying_turning_velocity_override = 0.99f;
 bool biped_update_turning(long biped_index, s_animation_control_data *animation_control)
 {
     biped_datum *biped = biped_flying_unit_get(biped_index);
-    biped_flying_motor_state *motor = (biped_flying_motor_state *)((char *)biped + biped->unit.motor_offset);
+    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)biped + biped->unit.motor_offset);
     biped_definition *definition = TAG_GET('bipd', biped_definition, biped->object.definition_index);
     if (!biped->biped.physics.get_mode_flying()->is_turning_disabled()) {
         float turning_velocity;
@@ -166,7 +166,7 @@ void biped_flying_update_moving(long biped_index, s_animation_control_data *anim
     s_character_physics_update_input_datum *physics_input, s_character_physics_update_output_datum *physics_output)
 {
     biped_datum *biped = biped_flying_unit_get(biped_index);
-    biped_flying_motor_state *motor = (biped_flying_motor_state *)biped_flying_block_get(biped_index, &biped->unit.motor_offset);
+    c_biped_flying_state *motor = (c_biped_flying_state *)biped_flying_block_get(biped_index, &biped->unit.motor_offset);
     c_animation_manager *animation = (c_animation_manager *)biped_flying_block_get(biped_index, &biped->object.animation.offset);
     biped_update_choose_seat_and_state_from_physics_animation_state(biped_index, physics_output->animation_state, physics_output->animation_state_urgent,
         &animation_control->mode_desired, &animation_control->state_desired, &animation_control->state_is_urgent);
@@ -217,7 +217,7 @@ bool biped_flying_update(long object_index, s_animation_control_data *animation_
     control.set_defaults();
     biped_datum *datum = (biped_datum *)biped_flying_unit_get(object_index);
     c_animation_manager *animation = (c_animation_manager *)((char *)datum + datum->object.animation.offset);
-    biped_flying_motor_state *motor = (biped_flying_motor_state *)((char *)datum + datum->unit.motor_offset);
+    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)datum + datum->unit.motor_offset);
     bool result = false;
     if (datum->object.havok_component_index != -1 && biped_flying_object_get_root_object(datum->object.parent_object_index) == -1)
     {

@@ -65,10 +65,10 @@ void ai_adjust_damage(long,long,s_damage_data *,float *) {}
 struct s_tag_block { long count; void *address; };
 #define TAG_BLOCK_GET_ELEMENT(b,i,t) (static_cast<t *>((b)->address)+(i))
 struct reference { int index; };
-struct s_damage_armor_modifier { long key; float modifier; };
-struct s_damage_material_modifiers { long key, count; s_damage_armor_modifier *modifiers; };
+struct s_armor_modifier_definition { long key; float modifier; };
+struct s_damage_material_modifiers { long key, count; s_armor_modifier_definition *modifiers; };
 struct s_global_material_definition { long general_armor, specific_armor; };
-struct s_falling_damage_definition { reference falling_damage; };
+struct s_game_globals_falling_damage { reference falling_damage; };
 struct material_data {
     s_tag_block damage_table, global_materials, falling_damage;
     int material_count;
@@ -82,7 +82,7 @@ struct damage_definition {
 };
 struct s_damage_effect_definition { damage_definition damage; float aoe_spike_damage_bump; struct { float lower,upper; } radius; } effect;
 struct s_model_material { int damage_section_index; c_global_material_type runtime_material_type; } hit_material;
-struct s_damage_section {
+struct s_model_damage_section {
     unsigned flags;
     float vitality, recharge_rate, damage_stun_time;
     s_tag_block responses;
@@ -160,7 +160,7 @@ struct s_damage_object_datum {
     char body_damage_decay_timer, shield_damage_decay_timer;
     int shield_decay_timer;
     struct { int size, offset; } damage_sections;
-    s_damage_object_section_state state;
+    object_damage_section state;
     s_damage_owner damage_owner;
     flag_word m_object_flags;
 } objects[2];

@@ -647,7 +647,7 @@ extern "C" int simulation_world_handle_synchronous_playback_control(c_simulation
             game_globals_storage *game = tls_game_globals();
             if (game != 0 && game->game_in_progress != 0 && game->initializing == 0 && game->map_active != 0)
                 game_ready = true;
-            if (game_ready && game_is_playback() && !game_is_film_playback_active())
+            if (game_ready && game_is_playback() && !game_is_authoritative_playback())
                 saved_film_manager_end_film_internal();
             result = 1;
         }
@@ -1337,7 +1337,7 @@ void c_simulation_world::update()
         if (m_world_state == _simulation_world_state_active)
             simulation_world_update_authority_active(this);
         if (m_world_state == _simulation_world_state_handoff)
-            simulation_world_update_all_view_establishments(this);
+            simulation_world_update_authority_handoff(this);
         unsigned long left_game_mask = simulation_world_get_acknowledged_player_mask(this);
         s_player_identifier identifier;
         for (long player_index = 0; player_index < 16; player_index++) {
@@ -1798,8 +1798,8 @@ extern "C" void simulation_world_update_establishing_view(c_simulation_world *wo
     }
 }
 
-// @address 0x3d4ac8 simulation_world_update_all_view_establishments
-extern "C" void simulation_world_update_all_view_establishments(c_simulation_world *world)
+// @address 0x3d4ac8 simulation_world_update_authority_handoff
+extern "C" void simulation_world_update_authority_handoff(c_simulation_world *world)
 {
     s_simulation_world_view_iterator iterator;
     c_simulation_view *view;

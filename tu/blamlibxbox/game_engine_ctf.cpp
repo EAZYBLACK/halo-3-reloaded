@@ -1126,7 +1126,7 @@ void flag_reset(long weapon_index, bool defused)
         ctf_globals_get()->helper_flags |= 1;
         game_engine_multiplayer_weapon_reset(weapon_index, &spawn_position);
         ctf_globals_get()->helper_flags &= ~1;
-        object_attach_to_marker_with_type(spawn_point->get_object_index(), _string_id_spawn, weapon_index, _string_id_spawn);
+        object_attach_to_marker(spawn_point->get_object_index(), _string_id_spawn, weapon_index, _string_id_spawn);
         ::simulation_action_object_update(weapon_index, 0x800);
     }
 }
@@ -1638,7 +1638,7 @@ void create_flag(long flag_identifier)
         long flag_object_index = object_new(&placement);
         if (flag_object_index != NONE)
             simulation_action_object_create(flag_object_index);
-        object_attach_to_marker_with_type(spawn_point->get_object_index(), _string_id_spawn, flag_object_index, _string_id_spawn);
+        object_attach_to_marker(spawn_point->get_object_index(), _string_id_spawn, flag_object_index, _string_id_spawn);
         simulation_action_object_update(flag_object_index, 0x800);
         if (flag_object_index != NONE)
             game_engine_multiplayer_weapon_register(flag_object_index, (short)flag_identifier);

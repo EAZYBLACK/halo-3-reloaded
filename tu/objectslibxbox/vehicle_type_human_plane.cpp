@@ -276,7 +276,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     matrix4x3_rotation_from_vectors(&object_rotation, &vehicle->object.forward, &vehicle->object.up);
     matrix4x3_rotation_from_vectors(&desired_rotation, forward, &up);
     matrix4x3_inverse(&object_rotation, &object_rotation);
-    matrix4x3_compute_product(&desired_rotation, &object_rotation, &relative_rotation);
+    matrix4x3_multiply(&desired_rotation, &object_rotation, &relative_rotation);
     real_quaternion rotation;
     matrix3x3_rotation_to_quaternion(&relative_rotation.rotation, &rotation);
     real_vector3d axis;

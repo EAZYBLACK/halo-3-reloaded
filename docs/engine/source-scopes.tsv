@@ -2,7 +2,7 @@ path	line	symbol	scope
 tu/LIBCMT/sprintf.cpp	10	sprintf_s	Bounded string formatting
 tu/LIBCMT/strncpy_s.cpp	24	strncpy_s	Bounded string copy
 tu/ailibxbox/Zone.cpp	18	zone_get_area	Zone area lookup
-tu/ailibxbox/activities.cpp	96	activities_try_and_get_posture	Activity posture selection
+tu/ailibxbox/activities.cpp	96	posture_info_get_by_name	Activity posture selection
 tu/ailibxbox/actor_combat.cpp	637	actor_combat_build_grenade_trajectory	Grenade trajectory
 tu/ailibxbox/actor_dynamic_firing_position.cpp	703	actor_dynamic_firing_positions_update	Dynamic firing positions
 tu/ailibxbox/actor_firing_position.cpp	980	firing_position_pre_evaluate	Scoring firing positions
@@ -40,7 +40,7 @@ tu/ailibxbox/ai_dialogue.cpp	1349	ai_dialogue_event_evaluate_pattern	Dialogue pa
 tu/ailibxbox/ai_dialogue_queue.cpp	313	ai_dialogue_queue_update	Dialogue queue processing
 tu/ailibxbox/ai_flocks.cpp	404	flock_handle_creature_delete	Flock member removal
 tu/ailibxbox/ai_hint_definitions.cpp	531	ai_hint_get_best_hoist_height	Hoist height selection
-tu/ailibxbox/ai_mission_dialogue.cpp	131	ai_mission_dialogue_try_and_get_variant	Mission dialogue variants
+tu/ailibxbox/ai_mission_dialogue.cpp	131	mission_dialogue_get_variant	Mission dialogue variants
 tu/ailibxbox/ai_orders.cpp	15	__tls_set_g_bink_globals_allocator	Trigger activation storage
 tu/ailibxbox/ai_player.cpp	201	actor_player_update_vehicle_interest	Vehicle boarding by players
 tu/ailibxbox/ai_reference_frame.cpp	115	ai_reference_frame_get_by_node_index	AI frame lookup
@@ -113,7 +113,7 @@ tu/blamlibxbox/bitstream.cpp	713	quantize_unit_vector3d	Unit vector packing
 tu/blamlibxbox/breakable_surfaces.cpp	209	breakable_surfaces_initialize	Breakable surface setup
 tu/blamlibxbox/bsp2d.cpp	15	bsp2d_test_point	2D partition point tests
 tu/blamlibxbox/bsp3d.cpp	21	bsp3d_test_point	3D partition point tests
-tu/blamlibxbox/byte_swapping.cpp	18	byte_swap_element	Byte order conversion
+tu/blamlibxbox/byte_swapping.cpp	18	_byte_swap_data	Byte order conversion
 tu/blamlibxbox/c_storage_device.cpp	132	c_storage_device::get_device_data	Storage device data
 tu/blamlibxbox/cache_file_bulk_reader.cpp	665	try_to_decompress_another_buffer	Bulk cache integrity tracking
 tu/blamlibxbox/cache_file_tag_resource_runtime.cpp	2137	cache_file_tag_resource_runtime_manager_initialize	Runtime resource setup
@@ -198,7 +198,7 @@ tu/blamlibxbox/game_engine_notifications.cpp	590	item_update_player_inventory	In
 tu/blamlibxbox/game_engine_oddball.cpp	83	c_oddball_engine::get_type	Oddball mode identity
 tu/blamlibxbox/game_engine_oddball_traits.cpp	99	c_game_engine_base_variant::encode	Base variant encoding
 tu/blamlibxbox/game_engine_player_traits.cpp	249	player_trait_weapons_decode	Decoding weapon traits
-tu/blamlibxbox/game_engine_sandbox.cpp	868	game_engine_sandbox_get_object_radius	Forge object radius
+tu/blamlibxbox/game_engine_sandbox.cpp	868	get_object_bounding_radius	Forge object radius
 tu/blamlibxbox/game_engine_sandbox_traits.cpp	91	c_game_engine_sandbox_variant::encode	Encoding Forge settings
 tu/blamlibxbox/game_engine_scoring.cpp	81	game_engine_scoring_get_team_compound_rank	Team ranking
 tu/blamlibxbox/game_engine_scripting.cpp	16	game_engine_respawn_override_timers	Respawn timer overrides
@@ -264,7 +264,7 @@ tu/blamlibxbox/input.cpp	10	input_any_controller_button_down	Button press detect
 tu/blamlibxbox/input_abstraction.cpp	312	input_abstraction_initialize	Input abstraction setup
 tu/blamlibxbox/input_xenon.cpp	102	input_update_gamepads_rumble	Controller vibration
 tu/blamlibxbox/input_xinput.cpp	59	input_xinput_update_gamepad	Gamepad polling
-tu/blamlibxbox/integer_math.cpp	10	bit_vector_find_highest_bit	Highest set bit
+tu/blamlibxbox/integer_math.cpp	10	bit_vector_highest_bit_set	Highest set bit
 tu/blamlibxbox/levels.cpp	182	levels_try_and_get_campaign_insertion	Mission insertion points
 tu/blamlibxbox/light_volume_states.cpp	60	c_beam_states::update_states	Light volume state
 tu/blamlibxbox/light_volumes.cpp	310	beam_system_submit	Light volume drawing
@@ -278,7 +278,7 @@ tu/blamlibxbox/main_screenshot.cpp	58	screenshot_to_memory	Screenshot capture
 tu/blamlibxbox/main_time.cpp	118	rasterizer_lag_timing_mark_render_present	Main loop timing
 tu/blamlibxbox/material_effects.cpp	201	material_effect_find_effects	Material effect selection
 tu/blamlibxbox/materials.cpp	78	object_get_default_material	Default material lookup
-tu/blamlibxbox/matrix_math.cpp	95	matrix4x3_compute_product	Transform multiplication
+tu/blamlibxbox/matrix_math.cpp	95	matrix4x3_multiply	Transform multiplication
 tu/blamlibxbox/memory_pool.cpp	262	memory_pool_block_initialize	Memory pool initialisation
 tu/blamlibxbox/minidump_provider_common.cpp	10	c_minidump_provider_common::get_minidump_header	Crash dump header
 tu/blamlibxbox/minidump_secure_writer_helper.cpp	7	minidump_test_memory_readable	Testing dump memory readability
@@ -460,7 +460,7 @@ tu/graphicslibxbox/render_player_view.cpp	421	camera_fx_values_get_render_exposu
 tu/graphicslibxbox/render_sprite.cpp	187	build_sprite	Sprite construction
 tu/graphicslibxbox/render_structure.cpp	169	c_structure_bsp_resource_interface::get_resources	Structure render resource lookup
 tu/graphicslibxbox/render_texture_camera_view.cpp	332	c_texture_camera_view::render	Texture camera drawing
-tu/graphicslibxbox/render_transparents.cpp	33	render_transparents_test_sort_order	Transparency sorting
+tu/graphicslibxbox/render_transparents.cpp	33	transparent_layer_and_z_sort_proc	Transparency sorting
 tu/graphicslibxbox/render_view.cpp	289	s_render_game_state::initialize_for_new_map	Resetting camera effects
 tu/graphicslibxbox/render_visibility.cpp	28	render_visibility_build_projection	Visibility projection
 tu/graphicslibxbox/render_visibility_collection.cpp	292	visibility_render_objects_get_model_info	Object visibility updates
@@ -715,7 +715,7 @@ tu/interfacelibxbox/c_gui_widget.cpp	1237	c_gui_widget::handle_alt_tab	Window fo
 tu/interfacelibxbox/c_player_marketplace.cpp	42	c_player_marketplace::start_subscription_get_details	Player catalogue requests
 tu/interfacelibxbox/c_player_profile.cpp	917	c_player_profile_interface::update	Profile interface updates
 tu/interfacelibxbox/c_player_profile_storage.cpp	401	player_profile_interface_apply_settings	Applying profile settings
-tu/interfacelibxbox/chud.cpp	800	chud_get_external_type_value	HUD data inputs
+tu/interfacelibxbox/chud.cpp	800	map_quality_value_to_shader_value	HUD data inputs
 tu/interfacelibxbox/chud_definitions.cpp	27	s_chud_widget_base::compute_state_duration_msec	HUD state timing
 tu/interfacelibxbox/chud_draw.cpp	417	chud_get_string_width	HUD text width
 tu/interfacelibxbox/chud_globals_definitions.cpp	15	chud_globals_definition_get_skin_color	HUD skin colours
@@ -785,7 +785,7 @@ tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cp
 tu/interfacelibxbox/gui_start_menu_hq_transfers.cpp	305	c_gui_start_menu_hq_transfers::update	Transfer list
 tu/interfacelibxbox/gui_start_menu_hq_transfers_item_selected.cpp	90	c_gui_start_menu_hq_transfers_item_selected::update	Selected transfer
 tu/interfacelibxbox/interface.cpp	88	interface_splitscreen_render	Split screen interface
-tu/interfacelibxbox/interface_constants.cpp	54	interface_scale_bounds	Scaling interface bounds
+tu/interfacelibxbox/interface_constants.cpp	54	interface_scale_rectangle2d_for_xenon_scaler	Scaling interface bounds
 tu/interfacelibxbox/overhead_map.cpp	24	overhead_map_initialize_for_new_map	Clearing overhead map state on load
 tu/interfacelibxbox/start_menu_game_campaign.cpp	229	c_start_menu_game_campaign::update	Campaign pause menu
 tu/interfacelibxbox/start_menu_game_editor.cpp	552	c_start_menu_game_editor::update	Forge pause menu
@@ -951,7 +951,7 @@ tu/networkinglibxbox/simulation_game_engine_sandbox.cpp	74	c_simulation_sandbox_
 tu/networkinglibxbox/simulation_game_engine_slayer.cpp	42	c_simulation_slayer_engine_globals_definition::update_flag_count	Slayer replication fields
 tu/networkinglibxbox/simulation_game_engine_territories.cpp	42	c_simulation_territories_engine_globals_definition::update_flag_count	Territories replication fields
 tu/networkinglibxbox/simulation_game_engine_vip.cpp	53	c_simulation_vip_engine_globals_definition::update_flag_count	VIP replication fields
-tu/networkinglibxbox/simulation_game_entities.cpp	77	simulation_entity_latch_update	Latching entity updates
+tu/networkinglibxbox/simulation_game_entities.cpp	77	simulation_entity_force_update	Latching entity updates
 tu/networkinglibxbox/simulation_game_events.cpp	47	simulation_event_generate	Generating simulation events
 tu/networkinglibxbox/simulation_game_generics.cpp	322	simulation_generic_entity_definition_object_get_rigid_body_mask	Generic object body masks
 tu/networkinglibxbox/simulation_game_interface.cpp	249	simulation_game_build_predicted_weapon	Building predicted weapons
@@ -984,7 +984,7 @@ tu/networkinglibxbox/voice_engine_xenon.cpp	12	c_xenon_voice_engine::remote_play
 tu/networkinglibxbox/voice_observer.cpp	110	c_voice_observer::initialize	Voice observer setup
 tu/networkinglibxbox/voice_queue.cpp	244	c_voice_queue::decode_peer_voice_stream	Peer voice decoding
 tu/networkinglibxbox/voice_routing.cpp	162	c_voice_routing::get_voice_route_by_peer_mask	Voice route selection
-tu/networkinglibxbox/voice_xenon.cpp	757	voice_get_session_membership	Voice session membership
+tu/networkinglibxbox/voice_xenon.cpp	757	voice_get_active_session_membership	Voice session membership
 tu/objectslibxbox/action_system.cpp	264	unit_handle_message_from_weapon	Unit reactions to weapon messages
 tu/objectslibxbox/actions.cpp	1617	unit_action_melee_player_next_animation	Starting a melee strike
 tu/objectslibxbox/antenna.cpp	109	antenna_get_sorting_position	Antenna draw sorting
@@ -1030,7 +1030,7 @@ tu/objectslibxbox/multiplayer_game_objects.cpp	60	calculate_influence_boundary_g
 tu/objectslibxbox/object_broadphase.cpp	512	object_broadphase_initialize	Spatial search setup
 tu/objectslibxbox/object_early_movers.cpp	215	object_early_movers_initialize_for_new_map	Early mover setup
 tu/objectslibxbox/object_lights.cpp	24	lights_distant_lighting_at_point_new	Distant light sampling
-tu/objectslibxbox/object_placement.cpp	695	object_placement_create_from_simulation	Replicated object placement
+tu/objectslibxbox/object_placement.cpp	695	simulation_object_entity_definition_object_create_object_by_scenario_datum_index	Replicated object placement
 tu/objectslibxbox/object_recycling.cpp	160	get_player_head_positions	Player positions for object recycling
 tu/objectslibxbox/object_scripting.cpp	96	object_scripting_initialize	Object script setup
 tu/objectslibxbox/object_types.cpp	466	object_types_initialize	Object type registration
@@ -1061,7 +1061,7 @@ tu/objectslibxbox/vehicle_type_vtol.cpp	454	c_vehicle_type_vtol::update_physics	
 tu/objectslibxbox/vehicle_utilities.cpp	193	vehicle_update_engine_scales	Engine scaling
 tu/objectslibxbox/vehicles.cpp	236	vehicle_handle_deleted_object	Vehicle cleanup on deletion
 tu/objectslibxbox/weapon_actions.cpp	777	unit_get_inherited_velocity	Inherited weapon velocity
-tu/objectslibxbox/weapons.cpp	1868	weapon_set_state_update_timer	Weapon state timers
+tu/objectslibxbox/weapons.cpp	1868	weapon_delay_predicted_state	Weapon state timers
 tu/objectslibxbox/widgets.cpp	187	widget_submit_transparent	Transparent widget submission
 tu/x3daudio/vectorthrowaway.cpp	7	SubtractVector	Vector subtraction
 tu/xapilib/loader.cpp	10	XGetModuleSection	Module section lookup

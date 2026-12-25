@@ -128,14 +128,14 @@ typedef actor_starting_location_definition location;
 typedef actor_starting_location_definition squads_script_location;
 typedef actor_starting_location_definition squads_test_start;
 #include "ai/squad_definitions.h"
-typedef char fire_team_definition_size[(sizeof(fire_team_definition) == 96) ? 1 : -1];
-typedef char fire_team_locations_offset[(offsetof(fire_team_definition, locations) == 88) ? 1 : -1];
-typedef fire_team_definition s_new_location;
-typedef fire_team_definition squad;
-typedef fire_team_definition squads_mark_fire_team;
-typedef fire_team_definition squads_place_fire_team;
-typedef fire_team_definition squads_script_fire_team;
-typedef fire_team_definition squads_create_fire_team;
+typedef char fire_team_definition_size[(sizeof(s_fire_team_definition) == 96) ? 1 : -1];
+typedef char fire_team_locations_offset[(offsetof(s_fire_team_definition, locations) == 88) ? 1 : -1];
+typedef s_fire_team_definition s_new_location;
+typedef s_fire_team_definition squad;
+typedef s_fire_team_definition squads_mark_fire_team;
+typedef s_fire_team_definition squads_place_fire_team;
+typedef s_fire_team_definition squads_script_fire_team;
+typedef s_fire_team_definition squads_create_fire_team;
 
 
 typedef squad_definition zone;
@@ -239,7 +239,7 @@ long squad_get_leader(unsigned long squad_index)
     long result = -1;
     squad_datum *reference = &((squad_datum *)((s_data_array *)squad_data)->data)[datum_index_to_absolute_index(squad_index)];
     if (::squad_valid_task((squad_datum *)reference)) {
-        short first = ((s_objective_record *)g_objectives_data->data)[(unsigned short)reference->objective_index].first_task;
+        short first = ((s_objective_datum *)g_objectives_data->data)[(unsigned short)reference->objective_index].first_task_record_index;
         result = g_tasks_records[(short)(first + reference->task_index)].leader;
     }
     return result;
@@ -993,10 +993,10 @@ void squad_run_placement_script(long actor_index, short squad_index, short fire_
             &sc->hs_scripts, location->placement_script_index, sizeof(hs_script));
         if (definition->script_type == 4) script_index = location->placement_script_index;
     }
-    if (script_index == -1 && team->script_index >= 0 && team->script_index < sc->hs_scripts.count && squads_script_name_length(team->script_name, 32)) {
+    if (script_index == -1 && team->placement_script_index >= 0 && team->placement_script_index < sc->hs_scripts.count && squads_script_name_length(team->placement_script_name, 32)) {
         hs_script *definition = (hs_script *)tag_block_get_element_with_size(
-            &sc->hs_scripts, team->script_index, sizeof(hs_script));
-        if (definition->script_type == 4) script_index = team->script_index;
+            &sc->hs_scripts, team->placement_script_index, sizeof(hs_script));
+        if (definition->script_type == 4) script_index = team->placement_script_index;
     }
     if (script_index != -1) cs_attach_command_script(actor_index, script_index, -1);
 }
@@ -1177,7 +1177,7 @@ void squad_get_actor_character_definition_index(short squad_index, short fire_te
   squad *q=&z->fire_team_elements[fire_team_index];
   location *l=&q->locations[starting_location_index];
   short character_index=-1;
-  character_index=l->character_palette_index!=-1 ? l->character_palette_index : q->character!=-1 ? q->character : -1;
+  character_index=l->character_palette_index!=-1 ? l->character_palette_index : q->character_palette_index!=-1 ? q->character_palette_index : -1;
   if(character_index>=0 && character_index<s->ai_character_palette.count) {
    s_tag_reference *c=&((s_tag_reference *)global_scenario_get()->ai_character_palette.address)[character_index];
    *character_definition_index_out=c->index;
@@ -1190,7 +1190,7 @@ void squad_set_actor_starting_location(long actor_index, short squad_index, shor
 {
  scenario *root=global_scenario_get();
  squad_definition *set=(squad_definition *)tag_block_get_element_with_size(&root->ai_squads,(unsigned short)squad_index,sizeof(squad_definition));
- fire_team_definition *member=&set->fire_team_elements[fire_team_index];
+ s_fire_team_definition *member=&set->fire_team_elements[fire_team_index];
  actor_starting_location_definition *start=&member->locations[starting_location_index];
  actor_datum *actor=(actor_datum *)(actor_data->data+(datum_index_to_absolute_index(actor_index))*sizeof(actor_datum));
  actor->starting_location_name=start->starting_location_name;
@@ -1349,7 +1349,7 @@ bool squad_activate(long squad_index)
   PD_EVENT(PD_ENCOUNTER, squad_index, objective, any_active, 1);
 #endif
   if(objective>=0 && objective<((scenario *)global_scenario_get())->ai_objectives.count)
-   ((s_objective_record *)g_objectives_data->data)[objective_index].changed=1;
+   ((s_objective_datum *)g_objectives_data->data)[objective_index].changed=1;
  }
  return (squad->flags&0x80)!=0;
 }
@@ -2064,7 +2064,7 @@ void calculate_dynamic_areas(long squad_index, s_tag_block *zone_set, float foll
         float dz = squad->mean_position.z - position.z;
         float distance = sqrtf(dx * dx + dy * dy + dz * dz);
         if ((squad->flags & 0x800) != 0) {
-            bool active = ai_player_has_no_nearby_vehicle(i);
+            bool active = ai_player_state_needs_vehicle(i);
             if ((active && !best_active) || (distance < best_distance && active == best_active)) {
                 best_active = active;
                 best_object = unit_index;
@@ -2336,7 +2336,7 @@ short fire_team_create(long squad_index, short fire_team_index, short scripted_s
                     *delayed = false;
                 long vehicle_type = location->vehicle_type_index;
                 if (vehicle_type == -1)
-                    vehicle_type = fire_team->vehicle_type;
+                    vehicle_type = fire_team->vehicle_type_index;
                 if (vehicle_type >= 0 && vehicle_type < scenario_data->vehicle_palette.count &&
                     vehicle_type != -1 && location->seat_preference != 7) {
                     vehicle_index = squad_placement_find_vehicle((short)vehicle_type, location->seat_preference, first_vehicle_index, &vehicle_seat_index);
@@ -2350,7 +2350,7 @@ short fire_team_create(long squad_index, short fire_team_index, short scripted_s
                         ai_point_get_position(&location->position, &placement.position);
                         vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &location->facing);
                         placement.variant_name = location->vehicle_variant_name ? location->vehicle_variant_name :
-                            fire_team->vehicle_variant ? fire_team->vehicle_variant : 0;
+                            fire_team->vehicle_variant_name ? fire_team->vehicle_variant_name : 0;
                         placement.multiplayer_cinematic_object = multiplayer_cinematic;
                         vehicle_index = object_new(&placement);
                         vehicle_seat_index = -1;
@@ -2458,7 +2458,7 @@ void squad_create(long squad_index, short scripted_fire_team_index, short script
             for (short index = 0; index < definition->fire_team_count; index++) {
                 squads_create_fire_team *fire_team = &definition->fire_team_elements[index];
                 placement_counts[index] = 0;
-                if (fire_team->difficulty_mask > 0 && (fire_team->difficulty_mask & (1 << game_difficulty_level_get())) == 0)
+                if (fire_team->difficulty_flags > 0 && (fire_team->difficulty_flags & (1 << game_difficulty_level_get())) == 0)
                     inhibited_fire_teams[index >> 5] |= 1 << (index & 31);
             }
             if (count != -1) {

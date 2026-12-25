@@ -103,13 +103,13 @@
 #include "objects/object_velocity_queries.h"
 #include "tag_files/string_ids.h"
 
-struct s_firing_position_pre_evaluator {
+struct pre_evaluator_table_entry {
  short evaluation_mode_mask;
- void (*function)(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions);
+ void (*evaluation_function)(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions);
 };
-struct s_firing_position_post_evaluator {
+struct post_evaluator_table_entry {
  short evaluation_mode_mask;
- bool (*function)(long actor_index, firing_position_evaluation_context *context, firing_position *position);
+ bool (*evaluation_function)(long actor_index, firing_position_evaluation_context *context, firing_position *position);
 };
 struct relocate_unit_index { unsigned long value; };
 
@@ -226,7 +226,7 @@ extern "C" bool consider_firing_position(long actor_index, actor_datum *actor, f
                 }
             }
             if ((unsigned int)tr30 != 0 && actor->pathfinding_location_valid != 0) {
-                tr30 = (unsigned char)ai_reference_frames_are_incompatible(actor->pathfinding_point.location[0], (unsigned
+                tr30 = (unsigned char)ai_reference_frames_isolated(actor->pathfinding_point.location[0], (unsigned
                     short)definition->position.location[0]) == 0;
             }
             if ((unsigned int)tr30 != 0) {
@@ -299,7 +299,7 @@ bool actor_firing_position_discarded(long actor_index, firing_position_ref firin
  bool result = false;
  if (!fp_ref_equals(firing_position_index, FP_REF_NONE) && !fp_ref_equals(firing_position_index, FP_REF_CURRENT)) {
   for (short index = 0; index < 4; index++) {
-   if (fp_ref_equals(firing_position_index, actor->firing_positions[index].reference)) { result = true; break; }
+   if (fp_ref_equals(firing_position_index, actor->firing_positions[index].index)) { result = true; break; }
   }
  }
  return result;
@@ -308,16 +308,16 @@ void actor_clear_discarded_firing_positions(long actor_index, bool clear_tempora
  actor_datum *actor = actor_firing_position_check_get(actor_index);
  actor->current_discarded_firing_positions_entry = 3;
  for (short index = 0; index < 4; index++) {
-  actor->firing_positions[index].reference = FP_REF_NONE;
+  actor->firing_positions[index].index = FP_REF_NONE;
  }
 }
 void actor_discard_firing_position(long actor_index, firing_position_ref firing_position_index, bool temporary) {
  if (!fp_ref_equals(firing_position_index, FP_REF_NONE)) {
   actor_datum *actor = actor_firing_position_check_get(actor_index);
-  actor_firing_position_data *discarded = actor->firing_positions;
+  actor_discarded_firing_position *discarded = actor->firing_positions;
   bool add = true;
   for (short index = 0; index < 4; index++) {
-   if (fp_ref_equals(firing_position_index, discarded[index].reference)) {
+   if (fp_ref_equals(firing_position_index, discarded[index].index)) {
     add = false;
     if (!temporary) discarded[index].temporary = false;
    }
@@ -325,7 +325,7 @@ void actor_discard_firing_position(long actor_index, firing_position_ref firing_
   if (add) {
    actor->current_discarded_firing_positions_entry = (short)((actor->current_discarded_firing_positions_entry + 1) % 4);
    discarded[actor->current_discarded_firing_positions_entry].temporary = temporary;
-   discarded[actor->current_discarded_firing_positions_entry].reference = firing_position_index;
+   discarded[actor->current_discarded_firing_positions_entry].index = firing_position_index;
   }
  }
 }
@@ -960,7 +960,7 @@ bool post_evaluator_attack(long actor_index, firing_position_evaluation_context 
   return result;
 }
 // @rdata 0x82022648..0x820226fc
-static const s_firing_position_pre_evaluator global_pre_evaluator_table[] = {
+static const pre_evaluator_table_entry global_pre_evaluator_table[] = {
  { -1, pre_evaluator_global }, { -1, pre_evaluator_obstacles },
  { 0x01, pre_evaluator_attack }, { 0x4d, pre_evaluator_combatmove },
  { 0x10, pre_evaluator_guard }, { 0x100, pre_evaluator_postsearch },
@@ -969,7 +969,7 @@ static const s_firing_position_pre_evaluator global_pre_evaluator_table[] = {
  { 0x1d, pre_evaluator_cornering }, { 0x01, pre_evaluator_hint_plane },
  { 0x119, pre_evaluator_leader_dist }, { 0, 0 }
 };
-static const s_firing_position_post_evaluator g_firing_position_post_evaluators[] = {
+static const post_evaluator_table_entry g_firing_position_post_evaluators[] = {
  { 0x41, post_evaluator_attack }, { 0x08, post_evaluator_uncover },
  { 0x06, post_evaluator_hide }, { 0x10, post_evaluator_guard },
  { 0x20, post_evaluator_pursuit }, { 0x80, post_evaluator_vehicle_cover },
@@ -979,18 +979,18 @@ static const s_firing_position_post_evaluator g_firing_position_post_evaluators[
 // @address 0x57b4c0 ?firing_position_pre_evaluate@@YAXJPAUfiring_position_evaluation_context@@FPAUfiring_position@@@Z
 void firing_position_pre_evaluate(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions)
 {
-  for (const s_firing_position_pre_evaluator *evaluator = global_pre_evaluator_table; evaluator->function; evaluator++) {
-    if ((1 << evaluation_context->evaluation_mode) & evaluator->evaluation_mode_mask) evaluator->function(actor_index, evaluation_context, firing_position_count, firing_positions);
+  for (const pre_evaluator_table_entry *evaluator = global_pre_evaluator_table; evaluator->evaluation_function; evaluator++) {
+    if ((1 << evaluation_context->evaluation_mode) & evaluator->evaluation_mode_mask) evaluator->evaluation_function(actor_index, evaluation_context, firing_position_count, firing_positions);
   }
 }
 // @address 0x57b550 ?firing_position_post_evaluate@@YA_NJPAUfiring_position_evaluation_context@@PAUfiring_position@@@Z
 bool firing_position_post_evaluate(long actor_index, firing_position_evaluation_context *evaluation_context, firing_position *position)
 {
   bool result = true;
-  const s_firing_position_post_evaluator *evaluator = g_firing_position_post_evaluators;
+  const post_evaluator_table_entry *evaluator = g_firing_position_post_evaluators;
   do {
-    if (!evaluator->function) break;
-    if ((1 << evaluation_context->evaluation_mode) & evaluator->evaluation_mode_mask) result = evaluator->function(actor_index, evaluation_context, position);
+    if (!evaluator->evaluation_function) break;
+    if ((1 << evaluation_context->evaluation_mode) & evaluator->evaluation_mode_mask) result = evaluator->evaluation_function(actor_index, evaluation_context, position);
     evaluator++;
   } while (result);
   return result;
@@ -2180,12 +2180,12 @@ static __forceinline float actor_firing_position_select_normalize3d(real_vector3
 
 static __forceinline bool actor_firing_position_select_post_evaluate(long actor_index, firing_position_evaluation_context *context)
 {
-    const s_firing_position_post_evaluator *evaluator = g_firing_position_post_evaluators;
+    const post_evaluator_table_entry *evaluator = g_firing_position_post_evaluators;
     bool result = true;
     context->post_evaluation_bound = 0.0f;
-    while (result && evaluator->function) {
+    while (result && evaluator->evaluation_function) {
         if (evaluator->evaluation_mode_mask & (long)(1ULL << context->evaluation_mode))
-            result = evaluator->function(actor_index, context, 0);
+            result = evaluator->evaluation_function(actor_index, context, 0);
         evaluator++;
     }
     return result;

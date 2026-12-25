@@ -13,14 +13,14 @@
 struct s_game_engine_globals_state_data
 {
     char globals[52];
-    short total_budget;
-    unsigned short player_roles;
+    short currently_spent_budget;
+    unsigned short player_role_bit_array;
     long edited_object_ids[16];
     // March sandbox encoder 826ca3e8 and 826ca71c identify these retained slots.
-    long remove_object_map_variant_index;
+    long edited_map_variant_index;
     long object_definition_index;
-    long variant_object_count;
-    long game_type;
+    long number_of_variant_objects;
+    long game_engine_subtype;
 };
 
 // @address 0x195930 ?csnzprintf@@YAPADPADIPBDZZ
@@ -131,7 +131,7 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_encode(bool i
             component_count, engine_update_mask))
         {
             if (helper.write_component_header(6, "player-roles-exist"))
-                packet->write_integer("player-roles", state->player_roles, 16);
+                packet->write_integer("player-roles", state->player_role_bit_array, 16);
             helper.finish_component();
             if (helper.write_component_header(7, "edited-object-ids-exist"))
             {
@@ -149,13 +149,13 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_encode(bool i
             }
             helper.finish_component();
             if (helper.write_component_header(8, "total-budget-exists"))
-                packet->write_integer("total-budget", state->total_budget, 16);
+                packet->write_integer("total-budget", state->currently_spent_budget, 16);
             helper.finish_component();
             if (helper.write_component_header(9, "variant-object-count-exists"))
-                packet->write_integer("variant-object-count", state->variant_object_count, 32);
+                packet->write_integer("variant-object-count", state->number_of_variant_objects, 32);
             helper.finish_component();
             if (helper.write_component_header(10, "game-type-exists"))
-                packet->write_integer("game-type", state->game_type, 32);
+                packet->write_integer("game-type", state->game_engine_subtype, 32);
             helper.finish_component();
             helper.finish_update(update_mask_written);
             result = true;

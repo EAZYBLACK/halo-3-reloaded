@@ -116,7 +116,7 @@ bool user_interface_squad_exists(void)
 {
   bool result = false;
   c_network_session *session = 0;
-  if (user_interface_squad_try_and_get_session((s_network_session **)&session))
+  if (user_interface_get_squad_session((s_network_session **)&session))
     result = session && !(session)->leaving_session();
   return result;
 }
@@ -313,7 +313,7 @@ bool user_interface_group_exists(void)
 {
   bool result = false;
   c_network_session *session = 0;
-  if (user_interface_group_try_and_get_session((s_network_session **)&session))
+  if (user_interface_get_group_session((s_network_session **)&session))
     result = session && !(session)->leaving_session();
   return result;
 }
@@ -362,7 +362,7 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
             unsigned __int64 user_id = game_data->game_details.players[player_index].configuration_data.client.xuid;
             if (game_data->game_details.players[player_index].configuration_data.client.is_online_enabled) {
               for (long controller_index = 0; controller_index < 4; controller_index++) {
-                if (g_online_cached_users[controller_index].signed_in &&
+                if (g_online_cached_users[controller_index].is_signed_in &&
                     online_user_is_friend((e_controller_index)controller_index, user_id)) {
                   result = true;
                   break;
@@ -434,7 +434,7 @@ long user_interface_squad_get_player_index(const s_player_identifier *identifier
 {
   long result = -1;
   s_network_session *session = 0;
-  if (user_interface_squad_try_and_get_session(&session))
+  if (user_interface_get_squad_session(&session))
     result = ::user_interface_session_get_player_index(
         identifier, (const c_network_session *)session);
   return result;
@@ -629,7 +629,7 @@ long user_interface_group_get_player_index(const s_player_identifier *identifier
 {
   long result = -1;
   s_network_session *session = 0;
-  if (user_interface_group_try_and_get_session(&session))
+  if (user_interface_get_group_session(&session))
     result = ::user_interface_session_get_player_index(
         identifier, (const c_network_session *)session);
   return result;
@@ -1004,14 +1004,14 @@ bool user_interface_session_set_name(const wchar_t *player_name, const wchar_t *
   return false;
 }
 
-// @address 0x484c58 user_interface_squad_try_and_get_session
-bool user_interface_squad_try_and_get_session(s_network_session **session)
+// @address 0x484c58 user_interface_get_squad_session
+bool user_interface_get_squad_session(s_network_session **session)
 {
   return user_interface_session_in_squad_session(session) && user_interface_session_peer_established(*session);
 }
 
-// @address 0x484cd8 user_interface_group_try_and_get_session
-bool user_interface_group_try_and_get_session(s_network_session **session)
+// @address 0x484cd8 user_interface_get_group_session
+bool user_interface_get_group_session(s_network_session **session)
 {
   return user_interface_session_in_group_session(session) && user_interface_session_peer_established(*session);
 }
@@ -1025,7 +1025,7 @@ enum e_session_game_start_status user_interface_get_session_game_start_status(en
     long mode = user_interface_get_session_game_mode();
     unsigned long players = 0;
     s_network_session *current = 0;
-    if (mode == 0 || !user_interface_squad_try_and_get_session(&current))
+    if (mode == 0 || !user_interface_get_squad_session(&current))
         status = 0;
     else if (mode != 2)
         status = 1;
@@ -1092,7 +1092,7 @@ bool user_interface_session_can_new_user_join(long user_index)
   bool result = true;
   long local_player_count = 0;
   s_network_session *session;
-  if (user_interface_squad_try_and_get_session(&session)
+  if (user_interface_get_squad_session(&session)
       && network_session_get_join_refuse_reason((s_network_session_host_owner *)session) != 0)
     result = false;
   if (result == true)
@@ -1197,7 +1197,7 @@ bool user_interface_get_interactive_session(c_network_session **session)
   case _life_cycle_state_matchmaking_assemble_match - 1:
   case _life_cycle_state_matchmaking_arbitration - 1:
   case _life_cycle_state_matchmaking_select_host - 1:
-    result = network_life_cycle_try_and_get_squad_session(session);
+    result = network_life_cycle_in_squad_session(session);
     break;
   case _life_cycle_state_matchmaking_prepare_map - 1:
   case _life_cycle_state_in_match - 1:

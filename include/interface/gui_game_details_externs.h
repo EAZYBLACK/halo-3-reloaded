@@ -13,7 +13,7 @@ extern "C" long network_squad_session_get_countdown_delayed_culprit(void);
 
 
 #include "cseries/async_xoverlapped.h"
-struct s_levels_globals;
+struct s_level_globals;
 class c_gui_screen_widget;
 class c_gui_game_details;
 extern "C" {

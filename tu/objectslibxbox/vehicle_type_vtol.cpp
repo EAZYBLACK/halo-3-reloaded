@@ -39,24 +39,24 @@
 
 
 namespace {
-struct vehicle_type_vtol_definition {
-    s_vehicle_turning_control_definition turning_control;
-    long left_marker, right_marker;
-    long thrust_marker;
-    float lift_angle;
-    float lift_dead_angle;
-    float drop_angle;
-    float drop_dead_angle;
-    float altitude_range, active_altitude_range;
-    float minimum_acceleration, maximum_acceleration;
-    float turn_acceleration, turn_scale;
-    float damping;
-    float lateral_acceleration, forward_acceleration, marker_offset;
-    float drag, constant_drag;
-    float upright_exponent, upright_scale, upright_acceleration;
-    float maximum_lift_acceleration;
-    float maximum_lift_acceleration_boosted;
-    float minimum_lift_speed, maximum_lift_speed;
+struct s_vehicle_vtol_definition {
+    s_vehicle_turning_control_definition turning;
+    long left_lift_name, right_lift_name;
+    long thrust_name;
+    float full_lift_angle_up;
+    float lift_dead_zone_up;
+    float full_lift_angle_down;
+    float lift_dead_zone_down;
+    float minimum_target_elevation_lag, maximum_target_elevation_lag;
+    float minimum_acceleration_k, maximum_acceleration_k;
+    float maximum_turn_acceleration, turn_acceleration_gain;
+    float rotor_damping;
+    float maximum_left_acceleration, maximum_forward_acceleration, lift_arm_pivot_length;
+    float drag_coefficient, constant_deceleration;
+    float magic_angular_acceleration_exp, magic_angular_acceleration_scale, magic_angular_acceleration_k;
+    float lift_angles_acceleration;
+    float render_lift_angles_acceleration;
+    float gear_cycle_rate_min, gear_cycle_rate_max;
 };
 static __forceinline bool vehicle_type_vtol_driven_by_ai(long object_index)
 {
@@ -78,7 +78,7 @@ static __forceinline float vehicle_type_vtol_desired_acceleration(float velocity
 void c_vehicle_type_vtol::compute_throttle(long vehicle_index, real_vector3d *__restrict throttle)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
-    const vehicle_type_vtol_definition *definition = (const vehicle_type_vtol_definition *)
+    const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->vtol.address;
     *throttle = vehicle->unit.throttle;
     float vertical_throttle;
@@ -87,14 +87,14 @@ void c_vehicle_type_vtol::compute_throttle(long vehicle_index, real_vector3d *__
     } else {
         float angle = arctangent(vehicle->unit.facing_vector.k,
             square_root(vehicle->unit.facing_vector.i * vehicle->unit.facing_vector.i + vehicle->unit.facing_vector.j * vehicle->unit.facing_vector.j));
-        if (angle > definition->lift_dead_angle) {
-            if (definition->lift_angle - definition->lift_dead_angle > 0.001f)
-                vertical_throttle = (angle - definition->lift_dead_angle) / (definition->lift_angle - definition->lift_dead_angle);
+        if (angle > definition->lift_dead_zone_up) {
+            if (definition->full_lift_angle_up - definition->lift_dead_zone_up > 0.001f)
+                vertical_throttle = (angle - definition->lift_dead_zone_up) / (definition->full_lift_angle_up - definition->lift_dead_zone_up);
             else
                 vertical_throttle = 1.0f;
-        } else if (angle < definition->drop_dead_angle) {
-            if (definition->drop_angle - definition->drop_dead_angle > 0.001f)
-                vertical_throttle = (angle - definition->drop_dead_angle) / (definition->drop_angle - definition->drop_dead_angle);
+        } else if (angle < definition->lift_dead_zone_down) {
+            if (definition->full_lift_angle_down - definition->lift_dead_zone_down > 0.001f)
+                vertical_throttle = (angle - definition->lift_dead_zone_down) / (definition->full_lift_angle_down - definition->lift_dead_zone_down);
             else
                 vertical_throttle = -1.0f;
         } else {
@@ -108,9 +108,9 @@ void c_vehicle_type_vtol::compute_throttle(long vehicle_index, real_vector3d *__
 void c_vehicle_type_vtol::interpolate_lift_angles(long vehicle_index, float *angles, float *velocity, const float *desired_angles, bool render_angles)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 0);
-    const vehicle_type_vtol_definition *definition = (const vehicle_type_vtol_definition *)
+    const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->vtol.address;
-    float maximum_acceleration = render_angles ? definition->maximum_lift_acceleration_boosted : definition->maximum_lift_acceleration;
+    float maximum_acceleration = render_angles ? definition->render_lift_angles_acceleration : definition->lift_angles_acceleration;
     for (unsigned long i = 0; i < 2; i++)
     {
         float acceleration = vehicle_type_vtol_desired_acceleration(velocity[i], -maximum_acceleration, maximum_acceleration, desired_angles[i] - angles[i]);
@@ -127,7 +127,7 @@ static const float k_vehicle_type_vtol_turn_max_velocity = FLT_MAX;
 extern "C" float vehicle_type_vtol_calculate_lift_turn_acceleration(long vehicle_index, const s_havok_vehicle_physics_instance *instance)
 {
     vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
-    const vehicle_type_vtol_definition *definition = (const vehicle_type_vtol_definition *)
+    const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
     real_vector3d linear_velocity, angular_velocity;
     object_get_localized_velocities(vehicle_index, &linear_velocity, &angular_velocity, 0, 0);
@@ -159,15 +159,15 @@ extern "C" float vehicle_type_vtol_calculate_lift_turn_acceleration(long vehicle
         scale_vector3d(&axis, -1.0f, &axis);
     }
     float velocity = dot_product3d(&angular_velocity, &axis);
-    float result = calculate_acceleration_magnitude_vtol(true, false, instance->mass, angle, definition->turn_acceleration, velocity,
+    float result = calculate_acceleration_magnitude_vtol(true, false, instance->mass, angle, definition->maximum_turn_acceleration, velocity,
         k_vehicle_type_vtol_turn_max_velocity, 0.0f, 0.0f, false, &angle);
-    return definition->turn_scale * result;
+    return definition->turn_acceleration_gain * result;
 }
 
 void c_vehicle_type_vtol::update_rotor_damping(long vehicle_index)
 {
     vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
-    const vehicle_type_vtol_definition *definition = (const vehicle_type_vtol_definition *)
+    const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
     if (unit->object.parent_object_index == -1) {
         real_vector3d linear, angular, linear_parent, angular_parent;
@@ -176,7 +176,7 @@ void c_vehicle_type_vtol::update_rotor_damping(long vehicle_index)
         real_vector3d vertical, horizontal;
         scale_vector3d(&up, dot_product3d(&up, &angular), &vertical);
         subtract_vectors3d(&angular, &vertical, &horizontal);
-        float damping = 1.0f - MIN(MAX(unit->unit.throttle_scale * definition->damping * game_tick_length(), 0.0f), 1.0f);
+        float damping = 1.0f - MIN(MAX(unit->unit.throttle_scale * definition->rotor_damping * game_tick_length(), 0.0f), 1.0f);
         scale_vector3d(&horizontal, damping, &horizontal);
         add_vectors3d(&vertical, &horizontal, &angular);
         add_vectors3d(&angular, &angular_parent, &angular);
@@ -337,7 +337,7 @@ void c_vehicle_type_vtol::update_lift_vector(long vehicle_index, const s_havok_v
     real_euler_angles2d *angles, real_euler_angles2d *render_angles, real_vector2d *velocity, real_vector2d *render_velocity, float *effect_scale)
 {
     vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
-    const vehicle_type_vtol_definition *definition = (const vehicle_type_vtol_definition *)
+    const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
     *lift_origin = instance->world_center_of_mass;
     *lift_vector = *global_zero_vector3d;
@@ -347,8 +347,8 @@ void c_vehicle_type_vtol::update_lift_vector(long vehicle_index, const s_havok_v
 
     float weights[4];
     weights[0] = desired_acceleration_k;
-    weights[1] = -(definition->forward_acceleration * throttle->i);
-    weights[2] = -(throttle->j * definition->lateral_acceleration);
+    weights[1] = -(definition->maximum_forward_acceleration * throttle->i);
+    weights[2] = -(throttle->j * definition->maximum_left_acceleration);
     weights[3] = vehicle_type_vtol_calculate_lift_turn_acceleration(vehicle_index, instance);
 
     real_vector3d forward = unit->unit.aiming_vector;
@@ -412,7 +412,7 @@ void c_vehicle_type_vtol::update_lift_vector(long vehicle_index, const s_havok_v
     float damping = unit->unit.throttle_scale;
     scale_vector3d(lift_vector, damping, lift_vector);
 
-    float bounded = MAX(definition->turn_acceleration, MAX(definition->forward_acceleration, definition->lateral_acceleration));
+    float bounded = MAX(definition->maximum_turn_acceleration, MAX(definition->maximum_forward_acceleration, definition->maximum_left_acceleration));
     if (bounded > 0.001f) {
         *effect_scale = sqrtf(lift_vector->j * lift_vector->j + (lift_vector->i * lift_vector->i + lift_vector->k * lift_vector->k)) / bounded;
         *effect_scale = MIN(MAX(*effect_scale, 0.0f), 1.0f);
@@ -421,8 +421,8 @@ void c_vehicle_type_vtol::update_lift_vector(long vehicle_index, const s_havok_v
     real_vector3d direction = *lift_vector;
     vehicle_type_vtol_normalize3d_with_default(&direction, global_down3d);
     real_point3d offset_position;
-    point_from_line3d(&marker.matrix.position, &instance->world_matrix.rotation.up, -definition->marker_offset, &offset_position);
-    point_from_line3d(&offset_position, &direction, -definition->marker_offset, lift_origin);
+    point_from_line3d(&marker.matrix.position, &instance->world_matrix.rotation.up, -definition->lift_arm_pivot_length, &offset_position);
+    point_from_line3d(&offset_position, &direction, -definition->lift_arm_pivot_length, lift_origin);
 }
 
 static __forceinline void vehicle_type_vtol_apply_thrust(
@@ -440,12 +440,12 @@ static __forceinline void vehicle_type_vtol_apply_thrust(
 
 
 static __forceinline void vehicle_type_vtol_apply_upright_torque(
-    const vehicle_type_vtol_definition *definition, const vehicle_datum *unit,
+    const s_vehicle_vtol_definition *definition, const vehicle_datum *unit,
     const s_havok_vehicle_physics_instance *instance, float angle,
     const real_vector3d *axis, real_vector3d *torque)
 {
-    float magnitude = definition->upright_acceleration * unit->unit.throttle_scale *
-        (float)pow(definition->upright_scale * angle, definition->upright_exponent) * instance->mass;
+    float magnitude = definition->magic_angular_acceleration_k * unit->unit.throttle_scale *
+        (float)pow(definition->magic_angular_acceleration_scale * angle, definition->magic_angular_acceleration_exp) * instance->mass;
     point_from_line3d(torque,
         axis, magnitude, torque);
 }
@@ -454,7 +454,7 @@ static __forceinline void vehicle_type_vtol_apply_upright_torque(
 void c_vehicle_type_vtol::update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance)
 {
     vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
-    const vehicle_type_vtol_definition *definition = (const vehicle_type_vtol_definition *)
+    const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
     real_vector3d torque = *global_zero_vector3d;
     real_vector3d force = *global_zero_vector3d;
@@ -464,14 +464,14 @@ void c_vehicle_type_vtol::update_physics(long vehicle_index, s_havok_vehicle_phy
     compute_throttle(vehicle_index, &throttle);
 
     if (!(fabs(throttle.k) < k_vehicle_type_vtol_normalization_epsilon)) {
-        m_target_elevation = instance->world_center_of_mass.z + throttle.k * definition->active_altitude_range;
+        m_target_elevation = instance->world_center_of_mass.z + throttle.k * definition->maximum_target_elevation_lag;
         m_target_elevation = MIN(MAX(m_target_elevation,
-            instance->world_center_of_mass.z - definition->active_altitude_range),
-            instance->world_center_of_mass.z + definition->active_altitude_range);
+            instance->world_center_of_mass.z - definition->maximum_target_elevation_lag),
+            instance->world_center_of_mass.z + definition->maximum_target_elevation_lag);
     } else {
         m_target_elevation = MIN(MAX(m_target_elevation,
-            instance->world_center_of_mass.z - definition->altitude_range),
-            instance->world_center_of_mass.z + definition->altitude_range);
+            instance->world_center_of_mass.z - definition->minimum_target_elevation_lag),
+            instance->world_center_of_mass.z + definition->minimum_target_elevation_lag);
     }
 
     float altitude_delta = m_target_elevation - instance->world_center_of_mass.z;
@@ -486,30 +486,30 @@ void c_vehicle_type_vtol::update_physics(long vehicle_index, s_havok_vehicle_phy
     // match: 0x38ba38: value range assumption guides branch lowering
     __assume(instance != 0);
     float acceleration = calculate_desired_acceleration(vertical_velocity, -global_gravity_get(),
-        definition->minimum_acceleration, definition->maximum_acceleration, altitude_delta);
+        definition->minimum_acceleration_k, definition->maximum_acceleration_k, altitude_delta);
     real_vector3d left_lift, right_lift;
     real_point3d left_position, right_position;
-    update_lift_vector(vehicle_index, instance, &throttle, acceleration, definition->left_marker,
+    update_lift_vector(vehicle_index, instance, &throttle, acceleration, definition->left_lift_name,
         &left_lift, &left_position, &m_left_lift_angles, &m_left_render_lift_angles, &m_left_lift_velocity, &m_left_render_lift_velocity, &left_scale);
-    update_lift_vector(vehicle_index, instance, &throttle, acceleration, definition->right_marker,
+    update_lift_vector(vehicle_index, instance, &throttle, acceleration, definition->right_lift_name,
         &right_lift, &right_position, &m_right_lift_angles, &m_right_render_lift_angles, &m_right_lift_velocity, &m_right_render_lift_velocity, &right_scale);
 
     vehicle_type_vtol_apply_thrust(instance, &left_lift, &left_position,
         unit->unit.throttle_scale * 0.5f * instance->mass, &force, &torque);
     vehicle_type_vtol_apply_thrust(instance, &right_lift, &right_position,
         unit->unit.throttle_scale * 0.5f * instance->mass, &force, &torque);
-    const float *drag_coefficient = &definition->drag;
+    const float *drag_coefficient = &definition->drag_coefficient;
     for (long i = 0; i < instance->physics->anti_gravity_points.count; i++)
         instance->anti_gravity_points[i].antigrav_fraction = unit->unit.throttle_scale;
 
-    if (definition->drag > 0.0f || definition->constant_drag > 0.0f) {
+    if (definition->drag_coefficient > 0.0f || definition->constant_deceleration > 0.0f) {
         real_vector3d direction = linear_velocity;
         float speed = normalize3d(&direction);
         float drag = *drag_coefficient * speed;
         drag *= drag;
         if (speed != 0.0f) {
             float constant_drag = tls_game_time_globals()->tick_rate * speed;
-            float maximum_drag = definition->constant_drag - drag;
+            float maximum_drag = definition->constant_deceleration - drag;
             if (constant_drag > maximum_drag)
                 constant_drag = maximum_drag;
             constant_drag = MAX(constant_drag, 0.0f);
@@ -540,14 +540,14 @@ void c_vehicle_type_vtol::update_physics(long vehicle_index, s_havok_vehicle_phy
     bool active;
     if (!object_get_function_value(vehicle_index, 0x4a4, unit->object.definition_index, &function_value, &active))
         function_value = 0.0f;
-    float lift_speed = definition->minimum_lift_speed +
-        fabsf(function_value) * (definition->maximum_lift_speed - definition->minimum_lift_speed);
+    float lift_speed = definition->gear_cycle_rate_min +
+        fabsf(function_value) * (definition->gear_cycle_rate_max - definition->gear_cycle_rate_min);
     float rotor_scale = 1.0f;
     if (object_get_function_value(vehicle_index, 0x4a5, unit->object.definition_index, &rotor_scale, &active)) {
         float value = rotor_scale;
         float scale = MIN(MAX(value, 0.0f), 1.0f);
         if (!(fabsf(scale - 1.0f) < k_vehicle_type_vtol_normalization_epsilon)) {
-            float minimum = definition->minimum_lift_speed * scale;
+            float minimum = definition->gear_cycle_rate_min * scale;
             lift_speed = (lift_speed - minimum) * scale + minimum;
         }
     }

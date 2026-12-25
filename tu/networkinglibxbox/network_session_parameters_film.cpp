@@ -26,8 +26,8 @@ extern "C" bool saved_film_decode_function(c_bitstream *packet, s_saved_film_des
     return success;
 }
 
-// @address 0x45b4c0 saved_film_encode
-extern "C" void saved_film_encode(c_bitstream *packet, const s_saved_film_description *record)
+// @address 0x45b4c0 saved_film_encode_function
+extern "C" void saved_film_encode_function(c_bitstream *packet, const s_saved_film_description *record)
 {
     packet->write_integer("category", record->category, 4);
     packet->write_integer("campaign-id", record->campaign_id, 32);

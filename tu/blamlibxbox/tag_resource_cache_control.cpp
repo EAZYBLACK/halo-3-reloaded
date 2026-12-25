@@ -49,7 +49,7 @@ class c_tag_resource_cache_controller;
 #include "tag_files/tag_resource_internals_types.h"
 #include "memory/datum_index_inlines.h"
 
-struct tag_resource_cache_lookup_result {
+struct s_tag_resource_thread_access_state {
     bool acquired_access_cache;
     s_tag_resource_control_datum *access_cache;
     __forceinline bool is_optional() const { return acquired_access_cache; }
@@ -560,9 +560,9 @@ static __forceinline bool tag_resource_cache_control_optional_bit(long handle)
     bool optional = (((unsigned short)(handle >> 16) & 0x8000) != 0);
     return optional;
 }
-static __forceinline tag_resource_cache_lookup_result tag_resource_cache_control_lookup_resource(c_tag_resource_cache_controller *controller, long handle)
+static __forceinline s_tag_resource_thread_access_state tag_resource_cache_control_lookup_resource(c_tag_resource_cache_controller *controller, long handle)
 {
-    tag_resource_cache_lookup_result result;
+    s_tag_resource_thread_access_state result;
     long salt = handle >> 16;
     result.acquired_access_cache = tag_resource_cache_control_optional_bit(handle);
     result.access_cache = &((s_tag_resource_control_datum *)controller->m_resource_control_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(handle)];
@@ -571,7 +571,7 @@ static __forceinline tag_resource_cache_lookup_result tag_resource_cache_control
 // @address 0x95eb8 ?all_pages_loaded@c_tag_resource_cache_controller@@AAA_NJ@Z
 bool c_tag_resource_cache_controller::all_pages_loaded(long resource_handle)
 {
-    tag_resource_cache_lookup_result resource = tag_resource_cache_control_lookup_resource(this, resource_handle);
+    s_tag_resource_thread_access_state resource = tag_resource_cache_control_lookup_resource(this, resource_handle);
     s_tag_resource_control_datum *datum = resource.access_cache;
     bool optional = resource.is_optional();
     bool result = true;

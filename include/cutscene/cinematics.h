@@ -11,7 +11,7 @@ union rectangle2d;
 
 struct s_cinematic_scene;
 typedef void (*cinematics_shot_proc_t)(s_cinematic_scene *scene, long shot_index, long ticks, void *user_data);
-extern "C" void cinematic_iterate_shots(long ticks, cinematics_shot_proc_t shot_proc, void *user_data);
+extern "C" void iterate_future_shots(long ticks, cinematics_shot_proc_t shot_proc, void *user_data);
 
 bool cinematic_in_progress();
 
@@ -60,9 +60,9 @@ extern "C" void cinematic_update(void);
 extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *upper_bound, rectangle2d *lower_bound);
 extern "C" void cinematic_render(bool letterbox, bool render_titles);
 extern "C" void predict_shot_dialogue_by_frame(s_cinematic_scene *scene, int target_shot_index, int first_tick, int last_tick);
-extern "C" void cinematic_predict_shot_sounds(s_cinematic_scene *scene, long shot_index, long end_frame, void *unused);
-extern "C" float cinematic_get_skip_fade(void);
-extern "C" bool cinematic_can_skip(void);
+extern "C" void predict_shot_dialogue(s_cinematic_scene *scene, long shot_index, long end_frame, void *unused);
+extern "C" float cinematic_get_fade_amount(void);
+extern "C" bool cinematic_reverts_when_skipped(void);
 extern "C" void hs_subtitle(string_id subtitle_id, float duration);
 extern "C" long cinematic_object_get(const char *object_name);
 extern "C" long cinematic_object_get_unit(const char *object_name);

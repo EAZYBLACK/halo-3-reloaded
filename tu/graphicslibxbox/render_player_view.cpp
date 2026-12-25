@@ -258,7 +258,7 @@ extern "C" void particle_system_begin_view(int user_index)
     current_system = (c_particle_system *)data_iterator_next(&iteration_state.iterator);
     iteration_state.system = current_system;
     while (current_system != 0) {
-        visibility_bucket = particle_system_compute_visibility(current_system, filtered_user, (bool *)iteration_state.visibility);
+        visibility_bucket = particle_system_calculate_pass(current_system, filtered_user, (bool *)iteration_state.visibility);
         if (visibility_bucket < 4) {
             bucket_list = &g_particle_system_lists[visibility_bucket];
             entry_handle = iteration_state.iterator.index;
@@ -1065,7 +1065,7 @@ extern "C" void render_player_view_sort_transparents()
     c_sorter<s_transparent_types, c_transparency_renderer::k_maximum_transparent_count> &order = c_transparency_renderer::transparent_sorted_order;
     long first = c_transparency_renderer::m_markers[c_transparency_renderer::m_current_marker_index].starting_transparent_index;
     unsigned long count = c_transparency_renderer::m_total_transparent_count;
-    order.sort((bool (*)(short, short, const void *))render_transparents_test_sort_order, first);
+    order.sort((bool (*)(short, short, const void *))transparent_layer_and_z_sort_proc, first);
     if (g_transparent_sort_mode == 0) {
         buckets[0] = first;
         buckets[1] = first;
@@ -1235,8 +1235,8 @@ extern "C" void atmosphere_fog_interface_set_atmosphere_constants_by_index(long 
     if (c_atmosphere_fog_interface::m_last_custom_index != custom_index) {
         long sky_index = global_scenario->global_atmosphere_settings.index;
         if (sky_index != -1) {
-            const s_sky_atm_parameters_definition *definition =
-                (const s_sky_atm_parameters_definition *)tag_get('skya', sky_index);
+            const c_sky_atm_parameters *definition =
+                (const c_sky_atm_parameters *)tag_get('skya', sky_index);
             long count = definition->atmosphere_settings.count;
             if (count > 0 && custom_index >= 0 && custom_index < count) {
                 const c_atmosphere_setting *setting = &((const c_atmosphere_setting *)definition->atmosphere_settings.address)[custom_index];
@@ -1516,7 +1516,7 @@ static __forceinline rectangle2d render_player_view_get_scissor_bounds(const ren
         }
         calculate_aspect_ratio_scaling();
         real_vector2d scale = g_aspect_ratio_scale;
-        interface_scale_bounds(&scissor_bounds, &scale);
+        interface_scale_rectangle2d_for_xenon_scaler(&scissor_bounds, &scale);
     }
     return scissor_bounds;
 }

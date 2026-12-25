@@ -298,15 +298,15 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
                 for (;trigger_index < definition->trigger_count;trigger_index++)
                 {
                     weapon_trigger *trigger = &weapon->triggers[trigger_index];
-                    s_weapon_trigger_definition *trigger_definition = &definition->triggers[trigger_index];
-                    if (trigger_definition->prediction_type != 1)
+                    weapon_trigger_definition *trigger_definition = &definition->triggers[trigger_index];
+                    if (trigger_definition->trigger_prediction_type != 1)
                     {
-                        if (trigger_definition->prediction_type == 2 && (trigger->state == 1 || trigger->state == 2))
+                        if (trigger_definition->trigger_prediction_type == 2 && (trigger->state == 1 || trigger->state == 2))
                             player_motion->predicted_weapon_fire[(index << 1) + trigger_index] = 1;
                     }
                     else if ((trigger->flags & 0x20) != 0 || trigger->recent_spew_timer != 0)
                     {
-                        if (trigger_definition->primary_barrel != -1 && definition->barrels[trigger_definition->primary_barrel].prediction_type == 1)
+                        if (trigger_definition->primary_barrel_index != -1 && definition->barrels[trigger_definition->primary_barrel_index].barrel_prediction_type == 1)
                         {
                             player_motion->predicted_weapon_fire[(index << 1) + trigger_index] = 1;
                             player_motion->predicted_aim_assist_valid = 1;

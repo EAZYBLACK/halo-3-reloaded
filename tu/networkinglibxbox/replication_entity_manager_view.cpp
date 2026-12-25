@@ -61,11 +61,11 @@ struct c_replication_entity_packet_record {
     __forceinline c_replication_entity_packet_record() : m_packet_sequence_number(-1), m_status_list(0), m_update_list(0), m_packet_next(0) {}
     __forceinline static void *operator new(size_t size) { return network_shared_memory_globals.heap->allocate(size); }
 };
-struct s_replication_entity_view_status_record {
+struct c_replication_entity_status_record {
     long entity_index;
     long type;
-    s_replication_entity_view_status_record *next;
-    __forceinline s_replication_entity_view_status_record() : type(0), next(0) {}
+    c_replication_entity_status_record *packet_next;
+    __forceinline c_replication_entity_status_record() : type(0), packet_next(0) {}
     __forceinline static void *operator new(size_t size) { return network_shared_memory_globals.heap->allocate(size); }
 };
 enum e_replication_entity_request_type
@@ -130,9 +130,9 @@ __forceinline void c_replication_entity_manager_view::set_pending_update(unsigne
     else m_valid_entity_mask[word_index] &= ~((unsigned __int64)1 << bit_index);
 }
 __forceinline void c_replication_entity_manager_view::push_status_record(long entity_index, long type) {
-    s_replication_entity_view_status_record *record = new s_replication_entity_view_status_record;
+    c_replication_entity_status_record *record = new c_replication_entity_status_record;
     if (record) {
-        record->next = (s_replication_entity_view_status_record *)m_outgoing_packet->m_status_list;
+        record->packet_next = (c_replication_entity_status_record *)m_outgoing_packet->m_status_list;
         m_outgoing_packet->m_status_list = record;
         record->entity_index = entity_index;
         record->type = type;
@@ -252,10 +252,10 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
         *)telemetry_data, packet, must_leave_space_bits, &written_mask)
         && packet->get_space_left_in_bits() >= must_leave_space_bits) {
         packet->pop_position(false);
-        s_replication_entity_view_status_record *record = new s_replication_entity_view_status_record;
+        c_replication_entity_status_record *record = new c_replication_entity_status_record;
         unsigned long entity_slot = entity_index & 0x3ff;
         if (record) {
-            record->next = (s_replication_entity_view_status_record *)m_outgoing_packet->m_status_list;
+            record->packet_next = (c_replication_entity_status_record *)m_outgoing_packet->m_status_list;
             m_outgoing_packet->m_status_list = record;
             record->entity_index = entity_index;
             record->type = 1;
@@ -632,8 +632,8 @@ void c_replication_entity_manager_view::notify_packet_retired(long outgoing_pack
         ::network_heap_free_block(update);
         update = next_update;
     }
-    for (s_replication_entity_view_status_record *status = (s_replication_entity_view_status_record *)packet->m_status_list; status; ) {
-        s_replication_entity_view_status_record *next_status = status->next;
+    for (c_replication_entity_status_record *status = (c_replication_entity_status_record *)packet->m_status_list; status; ) {
+        c_replication_entity_status_record *next_status = status->packet_next;
         long status_type = status->type;
         long status_entity_index = status->entity_index;
         s_replication_entity_data *status_entity = m_entity_manager->get_entity(status_entity_index);

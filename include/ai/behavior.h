@@ -133,7 +133,7 @@ bool vehicle_find_destination(long actor_index, long vehicle_index, real_point3d
     bool *modified_out, bool airborne);
 short equipment_activate_impulse_get_impulse(long actor_index, c_behavior_state *state);
 short behavior_search_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments);
-extern "C" long unit_get_child_actor(long unit_index, long *child_unit_index, bool driver_only);
+extern "C" long vehicle_player_occupant(long unit_index, long *child_unit_index, bool driver_only);
 extern "C" bool actor_has_special_equipment(long actor_index);
 
 short behavior_surprise_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments);

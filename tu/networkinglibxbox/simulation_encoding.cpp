@@ -119,10 +119,10 @@ static __forceinline bool simulation_encoding_thread_has_resource_access()
 static __forceinline void simulation_encoding_read_bits(c_bitstream *stream, unsigned char *data, long size_in_bits)
 {
     for (; size_in_bits >= 64; size_in_bits -= 64, data += 8)
-        *(unsigned __int64 *)data = bitstream_read_window_bits(stream, 64);
+        *(unsigned __int64 *)data = bitstream_read_accumulator_from_memory(stream, 64);
     if (size_in_bits > 0)
     {
-        unsigned __int64 value = bitstream_read_window_bits(stream, size_in_bits) << (64 - size_in_bits);
+        unsigned __int64 value = bitstream_read_accumulator_from_memory(stream, size_in_bits) << (64 - size_in_bits);
         for (unsigned long byte_count = (unsigned long)size_in_bits / 8; byte_count != 0; --byte_count)
         {
             *data++ = (unsigned char)(value >> 56);
@@ -518,7 +518,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
             if (!player_update->player_left_game)
             {
                 unsigned char *buffer = player_update->machine_identifier.data;
-                unsigned __int64 value = bitstream_read_window_bits(packet, 48) << 16;
+                unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, 48) << 16;
                 unsigned long bytes = 6;
                 do {
                     *buffer++ = (unsigned char)(value >> 56);

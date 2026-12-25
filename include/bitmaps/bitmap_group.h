@@ -15,7 +15,7 @@ bitmap_data *bitmap_group_get_bitmap_from_sequence(long bitmap_group_index, shor
 
 union real_rectangle2d;
 
-extern "C" real_rectangle2d *bitmap_group_get_sprite_bounds_from_sequence(long bitmap_group_index, short sequence_index, short frame_index);
+extern "C" real_rectangle2d *bitmap_group_get_bounding_rect_from_sequence(long bitmap_group_index, short sequence_index, short frame_index);
 
 class c_rasterizer_texture_ref;
 

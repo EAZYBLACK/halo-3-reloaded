@@ -361,8 +361,8 @@ c_atmosphere_setting *c_atmosphere_fog_interface::get_atmosphere_setting(s_clust
     if (bsp_index != -1 && render_objects_bsp_is_active(bsp_index)) {
       ::scenario *scenario = (::scenario *)global_scenario;
       if (scenario->global_atmosphere_settings.index != -1) {
-        s_sky_atm_parameters_definition *element_tag =
-            (s_sky_atm_parameters_definition *)tag_get(0, scenario->global_atmosphere_settings.index);
+        c_sky_atm_parameters *element_tag =
+            (c_sky_atm_parameters *)tag_get(0, scenario->global_atmosphere_settings.index);
         if (element_tag != 0) {
           structure_bsp *bsp_tag =
               (structure_bsp *)tag_get(0, ((scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index);
@@ -384,7 +384,7 @@ c_atmosphere_setting *c_atmosphere_fog_interface::get_atmosphere_setting(s_clust
   return result;
 }
 
-static __forceinline void render_objects_clear_element_weights(s_sky_atm_parameters_definition *element_tag)
+static __forceinline void render_objects_clear_element_weights(c_sky_atm_parameters *element_tag)
 {
   for (long i = 0; i < element_tag->atmosphere_settings.count; i++) {
     c_atmosphere_setting *element = (c_atmosphere_setting *)(&((c_atmosphere_setting *)element_tag->atmosphere_settings.address)[i]);
@@ -411,8 +411,8 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
   ::scenario *scenario = (::scenario *)global_scenario;
   if (scenario->global_atmosphere_settings.index == -1)
     return;
-  s_sky_atm_parameters_definition *element_tag =
-      (s_sky_atm_parameters_definition *)tag_get(0, scenario->global_atmosphere_settings.index);
+  c_sky_atm_parameters *element_tag =
+      (c_sky_atm_parameters *)tag_get(0, scenario->global_atmosphere_settings.index);
 
   if (game_globals->options.game_mode == 2 && scenario->atmosphere_palette.count <= 1) {
     render_objects_clear_element_weights(element_tag);
@@ -425,9 +425,9 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
     return;
   }
 
-  float falloff_distance = element_tag->falloff_distance;
-  float falloff_start = element_tag->falloff_start;
-  float falloff_exponent = element_tag->falloff_exponent;
+  float falloff_distance = element_tag->cluster_search_radius;
+  float falloff_start = element_tag->falloff_start_distance;
+  float falloff_exponent = element_tag->distance_falloff_power;
   float radius = falloff_distance * 3.0f;
   s_cluster_reference cluster_references[100];
   float distances[100];
@@ -445,7 +445,7 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
     if (element != 0) {
       float weight = render_objects_compute_falloff_weight(distances[i], falloff_start, falloff_exponent, falloff_distance) / total_weight;
       render_objects_element_add_weight(&element->weight, weight);
-      if (element_tag->flags & 1) {
+      if (element_tag->sky_atm_flags & 1) {
         if (render_objects_cluster_references_equal(cluster_references[i], starting_cluster_reference))
           element->effect_weight = 1.0f;
       } else {
@@ -819,10 +819,10 @@ short first_person_get_markers_by_string_id(long user_index, long marker_name, o
                                 real_matrix4x3 inverse;
                                 matrix4x3_inverse(&node->default_inverse_matrix, &inverse);
                                 real_matrix4x3 unused;
-                                matrix4x3_compute_product(&node_matrix, &inverse, &unused);
+                                matrix4x3_multiply(&node_matrix, &inverse, &unused);
                                 real_matrix4x3 marker_matrix;
                                 render_objects_first_person_matrix_from_point_and_quaternion(&marker_matrix, &marker->translation, &marker->rotation);
-                                matrix4x3_compute_product(&node_matrix, &marker_matrix, &marker_matrix);
+                                matrix4x3_multiply(&node_matrix, &marker_matrix, &marker_matrix);
                                 markers[count].node_index = marker->node_index;
                                 memcpy(&markers[count].matrix, &marker_matrix, sizeof(real_matrix4x3));
                                 memcpy(&markers[count].node_matrix, &node_matrix, sizeof(real_matrix4x3));
@@ -1266,13 +1266,13 @@ static __forceinline real_point3d *render_objects_fog_point_from_line3d(
 // @address 0x18f9e8 player_view_queue_patchy_fog
 extern "C" void player_view_queue_patchy_fog(c_player_view *view)
 {
-    const s_sky_atm_parameters_definition *parameters = 0;
+    const c_sky_atm_parameters *parameters = 0;
     render_camera *camera = &view->m_render_camera;
     if (g_rasterizer_game_states->atmosphere_fog_enabled)
     {
         long index = global_scenario->global_atmosphere_settings.index;
         if (index != -1)
-            parameters = (const s_sky_atm_parameters_definition *)tag_get(0, index);
+            parameters = (const c_sky_atm_parameters *)tag_get(0, index);
     }
     if (camera && parameters)
     {
@@ -1496,8 +1496,8 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
 {
     object_datum *object = object_get(object_index);
     _object_definition *definition = (_object_definition *)tag_get(0, object->definition_index);
-    long attachment_count = object->attachments.size / sizeof(s_object_datum_attachment);
-    s_object_datum_attachment *datum_attachments = (s_object_datum_attachment *)((char *)object + object->attachments.offset);
+    long attachment_count = object->attachments.size / sizeof(object_attachment);
+    object_attachment *datum_attachments = (object_attachment *)((char *)object + object->attachments.offset);
     object_marker markers[16];
     real_rgb_color color;
     float function_value;
@@ -1505,8 +1505,8 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
     bool deterministic2;
     for (long attachment_index = 0; attachment_index < attachment_count && attachment_index < definition->attachments.count; attachment_index++)
     {
-        s_object_attachment_definition *attachment = &((s_object_attachment_definition *)definition->attachments.address)[attachment_index];
-        s_object_datum_attachment *datum_attachment = &datum_attachments[attachment_index];
+        object_attachment_definition *attachment = &((object_attachment_definition *)definition->attachments.address)[attachment_index];
+        object_attachment *datum_attachment = &datum_attachments[attachment_index];
         if (datum_attachment->attachment_type != -1 && datum_attachment->attachment_type == 3)
         {
             bool first_person = render_object_is_first_person(user_index, object_index);
@@ -1515,34 +1515,34 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
             long marker_count = 0;
             if (!first_person)
             {
-                if (attachment->marker == 0 || attachment->marker == 489)
+                if (attachment->marker_name == 0 || attachment->marker_name == 489)
                 {
                     marker_count = 1;
                     memcpy(&markers[0].matrix, object_get_node_matrix(object_index, 0), sizeof(real_matrix4x3));
                 }
                 else
                 {
-                    marker_count = object_get_markers_by_string_id(object_index, attachment->marker, markers, 16);
+                    marker_count = object_get_markers_by_string_id(object_index, attachment->marker_name, markers, 16);
                 }
             }
             else if (object->parent_object_index == -1)
             {
-                marker_count = first_person_get_markers_by_string_id(user_index, attachment->marker, markers, 16);
+                marker_count = first_person_get_markers_by_string_id(user_index, attachment->marker_name, markers, 16);
             }
-            if (attachment->primary_scale != 0 && attachment->primary_scale != -1)
+            if (attachment->primary_scale_function_reference != 0 && attachment->primary_scale_function_reference != -1)
             {
                 bool valid = object_get_function_value(
-                    object_index, attachment->primary_scale, render_objects_object_definition_index(object), &function_value, &deterministic1);
+                    object_index, attachment->primary_scale_function_reference, render_objects_object_definition_index(object), &function_value, &deterministic1);
                 intensity *= valid ? function_value : 0.0f;
             }
-            if (attachment->secondary_scale != 0 && attachment->secondary_scale != -1)
+            if (attachment->secondary_scale_function_reference != 0 && attachment->secondary_scale_function_reference != -1)
             {
                 bool valid = object_get_function_value(
-                    object_index, attachment->secondary_scale, render_objects_object_definition_index(object), &function_value, &deterministic2);
+                    object_index, attachment->secondary_scale_function_reference, render_objects_object_definition_index(object), &function_value, &deterministic2);
                 intensity *= valid ? function_value : 0.0f;
             }
-            if (attachment->change_color != 0)
-                object_get_change_color(object_index, attachment->change_color, &color);
+            if (attachment->change_color_reference != 0)
+                object_get_change_color(object_index, attachment->change_color_reference, &color);
             if (intensity > 0.0f && attachment->type.group_tag == 'lens')
             {
                 for (long marker_index = 0; marker_index < marker_count; marker_index++)
@@ -2082,7 +2082,7 @@ void c_object_renderer::render_object_context_instances(
                 model_skinning_get_node_matrix(
                     render_objects_get_skinning(context_part->info->skinning_memory_designator),
                     instance->node_index, &node_matrix);
-                matrix4x3_compute_product(&node_matrix, &instance->model_transform, &instance_matrix);
+                matrix4x3_multiply(&node_matrix, &instance->model_transform, &instance_matrix);
                 render_objects_instance_skinning_matrix(instance_matrix.scale, &instance_matrix, instance_matrix.forward.i, &skinning_matrix);
                 render_mesh_submit_skinning(&skinning_matrix, 1);
                 unsigned long subpart_mask[2];

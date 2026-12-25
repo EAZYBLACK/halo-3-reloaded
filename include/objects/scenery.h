@@ -19,14 +19,14 @@ typedef char scenery_object_named_flags_offset[(offsetof(_scenery_datum, flags) 
 
 typedef char scenery_lightmap_object_index_offset[(offsetof(_scenery_datum, lightmap_object_index) == 0x168) ? 1 : -1];
 
-struct s_scenery_definition : _object_definition
+struct scenery_definition : _object_definition
 {
     short pathfinding_policy;
-    unsigned short scenery_flags;
+    unsigned short flags;
     short lightmapping_policy;
 };
 
-typedef char scenery_definition_flags_offset[(offsetof(s_scenery_definition, scenery_flags) == 0xfa) ? 1 : -1];
+typedef char scenery_definition_flags_offset[(offsetof(scenery_definition, flags) == 0xfa) ? 1 : -1];
 
 // Functions defined in tu/objectslibxbox/scenery.cpp that other units call.
 

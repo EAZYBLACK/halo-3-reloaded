@@ -52,7 +52,7 @@
 // @address 0x1894f8 ?submit_light_draw_list_to_shader@c_lights_view@@SAXPBMJ@Z
 // @address 0x473900 ?render_setup@c_lights_view@@UAAXXZ
 // @address 0x473e98 ?setup_clip_planes@c_lights_view@@QAAXXZ
-// @address 0x4742c0 render_lights_insert_sorted
+// @address 0x4742c0 insert_light_priority
 // @address 0x474438 add_simple_light_callback
 // @address 0x474588 lights_view_submit_single_expensive_light
 
@@ -184,7 +184,7 @@ void c_lights_view::initialize_simple_light(s_simple_light *simple_light, real_p
 }
 
 // match: 0x4742c0: __restrict on items keeps the carried values[] element in fr13 across shift-loop iterations (spills to fr0 + reorders stores without it)
-extern "C" int render_lights_insert_sorted(int item,float value,float * values,int *__restrict items,int *count) {
+extern "C" int insert_light_priority(int item,float value,float * values,int *__restrict items,int *count) {
  int list_count=*count;
  int insert_index=-1;
  if(list_count<16) {
@@ -526,7 +526,7 @@ void c_lights_view::fade_and_process_highest_priority_visible_lights(long user_i
                 if (definition->flags & 0x100) {
                     process_light_callback(id, player_window_index, entry->distance_fade * entry->distance_fade * global_light_intensity_scale, this);
                     --desired_light_count;
-                } else if (render_lights_insert_sorted(id, entry->priority, values, items, &count) == -1) {
+                } else if (insert_light_priority(id, entry->priority, values, items, &count) == -1) {
                     entry->window[player_window_index].fade = 0;
                     entry->window[player_window_index].fade_out_pause_frames = 60;
                 }

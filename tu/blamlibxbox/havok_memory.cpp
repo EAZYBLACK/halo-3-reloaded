@@ -227,8 +227,8 @@ void c_havok_memory::allocate_chunk_batch(void **blocks, int count, int size)
     }
 }
 
-// @address 0x114478 ?havok_get_available_memory@@YAHXZ
-int havok_get_available_memory(void)
+// @address 0x114478 ?havok_available_memory_get@@YAHXZ
+int havok_available_memory_get(void)
 {
     return !havok_memory_is_runtime_pool_full(static_cast<c_runtime_pool *>(g_havok_memory_globals.runtime_pool)) ? 0x1000000 : 0;
 }

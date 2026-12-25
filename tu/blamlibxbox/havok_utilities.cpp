@@ -193,7 +193,7 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
                 s_physics_model_rigid_body *body = (s_physics_model_rigid_body *)tag_block_get_element_with_size(
                     (const s_tag_block *)&physics->rigid_bodies, body_index, sizeof(s_physics_model_rigid_body));
                 long node_index = body->node_index;
-                s_runtime_node_rigid_body_indices *mapping = node_index == -1 ? &entries[256] : &entries[node_index];
+                s_node_to_rigid_body_mapping *mapping = node_index == -1 ? &entries[256] : &entries[node_index];
                 bool include = true;
                 if (!include_all_permutations)
                 {
@@ -203,7 +203,7 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
                 }
                 if (include)
                 {
-                    mapping->indices[mapping->rigid_body_count] = (signed char)body_index;
+                    mapping->rigid_body_indices[mapping->rigid_body_count] = (signed char)body_index;
                     ++mapping->rigid_body_count;
                 }
             }
@@ -254,8 +254,8 @@ void calculate_model_region_and_permutation_from_physics_model_region_and_permut
         if (region->physics_region_index == physics_model_region_index) {
             *model_region_index = region_index;
             if (region_index >= 0 && region_index < region_count && permutations[region_index] != -1) {
-                s_model_region_permutation *permutation = (s_model_region_permutation *)tag_block_get_element_with_size(
-                    (const s_tag_block *)&region->permutations, permutations[region_index], sizeof(s_model_region_permutation));
+                s_model_permutation *permutation = (s_model_permutation *)tag_block_get_element_with_size(
+                    (const s_tag_block *)&region->permutations, permutations[region_index], sizeof(s_model_permutation));
                 if (permutation->physics_permutation_index == physics_model_permutation_index) {
                     *model_permutation_index = permutations[region_index];
                     break;
@@ -593,7 +593,7 @@ bool calculate_localized_physics_space_linear_velocity(long localized_physics_ha
             real_vector3d velocity;
             model->get_rigid_body_transform(node_index, (real_matrix4x3 *)&node_matrix);
             matrix4x3_inverse(&node_matrix, &inverse);
-            matrix4x3_compute_product(last_support_havok_component_matrix, &inverse, &relative);
+            matrix4x3_multiply(last_support_havok_component_matrix, &inverse, &relative);
             matrix4x3_inverse(&relative, &relative);
             *rotation = relative.rotation;
             model->get_rigid_body_linear_velocity_at_point(node_index, &velocity, world_position);

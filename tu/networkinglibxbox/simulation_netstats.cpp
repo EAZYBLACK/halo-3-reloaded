@@ -265,7 +265,7 @@ void clock_text(char *text, long size)
 void peer_name(long observer_index, char *name, long size)
 {
     c_network_session *session = 0;
-    if (network_life_cycle_in_squad_session(&session) && session) {
+    if (network_life_cycle_in_squad_session_inline(&session) && session) {
         const c_network_session_membership *membership = session->get_session_membership();
         long peer_index = membership->get_peer_from_observer_channel(observer_index);
         if (peer_index != -1) {

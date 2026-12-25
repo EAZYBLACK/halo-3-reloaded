@@ -423,7 +423,7 @@ void c_simulation_weapon_entity_definition::apply_object_update(long weapon_inde
         weapon->age = state->age;
         if (definition->magazines.count() > 0)
         {
-            const s_weapon_magazine_definition *magazine = &definition->magazines[0];
+            const weapon_magazine_definition *magazine = &definition->magazines[0];
             if ((short)state->rounds_loaded <= magazine->rounds_loaded_maximum && (short)state->rounds_inventory <= magazine->rounds_inventory_maximum)
             {
                 weapon->magazines[0].rounds_loaded = state->rounds_loaded;
@@ -1149,8 +1149,8 @@ static __forceinline void weapon_effect_fire_empty_click(long weapon_index, long
         (weapon_definition *)tag_get('weap', definition_index);
     if (definition->barrel_count > 0)
     {
-        s_weapon_barrel_definition *barrel = definition->barrels;
-        if (barrel->firing_effect_count > 0)
+        weapon_barrel_definition *barrel = definition->barrels;
+        if (barrel->firing_effects_count > 0)
         {
             long effect_index = barrel->firing_effects[0].effects[2].index;
             if (effect_index != -1)
@@ -1350,11 +1350,11 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long referenc
 
 
 
-static __forceinline s_weapon_barrel_definition *simulation_game_weapons_fire_barrel_definition_get(
+static __forceinline weapon_barrel_definition *simulation_game_weapons_fire_barrel_definition_get(
     const weapon_definition *definition, long barrel_index)
 {
-    return (s_weapon_barrel_definition *)tag_block_get_element_with_size(
-        (const s_tag_block *)&definition->barrel_count, barrel_index, sizeof(s_weapon_barrel_definition));
+    return (weapon_barrel_definition *)tag_block_get_element_with_size(
+        (const s_tag_block *)&definition->barrel_count, barrel_index, sizeof(weapon_barrel_definition));
 }
 
 static __forceinline bool simulation_game_weapons_barrel_has_maximum_shots(long weapon_index, short barrel_index)
@@ -1362,7 +1362,7 @@ static __forceinline bool simulation_game_weapons_barrel_has_maximum_shots(long 
     bool result = false;
     weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->item.object.definition_index);
-    short maximum_shots = definition->barrels[barrel_index].shots_maximum;
+    short maximum_shots = definition->barrels[barrel_index].maximum_shots_per_fire;
     if (maximum_shots != 0 && weapon->barrels[barrel_index].fire_count >= maximum_shots)
         result = true;
     return result;
@@ -1459,7 +1459,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
 #endif
                         if (weapon_fire_data->reconstructed_aim_assist.object_index != -1)
                             memcpy(&gunner_unit->unit.aim_assist_data, &weapon_fire_data->reconstructed_aim_assist, sizeof(gunner_unit->unit.aim_assist_data));
-                        const s_weapon_barrel_definition *barrel_definition =
+                        const weapon_barrel_definition *barrel_definition =
                             simulation_game_weapons_fire_barrel_definition_get(definition, weapon_fire_data->barrel_index);
                         if (barrel_definition->barrel_flags.test(_weapon_barrel_fires_locked_projectiles_bit) && weapon_fire_data->tracked_projectile_data_valid)
                         {
@@ -1556,26 +1556,26 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                         const auto &opts = tls_game_globals()->options;
                         const auto *def = simulation_game_weapons_fire_barrel_definition_get(definition, barrel_index);
                         const auto &ev = *weapon_fire_data;
-                        if (hit_registration::precision_round(def->damage_reporting_type))
+                        if (hit_registration::precision_round(def->damage_effect_reporting_type))
                             hit_evidence::record(8, tls_game_time_globals()->time, -1, -1, hit_evidence::queue{
-                                (int)weapon_index, evidence_player & 65535, def->damage_reporting_type, (int)barrel_index,
+                                (int)weapon_index, evidence_player & 65535, def->damage_effect_reporting_type, (int)barrel_index,
                                 ev.generated_from_host_live_fire, (int)opts.game_simulation, fired, (int)predicted_fire_count,
                                 (int)ev.predicted_projectile_fire_data_count, (int)ev.predicted_impact_target_count, (int)ev.reconstructed_aim_assist.object_index,
-                                ev.barrel_should_recover, (int)def->prediction_type,
+                                ev.barrel_should_recover, (int)def->barrel_prediction_type,
                                 fired && hit_registration::barrel_already_updated(opts.game_mode, opts.game_simulation,
-                                    ev.generated_from_host_live_fire, def->prediction_type, def->damage_reporting_type),
+                                    ev.generated_from_host_live_fire, def->barrel_prediction_type, def->damage_effect_reporting_type),
                                 {ev.aiming_vector.i, ev.aiming_vector.j, ev.aiming_vector.k}});
                     }
 #endif
                     if (fired)
                     {
 #if !defined(_XBOX) || defined(__clang__)
-                        const s_weapon_barrel_definition *firing_barrel =
+                        const weapon_barrel_definition *firing_barrel =
                             simulation_game_weapons_fire_barrel_definition_get(definition, barrel_index);
                         const game_options &options = tls_game_globals()->options;
                         if (!hit_registration::barrel_already_updated(options.game_mode, options.game_simulation,
-                                weapon_fire_data->generated_from_host_live_fire, firing_barrel->prediction_type,
-                                firing_barrel->damage_reporting_type))
+                                weapon_fire_data->generated_from_host_live_fire, firing_barrel->barrel_prediction_type,
+                                firing_barrel->damage_effect_reporting_type))
 #endif
                             weapon_barrel_add_fire_error(weapon_index, weapon_fire_data->barrel_index);
                         long forced_barrel_index = -1;

@@ -69,8 +69,8 @@ void game_results_statistic_set(long player,int team,int stat,long value) {
     else { assert(team>=0 && team<8); logbook.teams[team][stat]=value; }
 }
 static_assert(sizeof(s_statborg_update)==sizeof(s_apply_statborg_update));
-static_assert(sizeof(s_game_statborg_team_stats)==sizeof(s_game_statborg_player_stats));
-static_assert(sizeof(s_statborg_team)==24);
+static_assert(sizeof(s_game_statborg_player_stats)==sizeof(s_game_statborg_player_stats_values));
+static_assert(sizeof(s_game_statborg_team_stats)==24);
 
 constexpr int _game_results_statistic_in_game_total_score=7;
 #include "networking/simulation/simulation_entity_definition.h"

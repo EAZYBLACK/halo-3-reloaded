@@ -7,17 +7,17 @@
 #include "tag_files/tag_index.h"
 #include "objects/object_reference_types.h"
 
-struct effects_async_payload {
-    long object_index;
-    unsigned char lightprobe_slot, user_mask;
-    real_point3d point;
-    real_vector3d forward, up;
+struct s_spawn_effect_from_particle {
+    long parent_particle_datum_index;
+    unsigned char scale_a_index, scale_b_index;
+    real_point3d position;
+    real_vector3d forward, normal;
     float scale_a, scale_b;
-    s_location location_hint;
+    s_location location;
 };
 struct s_effect_pool_node {
     s_effect_pool_node *free;
-    union { char storage[76]; struct { long reserved; c_tag_index definition_index; effects_async_payload creation; }; };
+    union { char storage[76]; struct { long reserved; c_tag_index definition_index; s_spawn_effect_from_particle creation; }; };
     s_effect_pool_node() {}
 };
 struct __declspec(align(8)) s_effect_pool_slist { unsigned __int64 value; };

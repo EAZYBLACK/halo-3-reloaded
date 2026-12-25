@@ -5,7 +5,7 @@
 //   - Grenade types (Frag, Plasma, Spike, Firebomb) are read from global_game_globals->grenades[0..3]
 //     projectile tags, and thrown along real ballistic trajectories via projectile_aim_ballistic().
 //   - Equipment & powerups (Overshield, Active Camo, Regenerator, Trip Mine, Radar Jammer, Flare,
-//     Power Drain, Bubble Shield, Deployable Cover, Grav Lift) are classified from s_equipment_definition
+//     Power Drain, Bubble Shield, Deployable Cover, Grav Lift) are classified from equipment_definition
 //     equipment_types[0..8], ai_flags, and spawner target definitions.
 //   - Melee footsies separate Energy Sword lunge-range discipline from Gravity Hammer bait-and-punish
 //     and objective-carrier evasion.

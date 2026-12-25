@@ -75,7 +75,7 @@
 // @address 0x155598 ?get_particle_definition@c_particle_system@@QBAPBVc_particle_definition@@XZ
 // @address 0x159ba8 ?frame_advance_all@c_particle_system@@SAXM@Z
 // @address 0x15b4a8 ?release_particles@c_particle_system@@AAAXXZ
-// @address 0x1627c0 particle_system_compute_visibility
+// @address 0x1627c0 particle_system_calculate_pass
 // @address 0x2c9698 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x2c9738 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x2c9758 ?__tls_set_g_particle_system_data_array_allocator@@YAXPAX@Z
@@ -465,7 +465,7 @@ void c_particle_system::release_particles()
         } while (next_index != -1);
     }
 }
-extern "C" long particle_system_compute_visibility(const c_particle_system *system, long player_index, bool *out_first_person)
+extern "C" long particle_system_calculate_pass(const c_particle_system *system, long player_index, bool *out_first_person)
 {
     const c_particle_system_definition *definition = system->get_particle_system_definition();
     const c_particle_definition *particle = definition->get_particle_definition();

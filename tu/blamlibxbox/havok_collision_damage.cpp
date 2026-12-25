@@ -172,13 +172,13 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
         result = false;
     }
   }
-  if (result && havok_collision_damage_test_biped_state(object_index_b))
+  if (result && havok_collision_damage_object_is_running_melee_physics(object_index_b))
     result = false;
   return result;
 }
 
-// @address 0x273390 havok_collision_damage_test_biped_state
-extern "C" bool havok_collision_damage_test_biped_state(long object_index)
+// @address 0x273390 havok_collision_damage_object_is_running_melee_physics
+extern "C" bool havok_collision_damage_object_is_running_melee_physics(long object_index)
 {
   s_object_header *header = object_header_get(object_index);
   bool result = false;
@@ -882,7 +882,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
         if (((other_object_index == NONE && !environment_marked) ||
              (other_object_index != NONE && havok_collision_damage_object_unmarked(other_object_index)) ||
              TEST_BIT(contact_point->m_surface_flags, 3)) &&
-            (other_object_index == NONE || !havok_collision_damage_test_biped_state(other_object_index))) {
+            (other_object_index == NONE || !havok_collision_damage_object_is_running_melee_physics(other_object_index))) {
           long other_component_index = contact_point->m_contact_havok_component_index;
           c_havok_component *havok_component_b = other_component_index != NONE ? havok_collision_damage_get_havok_component(other_component_index) : NULL;
           bool other_is_crate = havok_collision_damage_object_is_crate(other_object_index);

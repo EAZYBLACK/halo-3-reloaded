@@ -140,10 +140,10 @@ static __forceinline long rotate_index(long index)
   return (salt << 28) | (index & 0x3ff);
 }
 
-static __forceinline void simulation_game_projectiles_object_prepare_state(unsigned long update_mask, s_projectile_state_data *state)
+static __forceinline void simulation_game_projectiles_object_prepare_state(unsigned long update_mask, s_simulation_projectile_state_data *state)
 {
   if ((update_mask & 0x800) != 0)
-    state->object.parent_gamestate_index = simulation_entity_get_gamestate_index(state->object.parent_entity_index);
+    state->object_state.parent_gamestate_index = simulation_entity_get_gamestate_index(state->object_state.parent_entity_index);
 }
 
 static __forceinline long simulation_game_projectiles_effect_required_bits(const s_simulation_projectile_effect_event_data *payload)
@@ -214,7 +214,7 @@ void c_simulation_object_entity_definition::object_entity_prepare_state_data(uns
 {
   unsigned long masked = update_mask & 0x3fff;
   if (masked != 0)
-    simulation_game_projectiles_object_prepare_state(masked, (s_projectile_state_data *)state);
+    simulation_game_projectiles_object_prepare_state(masked, (s_simulation_projectile_state_data *)state);
 }
 
 long c_simulation_vehicle_entity_definition::create_object(long creation_data_size, const void *creation_data, unsigned long *update_mask, long initial_state_data_size, const void *initial_state_data)
@@ -324,7 +324,7 @@ const char *c_simulation_projectile_entity_definition::entity_type_name()
 long c_simulation_projectile_entity_definition::state_data_size()
 {
   // Entity creation reserves the complete projectile state buffer.
-  return sizeof(s_projectile_state_data);
+  return sizeof(s_simulation_projectile_state_data);
 }
 
 static __forceinline projectile_datum *simulation_game_projectiles_build_datum(long object_index)
@@ -401,7 +401,7 @@ bool c_simulation_projectile_entity_definition::handle_delete_object(long projec
 // 0x436120
 void c_simulation_projectile_entity_definition::apply_object_update(long projectile_index, unsigned long update_mask, long state_data_size, const void *state_data)
 {
-  const s_projectile_state_data *state = (const s_projectile_state_data *)state_data;
+  const s_simulation_projectile_state_data *state = (const s_simulation_projectile_state_data *)state_data;
   if (update_mask & 0x3fff)
     object_apply_update(projectile_index, update_mask & 0x3fff, (const s_simulation_object_state_data *)state);
   if (update_mask & 0x4000)
@@ -411,12 +411,12 @@ bool c_simulation_projectile_entity_definition::entity_can_be_created(
     const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data)
 {
     const s_simulation_projectile_creation_data *creation_data = (const s_simulation_projectile_creation_data *)entity->creation_data;
-    const s_projectile_state_data *state_data = (const s_projectile_state_data *)entity->state_data;
+    const s_simulation_projectile_state_data *state_data = (const s_simulation_projectile_state_data *)entity->state_data;
     bool valid = true;
     if (creation_data->target_entity_index != -1 && !telemetry_data->provider->entity_is_active(creation_data->target_entity_index))
         valid = false;
     return valid && object_can_be_created(
-        &creation_data->object_creation, &state_data->object, telemetry_data);
+        &creation_data->object_creation, &state_data->object_state, telemetry_data);
 }
 
 // 0x4361f8
@@ -515,10 +515,10 @@ bool c_simulation_projectile_entity_definition::entity_creation_decode(long crea
 
 void c_simulation_projectile_entity_definition::rotate_entity_indices(const s_simulation_entity *entity)
 {
-  s_projectile_state_data *data = (s_projectile_state_data *)entity->state_data;
+  s_simulation_projectile_state_data *data = (s_simulation_projectile_state_data *)entity->state_data;
   s_simulation_projectile_creation_data *creation_data = (s_simulation_projectile_creation_data *)entity->creation_data;
-  if (data->object.parent_entity_index != -1)
-    data->object.parent_entity_index = rotate_index(data->object.parent_entity_index);
+  if (data->object_state.parent_entity_index != -1)
+    data->object_state.parent_entity_index = rotate_index(data->object_state.parent_entity_index);
   if (creation_data->target_entity_index != -1)
     creation_data->target_entity_index = rotate_index(creation_data->target_entity_index);
 }
@@ -724,7 +724,7 @@ bool c_simulation_projectile_attached_event_definition::event_payload_decode(lon
         ::simulation_read_quantized_position(packet, &event_data->position, 13, 0);
     }
     unsigned char *location = event_data->location;
-    unsigned __int64 value = bitstream_read_window_bits(packet, 32);
+    unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, 32);
     __int64 shifted = value << 32;
     unsigned long count = 4;
     do
@@ -1147,7 +1147,7 @@ bool c_simulation_projectile_supercombine_request_event_definition::apply_game_e
     return true;
 }
 
-typedef char simulation_projectile_state_size[(sizeof(s_projectile_state_data) == 164) ? 1 : -1];
+typedef char simulation_projectile_state_size[(sizeof(s_simulation_projectile_state_data) == 164) ? 1 : -1];
 
 // @address 0x44e9c0 ?entity_type@c_simulation_projectile_entity_definition@@UAA?AW4e_simulation_entity_type@@XZ
 e_simulation_entity_type c_simulation_projectile_entity_definition::entity_type()

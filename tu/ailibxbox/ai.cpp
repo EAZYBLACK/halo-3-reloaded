@@ -1548,10 +1548,10 @@ void ai_initialize_for_new_map()
 
 /* ---------------------------------------------------------------- squad task scan (0x4f9a68) */
 
-static __forceinline s_equipment_definition *ai_9a68_unit_definition_get(long object_index)
+static __forceinline equipment_definition *ai_9a68_unit_definition_get(long object_index)
 {
     biped_datum *unit = ai_unit_get_and_verify_type(object_index, 1);
-    return (s_equipment_definition *)tag_get(0, unit->object.definition_index);
+    return (equipment_definition *)tag_get(0, unit->object.definition_index);
 }
 // @address 0x5138a8 ai_handle_noisemaker
 extern "C" void ai_handle_noisemaker(long equipment_index)
@@ -1561,7 +1561,7 @@ extern "C" void ai_handle_noisemaker(long equipment_index)
         biped_datum *unit = ai_unit_get_and_verify_type(equipment_index, 1);
         s_damage_owner owner = unit->object.damage_owner;
         signed char team = owner.damage_owner_team_index;
-        s_equipment_definition *definition = ai_9a68_unit_definition_get(equipment_index);
+        equipment_definition *definition = ai_9a68_unit_definition_get(equipment_index);
         const s_equipment_type_motion_tracker_noise *orbit =
             (const s_equipment_type_motion_tracker_noise *)definition->equipment_types[4].address;
         struct { real_point3d point; float w; } center;
@@ -1581,7 +1581,7 @@ extern "C" void ai_handle_noisemaker(long equipment_index)
                         if (::squad_valid_task((squad_datum *)squad)) {
                             unsigned short objective_index = (unsigned short)squad->objective_index;
                             char *objective_ptr = (char *)g_objectives_data->data + objective_index * 10;
-                            unsigned short first_task = ((s_objective_record *)objective_ptr)->first_task;
+                            unsigned short first_task = ((s_objective_datum *)objective_ptr)->first_task_record_index;
                             short task_index = (short)(first_task + (unsigned short)squad->task_index);
                             s_task_record *task = (s_task_record *)((char *)g_tasks_records + task_index * 56);
                             invalid = (_rotl(task->flags.get_unsafe(), 30) & 1) != 0;
@@ -1644,7 +1644,7 @@ extern "C" void event_request_contrail_system_location(long effect_index, long e
         message.m_add_contrail_system_location.m_random_seed = (unsigned long)(effect_real_random_range("event-request-contrail-system", false,
             effect, 0.0f, 1.0f) * 4294967296.0f);
         message.m_flags = 0;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 
@@ -2645,7 +2645,7 @@ void ai_handle_deleted_object(long deleted_object_index)
         ai_dialogue_queue_handle_object_deleted(deleted_object_index);
     }
     if ((type_mask & 0x14c3) != 0) {
-        if (object_can_have_reference_frames(deleted_object_index)) {
+        if (object_is_mobile(deleted_object_index)) {
             ai_reference_frame *sets = (ai_reference_frame *)g_ai_reference_frame_data;
             for (short i = 0; i < 150; ++i) {
                 if (sets[i].object_index == deleted_object_index) {

@@ -87,15 +87,15 @@ struct Observations {
 struct c_game_statborg {
     union {
         short m_player_stats[16][26];
-        s_game_statborg_player_stats player_stats[16];
+        s_game_statborg_player_stats_values player_stats[16];
         s_statborg_player players[16];
-        s_game_statborg_team_stats stats[16];
+        s_game_statborg_player_stats stats[16];
     };
     void record_kill(long,long,e_game_team,unsigned char,float,bool);
     void record_player_kill(long,long,long,unsigned char);
     void record_player_death(long,long,bool,bool,unsigned char);
 #ifdef SLAYER_SCORING
-    union { short m_team_stats[8][12]; s_statborg_team teams[8]; };
+    union { short m_team_stats[8][12]; s_game_statborg_team_stats teams[8]; };
     unsigned long m_stats_valid_mask;
     union { bool m_finalized; unsigned char flag; };
     void stats_reset_for_round_switch();
@@ -121,7 +121,7 @@ struct s_game_engine_globals {
     long game_engine_index,flags,round_start_time,active_teams,shared_team_lives[8];
 } globals,*game_engine_globals=&globals;
 auto &tracker=globals.stats;
-s_game_engine_score_cache g_game_engine_score_cache[2];
+s_game_engine_ranking_cache g_game_engine_score_cache[2];
 auto tls_game_globals() { return &game; }
 auto tls_game_allegiance_globals() { return &allegiance; }
 auto tls_game_engine_globals() { return &globals; }

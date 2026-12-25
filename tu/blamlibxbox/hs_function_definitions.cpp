@@ -718,7 +718,7 @@ void render_texture_camera_set_position_evaluate(short function_index, long thre
 void render_texture_camera_set_target_evaluate(short function_index, long thread_index, bool initialize);
 void render_texture_camera_target_object_evaluate(short function_index, long thread_index, bool initialize);
 void runtime_platform_on_target_platform_evaluate(short function_index, long thread_index, bool initialize);
-void saved_film_set_playback_game_speed_evaluate(short function_index, long thread_index, bool initialize);
+void saved_film_manager_set_playback_game_speed_evaluate(short function_index, long thread_index, bool initialize);
 void scenario_active_zone_is_tag_available_evaluate(short function_index, long thread_index, bool initialize);
 void scenario_kill_trigger_volume_disable_evaluate(short function_index, long thread_index, bool initialize);
 void scenario_kill_trigger_volume_enable_evaluate(short function_index, long thread_index, bool initialize);
@@ -2307,7 +2307,7 @@ static const s_hs_function_definition_storage<1> k_hs_fn_create_secure_test_file
 static const s_hs_function_definition_storage<1> k_hs_fn_net_test_matchmaking_hopper_list_0 = { _hs_type_void, 0, main_noop_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_net_test_matchmaking_hopper_game_list_0 = { _hs_type_void, 0, main_noop_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_net_test_matchmaking_hopper_set_game_1 = { _hs_type_void, 0, main_noop_evaluate, 0, 1, { _hs_type_long_integer } };
-static const s_hs_function_definition_storage<1> k_hs_fn_saved_film_set_pending_playback_game_speed_1 = { _hs_type_void, 0, saved_film_set_playback_game_speed_evaluate, 0, 1, { _hs_type_real } };
+static const s_hs_function_definition_storage<1> k_hs_fn_saved_film_set_pending_playback_game_speed_1 = { _hs_type_void, 0, saved_film_manager_set_playback_game_speed_evaluate, 0, 1, { _hs_type_real } };
 static const s_hs_function_definition_storage<1> k_hs_fn_noguchis_mystery_tour_1 = { _hs_type_void, 0, main_noop_evaluate, 0, 1, { _hs_type_string } };
 static const s_hs_function_definition_storage<1> k_hs_fn_designer_zone_sync_0 = { _hs_type_void, 0, main_noop_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_dump_designer_zone_1 = { _hs_type_void, 0, main_noop_evaluate, 0, 1, { _hs_type_designer_zone } };

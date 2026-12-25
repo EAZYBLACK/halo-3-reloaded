@@ -70,6 +70,6 @@ typedef char start_menu_pane_screen_widget_size[(sizeof(void *) != 4 || ((sizeof
 // Functions defined in tu/interfacelibxbox/start_menu_pane_screen_widget.cpp that other units call.
 
 
-extern "C" unsigned char start_menu_pane_is_valid_type(const c_gui_widget *widget);
+extern "C" unsigned char gui_screen_widget_is_start_menu_pane_screen(const c_gui_widget *widget);
 
 #endif // INTERFACE_GUI_SCREENS_START_MENU_START_MENU_PANE_SCREEN_WIDGET_H

@@ -65,11 +65,11 @@ extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_res
 class c_tag_resource_page_datum;
 struct s_cache_file_resource_checksum;
 
-extern "C" void tag_resource_page_handle_lruv_delete(void *context, long handle, bool release);
+extern "C" void tag_resource_page_table_lruv_delete_tag_resource_page_thunk(void *context, long handle, bool release);
 extern "C" unsigned char tag_resource_page_datum_is_always_locked(const c_tag_resource_page_datum *page);
 extern "C" int cache_file_resource_checksum_compute_internal(const char *buffer, unsigned long buffer_size, bool chunk_hash_only, s_cache_file_resource_checksum *checksum);
 extern "C" void tag_resource_page_table_flush_page_data(c_tag_resource_page_table *table, unsigned int handle);
-extern "C" void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
+extern "C" void tag_resource_page_table_lruv_move_tag_resource_page_thunk(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
 extern "C" bool tag_resource_page_table_reserve_page_data(c_tag_resource_page_table *table,
     long handle,
     c_tag_resource_page_table_io_listener *listener);

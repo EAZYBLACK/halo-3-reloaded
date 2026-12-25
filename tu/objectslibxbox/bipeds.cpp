@@ -190,7 +190,7 @@ long g_mixing_board_component_sizes[5] = { 12, 52, 24, 52, 92 };
 // @address 0x11e320 ?unit_animation_allows_vehicle_ik@@YA_NJ@Z
 // @address 0x11eaa0 biped_get_velocity_from_root_movement
 // @address 0x16c118 ?unit_animation_eye_tracking_in_progress@@YA_NJ@Z
-// @address 0x35c298 biped_get_scale
+// @address 0x35c298 biped_get_gravity_scale
 // @address 0x35d140 ?biped_get_current_weapon@@YAJJ@Z
 // @address 0x35dc60 ?biped_get_melee_target_physics_pill@@YAXJPATreal_point3d@@PAM1@Z
 // @address 0x35dd28 biped_melee_target_parameters_in_range
@@ -630,7 +630,7 @@ extern "C" void biped_dash(long biped_index, long target_biped_index, long ticks
 
 
 // 0x3463c0
-float biped_get_scale(long object_index)
+float biped_get_gravity_scale(long object_index)
 {
     biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, 1);
     biped_definition *definition = (biped_definition *)tag_get(0, object->object.definition_index);
@@ -2225,7 +2225,7 @@ extern "C" void render_model_apply_two_bone_ik(long hand_render_model_index, lon
             real_matrix4x3 inverse_basis;
             real_matrix4x3 inverse_end;
             matrix4x3_inverse(hand_marker_matrix, &inverse_basis);
-            matrix4x3_compute_product(grip_marker_matrix, &inverse_basis, &relative_target);
+            matrix4x3_multiply(grip_marker_matrix, &inverse_basis, &relative_target);
             real_matrix4x3 *end = &node_matrices[hand_node_index];
             matrix4x3_inverse(end, &inverse_end);
             if (fabsf(scale - bipeds_ik_get_one()) >= bipeds_ik_epsilon)
@@ -2244,7 +2244,7 @@ extern "C" void render_model_apply_two_bone_ik(long hand_render_model_index, lon
             {
                 matrix4x3_inverse_kinematics_adjust_matrices_new(&relative_target, &node_matrices[root_node], &node_matrices[parent_node], end);
             }
-            matrix4x3_compute_product(end, &inverse_end, &inverse_basis);
+            matrix4x3_multiply(end, &inverse_end, &inverse_basis);
             model_adjust_node_matrices_children_recursive(model, &inverse_basis, hand_node_index, node_matrices_count, node_matrices);
         }
     }
@@ -3365,9 +3365,9 @@ bool biped_update(long biped_index)
                     biped->biped.m_flags.set(_biped_falling_to_his_death_bit, true);
                     if (!bipeds_game_is_predicted())
                     {
-                        s_falling_damage_definition *damage_globals = (s_falling_damage_definition *)global_game_globals->falling_damage.address;
+                        s_game_globals_falling_damage *damage_globals = (s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
                         s_damage_data damage_data;
-                        damage_data_new(&damage_data, damage_globals->distance_damage.index);
+                        damage_data_new(&damage_data, damage_globals->maximum_distance_damage.index);
                         damage_data.damage_reporting_info = 4;
                         damage_data.flags |= 4;
                         damage_compute_damage_owner_from_object_index(ultimate_parent_index, &damage_data.damage_owner);

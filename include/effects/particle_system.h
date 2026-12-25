@@ -117,5 +117,5 @@ extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stat
 
 extern "C" void effect_update_particle_system(c_particle_system *particle_system);
 
-extern "C" long particle_system_compute_visibility(const c_particle_system *system, long player_index, bool *out_first_person);
+extern "C" long particle_system_calculate_pass(const c_particle_system *system, long player_index, bool *out_first_person);
 #endif // EFFECTS_PARTICLE_SYSTEM_H

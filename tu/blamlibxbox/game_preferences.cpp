@@ -15,7 +15,7 @@
 // @address 0x1af208 ??0s_global_preferences@@QAA@XZ
 // @address 0x1af260 ??0s_gui_game_setup_storage@@QAA@XZ
 // @address 0x4ee988 ?can_save_settings@@YA_NW4e_game_engine_type@@@Z
-// @address 0x129c28 ?global_preferences_get_ejection_count@@YAJXZ
+// @address 0x129c28 ?global_preferences_get_eviction_count@@YAJXZ
 // @address 0x1af658 ?global_preferences_set_betrayal_count@@YAXJ@Z
 // @address 0x1af6f0 ?global_preferences_set_eviction_count@@YAXJ@Z
 // @address 0x1af320 ??0c_global_preferences_scope_lock@@QAA@XZ
@@ -120,7 +120,7 @@ long global_preferences_get_betrayal_count()
 }
 
 // 0x119d60
-long global_preferences_get_ejection_count(void)
+long global_preferences_get_eviction_count(void)
 {
     long result = 0;
     if (!global_preferences_should_use_defaults()) {

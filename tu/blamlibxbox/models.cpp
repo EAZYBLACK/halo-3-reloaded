@@ -44,7 +44,7 @@ void model_adjust_node_matrices_children_recursive(const render_model_definition
     long child_index = node->first_child_node_index;
     while (child_index != -1) {
         node = (const render_model_node *)render_model->nodes.address + child_index;
-        matrix4x3_compute_product(adjustment_matrix, &node_matrices[child_index], &node_matrices[child_index]);
+        matrix4x3_multiply(adjustment_matrix, &node_matrices[child_index], &node_matrices[child_index]);
         long next_index = node->next_sibling_node_index;
         if (next_index != -1) {
             if (node->first_child_node_index != -1)
@@ -81,17 +81,17 @@ void model_instance_group_choose_instances(const s_model_definition *model, long
     float random = _real_random_range(get_local_random_seed_address(), 0.0f, group->total_probability);
     bool choose_all = group->choice == 1;
     for (long member_index = 0; member_index < group->member_list.count; ++member_index) {
-        const s_model_instance_group_member *member = (const s_model_instance_group_member *)tag_block_get_element_with_size(
-            &group->member_list, member_index, sizeof(s_model_instance_group_member));
+        const c_model_instance_group_member *member = (const c_model_instance_group_member *)tag_block_get_element_with_size(
+            &group->member_list, member_index, sizeof(c_model_instance_group_member));
         if (choose_all || random < member->probability) {
-            if (member->subgroup != -1) {
+            if (member->subgroup_block_index != -1) {
                 unsigned long subgroup_instances[2] = {0, 0};
-                model_instance_group_choose_instances(model, member->subgroup, subgroup_instances);
+                model_instance_group_choose_instances(model, member->subgroup_block_index, subgroup_instances);
                 instance_bitfield[0] |= subgroup_instances[0];
                 instance_bitfield[1] |= subgroup_instances[1];
             }
             for (long word = 0; word < 2; ++word)
-                instance_bitfield[word] |= member->instances[word];
+                instance_bitfield[word] |= member->instance_placement_mask[word];
             if (!choose_all)
                 break;
         } else {
@@ -105,12 +105,12 @@ void model_instance_group_calculate_all_possible_instances(long model_index, lon
     s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
     c_model_instance_group *group = (c_model_instance_group *)tag_block_get_element_with_size(&model->instance_groups, instance_group_index, sizeof(c_model_instance_group));
     for (long member_index = 0; member_index < group->member_list.count; ++member_index) {
-        s_model_instance_group_member *member = (s_model_instance_group_member *)tag_block_get_element_with_size(
-            &group->member_list, member_index, sizeof(s_model_instance_group_member));
-        if (member->subgroup != -1)
-            model_instance_group_calculate_all_possible_instances(model_index, member->subgroup, instance_bitfield);
+        c_model_instance_group_member *member = (c_model_instance_group_member *)tag_block_get_element_with_size(
+            &group->member_list, member_index, sizeof(c_model_instance_group_member));
+        if (member->subgroup_block_index != -1)
+            model_instance_group_calculate_all_possible_instances(model_index, member->subgroup_block_index, instance_bitfield);
         for (long word = 0; word < 2; ++word)
-            instance_bitfield[word] |= member->instances[word];
+            instance_bitfield[word] |= member->instance_placement_mask[word];
     }
 }
 
@@ -165,8 +165,8 @@ void model_select_initial_permutation(long model_index, long variant_index, char
         }
         if (possibility_count == 0) {
             for (long permutation_index = 0; permutation_index < region->permutations.count; ++permutation_index) {
-                s_model_region_permutation *permutation = (s_model_region_permutation *)tag_block_get_element_with_size(
-                    &region->permutations, permutation_index, sizeof(s_model_region_permutation));
+                s_model_permutation *permutation = (s_model_permutation *)tag_block_get_element_with_size(
+                    &region->permutations, permutation_index, sizeof(s_model_permutation));
                 if ((permutation->flags & 1) == 0) {
                     models_initialize_permutation_possibility(permutation_index, &possibilities[possibility_count]);
                     ++possibility_count;
@@ -184,8 +184,8 @@ void model_select_initial_permutation(long model_index, long variant_index, char
                     for (long possibility_index = 0; possibility_index < possibility_count; ++possibility_index) {
                         long permutation_index = possibilities[possibility_index].region_permutation_index;
                         if (permutation_index != -1) {
-                            s_model_region_permutation *permutation = (s_model_region_permutation *)tag_block_get_element_with_size(
-                                &region->permutations, permutation_index, sizeof(s_model_region_permutation));
+                            s_model_permutation *permutation = (s_model_permutation *)tag_block_get_element_with_size(
+                                &region->permutations, permutation_index, sizeof(s_model_permutation));
                             if (permutation->name == model_customization_overrides[customization_index].permutation) {
                                 chosen_possibility_index = possibility_index;
                                 break;

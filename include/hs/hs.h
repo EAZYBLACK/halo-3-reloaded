@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include "tag_files/tag_types.h"
 
-struct s_hs_script_parameter
+struct hs_script_parameter
 {
     char name[32];
     short type;
@@ -22,7 +22,7 @@ struct hs_script
     s_tag_block parameters;
 };
 
-typedef char hs_script_parameter_size[(sizeof(s_hs_script_parameter) == 36) ? 1 : -1];
+typedef char hs_script_parameter_size[(sizeof(hs_script_parameter) == 36) ? 1 : -1];
 typedef char hs_script_definition_size[(sizeof(hs_script) == 52) ? 1 : -1];
 typedef char hs_script_root_offset[(offsetof(hs_script, root_expression_index) == 36) ? 1 : -1];
 typedef char hs_script_parameters_offset[(offsetof(hs_script, parameters) == 40) ? 1 : -1];

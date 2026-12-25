@@ -5,7 +5,7 @@
 
 struct element_type_t;
 
-extern "C" void byte_swap_element(element_type_t *type, char *data, void *definition, int *out_size, int *out_count);
-extern "C" void byte_swap_array(element_type_t *type, char *data, int count);
+extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definition, int *out_size, int *out_count);
+extern "C" void byte_swap_data(element_type_t *type, char *data, int count);
 
 #endif // MEMORY_BYTE_SWAPPING_H

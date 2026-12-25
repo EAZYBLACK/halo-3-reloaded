@@ -570,8 +570,8 @@ static __forceinline bool gui_roster_data_compare_long_descending(long a, long b
 }
 
 extern "C" {
-// @address 0x504100 gui_roster_data_compare_squad_rows
-long gui_roster_data_compare_squad_rows(const c_gui_roster_data::s_player_row *a, const c_gui_roster_data::s_player_row *b)
+// @address 0x504100 squad_roster_sort_proc
+long squad_roster_sort_proc(const c_gui_roster_data::s_player_row *a, const c_gui_roster_data::s_player_row *b)
 {
     long result = 0;
     bool equal = gui_roster_data_compare_long(a->player_row_type, b->player_row_type, &result);
@@ -722,8 +722,8 @@ static __forceinline bool gui_roster_data_rows_match(const c_gui_roster_data::s_
     return match;
 }
 
-// @address 0x503ea8 gui_roster_data_compute_team_maxima
-extern "C" void gui_roster_data_compute_team_maxima(c_gui_roster_data *roster)
+// @address 0x503ea8 gui_active_roster_data_calculate_group_aggregates_for_sorting
+extern "C" void gui_active_roster_data_calculate_group_aggregates_for_sorting(c_gui_roster_data *roster)
 {
     for (long index = 0; index < roster->m_player_count; ++index) {
         c_gui_roster_data::s_player_row *row = &roster->m_players[index];
@@ -867,11 +867,11 @@ void c_gui_squad_roster_data::update()
     int (*sort_proc)(const void *, const void *);
     if (gui_roster_data_interactive_session_is_squad_2())
     {
-        sort_proc = (int (*)(const void *, const void *))gui_roster_data_compare_squad_rows;
+        sort_proc = (int (*)(const void *, const void *))squad_roster_sort_proc;
     }
     else
     {
-        gui_roster_data_compute_team_maxima(this);
+        gui_active_roster_data_calculate_group_aggregates_for_sorting(this);
         sort_proc = (int (*)(const void *, const void *))gui_roster_data_compare_group_rows;
     }
     qsort(m_players, m_player_count, sizeof(c_gui_roster_data::s_player_row), sort_proc);

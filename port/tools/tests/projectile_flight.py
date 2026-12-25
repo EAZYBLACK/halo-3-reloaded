@@ -34,7 +34,7 @@ FUNCTIONS = {"objectslibxbox/projectiles.cpp": (
 
 
 BLAST = {"objectslibxbox/damage.cpp": (
-    "damage_compare_float", "damage_area_distance_squared3d", "damage_area_point_in_sphere",
+    "area_of_effect_object_comparison_function", "damage_area_distance_squared3d", "damage_area_point_in_sphere",
     "area_effect_damage_consider_object", "area_effect_damage_test_obstruction",
     "area_of_effect_cause_damage_to_object", "area_of_effect_cause_damage",
 )}

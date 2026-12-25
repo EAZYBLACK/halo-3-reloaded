@@ -117,7 +117,7 @@ void c_life_cycle_state_handler_pre_game::clean_disallowed_parameters()
         request_data = &request_slot->m_data;
     long map_id = request_data->map_id;
     s_level_datum level;
-    if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level) == 0)
+    if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map_id, &level) == 0)
         return;
     if (life_cycle_handler_pre_game_level_hidden(&level))
         return;

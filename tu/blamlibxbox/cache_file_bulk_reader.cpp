@@ -628,7 +628,7 @@ void c_cache_file_decompression_task::try_to_read_another_buffer(c_cache_file_re
     if (!task->m_failed)
     {
         if (!task->m_hash_initialized && task->m_generate_checksum)
-            task->m_hash_initialized = security_initialize_hash(task->m_hash_workspace, sizeof(task->m_hash_workspace), true);
+            task->m_hash_initialized = security_incremental_hash_begin(task->m_hash_workspace, sizeof(task->m_hash_workspace), true);
         read_stream->sync(0);
     }
     else

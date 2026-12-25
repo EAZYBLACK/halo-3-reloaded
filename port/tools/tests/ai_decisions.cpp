@@ -32,7 +32,7 @@ struct squad_datum {
     int objective_index = 0, task_index = 0, objective_next_squad_index = NONE;
     int current_non_swarm_count = 2, strength = 7, flags = 0x80;
 } squad;
-struct s_objective_record {
+struct s_objective_datum {
     bool changed = true;
     int first_squad_index = NONE, first_unassigned_squad_index = NONE;
 } objectives[3];

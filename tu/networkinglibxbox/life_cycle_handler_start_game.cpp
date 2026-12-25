@@ -172,7 +172,7 @@ static unsigned long s_campaign_start_time;
 const char *campaign_netcode_status_hint()
 {
     c_network_session *session = 0;
-    if (!network_life_cycle_in_squad_session(&session) || !session->established())
+    if (!network_life_cycle_in_squad_session_inline(&session) || !session->established())
         return 0;
     const auto &params = session->get_session_parameters()->m_parameters;
     const e_gui_game_mode *mode = params.ui_game_mode.get();

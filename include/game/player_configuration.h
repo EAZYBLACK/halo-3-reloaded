@@ -109,10 +109,10 @@ struct s_player_configuration_from_client {
     };
 };
 
-struct s_player_matchmaking_properties {
-    bool hopper_stats_valid;
-    long hopper_skill;
-    long hopper_skill_display;
+struct s_calculated_player_hopper_statistics {
+    bool valid;
+    long skill;
+    long skill_to_display;
     long skill_update_weight;
 };
 
@@ -156,7 +156,7 @@ struct s_player_configuration_from_host {
                     long hopper_skill_display;
                     long hopper_skill_update_weight;
                 };
-                s_player_matchmaking_properties matchmaking;
+                s_calculated_player_hopper_statistics matchmaking;
             };
                 };
                 s_calculated_player_statistics calculated_statistics;

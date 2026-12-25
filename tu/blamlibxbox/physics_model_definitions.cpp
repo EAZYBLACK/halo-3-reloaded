@@ -118,7 +118,6 @@ enum e_physics_model_shape_type {
     _physics_model_shape_type_list = 14,
     _physics_model_shape_type_mopp = 15
 };
-struct physics_model_material { long fallback_name; long name; long flags; };
 #include "phys/phys_bounding_shape.h"
 #include "phys/phys_transform_shape.h"
 #include "game/materials_definitions.h"
@@ -161,16 +160,16 @@ typedef char physics_model_layout_11[(offsetof(phys_bvh_bytecode, m_data) == 0x2
 #ifdef HALO3_64BIT
 #include "physics/havok_tag_unpack_64.h"
 
-typedef char physics_model_64_sphere_size[(sizeof(s_character_physics_dead_sphere) == sizeof(physics_sphere_record) && sizeof(s_character_physics_dead_sphere) == 0xA0) ? 1 : -1];
-typedef char physics_model_64_sphere_offset[(offsetof(s_character_physics_dead_sphere, transform) == offsetof(physics_sphere_record, shape)) ? 1 : -1];
-typedef char physics_model_64_multi_sphere_size[(sizeof(physics_fixup_multi_sphere) == sizeof(physics_multi_sphere_record) && sizeof(physics_fixup_multi_sphere) == 0xD0) ? 1 : -1];
-typedef char physics_model_64_multi_sphere_offset[(offsetof(physics_fixup_multi_sphere, shape) == offsetof(physics_multi_sphere_record, shape)) ? 1 : -1];
-typedef char physics_model_64_capsule_size[(sizeof(s_character_physics_capsule) == sizeof(physics_capsule_record) && sizeof(s_character_physics_capsule) == 0x70) ? 1 : -1];
-typedef char physics_model_64_capsule_offset[(offsetof(s_character_physics_capsule, shape) == offsetof(physics_capsule_record, shape)) ? 1 : -1];
-typedef char physics_model_64_box_size[(sizeof(physics_fixup_box) == sizeof(physics_box_record) && sizeof(physics_fixup_box) == 0xE0) ? 1 : -1];
-typedef char physics_model_64_box_offset[(offsetof(physics_fixup_box, transform) == offsetof(physics_box_record, shape)) ? 1 : -1];
-typedef char physics_model_64_triangle_size[(sizeof(physics_fixup_triangle) == sizeof(physics_triangle_record) && sizeof(physics_fixup_triangle) == 0x90) ? 1 : -1];
-typedef char physics_model_64_triangle_offset[(offsetof(physics_fixup_triangle, shape) == offsetof(physics_triangle_record, shape)) ? 1 : -1];
+typedef char physics_model_64_sphere_size[(sizeof(s_character_physics_dead_sphere) == sizeof(s_physics_model_sphere) && sizeof(s_character_physics_dead_sphere) == 0xA0) ? 1 : -1];
+typedef char physics_model_64_sphere_offset[(offsetof(s_character_physics_dead_sphere, transform) == offsetof(s_physics_model_sphere, convex_translate_shape)) ? 1 : -1];
+typedef char physics_model_64_multi_sphere_size[(sizeof(physics_fixup_multi_sphere) == sizeof(s_physics_model_multi_sphere) && sizeof(physics_fixup_multi_sphere) == 0xD0) ? 1 : -1];
+typedef char physics_model_64_multi_sphere_offset[(offsetof(physics_fixup_multi_sphere, shape) == offsetof(s_physics_model_multi_sphere, multi_sphere_shape)) ? 1 : -1];
+typedef char physics_model_64_capsule_size[(sizeof(s_character_physics_capsule) == sizeof(s_physics_model_pill) && sizeof(s_character_physics_capsule) == 0x70) ? 1 : -1];
+typedef char physics_model_64_capsule_offset[(offsetof(s_character_physics_capsule, shape) == offsetof(s_physics_model_pill, pill_shape)) ? 1 : -1];
+typedef char physics_model_64_box_size[(sizeof(physics_fixup_box) == sizeof(s_physics_model_box) && sizeof(physics_fixup_box) == 0xE0) ? 1 : -1];
+typedef char physics_model_64_box_offset[(offsetof(physics_fixup_box, transform) == offsetof(s_physics_model_box, convex_transform_shape)) ? 1 : -1];
+typedef char physics_model_64_triangle_size[(sizeof(physics_fixup_triangle) == sizeof(s_physics_model_triangle) && sizeof(physics_fixup_triangle) == 0x90) ? 1 : -1];
+typedef char physics_model_64_triangle_offset[(offsetof(physics_fixup_triangle, shape) == offsetof(s_physics_model_triangle, triangle_shape)) ? 1 : -1];
 typedef char physics_model_64_convex_size[(sizeof(physics_fixup_convex) == sizeof(physics_convex_record) && sizeof(physics_fixup_convex) == 0xA0) ? 1 : -1];
 typedef char physics_model_64_convex_offset[(offsetof(physics_fixup_convex, shape) == offsetof(physics_convex_record, shape)) ? 1 : -1];
 typedef char physics_model_64_list_size[(sizeof(c_list_shape) == sizeof(physics_list_record) && sizeof(c_list_shape) == 0x60) ? 1 : -1];
@@ -243,11 +242,11 @@ phys_shape *physics_model_get_shape_from_type_and_index(const s_physics_model_de
 {
     phys_shape *shape = 0;
     switch (shape_type) {
-    case _physics_model_shape_type_sphere: shape = (phys_shape *)physics_model->spheres[shape_index].shape; break;
-    case _physics_model_shape_type_multi_sphere: shape = (phys_shape *)physics_model->multi_spheres[shape_index].shape; break;
-    case _physics_model_shape_type_capsule: shape = (phys_shape *)physics_model->pills[shape_index].shape; break;
-    case _physics_model_shape_type_box: shape = (phys_shape *)physics_model->boxes[shape_index].shape; break;
-    case _physics_model_shape_type_triangle: shape = (phys_shape *)physics_model->triangles[shape_index].shape; break;
+    case _physics_model_shape_type_sphere: shape = (phys_shape *)physics_model->spheres[shape_index].convex_translate_shape; break;
+    case _physics_model_shape_type_multi_sphere: shape = (phys_shape *)physics_model->multi_spheres[shape_index].multi_sphere_shape; break;
+    case _physics_model_shape_type_capsule: shape = (phys_shape *)physics_model->pills[shape_index].pill_shape; break;
+    case _physics_model_shape_type_box: shape = (phys_shape *)physics_model->boxes[shape_index].convex_transform_shape; break;
+    case _physics_model_shape_type_triangle: shape = (phys_shape *)physics_model->triangles[shape_index].triangle_shape; break;
     case _physics_model_shape_type_convex_vertices: shape = (phys_shape *)physics_model->polyhedra[shape_index].shape; break;
     case _physics_model_shape_type_list: shape = (phys_shape *)physics_model->lists[shape_index].shape; break;
     case _physics_model_shape_type_mopp: shape = (phys_shape *)physics_model->mopps[shape_index].shape; break;
@@ -516,10 +515,10 @@ long physics_model_compute_best_material_rigid_body(long physics_model_definitio
         primitive = physics_model_definitions_primitive(shape);
     }
     if (primitive->material_index != -1) {
-        physics_model_material *material = &model->materials[primitive->material_index];
-        material_name = material->name;
+        s_physics_model_material *material = &model->materials[primitive->material_index];
+        material_name = material->global_name;
         if (!physics_model_definitions_material(material_name))
-            material_name = material->fallback_name;
+            material_name = material->local_name;
     }
     global_material_type->m_index = primitive->material_type;
     return material_name;

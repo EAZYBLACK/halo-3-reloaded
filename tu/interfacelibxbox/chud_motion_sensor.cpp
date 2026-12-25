@@ -70,7 +70,7 @@ static __forceinline void chud_motion_sensor_flags_set(unsigned long &flags, lon
 }
 static __forceinline bool chud_motion_sensor_equipment_is_active_noise_maker(long equipment_index) {
     object_datum *equipment = (object_datum *)object_get_and_verify_type(equipment_index, 8);
-    s_equipment_definition *definition = TAG_GET(0, s_equipment_definition, equipment->definition_index);
+    equipment_definition *definition = TAG_GET(0, equipment_definition, equipment->definition_index);
     bool result = false;
     if (definition->equipment_types[4].count && ((equipment_datum *)equipment)->last_use_time != -1 &&
         !bit_test(equipment->damage_flags, 2)) {
@@ -495,7 +495,7 @@ bool object_velocity_exceeds_threshold(long object_index)
     }
     if (((1 << object->object_identifier.get_type()) & 0x1003) && ((unit_datum *)object)->unit.player_index != -1) {
         float factor = 1.05f;
-        if (speed >= global_game_globals->player_information[0].sneak_forward * factor)
+        if (speed >= global_game_globals->player_information[0].sneak_forward_speed * factor)
             result = true;
     } else {
         float threshold = 0.03f;

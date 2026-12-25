@@ -46,12 +46,12 @@ void interface_get_current_window_settings(rectangle2d *out_render_window_bounds
         inverse_scale.i = 1.0f / g_aspect_ratio_scale.i;
         inverse_scale.j = 1.0f / inverse_scale.j;
         *out_display_window_bounds = camera->window_pixel_bounds;
-        interface_scale_bounds(out_display_window_bounds, &inverse_scale);
+        interface_scale_rectangle2d_for_xenon_scaler(out_display_window_bounds, &inverse_scale);
     }
 }
 
-// @address 0x19e418 interface_scale_bounds
-extern "C" void interface_scale_bounds(rectangle2d *bounds, const real_vector2d *scale)
+// @address 0x19e418 interface_scale_rectangle2d_for_xenon_scaler
+extern "C" void interface_scale_rectangle2d_for_xenon_scaler(rectangle2d *bounds, const real_vector2d *scale)
 {
     float scale_x = scale->i;
     float scale_y = scale->j;

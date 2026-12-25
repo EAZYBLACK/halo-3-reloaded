@@ -770,7 +770,7 @@ bool path_state_begin(path_state *state)
             {
                 distance = sqrtf(ai_distance_squared3d(&state->input.start_point, &state->destination.m_point));
                 cost = (long)(distance * path_begin_cost_scale);
-                if (cost >= 32767 || ai_reference_frames_are_incompatible(state->input.start_point.location[0], state->destination.m_point.location[0]))
+                if (cost >= 32767 || ai_reference_frames_isolated(state->input.start_point.location[0], state->destination.m_point.location[0]))
                     break;
             }
             else
@@ -1025,7 +1025,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                 }
                 }
             }
-            hint_index = hint->next_hint_index;
+            hint_index = hint->next_hint;
         }
     }
 

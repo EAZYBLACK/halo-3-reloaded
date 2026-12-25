@@ -18,7 +18,7 @@
 // @address 0x37cad0 ?is_braking@c_vehicle_braking_counter@@QAA_NJ@Z
 // @address 0x37cb58 ?vehicle_update_antigravity_hover@@YAXPBUs_havok_vehicle_physics_instance@@PAM@Z
 // @address 0x37cf48 ?vehicle_compute_relative_throttle@@YAXJPATreal_vector3d@@@Z
-// @address 0x37d008 vehicle_has_element_value
+// @address 0x37d008 vehicle_is_type
 #include <math.h>
 #include "objects/objects.h"
 #include "units/units.h"
@@ -419,7 +419,7 @@ void vehicle_compute_relative_throttle(long vehicle_index, real_vector3d *relati
         vehicle->unit.throttle.k);
 }
 
-extern "C" bool vehicle_has_element_value(long object_index, long element_value)
+extern "C" bool vehicle_is_type(long object_index, long element_value)
 {
     bool result = false;
     if (object_index != -1)

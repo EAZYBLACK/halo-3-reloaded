@@ -97,7 +97,7 @@ struct c_teleporter_receiver_stack
 };
 
 // match: 0x2af5a0: the area count must be read again between the emptiness test and traversal.
-struct s_teleporter_list { c_teleporter_area entries[32]; volatile int count; };
+struct s_teleporter_globals { c_teleporter_area entries[32]; volatile int count; };
 
 static __forceinline unit_datum *teleporter_get_object_datum(long index)
 {
@@ -444,7 +444,7 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
                 }
                 else
                 {
-                    if (area->blocked_message_delay == 0 && teleporter_has_receiver_on_channel(area))
+                    if (area->blocked_message_delay == 0 && teleporter_sender_has_connected_receiver(area))
                         display_teleporter_blocked_message(player_index);
                     half = game_engine_teleporters_player_boundary_expansion;
                 }
@@ -614,8 +614,8 @@ class c_teleporter_area * teleporter_try_and_get_random_available_receiver(class
     return result;
 }
 
-// @address 0x2aea00 teleporter_has_sender_on_channel
-extern "C" bool teleporter_has_sender_on_channel(c_teleporter_area *area)
+// @address 0x2aea00 teleporter_receiver_has_connected_sender
+extern "C" bool teleporter_receiver_has_connected_sender(c_teleporter_area *area)
 {
     bool result = false;
     for (c_teleporter_area *other = teleporter_get_area_set()->begin(); other != teleporter_get_area_set()->end(); ++other)
@@ -635,8 +635,8 @@ extern "C" bool teleporter_has_sender_on_channel(c_teleporter_area *area)
     return result;
 }
 
-// @address 0x2aeae0 teleporter_has_receiver_on_channel
-extern "C" bool teleporter_has_receiver_on_channel(c_teleporter_area *area)
+// @address 0x2aeae0 teleporter_sender_has_connected_receiver
+extern "C" bool teleporter_sender_has_connected_receiver(c_teleporter_area *area)
 {
     bool result = false;
     for (c_teleporter_area *other = teleporter_get_area_set()->begin(); other != teleporter_get_area_set()->end(); ++other)
@@ -851,7 +851,7 @@ c_teleporter_area *teleporter_try_and_get_from_object_index(long object_index)
     c_teleporter_area *result = 0;
     if (object_index != -1)
     {
-        s_teleporter_list *list = (s_teleporter_list *)tls_game_engine_globals()->teleporter_globals;
+        s_teleporter_globals *list = (s_teleporter_globals *)tls_game_engine_globals()->teleporter_globals;
         if (list->entries != list->entries + list->count)
         {
             c_teleporter_area *end = list->entries + list->count;
@@ -1053,9 +1053,9 @@ extern "C" float game_engine_teleporter_active(long teleporter_object_index)
         unsigned char is_sender = (type == 10 || type == 9);
         unsigned char is_receiver = (type == 11 || type == 9);
         if (is_sender)
-            channel_linked = teleporter_has_receiver_on_channel(area);
+            channel_linked = teleporter_sender_has_connected_receiver(area);
         if (is_receiver != 0 && channel_linked == 0)
-            channel_linked = teleporter_has_sender_on_channel(area);
+            channel_linked = teleporter_receiver_has_connected_sender(area);
     }
     if (channel_linked != 0)
         return k_teleporter_one;

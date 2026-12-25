@@ -30,9 +30,9 @@
 // @address 0x1202044 animation_threads
 __declspec(thread) s_data_array *animation_threads;
 
-struct s_recorded_animation_codec
+struct animation_playback
 {
-    void (*initialize)(animation_playback_controller *controller, unit_control_data *control, unsigned char **event_stream,
+    void (*initialize_event_stream)(animation_playback_controller *controller, unit_control_data *control, unsigned char **event_stream,
         unsigned char unit_control_data_version);
     bool (*apply_event_stream)(animation_playback_controller *controller, unit_control_data *control, long *relative_ticks,
         unsigned char **event_stream);
@@ -72,7 +72,7 @@ void recorded_animations_dispose_from_old_map()
 
 extern "C" {
 // @address 0x765b68 k_recorded_animation_codec_definitions
-s_recorded_animation_codec k_recorded_animation_codec_definitions[2] =
+animation_playback k_recorded_animation_codec_definitions[2] =
 {
     {
         (void (*)(animation_playback_controller *, unit_control_data *, unsigned char **, unsigned char))recorded_animation_initialize_event_stream,
@@ -87,7 +87,7 @@ s_recorded_animation_codec k_recorded_animation_codec_definitions[2] =
 
 extern "C" {
 // @address 0x765b78 playback_codec
-s_recorded_animation_codec *playback_codec[4] =
+animation_playback *playback_codec[4] =
 {
     &k_recorded_animation_codec_definitions[1],
     &k_recorded_animation_codec_definitions[1],
@@ -148,7 +148,7 @@ bool recorded_animation_play_internal(long unit_index, short animation_index, un
                     definition->animation_data.size);
                 thread->version = definition->version - 1;
                 thread->flags &= ~1;
-                playback_codec[thread->version]->initialize(
+                playback_codec[thread->version]->initialize_event_stream(
                     &thread->animation_state, &thread->controller, &thread->event_stream, definition->unit_control_data_version);
                 unit_set_actively_controlled(unit_index, true);
                 if (recorded_animations_unit_controllable(unit_index))

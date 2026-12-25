@@ -4,9 +4,9 @@
 #include "cache/restricted_memory_regions.h"
 #include "cutscene/recorded_animations.h"
 
-struct s_recorded_animation_codec;
-extern "C" s_recorded_animation_codec *playback_codec[];
-extern "C" s_recorded_animation_codec k_recorded_animation_codec_definitions[];
+struct animation_playback;
+extern "C" animation_playback *playback_codec[];
+extern "C" animation_playback k_recorded_animation_codec_definitions[];
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_animation_threads_allocator> g_animation_threads_allocator;
 

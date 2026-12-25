@@ -166,22 +166,22 @@ struct character_equipment_usage
     float legendary_skip_fraction;
 };
 
-struct character_equipment_properties
+struct character_equipment_definition
 {
-    s_tag_reference equipment;
+    s_tag_reference equipment_reference;
     unsigned long flags;
-    float weight;
-    long condition_count;
-    TAG_POINTER(character_equipment_usage) conditions;
-    long definition;
+    float drop_chance;
+    long equipment_use_count;
+    TAG_POINTER(character_equipment_usage) equipment_use;
+    long equipment_use_definition;
 };
 
-typedef char character_equipment_flags_offset[(offsetof(character_equipment_properties, flags) == 0x10) ? 1 : -1];
+typedef char character_equipment_flags_offset[(offsetof(character_equipment_definition, flags) == 0x10) ? 1 : -1];
 
 typedef char character_equipment_condition_size[(sizeof(character_equipment_usage) == 0xc) ? 1 : -1];
 typedef char character_equipment_use_how_offset[(offsetof(character_equipment_usage, use_how) == 2) ? 1 : -1];
-typedef char character_equipment_properties_size[(sizeof(character_equipment_properties) == 0x24) ? 1 : -1];
-typedef char character_equipment_conditions_offset[(offsetof(character_equipment_properties, condition_count) == 0x18) ? 1 : -1];
+typedef char character_equipment_properties_size[(sizeof(character_equipment_definition) == 0x24) ? 1 : -1];
+typedef char character_equipment_conditions_offset[(offsetof(character_equipment_definition, equipment_use_count) == 0x18) ? 1 : -1];
 
 // The character tag ('char'). Every unit that reads it walks the parent chain the same way: take the first
 // non-empty properties block of the character or of its parent_reference, so parent_reference.index is the
@@ -263,9 +263,9 @@ character_ready_properties *character_definition_ready_multi_properties_get(long
 character_combatform_properties *character_definition_combatform_multi_properties_get(long actor_index);
 character_weapon_properties *actor_weapon_properties_get(long actor_index);
 
-struct s_character_charge_entry;
+struct character_charge_difficulty_limits;
 
-extern "C" s_character_charge_entry *actor_charge_difficulty_limits_get(long actor_index);
+extern "C" character_charge_difficulty_limits *actor_charge_difficulty_limits_get(long actor_index);
 
 typedef char character_vehicle_style_offset[(offsetof(character_vehicle_properties, style) == 0x10) ? 1 : -1];
 

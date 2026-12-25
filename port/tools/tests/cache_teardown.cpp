@@ -76,7 +76,7 @@ static long cache_file_get_global_tag_index(unsigned group)
 }
 static int releases, interop_locations, waits;
 static void cache_file_block_until_not_busy() { ++waits; }
-static void cache_file_reset_security_globals() {}
+static void cache_file_invalidate_signature() {}
 static void cache_files_dispose_all_tags(s_cache_file_tags_header *p)
 {
     assert(waits == 1 && p == g_cache_file_globals.tags_header && releases == 1);

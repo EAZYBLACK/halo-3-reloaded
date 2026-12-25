@@ -10,11 +10,11 @@ public:
     int m_node_count;
     union
     {
-        s_runtime_node_rigid_body_indices entries[257];
+        s_node_to_rigid_body_mapping entries[257];
         struct
         {
-            s_runtime_node_rigid_body_indices m_node_to_rigid_body_mapping[256];
-            s_runtime_node_rigid_body_indices m_unmapped_rigid_bodies;
+            s_node_to_rigid_body_mapping m_node_to_rigid_body_mapping[256];
+            s_node_to_rigid_body_mapping m_unmapped_rigid_bodies;
         };
     };
 };

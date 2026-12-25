@@ -35,7 +35,7 @@ class c_bitstream;
 class c_simulation_world;
 struct s_machine_identifier;
 
-extern "C" bool simulation_is_pending_start(void);
+extern "C" bool simulation_starting_up(void);
 extern "C" void simulation_world_build_player_actions(c_simulation_world *world, simulation_update *update);
 extern "C" char *static_string_append_bounded(char *string, const char *source);
 extern "C" c_bitstream *bitstream_initialize(c_bitstream *bitstream, const unsigned char *data, long data_size);

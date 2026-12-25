@@ -5,11 +5,11 @@
 #include "math/matrix_math_types.h"
 #include <stddef.h>
 
-struct s_model_instance_group_member {
-    long subgroup;
-    long instance_name;
+struct c_model_instance_group_member {
+    long subgroup_block_index;
+    long instance_name_reference;
     float probability;
-    unsigned long instances[2];
+    unsigned long instance_placement_mask[2];
 };
 
 struct c_model_instance_group {
@@ -39,16 +39,16 @@ struct s_model_customization_region {
     long permutation;
 };
 
-struct s_model_variant_attachment
+struct s_model_variant_object
 {
-    long parent_marker;
-    long child_marker;
-    long child_variant;
+    long parent_marker_name;
+    long child_marker_name;
+    long child_variant_name;
     s_tag_reference child_object;
 };
-typedef char model_variant_attachment_size[(sizeof(s_model_variant_attachment) == 0x1c) ? 1 : -1];
+typedef char model_variant_attachment_size[(sizeof(s_model_variant_object) == 0x1c) ? 1 : -1];
 typedef char model_variant_attachment_object_index_offset[
-    (offsetof(s_model_variant_attachment, child_object) + offsetof(s_tag_reference, index) == 0x18) ? 1 : -1];
+    (offsetof(s_model_variant_object, child_object) + offsetof(s_tag_reference, index) == 0x18) ? 1 : -1];
 
 struct s_model_variant {
     long name;

@@ -1118,7 +1118,7 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
  }
  if (has_inheritance)
  {
-  long last_node = bit_vector_find_highest_bit(requested_nodes.m_storage, 256);
+  long last_node = bit_vector_highest_bit_set(requested_nodes.m_storage, 256);
   cca = ANIMATION_COMPUTE_ORIENTATIONS_PIN(last_node + 1, compute_count);
  }
  if (has_inheritance || optional_node_mask)

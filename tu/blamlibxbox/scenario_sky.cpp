@@ -20,8 +20,8 @@ static __forceinline long scenario_sky_cluster_attached_sky_index_get(const scen
     long structure_bsp_index, long cluster_index)
 {
     const s_scenario_zone_set *zone_set = TAG_BLOCK_GET_ELEMENT(&scenario_definition->zone_sets, zone_set_index, s_scenario_zone_set);
-    const s_scenario_zone_set_visibility *visibility =
-        TAG_BLOCK_GET_ELEMENT(&scenario_definition->zone_set_pvs, zone_set->zone_set_pvs_index, s_scenario_zone_set_visibility);
+    const s_scenario_zone_set_pvs *visibility =
+        TAG_BLOCK_GET_ELEMENT(&scenario_definition->zone_set_pvs, zone_set->zone_set_pvs_index, s_scenario_zone_set_pvs);
     long visibility_bsp_index = count_bits(zone_set->bsp_zone_flags & (unsigned long)((1i64 << structure_bsp_index) - 1));
     const s_scenario_zone_set_structure_bsp_pvs *bsp_pvs = TAG_BLOCK_GET_ELEMENT(&visibility->structure_bsp_pvs, visibility_bsp_index, s_scenario_zone_set_structure_bsp_pvs);
     return ((const signed char *)bsp_pvs->cluster_attached_sky_indices.address)[cluster_index];

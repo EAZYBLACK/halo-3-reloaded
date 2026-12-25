@@ -9,9 +9,9 @@ void game_engine_register_object(long object_index);
 class c_multiplayer_candy_monitor_manager;
 
 extern "C" long game_engine_remap_vehicle_definition_index(long definition_index);
-extern "C" void game_engine_candy_monitor_delete_entry(int object_name);
+extern "C" void game_engine_unregister_map_variant_object(int object_name);
 extern "C" long multiplayer_candy_monitor_manager_get_active_object_count(c_multiplayer_candy_monitor_manager *manager, long map_variant_index, long object_definition_index);
-extern "C" bool game_engine_object_is_marked_item(long object_index);
+extern "C" bool game_engine_object_is_item_in_inventory(long object_index);
 
 union real_point3d;
 

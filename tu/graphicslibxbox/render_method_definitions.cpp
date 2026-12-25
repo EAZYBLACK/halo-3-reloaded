@@ -62,15 +62,15 @@ bool s_render_method_postprocess_definition::query_texture_transform(
     short texture_index = query_constants[property];
     if (texture_index != -1)
     {
-        const s_render_method_texture *t = (const s_render_method_texture *)tag_block_get_element_with_size(
-            &m_textures, texture_index, sizeof(s_render_method_texture));
+        const s_render_method_postprocess_texture *t = (const s_render_method_postprocess_texture *)tag_block_get_element_with_size(
+            &m_textures, texture_index, sizeof(s_render_method_postprocess_texture));
         if (bitmap_index != 0)
-            *bitmap_index = t->bitmap.index;
+            *bitmap_index = t->bitmap_reference.index;
         if (mipmap != 0)
             *mipmap = t->bitmap_index;
-        if (t->transform != 255)
+        if (t->texture_transform_constant_index != 255)
         {
-            local = *(const real_vector4d *)tag_block_get_element_with_size(&m_real_constants, t->transform, sizeof(real_vector4d));
+            local = *(const real_vector4d *)tag_block_get_element_with_size(&m_real_constants, t->texture_transform_constant_index, sizeof(real_vector4d));
             if ((t->texture_transform_overlay_index >> 10) > 0)
             {
                 for (long i = t->texture_transform_overlay_index & 1023; i < (t->texture_transform_overlay_index & 1023) + (t->texture_transform_overlay_index >> 10); i++)

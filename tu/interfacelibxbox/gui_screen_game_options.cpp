@@ -1142,7 +1142,7 @@ static __forceinline c_content_catalogue *gui_screen_game_options_get_catalogue(
 static __forceinline bool gui_screen_game_options_variant_file_exists(c_gui_screen_game_options *screen, e_controller_index controller)
 {
     c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(controller);
-    e_game_content_type type = game_engine_type_to_game_content_type((e_game_engine_type)screen->m_edit_game_variant.m_game_engine_index);
+    e_game_content_type type = game_engine_index_to_game_content_type((e_game_engine_type)screen->m_edit_game_variant.m_game_engine_index);
     long item = catalogue->find_content_item_index_from_name_and_type(screen->m_edit_game_variant.get_name(), type);
     return item != -1;
 }
@@ -1165,7 +1165,7 @@ static bool gui_screen_game_options_saved_game_variant_file_already_exists(c_gui
     if (message)
     {
         c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(message->m_controller);
-        e_game_content_type type = game_engine_type_to_game_content_type((e_game_engine_type)screen->m_edit_game_variant.m_game_engine_index);
+        e_game_content_type type = game_engine_index_to_game_content_type((e_game_engine_type)screen->m_edit_game_variant.m_game_engine_index);
         result = catalogue->find_content_item_index_from_name_and_type(
                      screen->m_edit_game_variant.get_name(), type) != -1;
     }
@@ -1862,7 +1862,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                 long engine_type = m_edit_game_variant.m_game_engine_index;
                 if (content_catalogue_has_storage_device(catalogue)
                     && content_catalogue_verify_name_or_show_error(catalogue, m_keyboard_task->get_controller_index(), variant_name,
-                    game_engine_type_to_game_content_type((e_game_engine_type)engine_type)))
+                    game_engine_index_to_game_content_type((e_game_engine_type)engine_type)))
                 {
                     wchar_t *name_buffer = (wchar_t *)m_virtual_keyboard_results_buffer;
                     ustrnzcpy(name_buffer, variant_name, 256);

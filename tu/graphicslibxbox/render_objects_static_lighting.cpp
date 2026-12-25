@@ -157,11 +157,11 @@ struct s_transparent_sample_table
     float epsilon;
 };
 
-typedef char static_lighting_scenery_probe_offset[(offsetof(s_lightmap_scenery_probe, probe) == 8) ? 1 : -1];
-typedef char static_lighting_machine_probe_offset[(offsetof(s_lightmap_machine_sample, probe) == 12) ? 1 : -1];
-typedef char static_lighting_machine_probe_count_offset[(offsetof(s_lightmap_machine_probe, probe_count) == 32) ? 1 :
+typedef char static_lighting_scenery_probe_offset[(offsetof(s_scenario_lightmap_scenery_probe, probe) == 8) ? 1 : -1];
+typedef char static_lighting_machine_probe_offset[(offsetof(s_scenario_lightmap_device_machine_probe, probe) == 12) ? 1 : -1];
+typedef char static_lighting_machine_probes_count_offset[(offsetof(s_scenario_lightmap_device_machine_probe_data, probes_count) == 32) ? 1 :
     -1];
-typedef char static_lighting_machine_size[(sizeof(s_lightmap_machine_probe) == 44) ? 1 : -1];
+typedef char static_lighting_machine_size[(sizeof(s_scenario_lightmap_device_machine_probe_data) == 44) ? 1 : -1];
 
 // A type 2 object inherits its first-person ownership from its parent.
 
@@ -1773,7 +1773,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
                 const s_scenario_lightmap *lightmap =
                     (const s_scenario_lightmap
                         *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
-                probe = &((const s_lightmap_scenery_probe
+                probe = &((const s_scenario_lightmap_scenery_probe
                     *)lightmap->scenery_probes.address)[lighting->stock_probe_index].probe;
                 render_objects_static_lighting_sample_compressed(probe, object_index, lighting_sample);
                 sampled = true;
@@ -1784,9 +1784,9 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
             const s_scenario_lightmap *lightmap =
                 (const s_scenario_lightmap
                     *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
-            const s_lightmap_machine_probe *machine = &((const s_lightmap_machine_probe
+            const s_scenario_lightmap_device_machine_probe_data *machine = &((const s_scenario_lightmap_device_machine_probe_data
                 *)lightmap->device_probes.address)[lighting->stock_probe_index];
-            if (!(header->flags & 16) && machine->probe_count > 0)
+            if (!(header->flags & 16) && machine->probes_count > 0)
             {
                 probe = &machine->probes[0].probe;
                 render_objects_static_lighting_sample_compressed(probe, object_index, lighting_sample);
@@ -1813,12 +1813,12 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         else if (definition->type == 11)
         {
             const object_datum *giant = object_get(object_index);
-            const s_giant_definition *giant_definition =
-                (const s_giant_definition
+            const giant_definition *giant_tag =
+                (const giant_definition
                     *)global_tag_instances[datum_index_to_absolute_index(giant->definition_index)].definition;
-            typedef char light_toggle_name_offset[(offsetof(s_giant_definition, integrated_light_toggle.name) == 0x110) ? 1 : -1];
+            typedef char light_toggle_name_offset[(offsetof(giant_definition, integrated_light_toggle.name) == 0x110) ? 1 : -1];
             unsigned long light_toggle_name_bits;
-            memcpy(&light_toggle_name_bits, &giant_definition->integrated_light_toggle.name, sizeof(light_toggle_name_bits));
+            memcpy(&light_toggle_name_bits, &giant_tag->integrated_light_toggle.name, sizeof(light_toggle_name_bits));
             if ((bool)((light_toggle_name_bits >> 4) & 1))
                 vertical_only = true;
         }

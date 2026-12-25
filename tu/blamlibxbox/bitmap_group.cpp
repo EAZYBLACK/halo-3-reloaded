@@ -175,8 +175,8 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
 }
 
 
-// @address 0x2b77e8 bitmap_group_get_sprite_bounds_from_sequence
-extern "C" real_rectangle2d *bitmap_group_get_sprite_bounds_from_sequence(long bitmap_group_index, short sequence_index, short frame_index)
+// @address 0x2b77e8 bitmap_group_get_bounding_rect_from_sequence
+extern "C" real_rectangle2d *bitmap_group_get_bounding_rect_from_sequence(long bitmap_group_index, short sequence_index, short frame_index)
 {
     real_rectangle2d *bounds = 0;
     if (bitmap_group_index != -1)

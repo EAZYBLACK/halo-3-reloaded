@@ -409,8 +409,8 @@ bool c_candy_spawner::spawn_object(bool)
     return result;
 }
 
-// @address 0x284af8 game_engine_candy_monitor_delete_entry
-extern "C" void game_engine_candy_monitor_delete_entry(int object_name)
+// @address 0x284af8 game_engine_unregister_map_variant_object
+extern "C" void game_engine_unregister_map_variant_object(int object_name)
 {
     if (object_name == -1)
         return;
@@ -779,8 +779,8 @@ long scenario_object_get_abandonment_time_seconds(long object_index)
     return 10;
 }
 
-// @address 0x286248 game_engine_object_is_marked_item
-extern "C" bool game_engine_object_is_marked_item(long object_index)
+// @address 0x286248 game_engine_object_is_item_in_inventory
+extern "C" bool game_engine_object_is_item_in_inventory(long object_index)
 {
     bool result = false;
     if (object_index != -1)
@@ -801,13 +801,13 @@ bool game_engine_object_has_been_disturbed(long object_index)
     bool disturbed = false;
     if (object_index != -1 && ::game_engine_is_object_being_edited(object_index, (long *)(0)) == 0)
     {
-        if (game_engine_sandbox_is_object_tracked(object_index) == 0)
+        if (game_engine_sandbox_is_object_being_tracked(object_index) == 0)
         {
             s_object_header *header = object_header_get(object_index);
             object_datum *datum = (object_datum *)header->datum;
             if ((bool)(_rotl(datum->damage_flags, 30) & 1))
                 disturbed = true;
-            else if ((unsigned char)game_engine_object_is_marked_item(object_index) != 0)
+            else if ((unsigned char)game_engine_object_is_item_in_inventory(object_index) != 0)
                 disturbed = true;
             else if ((unsigned char)game_engine_object_is_useless_weapon(object_index) != 0)
                 disturbed = true;
@@ -1002,7 +1002,7 @@ extern "C" bool game_engine_object_is_useless_weapon(long object_index)
     bool result = false;
     s_object_header *header = object_header_get(object_index);
     if (((1 << header->object_type) & 4) != 0 && (unsigned char)weapon_can_be_fired(object_index) == 0 &&
-        (unsigned char)game_engine_object_is_marked_item(object_index) == 0)
+        (unsigned char)game_engine_object_is_item_in_inventory(object_index) == 0)
         result = true;
     return result;
 }
@@ -1045,7 +1045,7 @@ void c_candy_monitor::update()
         long spawned_object_index = get_spawned_object_index();
         bool delete_object = false;
         bool disturbed = m_disturbed_from_initial_placement && !::game_engine_is_object_being_edited(spawned_object_index, (long *)(0)) &&
-            !game_engine_sandbox_is_object_tracked(spawned_object_index);
+            !game_engine_sandbox_is_object_being_tracked(spawned_object_index);
         if (!disturbed && game_engine_object_has_been_disturbed(spawned_object_index))
         {
             disturbed = true;
@@ -1100,7 +1100,7 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
             root = index;
             index = object_get(index)->parent_object_index;
         }
-        if (root != object_index && object_early_mover_is_owner(root, false))
+        if (root != object_index && object_is_valid_early_mover(root, false))
             attach = root;
     }
     if (attach != -1 && attach != object_index) {
@@ -1130,10 +1130,10 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
         entry.position.y = offset.j;
         entry.position.z = offset.k;
         entry.flags.m_storage = flags;
-        if (game_engine_sandbox_is_object_fixed(object_index) && !(unsigned char)((object->physics_flags >> 4) & 1)) {
+        if (game_engine_object_is_fixed(object_index) && !(unsigned char)((object->physics_flags >> 4) & 1)) {
             if ((unsigned char)object->parent_node_index != 0xff)
                 object_detach(object_index);
-            object_attach_to_node_with_type(attach, object_index, 0);
+            object_attach_to_node(attach, object_index, 0);
             entry.flags.m_storage = flags | 0x200;
             unsigned long *f4 = &object->object_flags;
             *f4 |= 0x4000000;

@@ -242,7 +242,7 @@ static __forceinline bool user_interface_xbox_guide_is_active()
 
 static __forceinline bool c_controller_online_is_silver_or_gold_live(long controller_index)
 {
-    bool result = g_online_cached_users[controller_index].silver_or_gold;
+    bool result = g_online_cached_users[controller_index].is_silver_or_gold_xbox_live;
     return result;
 }
 
@@ -331,8 +331,8 @@ e_controller_index controller_get_first_signed_in_controller()
 }
 
 // March has no pairing or decorated name for this added controller query.
-// @address 0x492a30 controller_get_first_signed_in_non_guest
-extern "C" e_controller_index controller_get_first_signed_in_non_guest()
+// @address 0x492a30 controller_get_first_non_guest_signed_in_controller
+extern "C" e_controller_index controller_get_first_non_guest_signed_in_controller()
 {
     e_controller_index index;
     for (index = first_controller(); index != _controller_none; index = next_controller(index))
@@ -345,8 +345,8 @@ extern "C" e_controller_index controller_get_first_signed_in_non_guest()
 }
 
 // March has no pairing or decorated name for this lazy user-slot allocation.
-// @address 0x492c70 controller_get_or_allocate_user_index
-extern "C" short controller_get_or_allocate_user_index(c_controller_interface *controller)
+// @address 0x492c70 controller_interface_get_or_create_user_index
+extern "C" short controller_interface_get_or_create_user_index(c_controller_interface *controller)
 {
     long user_index = controller->get_user_index();
     if (user_index == -1)
@@ -423,7 +423,7 @@ static __forceinline void content_catalogue_controller_sign_in(e_controller_inde
 
 void c_controller_interface::sign_in_controller(const s_player_identifier *player_identifier, bool is_temporary)
 {
-    network_session_interface_add_local_user(controller_get_or_allocate_user_index(this), player_identifier);
+    network_session_interface_add_local_user(controller_interface_get_or_create_user_index(this), player_identifier);
     m_state_flags.set(_controller_state_temporary_bit, is_temporary);
     e_controller_index controller_index = get_controller_index();
     user_interface_controller_update_network_properties(controller_index);
@@ -512,15 +512,15 @@ bool g_controller_live_gold_nonguest_cache[4];
 
 static __forceinline bool c_controller_online_enabled(e_controller_index controller_index)
 {
-    const online_xenon_user_state &user = g_online_cached_users[controller_index];
-    bool result = user.online_enabled;
+    const s_online_user_globals &user = g_online_cached_users[controller_index];
+    bool result = user.is_online_enabled;
     return result;
 }
 
 static __forceinline bool c_controller_online_restricted(e_controller_index controller_index)
 {
-    const online_xenon_user_state &user = g_online_cached_users[controller_index];
-    bool result = user.online_restricted;
+    const s_online_user_globals &user = g_online_cached_users[controller_index];
+    bool result = user.is_free_live_gold;
     return result;
 }
 

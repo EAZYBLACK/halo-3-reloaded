@@ -71,7 +71,7 @@ struct s_logic_matchmaking_desirability
     long desirability_bonus_per_ping_interval;
 };
 struct s_simulation_range { long first; long second; };
-struct s_entity_relevance_configuration
+struct s_simulation_zoom_relevance
 {
     float zoom_tolerance[2];
     float zoom_relevance_bonus[2];
@@ -262,7 +262,7 @@ struct s_network_configuration
     unsigned long host_chance_reduction_percentage;
     long idle_controller_timeout_seconds;             // network_banhammer_controller_idle_for_too_long (seconds)
     // simulation:
-    s_entity_relevance_configuration zoom_relevance;
+    s_simulation_zoom_relevance zoom_relevance;
     // simulation, control relevance:
     float control_zero_relevance_distance;
     float control_max_relevance;

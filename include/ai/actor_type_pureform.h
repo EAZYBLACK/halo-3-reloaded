@@ -8,14 +8,14 @@
 struct s_pureform_distribution;
 struct s_tag_block;
 
-struct actor_type_pureform_preference
+struct s_pureform_preferences
 {
     float distance;
     e_pureform preferences[3];
 };
 
 extern "C" {
-extern actor_type_pureform_preference pureform_preferences[3];
+extern s_pureform_preferences pureform_preferences[3];
 }
 
 e_pureform actor_get_current_form(long actor_index);

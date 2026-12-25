@@ -186,8 +186,8 @@ static __forceinline bool aim_assist_weapon_is_looking_for_tracking_target(long 
     bool result=false;
     for (long trigger_index=0;trigger_index<definition->trigger_count;trigger_index++)
     {
-        s_weapon_trigger_definition *trigger_definition = (s_weapon_trigger_definition *)tag_block_get_element_with_size(
-            &definition->trigger_definitions, trigger_index, sizeof(s_weapon_trigger_definition));
+        weapon_trigger_definition *trigger_definition = (weapon_trigger_definition *)tag_block_get_element_with_size(
+            &definition->trigger_definitions, trigger_index, sizeof(weapon_trigger_definition));
         if (weapon->triggers[trigger_index].state==0 && trigger_definition->behavior==5)
             result=true;
         else if (weapon->triggers[trigger_index].state==0 && trigger_definition->behavior==1)

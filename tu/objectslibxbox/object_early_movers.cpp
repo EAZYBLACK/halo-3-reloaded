@@ -59,9 +59,9 @@ typedef char early_mover_layout_3[(offsetof(s_object_early_movers_globals::s_met
 typedef s_physics_model_rigid_body s_early_mover_physics_body;
 typedef s_physics_model_definition s_early_mover_physics_model;
 typedef biped_datum s_early_mover_biped;
-typedef s_collision_model_bsp early_mover_bsp_block;
+typedef collision_model_bsp early_mover_bsp_block;
 typedef collision_model_permutation early_mover_permutation;
-typedef s_collision_model_region early_mover_region;
+typedef collision_model_region early_mover_region;
 typedef collision_model_definition early_mover_collision_definition;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_early_movers_globals_allocator> early_movers_allocation_manager;
@@ -308,7 +308,7 @@ extern "C" void object_early_mover_move(long early_mover_object_index, long earl
     } else if (m->valid_frame_transform && m->valid_last_frame_transform) {
         real_matrix4x3 inverse;
         matrix4x3_inverse(&m->last_frame_transform, &inverse);
-        matrix4x3_compute_product(&m->frame_transform, &inverse, &m->step_transform);
+        matrix4x3_multiply(&m->frame_transform, &inverse, &m->step_transform);
         normalize3d(&m->step_transform.rotation.forward);
         normalize3d(&m->step_transform.rotation.left);
         normalize3d(&m->step_transform.rotation.up);
@@ -358,8 +358,8 @@ extern "C" bool object_get_early_mover_local_space_acceleration(long moving_obje
 }
 
 // whether the object owns an early mover slot (and, when asked, its definition has flag 7)
-// @address 0x345288 object_early_mover_is_owner
-extern "C" bool object_early_mover_is_owner(long object_index, bool check_definition)
+// @address 0x345288 object_is_valid_early_mover
+extern "C" bool object_is_valid_early_mover(long object_index, bool check_definition)
 {
     bool result = false;
     if (object_index != -1) {
@@ -508,7 +508,7 @@ bool object_early_mover_get_obb(long object_index_array_index, s_object_early_mo
         quaternion_from_euler_angles(&rotation, &entry->angles);
         real_matrix4x3 local_rotation;
         early_mover_rotation_from_quaternion(&local_rotation, &rotation);
-        matrix4x3_compute_product(&transform, &local_rotation, &transform);
+        matrix4x3_multiply(&transform, &local_rotation, &transform);
         obb->aabb = entry->bounds;
         obb->transform = transform;
         result = true;
@@ -614,7 +614,7 @@ void object_in_early_mover_physics_move(long object_index, void (*localize_callb
                     if (parent_index != -1 && object_early_mover_get_node_and_rigid_body_index(parent_index, &node_index, &rigid_body_index)) {
                         if (localize_callback)
                             localize_callback(object_index);
-                        object_attach_to_node_with_type(parent_index, object_index, (short)node_index);
+                        object_attach_to_node(parent_index, object_index, (short)node_index);
                         object->physics_flags |= 1 << 4;
                         simulation_action_object_update(object_index, 0x800);
                     }
@@ -825,7 +825,7 @@ bool object_move_in_early_mover_local_space(long moving_object_index, real_vecto
                             object_get_world_matrix(moving_object_index, &world);
                             if (moving_object_can_use_early_mover_localized_physics && flag16_test(&definition->flags, 7)) {
                                 real_matrix4x3 moved;
-                                matrix4x3_compute_product(&mover->step_transform, &world, &moved);
+                                matrix4x3_multiply(&mover->step_transform, &world, &moved);
                                 real_vector3d arm, velocity;
                                 object_early_movers_arm(&mover->last_frame_center_of_mass, &world.position, &arm);
                                 object_early_movers_cross(&mover->last_frame_angular_velocity, &arm, &velocity);

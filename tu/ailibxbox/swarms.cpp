@@ -101,7 +101,7 @@ struct s_scenario_object_block {
 
 void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *new_address)
 {
-    g_scenario_kill_trigger_volumes_state = (s_kill_trigger_volume_runtime_state *)new_address;
+    g_scenario_kill_trigger_volumes_state = (s_scenario_kill_trigger_volumes_state *)new_address;
 }
 
 namespace {
@@ -728,7 +728,7 @@ bool swarm_creature_infect(long creature_index, long object_index, struct object
     }
     if (orientation) object_set_position_direct(creature_index, &marker->matrix.position, &forward, &marker->matrix.forward, 0, false);
     else object_set_position_direct(creature_index, &marker->matrix.position, 0, 0, 0, false);
-    object_attach_to_node_with_type(object_index, creature_index, marker->node_index);
+    object_attach_to_node(object_index, creature_index, marker->node_index);
     swarm_creature_state *state = creature->creature.ai_state_type == 0
         ? (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset) : 0;
     if (state) { state->animation_request = true; state->animation_mode_name = 138; state->animation_state_name = 594; }

@@ -184,13 +184,13 @@ static __forceinline void logic_matchmaking_desirability_read_raw_data(c_bitstre
         size_in_bits -= word_count * 64;
         do
         {
-            *(unsigned __int64 *)data = bitstream_read_window_bits(packet, 64);
+            *(unsigned __int64 *)data = bitstream_read_accumulator_from_memory(packet, 64);
             data += sizeof(unsigned __int64);
         } while (--word_count != 0);
     }
     if (size_in_bits != 0)
     {
-        unsigned __int64 value = bitstream_read_window_bits(packet, size_in_bits) << (unsigned long)(64 - size_in_bits);
+        unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, size_in_bits) << (unsigned long)(64 - size_in_bits);
         if (size_in_bits >= 8)
         {
             unsigned long byte_count = (unsigned long)size_in_bits / 8;

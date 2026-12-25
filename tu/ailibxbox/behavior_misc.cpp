@@ -50,7 +50,7 @@ struct s_blind_panic_timer_state : public c_behavior_state
 {
     short ticks;                     // 36
 };
-struct s_blind_panic_state : public c_behavior_state
+struct c_blind_panic_data : public c_behavior_state
 {
     short ticks;                     // 36
     real_point3d direction;        // 40
@@ -122,7 +122,7 @@ short behavior_blind_panic_next(long actor_index, c_behavior_state *data, c_beha
 void behavior_blind_panic_control(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    s_blind_panic_state *blind_panic_state = (s_blind_panic_state *)data;
+    c_blind_panic_data *blind_panic_state = (c_blind_panic_data *)data;
 
     actor->override_movement_direction_vector_as_point = blind_panic_state->direction;
     actor->override_movement_type = 145;

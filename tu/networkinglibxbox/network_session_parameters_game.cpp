@@ -559,7 +559,7 @@ extern "C" void game_options_encode_function(void *unused, c_bitstream *stream, 
 static __forceinline void read_machine_identifier(c_bitstream *stream, s_machine_identifier *identifier)
 {
     unsigned char *destination = identifier->data;
-    unsigned __int64 value = bitstream_read_window_bits(stream, 48) << 16;
+    unsigned __int64 value = bitstream_read_accumulator_from_memory(stream, 48) << 16;
     unsigned long remaining = 6;
     do {
         *destination++ = (unsigned char)(value >> 56);

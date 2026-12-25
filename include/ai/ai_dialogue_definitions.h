@@ -37,11 +37,11 @@ struct vocalization_pattern {
 typedef char vocalization_pattern_size[(sizeof(vocalization_pattern) == 0x34) ? 1 : -1];
 struct vocalization_pattern_range { short start, count; };
 struct s_dialogue_reply_option {
-    long data;
+    long vocalization_name;
     short flags;
     unsigned short vocalization_index;
-    short speaker_type;
-    unsigned short reply_vocalization;
+    short response_type;
+    unsigned short dialogue_index;
 };
 struct s_dialogue_vocalization {
     long vocalization_name;
@@ -51,31 +51,31 @@ struct s_dialogue_vocalization {
     short glance_type;
     short listener_glance_type;
     short perception_type;
-    short maximum_combat_status;
+    short max_combat_status;
     short animation_impulse;
     short proxy_dialogue_index;
     float sound_disallowed_delay;
     float allowable_queue_delay;
-    float pre_vocalization_delay;
+    float pre_delay;
     float notification_delay;
-    float post_vocalization_delay;
+    float post_delay;
     float repeat_delay;
     float weight;
     float speaker_freeze_time;
     float listener_freeze_time;
-    short emotion;
+    short speaker_emotion;
     short listener_emotion;
     float player_skip_fraction;
     float flood_skip_fraction;
     float skip_fraction;
     long sample_line;
-    long reply_count;
-    TAG_POINTER(s_dialogue_reply_option) replies;
-    long reply_definition;
+    long responses_count;
+    TAG_POINTER(s_dialogue_reply_option) responses;
+    long responses_definition;
 };
 typedef char dialogue_vocalization_size[(sizeof(s_dialogue_vocalization) == 0x5c) ? 1 : -1];
 typedef char dialogue_vocalization_repeat_delay_offset[(offsetof(s_dialogue_vocalization, repeat_delay) == 0x2c) ? 1 : -1];
-typedef char dialogue_vocalization_replies_offset[(offsetof(s_dialogue_vocalization, reply_count) == 0x50) ? 1 : -1];
+typedef char dialogue_vocalization_replies_offset[(offsetof(s_dialogue_vocalization, responses_count) == 0x50) ? 1 : -1];
 struct ai_dialogue_definitions {
     float strike_delay_min;
     float strike_delay_max;

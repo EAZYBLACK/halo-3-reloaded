@@ -68,8 +68,8 @@ union real_vector3d;
 bool actor_get_running_blind_vector(long actor_index, real_vector3d *run_vector);
 
 bool actor_vehicle_charge_allowed(long actor_index);
-short actor_find_props_in_sphere(long actor_index, const real_point3d *point, float radius, long *object_indices, short maximum_count);
-extern "C" void actor_handle_weapon_trade_refusal(long actor_index, long object_index);
+short actor_get_enemies_in_sphere(long actor_index, const real_point3d *point, float radius, long *object_indices, short maximum_count);
+extern "C" void actor_handle_get_attention(long actor_index, long object_index);
 extern "C" void actor_handle_damage(long actor_index, short damage_type, long damage_aftermath_flags,
     long aggressor_unit_index, float damage_fraction, const real_vector3d *damage_velocity);
 void actor_detach_from_unit(long actor_index);

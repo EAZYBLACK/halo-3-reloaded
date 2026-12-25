@@ -12,7 +12,7 @@ def main():
     start = unit.index("void cached_map_files_delete(")
     functions = [
         unit[start:unit.index("\n}\n\n", start) + 2],
-        *definitions("cache_files.cpp", "cache_file_get_max_file_size"),
+        *definitions("cache_files.cpp", "cache_file_get_maximum_size"),
         *definitions("game_state_xenon.cpp", "cached_map_file_read_header"),
         *definitions("cache_files_windows.cpp", """
             cache_files_windows_running_off_dvd

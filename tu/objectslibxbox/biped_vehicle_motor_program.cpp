@@ -36,12 +36,12 @@
 
 // The biped_vehicle program block (unit.motor_state): the common program state, then one word that
 // biped_vehicle_activate clears (biped_ground_activate clears its own activation_flags the same way).
-struct biped_vehicle_motor_state {
+struct c_biped_vehicle_state {
     c_motor_program_state program;
-    unsigned short activation_flags;
+    unsigned short flags;
 };
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char biped_vehicle_motor_state_activation_flags_offset[(offsetof(biped_vehicle_motor_state, activation_flags) == 8) ? 1 : -1];
+typedef char biped_vehicle_motor_state_flags_offset[(offsetof(c_biped_vehicle_state, flags) == 8) ? 1 : -1];
 #endif
 
 
@@ -80,8 +80,8 @@ bool vehicle_throw_grenade_finished(long unit_index, c_motor_task *task)
 bool biped_vehicle_activate(long biped_index)
 {
     unit_datum *object = OBJECT_GET(biped_index, unit_datum, _object_mask_unit);
-    biped_vehicle_motor_state *motor = (biped_vehicle_motor_state *)object_header_block_get(object, &object->unit.motor_state);
-    motor->activation_flags = 0;
+    c_biped_vehicle_state *motor = (c_biped_vehicle_state *)object_header_block_get(object, &object->unit.motor_state);
+    motor->flags = 0;
     motor->program.generic_flags = 0;
     return true;
 }

@@ -551,10 +551,10 @@ character_combatform_properties *character_definition_combatform_multi_propertie
   return result;
 }
 
-s_character_charge_entry *actor_charge_difficulty_limits_get(long actor_index)
+character_charge_difficulty_limits *actor_charge_difficulty_limits_get(long actor_index)
 {
   character_charge_properties *charge = character_definition_charge_multi_properties_get(actor_index);
-  s_character_charge_entry *result = 0;
+  character_charge_difficulty_limits *result = 0;
   if (charge && charge->entry_count > 0) {
     short difficulty = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
     if (difficulty < charge->entry_count)

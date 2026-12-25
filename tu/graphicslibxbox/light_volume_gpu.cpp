@@ -813,13 +813,13 @@ c_rasterizer_constant_table_definition *s_gpu_global_vertex_shader<c_beam_gpu::s
     // match: 0x47c2c8: value range assumption guides branch lowering
     __assume(this == &g_beam_gpu_render_shader);
     const s_render_method_shader_definition *render_method = (const s_render_method_shader_definition *)tag_get('rmdf', shader_reference->index);
-    s_rasterizer_global_vertex_shader_definition *vertex_shader = (s_rasterizer_global_vertex_shader_definition *)tag_get('glvs',
+    s_global_render_method_vertex_shader *vertex_shader = (s_global_render_method_vertex_shader *)tag_get('glvs',
         render_method->shared_vertex_shader.index);
-    c_typed_tag_block<s_global_vertex_shader_entry_point> *vertex_entries =
-        &((c_typed_tag_block<s_global_vertex_shader_entry_point> *)vertex_shader->vertex_types.address)[vertex_type];
-    s_global_vertex_shader_entry_point *vertex_entry = &(*vertex_entries)[0];
+    c_typed_tag_block<s_global_shader_entry_point_dependency> *vertex_entries =
+        &((c_typed_tag_block<s_global_shader_entry_point_dependency> *)vertex_shader->vertex_types.address)[vertex_type];
+    s_global_shader_entry_point_dependency *vertex_entry = &(*vertex_entries)[0];
     c_rasterizer_compiled_vertex_shader *compiled_shader =
-        &((c_rasterizer_compiled_vertex_shader *)vertex_shader->shaders.address)[vertex_entry->default_compiled_shader_index];
+        &((c_rasterizer_compiled_vertex_shader *)vertex_shader->compiled_shaders.address)[vertex_entry->default_compiled_shader_index];
     return compiled_shader ? compiled_shader->get_constant_table() : 0;
 }
 

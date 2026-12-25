@@ -51,11 +51,11 @@ const s_platform_sound_playback_definition *game_sound_get_platform_playback_def
         case 1:
         {
             s_game_globals *globals = global_game_globals;
-            sound_globals_reference *sounds = globals->sound_globals.count() ? globals->sound_globals.begin() : 0;
-            if (sounds && sounds->sound_effects.index != -1)
+            s_sound_globals_definition *sounds = globals->sound_globals.count() ? globals->sound_globals.begin() : 0;
+            if (sounds && sounds->sound_effect_collection_reference.index != -1)
             {
                 long element = playback_element(playback_designator);
-                sound_effect_collection_definition *definition = TAG_GET('sfx+', sound_effect_collection_definition, sounds->sound_effects.index);
+                sound_effect_collection_definition *definition = TAG_GET('sfx+', sound_effect_collection_definition, sounds->sound_effect_collection_reference.index);
                 result = &definition->sound_effects[element].playback;
             }
             break;
@@ -101,10 +101,10 @@ long game_sound_find_platform_playback_by_label(long playback_label)
         if (result == -1)
         {
             s_game_globals *globals = global_game_globals;
-            sound_globals_reference *sounds = globals->sound_globals.count() ? globals->sound_globals.begin() : 0;
+            s_sound_globals_definition *sounds = globals->sound_globals.count() ? globals->sound_globals.begin() : 0;
             if (sounds)
             {
-                long element = sound_effect_collection_find_playback(sounds->sound_effects.index, playback_label);
+                long element = sound_effect_collection_find_playback(sounds->sound_effect_collection_reference.index, playback_label);
                 if (element != -1)
                     result = make_platform_playback_index(1, element);
             }

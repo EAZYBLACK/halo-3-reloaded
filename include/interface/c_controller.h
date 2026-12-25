@@ -13,8 +13,8 @@ extern "C" void controllers_process_messages();
 struct c_controller_interface;
 
 extern "C" bool controller_interface_is_gold_live(c_controller_interface *controller);
-extern "C" short controller_get_or_allocate_user_index(c_controller_interface *controller);
-extern "C" e_controller_index controller_get_first_signed_in_non_guest();
+extern "C" short controller_interface_get_or_create_user_index(c_controller_interface *controller);
+extern "C" e_controller_index controller_get_first_non_guest_signed_in_controller();
 extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements(e_controller_index controller_index, long *out_failure_reason);
 e_controller_index controller_get_first_signed_in_controller();
 bool voice_device_is_connected(e_controller_index controller_index);

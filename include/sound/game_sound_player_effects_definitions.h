@@ -16,7 +16,7 @@ struct s_damage_effect_player_response_definition
     short type;
     unsigned short : 16;
     s_damage_response_screen_flash_definition screen_flash;
-    s_damage_response_rumble_frequency rumble[2];
+    s_damage_response_rumble_frequency_definition rumble[2];
     s_damage_effect_sound_effect_definition sound_effect;
 };
 

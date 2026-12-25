@@ -6,7 +6,7 @@
 
 struct s_player_training_globals
 {
-    s_player_training_entry_data users[4];
+    s_player_training_user users[4];
     long scripted_training_string;
     bool show_scripted_training_string;
     bool player_training_enabled;

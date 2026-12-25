@@ -122,7 +122,7 @@ int main()
         CHECK(!std::strcmp(state.cached_map_files[0].header.source_path, "levels\\ui\\mainmenu\\mainmenu"));
         CHECK(!std::strcmp(state.cached_map_files[1].header.source_path, "levels\\shared\\shared\\shared"));
         CHECK(!std::strcmp(state.cached_map_files[2].header.source_path, "levels\\shared\\shared\\campaign"));
-        CHECK(cache_file_get_max_file_size(1) == (offline ? 0x7fffffffUL : 0x9600000UL));
+        CHECK(cache_file_get_maximum_size(1) == (offline ? 0x7fffffffUL : 0x9600000UL));
         state.open_map_file_index = 3;
         state.locked_map_file_index = 4;
         s_cache_file_header header;

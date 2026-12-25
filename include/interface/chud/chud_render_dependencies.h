@@ -12,7 +12,7 @@ struct s_saved_film_history_archive_record;
 struct s_campaign_metagame_runtime_globals;
 extern "C" void cortana_effect_draw_tentacle_geometry(long tentacle_index, long strip_count, float offset, float scale, s_widget_geometry *geometry);
 extern "C" int saved_film_history_record_manager_chapter_count(const s_saved_film_history_archive_record *entries);
-extern "C" bool campaign_metagame_is_enabled(void);
+extern "C" bool campaign_metagame_enabled(void);
 extern "C" float campaign_metagame_scenario_completion_multiplier_get(long tick_count, float *optional_threshold_minutes);
 extern "C" float campaign_metagame_scenario_subtotal_multiplier_get(void);
 

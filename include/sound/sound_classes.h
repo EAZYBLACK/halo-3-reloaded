@@ -17,8 +17,8 @@ const sound_class_definition *sound_class_get(short class_index);
 // out-of-line function: this build emits bl for cross-unit calls, so inlined sites
 // need this copy.
 static __forceinline const sound_class_definition *inl_sound_class_get(short index) {
-    sound_globals_reference *reference = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
-    return &(TAG_GET('sncl', sound_classes, reference->sound_classes.index))->classes[index];
+    s_sound_globals_definition *reference = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
+    return &(TAG_GET('sncl', sound_classes, reference->sound_classes_reference.index))->classes[index];
 }
 extern "C" unsigned char sound_class_is_valid(unsigned int class_index);
 extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index);

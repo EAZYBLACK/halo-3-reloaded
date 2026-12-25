@@ -7,7 +7,7 @@
 // @address 0x2999e0 ?create_remote_voice_output@c_xenon_audio_dsp_manager@@QAAPAUIXAudioSubmixVoice@@J@Z
 // @address 0x3d7110 ?voice_player_is_valid_in_game@@YA_NJ@Z
 // @address 0x3d8fd0 ?voice_interface_initialize_player_speaker_states@@YAXXZ
-// @address 0x3d8de8 ?voice_interface_queue_voice_data_for_sending@@YAXW4e_controller_index@@PBEJJW4e_voice_data_type@@@Z
+// @address 0x3d8de8 ?network_queue_local_voice_packet_for_sending@@YAXW4e_controller_index@@PBEJJW4e_voice_data_type@@@Z
 // @address 0xa4f50 ?voice_update@@YAXXZ
 // @address 0x3d78f0 ?voice_update_poll_for_local_chat_data@@YAXXZ
 
@@ -356,8 +356,8 @@ bool voice_player_has_voice_disabled(long player_index) {
     return disabled;
 }
 
-// @address 0x3d6ef0 voice_player_has_voice_disallowed
-extern "C" bool voice_player_has_voice_disallowed(long player_index) {
+// @address 0x3d6ef0 voice_player_is_voice_not_allowed
+extern "C" bool voice_player_is_voice_not_allowed(long player_index) {
     bool flagged = false;
     if (g_voice_interface_globals.initialized) {
         unsigned long player_flags = voice_get_player_flags(player_index);
@@ -366,8 +366,8 @@ extern "C" bool voice_player_has_voice_disallowed(long player_index) {
     return flagged;
 }
 
-// @address 0x3d6f40 voice_player_has_alternate_voice_output
-extern "C" bool voice_player_has_alternate_voice_output(long player_index) {
+// @address 0x3d6f40 voice_player_wants_team_only_chat_in_matchmaking
+extern "C" bool voice_player_wants_team_only_chat_in_matchmaking(long player_index) {
     bool flagged = false;
     if (g_voice_interface_globals.initialized) {
         unsigned long player_flags = voice_get_player_flags(player_index);
@@ -380,7 +380,7 @@ static __forceinline bool voice_xenon_get_active_session(c_network_session **ses
     bool result = false;
     if (g_voice_interface_globals.initialized) {
         switch (g_voice_interface_globals.matchmaking_state) {
-        case 1: result = network_life_cycle_try_and_get_squad_session(session); break;
+        case 1: result = network_life_cycle_in_squad_session(session); break;
         case 2: result = network_life_cycle_in_group_session(session); break;
         }
     }
@@ -392,7 +392,7 @@ unsigned long voice_get_squad_session_peer_mask_by_group_session(void) {
     if (g_voice_interface_globals.initialized && g_voice_interface_globals.matchmaking_state == 2) {
         c_network_session *squad_session = 0;
         c_network_session *group_session = 0;
-        if (network_life_cycle_in_group_session(&group_session) && network_life_cycle_try_and_get_squad_session(&squad_session)) {
+        if (network_life_cycle_in_group_session(&group_session) && network_life_cycle_in_squad_session(&squad_session)) {
             const c_network_session_membership *group_membership = 0;
             if (!group_session->disconnected() && group_session->m_session_membership.has_membership())
                 group_membership = &group_session->m_session_membership;
@@ -423,7 +423,7 @@ long voice_get_player_peer_mask(long player_index) {
                 if (matchmaking_state == 2)
                     session_valid = network_life_cycle_in_group_session(&session);
             } else {
-                session_valid = network_life_cycle_try_and_get_squad_session(&session);
+                session_valid = network_life_cycle_in_squad_session(&session);
             }
         }
         if (session_valid != 0) {
@@ -553,7 +553,7 @@ void voice_interface_set_voice_repeater(void) {
     if (g_voice_interface_globals.initialized) {
         c_network_session *session = 0;
         if (voice_xenon_get_active_session(&session)) {
-            const c_network_session_membership *membership = voice_get_session_membership();
+            const c_network_session_membership *membership = voice_get_active_session_membership();
             c_network_session_parameters *parameters = &(*(c_network_session_parameters *)session->m_session_parameters);
             long local_peer_index = voice_xenon_local_peer_index();
             long host_peer_index = voice_get_host_peer_index();
@@ -622,7 +622,7 @@ static __forceinline void voice_xenon_update_player_voice(void) {
 }
 void voice_update(void) {
     voice_xenon_update_session_type();
-    voice_interface_update_voice_lifecycle();
+    voice_interface_update_lifecycle();
     if (voice_xenon_get_session_type() == 0) g_voice_interface_globals.lifecycle = _voice_lifecycle_none;
     voice_interface_update_from_session_membership();
     if (voice_lifecycle_valid()) {
@@ -660,7 +660,7 @@ void voice_update_poll_for_local_chat_data(void) {
                         success = true;
                     }
                 }
-                if (success) voice_interface_queue_voice_data_for_sending(controller_index, packet_data, packet_size, packet_count, _voice_data_chat);
+                if (success) network_queue_local_voice_packet_for_sending(controller_index, packet_data, packet_size, packet_count, _voice_data_chat);
             }
         }
     }
@@ -753,8 +753,8 @@ extern "C" bool voice_get_session_peer_indices(long *__restrict local_peer_index
     return result;
 }
 
-// @address 0x3d8a18 voice_get_session_membership
-extern "C" c_network_session_membership *voice_get_session_membership(void) {
+// @address 0x3d8a18 voice_get_active_session_membership
+extern "C" c_network_session_membership *voice_get_active_session_membership(void) {
     c_network_session_membership *membership = 0;
     if (g_voice_interface_globals.initialized) {
         c_network_session *session = 0;
@@ -844,7 +844,7 @@ static __forceinline bool voice_interface_register_remote_player(long player_ind
 
 
 void voice_interface_update_from_session_membership(void) {
-    c_network_session_membership *membership = voice_get_session_membership();
+    c_network_session_membership *membership = voice_get_active_session_membership();
     c_network_session *session = 0;
     long local_peer_index = -1;
     long host_peer_index = -1;
@@ -1041,8 +1041,8 @@ static __forceinline long voice_xenon_life_cycle_get_state(void) {
     return result;
 }
 
-// @address 0x3d8058 ?voice_interface_update_voice_lifecycle@@YAXXZ
-void voice_interface_update_voice_lifecycle(void) {
+// @address 0x3d8058 ?voice_interface_update_lifecycle@@YAXXZ
+void voice_interface_update_lifecycle(void) {
     long state = voice_xenon_life_cycle_get_state();
     switch (state) {
     case _life_cycle_state_pre_game:
@@ -1150,12 +1150,12 @@ static __forceinline bool voice_xenon_observer_has_push_to_talk(long player_inde
     return result;
 }
 
-void voice_interface_queue_voice_data_for_sending(
+void network_queue_local_voice_packet_for_sending(
     e_controller_index controller_index, const unsigned char *data, long size, long packet_count, e_voice_data_type type)
 {
     if (g_voice_interface_globals.initialized) {
         long player_index = voice_get_controller_player_index(controller_index);
-        if (player_index != -1 && !voice_player_has_voice_disabled(player_index) && !voice_player_has_voice_disallowed(player_index)) {
+        if (player_index != -1 && !voice_player_has_voice_disabled(player_index) && !voice_player_is_voice_not_allowed(player_index)) {
             unsigned long desired_mask = g_voice_availability.get_outgoing_player_mask(player_index);
             if (desired_mask) {
                 s_voice_route route;
@@ -1165,7 +1165,7 @@ void voice_interface_queue_voice_data_for_sending(
                 g_voice_routing.get_voice_route_by_player_mask(desired_mask, &route);
                 if (route.routed_peer_mask) {
                     bool team_only = false;
-                    if (simulation_is_pending_start()) team_only = true;
+                    if (simulation_starting_up()) team_only = true;
                     else if (game_in_progress()) {
                         if (game_is_playback() || tls_game_globals()->options.game_mode == 1) team_only = true;
                         else if (tls_game_globals()->options.game_mode == 2) {
@@ -1340,14 +1340,14 @@ extern "C" bool voice_players_can_communicate(long player_index, long other_play
             (g_voice_observer.get_player_out_of_game_mask(other_player_index) & (1 << player_index)) != 0;
     }
     if (voice_xenon_flag(player_index, 1, initialized) || voice_player_has_voice_disabled(other_player_index)) communication = false;
-    if (voice_xenon_flag(player_index, 2, initialized) || voice_player_has_voice_disallowed(other_player_index)) communication = false;
+    if (voice_xenon_flag(player_index, 2, initialized) || voice_player_is_voice_not_allowed(other_player_index)) communication = false;
     const long matchmaking_state = g_voice_interface_globals.matchmaking_state;
-    if (communication && voice_xenon_lifecycle_matchmaking(initialized, matchmaking_state) && voice_player_has_alternate_voice_output(player_index)) {
+    if (communication && voice_xenon_lifecycle_matchmaking(initialized, matchmaking_state) && voice_player_wants_team_only_chat_in_matchmaking(player_index)) {
         unsigned long team_mask = voice_xenon_team_mask(player_index, observer_initialized);
         communication = ((unsigned long)voice_get_player_peer_mask(player_index) & (1 << other_player_index)) != 0 ||
             (team_mask & (1 << other_player_index)) != 0;
     }
-    if (communication && voice_xenon_lifecycle_matchmaking(initialized, matchmaking_state) && voice_player_has_alternate_voice_output(other_player_index)) {
+    if (communication && voice_xenon_lifecycle_matchmaking(initialized, matchmaking_state) && voice_player_wants_team_only_chat_in_matchmaking(other_player_index)) {
         unsigned long team_mask = voice_xenon_team_mask(other_player_index, observer_initialized);
         communication = ((unsigned long)voice_get_player_peer_mask(other_player_index) & (1 << player_index)) != 0 ||
             (team_mask & (1 << player_index)) != 0;
@@ -1446,9 +1446,9 @@ static __forceinline long voice_xenon_get_observer_voice_state(long player_index
     return voice_state;
 }
 
-// @address 0x128a48 voice_get_player_voice_state
+// @address 0x128a48 voice_get_local_player_hud_state
 // match: 0x128a48: pointer __restrict qualifier prevents alias reload
-extern "C" void voice_get_player_voice_state(long player_index, long * state, long *__restrict talking)
+extern "C" void voice_get_local_player_hud_state(long player_index, long * state, long *__restrict talking)
 {
     long voice_state = 0;
     long talking_state = 0;
@@ -1480,7 +1480,7 @@ extern "C" void voice_get_player_voice_state(long player_index, long * state, lo
                         voice_state = 2;
                         break;
                     }
-                    if (!settings.teams && !voice_enforcing_team_restrictions() && voice_player_has_alternate_voice_output(player_index) &&
+                    if (!settings.teams && !voice_enforcing_team_restrictions() && voice_player_wants_team_only_chat_in_matchmaking(player_index) &&
                         count_bits<unsigned long>(voice_get_player_peer_mask(player_index)) <= 1) {
                         voice_state = 1;
                         break;

@@ -164,13 +164,13 @@ extern "C" void work_list_remove(s_async_queue_element *task)
 }
 
 // @address 0x7fc6a0 g_async_task_buffer
-s_async_task_buffer g_async_task_buffer;
+s_async_task_buffer_globals g_async_task_buffer;
 
 static __forceinline void async_task_buffer_initialize()
 {
     g_async_task_buffer.offset = 0;
-    g_async_task_buffer.address = &g_async_task_buffer;
-    g_async_task_buffer.size = 32768;
+    g_async_task_buffer.active_buffer = &g_async_task_buffer;
+    g_async_task_buffer.active_buffer_size = 32768;
 }
 
 // @address 0x1aeaf0 ?async_initialize@@YAXXZ

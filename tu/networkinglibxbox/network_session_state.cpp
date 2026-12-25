@@ -39,8 +39,8 @@
 #include "networking/online/online_presence_accessors.h"
 #include "networking/messages/network_message_gateway.h"
 #include "cseries/bit_operations.h"
-struct s_peer_leaving_state { int reason, time, peer_index; };
-struct s_peer_established_state { long reserved; unsigned long time; };
+struct s_peer_leaving_state { int peer_reestablishment_state, leave_initiated_timestamp, last_leave_attempt_timestamp; };
+struct s_local_state_data_peer_established { long reserved; unsigned long established_timestamp; };
 struct s_joining_message { unsigned __int64 id; };
 struct s_network_session_election_message {
     s_transport_secure_identifier identifier;
@@ -132,10 +132,10 @@ void c_network_session::change_local_state_peer_leaving()
         current_time = (int)network_time_globals.time_locked_timestamp;
     else
         current_time = GetTickCount();
-    leaving_state.time = current_time;
-    leaving_state.peer_index = -1;
+    leaving_state.leave_initiated_timestamp = current_time;
+    leaving_state.last_leave_attempt_timestamp = -1;
     if (m_local_state == 4)
-        leaving_state.reason = (int)m_local_state_data.peer_leaving.peer_reestablishment_state;
+        leaving_state.peer_reestablishment_state = (int)m_local_state_data.peer_leaving.peer_reestablishment_state;
     memset(((char *)&m_local_state_data), 0, sizeof(m_local_state_data));
     memcpy(((char *)&m_local_state_data), &leaving_state, sizeof(leaving_state));
     m_local_state = _network_session_state_peer_leaving;
@@ -256,9 +256,9 @@ void c_network_session::change_local_state_peer_join_abort()
 }
 void c_network_session::change_local_state_peer_established()
 {
-    s_peer_established_state state;
+    s_local_state_data_peer_established state;
     memset(&state, 0, sizeof(state));
-    state.time = network_session_state_time_get();
+    state.established_timestamp = network_session_state_time_get();
     reset_connection_state();
     change_local_state_inline(this, _network_session_state_peer_established, sizeof(state), &state);
     check_to_send_time_synchronization();

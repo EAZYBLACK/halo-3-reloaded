@@ -342,7 +342,7 @@ extern "C" void gui_screen_pregame_lobby_update_precaching(c_gui_widget *widget,
     if (count_widget != 0) {
         c_network_session *session = 0;
         unsigned short count = 0;
-        if (user_interface_get_session_game_mode() == _session_game_mode_pregame && user_interface_squad_try_and_get_session(&session)) {
+        if (user_interface_get_session_game_mode() == _session_game_mode_pregame && user_interface_get_squad_session(&session)) {
             c_network_session_parameters::s_network_session_parameters_internal *parameters = &session->get_session_parameters()->m_parameters;
             if (parameters->game_start_status.get_allowed()) {
                 const s_network_session_parameter_game_start_status *status = parameters->game_start_status.get();

@@ -201,8 +201,8 @@ static __forceinline const short biped_dead_object_position_controlling_rigid_bo
 }
 
 // 0x389e20: the flag word of the holder at +8 (bit 3) and the dead-flag count in the game globals
-// @address 0x39fcc0 biped_dead_set_ragdoll_flag
-extern "C" void biped_dead_set_ragdoll_flag(c_biped_dead_state *dead_state,bool set)
+// @address 0x39fcc0 biped_notify_game_ragdoll_allocation_state_change
+extern "C" void biped_notify_game_ragdoll_allocation_state_change(c_biped_dead_state *dead_state,bool set)
 {
     if (set)
         game_globals->game_ragdoll_count++;
@@ -296,7 +296,7 @@ void biped_dead_delete(long biped_index)
     object_datum *object = object_get(biped_index);
     c_biped_dead_state *holder=(c_biped_dead_state *)object_header_block_get(object, &((biped_datum *)object)->unit.motor_state);
     if (biped_dead_header_byte24(object) == 1)
-        biped_dead_set_ragdoll_flag(holder,false);
+        biped_notify_game_ragdoll_allocation_state_change(holder,false);
 }
 
 // @address 0x39d1d0 ?biped_update_constraint_limits@@YAXJ@Z
@@ -360,7 +360,7 @@ void biped_relaxation_finish(long biped_index)
     object_set_velocities(biped_index,global_zero_vector3d,global_zero_vector3d);
     ::havok_object_rebuild(biped_index, 0);
     if (finished)
-        biped_dead_set_ragdoll_flag(holder,false);
+        biped_notify_game_ragdoll_allocation_state_change(holder,false);
 }
 
 static __forceinline __vector4 biped_dead_vector_set(float x, float y, float z, float w)
@@ -1210,7 +1210,7 @@ void biped_exit_relaxation(long biped_index, bool fixup_position)
     object_set_at_rest(biped_index, false);
     havok_object_rebuild(biped_index, 0);
     if (relaxation_state == 1)
-        biped_dead_set_ragdoll_flag(holder, false);
+        biped_notify_game_ragdoll_allocation_state_change(holder, false);
     else if (relaxation_state == 0)
         return;
     if (fixup_position) {
@@ -1504,7 +1504,7 @@ bool biped_start_relaxation(long biped_index, bool perform_z_fixup)
             biped_update_constraint_limits(biped_index);
         }
         object_freeze_node_orientations(biped_index, true);
-        biped_dead_set_ragdoll_flag(holder, true);
+        biped_notify_game_ragdoll_allocation_state_change(holder, true);
         biped_relaxation_pose_set(biped_index, biped_relaxation_calculate_best_relaxation_pose(biped_index));
     } else {
         holder->set_relaxation_state(_biped_relaxation_state_none);

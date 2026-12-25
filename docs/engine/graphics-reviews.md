@@ -68,7 +68,7 @@ Lists the visible rooms and the repeated pieces placed in them, puts pieces of t
 
 ### The order of see-through things
 
-**Understood** · [`render_transparents_test_sort_order`](../../tu/graphicslibxbox/render_transparents.cpp#L33)
+**Understood** · [`transparent_layer_and_z_sort_proc`](../../tu/graphicslibxbox/render_transparents.cpp#L33)
 
 See-through things must be drawn from back to front, or they hide each other wrongly. They are sorted by layer first and by a distance number second. After that, items in a layer that have a flat surface are put in order again, by which side of that surface the others are on.
 

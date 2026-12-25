@@ -1077,10 +1077,10 @@ static __forceinline void simulation_unit_read_raw_data(c_bitstream *stream, con
 {
     unsigned char *data = (unsigned char *)raw_data;
     for (; size_in_bits >= 64; size_in_bits -= 64, data += 8)
-        *(unsigned __int64 *)data = bitstream_read_window_bits(stream, 64);
+        *(unsigned __int64 *)data = bitstream_read_accumulator_from_memory(stream, 64);
     if (size_in_bits > 0)
     {
-        unsigned __int64 value = bitstream_read_window_bits(stream, size_in_bits) << (64 - size_in_bits);
+        unsigned __int64 value = bitstream_read_accumulator_from_memory(stream, size_in_bits) << (64 - size_in_bits);
         for (unsigned long byte_count = (unsigned long)size_in_bits / 8; byte_count != 0; --byte_count)
         {
             *data++ = (unsigned char)(value >> 56);
@@ -1157,7 +1157,7 @@ bool c_simulation_unit_entity_definition::entity_creation_decode(long creation_d
     bool object_valid = object_creation_decode(data, packet, decode_for_network);
     bool appearance_valid = player_appearance_decode(packet, &data->player_appearance, _player_configuration_encoding_full);
     unsigned char *buffer = (unsigned char *)&data->variant_name;
-    unsigned __int64 value = bitstream_read_window_bits(packet, 32) << 32;
+    unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, 32) << 32;
     unsigned long bytes = 4;
     do {
         *buffer++ = (unsigned char)(value >> 56);
@@ -2200,18 +2200,18 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
     }
     if (TEST_BIT(update_mask, 28))
     {
-        long equipment_definition = -1;
+        long equipment_definition_index = -1;
         long equipment_index = -1;
         if (object->unit.equipment_object_index != -1)
         {
-            equipment_definition =
+            equipment_definition_index =
                 ((unit_datum *)object_get_and_verify_type(object->unit.equipment_object_index, 0xffffffff))
                     ->object.definition_index;
             equipment_index = object->unit.equipment_pickup_time;
         }
-        if (state->equipment_definition_index != equipment_definition || state->equipment_pickup_time != equipment_index)
+        if (state->equipment_definition_index != equipment_definition_index || state->equipment_pickup_time != equipment_index)
         {
-            state->equipment_definition_index = equipment_definition;
+            state->equipment_definition_index = equipment_definition_index;
             state->equipment_pickup_time = equipment_index;
             SET_BIT(result, 28, true);
         }
@@ -2657,11 +2657,11 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
         unit_datum *object = (unit_datum *)object_get(unit_index);
         if (object->unit.equipment_object_index != -1)
             unit_delete_current_equipment(unit_index);
-        long equipment_definition = state->equipment_definition_index;
-        if (equipment_definition != -1)
+        long equipment_definition_index = state->equipment_definition_index;
+        if (equipment_definition_index != -1)
         {
             object_placement_data placement;
-            object_placement_data_new(&placement, equipment_definition, unit_index, 0);
+            object_placement_data_new(&placement, equipment_definition_index, unit_index, 0);
             long equipment_index = object_new(&placement);
             if (equipment_index != -1)
                 unit_add_equipment_to_inventory(unit_index, equipment_index);

@@ -242,7 +242,7 @@ static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_pvs_bsp_get(s_cl
     scenario *current_scenario = global_scenario;
     s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)current_scenario->zone_sets.address)[global_zone_set_index];
     long bsp_slot = vpt_bit_count(((1 << cluster_reference.bsp_index) - 1) & zone_set->bsp_zone_flags);
-    s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current_scenario->zone_set_pvs.address)[zone_set->zone_set_pvs_index];
+    s_scenario_zone_set_pvs *visibility = &((s_scenario_zone_set_pvs *)current_scenario->zone_set_pvs.address)[zone_set->zone_set_pvs_index];
     return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_slot];
 }
 
@@ -461,7 +461,7 @@ static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_neighbor_pvs_get
  
  s_scenario_zone_set *zone = &((s_scenario_zone_set *)current->zone_sets.address)[global_zone_set_index];
  long slot = vpt_bit_count((1i64 << reference.bsp_index) - 1 & zone->bsp_zone_flags);
- s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current->zone_set_pvs.address)[zone->zone_set_pvs_index];
+ s_scenario_zone_set_pvs *visibility = &((s_scenario_zone_set_pvs *)current->zone_set_pvs.address)[zone->zone_set_pvs_index];
  return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[slot];
 }
 // @address 0x2c65a8 ?build_working_portal_stack_add_working_portal_to_region@@YA_NPAUs_cluster_working_portals@@PAUs_working_portal_stack@@QAY0BAA@FPBUvisibility_projection@@JPAUs_visibility_region@@JUs_cluster_reference@@@Z
@@ -759,7 +759,7 @@ static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_zone_set_pvs_bsp
 {
     s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)current_scenario->zone_sets.address)[global_zone_set_index];
     long bsp_slot = vpt_bit_count((1i64 << reference.bsp_index) - 1 & zone_set->bsp_zone_flags);
-    s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current_scenario->zone_set_pvs.address)[zone_set->zone_set_pvs_index];
+    s_scenario_zone_set_pvs *visibility = &((s_scenario_zone_set_pvs *)current_scenario->zone_set_pvs.address)[zone_set->zone_set_pvs_index];
     return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_slot];
 }
 

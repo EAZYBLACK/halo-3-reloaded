@@ -69,5 +69,5 @@ public:
     c_sandbox_object_properties_screen_widget *screen;
 };
 
-extern "C" long object_properties_find_category(s_tag_block *block, long definition_index);
+extern "C" long find_name_in_palette_by_object_definition_index(s_tag_block *block, long definition_index);
 #endif // INTERFACE_GUI_SCREENS_SANDBOX_EDITOR_GUI_SCREEN_OBJECT_PROPERTIES_MENU_H

@@ -566,20 +566,20 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
     }
     for (long player_index = 0; player_index < 16; ++player_index)
     {
-        const s_game_results_statistics_update *player = &player_data->player_statistics[player_index];
-        bitstream->write_bool("player-statistics-exist", player->exists);
-        if (player->exists)
+        const s_game_results_player_statistics_update *player = &player_data->player_statistics[player_index];
+        bitstream->write_bool("player-statistics-exist", player->valid);
+        if (player->valid)
         {
             bitstream->write_bool("player-statistics-valid", player->statistics_valid);
             if (player->statistics_valid)
                 game_results_encode_statistics(bitstream, "player-statistic-valid", player->statistics, g_game_results_statistic_definitions, 51);
-            bitstream->write_bool("medal-statistics-valid", player->statistics_58_valid);
-            if (player->statistics_58_valid)
-                game_results_encode_statistics(bitstream, "medal-statistic-valid", player->statistics_58, g_game_results_medal_statistic_definitions, 58);
-            bitstream->write_bool("achievement-statistics-valid", player->statistics_49_valid);
-            if (player->statistics_49_valid)
+            bitstream->write_bool("medal-statistics-valid", player->medals_valid);
+            if (player->medals_valid)
+                game_results_encode_statistics(bitstream, "medal-statistic-valid", player->medals, g_game_results_medal_statistic_definitions, 58);
+            bitstream->write_bool("achievement-statistics-valid", player->achievements_valid);
+            if (player->achievements_valid)
                 game_results_encode_statistics(
-                    bitstream, "achievement-statistic-valid", player->statistics_49, g_game_results_achievement_statistic_definitions, 49);
+                    bitstream, "achievement-statistic-valid", player->achievements, g_game_results_achievement_statistic_definitions, 49);
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 const s_game_results_damage_statistics *damage = &player->damage[damage_index];
@@ -593,7 +593,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
     {
         for (long opponent_index = 0; opponent_index < 16; ++opponent_index)
         {
-            const s_game_results_packet_player_vs_player_statistics *statistics = &player_data->player_vs_player_statistics[player_index][opponent_index];
+            const s_game_results_player_vs_player_statistics_update *statistics = &player_data->player_vs_player_statistics[player_index][opponent_index];
             bitstream->write_bool("versus-statistics-valid", statistics->valid);
             if (statistics->valid)
                 game_results_encode_statistics(
@@ -602,7 +602,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
     }
     for (long team_index = 0; team_index < 16; ++team_index)
     {
-        const s_game_results_packet_team_statistics *statistics = &player_data->team_statistics[team_index];
+        const s_game_results_team_statistics_update *statistics = &player_data->team_statistics[team_index];
         bitstream->write_bool("team-statistics-valid", statistics->valid);
         if (statistics->valid)
             game_results_encode_statistics(bitstream, "team-statistic-valid", statistics->statistics, g_game_results_statistic_definitions, 51);

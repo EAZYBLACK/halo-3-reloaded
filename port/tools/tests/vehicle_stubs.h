@@ -23,7 +23,7 @@ struct vehicle_datum {
     struct { int slipping_wheels_bit_vector; } vehicle;
 } car;
 void set_input(float x, float y) { car.unit.throttle = {{x,y},x}; }
-struct s_havok_vehicle_friction_point_definition { unsigned flags; } points[4];
+struct s_friction_point_definition { unsigned flags; } points[4];
 struct s_havok_vehicle_physics_definition { s_tag_block friction_points, anti_gravity_points; };
 struct vehicle_definition { s_havok_vehicle_physics_definition havok_vehicle_physics; } definition;
 struct s_friction_vehicle_physics_point_datum {
@@ -82,7 +82,7 @@ void human_tank_physics_get_throttle(long, real_vector3d *v) {
 
 // The tests supply straight wheels and identity rotation and inertia.
 void human_jeep_matrix4x3_rotation_from_quaternion(real_matrix4x3 *, real_quaternion *) { assert(false); }
-void matrix4x3_compute_product(real_matrix4x3 *, real_matrix4x3 *, real_matrix4x3 *) { assert(false); }
+void matrix4x3_multiply(real_matrix4x3 *, real_matrix4x3 *, real_matrix4x3 *) { assert(false); }
 void matrix3x3_multiply(real_matrix3x3 *, real_matrix3x3 *, real_matrix3x3 *) {}
 auto matrix3x3_transpose(real_matrix3x3 *a, real_matrix3x3 *) { return a; }
 void matrix3x3_transform_vector(real_matrix3x3 *, real_vector3d *v, real_vector3d *out) { *out = *v; }

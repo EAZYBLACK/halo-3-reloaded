@@ -1010,7 +1010,7 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
             game_engine_multiplayer_weapon_reset(weapon_index, &center);
         }
         assault_globals_get()->helper_flags &= ~1;
-        object_attach_to_marker_with_type(area->get_object_index(), _string_id_spawn, weapon_index, _string_id_spawn);
+        object_attach_to_marker(area->get_object_index(), _string_id_spawn, weapon_index, _string_id_spawn);
         simulation_action_object_update(weapon_index, 0x800);
         assault_globals_get()->player_that_placed_bomb[team] = player_index;
         simulation_action_game_engine_globals_update(0x8000);

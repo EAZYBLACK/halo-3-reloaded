@@ -5,7 +5,7 @@
 
 struct s_scenario_weapon
 {
-    s_scenario_object_permutation permutation;
+    s_scenario_object_with_permutation permutation;
     short rounds_total;
     short rounds_loaded;
     unsigned long flags;                // c_flags_no_init<e_scenario_weapon_flags, unsigned long, 3> (March)

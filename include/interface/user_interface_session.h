@@ -54,7 +54,7 @@ extern "C" bool parse_xml_lobby_film_party_leader_requirement(void *context, wch
 struct s_network_session;
 
 extern "C" bool user_interface_session_set_name(const wchar_t *player_name, const wchar_t *squad_name);
-extern "C" bool user_interface_group_try_and_get_session(s_network_session **session);
+extern "C" bool user_interface_get_group_session(s_network_session **session);
 extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_variant *source, bool needs_verification);
 extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const c_map_variant *source, bool needs_verification);
 extern "C" char *user_interface_game_settings_get_map_variant(void);

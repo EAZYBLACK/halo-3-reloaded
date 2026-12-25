@@ -37,7 +37,7 @@ struct weapon_datum {
 } weapon;
 struct weapon_definition { int barrel_count,trigger_count,weapon_type; bits m_flags; } def;
 struct weapon_barrel { int flags; } barrel;
-struct s_weapon_barrel_definition { short magazine_index,minimum_rounds_loaded_per_shot,rounds_per_shot,flags; } barrel_def;
+struct weapon_barrel_definition { short magazine_index,minimum_rounds_loaded_per_shot,rounds_per_shot,flags; } barrel_def;
 struct weapon_magazine { int state,reload_timer,rounds_loaded; } mag;
 struct trigger { int behavior,flags; } trigger;
 bool recovering[2],boosting;
@@ -99,10 +99,10 @@ int main() {
     assert(projectile_aim_linear(0.0001f,&origin,&target,&aim,nullptr,&time,nullptr) && time==0);
     assert(projectile_aim_linear(2,&origin,&origin,&aim,nullptr,&time,nullptr));
     assert(aim.z==1 && time==0);
-    assert(damage_get_object_scale(0)==3);
+    assert(object_acceleration_scale_get(0)==3);
     objects[1].physics_flags=1<<7;
-    assert(damage_get_object_scale(0)==2);
+    assert(object_acceleration_scale_get(0)==2);
     objects[0].physics_flags=1<<4;
-    assert(damage_get_object_scale(0)==1);
+    assert(object_acceleration_scale_get(0)==1);
     std::puts("Barrel gates, linear aim and parent acceleration scale passed");
 }

@@ -524,7 +524,7 @@ bool c_games_datasource::get_string_id_value(long element_handle, long value_nam
     return result;
 }
 
-// @address 0x9900b8 ?g_level_globals@@3Us_levels_globals@@A
+// @address 0x9900b8 ?g_level_globals@@3Us_level_globals@@A
 
 static __forceinline void gui_game_browser_global_string_get(long string_id, c_static_wchar_string<1024> *string)
 {
@@ -553,7 +553,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             {
                 s_level_datum level;
                 long map;
-                if ((status->game_details.campaign_id != -1 && (map = status->game_details.map_id, levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level)))
+                if ((status->game_details.campaign_id != -1 && (map = status->game_details.map_id, levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map, &level)))
                     || (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10 && (map = status->game_details.map_id,
                         levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map, &level))))
                     {

@@ -12,12 +12,12 @@ extern bool g_last_network_map_failed_to_load_for_non_matchmaking;
 extern long g_last_network_map;
 }
 
-struct s_life_cycle_globals;
+struct s_network_life_cycle_globals;
 #include "networking/session/network_session_interface_types.h"
 
 #include "networking/session/network_session_interface_globals_types.h"
 extern "C" {
-extern s_life_cycle_globals g_network_life_cycle_globals;
+extern s_network_life_cycle_globals g_network_life_cycle_globals;
 }
 
 static __forceinline bool network_session_interface_has_gamestate_bonus()

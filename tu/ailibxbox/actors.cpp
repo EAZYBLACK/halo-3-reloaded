@@ -219,8 +219,8 @@ __declspec(thread) s_data_array *actor_data;
 
 
 
-struct s_character_variant { long variant_name; short variant; s_tag_block voices; };
-typedef char s_character_variant_size[(sizeof(s_character_variant) == 0x14) ? 1 : -1];
+struct character_variant { long variant_name; short variant_index; s_tag_block voices; };
+typedef char s_character_variant_size[(sizeof(character_variant) == 0x14) ? 1 : -1];
 struct actors3_hash_table {
   char name[32];
   unsigned long count;
@@ -730,7 +730,7 @@ long actor_select_character_variant(long character_definition_index)
   long variant_tag = 0;
   if (variants) {
     if (variants->count == 1) {
-      variant_tag = TAG_BLOCK_GET_ELEMENT(variants, 0, s_character_variant)->variant_name;
+      variant_tag = TAG_BLOCK_GET_ELEMENT(variants, 0, character_variant)->variant_name;
     } else if (variants->count > 1) {
       unsigned char candidates[64];
       signed char counts[64] = {};
@@ -747,9 +747,9 @@ long actor_select_character_variant(long character_definition_index)
       short candidate_count = 0;
       short best_count = 0x7fff;
       for (short index = 0; index < variants->count; index++) {
-        s_character_variant *variant = TAG_BLOCK_GET_ELEMENT(variants, index, s_character_variant);
-        if (variant->variant_name != 0 && variant->variant >= 0 && variant->variant < 64) {
-          short count = counts[variant->variant];
+        character_variant *variant = TAG_BLOCK_GET_ELEMENT(variants, index, character_variant);
+        if (variant->variant_name != 0 && variant->variant_index >= 0 && variant->variant_index < 64) {
+          short count = counts[variant->variant_index];
           if (count < best_count) {
             candidates[0] = (unsigned char)index;
             candidate_count = 1;
@@ -762,7 +762,7 @@ long actor_select_character_variant(long character_definition_index)
       }
       if (candidate_count > 0) {
         short pick = random_range(TLS_RANDOM_SEED, 0, candidate_count);
-        variant_tag = TAG_BLOCK_GET_ELEMENT(variants, (signed char)candidates[pick], s_character_variant)->variant_name;
+        variant_tag = TAG_BLOCK_GET_ELEMENT(variants, (signed char)candidates[pick], character_variant)->variant_name;
       }
     }
   }
@@ -801,8 +801,8 @@ void actor_select_character_voice(long character_definition_index, long unit_ind
   if (variants) {
     object_datum *unit = object_get(unit_index);
     for (short index = 0; index < variants->count; index++) {
-      s_character_variant *variant = TAG_BLOCK_GET_ELEMENT(variants, index, s_character_variant);
-      if (variant->variant == unit->variant_index && variant->voices.count > 0) {
+      character_variant *variant = TAG_BLOCK_GET_ELEMENT(variants, index, character_variant);
+      if (variant->variant_index == unit->variant_index && variant->voices.count > 0) {
         voices = &variant->voices;
         break;
       }
@@ -1101,7 +1101,7 @@ float actor_get_gravity_scale(long actor_index)
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   float gravity_scale = 1.0f;
   if (actor->unit_index != -1 && (FLAG(object_get_type(actor->unit_index)) & FLAG(0)))
-    gravity_scale = biped_get_scale(actor->unit_index);
+    gravity_scale = biped_get_gravity_scale(actor->unit_index);
   return gravity_scale;
 }
 
@@ -1424,11 +1424,11 @@ void actor_flush_position_indices(long actor_index, bool dynamic_only)
   {
     if (flush_dynamic_positions != 0)
     {
-      firing_position_ref *firing_position = &actor->firing_positions[firing_position_index].reference;
+      firing_position_ref *firing_position = &actor->firing_positions[firing_position_index].index;
       if ((firing_position->source_index & 0x8000) == 0 || fp_ref_equals(*firing_position, FP_REF_CURRENT))
         continue;
     }
-    actor->firing_positions[firing_position_index].reference = FP_REF_NONE;
+    actor->firing_positions[firing_position_index].index = FP_REF_NONE;
   }
 
   if ((unsigned short)actor->leaf_layer < 0x8000)
@@ -1586,8 +1586,8 @@ void actor_broken_update(long actor_index)
       if (::squad_valid_task((squad_datum *)(const s_variant_reference *)squad))
       {
         unsigned short objective_index = squad->objective_index;
-        s_objective_record *entry = &((s_objective_record *)g_objectives_data->data)[objective_index];
-        task_broken = _rotl((unsigned short)g_tasks_records[(short)(entry->first_task + squad->task_index)].flags.get_unsafe(), 30) & 1;
+        s_objective_datum *entry = &((s_objective_datum *)g_objectives_data->data)[objective_index];
+        task_broken = _rotl((unsigned short)g_tasks_records[(short)(entry->first_task_record_index + squad->task_index)].flags.get_unsafe(), 30) & 1;
       }
     }
     if (task_broken == 0 && actor->situation.highest_prop_class < 9)
@@ -1814,8 +1814,8 @@ bool actor_vehicle_charge_allowed(long actor_index)
 }
 
 // 0x505670
-// @address 0x51f4b0 ?actor_find_props_in_sphere@@YAFJPBTreal_point3d@@MPAJF@Z
-short actor_find_props_in_sphere(long actor_index, const real_point3d *point, float radius, long *object_indices, short maximum_count)
+// @address 0x51f4b0 ?actor_get_enemies_in_sphere@@YAFJPBTreal_point3d@@MPAJF@Z
+short actor_get_enemies_in_sphere(long actor_index, const real_point3d *point, float radius, long *object_indices, short maximum_count)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   short count = 0;
@@ -2693,8 +2693,8 @@ static __forceinline void actors_set_attention_to_object(actor_datum *actor, lon
   }
 }
 
-// @address 0x51ae60 actor_handle_weapon_trade_refusal
-extern "C" void actor_handle_weapon_trade_refusal(long actor_index, long object_index)
+// @address 0x51ae60 actor_handle_get_attention
+extern "C" void actor_handle_get_attention(long actor_index, long object_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   short &timer = actor->move_freeze_ticks;
@@ -4006,7 +4006,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
     character_definition *character = actors_place_character_get(character_definition_index);
     character_general_properties *general = character_definition_general_properties_get(character_definition_index);
     squad_definition *squad = squad_index == -1 ? 0 : &((squad_definition *)global_scenario->ai_squads.address)[(unsigned short)squad_index];
-    fire_team_definition *fire_team = fire_team_index != -1 && squad ? &squad->fire_team_elements[fire_team_index] : 0;
+    s_fire_team_definition *fire_team = fire_team_index != -1 && squad ? &squad->fire_team_elements[fire_team_index] : 0;
     long actor_index = -1;
     long unit_index = -1;
     long swarm_index = -1;
@@ -4016,7 +4016,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
             bool random = false;
             float chance = 0.0f;
             upgrade = false;
-            major_upgrade_chance(character_definition_index, fire_team->upgrade, &upgrade, &random, &chance);
+            major_upgrade_chance(character_definition_index, fire_team->major_upgrade, &upgrade, &random, &chance);
             if (random) upgrade = squad_consider_major_upgrade(squad_index, chance);
             if (upgrade) {
                 character_definition_index = character->major_character_reference.index;
@@ -4090,11 +4090,11 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 if (unit_index != -1) {
                     attachment = starting_location->position.attachment_index;
                     if (attachment >= 0 && attachment < global_scenario->ai_reference_frames.count) {
-                        s_scenario_object_reference_frame *attached = TAG_BLOCK_GET_ELEMENT(
-                            &global_scenario->ai_reference_frames, attachment, s_scenario_object_reference_frame);
+                        s_ai_reference_frame_definition *attached = TAG_BLOCK_GET_ELEMENT(
+                            &global_scenario->ai_reference_frames, attachment, s_ai_reference_frame_definition);
                         ai_reference_frame *attachment_state = &g_ai_reference_frame_data[attachment];
                         long early_mover = attachment_state->object_index;
-                        if (early_mover != -1 && attached->node_index != -1 && object_early_mover_is_owner(early_mover, true)) {
+                        if (early_mover != -1 && attached->node_index != -1 && object_is_valid_early_mover(early_mover, true)) {
                             biped_datum *unit = (biped_datum *)object_get(unit_index);
                             if (object_early_mover_local_space_index(early_mover) != -1) {
                                 unit->object.local_physics_object_index = early_mover;
@@ -4116,19 +4116,19 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 long primary_palette = -1;
                 long primary = -1;
                 long equipment_palette = -1;
-                long equipment_definition = -1;
+                long equipment_definition_index = -1;
                 long secondary_palette = -1;
                 long secondary = -1;
                 short grenade_type = -1;
                 actor_select_character_voice(character_definition_index, unit_index);
                 if (starting_location->equipment_palette_index != -1) equipment_palette = starting_location->equipment_palette_index;
-                else if (fire_team && fire_team->equipment != -1) equipment_palette = fire_team->equipment;
+                else if (fire_team && fire_team->equipment_palette_index != -1) equipment_palette = fire_team->equipment_palette_index;
                 if (equipment_palette >= 0 && equipment_palette < scenario->equipment_palette.count) {
-                    equipment_definition = TAG_BLOCK_GET_ELEMENT(&scenario->equipment_palette, equipment_palette,
+                    equipment_definition_index = TAG_BLOCK_GET_ELEMENT(&scenario->equipment_palette, equipment_palette,
                         scenario_object_palette_entry)->reference.index;
                     if (equipment) {
                         for (short i = 0; i < equipment->count; ++i) {
-                            if (TAG_BLOCK_GET_ELEMENT(equipment, i, character_equipment_properties)->equipment.index == equipment_definition)
+                            if (TAG_BLOCK_GET_ELEMENT(equipment, i, character_equipment_definition)->equipment_reference.index == equipment_definition_index)
                             {
                                 equipment_index = i;
                                 break;
@@ -4138,20 +4138,20 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 } else if (equipment) {
                     float total = 0.0f;
                     for (short i = 0; i < equipment->count; ++i) {
-                        character_equipment_properties *entry = TAG_BLOCK_GET_ELEMENT(equipment, i, character_equipment_properties);
-                        total += entry->weight;
+                        character_equipment_definition *entry = TAG_BLOCK_GET_ELEMENT(equipment, i, character_equipment_definition);
+                        total += entry->drop_chance;
                     }
                     if (total > 0.0f) {
                         unsigned long *seed = TLS_RANDOM_SEED;
                         float pick = _real_random_range(seed, __FILE__, __FUNCTION__, __LINE__, 0.0f, total);
                         for (short i = 0; i < equipment->count; ++i) {
-                            character_equipment_properties *entry = TAG_BLOCK_GET_ELEMENT(equipment, i, character_equipment_properties);
-                            pick -= entry->weight;
-                            if (pick <= 0.0f) { equipment_definition = entry->equipment.index; equipment_index = i; break; }
+                            character_equipment_definition *entry = TAG_BLOCK_GET_ELEMENT(equipment, i, character_equipment_definition);
+                            pick -= entry->drop_chance;
+                            if (pick <= 0.0f) { equipment_definition_index = entry->equipment_reference.index; equipment_index = i; break; }
                         }
                     }
                 }
-                if (equipment_definition == -1) equipment_index = -1;
+                if (equipment_definition_index == -1) equipment_index = -1;
                 if (starting_location->weapon_palette_index != -1) primary_palette = starting_location->weapon_palette_index;
                 else if (fire_team && fire_team->weapon_palette_index != -1) primary_palette = fire_team->weapon_palette_index;
                 if (primary_palette >= 0 && primary_palette < scenario->weapon_palette.count) {
@@ -4160,7 +4160,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                     primary = palette->reference.index;
                 }
                 if (starting_location->secondary_weapon_palette_index != -1) secondary_palette = starting_location->secondary_weapon_palette_index;
-                else if (fire_team && fire_team->secondary_weapon != -1) secondary_palette = fire_team->secondary_weapon;
+                else if (fire_team && fire_team->secondary_weapon_palette_index != -1) secondary_palette = fire_team->secondary_weapon_palette_index;
                 if (secondary_palette >= 0 && secondary_palette < scenario->weapon_palette.count) {
                     long palette_offset = secondary_palette * (long)sizeof(scenario_object_palette_entry);
                     scenario_object_palette_entry *palette
@@ -4171,10 +4171,10 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 }
                 long grenade = starting_location->grenade_type - 1;
                 if (grenade != -1) grenade_type = (short)grenade;
-                else if (fire_team && fire_team->grenade - 1 != -1) grenade_type = fire_team->grenade - 1;
+                else if (fire_team && fire_team->grenade_type - 1 != -1) grenade_type = fire_team->grenade_type - 1;
                 else if (general->default_grenade_type > 0) grenade_type = general->default_grenade_type - 1;
                 // match: 0x519078: without the const-reference temp r15/r16 swap (cmpwi/lwz -244 at 0x824fff70, mr r4 at 0x82500118)
-                const long &customize_equipment_definition = (long)_rotl(equipment_definition, 0);
+                const long &customize_equipment_definition = (long)_rotl(equipment_definition_index, 0);
                 actor_customize_unit(character_definition_index, unit_index, primary, secondary, grenade_type, customize_equipment_definition);
             }
         }
@@ -4243,7 +4243,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
             if (actor->unit_index != -1) {
                 long activity = 0;
                 if (starting_location->activity_name) activity = starting_location->activity_name;
-                else if (fire_team && fire_team->activity) activity = fire_team->activity;
+                else if (fire_team && fire_team->activity_name) activity = fire_team->activity_name;
                 if (activity) {
                     short variant = -1;
                     bool forced = false;
@@ -4257,9 +4257,9 @@ long actor_place(long character_definition_index, short squad_index, short fire_
             actor->character_equipment_definition_index = equipment_index;
             if (equipment_index != -1) {
                 s_tag_block *equipment = actors_place_equipment_get(character_definition_index);
-                character_equipment_properties *entry = TAG_BLOCK_GET_ELEMENT(equipment, equipment_index, character_equipment_properties);
-                for (short i = 0; i < entry->condition_count; ++i) {
-                    character_equipment_usage *drop = &entry->conditions[i];
+                character_equipment_definition *entry = TAG_BLOCK_GET_ELEMENT(equipment, equipment_index, character_equipment_definition);
+                for (short i = 0; i < entry->equipment_use_count; ++i) {
+                    character_equipment_usage *drop = &entry->equipment_use[i];
                     float chance;
                     long difficulty = (short)(actors_place_game_mode(game_globals) == 1 ? game_globals->options.campaign_difficulty : 1);
                     switch (difficulty) {

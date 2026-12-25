@@ -113,7 +113,7 @@ void camera_track_splut(const s_unit_camera *camera, float time, real_vector3d *
         if (reference) track_index = reference->track.index;
     }
     if (track_index == -1) track_index = global_game_globals->camera.begin()->default_unit_camera_track.index;
-    camera_track_definition *track = TAG_GET('trak', camera_track_definition, track_index);
+    s_camera_track_definition *track = TAG_GET('trak', s_camera_track_definition, track_index);
     if (track && track->control_points.count() >= 4) {
         float step = 1.0f / (float)(track->control_points.count() - 1);
         short original = (short)((float)(track->control_points.count() - 1) * time);

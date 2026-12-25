@@ -106,7 +106,7 @@ void c_recruiting_seeker::update_session_search()
     }
 }
 
-static __forceinline bool logic_recruiting_seeker_online_search_get_results(s_online_search_results *results)
+static __forceinline bool logic_recruiting_seeker_online_search_get_results(s_online_session_search_results *results)
 {
     return online_session_build_search_result_from_results_buffer(
         (char *)online_session_search_globals.session_search_overlapped_task + 8, results);
@@ -147,22 +147,22 @@ void c_recruiting_seeker::update_online_session_search()
     default: __assume(0);
     }
     if (search_complete) {
-        s_online_search_results results;
-        results.count = 0;
+        s_online_session_search_results results;
+        results.result_count = 0;
         memset(results.entries, 0, sizeof(results.entries));
         if (!logic_recruiting_seeker_online_search_get_results(&results)) {
             failed = true;
         } else {
             flags.set(_recruiting_seeker_online_search_results_being_tracked_bit, true);
-            m_session_searches[m_current_session_search_index].status.session_count = results.count;
+            m_session_searches[m_current_session_search_index].status.session_count = results.result_count;
             m_session_searches[m_current_session_search_index].status.completed_timestamp = network_time_get();
             m_current_search_completed_time = network_time_get();
-            m_total_sessions_found += results.count;
+            m_total_sessions_found += results.result_count;
             const s_transport_secure_address *local_address = logic_recruiting_seeker_transport_address_get_safe();
-            for (long index = 0; index < (long)results.count; index++) {
-                s_online_search_result *result = &results.entries[index];
+            for (long index = 0; index < (long)results.result_count; index++) {
+                s_online_session_search_result *result = &results.entries[index];
                 csstrnzcpy(buffer.name, "UNKNOWN", 16);
-                logic_recruiting_seeker_wchar_to_ascii(result->name, buffer.name, 16, 0);
+                logic_recruiting_seeker_wchar_to_ascii(result->session_name, buffer.name, 16, 0);
                 if (!transport_secure_address_compare(local_address, &result->description.secure_address)) {
                     session_tracker_globals.session_tracker.add_session(buffer.name, &result->description);
                 }

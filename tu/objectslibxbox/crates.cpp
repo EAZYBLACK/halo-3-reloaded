@@ -37,10 +37,10 @@ bool crate_new(long crate_index, object_placement_data *placement_data, bool *ou
     crate->self_destruction_timer = -1;
     if (placement_data->definition_index != -1)
     {
-        s_crate_definition *definition = TAG_GET('bloc', s_crate_definition, placement_data->definition_index);
-        if (definition->crate_flags & 1)
+        crate_definition *definition = TAG_GET('bloc', crate_definition, placement_data->definition_index);
+        if (definition->flags & 1)
             crates_flags_set(&crate->flags, 1, true);
-        if (definition->crate_flags & 2)
+        if (definition->flags & 2)
         {
             s_render_texture_camera_globals *camera = tls_render_texture_camera_globals();
             camera->active = true;

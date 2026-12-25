@@ -12,7 +12,7 @@
 // @address 0x297bd8 ?lruv_setup@@YAXPAUs_lruv_cache@@PBDJPAXP6AX2J_N@ZP6A_N2J@ZP6AE2J@ZPAVc_allocation_base@@J@Z
 // @address 0x297c80 ?lruv_delete@@YAXPAUs_lruv_cache@@@Z
 // @address 0x297cd8 ?lruv_flush@@YAXPAUs_lruv_cache@@@Z
-// @address 0x297d50 lruv_should_use_hole
+// @address 0x297d50 lruv_cache_should_use_hole
 // @address 0x297e40 ?lruv_cache_find_hole@@YA_NPAUs_lruv_cache@@JJPAUs_lruv_cache_hole@@PAJPA_N@Z
 // @address 0x298140 lruv_block_new_at_index_and_page
 // @address 0x2982d0 lruv_block_delete
@@ -186,7 +186,7 @@ static __forceinline bool should_use_this_hole_blend(const s_lruv_cache *cache, 
     return hole_b->page_count * age_a > hole_a->page_count * age_b;
 }
 
-extern "C" bool lruv_should_use_hole(const s_lruv_cache *cache, long unused, const s_lruv_cache_hole *hole_a, const s_lruv_cache_hole *hole_b)
+extern "C" bool lruv_cache_should_use_hole(const s_lruv_cache *cache, long unused, const s_lruv_cache_hole *hole_a, const s_lruv_cache_hole *hole_b)
 {
     bool result;
     switch (cache->hole_algorithm)
@@ -390,7 +390,7 @@ bool lruv_cache_find_hole(
                 hole->page_count = page_count + hole->page_count;
                 if (hole->page_count >= desired_page_count)
                 {
-                    if (!found || lruv_should_use_hole(cache, desired_page_count, hole, &best_hole))
+                    if (!found || lruv_cache_should_use_hole(cache, desired_page_count, hole, &best_hole))
                     {
                         best_hole = *hole;
                         found = true;

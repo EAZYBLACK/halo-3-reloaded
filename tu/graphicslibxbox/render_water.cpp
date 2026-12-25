@@ -238,28 +238,28 @@ union water_texture_size_constant
     real_vector4d value;
 };
 
-struct s_water_ripple_definition
+struct s_render_water_ripple_definition
 {
     unsigned long behavior_flag;                // drift, pendulum, foam, foam game unit
     float radius;
     float amplitude;
     float spread;
-    float velocity_bias;
+    float speed_bias;
     float position_random_bias;
-    float duration_maximum;
-    float duration_minimum;
-    float rise_period;
-    short rise_function;
-    short descend_function;
-    float pendulum_revolution;
-    float pendulum_repeat;
+    float duration_max;
+    float duration_min;
+    float rise_period_ratio;
+    short func_rise;
+    short func_descend;
+    float pendulum_phase_revolution;
+    float pendulum_phase_repeat;
     float pattern_start_index;
     float pattern_end_index;
-    short pattern_function;
+    short func_pattern;
     float foam_out_radius;
     float foam_fade_distance;
     float foam_duration;
-    short foam_function;
+    short func_foam;
 };
 
 enum
@@ -272,8 +272,8 @@ enum
 
 
 typedef unsigned int uint;
-typedef char water_ripple_definition_size[(sizeof(s_water_ripple_definition) == 0x4c) ? 1 : -1];
-typedef char water_ripple_foam_radius_offset[(offsetof(s_water_ripple_definition, foam_out_radius) == 0x3c) ? 1 : -1];
+typedef char water_ripple_definition_size[(sizeof(s_render_water_ripple_definition) == 0x4c) ? 1 : -1];
+typedef char water_ripple_foam_radius_offset[(offsetof(s_render_water_ripple_definition, foam_out_radius) == 0x3c) ? 1 : -1];
 
 static __forceinline void water_interaction_events_dispose(void)
 {
@@ -1481,8 +1481,8 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
         s_ripple_particle *ripple = &ripples[event_index];
         s_new_interaction_event *event = &g_water_new_interaction_events[event_index];
         // match: 0x461c20: tag_get changes constant-base register allocation.
-        const s_water_ripple_definition *definition =
-            (const s_water_ripple_definition *)global_tag_instances[datum_index_to_absolute_index(event->water_ripple_definition_index)].definition;
+        const s_render_water_ripple_definition *definition =
+            (const s_render_water_ripple_definition *)global_tag_instances[datum_index_to_absolute_index(event->water_ripple_definition_index)].definition;
         if (definition)
         {
             real_vector3d velocity;
@@ -1495,7 +1495,7 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
             float position_range = definition->position_random_bias;
             float speed = (magnitude3d(&shock) + sqrtf(direction.j * direction.j +
                 direction.i * direction.i + direction.k * direction.k)) * 25.0f;
-            float scale = sqrtf(1.0f + (speed - 1.0f) * definition->velocity_bias);
+            float scale = sqrtf(1.0f + (speed - 1.0f) * definition->speed_bias);
             float height = definition->amplitude * 10.0f;
             float spread = definition->spread * render_water_ripple_spread_scale;
             ripple->position = s_water_float2(
@@ -1504,11 +1504,11 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
             ripple->flow = s_water_float2(velocity.i, velocity.j);
 
             float duration_fraction = real_random_range_from_seed(get_local_random_seed_address(), 0.0f, 1.0f);
-            float duration = definition->duration_minimum +
-                (definition->duration_maximum - definition->duration_minimum) * (duration_fraction * duration_fraction);
+            float duration = definition->duration_min +
+                (definition->duration_max - definition->duration_min) * (duration_fraction * duration_fraction);
             ripple->life = duration;
             ripple->duration = duration;
-            ripple->rise_period = definition->rise_period;
+            ripple->rise_period = definition->rise_period_ratio;
             ripple->height = MIN(height * scale, 2.0f);
 
             normalize3d(&shock);
@@ -1517,8 +1517,8 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
             ripple->spread = PIN(spread * scale, 0.0f, render_water_ripple_motion_scale);
 
             ripple->pendulum_phase = real_random_range_from_seed(get_local_random_seed_address(), 0.0f, render_water_ripple_two_pi);
-            ripple->pendulum_phase_revolution = definition->pendulum_revolution * 0.20734511f;
-            ripple->pendulum_phase_repeat = definition->pendulum_repeat * render_water_ripple_two_pi;
+            ripple->pendulum_phase_revolution = definition->pendulum_phase_revolution * 0.20734511f;
+            ripple->pendulum_phase_repeat = definition->pendulum_phase_repeat * render_water_ripple_two_pi;
             ripple->pattern_start_index = definition->pattern_start_index;
             ripple->pattern_end_index = definition->pattern_end_index;
             ripple->foam_out_radius = definition->foam_out_radius;
@@ -1529,10 +1529,10 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
             ripple->flag_pendulum = (float)TEST_BIT(definition->behavior_flag, _water_ripple_pendulum_bit);
             ripple->flag_foam = (float)TEST_BIT(definition->behavior_flag, _water_ripple_foam_bit);
             ripple->flag_foam_game_unit = (float)TEST_BIT(definition->behavior_flag, _water_ripple_foam_game_unit_bit);
-            ripple->func_rise = (float)definition->rise_function;
-            ripple->func_descend = (float)definition->descend_function;
-            ripple->func_pattern = (float)definition->pattern_function;
-            ripple->func_foam = (float)definition->foam_function;
+            ripple->func_rise = (float)definition->func_rise;
+            ripple->func_descend = (float)definition->func_descend;
+            ripple->func_pattern = (float)definition->func_pattern;
+            ripple->func_foam = (float)definition->func_foam;
         }
         else
         {
@@ -1773,17 +1773,17 @@ bool c_water_renderer::update_water_part_list()
         long water_index = static_cast<const scenario *>(scenario_address)->global_atmosphere_settings.index;
         if (water_index != -1)
         {
-            const s_sky_atm_parameters_definition *definition =
-                (const s_sky_atm_parameters_definition *)tag_get('skya', water_index);
+            const c_sky_atm_parameters *definition =
+                (const c_sky_atm_parameters *)tag_get('skya', water_index);
             if (definition)
             {
-                for (long i = 0; i < definition->materials.count(); i++)
+                for (long i = 0; i < definition->underwater_settings.count(); i++)
                 {
-                    const s_water_material_parameters *material = &definition->materials[i];
+                    const c_underwater_setting *material = &definition->underwater_settings[i];
                     if (material && material_name == material->name)
                     {
                         g_underwater_murkiness.i = material->murkiness;
-                        g_underwater_fog_color = material->color;
+                        g_underwater_fog_color = material->fog_color;
                         break;
                     }
                 }

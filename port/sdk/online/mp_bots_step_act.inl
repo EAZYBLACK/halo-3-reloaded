@@ -435,7 +435,7 @@ void s_bot_now::act()
                     eq_seen = (eq_logged[i] == eq_obj->definition_index);
                 if (!eq_seen && eq_logged_count < 32) {
                     eq_logged[eq_logged_count++] = eq_obj->definition_index;
-                    const s_equipment_definition *ed_log = (const s_equipment_definition *)tag_get(0, eq_obj->definition_index);
+                    const equipment_definition *ed_log = (const equipment_definition *)tag_get(0, eq_obj->definition_index);
                     unsigned int tmask = 0;
                     if (ed_log) {
                         for (int ti = 0; ti < k_equipment_type_count; ti++)

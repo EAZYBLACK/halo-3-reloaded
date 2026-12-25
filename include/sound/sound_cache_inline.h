@@ -20,14 +20,14 @@ struct s_cache_sound_datum
     s_sound_permutation_chunk *sound;
 };
 
-struct s_sound_cache_globals
+struct s_xbox_sound_cache_globals
 {
-    s_data_array *sounds;
-    void *buffer_address;
+    s_data_array *cache_sounds;
+    void *base_address;
     s_lruv_cache *cache;
 };
 
-extern "C" { extern s_sound_cache_globals xbox_sound_cache_globals; }
+extern "C" { extern s_xbox_sound_cache_globals xbox_sound_cache_globals; }
 
 static __forceinline unsigned long lruv_get_page_address(s_lruv_cache *cache, unsigned long page_index)
 {
@@ -48,7 +48,7 @@ static __forceinline unsigned long lruv_get_block_address(s_lruv_cache *cache, l
 
 static __forceinline void *sound_cache_get_address(long index)
 {
-    return offset_pointer(xbox_sound_cache_globals.buffer_address,
+    return offset_pointer(xbox_sound_cache_globals.base_address,
         lruv_get_block_address(xbox_sound_cache_globals.cache, index));
 }
 
@@ -56,7 +56,7 @@ static __forceinline void *sound_cache_get_address(long index)
 // the block address and report its unaligned sample size.
 static __forceinline void *sound_cache_sound_hardware_lock(s_sound_permutation_chunk *permutation, unsigned long *out_sample_size)
 {
-    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(xbox_sound_cache_globals.sounds, permutation->cache_block_index);
+    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(xbox_sound_cache_globals.cache_sounds, permutation->cache_block_index);
     if (sound->hardware_reference_count < 255)
         ++sound->hardware_reference_count;
     void *data = sound_cache_get_address(permutation->cache_block_index);
@@ -73,7 +73,7 @@ struct s_xma2_packet_info
 // The source completion and failure paths release one hardware reference.
 static __forceinline void sound_cache_sound_hardware_unlock(s_sound_permutation_chunk *permutation)
 {
-    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(xbox_sound_cache_globals.sounds, permutation->cache_block_index);
+    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(xbox_sound_cache_globals.cache_sounds, permutation->cache_block_index);
     if (sound->hardware_reference_count > 0)
         --sound->hardware_reference_count;
 }
@@ -95,7 +95,7 @@ typedef char cache_sound_datum_size[(sizeof(void *) != 4 || (sizeof(s_cache_soun
 typedef char cache_sound_datum_io_status_offset[(sizeof(void *) != 4
     || (offsetof(s_cache_sound_datum, io_marker) + offsetof(c_asynchronous_io_marker, io_status) == 28)) ? 1 : -1];
 typedef char cache_sound_datum_sound_offset[(sizeof(void *) != 4 || (offsetof(s_cache_sound_datum, sound) == 36)) ? 1 : -1];
-typedef char sound_cache_globals_size[(sizeof(void *) != 4 || (sizeof(s_sound_cache_globals) == 12)) ? 1 : -1];
+typedef char sound_cache_globals_size[(sizeof(void *) != 4 || (sizeof(s_xbox_sound_cache_globals) == 12)) ? 1 : -1];
 #endif
 
 #endif // SOUND_SOUND_CACHE_INLINE_H

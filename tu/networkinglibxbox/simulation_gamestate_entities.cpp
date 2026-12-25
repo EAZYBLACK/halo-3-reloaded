@@ -210,7 +210,7 @@ bool c_simulation_object_refresh_event_definition::apply_game_event(long referen
                 datum_get_typed<s_simulation_gamestate_entity>(data, handle);
             long latch_index = datum->simulation_entity_index;
             if (latch_index != -1)
-                simulation_entity_latch_update(latch_index, handle, 54);
+                simulation_entity_force_update(latch_index, handle, 54);
             result = true;
         }
     }

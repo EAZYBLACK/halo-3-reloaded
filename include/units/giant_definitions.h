@@ -29,30 +29,30 @@ struct giant_buckle_parameters
     float paused_overlay_scale;
 };
 
-struct s_giant_definition : unit_definition
+struct giant_definition : unit_definition
 {
-    unsigned long giant_flags;
+    unsigned long flags;
     float acceleration_time;
     float deceleration_time;
     float minimum_playback_scale;
     float elevation_change_rate;
     float max_vertical_reach;
-    long variant_count;
-    TAG_POINTER(giant_buckle_parameters) variants;
-    TAG_POINTER(void) variant_definition;
-    float ik_scale;
+    long buckle_settings_count;
+    TAG_POINTER(giant_buckle_parameters) buckle_settings;
+    TAG_POINTER(void) buckle_settings_definition;
+    float ankle_ik_scale;
 };
 
 typedef char giant_variant_size[(sizeof(giant_buckle_parameters) == 0x5c) ? 1 : -1];
 typedef char giant_variant_buckle_animation_offset[(offsetof(giant_buckle_parameters, buckle_animation) == 0x48) ? 1 : -1];
 typedef char giant_variant_descending_overlay_animation_offset[(offsetof(giant_buckle_parameters, descending_overlay_animation) == 0x4c) ? 1 : -1];
-typedef char giant_tag_acceleration_time_offset[(offsetof(s_giant_definition, acceleration_time) == 0x310) ? 1 : -1];
-typedef char giant_tag_flags_offset[(offsetof(s_giant_definition, giant_flags) == 0x30c) ? 1 : -1];
-typedef char giant_tag_variants_offset[(offsetof(s_giant_definition, variants) == 0x328) ? 1 : -1];
+typedef char giant_tag_acceleration_time_offset[(offsetof(giant_definition, acceleration_time) == 0x310) ? 1 : -1];
+typedef char giant_tag_flags_offset[(offsetof(giant_definition, flags) == 0x30c) ? 1 : -1];
+typedef char giant_tag_buckle_settings_offset[(offsetof(giant_definition, buckle_settings) == 0x328) ? 1 : -1];
 
-typedef char giant_tag_variant_definition_offset[(offsetof(s_giant_definition, variant_definition) == 0x32c) ? 1 : -1];
-typedef char giant_tag_playback_rate_offset[(offsetof(s_giant_definition, minimum_playback_scale) == 0x318) ? 1 : -1];
-typedef char giant_tag_ik_scale_offset[(offsetof(s_giant_definition, ik_scale) == 0x330) ? 1 : -1];
-typedef char giant_tag_size[(sizeof(s_giant_definition) == 0x334) ? 1 : -1];
+typedef char giant_tag_buckle_settings_definition_offset[(offsetof(giant_definition, buckle_settings_definition) == 0x32c) ? 1 : -1];
+typedef char giant_tag_playback_rate_offset[(offsetof(giant_definition, minimum_playback_scale) == 0x318) ? 1 : -1];
+typedef char giant_tag_ankle_ik_scale_offset[(offsetof(giant_definition, ankle_ik_scale) == 0x330) ? 1 : -1];
+typedef char giant_tag_size[(sizeof(giant_definition) == 0x334) ? 1 : -1];
 
 #endif // UNITS_GIANT_DEFINITIONS_H

@@ -5,7 +5,7 @@
 #include "tag_files/tag_types.h"
 #include <stddef.h>
 
-struct s_named_text_color
+struct s_color_preset
 {
     long name;
     real_argb_color color;
@@ -38,7 +38,7 @@ struct s_user_interface_shared_globals
     long main_menu_music_fade_time;
     real_argb_color default_text_color;
     real_argb_color default_text_shadow_color;
-    c_typed_tag_block<s_named_text_color> color_presets;
+    c_typed_tag_block<s_color_preset> color_presets;
     s_tag_block tint_colors;
     s_tag_reference ui_default_sounds;
     s_tag_block gui_alert_descriptions;

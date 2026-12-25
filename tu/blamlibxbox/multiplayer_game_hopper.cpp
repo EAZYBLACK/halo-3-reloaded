@@ -407,7 +407,7 @@ void multiplayer_game_hopper_build_calculated_stats(const s_queried_player_globa
     const s_queried_player_hopper_statistics *hopper_statistics, s_calculated_player_statistics *calculated_stats)
 {
   if (global_statistics->valid) {
-    multiplayer_game_hopper_compute_experience_rank(global_statistics->experience_base, global_statistics->experience_penalty, global_statistics->highest_skill_attained,
+    multiplayer_game_hopper_compute_experience_rank_and_grade(global_statistics->experience_base, global_statistics->experience_penalty, global_statistics->highest_skill_attained,
                 &calculated_stats->experience, &calculated_stats->rank, &calculated_stats->grade);
     calculated_stats->global_valid = true;
   }
@@ -535,8 +535,8 @@ extern "C" void multiplayer_game_hopper_compute_player_experience_rank_and_grade
   *hopper_grade_out = playlist_grade;
 }
 
-// @address 0x2b8e00 multiplayer_game_hopper_compute_experience_rank
-extern "C" void multiplayer_game_hopper_compute_experience_rank(
+// @address 0x2b8e00 multiplayer_game_hopper_compute_experience_rank_and_grade
+extern "C" void multiplayer_game_hopper_compute_experience_rank_and_grade(
     long score, long baseline, long level_points, long *difference_out, long *rank_out, long *grade_out)
 {
   long difference = score - baseline;
@@ -576,7 +576,7 @@ extern "C" long multiplayer_game_hopper_compute_experience_to_rank_up(long exper
   long experience_difference;
   long rank;
   long grade;
-  multiplayer_game_hopper_compute_experience_rank(experience_points, 0, skill_level, &experience_difference, &rank, &grade);
+  multiplayer_game_hopper_compute_experience_rank_and_grade(experience_points, 0, skill_level, &experience_difference, &rank, &grade);
   for (long rank_index = rank; rank_index < 14; ++rank_index) {
     if (g_network_configuration.skill_for_rank[rank_index] > skill_level)
       continue;
@@ -1047,7 +1047,7 @@ extern "C" long multiplayer_game_hopper_compute_skill_to_rank_up(long experience
   long experience_difference;
   long rank;
   long grade;
-  multiplayer_game_hopper_compute_experience_rank(experience_points, 0, skill_level, &experience_difference, &rank, &grade);
+  multiplayer_game_hopper_compute_experience_rank_and_grade(experience_points, 0, skill_level, &experience_difference, &rank, &grade);
   for (long rank_index = rank + 1; rank_index < 14; ++rank_index) {
     long threshold = configuration->skill_for_rank[rank_index];
     if (threshold > skill_level) {
@@ -1341,7 +1341,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             bool found_gold = false;
             for (long i = 0; i < 4; i++)
             {
-                if (g_online_cached_users[i].silver_or_gold)
+                if (g_online_cached_users[i].is_silver_or_gold_xbox_live)
                 {
                     found_gold = true;
                     break;
@@ -1355,7 +1355,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             bool all_signed_in = true;
             for (long i = 0; i < 4; i++)
             {
-                if (g_online_cached_users[i].signed_in != 0 && g_online_cached_users[i].online_enabled == 0)
+                if (g_online_cached_users[i].is_signed_in != 0 && g_online_cached_users[i].is_online_enabled == 0)
                 {
                     all_signed_in = false;
                     break;

@@ -7,14 +7,14 @@
 #include "tag_files/tag_types.h"
 #include "math/function_definitions.h"
 
-struct s_render_method_texture
+struct s_render_method_postprocess_texture
 {
-    s_tag_reference bitmap;
+    s_tag_reference bitmap_reference;
     unsigned short bitmap_index;
     unsigned char address_mode;
     unsigned char filter_mode;
     unsigned char extern_texture_mode;
-    unsigned char transform;
+    unsigned char texture_transform_constant_index;
     unsigned short texture_transform_overlay_index;
 };
 
@@ -27,7 +27,7 @@ struct s_render_method_animated_parameter
     c_function_definition function;
 };
 
-typedef char render_method_texture_size[(sizeof(s_render_method_texture) == 0x18) ? 1 : -1];
+typedef char render_method_texture_size[(sizeof(s_render_method_postprocess_texture) == 0x18) ? 1 : -1];
 typedef char render_method_animated_parameter_size[(sizeof(s_render_method_animated_parameter) == 0x24) ? 1 : -1];
 
 // The render method entry points, in the order of the shaders' ENTRY_POINT_* numbers (source\rasterizer\hlsl\entry.fx).
@@ -57,7 +57,7 @@ enum e_entry_point
 
 struct s_rm_constant_route { unsigned short register_index; unsigned char parameter_index, constant_index; };
 struct s_tag_block_index { unsigned short value; };
-struct s_rm_postprocess_pass { s_tag_block_index textures; s_tag_block_index vertex_constants; s_tag_block_index pixel_constants; };
+struct s_render_method_postprocess_pass { s_tag_block_index bitmaps; s_tag_block_index vertex_real_constants; s_tag_block_index pixel_real_constants; };
 
 struct s_render_method_postprocess_definition
 {
@@ -72,7 +72,7 @@ struct s_render_method_postprocess_definition
         _query_alpha_map,
         _query_pad
     };
-    __forceinline bool query_bitmap_reference(const s_render_method_texture **reference) const;
+    __forceinline bool query_bitmap_reference(const s_render_method_postprocess_texture **reference) const;
     bool sample_texture(e_runtime_queryable_property property, real_point2d point, long sampler, real_argb_color *color) const;
     bool query_texture_transform(e_runtime_queryable_property property, real_vector4d *transform, long *bitmap_index, long *mipmap) const;
     s_tag_reference m_template;
@@ -81,7 +81,7 @@ struct s_render_method_postprocess_definition
     s_tag_block m_int_constants;
     unsigned long m_bool_constants;
     s_tag_block m_entry_points;
-    c_typed_tag_block<s_rm_postprocess_pass> m_passes;
+    c_typed_tag_block<s_render_method_postprocess_pass> m_passes;
     c_typed_tag_block<s_rm_constant_route> m_routing_info;
     c_typed_tag_block<s_render_method_animated_parameter> m_overlays;
     long m_blend_mode;

@@ -1431,7 +1431,7 @@ extern "C" void player_select_actions_datasource_update_actions(c_player_select_
             in_ui_shell && online && silver_or_gold_live && target_silver_or_gold_live && !target_guest);
         datasource->add_action(_player_select_string_gamercard, online && silver_or_gold_live && target_silver_or_gold_live && !target_guest);
         datasource->add_action(_player_select_string_abdicate_leadership,
-            game_is_map_active() && !game_is_playback() && squad_leader && squad_player_valid && !target_local);
+            game_in_startup_phase() && !game_is_playback() && squad_leader && squad_player_valid && !target_local);
         datasource->add_action(_player_select_string_boot_from_squad,
             squad_leader && squad_player_valid && !target_local && user_interface_squad_is_booting_allowed());
         datasource->add_action(_player_select_string_add_friend,

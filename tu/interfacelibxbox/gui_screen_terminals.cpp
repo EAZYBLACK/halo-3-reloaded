@@ -195,7 +195,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
 {
     long string_list = -1;
     game_globals_storage *game_globals = tls_game_globals();
-    s_terminal_definition *definition = (s_terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
+    terminal_definition *definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
     long campaign_difficulty;
     if (game_globals->options.game_mode == 1)
         campaign_difficulty = game_globals->options.campaign_difficulty;
@@ -203,7 +203,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
         campaign_difficulty = 1;
     short difficulty = (short)campaign_difficulty;
     if (difficulty >= 0 && difficulty < 4)
-        string_list = definition->displays[difficulty].error_strings.index;
+        string_list = definition->settings[difficulty].error_strings.index;
 
     if (terminal->m_error_window_complete && string_list != -1)
     {
@@ -365,9 +365,9 @@ static __forceinline unsigned short gui_terminal_get_screen_state(long terminal_
     return gui_terminal_object_get(terminal_index)->screen_state;
 }
 
-static __forceinline s_terminal_definition *gui_terminal_definition_get(long definition_index)
+static __forceinline terminal_definition *gui_terminal_definition_get(long definition_index)
 {
-    return (s_terminal_definition *)tag_get('term', definition_index);
+    return (terminal_definition *)tag_get('term', definition_index);
 }
 
 // @rdata 0x820266e4
@@ -468,9 +468,9 @@ void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, flo
                 {
                     if (!terminal->m_played_untranslation)
                     {
-                        s_terminal_definition *definition = gui_terminal_definition_get(object->definition_index);
-                        if (definition->exit_sound.index != -1)
-                            gui_terminal_impulse_sound_new(definition->exit_sound.index, 1.0f);
+                        terminal_definition *definition = gui_terminal_definition_get(object->definition_index);
+                        if (definition->untranslation_sound.index != -1)
+                            gui_terminal_impulse_sound_new(definition->untranslation_sound.index, 1.0f);
                         terminal->m_played_untranslation = true;
                     }
                     float fade = (k_gui_screen_terminals_exit_fade_seconds - seconds_remaining) / 1.5f;
@@ -497,7 +497,7 @@ extern "C" bool gui_screen_terminal_test_screen_index(c_gui_screen_terminal *ter
         long state = terminal->m_state;
         if (string_index < k_gui_screen_terminals_string_counts[state]) {
             game_globals_storage *game_globals = tls_game_globals();
-            s_terminal_definition *definition = (s_terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
+            terminal_definition *definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
             long campaign_difficulty;
             if (game_globals->options.game_mode == 1) {
                 campaign_difficulty = game_globals->options.campaign_difficulty;
@@ -506,7 +506,7 @@ extern "C" bool gui_screen_terminal_test_screen_index(c_gui_screen_terminal *ter
             }
             short difficulty = (short)campaign_difficulty;
             if (difficulty >= 0 && difficulty < 4) {
-                terminal_difficulty_setting *entry = &definition->displays[difficulty];
+                terminal_difficulty_setting *entry = &definition->settings[difficulty];
                 long string_list;
                 switch (state) {
                 case 1:
@@ -535,7 +535,7 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
 {
     int result = 0;
     game_globals_storage *game_globals;
-    s_terminal_definition *definition;
+    terminal_definition *definition;
     long campaign_difficulty;
     short difficulty;
     terminal_difficulty_setting *entry;
@@ -554,7 +554,7 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         if (selected_index < 0) break;
         if (selected_index >= k_gui_screen_terminals_string_counts[terminal->m_state]) break;
         game_globals = tls_game_globals();
-        definition = (s_terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
+        definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
         if (game_globals->options.game_mode == 1) {
             campaign_difficulty = game_globals->options.campaign_difficulty;
         } else {
@@ -562,7 +562,7 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         }
         difficulty = (short)campaign_difficulty;
         if (difficulty < 0 || difficulty >= 4) break;
-        entry = &definition->displays[difficulty];
+        entry = &definition->settings[difficulty];
         switch (terminal->m_state) {
         case 1:
             string_list = entry->dummy_strings.index;
@@ -590,7 +590,7 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, text_id);
         if (child == 0) break;
         if (terminal->m_state == 3 || terminal->m_state == 1) {
-            long sound_index = definition->page_sound.index;
+            long sound_index = definition->translation_sound.index;
             if (sound_index != -1) {
                 unspatialized_impulse_sound_new(sound_index, 1.0f);
             }
@@ -644,7 +644,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     short i;
     terminal_difficulty_setting *display;
     game_globals_storage *game_globals;
-    s_terminal_definition *definition;
+    terminal_definition *definition;
     long campaign_difficulty;
     short difficulty;
     bool show_text;
@@ -663,7 +663,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     display = 0;
     game_globals = tls_game_globals();
     // match: 0x4adf20: in-place read holds objhdr in r8, globals in r11; object_get swaps to r10/r8, sinks lwz/cmpwi
-    definition = (s_terminal_definition *)global_tag_instances[
+    definition = (terminal_definition *)global_tag_instances[
         DATUM_INDEX_TO_ABSOLUTE_INDEX(((s_object_header *)object_header_data->data)[
             DATUM_INDEX_TO_ABSOLUTE_INDEX(terminal->m_terminal_index)].datum->definition_index)].definition;
     if (game_globals->options.game_mode == 1)
@@ -672,7 +672,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
         campaign_difficulty = 1;
     difficulty = (short)campaign_difficulty;
     if (difficulty >= 0 && difficulty < 4)
-        display = &definition->displays[difficulty];
+        display = &definition->settings[difficulty];
     terminal->m_state = state;
     terminal->m_screen_index = 0;
     terminal->m_state_timer = 0;

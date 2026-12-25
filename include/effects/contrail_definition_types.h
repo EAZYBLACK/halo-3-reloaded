@@ -54,7 +54,7 @@ public:
     s_tag_block gpu_functions;
     s_tag_block gpu_colors;
 };
-struct s_contrail_system_definition { long count; TAG_POINTER(c_contrail_definition) contrails; };
+struct c_contrail_system_definition { long contrails_count; TAG_POINTER(c_contrail_definition) contrails; };
 
 typedef char contrail_definition_size[(sizeof(void *) != 4 || sizeof(c_contrail_definition) == 620) ? 1 : -1];
 typedef char contrail_definition_states_offset[(sizeof(void *) != 4 || offsetof(c_contrail_definition, m_used_states) == 0x244) ? 1 : -1];

@@ -89,7 +89,7 @@ struct s_simulation_view_game_results_message
 {
     long establishment_identifier;
     long update_number;
-    s_game_results_incremental_update update;
+    s_game_results_incremental_update incremental_update;
 };
 
 #pragma pack(push, 1)
@@ -898,7 +898,7 @@ static __forceinline const char *simulation_view_game_state_get_buffer(
     if (offset >= 0 && offset < compressor->compressed_game_state_size) {
         if (offset + requested_size >= compressor->compressed_game_state_size)
             *size = compressor->compressed_game_state_size - offset;
-        buffer = (const char *)compressor->compressed_buffer + offset;
+        buffer = (const char *)compressor->compressed_game_state_buffer + offset;
     } else {
         *size = 0;
     }
@@ -1199,7 +1199,7 @@ void c_game_results_replicator::send_game_results_update()
 {
     s_simulation_view_game_results_message message;
     memset(&message, 0, sizeof(message));
-    if (game_results_calculate_incremental_update(&m_game_results_incremental, &message.update))
+    if (game_results_calculate_incremental_update(&m_game_results_incremental, &message.incremental_update))
     {
         if (!m_game_results_incremental.finalized)
         {

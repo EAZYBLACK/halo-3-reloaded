@@ -75,8 +75,8 @@ template<class T> struct entries {
     const T &operator[](long index) const { assert(index>=0 && index<used); return data[index]; }
 };
 struct s_text_value_pair { long integer_value; };
-struct s_object_property_definition { long property_name; entries<s_text_value_pair> allowed_values; };
-struct s_object_properties_tag_block_definition { entries<s_object_property_definition> property_values; } props;
+struct s_sandbox_property_allowed_values_block { long property_name; entries<s_text_value_pair> allowed_values; };
+struct s_object_properties_tag_block_definition { entries<s_sandbox_property_allowed_values_block> property_values; } props;
 auto get_sandbox_object_property_values() { return &props; }
 struct weapon_first_person_interface_definition {};
 struct interfaces { long count; weapon_first_person_interface_definition items[2]; };

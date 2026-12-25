@@ -87,7 +87,7 @@ static e_kbm_context input_abstraction_keyboard_context(unsigned *weapons, long 
     if (player != NONE && tls_player_data()) {
         *unit = player_get(player)->unit_index;
         *weapons = player_control_keyboard_context(*unit);
-        if (tls_game_engine_globals() && game_engine_sandbox_is_active())
+        if (tls_game_engine_globals() && game_engine_is_sandbox())
             return player_in_edit_mode(player) ? k_kbm_monitor : k_kbm_forge_player;
     }
     return (*weapons & (PORT_KBM_CONTEXT_SEAT | PORT_KBM_CONTEXT_SEAT_ARMED)) ? k_kbm_vehicle : k_kbm_gameplay;

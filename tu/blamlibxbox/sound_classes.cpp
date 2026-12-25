@@ -48,8 +48,8 @@ enum { k_sound_class_ducking_channel = 2, k_game_mode_multiplayer = 3 };
 
 const sound_class_definition *sound_class_get(short class_index)
 {
-  sound_globals_reference *reference = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
-  unsigned short tag_index = (unsigned short)reference->sound_classes.index;
+  s_sound_globals_definition *reference = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
+  unsigned short tag_index = (unsigned short)reference->sound_classes_reference.index;
   void *definition = global_tag_instances[tag_index].definition;
   return &((sound_classes *)definition)->classes[class_index];
 }
@@ -57,18 +57,18 @@ const sound_class_definition *sound_class_get(short class_index)
 // 0x1fae50
 extern "C" unsigned char sound_class_is_valid(unsigned int class_index)
 {
-    sound_globals_reference *holder = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
+    s_sound_globals_definition *holder = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
     bool valid;
     if (holder)
         valid = true;
     else
         valid = false;
-    valid = valid && holder->sound_classes.index != -1;
+    valid = valid && holder->sound_classes_reference.index != -1;
     valid = valid && class_index <= 53;
     valid = valid && *sound_class_names[class_index] != 0;
     if (valid)
     {
-        const sound_class_definition *entry = &TAG_GET('sncl', sound_classes, holder->sound_classes.index)->classes[class_index];
+        const sound_class_definition *entry = &TAG_GET('sncl', sound_classes, holder->sound_classes_reference.index)->classes[class_index];
         bool ok = entry->maximum_number_per_definition <= 16;
         ok = ok && entry->maximum_number_per_object <= 16;
         ok = ok && (entry->internal_flags & 1) != 0;

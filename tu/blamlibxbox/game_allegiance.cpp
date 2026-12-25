@@ -345,7 +345,7 @@ __declspec(thread) s_game_allegiance_globals *g_game_allegiance_globals;
 
 void __tls_set_g_player_training_globals_allocator(void *new_address)
 {
-    player_training_globals_set((s_player_training_entry_data *)new_address);
+    player_training_globals_set((s_player_training_user *)new_address);
 }
 
 

@@ -5,10 +5,10 @@
 #include "tag_files/tag_types.h"
 
 // The serialized response class is 192 bytes.
-struct s_damage_response_rumble_frequency
+struct s_damage_response_rumble_frequency_definition
 {
     float time_period_in_seconds;
-    c_function_definition function;
+    c_function_definition rumble_function;
 };
 struct s_damage_response_directional_flash_definition
 {
@@ -26,7 +26,7 @@ struct s_damage_response_class_definition
     s_damage_response_screen_flash_definition screen_flash;
     s_damage_response_motion_blur_definition motion_blur;
     s_damage_response_directional_flash_definition directional_flash;
-    s_damage_response_rumble_frequency rumble[2];
+    s_damage_response_rumble_frequency_definition rumble[2];
     s_damage_response_camera_impulse_definition camera_impulse;
     s_damage_response_camera_shake_definition camera_shake;
 };

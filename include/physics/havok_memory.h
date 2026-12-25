@@ -7,7 +7,7 @@ struct s_data_array;
 struct s_havok_memory_usage;
 
 bool havok_override_thread_memory_allocations(void);
-int havok_get_available_memory(void);
+int havok_available_memory_get(void);
 void havok_memory_initialize(void);
 void havok_memory_update_initialize(void);
 void havok_memory_garbage_collect(void);

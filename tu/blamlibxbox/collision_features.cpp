@@ -712,7 +712,7 @@ bool structure_bsp_surface_is_active(long structure_bsp_index, long surface_inde
     bool active = true;
     short seam_link_index = ((s_collision_surface *)collision->surfaces.address)[surface_index].material_index;
     if (seam_link_index != -1) {
-        short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[seam_link_index].seam_index;
+        short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[seam_link_index].seam_mapping_block_index;
         if (seam_index != -1 && collision_features_structure_seams_connected_structure_bsp_get(structure_bsp_index, seam_index) != -1)
             active = false;
     }

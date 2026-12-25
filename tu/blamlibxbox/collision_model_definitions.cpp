@@ -75,7 +75,7 @@ void collision_model_fixup(long collision_model_definition_index)
     collision_model_definition *definition = (collision_model_definition *)instances[datum_index_to_absolute_index(collision_model_definition_index)].definition;
     if ((definition->flags & 1) == 0) {
         for (int region_index = 0; region_index < definition->regions.count; region_index = region_index + 1) {
-            s_collision_model_region *region = &((s_collision_model_region *)definition->regions.address)[region_index];
+            collision_model_region *region = &((collision_model_region *)definition->regions.address)[region_index];
             for (int permutation_index = 0; permutation_index < region->permutations.count; permutation_index = permutation_index + 1) {
                 collision_model_permutation *permutation = &((collision_model_permutation *)region->permutations.address)[permutation_index];
 #ifdef HALO3_64BIT
@@ -84,7 +84,7 @@ void collision_model_fixup(long collision_model_definition_index)
                 for (int physics_index = 0; physics_index < permutation->bsp_physics.count; physics_index = physics_index + 1) {
                     s_collision_bsp_physics_definition *physics = (s_collision_bsp_physics_definition *)permutation->bsp_physics.address;
                     if (permutation->mopp_codes.count > 0) {
-                        s_collision_model_bsp *bsps = (s_collision_model_bsp *)permutation->bsps.address;
+                        collision_model_bsp *bsps = (collision_model_bsp *)permutation->bsps.address;
                         collision_bsp_physics_fixup((s_collision_bsp_physics_definition *)&physics[physics_index],
                             physics_index, &permutation->mopp_codes,
                             &bsps[physics_index].bsp);

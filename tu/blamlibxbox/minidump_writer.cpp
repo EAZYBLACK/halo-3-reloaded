@@ -43,7 +43,7 @@ struct s_minidump_writer
     long byte_swap;
     void (*progress)(float percent);
     s_minidump_entry entries[8];
-    s_minidump_memory_range memory_ranges[64];
+    s_secure_memory_region memory_ranges[64];
     unsigned long entry_count;
     unsigned long context_rva;
     unsigned long memory_range_count;
@@ -158,7 +158,7 @@ extern "C" bool minidump_writer_write_thread_list_stream(s_minidump_writer *writ
     return result;
 }
 
-static __forceinline bool minidump_writer_add_memory_range(s_minidump_writer *writer, const s_minidump_memory_range *range)
+static __forceinline bool minidump_writer_add_memory_range(s_minidump_writer *writer, const s_secure_memory_region *range)
 {
     bool result = false;
     if (writer->memory_range_count < 64)
@@ -191,7 +191,7 @@ extern "C" bool minidump_writer_write_thread_information(s_minidump_writer *writ
             thread->stack_data_size = thread->stack.size;
             if (writer->stream_format == 0)
             {
-                s_minidump_memory_range range;
+                s_secure_memory_region range;
                 range.base = thread->stack.base;
                 range.size = thread->stack.size;
                 result = result && minidump_writer_add_memory_range(writer, &range);

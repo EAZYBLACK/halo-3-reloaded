@@ -208,7 +208,7 @@ static __forceinline wchar_t *online_session_search_xenon_ustrncpy(wchar_t *dest
     return dest;
 }
 
-extern "C" bool online_session_build_search_result_from_results_buffer(const void *results_buffer, s_online_search_results *results_out)
+extern "C" bool online_session_build_search_result_from_results_buffer(const void *results_buffer, s_online_session_search_results *results_out)
 {
 #ifdef HALO3_64BIT
     if (online_session_search_globals.session_search_overlapped_task &&
@@ -220,13 +220,13 @@ extern "C" bool online_session_build_search_result_from_results_buffer(const voi
 #endif
     bool success = false;
     const XSESSION_SEARCHRESULT_HEADER *input = (const XSESSION_SEARCHRESULT_HEADER *)results_buffer;
-    results_out->count = input->dwSearchResults;
-    if (results_out->count <= 50)
+    results_out->result_count = input->dwSearchResults;
+    if (results_out->result_count <= 50)
     {
         for (long index = 0; index < input->dwSearchResults; ++index)
         {
             const XSESSION_SEARCHRESULT *entry = &input->pResults[index];
-            s_online_search_result *output = &results_out->entries[index];
+            s_online_session_search_result *output = &results_out->entries[index];
             memcpy(&output->info, &entry->info, sizeof(XSESSION_INFO));
             output->public_open = entry->dwOpenPublicSlots;
             output->private_open = entry->dwOpenPrivateSlots;
@@ -250,8 +250,8 @@ extern "C" bool online_session_build_search_result_from_results_buffer(const voi
                 dst->value = src->value;
                 if (property_id == 2)
                 {
-                    online_session_search_xenon_ustrncpy(output->name, dst->value.string.pwszData, 32);
-                    dst->value.string.pwszData = output->name;
+                    online_session_search_xenon_ustrncpy(output->session_name, dst->value.string.pwszData, 32);
+                    dst->value.string.pwszData = output->session_name;
                 }
             }
         }

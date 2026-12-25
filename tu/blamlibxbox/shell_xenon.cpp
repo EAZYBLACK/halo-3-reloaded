@@ -196,11 +196,11 @@ int main(void)
     physical_memory_globals.current_stage = 0;
     physical_memory_globals.begin = 0x05470000;
     physical_memory_globals.end = 0x1fc00000;
-    physical_memory_globals.stages[0].begin = 0x05470000;
-    physical_memory_globals.stages[0].end = 0x1fc00000;
+    physical_memory_globals.stages[0].low_address = 0x05470000;
+    physical_memory_globals.stages[0].high_address = 0x1fc00000;
     physical_memory_globals.stages[0].next_available_zero_allocation = (char *)1;
     physical_memory_globals.stages[0].allocation_count = 0;
-    physical_memory_globals.stages[0].fixed_allocation_count = 0;
+    physical_memory_globals.stages[0].fixed_address_allocation_count = 0;
     XSetFileCacheSize(0x40000);
     long next_stage = physical_memory_globals.current_stage + 1;
     physical_memory_globals.stages[next_stage] = physical_memory_globals.stages[physical_memory_globals.current_stage];

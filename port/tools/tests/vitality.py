@@ -69,7 +69,7 @@ def declarations():
     content += block("include/objects/object_types.h", "struct s_damage_owner {", "typedef char obj_types_size_object_id")
     content += block("include/objects/damage_data.h", "class c_aoe_damage_batchifier;", "typedef char damage_data_size")
     content += block("include/objects/damage_aftermath_types.h", "struct s_damage_aftermath_result_data", "#endif")
-    content += block("include/models/model_damage_info.h", "struct s_damage_object_section_state {",
+    content += block("include/models/model_damage_info.h", "struct object_damage_section {",
                      "typedef char instantaneous_damage_response_size")
     content += block("tu/blamlibxbox/game_engine_player_traits.cpp", "static const float k_damage_resistance_default",
                      "float c_player_trait_shield_vitality::get_damage_resistance_percentage() const")

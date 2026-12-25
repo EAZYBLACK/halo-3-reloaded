@@ -552,19 +552,19 @@ extern "C" long geometry_sampler_sample_one_air_probe(const real_point3d *sample
             lighting_sample->valid = true;
             lighting_sample->position = *sample_point;
             lighting_sample->radius = 10.0f;
-            const s_lightmap_airprobe *probes = (const s_lightmap_airprobe *)lightmap->airprobes.address;
-            const s_lightmap_airprobe *probe = &probes[air_probe_index];
-            lighting_sample->key_color.i = half_to_real(probe->lightprobe.dominant_light_direction[0]);
-            lighting_sample->key_color.j = half_to_real(probe->lightprobe.dominant_light_direction[1]);
-            lighting_sample->key_color.k = half_to_real(probe->lightprobe.dominant_light_direction[2]);
-            lighting_sample->fill_color.i = half_to_real(probe->lightprobe.dominant_light_intensity[0]);
-            lighting_sample->fill_color.j = half_to_real(probe->lightprobe.dominant_light_intensity[1]);
-            lighting_sample->fill_color.k = half_to_real(probe->lightprobe.dominant_light_intensity[2]);
+            const s_scenario_lightmap_airprobe *probes = (const s_scenario_lightmap_airprobe *)lightmap->airprobes.address;
+            const s_scenario_lightmap_airprobe *probe = &probes[air_probe_index];
+            lighting_sample->key_color.i = half_to_real(probe->probe.dominant_light_direction[0]);
+            lighting_sample->key_color.j = half_to_real(probe->probe.dominant_light_direction[1]);
+            lighting_sample->key_color.k = half_to_real(probe->probe.dominant_light_direction[2]);
+            lighting_sample->fill_color.i = half_to_real(probe->probe.dominant_light_intensity[0]);
+            lighting_sample->fill_color.j = half_to_real(probe->probe.dominant_light_intensity[1]);
+            lighting_sample->fill_color.k = half_to_real(probe->probe.dominant_light_intensity[2]);
             for (long i = 0; i < 9; ++i)
             {
-                lighting_sample->coefficients[0][i] = half_to_real(probe->lightprobe.channel_coefficients[0][i]);
-                lighting_sample->coefficients[1][i] = half_to_real(probe->lightprobe.channel_coefficients[1][i]);
-                lighting_sample->coefficients[2][i] = half_to_real(probe->lightprobe.channel_coefficients[2][i]);
+                lighting_sample->coefficients[0][i] = half_to_real(probe->probe.channel_coefficients[0][i]);
+                lighting_sample->coefficients[1][i] = half_to_real(probe->probe.channel_coefficients[1][i]);
+                lighting_sample->coefficients[2][i] = half_to_real(probe->probe.channel_coefficients[2][i]);
             }
             status = 0;
         }
@@ -585,8 +585,8 @@ static __forceinline float geometry_sampling_integer_power(float base, unsigned 
     }
     return result;
 }
-// @address 0x16f758 geometry_sampling_decode_packed_vector
-extern "C" real_vector3d *geometry_sampling_decode_packed_vector(unsigned long packed, real_vector3d *result, long)
+// @address 0x16f758 pixel32_RGBE_to_real_rgb_color
+extern "C" real_vector3d *pixel32_RGBE_to_real_rgb_color(unsigned long packed, real_vector3d *result, long)
 {
     float range = geometry_sampling_integer_power(2.0f, 2);
     float exponent_range = 127.0f / range;
@@ -795,7 +795,7 @@ extern "C" void geometry_sampler_geometry_test_triangle(const real_point3d *coll
         {
             const unsigned long *data = vertex_data[vertex];
             for (long i = 0; i < count; i++)
-                geometry_sampling_decode_packed_vector(geometry_sampling_swizzle_rgbe(data[i]), &unpacked[vertex][i], 1);
+                pixel32_RGBE_to_real_rgb_color(geometry_sampling_swizzle_rgbe(data[i]), &unpacked[vertex][i], 1);
         }
         test_result.dominant_light_direction.k = shade_scalar(unpacked[0][0].k, unpacked[1][0].k, unpacked[2][0].k, bs, bt);
         test_result.dominant_light_direction.j = shade_scalar(unpacked[0][0].j, unpacked[1][0].j, unpacked[2][0].j, bs, bt);

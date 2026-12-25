@@ -169,8 +169,8 @@ static __forceinline const c_contrail_definition *contrail_get_definition(const 
     const c_contrail_location *location = c_contrail_location::get(contrail->m_parent_location_index);
     const char *system_data = g_contrail_system_data->data;
     const c_contrail_system *system = (const c_contrail_system *)(system_data + (unsigned short)location->m_parent_system_index * sizeof(c_contrail_system));
-    const s_contrail_system_definition *definition =
-        (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
+    const c_contrail_system_definition *definition =
+        (const c_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
     return &definition->contrails[contrail->m_definition_block_index];
 }
 
@@ -406,10 +406,10 @@ long c_contrail_location::create(unsigned char priority, long parent_index, cons
         location->origin = matrix->position;
         location->velocity = *global_zero_vector3d;
         const c_contrail_system *system = c_contrail_system::get(parent_index);
-        const s_contrail_system_definition *definition =
-            (const s_contrail_system_definition *)tag_get(0, system->definition_index);
+        const c_contrail_system_definition *definition =
+            (const c_contrail_system_definition *)tag_get(0, system->definition_index);
         c_contrail *previous = 0;
-        for (long i = 0; i < definition->count; ++i) {
+        for (long i = 0; i < definition->contrails_count; ++i) {
             long index = c_contrail::create(priority, result, i, random_seed);
             if (index != -1) {
                 if (previous) previous->m_next_sibling_index = index;
@@ -903,8 +903,8 @@ static __forceinline const c_contrail_definition *contrails_profile_definition_g
     const c_contrail_location *location = contrails_profile_location_get(contrail->m_parent_location_index);
     const char *system_data = g_contrail_system_data->data;
     const c_contrail_system *system = (const c_contrail_system *)(system_data + (unsigned short)location->m_parent_system_index * sizeof(c_contrail_system));
-    const s_contrail_system_definition *definition =
-        (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
+    const c_contrail_system_definition *definition =
+        (const c_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
     return &definition->contrails[contrail->m_definition_block_index];
 }
 // @rdata 0x8202496c
@@ -954,8 +954,8 @@ void c_contrail::pulse(float delta_time, bool force_profile, c_contrail_states *
     direction.vector.j = location_y-previous_profile_position.y;
     direction.vector.k = location_z-previous_profile_position.z;
     const c_contrail_system *system = (const c_contrail_system *)(system_data + (unsigned short)parent_system_index * sizeof(c_contrail_system));
-    const s_contrail_system_definition *system_definition =
-        (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
+    const c_contrail_system_definition *system_definition =
+        (const c_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
     const c_contrail_definition *definition = &system_definition->contrails[local_definition_index];
     float length = normalize3d(&direction.vector);
     if ((bool)((flags >> 1) & 1) && length <= k_contrail_profile_epsilon)
@@ -986,8 +986,8 @@ void c_contrail::pulse(float delta_time, bool force_profile, c_contrail_states *
 __forceinline void c_contrail::submit() const
 {
     const c_contrail_system *system = c_contrail_system::get(c_contrail_location::get(m_parent_location_index)->m_parent_system_index);
-    const s_contrail_system_definition *definition =
-        (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
+    const c_contrail_system_definition *definition =
+        (const c_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
     const c_contrail_definition *contrail_definition = &definition->contrails[m_definition_block_index];
     c_transparency_renderer::add_element(&c_contrail_location::get(m_parent_location_index)->matrix.position, 0, 0.0f,
         (e_transparent_sort_layer)contrail_definition->sort_layer, render_callback, this, -1, 0.0f);
@@ -1021,8 +1021,8 @@ void c_contrail::initialize_profile(c_contrail_profile *contrail_profile, c_cont
 
     const c_contrail_location *location = datum_get<c_contrail_location>(g_contrail_location_data, m_parent_location_index);
     const c_contrail_system *system = datum_get<c_contrail_system>(g_contrail_system_data, location->m_parent_system_index);
-    const s_contrail_system_definition *system_definition =
-        (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
+    const c_contrail_system_definition *system_definition =
+        (const c_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
     const c_contrail_definition *definition = &system_definition->contrails[m_definition_block_index];
 
     contrail_states->m_contrail_profile = contrail_profile;

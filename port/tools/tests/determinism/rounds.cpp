@@ -60,7 +60,7 @@ struct c_player_in_game_iterator {
 };
 struct c_game_statborg { bool m_track_stats; };
 static c_game_statborg *game_engine_get_statborg() { return nullptr; }
-static void game_statborg_start_stats(c_game_statborg *) {}
+static void game_statborg_stats_start(c_game_statborg *) {}
 struct s_game_engine_event_data {
     long event_type, event_quantity, event, event_identifier, audience_player_index, cause_player_index, cause_team_index;
     long effect_player_index, effect_team_index, territory_index;

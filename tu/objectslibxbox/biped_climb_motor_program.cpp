@@ -44,9 +44,9 @@
 
 // The climb program's state in the biped's motor program block (unit.motor_state). biped_climb_update hands
 // facing_direction, movement_vector and snap_facing to biped_update_desired_facing.
-struct biped_climb_motor_state : c_motor_program_state
+struct c_biped_climb_state : c_motor_program_state
 {
-    short climb_flags;
+    short flags;
     short facing_direction;
     signed char state;                 // 0 standing or turning, 1 moving, 2 anything else
     signed char airborne_ticks;
@@ -54,13 +54,13 @@ struct biped_climb_motor_state : c_motor_program_state
     bool snap_facing;
 };
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char biped_climb_motor_state_vector_offset[((unsigned long)&((biped_climb_motor_state *)0)->movement_vector == 0x10) ? 1 : -1];
-typedef char biped_climb_motor_state_snap_offset[((unsigned long)&((biped_climb_motor_state *)0)->snap_facing == 0x1c) ? 1 : -1];
+typedef char biped_climb_motor_state_vector_offset[((unsigned long)&((c_biped_climb_state *)0)->movement_vector == 0x10) ? 1 : -1];
+typedef char biped_climb_motor_state_snap_offset[((unsigned long)&((c_biped_climb_state *)0)->snap_facing == 0x1c) ? 1 : -1];
 #endif
 
-static __forceinline biped_climb_motor_state *biped_climb_motor_state_get(biped_datum *biped)
+static __forceinline c_biped_climb_state *biped_climb_motor_state_get(biped_datum *biped)
 {
-    return (biped_climb_motor_state *)((char *)biped + biped->unit.motor_offset);
+    return (c_biped_climb_state *)((char *)biped + biped->unit.motor_offset);
 }
 
 // @address 0x3a2020 ?biped_climb_default_event@@YA_NJPAVc_motor_task@@W4e_motor_event@@@Z
@@ -68,7 +68,7 @@ bool biped_climb_default_event(long biped_index, c_motor_task *motor_task, e_mot
 {
     bool result = false;
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, NONE);
-    biped_climb_motor_state *motor_state = biped_climb_motor_state_get(biped);
+    c_biped_climb_state *motor_state = biped_climb_motor_state_get(biped);
     if (event_type == _motor_event_started_animation && motor_state->snap_facing != 0) result = true;
     return result;
 }
@@ -107,9 +107,9 @@ void biped_climb_get_state_animation_from_physics(long biped_index,
 bool biped_climb_activate(long biped_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
-    biped_climb_motor_state *climb_state = (biped_climb_motor_state *)object_header_block_get(object_get(biped_index), &biped->unit.motor_state);
+    c_biped_climb_state *climb_state = (c_biped_climb_state *)object_header_block_get(object_get(biped_index), &biped->unit.motor_state);
 
-    climb_state->climb_flags = 0;
+    climb_state->flags = 0;
     climb_state->generic_flags = 0;
     climb_state->state = 0;
     climb_state->airborne_ticks = 0;
@@ -156,7 +156,7 @@ bool biped_climb_update_turning(long biped_index, s_animation_control_data *anim
     int _salloc_pad0 = 0; int _salloc_pad1 = 0; int _salloc_pad2 = 0;
     bool result = false;
     biped_datum *unit = biped_climb_biped_get(biped_index);
-    biped_climb_motor_state *motor_state = biped_climb_motor_state_get(unit);
+    c_biped_climb_state *motor_state = biped_climb_motor_state_get(unit);
     c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
     biped_definition *definition = TAG_GET('bipd', biped_definition, unit->object.definition_index);
     unsigned char action = unit->biped.physics.m_mode;
@@ -239,7 +239,7 @@ e_motor_program biped_climb_move(long biped_index, c_motor_request *new_program_
         }
         else
         {
-            biped_climb_motor_state *motor_state = biped_climb_motor_state_get(unit);
+            c_biped_climb_state *motor_state = biped_climb_motor_state_get(unit);
             if (motor_state->airborne_ticks > biped_climb_game_seconds_to_ticks_round(0.25f))
                 result = _motor_program_airborne;
         }
@@ -255,7 +255,7 @@ bool biped_climb_update(long object_index, s_animation_control_data *)
     const unsigned long &absolute_index = object_index & 0xffff;
     biped_datum *unit = (biped_datum *)((s_object_header *)tls_object_header_data()->data)[absolute_index].datum;
     c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-    biped_climb_motor_state *state = biped_climb_motor_state_get(unit);
+    c_biped_climb_state *state = biped_climb_motor_state_get(unit);
     bool result = false;
     // match: 0x3a2618: zero-bit rotate preserves 32-bit GPR value
     const long &no_task = _rotl(0, 0);
@@ -370,7 +370,7 @@ extern "C" e_motor_result climbing_ping_task_submit(long biped_index, const c_mo
             real_orientation *orientation = (real_orientation *)((char *)object + object->original_node_orientations.offset);
             real_matrix4x3 inverse_matrix;
             matrix4x3_inverse(&matrix, &inverse_matrix);
-            matrix4x3_compute_product(&inverse_matrix, &original_matrix, &matrix);
+            matrix4x3_multiply(&inverse_matrix, &original_matrix, &matrix);
             real_quaternion rotation;
             matrix3x3_rotation_to_quaternion(&matrix.rotation, &rotation);
             orientation->translation = matrix.position;

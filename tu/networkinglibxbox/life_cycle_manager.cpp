@@ -506,7 +506,7 @@ void c_life_cycle_state_handler::build_player_options(const s_network_session_pl
     memcpy(&player_options->configuration_data, &player->player_data, sizeof(player_options->configuration_data));
     if (modify_skill_update_weight)
     {
-        s_player_matchmaking_properties *properties = &player_options->configuration_data.host.matchmaking;
+        s_calculated_player_hopper_statistics *properties = &player_options->configuration_data.host.matchmaking;
         properties->skill_update_weight = multiplayer_game_hopper_compute_quality_adjusted_skill_update_weight(properties->skill_update_weight, game_quality);
         properties->skill_update_weight = min(max(properties->skill_update_weight * player->player_data.client.repeated_play_coefficient / 100, 1), 100);
     }
@@ -817,7 +817,7 @@ extern "C" void life_cycle_state_handler_update_main_menu_precaching(void)
     if (active && globals->options.game_mode == 2 && globals->game_finished != 0) {
         internal_critical_section_enter(22);
         path[0] = 0;
-        strncpy(path, g_level_globals.default_map.scenario_file, 128);
+        strncpy(path, g_level_globals.main_menu.scenario_file, 128);
         path[127] = 0;
         internal_critical_section_leave(22);
         main_load_map_with_insertion_point(-1, path, 1);

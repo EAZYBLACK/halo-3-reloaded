@@ -51,10 +51,10 @@ struct s_animation_event_data;
 
 typedef char machine_datum_flags_offset[(offsetof(_machine_datum, machine_flags) == 0x228) ? 1 : -1];
 typedef char machine_datum_pathfinding_offset[(offsetof(_machine_datum, door_machine_first_portal_index) == 0x232) ? 1 : -1];
-typedef char machine_definition_policy_offset[(offsetof(s_machine_definition, pathfinding_policy) == 0x1a4) ? 1 : -1];
+typedef char machine_definition_policy_offset[(offsetof(machine_definition, pathfinding_policy) == 0x1a4) ? 1 : -1];
 namespace
 {
-    static __forceinline bool machine_definition_flag_test(const s_machine_definition *definition, long bit)
+    static __forceinline bool machine_definition_flag_test(const machine_definition *definition, long bit)
     {
         bool result = (bool)((definition->flags >> bit) & 1);
         return result;
@@ -72,7 +72,7 @@ namespace
             &TAG_BLOCK_GET_ELEMENT(
                 &TAG_BLOCK_GET_ELEMENT(&global_scenario->zone_set_pvs,
                     TAG_BLOCK_GET_ELEMENT(&global_scenario->zone_sets, zone_set_index, s_scenario_zone_set)->zone_set_pvs_index,
-                    s_scenario_zone_set_visibility)->machine_door_mappings,
+                    s_scenario_zone_set_pvs)->structure_portal_device_mapping_block,
                 bsp_index, s_scenario_bsp_machine_door_mapping)->machine_door_portal_references,
             portal_index, short) &
                                    1023) |
@@ -110,7 +110,7 @@ namespace
         {
             long quantized_occlusion = quantize_real(occlusion, 0.0f, 1.0f, 16, false, false);
             long occlusion_index = game_sound_compute_group_item_offset(bsp_index, door_index);
-            g_game_sound_globals->occlusion[occlusion_index] = (unsigned short)quantized_occlusion;
+            g_game_sound_globals->portal_occlusions[occlusion_index] = (unsigned short)quantized_occlusion;
         }
     }
 }
@@ -128,7 +128,7 @@ bool device_update(long device_index)
 {
     bool result = false;
     _machine_datum *machine = (_machine_datum *)object_get_and_verify_type(device_index, 128);
-    const s_machine_definition *definition = (const s_machine_definition *)tag_get('mach', machine->definition_index);
+    const machine_definition *definition = (const machine_definition *)tag_get('mach', machine->definition_index);
     c_animation_manager *manager = 0;
     if (object_has_animation_manager(device_index))
         manager = (c_animation_manager *)object_header_block_get(machine, &machine->animation);
@@ -171,9 +171,9 @@ bool device_update(long device_index)
             float power = machine->power;
             float inverse_power = one - power;
             float acceleration = definition->depowered_position_acceleration_time * inverse_power
-                + definition->position_acceleration_time * power;
+                + definition->powered_position_acceleration_time * power;
             float maximum_velocity = definition->depowered_position_transition_time * inverse_power
-                + definition->position_transition_time * power;
+                + definition->powered_position_transition_time * power;
             bool opening = machine->position_velocity > zero;
             if (acceleration > zero && maximum_velocity > zero)
                 machine->device_flags |= 0x100;
@@ -187,17 +187,17 @@ bool device_update(long device_index)
                 float previous_position = machine->position;
                 if (fabsf(old_velocity) > maximum_velocity)
                     machine->position_velocity = opening ? maximum_velocity : -maximum_velocity;
-                if (real_update_smooth_value(&machine->position, &machine->position_velocity, group->desired_value,
+                if (accelerate_to_position(&machine->position, &machine->position_velocity, group->desired_value,
                         tls_game_time_globals()->tick_length, acceleration, maximum_velocity, zero, one,
-                        (definition->device_flags & 1) != 0))
+                        (definition->flags & 1) != 0))
                 {
-                    device_effect_new(device_index, opening ? definition->opened.index : definition->closed.index);
+                    device_effect_new(device_index, opening ? definition->positive_stop_effect.index : definition->negative_stop_effect.index);
                 }
                 else
                 {
                     if (machine->position_velocity != zero && old_velocity * machine->position_velocity <= zero)
                         device_effect_new(device_index, machine->position_velocity > old_velocity
-                            ? definition->open_up.index : definition->close_down.index);
+                            ? definition->positive_start_effect.index : definition->negative_start_effect.index);
                 }
                 if (previous_position != machine->position || (machine->device_flags & 0x80) != 0)
                 {
@@ -251,7 +251,7 @@ bool device_update(long device_index)
                 machine->power_and_overlay_track_channel.set_frame_position_from_playback_ratio(machine->power);
 
             float previous_power = machine->power;
-            real_update_smooth_value(&machine->power, &machine->power_velocity, group->desired_value,
+            accelerate_to_position(&machine->power, &machine->power_velocity, group->desired_value,
                 tls_game_time_globals()->tick_length, definition->power_acceleration_time, definition->power_transition_time,
                 zero, one, false);
             if (previous_power != machine->power)
@@ -308,8 +308,8 @@ void machine_place(long machine_index, s_scenario_machine *scenario_machine)
     case 0:
         if (definition_index != -1)
         {
-            const s_machine_definition *definition =
-                (const s_machine_definition *)tag_get('mach', definition_index);
+            const machine_definition *definition =
+                (const machine_definition *)tag_get('mach', definition_index);
             switch (definition->pathfinding_policy)
             {
             case 0:
@@ -361,8 +361,8 @@ bool machine_new(long machine_index, object_placement_data *placement, bool *out
 {
     _machine_datum *machine =
         (_machine_datum *)object_get_and_verify_type(machine_index, 128);
-    const s_machine_definition *definition =
-        (const s_machine_definition *)tag_get('mach', machine->definition_index);
+    const machine_definition *definition =
+        (const machine_definition *)tag_get('mach', machine->definition_index);
     machine->object_flag_bits().set(_object_static_lighting_recompute_bit, machine_definition_flag_test(definition, 2));
     machine->object_flag_bits().set(_object_static_lighting_raycast_sideways_bit, machine_definition_flag_test(definition, 2));
     machine->door_machine_first_portal_index = -1;

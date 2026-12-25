@@ -127,7 +127,7 @@ void collision_materials_extant_flags_initialize(long scenario_tag_index, c_stat
         (structure_bsp *)tag_get(0, ((scenario_structure_bsp_reference *)scenario_data->structure_bsp_references.address)[structure_bsp_index].structure_bsp.index);
     flags->clear();
     for (long index = 0; index < bsp->collision_materials.count; ++index) {
-        short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[index].seam_index;
+        short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[index].seam_mapping_block_index;
         if (seam_index != -1 && (active_seam_flags[seam_index >> 5] & (1 << (seam_index & 31))) != 0)
             flags->set(index, false);
         else
@@ -260,7 +260,7 @@ extern "C" bool structure_seams_connected_edge_get(long structure_bsp_index, lon
     bool result = false;
     collision_edge *edge = &((collision_edge *)resources->collision_bsp->edges.address)[edge_index];
     if (edge->surface_indices[0] != -1 && edge->surface_indices[1] != -1) {
-        s_structure_seam_edge_mapping *edge_mapping = &bsp->structure_edge_to_seam_edge_mapping[edge_index];
+        s_structure_edge_to_seam_edge_mapping *edge_mapping = &bsp->structure_edge_to_seam_edge_mapping[edge_index];
         short seam_index = edge_mapping->seam_index;
         if (seam_index != -1) {
             s_seam_mapping *mapping = &g_structure_seam_globals->seam_mappings[seam_index];

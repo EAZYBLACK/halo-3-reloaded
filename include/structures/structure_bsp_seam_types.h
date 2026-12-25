@@ -17,7 +17,7 @@ struct s_structure_seam
     c_typed_tag_block<s_structure_seam_cluster_mapping> final_geometry;
 };
 
-struct s_structure_seam_edge_mapping
+struct s_structure_edge_to_seam_edge_mapping
 {
     short seam_index;
     short seam_edge_index;
@@ -25,6 +25,6 @@ struct s_structure_seam_edge_mapping
 
 typedef char s_structure_seam_cluster_mapping_size[(sizeof(s_structure_seam_cluster_mapping) == 0x10) ? 1 : -1];
 typedef char s_structure_seam_size[(sizeof(s_structure_seam) == 0x28) ? 1 : -1];
-typedef char s_structure_seam_edge_mapping_size[(sizeof(s_structure_seam_edge_mapping) == 4) ? 1 : -1];
+typedef char s_structure_seam_edge_mapping_size[(sizeof(s_structure_edge_to_seam_edge_mapping) == 4) ? 1 : -1];
 
 #endif // STRUCTURES_STRUCTURE_BSP_SEAM_TYPES_H

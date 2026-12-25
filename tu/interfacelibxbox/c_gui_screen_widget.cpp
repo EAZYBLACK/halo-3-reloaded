@@ -391,7 +391,7 @@ bool c_gui_screen_widget::process_message(const c_message *message)
         const c_controller_input_message *input_message = (const c_controller_input_message *)message;
         bool handled = handle_controller_input_message(input_message);
         if (handled)
-            window_manager_play_input_sound(m_definition.sound_override_reference_index, input_message->get_event_type(), input_message->get_component());
+            window_manager_play_controller_sound(m_definition.sound_override_reference_index, input_message->get_event_type(), input_message->get_component());
         result = handled;
     }
     return result;

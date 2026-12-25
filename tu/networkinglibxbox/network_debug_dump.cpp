@@ -11,7 +11,7 @@
 #include "memory/static_arrays.h"
 #include "networking/network_debug_dump.h"
 #include <stdio.h>
-// @address 0x3be810 network_debug_dump_initialize_system_name
+// @address 0x3be810 fix_system_name_if_needed
 // @address 0x3bef80 ?compute_task_file_upload_signatures@@YAXPAUs_netdebug_upload_task@@@Z
 // @address 0x3bf710 ?print@?$c_static_string@$0CB@@@QAAPBDPBDZZ
 // @address 0x3bf778 ?append@?$c_static_string@$0EB@@@QAAPBDPBD@Z
@@ -45,7 +45,7 @@ extern "C" {
 s_netdebug_globals g_netdebug_globals;
 }
 
-extern "C" void network_debug_dump_initialize_system_name(void)
+extern "C" void fix_system_name_if_needed(void)
 {
     if (strncmp(g_netdebug_globals.system_name, "unknown_system", 160) == 0)
     {

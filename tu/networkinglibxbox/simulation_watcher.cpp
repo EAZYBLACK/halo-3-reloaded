@@ -86,7 +86,7 @@ static __forceinline bool watcher_network_initialized() { return network_globals
 static __forceinline bool watcher_get_observer(c_network_observer **observer)
 {
     bool result = false;
-    const s_life_cycle_globals *globals = network_life_cycle_globals_get();
+    const s_network_life_cycle_globals *globals = network_life_cycle_globals_get();
     if (globals->initialized)
     {
         *observer = globals->manager.m_observer;
@@ -97,7 +97,7 @@ static __forceinline bool watcher_get_observer(c_network_observer **observer)
 static __forceinline bool watcher_network_life_cycle_game_is_in_progress()
 {
     bool result = false;
-    const s_life_cycle_globals *globals = network_life_cycle_globals_get();
+    const s_network_life_cycle_globals *globals = network_life_cycle_globals_get();
     if (globals->initialized)
     {
         long state = globals->manager.get_current_state();
@@ -185,7 +185,7 @@ void c_simulation_watcher::setup_connection()
     {
         c_network_session *session = 0;
         if (watcher_network_initialized() &&
-            (network_life_cycle_in_group_session(&session) || network_life_cycle_try_and_get_squad_session(&session)) &&
+            (network_life_cycle_in_group_session(&session) || network_life_cycle_in_squad_session(&session)) &&
             session->get_session_membership_unsafe() != 0)
             m_session = session;
     }

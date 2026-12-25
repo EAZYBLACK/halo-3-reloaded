@@ -661,8 +661,8 @@ extern "C" void equipment_definition_handle_pickup(long player_index, long equip
     player_datum *player = datum_get<player_datum>(player_data, player_index);
     long unit_index = player->unit_index;
     if (unit_index != -1) {
-        const s_equipment_definition *definition =
-            (const s_equipment_definition *)tag_get(0, (unsigned long)equipment_definition_index);
+        const equipment_definition *definition =
+            (const equipment_definition *)tag_get(0, (unsigned long)equipment_definition_index);
         if (definition->pickup_sound.index != -1) {
             s_projectile_sound_data data;
             unit_get_body_position(unit_index, &data.sound.position);
@@ -857,7 +857,7 @@ void projectile_attach(long projectile_index, long parent_index, short parent_no
     projectile->flags.set(_projectile_attached_bit, true);
     object_set_at_rest(projectile_index, true);
     if (parent_index != -1) {
-        object_attach_to_node_with_type(parent_index, projectile_index, parent_node_index);
+        object_attach_to_node(parent_index, projectile_index, parent_node_index);
         real_matrix4x3 world_matrix;
         real_matrix4x3 *node_matrix;
         if (parent_node_index == -1) {
@@ -3079,7 +3079,7 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
             object_get_origin(projectile_index, &origin);
             const weapon_definition *effect_definition = (const weapon_definition *)tag_get(0, object->definition_index);
             for (long index = 0; index < effect_definition->barrel_count; ++index)
-                effect_set_location_vector(object->barrels[index].effect_index, (const real_vector3d *)&origin);
+                effect_ping_from_child_projectile(object->barrels[index].effect_index, (const real_vector3d *)&origin);
         }
 #if !defined(_XBOX) || defined(__clang__)
         if (hit_evidence::port_hit_active(projectile_index) && !projectile->flags.test(_projectile_do_not_delete_bit))

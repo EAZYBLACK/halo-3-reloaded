@@ -239,8 +239,8 @@ static __forceinline c_decal_system *render_mesh_decal_get_parent_system(const c
 
 static __forceinline const c_decal_definition *render_mesh_decal_get_definition(const c_decal *decal)
 {
-    const s_decals_system_definition *system = (const s_decals_system_definition *)
-        TAG_GET('decs', s_decals_system_definition, render_mesh_decal_get_parent_system(decal)->m_definition_index);
+    const c_decal_system_definition *system = (const c_decal_system_definition *)
+        TAG_GET('decs', c_decal_system_definition, render_mesh_decal_get_parent_system(decal)->m_definition_index);
     return &system->decals[decal->m_definition_block_index];
 }
 

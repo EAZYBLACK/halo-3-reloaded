@@ -21,18 +21,18 @@ pool_relocation_callback g_memory_pool_callbacks[] =
     objects_update_header_callback,
 };
 
-struct s_memory_pool_debug_header
+struct s_memory_pool_block_header
 {
-    unsigned long signature;
+    unsigned long header_signature;
     const char *file;
     long line;
-    unsigned long milliseconds;
+    unsigned long timestamp;
 };
 static inline long header_size(s_memory_pool *pool)
 {
     long size = sizeof(s_memory_pool_block);
     if (pool->debug)
-        size += sizeof(s_memory_pool_debug_header);
+        size += sizeof(s_memory_pool_block_header);
     return size;
 }
 static inline s_memory_pool_block *pool_block(s_memory_pool *pool, long offset)
@@ -51,7 +51,7 @@ static inline char *pool_block_base(s_memory_pool *pool, s_memory_pool_block *bl
 {
     char *base = (char *)block;
 #ifdef HALO3_64BIT
-    if (pool->debug) base -= sizeof(s_memory_pool_debug_header);
+    if (pool->debug) base -= sizeof(s_memory_pool_block_header);
 #else
     if (pool->debug) base -= 16;
 #endif
@@ -60,7 +60,7 @@ static inline char *pool_block_base(s_memory_pool *pool, s_memory_pool_block *bl
 static inline s_memory_pool_block *pool_base_block(s_memory_pool *pool, char *base)
 {
 #ifdef HALO3_64BIT
-    if (pool->debug) base += sizeof(s_memory_pool_debug_header);
+    if (pool->debug) base += sizeof(s_memory_pool_block_header);
 #else
     if (pool->debug) base += 16;
 #endif
@@ -135,7 +135,7 @@ int memory_pool_block_allocate_handle(s_memory_pool *pool, long reference_value,
     block_header_size = 16;
     if (pool->debug) {
 #ifdef HALO3_64BIT
-        block_header_size = sizeof(s_memory_pool_block) + sizeof(s_memory_pool_debug_header);
+        block_header_size = sizeof(s_memory_pool_block) + sizeof(s_memory_pool_block_header);
 #else
         block_header_size = 32;
 #endif
@@ -177,11 +177,11 @@ int memory_pool_block_reallocate_handle(char *storage, int handle, int new_size,
     pool->free_size = block->size - actual + pool->free_size;
     block->size = actual;
     if (pool->debug) {
-      s_memory_pool_debug_header *dbg = (s_memory_pool_debug_header *)block - 1;
+      s_memory_pool_block_header *dbg = (s_memory_pool_block_header *)block - 1;
       if (dbg) {
         dbg->file = 0;
         dbg->line = 0;
-        dbg->milliseconds = GetTickCount();
+        dbg->timestamp = GetTickCount();
       }
     }
     char *p = (char *)block + sizeof(s_memory_pool_block);
@@ -264,17 +264,17 @@ s_memory_pool_block *memory_pool_block_initialize(s_memory_pool *pool, char *bas
 {
   s_memory_pool_block *block = (s_memory_pool_block *)base_address;
 #ifdef HALO3_64BIT
-  if (pool->debug) block = (s_memory_pool_block *)(base_address + sizeof(s_memory_pool_debug_header));
+  if (pool->debug) block = (s_memory_pool_block *)(base_address + sizeof(s_memory_pool_block_header));
 #else
   if (pool->debug) block++;
 #endif
   if (pool->debug) {
-    s_memory_pool_debug_header *header = (s_memory_pool_debug_header *)block - 1;
+    s_memory_pool_block_header *header = (s_memory_pool_block_header *)block - 1;
     if (header) {
       header->file = 0;
       header->line = 0;
-      header->signature = 0x68656164;
-      header->milliseconds = GetTickCount();
+      header->header_signature = 0x68656164;
+      header->timestamp = GetTickCount();
     }
   }
   block->size = size;

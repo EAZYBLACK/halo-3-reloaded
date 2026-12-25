@@ -775,9 +775,9 @@ long c_game_results::add_machine(const s_machine_identifier *machine_identifier)
     return machine_index;
 }
 
-// @address 0x257f98 game_results_notify_machine_left (guessed name)
+// @address 0x257f98 game_results_notify_machine_left_gracefully (guessed name)
 // TU2: a machine that leaves mid-game is marked excluded in the current game results.
-void game_results_notify_machine_left(const s_machine_identifier *identifier)
+void game_results_notify_machine_left_gracefully(const s_machine_identifier *identifier)
 {
     if (!g_game_results_globals.recording || g_current_game_results.finalized)
         return;
@@ -1322,7 +1322,7 @@ extern "C" bool game_results_statistics_decode(c_bitstream *bitstream, s_integer
 
 static __forceinline void game_results_read_bytes(c_bitstream *packet, unsigned char *buffer, long size_in_bits)
 {
-    unsigned __int64 value = bitstream_read_window_bits(packet, size_in_bits) << (64 - size_in_bits);
+    unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, size_in_bits) << (64 - size_in_bits);
     unsigned long bytes = size_in_bits / 8;
     do {
         *buffer++ = (unsigned char)(value >> 56);
@@ -1395,19 +1395,19 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *bitstream, s
     }
     for (long player_index = 0; player_index < 16; ++player_index)
     {
-        s_game_results_statistics_update *player = &incremental_update->player_statistics[player_index];
-        player->exists = bitstream->read_bool("exists");
-        if (player->exists)
+        s_game_results_player_statistics_update *player = &incremental_update->player_statistics[player_index];
+        player->valid = bitstream->read_bool("exists");
+        if (player->valid)
         {
             player->statistics_valid = bitstream->read_bool("statistics-valid");
             if (player->statistics_valid)
                 success = success && game_results_statistics_decode(bitstream, player->statistics, 51, g_game_results_statistic_definitions, 51);
-            player->statistics_58_valid = bitstream->read_bool("statistics-58-valid");
-            if (player->statistics_58_valid)
-                success = success && game_results_statistics_decode(bitstream, player->statistics_58, 58, g_game_results_medal_statistic_definitions, 58);
-            player->statistics_49_valid = bitstream->read_bool("statistics-49-valid");
-            if (player->statistics_49_valid)
-                success = success && game_results_statistics_decode(bitstream, player->statistics_49, 49, g_game_results_achievement_statistic_definitions, 49);
+            player->medals_valid = bitstream->read_bool("statistics-58-valid");
+            if (player->medals_valid)
+                success = success && game_results_statistics_decode(bitstream, player->medals, 58, g_game_results_medal_statistic_definitions, 58);
+            player->achievements_valid = bitstream->read_bool("statistics-49-valid");
+            if (player->achievements_valid)
+                success = success && game_results_statistics_decode(bitstream, player->achievements, 49, g_game_results_achievement_statistic_definitions, 49);
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 s_game_results_damage_statistics *damage = &player->damage[damage_index];
@@ -1423,7 +1423,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *bitstream, s
     {
         for (long opponent_index = 0; opponent_index < 16; ++opponent_index)
         {
-            s_game_results_packet_player_vs_player_statistics *statistics = &incremental_update->player_vs_player_statistics[player_index][opponent_index];
+            s_game_results_player_vs_player_statistics_update *statistics = &incremental_update->player_vs_player_statistics[player_index][opponent_index];
             statistics->valid = bitstream->read_bool("valid");
             if (statistics->valid)
                 success = success &&
@@ -1433,7 +1433,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *bitstream, s
     }
     for (long team_index = 0; team_index < 16; ++team_index)
     {
-        s_game_results_packet_team_statistics *statistics = &incremental_update->team_statistics[team_index];
+        s_game_results_team_statistics_update *statistics = &incremental_update->team_statistics[team_index];
         statistics->valid = bitstream->read_bool("valid");
         if (statistics->valid)
             success = success && game_results_statistics_decode(bitstream, statistics->statistics, 51, g_game_results_statistic_definitions, 51);
@@ -1675,17 +1675,17 @@ void game_results_apply_incremental_update(s_game_results_incremental *current_s
     }
     for (long index = 0; index < 16; ++index)
     {
-        const s_game_results_statistics_update *player_update = &incremental_update->player_statistics[index];
-        if (player_update->exists)
+        const s_game_results_player_statistics_update *player_update = &incremental_update->player_statistics[index];
+        if (player_update->valid)
         {
             if (player_update->statistics_valid)
                 game_results_apply_statistic_update(player_update->statistics, 51, current_state->statistics.player[index].statistics, 51);
-            if (player_update->statistics_58_valid)
-                game_results_apply_statistic_update(player_update->statistics_58, 58, current_state->statistics.player[index].medals, 58);
-            if (player_update->statistics_49_valid)
+            if (player_update->medals_valid)
+                game_results_apply_statistic_update(player_update->medals, 58, current_state->statistics.player[index].medals, 58);
+            if (player_update->achievements_valid)
             {
-                game_results_apply_statistic_update(player_update->statistics_49, 49, current_state->statistics.player[index].achievements, 49);
-                game_results_apply_achievement_update(index, player_update->statistics_49);
+                game_results_apply_statistic_update(player_update->achievements, 49, current_state->statistics.player[index].achievements, 49);
+                game_results_apply_achievement_update(index, player_update->achievements);
             }
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
@@ -1700,7 +1700,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *current_s
     {
         for (long opponent = 0; opponent < 16; ++opponent)
         {
-            const s_game_results_packet_player_vs_player_statistics *player_update = &incremental_update->player_vs_player_statistics[index][opponent];
+            const s_game_results_player_vs_player_statistics_update *player_update = &incremental_update->player_vs_player_statistics[index][opponent];
             if (player_update->valid)
                 for (long statistic_index = 0; statistic_index < 2; ++statistic_index)
                     game_results_apply_statistic_update(player_update->statistics, 2, current_state->statistics.player_vs_player[index][opponent], 2);
@@ -1709,7 +1709,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *current_s
     }
     for (long index = 0; index < 16; ++index)
     {
-        const s_game_results_packet_team_statistics *team_update = &incremental_update->team_statistics[index];
+        const s_game_results_team_statistics_update *team_update = &incremental_update->team_statistics[index];
         if (team_update->valid)
             game_results_apply_statistic_update(team_update->statistics, 51, current_state->statistics.team[index].statistics, 51);
     }
@@ -1822,18 +1822,18 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
             game_results->statistics.player[absolute_player_index].medals,
             previous_state->statistics.player[absolute_player_index].medals,
             58,
-            &incremental_update->player_statistics[absolute_player_index].statistics_58_valid,
-            incremental_update->player_statistics[absolute_player_index].statistics_58,
+            &incremental_update->player_statistics[absolute_player_index].medals_valid,
+            incremental_update->player_statistics[absolute_player_index].medals,
             58);
-        player_update_needed |= incremental_update->player_statistics[absolute_player_index].statistics_58_valid;
+        player_update_needed |= incremental_update->player_statistics[absolute_player_index].medals_valid;
         game_results_calculate_statistics_update(
             game_results->statistics.player[absolute_player_index].achievements,
             previous_state->statistics.player[absolute_player_index].achievements,
             49,
-            &incremental_update->player_statistics[absolute_player_index].statistics_49_valid,
-            incremental_update->player_statistics[absolute_player_index].statistics_49,
+            &incremental_update->player_statistics[absolute_player_index].achievements_valid,
+            incremental_update->player_statistics[absolute_player_index].achievements,
             49);
-        player_update_needed |= incremental_update->player_statistics[absolute_player_index].statistics_49_valid;
+        player_update_needed |= incremental_update->player_statistics[absolute_player_index].achievements_valid;
         for (long damage_index = 0; damage_index < 61; ++damage_index)
         {
             game_results_calculate_statistics_update(
@@ -1845,7 +1845,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
                 5);
             player_update_needed |= incremental_update->player_statistics[absolute_player_index].damage[damage_index].valid;
         }
-        incremental_update->player_statistics[absolute_player_index].exists = player_update_needed;
+        incremental_update->player_statistics[absolute_player_index].valid = player_update_needed;
         update_needed |= player_update_needed;
     }
 
@@ -1904,8 +1904,8 @@ static __forceinline long game_results_map_pack_type_get(long map_id)
 }
 
 // TU2 (12070), guessed name (levels.obj in the image; only the TU2 achievement checks call it).
-// @address 0x1f5a58 levels_map_is_in_mythic_map_pack
-bool levels_map_is_in_mythic_map_pack(long map_id)
+// @address 0x1f5a58 levels_map_is_mythic_dlc
+bool levels_map_is_mythic_dlc(long map_id)
 {
     return game_results_map_pack_type_get(map_id) == 3;
 }
@@ -1934,7 +1934,7 @@ static void game_results_update_legendary_achievements(long absolute_player_inde
     if (results->hopper_identifier == 0xffff)
         return;
     if (game_results_map_pack_type_get(results->map_id) != 2 &&
-        (!levels_map_is_in_mythic_map_pack(results->map_id) || !levels_legendary_dlc_maps_available()))
+        (!levels_map_is_mythic_dlc(results->map_id) || !levels_legendary_dlc_maps_available()))
         return;
 
     const s_game_results_player_statistics *statistics = &results->statistics.player[absolute_player_index];
@@ -1957,8 +1957,8 @@ static void game_results_update_legendary_achievements(long absolute_player_inde
 
 // TU2 (12070), guessed name: whether the player carries one of the Mythic maps' hidden skulls (a ball-type
 // weapon placed with the "only visible in editor" flag).
-// @address 0x258c68 game_results_player_is_holding_skull
-static bool game_results_player_is_holding_skull(long player_absolute_index)
+// @address 0x258c68 game_results_player_holding_achievement_oddball
+static bool game_results_player_holding_achievement_oddball(long player_absolute_index)
 {
     player_datum *player = game_results_player_try_and_get(player_absolute_index);
     if (player->unit_index == -1)
@@ -1983,7 +1983,7 @@ static bool game_results_player_is_holding_skull(long player_absolute_index)
 static void game_results_update_mythic_achievements(long absolute_player_index)
 {
     c_game_results *results = &g_current_game_results;
-    if (!levels_map_is_in_mythic_map_pack(results->map_id))
+    if (!levels_map_is_mythic_dlc(results->map_id))
         return;
 
     e_controller_index controller_index = (e_controller_index)game_results_player_try_and_get(absolute_player_index)->machine_controller_index;
@@ -2030,7 +2030,7 @@ static void game_results_update_mythic_achievements(long absolute_player_index)
         return;
     }
 
-    if (!game_engine_sandbox_is_active())
+    if (!game_engine_is_sandbox())
         return;
     e_achievement skull_achievement = _achievement_none;
     switch (results->map_id)
@@ -2042,7 +2042,7 @@ static void game_results_update_mythic_achievements(long absolute_player_index)
     case 500: skull_achievement = _achievement_orbital_skull; break;
     case 730: skull_achievement = _achievement_sandbox_skull; break; // Sandbox
     }
-    if (skull_achievement != _achievement_none && game_results_player_is_holding_skull(absolute_player_index))
+    if (skull_achievement != _achievement_none && game_results_player_holding_achievement_oddball(absolute_player_index))
         game_grant_achievement_to_local_player(controller_index, skull_achievement, true);
     if (gamer_has_achievement(controller_index, _achievement_assembly_skull) &&
         gamer_has_achievement(controller_index, _achievement_citadel_skull) &&

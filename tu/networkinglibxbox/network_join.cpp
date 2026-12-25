@@ -179,7 +179,7 @@ static __forceinline bool network_join_managed_session_created(long index)
 }
 static __forceinline void network_join_leave_squad(c_network_session *session)
 {
-  s_life_cycle_globals *globals = &online_presence_life_cycle_globals();
+  s_network_life_cycle_globals *globals = &online_presence_life_cycle_globals();
   session->leave_session();
   if (globals->manager.m_current_state != _life_cycle_state_joining)
     globals->manager.enter_joining_state();
@@ -603,15 +603,15 @@ void network_join_update()
   network_join_queue_update();
 }
 
-static __forceinline long network_join_read_state(s_levels_globals *globals)
+static __forceinline long network_join_read_state(s_level_globals *globals)
 {
   long state = globals->enumeration_complete.peek();
   return state;
 }
 static __forceinline bool network_join_globals_idle(void)
 {
-  s_levels_globals *globals = &network_join_levels_globals();
-  return globals->enumeration_task_id != -1 && network_join_read_state(globals) == 0;
+  s_level_globals *globals = &network_join_levels_globals();
+  return globals->enumeration_task != -1 && network_join_read_state(globals) == 0;
 }
 // @address 0xa2740 network_join_is_busy
 extern "C" unsigned char network_join_is_busy(void)
@@ -619,7 +619,7 @@ extern "C" unsigned char network_join_is_busy(void)
   unsigned long busy_catalogue_mask;
   unsigned char result = content_catalogue_enumeration_active_on_controllers(&busy_catalogue_mask);
   // TU2: joining also waits while the level enumeration still has info or DLC files to read.
-  const s_levels_globals *levels = &network_join_levels_globals();
+  const s_level_globals *levels = &network_join_levels_globals();
   bool levels_busy = levels->enumerate_info_files || levels->enumerate_dlc_files || network_join_globals_idle();
   return result | levels_busy;
 }

@@ -583,7 +583,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
             } else if (distance < 100.0f && actor->root_vehicle_index != -1) {
                 real_vector3d direction;
                 long occupant_index;
-                unit_get_child_actor(actor->root_vehicle_index, &occupant_index, false);
+                vehicle_player_occupant(actor->root_vehicle_index, &occupant_index, false);
                 if (occupant_index != -1) {
                     unit_datum *occupant = (unit_datum *)headers[datum_index_to_absolute_index(occupant_index)].datum;
                     if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)occupant->unit.team)) {
@@ -682,8 +682,8 @@ extern "C" void actor_perception_initialize_audibility_table(audibility_table *t
             for (long bsp_index = 0; bsp_index < scenario->structure_bsp_references.count; bsp_index++) {
                 actor_audibility_bsp &bsp = table->cluster_reference_to_room_index[bsp_index];
                 s_game_audibility *audibility = (s_game_audibility *)table->audibility;
-                scenario_audibility_room_bounds &entry =
-                    ((scenario_audibility_room_bounds *)audibility->bsp_cluster_to_room_index_bounds.address)[bsp_index];
+                s_game_audibility_bsp_mapping &entry =
+                    ((s_game_audibility_bsp_mapping *)audibility->bsp_cluster_to_room_index_bounds.address)[bsp_index];
                 long count = entry.room_index_count;
                 short *values = &((short *)((s_game_audibility *)table->audibility)->cluster_reference_to_room_index_storage.address)[entry.first_room_index];
                 bsp.values = values;
@@ -849,9 +849,9 @@ static __forceinline int actor_perception_dz_object_get_type(long object_index)
     // match: 0x57c9a0: zero-bit rotate keeps the signed compare form
     return _rotl(object_header_get(object_index)->object_type, 0) & 0xff;
 }
-static __forceinline s_equipment_definition *actor_perception_dz_equipment_definition_get(unsigned short definition_index)
+static __forceinline equipment_definition *actor_perception_dz_equipment_definition_get(unsigned short definition_index)
 {
-    return (s_equipment_definition *)((void *)global_tag_instances[definition_index].definition);
+    return (equipment_definition *)((void *)global_tag_instances[definition_index].definition);
 }
 static __forceinline const float &actor_perception_vehicle_margin_reference();
 static __forceinline const float &actor_perception_danger_zone_zero_reference();
@@ -873,8 +873,8 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
     if (actor_perception_dz_object_get_type(prop_ref->object_index) != 3) {
         radius = ((projectile_definition *)tag_get('proj', object->definition_index))->danger_radius;
     } else {
-        s_equipment_definition *definition = actor_perception_dz_equipment_definition_get((unsigned short)object->definition_index);
-        radius = definition->ai_radius;
+        equipment_definition *definition = actor_perception_dz_equipment_definition_get((unsigned short)object->definition_index);
+        radius = definition->ai_danger_radius;
         if (definition->equipment_types[4].count != 0) {
             s_damage_owner info;
             actor_perception_dz_get_owner(prop_ref->object_index, &info);
@@ -918,9 +918,9 @@ bool destroyed_vehicle_is_dangerous(long object_index, short *ticks)
     if (has_markers) {
         value = 0x7fff;
         int count = (unsigned int)object->damage_sections.size >> 3;
-        s_damage_object_section_state *markers = (s_damage_object_section_state *)((char *)object + object->damage_sections.offset);
+        object_damage_section *markers = (object_damage_section *)((char *)object + object->damage_sections.offset);
         for (short i = 0; i < count; i++) {
-            s_damage_object_section_state *marker = &markers[i];
+            object_damage_section *marker = &markers[i];
             if (marker->delayed_response_index != 0) {
                 if (marker->delayed_response_index < 0x7fff) {
                     found = true;
@@ -1194,10 +1194,10 @@ float get_awareness_delta(long actor_index, long prop_ref_index, short perceptio
             object_header_datum *header = datum_get_typed<object_header_datum>(object_header_data, prop_ref->object_index);
             if (header->object_type == 3) {
                 object_datum *object = (object_datum *)header->datum;
-                s_equipment_definition *definition =
-                    (s_equipment_definition *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
-                if (definition->activation_delay > 0.0f)
-                    delta = TLS_GAME_TIME_GLOBALS->tick_length / definition->activation_delay;
+                equipment_definition *definition =
+                    (equipment_definition *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
+                if (definition->ai_awareness_time > 0.0f)
+                    delta = TLS_GAME_TIME_GLOBALS->tick_length / definition->ai_awareness_time;
             }
             break;
         }
@@ -1514,9 +1514,9 @@ float actor_get_inherent_scariness(long object_index)
                 if (equipment_index != -1) {
                     float fraction = equipment_active_fraction(equipment_index);
                     unit_datum *equipment = scariness_object_get(equipment_index);
-                    s_equipment_definition *definition = (s_equipment_definition *)scariness_tag_get(equipment->object.definition_index);
+                    equipment_definition *definition = (equipment_definition *)scariness_tag_get(equipment->object.definition_index);
                     if (fraction > k_actor_perception_real_zero &&
-                        (k_actor_perception_real_one - fraction) * definition->duration > definition->activation_delay
+                        (k_actor_perception_real_one - fraction) * definition->duration > definition->ai_awareness_time
                         && definition->equipment_types[7].count != 0)
                         scariness += ai_globals->invincible_scariness;
                 }

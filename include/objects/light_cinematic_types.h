@@ -25,14 +25,14 @@ typedef char cinematic_sh_light_count_offset[(offsetof(s_cinematic_light_globals
 typedef char cinematic_sh_lights_offset[(offsetof(s_cinematic_light_globals, sh_lights) == 0x88) ? 1 : -1];
 typedef char cinematic_light_globals_size[(sizeof(s_cinematic_light_globals) == 0xb188) ? 1 : -1];
 
-struct s_light_sh_element {
+struct s_cinematic_sh_light {
     char spare_before_angles[4];
-    real_euler_angles2d angles;
-    float exponent;
-    float coeff_a;
-    float coeff_b;
-    float coeff_c;
-    float angle;
+    real_euler_angles2d direction;
+    float intensity;
+    float red;
+    float green;
+    float blue;
+    float diffusion;
 };
 
 
@@ -40,21 +40,21 @@ struct s_light_sh_element {
 
 
 
-struct s_lights_attachment_definition {
+struct s_cinematic_dynamic_light {
     unsigned long flags;
-    real_euler_angles2d angles;
-    float offset;
-    s_tag_reference light;
+    real_euler_angles2d direction;
+    float distance;
+    s_tag_reference light_definition;
 };
 
-struct s_cinematic_lighting_definition {
-    long sh_light_count;
-    TAG_POINTER(s_light_sh_element) sh_lights;
+struct s_cinematic_lighting {
+    long sh_lights_count;
+    TAG_POINTER(s_cinematic_sh_light) sh_lights;
     long sh_lights_definition;
-    long attachment_count;
-    TAG_POINTER(s_lights_attachment_definition) attachments;
-    long attachments_definition;
-    float scale;
+    long dynamic_lights_count;
+    TAG_POINTER(s_cinematic_dynamic_light) dynamic_lights;
+    long dynamic_lights_definition;
+    float sampled_lighting_scale;
 };
 
 

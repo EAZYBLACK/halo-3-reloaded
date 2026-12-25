@@ -881,8 +881,8 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
     return (unsigned long)(result);
 }
 
-// @address 0x1b9be8 main_set_idle_recursion
-extern "C" void main_set_idle_recursion(unsigned char enter)
+// @address 0x1b9be8 main_loop_pregame_disable
+extern "C" void main_loop_pregame_disable(unsigned char enter)
 {
     bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 1;
     if (!main_thread) return;
@@ -1047,8 +1047,8 @@ void main_clear_global_pending_zone_activation(long IGNORE_game_state_proc_flags
     main_globals.activating_cinematic_zone_mask = 0;
 }
 
-// @address 0x1ba330 main_reset_global_requests
-extern "C" void main_reset_global_requests(void)
+// @address 0x1ba330 main_events_reset
+extern "C" void main_events_reset(void)
 {
     if (main_globals.skip_cinematic) main_globals.skip_cinematic = 0;
     if (main_globals.reset_map) main_globals.reset_map = 0;
@@ -3071,7 +3071,7 @@ void main_loop_body()
         g_main_gamestate_timing_data->flags.set(3, true);
     if (game_time_initialized() && fabs(game_time_get_speed() - 1.0f) >= main_loop_rate_scale_epsilon)
         g_main_gamestate_timing_data->flags.set(7, true);
-    if (game_in_progress_inline() && game_is_playback() && !game_is_film_playback_active())
+    if (game_in_progress_inline() && game_is_playback() && !game_is_authoritative_playback())
         g_main_gamestate_timing_data->flags.set(10, true);
     s_game_tick_time_samples *timing = g_main_gamestate_timing_data;
     float elapsed = timing->world_dt;
@@ -3861,7 +3861,7 @@ static __forceinline bool main_crash_upload_complete(bool *out_success)
 // @address 0x1ba478 main_halt_and_catch_fire
 extern "C" void main_halt_and_catch_fire(void)
 {
-    main_set_idle_recursion(true);
+    main_loop_pregame_disable(true);
     if (!x_recursion_lock)
     {
         bool upload_started;
@@ -3873,7 +3873,7 @@ extern "C" void main_halt_and_catch_fire(void)
         _XOVERLAPPED overlapped;
         c_static_string<256> user_description;
 
-        main_set_idle_recursion(true);
+        main_loop_pregame_disable(true);
         release_locks_safe_for_crash_release();
         crash_report_folder_create_if_not_present();
         GetTickCount();
@@ -3988,7 +3988,7 @@ extern "C" void main_halt_and_catch_fire(void)
 #endif
     }
     abort();
-    main_set_idle_recursion(false);
+    main_loop_pregame_disable(false);
 }
 
 
@@ -4053,7 +4053,7 @@ extern "C" long exceptions_update(void)
     long result = 0;
     if (g_exception_information.state.peek())
     {
-        main_set_idle_recursion(true);
+        main_loop_pregame_disable(true);
         unsigned long exception_code = g_exception_information.exception_code;
         const char *exception_name = exception_code_get_string(exception_code);
         if (g_catch_exceptions)
@@ -4123,7 +4123,7 @@ extern "C" long exceptions_update(void)
         else
             result = 0;
         g_exception_information.state.set(0);
-        main_set_idle_recursion(false);
+        main_loop_pregame_disable(false);
     }
     else
         result = 0;

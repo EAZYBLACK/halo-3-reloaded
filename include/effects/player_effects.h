@@ -24,7 +24,7 @@ struct s_damage_response_screen_flash_definition;
 
 extern "C" void player_effect_start_response(long unit_index, long user_index, long damage_response_definition_index,
     const s_damage_owner *damage_owner, const real_vector3d *direction, float damage_scale, float shake_scale, long any_damage_dealt, bool disable_seed_guard);
-extern "C" void player_effect_update_screen_tint(long user_index, player_effect_datum *effect, const void *tint, float scale);
+extern "C" void player_effect_update_motion_blur(long user_index, player_effect_datum *effect, const void *tint, float scale);
 void player_effect_update_screen_flash(long user_index, player_effect_datum *datum,
     const s_damage_response_screen_flash_definition *screen_flash, float scale);
 extern "C" void player_effect_update_camera_shake(long user_index, player_effect_datum *datum,

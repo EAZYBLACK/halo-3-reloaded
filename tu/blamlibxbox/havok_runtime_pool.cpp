@@ -120,7 +120,7 @@ bool c_environment_surface_shape::is_key_alive(long structure_bsp_index, long, b
             &g_collision_bsp_cache.users[get_current_thread_index()].entries[structure_bsp_index].data[geometry_index].bsp.surfaces,
             surface_index, s_collision_surface);
         if (TEST_BIT(surface->flags, 3) &&
-            !breakable_surface_extant(structure_bsp_index, index, surface->breakable_set_index, surface->breakable_surface_index))
+            !breakable_surface_extant(structure_bsp_index, index, surface->breakable_surface_set_index, surface->breakable_surface_index))
             enabled = false;
         break;
     }
@@ -132,11 +132,11 @@ bool c_environment_surface_shape::is_key_alive(long structure_bsp_index, long, b
             ? resource->tag_resources.get_resources()
             : (s_structure_bsp_resources *)resource->raw_resources.address;
         s_collision_surface *surface = &((s_collision_surface *)resources->collision_bsp->surfaces.address)[index];
-        if (!TEST_BIT(surface->flags, 3) || breakable_surface_extant(structure_bsp_index, -1, surface->breakable_set_index, surface->breakable_surface_index))
+        if (!TEST_BIT(surface->flags, 3) || breakable_surface_extant(structure_bsp_index, -1, surface->breakable_surface_set_index, surface->breakable_surface_index))
         {
             if (surface->material_index != -1)
             {
-                short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[surface->material_index].seam_index;
+                short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[surface->material_index].seam_mapping_block_index;
                 if (seam_index != -1)
                 {
                     s_seam_mapping &mapping = g_structure_seam_globals->seam_mappings[seam_index];
@@ -167,19 +167,19 @@ extern "C" bool havok_runtime_pool_cache_try_and_get(long type, unsigned long ke
 {
     bool found = false;
     long hash = ((key >> (type + 12) | key << (type + 20)) + (key >> (type + 24) | key << (type + 8)) + (key << (type + 36) | key << (type - 4)) + key) & 4095;
-    long index = g_havok_runtime_pool_cache.buckets[hash];
+    long index = g_havok_runtime_pool_cache.header_indices[hash];
     if (index != -1)
     {
         do
         {
-            s_havok_runtime_pool_cache_entry *entry = &g_havok_runtime_pool_cache.entries[index];
-            if (entry->key == key && entry->type == type)
+            s_havok_shape_cache_header *entry = &g_havok_runtime_pool_cache.headers[index];
+            if (entry->shape_key == key && entry->structure_bsp_index == type)
             {
                 found = true;
-                *storage = g_havok_runtime_pool_cache.shapes[index];
+                *storage = g_havok_runtime_pool_cache.elements[index];
                 break;
             }
-            index = entry->next;
+            index = entry->next_index;
         } while (index != -1);
     }
     if (!found)
@@ -365,33 +365,33 @@ void *c_runtime_pool::allocate_chunk_internal(int nbytes, phys_memory_class memo
 extern "C" void *havok_runtime_pool_cache_allocate_entry(long type, unsigned long key)
 {
     long hash = ((key >> (type + 12) | key << (type + 20)) + (key >> (type + 24) | key << (type + 8)) + (key << (type + 36) | key << (type - 4)) + key) & 4095;
-    long index = g_havok_runtime_pool_cache.next_index;
-    s_havok_runtime_pool_cache_entry *entry = &g_havok_runtime_pool_cache.entries[index];
-    if (g_havok_runtime_pool_cache.count == 512)
+    long index = g_havok_runtime_pool_cache.element_allocation_index;
+    s_havok_shape_cache_header *entry = &g_havok_runtime_pool_cache.headers[index];
+    if (g_havok_runtime_pool_cache.allocated_count == 512)
     {
-        if (entry->previous != -1)
-            g_havok_runtime_pool_cache.entries[entry->previous].next = entry->next;
+        if (entry->previous_index != -1)
+            g_havok_runtime_pool_cache.headers[entry->previous_index].next_index = entry->next_index;
         else
-            g_havok_runtime_pool_cache.buckets[entry->hash] = entry->next;
-        if (entry->next != -1)
-            g_havok_runtime_pool_cache.entries[entry->next].previous = entry->previous;
-        memset(entry, -1, sizeof(s_havok_runtime_pool_cache_entry));
+            g_havok_runtime_pool_cache.header_indices[entry->hash_index] = entry->next_index;
+        if (entry->next_index != -1)
+            g_havok_runtime_pool_cache.headers[entry->next_index].previous_index = entry->previous_index;
+        memset(entry, -1, sizeof(s_havok_shape_cache_header));
     }
     else
     {
-        g_havok_runtime_pool_cache.count++;
+        g_havok_runtime_pool_cache.allocated_count++;
     }
-    long head = g_havok_runtime_pool_cache.buckets[hash];
-    entry->key = key;
-    entry->type = (unsigned short)type;
-    entry->hash = (short)hash;
-    entry->previous = -1;
-    entry->next = head;
-    g_havok_runtime_pool_cache.buckets[hash] = (short)index;
+    long head = g_havok_runtime_pool_cache.header_indices[hash];
+    entry->shape_key = key;
+    entry->structure_bsp_index = (unsigned short)type;
+    entry->hash_index = (short)hash;
+    entry->previous_index = -1;
+    entry->next_index = head;
+    g_havok_runtime_pool_cache.header_indices[hash] = (short)index;
     if (head != -1)
-        g_havok_runtime_pool_cache.entries[head].previous = (short)index;
-    g_havok_runtime_pool_cache.next_index = (g_havok_runtime_pool_cache.next_index + 1) % 512;
-    return g_havok_runtime_pool_cache.shapes[index];
+        g_havok_runtime_pool_cache.headers[head].previous_index = (short)index;
+    g_havok_runtime_pool_cache.element_allocation_index = (g_havok_runtime_pool_cache.element_allocation_index + 1) % 512;
+    return g_havok_runtime_pool_cache.elements[index];
 }
 
 

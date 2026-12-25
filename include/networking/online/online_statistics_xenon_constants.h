@@ -9,8 +9,8 @@ extern unsigned long k_online_leaderboard_id_map[];
 struct s_online_stat_write { long leaderboard_id; long property_count; XUSER_PROPERTY properties[16]; };
 typedef char online_stat_write_size[(sizeof(void *) != 4 || sizeof(s_online_stat_write) == 392) ? 1 : -1];
 
-struct s_online_statistics_xenon_column_id { unsigned short id; unsigned short pad; long column; };
-struct s_online_statistics_xenon_column_view { long leaderboard_id; const s_online_statistics_xenon_column_id *columns; long column_map_count; };
+struct s_online_column_map { unsigned short live_column_id; unsigned short pad; long column_id; };
+struct s_online_leaderboard_column_map { long leaderboard_id; const s_online_column_map *column_map; long column_map_count; };
 
 extern unsigned long k_online_property_id_map[];
 

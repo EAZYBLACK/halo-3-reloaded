@@ -49,7 +49,7 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *sof
 extern "C" bool soft_ceiling_contact_normal_calculate(const s_soft_ceiling_contact *soft_ceiling_contact, const real_point3d *position,
     c_static_stack<long, 3> *result_point_indices, real_vector3d *input_normal, float *height, float *__restrict clipping_velocity_remainder_squared, bool reverse_direction);
 
-extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_structure_soft_ceiling_triangle *shape, const real_point3d *point,
+extern "C" bool scenario_soft_ceiling_triangle_vs_sphere_fast_test(const long *count_pointer, const s_structure_soft_ceiling_triangle *shape, const real_point3d *point,
     float tolerance, float *distance);
 extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *position, float camera_radius, float k_ceiling_search_radius);
 extern "C" void scenario_soft_ceilings_get_features(collision_feature_list *features, const real_point3d *position, float radius, float height,

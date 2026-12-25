@@ -65,7 +65,7 @@ bool c_gui_hopper_category_datasource::initialize(long name)
                 user_interface_matchmaking_get_category_description(category_id, m_hopper_categories[m_hopper_category_count].description))
             {
                 m_hopper_categories[m_hopper_category_count].category_id = category_id;
-                int category_value = user_interface_matchmaking_get_category_value(category_id);
+                int category_value = user_interface_matchmaking_get_category_image_index(category_id);
                 m_hopper_categories[m_hopper_category_count].category_image_index = category_value;
                 m_hopper_category_count++;
             }

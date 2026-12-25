@@ -33,14 +33,14 @@ struct s_main_loading_action
 
 extern "C" bool main_loading_get_action(s_main_loading_action *out_action);
 
-struct loading_map_path_cache
+struct s_user_interface_foreign_globals
 {
-    long campaign;
-    long map;
-    char path[260];
+    long last_campaign_id;
+    long last_map_id;
+    char last_scenario_path[260];
 };
 
 
-extern "C" loading_map_path_cache g_loading_map_path_cache;
+extern "C" s_user_interface_foreign_globals g_loading_map_path_cache;
 
 #endif // MAIN_LOADING_H

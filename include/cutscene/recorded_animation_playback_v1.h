@@ -13,9 +13,9 @@ struct animation_event_v1
 };
 typedef void (*animation_event_handler_v1)(unit_control_data *, const animation_event_v1 *, const char **);
 
-struct recorded_seat_event { short type; unsigned short ticks; signed char seat; };
-struct recorded_aiming_speed_event { short type; unsigned short ticks; signed char speed; };
-struct recorded_flags_event { short type; unsigned short ticks; unsigned short flags; };
+struct animation_seat_set_event_v1 { short type; unsigned short time_delta; signed char animation_seat; };
+struct aiming_speed_set_event_v1 { short type; unsigned short time_delta; signed char aiming_speed; };
+struct control_flags_set_event_v1 { short type; unsigned short time_delta; unsigned short control_flags; };
 struct recorded_weapon_event { short type; unsigned short ticks; unsigned short index; };
 struct throttle_set_event_v1 { short type; unsigned short time_delta; real_vector2d throttle; };
 struct angle_vector_set_event_v1 { unsigned short type; unsigned short time_delta; real_euler_angles2d angles; };

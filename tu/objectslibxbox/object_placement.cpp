@@ -691,8 +691,8 @@ static __forceinline long object_new_from_scenario_bypass_simulation_object_plac
     return object_new_from_scenario_internal(object_type, (short)scenario_datum_index, scenario_object, palette, remapped_object_definition_index, false, false, multiplayer_cinematic_object);
 }
 
-// @address 0x424638 object_placement_create_from_simulation
-extern "C" long object_placement_create_from_simulation(const s_simulation_object_creation_data *creation)
+// @address 0x424638 simulation_object_entity_definition_object_create_object_by_scenario_datum_index
+extern "C" long simulation_object_entity_definition_object_create_object_by_scenario_datum_index(const s_simulation_object_creation_data *creation)
 {
     _object_definition *object = ((_object_definition *)tag_get(0, creation->object_definition_index));
     long type = object->type;
@@ -730,9 +730,9 @@ void destroy_child_objects_from_marker_name(long object_index, long marker_name)
         long region_count = variant->objects.count;
         for (; region_index < region_count; region_index++)
         {
-            s_model_variant_attachment *entry = (s_model_variant_attachment *)tag_block_get_element_with_size(
-                &variant->objects, region_index, sizeof(s_model_variant_attachment));
-            if (entry->parent_marker == marker_name && entry->child_object.index != -1)
+            s_model_variant_object *entry = (s_model_variant_object *)tag_block_get_element_with_size(
+                &variant->objects, region_index, sizeof(s_model_variant_object));
+            if (entry->parent_marker_name == marker_name && entry->child_object.index != -1)
             {
                 long child_index = object->first_child_object_index;
                 while (child_index != -1)
@@ -1107,11 +1107,11 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
                     s_variant_object_datum variant_object;
                     map_variant->get_variant_object_datum(index, &variant_object);
                     if (variant_object.flags.test(_variant_object_placement_edited_bit))
-                        map_variant_set_placement_properties(&variant_object.multiplayer_game_object_properties, &properties);
+                        apply_map_variant_multiplayer_object_properties_to_scenario_object_properties(&variant_object.multiplayer_game_object_properties, &properties);
                 }
                 bool symmetric = object_placement_rules_symmetric(object_placement_options_get());
                 bool asymmetric = game_engine_current_game_rules_asymmetric();
-                if (!game_engine_sandbox_is_active()) {
+                if (!game_engine_is_sandbox()) {
                     if (properties.game_engine_symmetric_placement) {
                         if (symmetric) allowed &= properties.game_engine_symmetric_placement == _game_engine_symmetric_placement_symmetric;
                         if (asymmetric) allowed &= properties.game_engine_symmetric_placement == _game_engine_symmetric_placement_asymmetric;
@@ -1148,14 +1148,14 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
             out_placement_data->bsp_placement_policy = (char)get_runtime_object_placement_policy(scenario_object);
             result = true;
             if (((1 << object_type) & 0x1447) && (unsigned short)type_definition->placement_tag_block_element_size >= 108) {
-                const s_scenario_object_permutation *permutation = (const s_scenario_object_permutation *)scenario_object;
-                out_placement_data->variant_name = permutation->model_variant;
+                const s_scenario_object_with_permutation *permutation = (const s_scenario_object_with_permutation *)scenario_object;
+                out_placement_data->variant_name = permutation->variant_id;
                 out_placement_data->change_color_override_mask = permutation->active_change_color_flags;
                 if (!out_placement_data->variant_name) out_placement_data->variant_name = 0;
-                object_placement_pixel_to_color(permutation->colors[0], &out_placement_data->change_color_overrides[0]);
-                object_placement_pixel_to_color(permutation->colors[1], &out_placement_data->change_color_overrides[1]);
-                object_placement_pixel_to_color(permutation->colors[2], &out_placement_data->change_color_overrides[2]);
-                object_placement_pixel_to_color(permutation->colors[3], &out_placement_data->change_color_overrides[3]);
+                object_placement_pixel_to_color(permutation->change_colors[0], &out_placement_data->change_color_overrides[0]);
+                object_placement_pixel_to_color(permutation->change_colors[1], &out_placement_data->change_color_overrides[1]);
+                object_placement_pixel_to_color(permutation->change_colors[2], &out_placement_data->change_color_overrides[2]);
+                object_placement_pixel_to_color(permutation->change_colors[3], &out_placement_data->change_color_overrides[3]);
             }
         }
         out_placement_data->object_identifier = scenario_object->object_identifier;
@@ -1298,7 +1298,7 @@ void object_placement_create_global_objects(long game_mode, bool test_object_exi
                         !map_variant_can_place_scenario_object(&object_placement_options_get()->map_variant, type, index, &properties))
                     {
                         if (game_engine_running())
-                            map_variant_set_scenario_object_removed(object_placement_runtime_map_variant(), type, index, &properties);
+                            map_variant_remove_scenario_object(object_placement_runtime_map_variant(), type, index, &properties);
                     } else {
                         long object_index = object_new_from_scenario_internal(type, (short)index,
                             scenario_object, palette, NONE, true, true,
@@ -1398,7 +1398,7 @@ void object_placement_create_active_zone_set_objects(long create_mode)
                         if (create)
                             create = map_variant_can_place_scenario_object(object_placement_runtime_map_variant(), type, index, 0);
                         else
-                            map_variant_set_scenario_object_removed(object_placement_runtime_map_variant(), type, index, &properties);
+                            map_variant_remove_scenario_object(object_placement_runtime_map_variant(), type, index, &properties);
                     }
                     if (create) {
                         if (object_new_from_scenario_internal(type, (short)index, scenario_object,

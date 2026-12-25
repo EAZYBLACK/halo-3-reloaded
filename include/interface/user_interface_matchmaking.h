@@ -14,7 +14,7 @@ bool user_interface_matchmaking_set_hopper(short hopper_identifier);
 extern "C" long user_interface_matchmaking_get_category_ids(long *category_ids);
 extern "C" bool user_interface_matchmaking_get_category_name(long category_identifier, unsigned short *category_name);
 extern "C" bool user_interface_matchmaking_get_category_description(long category_identifier, unsigned short *description);
-extern "C" int user_interface_matchmaking_get_category_value(long category);
+extern "C" int user_interface_matchmaking_get_category_image_index(long category);
 extern "C" bool user_interface_matchmaking_squad_set_search_preference(long value);
 long user_interface_matchmaking_get_hopper_ids(e_hopper_category_id category_id, unsigned short *const hopper_ids);
 e_hopper_load_status user_interface_matchmaking_hopper_catalog_load_status(void);

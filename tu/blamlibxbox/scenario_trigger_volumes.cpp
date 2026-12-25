@@ -68,7 +68,7 @@ bool trigger_volume_get_matrix(const scenario_trigger_volume *trigger_volume, re
           matrix4x3_rotation_from_vectors(matrix, &trigger_volume->forward, &trigger_volume->up);
           matrix->position = trigger_volume->position;
           object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);
-          matrix4x3_compute_product((real_matrix4x3 *)((char *)object + object->node_matrices.offset + (short)node * sizeof(real_matrix4x3)), matrix, matrix);
+          matrix4x3_multiply((real_matrix4x3 *)((char *)object + object->node_matrices.offset + (short)node * sizeof(real_matrix4x3)), matrix, matrix);
           result = true;
         }
       }

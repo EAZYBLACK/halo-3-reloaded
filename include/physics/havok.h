@@ -31,7 +31,7 @@ void havok_update(void);
 void impacts_update(void);
 class c_havok_component;
 extern "C" unsigned char havok_component_is_active(c_havok_component *component);
-extern "C" bool havok_object_needs_physics(long object_index, long definition_index);
+extern "C" bool object_should_have_havok_component(long object_index, long definition_index);
 extern "C" void havok_component_release(long object_index, bool recursive);
 extern "C" void havok_memory_garbage_collect_locked(void);
 extern "C" bool havok_crate_needs_physics_update(long index);

@@ -339,7 +339,7 @@ bool creature_try_to_impact(long creature_index)
     {
       swarm_creature_state *state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
       if (state && state->actor_index != -1)
-        object_count = actor_find_props_in_sphere(
+        object_count = actor_get_enemies_in_sphere(
             state->actor_index, &creature->object.bounding_center, creature->object.bounding_radius + 0.1f, object_indices, 16);
     }
     for (long object = 0; object < object_count; ++object)
@@ -409,7 +409,7 @@ bool creature_try_to_impact(long creature_index)
         forward.k = -impact_normal.k;
         real_vector3d_build_axes_from_vectors(&forward, &creature->object.up, &forward, &left, &up);
         object_set_position_direct(creature_index, &impact_point, &forward, &up, &impact_location, false);
-        object_attach_to_node_with_type(impact_object_index, creature_index, impact_node_index);
+        object_attach_to_node(impact_object_index, creature_index, impact_node_index);
         creature->creature.attached_damage_timer = (signed char)(long)(0.2f * (float)tls_game_time_globals()->tick_rate + 0.5f);
       }
     }

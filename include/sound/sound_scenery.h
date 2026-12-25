@@ -8,16 +8,16 @@
 
 struct s_scenario_sound_scenery;
 
-struct s_sound_scenery_datum
+struct sound_scenery_datum
 {
     object_datum object;
     long volume_type;
     float height;
-    float minimum_distance;
-    float maximum_distance;
-    float inner_cone_angle;
-    float outer_cone_angle;
-    real_decibel outer_cone_gain;
+    float override_minimum_distance;
+    float override_maximum_distance;
+    float override_inner_cone_angle;
+    float override_outer_cone_angle;
+    real_decibel override_outer_cone_gain_db;
 };
 
 void sound_scenery_place(long object_index, s_scenario_sound_scenery *scenario_sound_scenery);

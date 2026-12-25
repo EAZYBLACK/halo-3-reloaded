@@ -14,7 +14,7 @@ FUNCTIONS = {
     ),
     "blamlibxbox/havok_collision_damage.cpp": (
         "havok_collision_damage_collision_damage_definition_get",
-        "havok_collision_damage_test_biped_state", "havok_collision_damage_game_can_apply_to_object",
+        "havok_collision_damage_object_is_running_melee_physics", "havok_collision_damage_game_can_apply_to_object",
         "havok_collision_damage_biped_is_sentinel_mode", "havok_collision_damage_biped_is_melee",
         "havok_collision_damage_object_can_take_damage", "havok_collision_damage_test_physics_flag",
         "havok_collision_damage_magnitude_squared3d", "havok_collision_damage_index_is_valid",

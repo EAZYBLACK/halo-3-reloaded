@@ -642,7 +642,7 @@ void observer_update_command(long user_index)
                 else
                     memcpy(&matrix, &k_real_math_identity_matrix_storage, sizeof(matrix));
                 if (previous_using_matrix)
-                    matrix4x3_compute_product(&matrix, &observer->focus_space, &matrix);
+                    matrix4x3_multiply(&matrix, &observer->focus_space, &matrix);
                 observer_update_matrix4x3_transform_point(&matrix, &observer->focus_position, &observer->focus_position);
                 matrix4x3_transform_vector(&matrix, &observer->forward, &observer->forward);
                 matrix4x3_transform_vector(&matrix, &observer->up, &observer->up);
@@ -699,7 +699,7 @@ extern "C" void observer_find_displacement(const float *position0, const float *
         observer_motion_build_matrix(&position0[0], &position0[3], &before_matrix);
         observer_motion_build_matrix(&position1[0], &position1[3], &after_matrix);
         matrix4x3_inverse(&before_matrix, &inverse);
-        matrix4x3_compute_product(&after_matrix, &inverse, &relative);
+        matrix4x3_multiply(&after_matrix, &inverse, &relative);
         matrix3x3_rotation_to_quaternion(&relative.rotation, &rotation);
         quaternion_to_angle_and_vector(&rotation, &angle, (real_vector3d *)displacement);
         displacement[0] *= angle;
@@ -876,8 +876,8 @@ void observer_clear(s_observer *observer)
 static __forceinline const real_matrix4x3 *observer_camera_effect_get_weapon_matrix(long user_index)
 {
     fpw_weapon *state = &tls_first_person_weapon_data()[user_index].weapons[0];
-    if (state->hands_node_count != -1 && (state->flags & 16) != 0)
-        return &state->camera_adjustment;
+    if (state->camera_control_node != -1 && (state->flags & 16) != 0)
+        return &state->camera_control_offset_matrix;
     return 0;
 }
 
@@ -900,15 +900,15 @@ static void observer_interpolate_weapon_camera(long user_index, bool has_weapon_
     if (!has_weapon_matrix) {
         camera.animation.valid = false;
     } else {
-        if (camera.unit_index != first_person.unit_index || camera.weapon_index != weapon.object_indices[2] ||
-            camera.weapon_model_index != weapon.object_indices[4] || camera.hands_model_index != weapon.object_indices[6] ||
-            camera.hands_node_index != weapon.hands_node_count)
+        if (camera.unit_index != first_person.unit_index || camera.weapon_index != weapon.attachment[2] ||
+            camera.weapon_model_index != weapon.attachment[4] || camera.hands_model_index != weapon.attachment[6] ||
+            camera.hands_node_index != weapon.camera_control_node)
             camera.animation.valid = false;
         camera.unit_index = first_person.unit_index;
-        camera.weapon_index = weapon.object_indices[2];
-        camera.weapon_model_index = weapon.object_indices[4];
-        camera.hands_model_index = weapon.object_indices[6];
-        camera.hands_node_index = weapon.hands_node_count;
+        camera.weapon_index = weapon.attachment[2];
+        camera.weapon_model_index = weapon.attachment[4];
+        camera.hands_model_index = weapon.attachment[6];
+        camera.hands_node_index = weapon.camera_control_node;
         camera.animation.sample(tick, leftover, effect);
     }
 
@@ -917,7 +917,7 @@ static void observer_interpolate_weapon_camera(long user_index, bool has_weapon_
         camera.recoil_tick == tick && camera.recoil_unit_index == first_person.unit_index) {
         real_matrix4x3 correction;
         matrix4x3_rotation_from_angles(&correction, 0.0f, (1.0f - leftover) * camera.recoil_pitch, 0.0f);
-        matrix4x3_compute_product(&correction, effect, effect);
+        matrix4x3_multiply(&correction, effect, effect);
     } else {
         camera.recoil_pitch = 0.0f;
     }
@@ -942,7 +942,7 @@ void observer_apply_camera_effect(long user_index)
         const real_matrix4x3 *weapon_matrix =
             slot.perspective == 0 ? observer_camera_effect_get_weapon_matrix(user_index) : 0;
         if (weapon_matrix)
-            matrix4x3_compute_product(&effect_matrix, weapon_matrix, &effect_matrix);
+            matrix4x3_multiply(&effect_matrix, weapon_matrix, &effect_matrix);
         const bool paused = game_time_get_paused();
 #if !defined(_XBOX) || defined(__clang__)
         observer_interpolate_weapon_camera(user_index, weapon_matrix != 0, slot, paused, &effect_matrix);
@@ -955,7 +955,7 @@ void observer_apply_camera_effect(long user_index)
     real_vector3d up = observer->result.up;
     real_matrix4x3 camera_matrix;
     observer_camera_effect_matrix_from_point_and_vectors(&camera_matrix, &position, &forward, &up);
-    matrix4x3_compute_product(&camera_matrix, &effect_matrix, &camera_matrix);
+    matrix4x3_multiply(&camera_matrix, &effect_matrix, &camera_matrix);
     position = camera_matrix.position;
     forward = camera_matrix.forward;
     up = camera_matrix.up;
@@ -1805,7 +1805,7 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long objec
         can_place = true;
     }
     if (can_place && object_definition_index != -1) {
-        long quota_index = map_variant_find_quota_index(map_variant, object_definition_index);
+        long quota_index = map_variant_get_map_variant_index_for_definition_index(map_variant, object_definition_index);
         if (quota_index != -1) {
             s_game_engine_globals *globals = game_engine_globals;
             can_place = multiplayer_candy_monitor_manager_get_active_object_count(globals->get_candy_monitor_manager(),

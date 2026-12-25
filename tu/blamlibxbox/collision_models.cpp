@@ -155,12 +155,12 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
                 permutation_index =
                     (signed char)*(const unsigned char *)((size_t)region_index + region_permutation_address);
                 if (collision_region_index != -1 && permutation_index >= 0 && permutation_index < cursor->permutation_count) {
-                    const s_model_region_permutation *permutation_entry =
+                    const s_model_permutation *permutation_entry =
 #if !defined(_XBOX) || defined(__clang__)
-                        (const s_model_region_permutation *)((size_t)(permutation_index << 3) +
-                            (size_t)(const s_model_region_permutation *)cursor->permutations);
+                        (const s_model_permutation *)((size_t)(permutation_index << 3) +
+                            (size_t)(const s_model_permutation *)cursor->permutations);
 #else
-                        (const s_model_region_permutation *)((size_t)(permutation_index << 3) + (size_t)cursor->permutations);
+                        (const s_model_permutation *)((size_t)(permutation_index << 3) + (size_t)cursor->permutations);
 #endif
                     unsigned char collision_permutation = (unsigned char)permutation_entry->collision_permutation_index;
                     if (collision_permutation != 255) {
@@ -180,11 +180,11 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
 
 bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *iterator) {
  long region_index,permutation_index,bsp_index;
- s_collision_model_region *r;collision_model_permutation *p;
+ collision_model_region *r;collision_model_permutation *p;
  if(iterator->bsp_reference==-1) {region_index=-1;permutation_index=-1;bsp_index=-1;r=0;p=0;}
  else {
  region_index=(iterator->bsp_reference>>24)&255;permutation_index=(iterator->bsp_reference>>16)&255;bsp_index=(iterator->bsp_reference>>8)&255;
- r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->collision_model->regions,region_index,sizeof(s_collision_model_region));
+ r=(collision_model_region *)tag_block_get_element_with_size(&iterator->collision_model->regions,region_index,sizeof(collision_model_region));
  p=(collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(collision_model_permutation));
  }
  if(p && bsp_index+1<p->bsps.count) bsp_index++;
@@ -192,7 +192,7 @@ bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *iterator) {
  while(true) {
  region_index=region_index==-1?0:region_index+1;
  if(region_index<iterator->collision_model->regions.count) {
- r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->collision_model->regions,region_index,sizeof(s_collision_model_region));
+ r=(collision_model_region *)tag_block_get_element_with_size(&iterator->collision_model->regions,region_index,sizeof(collision_model_region));
  permutation_index=iterator->collision_region_permutation_indices[region_index];
  if(permutation_index>=0 && permutation_index<r->permutations.count) {
  p=(collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(collision_model_permutation));
@@ -203,7 +203,7 @@ bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *iterator) {
  }
  if(region_index==-1) {iterator->bsp_reference=-1;iterator->bsp=0;}
  else {
- s_collision_model_bsp *b=(s_collision_model_bsp *)tag_block_get_element_with_size(&p->bsps,bsp_index,sizeof(s_collision_model_bsp));
+ collision_model_bsp *b=(collision_model_bsp *)tag_block_get_element_with_size(&p->bsps,bsp_index,sizeof(collision_model_bsp));
  iterator->bsp_reference=((region_index&255)<<24)|((permutation_index&255)<<16)|((bsp_index&255)<<8)|(b->node_index&255);
  iterator->bsp=&b->bsp;
  }

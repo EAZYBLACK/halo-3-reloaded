@@ -38,13 +38,13 @@ extern "C" void map_variant_copy_quotas_from(s_game_engine_map_info *info, const
 
 struct s_game_engine_globals;
 struct s_player_mapping_globals;
-struct s_life_cycle_globals;
+struct s_network_life_cycle_globals;
 #include "interface/chud/chud_persistent_global_data.h"
 struct s_local_game_engine_globals;
 class c_window_manager;
 
 // Imported storage used by game_engine.cpp; address tags remain in owning units.
-extern "C" s_life_cycle_globals g_network_life_cycle_globals;
+extern "C" s_network_life_cycle_globals g_network_life_cycle_globals;
 extern "C" long g_game_engine_display_user_flags;
 extern "C" c_window_manager g_window_manager;
 extern "C" __declspec(thread) s_local_game_engine_globals *g_local_game_engine_globals;

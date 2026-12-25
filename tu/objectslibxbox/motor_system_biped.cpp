@@ -721,7 +721,7 @@ void biped_move_calculate_controlled_by_aiming(long biped_index, const real_vect
 
 void biped_falling_damage(long biped_index)
 {
-    s_falling_damage_definition *options = (s_falling_damage_definition *)global_game_globals->falling_damage.address;
+    s_game_globals_falling_damage *options = (s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
     biped_datum *biped = ((biped_datum *)object_get_and_verify_type(biped_index, 1));
     c_motor_program_state *mover = (c_motor_program_state *)((char *)biped + biped->unit.motor_offset);
     biped_definition *definition = (biped_definition *)((biped_definition *)tag_get(0, biped->object.definition_index));
@@ -756,7 +756,7 @@ void biped_falling_damage(long biped_index)
             if (!skip_damage && !motor_system_biped_input_test_flag(biped->object.damage_flags, 2)) {
                 biped->biped.flags |= 16;
                 s_damage_data damage;
-                damage_data_new(&damage, options->distance_damage.index);
+                damage_data_new(&damage, options->maximum_distance_damage.index);
                 damage.damage_reporting_info = 4;
                 damage.flags |= 4;
                 damage_compute_damage_owner_from_object_index(biped_index, &damage.damage_owner);
@@ -1076,7 +1076,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
     c_havok_component *havok_component = motor_system_biped_crouch_havok_component_get(biped->object.havok_component_index);
     const unsigned short *unit_animation_flags = (const unsigned short *)((const char *)biped + biped->unit.animation_storage.offset);
     const c_animation_manager *animation_manager = (const c_animation_manager *)((char *)animation_owner + biped->object.animation.offset);
-    bool stunned_state = animation_manager->get_state_name() == 182;
+    bool c_stunned_data = animation_manager->get_state_name() == 182;
     const phys_shape *shape = NULL;
     float scale = 1.0f;
     float gravity = g_physics_constants->gravity;
@@ -1095,9 +1095,9 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         scale = 0.0f;
     } else {
         if (animation_owner->biped.physics.get_mode() == c_character_physics_component::_mode_ground) {
-            bool sprint_scale = motor_system_biped_initialize_flag_test(&definition->physics.flags, 2) && !stunned_state;
+            bool sprint_scale = motor_system_biped_initialize_flag_test(&definition->physics.flags, 2) && !c_stunned_data;
             if (sprint_scale) {
-                const s_player_information_definition *information = (const s_player_information_definition *)
+                const s_game_globals_player_information *information = (const s_game_globals_player_information *)
                     global_game_globals->player_information.address;
                 scale *= biped_get_player_specific_scale(biped_index);
                 scale *= 1.0f - information->stun_movement_penalty * biped->unit.movement_stun;
@@ -1116,7 +1116,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         player_datum *player = &((player_datum *)player_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(biped->unit.player_index)];
         gravity *= player->player_traits.get_movement_traits()->get_gravity();
     } else if (biped_airborne) {
-        gravity *= biped_get_scale(biped_index);
+        gravity *= biped_get_gravity_scale(biped_index);
     }
     // match: 0x383e50: reading physics.flags directly moves the incoming climb_anything from r28 to r29.
     climb_anything |= (motor_system_biped_update_input_word<32>(definition->physics.flags) & 8) != 0;
@@ -1154,7 +1154,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         &biped->object.forward, &biped->object.up, &biped->unit.facing_vector, &aiming, &linear_velocity, shape);
     switch (animation_owner->biped.physics.get_mode()) {
     case c_character_physics_component::_mode_ground:
-        character_physics_update_input_datum_initialize_ground(physics_input, component, stunned_state, animation_manager->get_mode_name() == 137,
+        character_physics_update_input_datum_initialize_ground(physics_input, component, c_stunned_data, animation_manager->get_mode_name() == 137,
             motor_system_biped_initialize_flag_test(&biped->biped.flags, 2), stun_fraction, biped->unit.crouch_amount);
         if (definition->physics.ground.ground_adhesion_velocity_scale > 0.0f)
             physics_input->ground.adhesion_velocity_scale = definition->physics.ground.ground_adhesion_velocity_scale;

@@ -7,15 +7,15 @@
 #include "game/materials.h"
 #include "game/game_globals.h"
 
-struct water_physics_material_properties
+struct s_material_physics_drag_properties
 {
-    float drag_q, drag_k, drag_e;
+    float drag_k, drag_q, drag_e;
     float unused;
     float densities[5];
     float tail;
 };
 
-typedef char water_physics_material_properties_size[(sizeof(water_physics_material_properties) == 0x28) ? 1 : -1];
+typedef char water_physics_material_properties_size[(sizeof(s_material_physics_drag_properties) == 0x28) ? 1 : -1];
 
 struct s_global_material_underwater_proxy
 {
@@ -41,7 +41,7 @@ struct s_global_material_definition
     float friction;
     float restitution;
     float density;
-    c_typed_tag_block<water_physics_material_properties> drag_block;
+    c_typed_tag_block<s_material_physics_drag_properties> drag_block;
     s_tag_reference breakable_surface;
     union
     {

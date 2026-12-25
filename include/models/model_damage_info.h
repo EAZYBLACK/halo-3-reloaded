@@ -43,17 +43,17 @@ struct s_instantaneous_damage_response {
     long destroyed_child_object_marker_name;
     float total_damage_threshold;
 };
-struct s_damage_section {
+struct s_model_damage_section {
     long name;
     long flags;
     float vitality;
-    s_tag_block responses;
+    s_tag_block instantaneous_health_responses;
     char pad18[48 - 24];
-    float damage_stun_time;
+    float stun_time;
     float recharge_time;
-    float recharge_rate;
+    float runtime_recharge_velocity;
     long resurrection_restored_region_name;
-    short model_state;
+    short runtime_resurrection_restored_region_index;
 };
 struct s_damage_node {
     short damage_part;
@@ -93,9 +93,9 @@ struct s_model_damage_info {
     s_tag_block damage_constraint_infos;
 };
 
-struct s_damage_object_section_state {
+struct object_damage_section {
     unsigned short response_flags;
-    unsigned char damage;
+    unsigned char current_damage;
     unsigned char timed_response_damage_info;
     union {
         unsigned short delayed_response;
@@ -105,7 +105,7 @@ struct s_damage_object_section_state {
         struct { unsigned short delayed_response_index : 12; unsigned short delayed_response_flags : 4; };
 #endif
     };
-    short recharge_delay_ticks;
+    short damage_section_recharge_ticks;
 };
 
 typedef char instantaneous_damage_response_size[(sizeof(s_instantaneous_damage_response) == 0x88) ? 1 : -1];
@@ -114,9 +114,9 @@ typedef char instantaneous_damage_response_instance_group_offset[
 typedef char instantaneous_damage_response_destroyed_marker_offset[
     (offsetof(s_instantaneous_damage_response, destroyed_child_object_marker_name) == 0x80) ? 1 : -1];
 typedef char instantaneous_damage_response_response_delay_effect_offset[(offsetof(s_instantaneous_damage_response, response_delay_effect) == 0x64) ? 1 : -1];
-typedef char damage_section_size[(sizeof(s_damage_section) == 0x44) ? 1 : -1];
-typedef char damage_section_recharge_time_offset[(offsetof(s_damage_section, recharge_time) == 0x34) ? 1 : -1];
-typedef char damage_section_resurrection_region_offset[(offsetof(s_damage_section, resurrection_restored_region_name) == 0x3c) ? 1 : -1];
+typedef char damage_section_size[(sizeof(s_model_damage_section) == 0x44) ? 1 : -1];
+typedef char damage_section_recharge_time_offset[(offsetof(s_model_damage_section, recharge_time) == 0x34) ? 1 : -1];
+typedef char damage_section_resurrection_region_offset[(offsetof(s_model_damage_section, resurrection_restored_region_name) == 0x3c) ? 1 : -1];
 typedef char damage_node_size[(sizeof(s_damage_node) == 0x10) ? 1 : -1];
 typedef char model_damage_info_size[(sizeof(s_model_damage_info) == 0x100) ? 1 : -1];
 typedef char model_damage_info_indirect_material_offset[(offsetof(s_model_damage_info, global_indirect_material_name) == 4) ? 1 : -1];
@@ -125,9 +125,9 @@ typedef char model_damage_info_shield_material_offset[(offsetof(s_model_damage_i
 typedef char model_damage_info_shield_recharge_time_offset[(offsetof(s_model_damage_info, shield_recharge_time) == 0x8c) ? 1 : -1];
 typedef char model_damage_info_collision_reporting_offset[(offsetof(s_model_damage_info, collision_damage_reporting_type) == 0x10) ? 1 : -1];
 typedef char model_damage_info_damage_sections_offset[(offsetof(s_model_damage_info, damage_sections) == 0xc4) ? 1 : -1];
-typedef char damage_object_section_state_size[(sizeof(s_damage_object_section_state) == 8) ? 1 : -1];
-typedef char damage_object_section_damage_offset[(offsetof(s_damage_object_section_state, damage) == 2) ? 1 : -1];
+typedef char damage_object_section_state_size[(sizeof(object_damage_section) == 8) ? 1 : -1];
+typedef char current_damage_object_section_current_damage_offset[(offsetof(object_damage_section, current_damage) == 2) ? 1 : -1];
 typedef char damage_object_section_recharge_delay_offset[
-    (offsetof(s_damage_object_section_state, recharge_delay_ticks) == 6) ? 1 : -1];
+    (offsetof(object_damage_section, damage_section_recharge_ticks) == 6) ? 1 : -1];
 
 #endif // MODELS_MODEL_DAMAGE_INFO_H

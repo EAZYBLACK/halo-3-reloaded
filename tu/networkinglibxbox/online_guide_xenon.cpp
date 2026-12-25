@@ -834,7 +834,7 @@ extern "C" void online_guide_update_get_service_record(void)
     }
 }
 
-struct s_online_search_results;
+struct s_online_session_search_results;
 struct s_network_squad_status_data;
 // @address 0x50a68 ??_7c_load_game_details_screen_message@@6B@
 
@@ -854,11 +854,11 @@ void online_guide_update_get_game_details(void)
     if (g_online_guide_globals.player_details_pending == 1) {
         long search_status = online_session_search_by_id_get_status();
         if (search_status == 2 || search_status == 3) {
-            s_online_search_results results;
+            s_online_session_search_results results;
             if (search_status == 2 &&
                 online_session_build_search_result_from_results_buffer(
                     (const char *)online_session_search_globals.session_search_by_id_overlapped_task + 8, &results) &&
-                (long)results.count >= 1)
+                (long)results.result_count >= 1)
             {
                 s_transport_qos_target target;
                 memcpy(&target.address, &results.entries[0].info.hostAddress, sizeof(target.address));

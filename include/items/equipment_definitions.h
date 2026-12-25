@@ -16,11 +16,11 @@ struct s_equipment_type_super_shield
     s_tag_reference overcharge_damage_effect;
 };
 
-struct s_equipment_spawner_definition
+struct s_equipment_type_spawner
 {
-    s_tag_reference spawned_object;
-    s_tag_reference spawned_effect;
-    float spawn_radius;
+    s_tag_reference spawned_object_definition;
+    s_tag_reference spawned_effect_definition;
+    float spawn_radius_offset;
     float spawn_z_offset;
     float spawn_area_radius;
     float spawn_velocity;
@@ -37,7 +37,7 @@ struct s_equipment_type_motion_tracker_noise
 
 typedef char equipment_shield_ceiling_offset[(offsetof(s_equipment_type_super_shield, shield_ceiling_multiplier) == 8) ? 1 : -1];
 typedef char equipment_spawner_object_index_offset[
-    (offsetof(s_equipment_spawner_definition, spawned_object) + offsetof(s_tag_reference, index) == 0xc) ? 1 : -1];
+    (offsetof(s_equipment_type_spawner, spawned_object_definition) + offsetof(s_tag_reference, index) == 0xc) ? 1 : -1];
 
 enum e_equipment_type
 {
@@ -75,48 +75,48 @@ typedef char equipment_layout_ongoing_effect[(offsetof(s_equipment_type_invincib
 typedef char equipment_layout_ending_effect[(offsetof(s_equipment_type_invincibility, ending_effect) == 0x2c) ? 1 : -1];
 typedef char equipment_layout_mine_size[(sizeof(s_equipment_type_proximity_mine) == 0x30) ? 1 : -1];
 
-struct s_equipment_definition
+struct equipment_definition
 {
     _item_definition item;
     float duration;
-    float phantom_duration;
-    short max_charges;
+    float phantom_volume_activation_time;
+    short charges;
     union { short flags; short ai_flags; }; // obstacle avoidance bit 0; combat throw targeting bit 2
-    float ai_radius;
-    float ai_throw_distance;
-    float activation_delay;
+    float ai_danger_radius;
+    float ai_min_deployment_distance;
+    float ai_awareness_time;
     s_tag_block equipment_types[k_equipment_type_count];
-    unsigned long hud_interface_group_tag;
-    TAG_POINTER(const char) hud_interface_name;
-    long hud_interface_name_length;
-    long hud_interface_index;
+    unsigned long chud_group_tag;
+    TAG_POINTER(const char) chud_name;
+    long chud_name_length;
+    long chud_index;
     s_tag_reference pickup_sound;
+    unsigned long activate_sound_group_tag;
+    TAG_POINTER(const char) activate_sound_name;
+    long activate_sound_name_length;
+    long activate_sound_index;
     unsigned long activate_effect_group_tag;
     TAG_POINTER(const char) activate_effect_name;
     long activate_effect_name_length;
-    long sound_index;
-    unsigned long running_effect_group_tag;
-    TAG_POINTER(const char) running_effect_name;
-    long running_effect_name_length;
-    long effect_index;
+    long activate_effect_index;
     unsigned long deactivate_sound_group_tag;
     TAG_POINTER(const char) deactivate_sound_name;
     long deactivate_sound_name_length;
-    long activation_sound;
+    long deactivate_sound_index;
 };
 
-typedef char equipment_activation_delay_offset[(offsetof(s_equipment_definition, activation_delay) == 0x1c0) ? 1 : -1];
-typedef char equipment_definition_flags_offset[(offsetof(s_equipment_definition, flags) == 0x1b6) ? 1 : -1];
+typedef char equipment_ai_awareness_time_offset[(offsetof(equipment_definition, ai_awareness_time) == 0x1c0) ? 1 : -1];
+typedef char equipment_definition_flags_offset[(offsetof(equipment_definition, flags) == 0x1b6) ? 1 : -1];
 
-typedef char equipment_definition_types_offset[(offsetof(s_equipment_definition, equipment_types) == 0x1c4) ? 1 : -1];
-typedef char equipment_pickup_sound_offset[(offsetof(s_equipment_definition, pickup_sound.index) == 0x24c) ? 1 : -1];
+typedef char equipment_definition_types_offset[(offsetof(equipment_definition, equipment_types) == 0x1c4) ? 1 : -1];
+typedef char equipment_pickup_sound_offset[(offsetof(equipment_definition, pickup_sound.index) == 0x24c) ? 1 : -1];
 
-typedef char equipment_definition_sound_offset[(offsetof(s_equipment_definition, sound_index) == 0x25c) ? 1 : -1];
-typedef char equipment_definition_size[(sizeof(s_equipment_definition) == 0x280) ? 1 : -1];
-typedef char equipment_definition_hud_offset[(offsetof(s_equipment_definition, hud_interface_index) == 0x23c) ? 1 : -1];
+typedef char equipment_definition_sound_offset[(offsetof(equipment_definition, activate_sound_index) == 0x25c) ? 1 : -1];
+typedef char equipment_definition_size[(sizeof(equipment_definition) == 0x280) ? 1 : -1];
+typedef char equipment_definition_hud_offset[(offsetof(equipment_definition, chud_index) == 0x23c) ? 1 : -1];
 
 e_equipment_type equipment_definition_get_type(long equipment_definition_index, long type_index);
 
-typedef char equipment_ai_throw_distance_offset[(offsetof(s_equipment_definition, ai_throw_distance) == 0x1bc) ? 1 : -1];
+typedef char equipment_ai_min_deployment_distance_offset[(offsetof(equipment_definition, ai_min_deployment_distance) == 0x1bc) ? 1 : -1];
 
 #endif // ITEMS_EQUIPMENT_DEFINITIONS_H

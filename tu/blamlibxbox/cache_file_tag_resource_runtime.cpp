@@ -3935,9 +3935,9 @@ static __forceinline void cache_file_tag_resource_physical_memory_push_stage()
 }
 static __forceinline c_basic_buffer<void> cache_file_tag_resource_physical_memory_get_stage_buffer()
 {
-    const physical_stage *stage = &physical_memory_globals.stages[physical_memory_globals.current_stage];
-    char *begin = static_cast<char *>(physical_memory_map_physical_address(stage->begin));
-    char *end = static_cast<char *>(physical_memory_map_physical_address(stage->end));
+    const s_physical_memory_stage *stage = &physical_memory_globals.stages[physical_memory_globals.current_stage];
+    char *begin = static_cast<char *>(physical_memory_map_physical_address(stage->low_address));
+    char *end = static_cast<char *>(physical_memory_map_physical_address(stage->high_address));
     c_basic_buffer<void> buffer(c_basic_buffer<void>::_uninitialized);
     buffer.m_address = begin;
     buffer.m_size = end - begin;

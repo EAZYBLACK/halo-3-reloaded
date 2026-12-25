@@ -19,7 +19,7 @@
 void scenario_zone_set_pvs_get_row(long scenario_definition_index,s_scenario_pvs_row *row,long zone_set_index,s_cluster_reference cluster_reference,bool doors_closed) {
     scenario *scenario_definition=(scenario *)tag_get('scnr',scenario_definition_index);
     s_scenario_zone_set *zone=&((s_scenario_zone_set *)scenario_definition->zone_sets.address)[zone_set_index];
-    s_scenario_zone_set_visibility *visibility=&((s_scenario_zone_set_visibility *)scenario_definition->zone_set_pvs.address)[zone->zone_set_pvs_index];
+    s_scenario_zone_set_pvs *visibility=&((s_scenario_zone_set_pvs *)scenario_definition->zone_set_pvs.address)[zone->zone_set_pvs_index];
     long bsp_index=count_bits(zone->bsp_zone_flags&(unsigned long)((1i64<<(cluster_reference.bsp_index+1))-1))-1;
     s_scenario_zone_set_structure_bsp_pvs *pvs=&((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_index];
     s_tag_block *clusters=doors_closed?&pvs->cluster_pvs_doors_closed:&pvs->cluster_pvs;

@@ -73,7 +73,7 @@
 
 
 /* the block at datum + motor_program_state.offset */
-struct s_vehicle_motor_state : c_motor_program_state {
+struct c_vehicle_motor_state : c_motor_program_state {
     unsigned short vehicle_state;
     union { unsigned char surge_active; bool frozen; };
 };
@@ -106,9 +106,9 @@ struct s_vehicle_close_motor : c_motor_program_state {
 #include "objects/damage_data.h"
 #include "memory/data.h"
 #include "tag_files/tag_groups.h"
-static __forceinline s_vehicle_motor_state *vehicle_motor_program_state_get(vehicle_datum *datum)
+static __forceinline c_vehicle_motor_state *vehicle_motor_program_state_get(vehicle_datum *datum)
 {
-    return (s_vehicle_motor_state *)((char *)datum + datum->unit.motor_state.offset);
+    return (c_vehicle_motor_state *)((char *)datum + datum->unit.motor_state.offset);
 }
 
 static __forceinline long vehicle_motor_program_seconds_to_ticks(float seconds)
@@ -247,7 +247,7 @@ e_motor_result vehicle_animation_task_submit(long vehicle_index, const c_motor_r
     long action = request->m_action;
     e_motor_result result = _motor_failed;
     vehicle_datum *datum = (vehicle_datum *)object_get(vehicle_index);
-    s_vehicle_motor_state *state = vehicle_motor_program_state_get(datum);
+    c_vehicle_motor_state *state = vehicle_motor_program_state_get(datum);
     if (motor_task_start_animation(vehicle_index, _motor_task_animation, (e_action)action, impulse, mode, k_unit_animation_current_weapon_config, 0,
         interpolation_time, force)) {
         result = _motor_persistent;
@@ -276,7 +276,7 @@ bool vehicle_program_default_finished(long vehicle_index, c_motor_task *motor_ta
 bool vehicle_open_finished(long vehicle_index, c_motor_task *motor_task)
 {
     s_vehicle_close_object *object = vehicle_close_object_get(vehicle_index);
-    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
+    c_vehicle_motor_state *state = (c_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
     ((c_animation_manager *)((char *)object + object->animation.offset))->pause_state_channel(true);
     state->vehicle_state = 3;
     return true;
@@ -286,7 +286,7 @@ bool vehicle_open_finished(long vehicle_index, c_motor_task *motor_task)
 bool vehicle_close_finished(long vehicle_index, c_motor_task *motor_task)
 {
     s_vehicle_close_object *object = vehicle_close_object_get(vehicle_index);
-    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
+    c_vehicle_motor_state *state = (c_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
     ((c_animation_manager *)((char *)object + object->animation.offset))->pause_state_channel(true);
     state->vehicle_state = 1;
     return true;
@@ -387,7 +387,7 @@ bool vehicle_program_activate(long vehicle_index)
 }
 
 
-static __forceinline void vehicle_motor_program_open_pause(s_vehicle_close_object *object, s_vehicle_motor_state *state, unsigned char pause)
+static __forceinline void vehicle_motor_program_open_pause(s_vehicle_close_object *object, c_vehicle_motor_state *state, unsigned char pause)
 {
     if (pause == 1) {
         c_animation_manager *animation = (c_animation_manager *)((char *)object + object->animation.offset);
@@ -404,7 +404,7 @@ e_motor_result vehicle_open_submit(long vehicle_index, const c_motor_request *mo
 {
     e_motor_result result = _motor_failed;
     s_vehicle_close_object *object = vehicle_close_object_get(vehicle_index);
-    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
+    c_vehicle_motor_state *state = (c_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
     if (state->vehicle_state == 3) {
         result = _motor_immediate;
     } else if (motor_task_recursive_start_animation(vehicle_index, _motor_task_open, (e_action)motor_request->m_action, 96, motor_request->force())) {
@@ -487,10 +487,10 @@ bool update_suspension(long vehicle_index, bool interpolate)
             if (internal_object_get_markers_by_string_id(vehicle_index, marker_name, &marker, 1, false) == 1 && marker_name != 0) {
                 bool damaged = false;
                 for (long i = 0; i < definition->havok_vehicle_physics.friction_points.count; ++i) {
-                    s_havok_vehicle_friction_point_definition *friction = &((s_havok_vehicle_friction_point_definition
+                    s_friction_point_definition *friction = &((s_friction_point_definition
                         *)definition->havok_vehicle_physics.friction_points.address)[i];
-                    if (friction->region_name == iterator.region_name && friction->destroyed_runtime_region_index != NONE) {
-                        if (regions[friction->destroyed_runtime_region_index].region_state >= friction->destroyed_model_state)
+                    if (friction->destroyed_region_name == iterator.region_name && friction->destroyed_runtime_region_index != NONE) {
+                        if (regions[friction->destroyed_runtime_region_index].region_state >= friction->model_state_friction_point_destroyed)
                             damaged = true;
                         break;
                     }
@@ -1016,7 +1016,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                 result = true;
                 real_vector3d velocity;
                 object_get_velocities(vehicle_index, &velocity, NULL);
-                s_vehicle_motor_state *motor = (s_vehicle_motor_state *)((char *)vehicle + vehicle->unit.motor_offset);
+                c_vehicle_motor_state *motor = (c_vehicle_motor_state *)((char *)vehicle + vehicle->unit.motor_offset);
                 if (motor->frozen) {
                     vehicle->unit.throttle = *global_zero_vector3d;
                     object_get_orientation(vehicle_index, &vehicle->unit.facing_vector, NULL);
@@ -1041,8 +1041,8 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                 type_component->kills_riders_at_terminal_velocity(vehicle_index))
             {
                 bool invulnerable = bit_test(vehicle->unit.unit_flags, 9);
-                const s_falling_damage_definition *globals =
-                    (const s_falling_damage_definition *)global_game_globals->falling_damage.address;
+                const s_game_globals_falling_damage *globals =
+                    (const s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
                 real_vector3d velocity;
                 object_get_velocities(vehicle_index, &velocity, NULL);
                 if (!invulnerable && velocity.k < -globals->runtime_maximum_falling_velocity) {
@@ -1061,7 +1061,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                             object_datum *passenger = object_get(passenger_index);
                             if ((FLAG(passenger->object_type) & 1) && !bit_test(passenger->damage_flags, 8)) {
                                 s_damage_data damage;
-                                damage_data_new(&damage, globals->distance_damage.index);
+                                damage_data_new(&damage, globals->maximum_distance_damage.index);
                                 damage.damage_reporting_info = 4;
                                 damage.flags |= 4;
                                 damage_compute_damage_owner_from_object_index(passenger_index, &damage.damage_owner);
@@ -1107,8 +1107,8 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                     short regions = damaged ? 0xffff : 0;
                     if (braking) {
                         for (long i = 0; i < definition->havok_vehicle_physics.friction_points.count; i++) {
-                            const s_havok_vehicle_friction_point_definition *point = &(
-                                (const s_havok_vehicle_friction_point_definition *)definition->havok_vehicle_physics.friction_points.address)[i];
+                            const s_friction_point_definition *point = &(
+                                (const s_friction_point_definition *)definition->havok_vehicle_physics.friction_points.address)[i];
                             if (bit_test(point->flags, 4) && point->destroyed_runtime_region_index != NONE)
                                 regions &= ~FLAG(point->destroyed_runtime_region_index);
                         }

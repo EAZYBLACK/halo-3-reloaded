@@ -27,9 +27,9 @@ struct scenario_object_palette_entry
 {
     s_tag_reference reference;
     // Sandbox menus use the palette entry string identifier at +0x10.
-    union { long name; long category; };
-    long maximum_allowed;
-    float price;
+    union { long display_name; long category; };
+    long maximum_instances_allowed;
+    float price_per_instance;
     char spare_after_price[20];
 };
 
@@ -38,7 +38,7 @@ typedef char scenario_light_type_offset[(offsetof(s_scenario_light, type) == 0x5
 typedef char scenario_object_palette_entry_size[(sizeof(scenario_object_palette_entry) == 0x30) ? 1 : -1];
 
 typedef char scenario_object_palette_entry_index_offset[(offsetof(scenario_object_palette_entry, reference) + offsetof(s_tag_reference, index) == 0xc) ? 1 : -1];
-typedef char scenario_object_palette_entry_maximum_offset[(offsetof(scenario_object_palette_entry, maximum_allowed) == 0x14) ? 1 : -1];
-typedef char scenario_object_palette_entry_price_offset[(offsetof(scenario_object_palette_entry, price) == 0x18) ? 1 : -1];
+typedef char scenario_object_palette_entry_maximum_offset[(offsetof(scenario_object_palette_entry, maximum_instances_allowed) == 0x14) ? 1 : -1];
+typedef char scenario_object_palette_entry_price_per_instance_offset[(offsetof(scenario_object_palette_entry, price_per_instance) == 0x18) ? 1 : -1];
 
 #endif

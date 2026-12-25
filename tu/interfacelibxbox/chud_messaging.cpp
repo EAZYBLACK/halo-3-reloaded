@@ -91,7 +91,7 @@ void chud_get_string(long user_index, long string, c_static_wchar_string<256> *b
         if (table != 0)
         {
         long row_index = chud_get_active_skin_index(user_index);
-        long string_list_index = table->skins[row_index].string_list.index;
+        long string_list_index = table->skins[row_index].chud_text.index;
             if (string_list_index != -1 && string_list_get_normal_string(string_list_index, string, buffer))
             {
                 user_interface_parse_string(user_index, buffer->m_string, 256);
@@ -417,14 +417,14 @@ void c_chud_messaging_manager::post(const wchar_t *buffer, e_chud_message_contex
     }
 }
 
-static __forceinline bool chud_messaging_medal_sequence_contains(const chud_table_row *row, long medal_value)
+static __forceinline bool chud_messaging_medal_sequence_contains(const s_chud_skin_info *row, long medal_value)
 {
     bool found = false;
-    if (row->medal_bitmap.index != -1)
+    if (row->medals_bitmap_reference.index != -1)
     {
-        for (long index = 0; index < row->medals.count; index++)
+        for (long index = 0; index < row->medal_names.count; index++)
         {
-            if (((long *)row->medals.address)[index] == medal_value)
+            if (((long *)row->medal_names.address)[index] == medal_value)
             {
                 found = true;
                 break;
@@ -438,7 +438,7 @@ static __forceinline bool chud_messaging_medal_sequence_contains(const chud_tabl
 void c_chud_messaging_manager::post_medal(long skin_index, long medal_value)
 {
     s_chud_globals_definition *table = chud_globals;
-    const chud_table_row *row = &table->skins[skin_index];
+    const s_chud_skin_info *row = &table->skins[skin_index];
     if (chud_messaging_medal_sequence_contains(row, medal_value))
     {
         long medal_index = chud_messaging_manager_get_new_medal_index(this);
@@ -553,7 +553,7 @@ extern "C" bool chud_messaging_clamp_index(s_chud_messaging_handle handle, long 
 // @address 0x491708 chud_messaging_post_metagame_medal
 extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_index)
 {
-    if (user_index < 4 && campaign_metagame_is_enabled() && medal_index != 2)
+    if (user_index < 4 && campaign_metagame_enabled() && medal_index != 2)
     {
         if (medal_index > 2)
             medal_index--;
@@ -611,9 +611,9 @@ static __forceinline long chud_device_get_action_string(long device_index)
     switch (object_header_get(device_index)->object_type)
     {
     case _object_type_control:
-        return chud_post_definition<s_control_definition>(device_index)->action_string;
+        return chud_post_definition<control_definition>(device_index)->action_string;
     case _object_type_terminal:
-        return chud_post_definition<s_machine_definition>(device_index)->action_string;
+        return chud_post_definition<machine_definition>(device_index)->action_string;
     }
     return 0;
 }

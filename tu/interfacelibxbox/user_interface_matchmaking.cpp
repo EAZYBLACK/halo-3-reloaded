@@ -55,7 +55,7 @@ e_hopper_load_status user_interface_matchmaking_hopper_catalog_load_status(void)
 {
   long result = 0;
   c_network_session *session;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
     if (membership->matchmaking_hopper_list.get_allowed())
       result = membership->matchmaking_hopper_list.get()->hopper_load_status;
@@ -70,7 +70,7 @@ long user_interface_matchmaking_get_category_ids(long *__restrict category_ids)
 {
     long count = 0;
     c_network_session *session;
-    if (network_life_cycle_in_squad_session(&session) && session->established()) {
+    if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
         const c_network_session_parameters::s_network_session_parameters_internal *parameters = &session->get_session_parameters()->m_parameters;
         if ((parameters->matchmaking_hopper_list.get_allowed()) != 0) {
             const s_network_session_matchmaking_hopper_list *list = parameters->matchmaking_hopper_list.get();
@@ -104,7 +104,7 @@ bool user_interface_matchmaking_get_category_name(long category_identifier, unsi
     }
   } else {
     c_network_session *session;
-    if (network_life_cycle_in_squad_session(&session) && session->established()) {
+    if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
       const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
       if (membership->matchmaking_hopper_list.get_allowed()) {
         const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
@@ -141,7 +141,7 @@ bool user_interface_matchmaking_get_category_description(long category_identifie
     }
   } else {
     c_network_session *session;
-    if (network_life_cycle_in_squad_session(&session) && session->established()) {
+    if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
       const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
       if (membership->matchmaking_hopper_list.get_allowed()) {
         const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
@@ -162,8 +162,8 @@ bool user_interface_matchmaking_get_category_description(long category_identifie
   return result;
 }
 
-// @address 0x4ac1e8 user_interface_matchmaking_get_category_value
-int user_interface_matchmaking_get_category_value(long category)
+// @address 0x4ac1e8 user_interface_matchmaking_get_category_image_index
+int user_interface_matchmaking_get_category_image_index(long category)
 {
     int result = -1;
     switch (category) {
@@ -174,7 +174,7 @@ int user_interface_matchmaking_get_category_value(long category)
     case 4: result = 4; break;
     default: {
         c_network_session *session;
-        if (network_life_cycle_in_squad_session(&session) && session->established()) {
+        if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
             const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
             if (membership->matchmaking_hopper_list.get_allowed()) {
                 const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
@@ -197,7 +197,7 @@ long user_interface_matchmaking_get_hopper_ids(e_hopper_category_id category_id,
 {
     long count = 0;
     c_network_session *session;
-    if (network_life_cycle_in_squad_session(&session) && session->established()) {
+    if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
         const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
         if (membership->matchmaking_hopper_list.get_allowed()) {
             const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
@@ -216,7 +216,7 @@ e_matchmaking_search_preference user_interface_matchmaking_squad_get_search_pref
 {
     c_network_session *session = 0;
     long result = 0;
-    if (network_life_cycle_in_squad_session(&session) && session->established()) {
+    if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
         const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
         if (membership->matchmaking_search_preference.m_flags & 1)
             result = *user_interface_matchmaking_search_preference_get_value(&membership->matchmaking_search_preference);
@@ -230,7 +230,7 @@ bool user_interface_matchmaking_squad_set_search_preference(long value)
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     c_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     result = parameter_request_change(&session->get_session_parameters()->m_parameters.matchmaking_search_preference, &value);
   }
   return result;
@@ -241,7 +241,7 @@ bool user_interface_matchmaking_get_hopper_information(unsigned short hopper_ide
 {
   bool result = false;
   c_network_session *session;
-  if (hopper_identifier != 0xffff && network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (hopper_identifier != 0xffff && network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
     if (membership->matchmaking_hopper_list.get_allowed()) {
       const s_network_session_matchmaking_hopper_list *value = membership->matchmaking_hopper_list.get();
@@ -278,7 +278,7 @@ bool user_interface_matchmaking_set_hopper(short hopper_identifier)
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     c_network_session *session = 0;
-    network_life_cycle_in_squad_session(&session);
+    network_life_cycle_in_squad_session_inline(&session);
     result = matchmaking_hopper_parameter_set(&session->get_session_parameters()->m_parameters.matchmaking_requested_hopper, hopper_identifier);
   }
   return result;
@@ -341,7 +341,7 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
 {
   unsigned short hopper = network_squad_session_get_hopper();
   unsigned long statistics_updated = false;
-  if (network_life_cycle_is_squad_host()) {
+  if (network_life_cycle_squad_local_peer_is_host()) {
     c_url_string url;
 #if !defined(_XBOX) || defined(__clang__)
     url.set_untracked_cache_lifetime_seconds(30);

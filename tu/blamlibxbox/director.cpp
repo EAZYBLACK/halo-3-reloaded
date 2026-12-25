@@ -351,7 +351,7 @@ void director_initialize(void)
     g_director_camera_scripted = (bool *)g_director_camera_scripted_allocator.reserve_memory(
         "director scripting", 0, 1, 0);
     *(unsigned char *)g_director_camera_scripted = 0;
-    g_camera_script_globals = (s_camera_script_globals *)g_camera_script_globals_allocator.reserve_memory(
+    g_camera_script_globals = (s_scripted_camera_globals *)g_camera_script_globals_allocator.reserve_memory(
         "scripted camera globals", 0, 0xb8, 0);
 }
 
@@ -892,7 +892,7 @@ void director_reset(void)
     g_director_globals->fade_timer = 0.0f;
     g_director_globals->fade_maximum = 0.0f;
     g_camera_script_globals->mode = 0;
-    g_camera_script_globals->object_index = -1;
+    g_camera_script_globals->relative_object_index = -1;
     unsigned char scripted = *(unsigned char *)g_director_camera_scripted;
     director_script_camera(false);
     if (scripted != 0)
@@ -1209,7 +1209,7 @@ extern "C" void director_render(void)
             draw_quad(&letterbox, real_argb_color_to_pixel32(&fade_color));
         }
     }
-    unsigned char show_camera_debug = (unsigned char)(player_control_can_use_debug_controls()
+    unsigned char show_camera_debug = (unsigned char)(player_control_machinima_available()
         && ((s_player_control_globals *)player_control_globals)->machinima_camera_enabled != 0
         && ((s_player_control_globals *)player_control_globals)->machinima_camera_debug != 0);
     if (show_camera_debug == 0)

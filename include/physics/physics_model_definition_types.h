@@ -8,7 +8,7 @@
 #include "physics/physics_model_constraint_reference.h"
 
 class phys_shape;
-struct physics_model_material;
+struct s_physics_model_material;
 
 struct s_physics_model_powered_chain
 {
@@ -18,9 +18,9 @@ struct s_physics_model_powered_chain
 
 struct s_physics_model_motor_reference { short motor_type; short motor_type_index; };
 
-struct s_physics_model_powered_chain_link
+struct s_physics_model_powered_chain_constraint
 {
-    s_physics_model_constraint_reference constraint;
+    s_physics_model_constraint_reference constraint_reference;
     s_physics_model_motor_reference motors[3];
 };
 
@@ -106,13 +106,13 @@ struct s_physics_model_node
     short first_child_node_index;
 };
 
-struct s_physics_model_phantom
+struct s_physics_model_material
 {
-    long fallback_name;
-    long name;
-    short phantom_type_index;
+    long local_name;
+    long global_name;
+    short phantom_type_block_index;
     unsigned char proxy_collision_group;
-    unsigned char runtime_collision_group;
+    unsigned char runtime_proxy_collision_group;
 };
 
 struct s_physics_model_phantom_type {
@@ -135,21 +135,21 @@ struct s_physics_model_phantom_type {
 
 
 #ifdef HALO3_64BIT
-struct physics_sphere_record { char prefix[0x50]; char shape[0x50]; };
-struct physics_multi_sphere_record { char prefix[0x20]; char shape[0xB0]; };
-struct physics_capsule_record { char prefix[0x20]; char shape[0x50]; };
-struct physics_box_record { char prefix[0x60]; char shape[0x80]; };
-struct physics_triangle_record { char prefix[0x20]; char shape[0x70]; };
+struct s_physics_model_sphere { char prefix[0x50]; char convex_translate_shape[0x50]; };
+struct s_physics_model_multi_sphere { char prefix[0x20]; char multi_sphere_shape[0xB0]; };
+struct s_physics_model_pill { char prefix[0x20]; char pill_shape[0x50]; };
+struct s_physics_model_box { char prefix[0x60]; char convex_transform_shape[0x80]; };
+struct s_physics_model_triangle { char prefix[0x20]; char triangle_shape[0x70]; };
 struct physics_convex_record { char prefix[0x20]; char shape[0x80]; };
 struct physics_list_record { char shape[0x60]; };
 struct physics_mopp_record { char shape[0x40]; };
 struct physics_phantom_record { char shape[0x58]; };
 #else
-struct physics_sphere_record { char prefix[64]; char shape[48]; };
-struct physics_multi_sphere_record { char prefix[32]; char shape[160]; };
-struct physics_capsule_record { char prefix[32]; char shape[64]; };
-struct physics_box_record { char prefix[80]; char shape[96]; };
-struct physics_triangle_record { char prefix[32]; char shape[96]; };
+struct s_physics_model_sphere { char prefix[64]; char shape[48]; };
+struct s_physics_model_multi_sphere { char prefix[32]; char shape[160]; };
+struct s_physics_model_pill { char prefix[32]; char shape[64]; };
+struct s_physics_model_box { char prefix[80]; char shape[96]; };
+struct s_physics_model_triangle { char prefix[32]; char shape[96]; };
 struct physics_convex_record { char prefix[32]; char shape[96]; };
 struct physics_list_record { char shape[80]; };
 struct physics_mopp_record { char shape[32]; };
@@ -172,12 +172,12 @@ struct s_physics_model_definition
     s_tag_block powered_chains_block;
     s_tag_block node_constraint_edges;
     c_typed_tag_block<s_physics_model_rigid_body> rigid_bodies;
-    c_typed_tag_block<physics_model_material> materials;
-    c_typed_tag_block<physics_sphere_record> spheres;
-    c_typed_tag_block<physics_multi_sphere_record> multi_spheres;
-    c_typed_tag_block<physics_capsule_record> pills;
-    c_typed_tag_block<physics_box_record> boxes;
-    c_typed_tag_block<physics_triangle_record> triangles;
+    c_typed_tag_block<s_physics_model_material> materials;
+    c_typed_tag_block<s_physics_model_sphere> spheres;
+    c_typed_tag_block<s_physics_model_multi_sphere> multi_spheres;
+    c_typed_tag_block<s_physics_model_pill> pills;
+    c_typed_tag_block<s_physics_model_box> boxes;
+    c_typed_tag_block<s_physics_model_triangle> triangles;
     c_typed_tag_block<physics_convex_record> polyhedra;
     s_tag_block polyhedron_vertices;
     s_tag_block polyhedron_planes;
@@ -214,11 +214,11 @@ typedef char physics_model_definition_size[(sizeof(void *) != 4 || sizeof(s_phys
 // Physics model record sizes.
 typedef char s_physics_model_limited_hinge_constraint_size[(sizeof(s_physics_model_limited_hinge_constraint) == 132) ? 1 : -1];
 typedef char s_physics_model_motor_reference_size[(sizeof(s_physics_model_motor_reference) == 4) ? 1 : -1];
-typedef char s_physics_model_powered_chain_link_size[(sizeof(s_physics_model_powered_chain_link) == 16) ? 1 : -1];
+typedef char s_physics_model_powered_chain_link_size[(sizeof(s_physics_model_powered_chain_constraint) == 16) ? 1 : -1];
 typedef char s_physics_model_node_size[(sizeof(s_physics_model_node) == 12) ? 1 : -1];
 typedef char s_physics_model_node_constraint_edge_size[(sizeof(s_physics_model_node_constraint_edge) == 28) ? 1 : -1];
 typedef char s_physics_model_node_constraint_edge_constraint_size[(sizeof(s_physics_model_node_constraint_edge_constraint) == 36) ? 1 : -1];
-typedef char s_physics_model_phantom_size[(sizeof(s_physics_model_phantom) == 12) ? 1 : -1];
+typedef char s_physics_model_phantom_size[(sizeof(s_physics_model_material) == 12) ? 1 : -1];
 typedef char physics_phantom_type_marker_offset[(offsetof(s_physics_model_phantom_type, marker_name) == 8) ? 1 : -1];
 typedef char physics_phantom_type_hookes_law_e_offset[(offsetof(s_physics_model_phantom_type, hookes_law_e) == 24) ? 1 : -1];
 typedef char s_physics_model_phantom_type_size[(sizeof(s_physics_model_phantom_type) == 104) ? 1 : -1];
@@ -250,8 +250,8 @@ typedef char physics_phantom_angular_padding_offset[(offsetof(s_physics_model_ph
 typedef char physics_model_errors_offset[(offsetof(s_physics_model_definition, errors) == 0x144) ? 1 : -1];
 typedef char physics_model_point_to_path_curves_offset[(offsetof(s_physics_model_definition, point_to_path_curves) == 0x150) ? 1 : -1];
 
-typedef char physics_phantom_type_index_offset[(offsetof(s_physics_model_phantom, phantom_type_index) == 8) ? 1 : -1];
-typedef char physics_phantom_proxy_group_offset[(offsetof(s_physics_model_phantom, proxy_collision_group) == 10) ? 1 : -1];
-typedef char physics_phantom_runtime_group_offset[(offsetof(s_physics_model_phantom, runtime_collision_group) == 11) ? 1 : -1];
+typedef char physics_phantom_type_block_index_offset[(offsetof(s_physics_model_material, phantom_type_block_index) == 8) ? 1 : -1];
+typedef char physics_phantom_proxy_group_offset[(offsetof(s_physics_model_material, proxy_collision_group) == 10) ? 1 : -1];
+typedef char physics_phantom_runtime_group_offset[(offsetof(s_physics_model_material, runtime_proxy_collision_group) == 11) ? 1 : -1];
 
 #endif // PHYSICS_PHYSICS_MODEL_DEFINITION_TYPES_H

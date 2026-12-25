@@ -304,9 +304,9 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
                 for (long index = 0; index < definition->friction_points.count; index++)
                 {
                     object_marker markers[1];
-                    s_havok_vehicle_friction_point_definition *point_definition =
-                        (s_havok_vehicle_friction_point_definition *)tag_block_get_element_with_size(
-                            &definition->friction_points, index, sizeof(s_havok_vehicle_friction_point_definition));
+                    s_friction_point_definition *point_definition =
+                        (s_friction_point_definition *)tag_block_get_element_with_size(
+                            &definition->friction_points, index, sizeof(s_friction_point_definition));
                     internal_object_get_markers_by_string_id(vehicle_index, point_definition->marker_name, markers, 1, false);
                     instance->friction_points[index].object_index = -1;
                     memcpy(&instance->friction_points[index], &instance->world_matrix, sizeof(real_matrix4x3));
@@ -315,7 +315,7 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
                     instance->friction_points[index].current_radius = point_definition->radius;
                     if (point_definition->m_flags.test(_friction_point_can_be_destroyed_bit)
                         && point_definition->destroyed_runtime_region_index != -1
-                        && regions[point_definition->destroyed_runtime_region_index].region_state >= point_definition->destroyed_model_state)
+                        && regions[point_definition->destroyed_runtime_region_index].region_state >= point_definition->model_state_friction_point_destroyed)
                         instance->friction_points[index].disabled = true;
                     }
                 if (component->m_simple_shape_phantom)
@@ -517,8 +517,8 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
         s_friction_vehicle_physics_point_datum *point = &instance->friction_points[index];
         if (!point->disabled)
         {
-            s_havok_vehicle_friction_point_definition *definition = (s_havok_vehicle_friction_point_definition *)tag_block_get_element_with_size(
-                &physics->friction_points, index, sizeof(s_havok_vehicle_friction_point_definition));
+            s_friction_point_definition *definition = (s_friction_point_definition *)tag_block_get_element_with_size(
+                &physics->friction_points, index, sizeof(s_friction_point_definition));
             bool powered = definition->m_flags.test(_friction_point_powered_bit);
             real_vector3d friction_force = *global_zero_vector3d;
             s_havok_sphere_test *test = &tests[index];
@@ -607,9 +607,9 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                             all_axes = true;
                         else
                             all_axes = false;
-                        float dynamic_friction = point->emergency_braking ? definition->e_brake_moving_friction : physics->ground_moving_friction;
-                        float threshold = point->emergency_braking ? definition->e_brake_moving_friction_vel_diff : definition->moving_friction_velocity_diff;
-                        float static_friction = point->emergency_braking ? definition->e_brake_friction : physics->ground_friction;
+                        float dynamic_friction = point->emergency_braking ? definition->emergency_brake_moving_friction : physics->ground_moving_friction;
+                        float threshold = point->emergency_braking ? definition->emergency_braking_moving_friction_velocity_difference : definition->moving_friction_velocity_difference;
+                        float static_friction = point->emergency_braking ? definition->emergency_brake_friction : physics->ground_friction;
                         float speed = all_axes ? sqrtf(magnitude_squared3d(&tangent_velocity)) : point->ground_tire_relative_velocity;
                         const real_vector3d *velocity = all_axes ? &tangent_velocity : &sideways_velocity;
                         float slope_fraction = 1.0f - PIN((physics->ground_plane_minimum_k0 - point->ground_plane.k) / (physics->ground_plane_minimum_k0 - physics->ground_plane_minimum_k1), 0.0f, 1.0f);
@@ -620,7 +620,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                             normalize3d(&direction);
                             const float &normal_force = point->normal_force_magnitude;
                             scale_vector3d(&direction,
-                                -dynamic_friction_scale * definition->fraction_of_total_mass * normal_force * slope_fraction,
+                                -dynamic_friction_scale * definition->fraction_of_total_vehicle_mass * normal_force * slope_fraction,
                                     &friction_force);
                             point->sliding = true;
                         }
@@ -630,7 +630,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                             grounded_count++;
                             float static_friction_scale = sqrtf(static_friction * friction_scale);
                             scale_vector3d(velocity,
-                                -static_friction_scale * TLS_GAME_TIME_GLOBALS->tick_length * definition->fraction_of_total_mass *
+                                -static_friction_scale * TLS_GAME_TIME_GLOBALS->tick_length * definition->fraction_of_total_vehicle_mass *
                                     normal_force * slope_fraction,
                                 &friction_force);
                         }
@@ -640,7 +640,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                 point->on_ground = true;
                 if (point->current_radius > k_real_epsilon && point->ground_plane.k > physics->ground_plane_minimum_k1)
                 {
-                    float volume = MAX(point->ground_tire_relative_velocity - definition->moving_friction_velocity_diff, 0.0f);
+                    float volume = MAX(point->ground_tire_relative_velocity - definition->moving_friction_velocity_difference, 0.0f);
                     c_impact::s_contact_description description;
                     if (normalize3d(&effect_direction) == 0.0f)
                         effect_direction = *global_up3d;

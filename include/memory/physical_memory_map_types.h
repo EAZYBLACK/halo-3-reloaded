@@ -18,11 +18,11 @@ public:
     virtual void resize_no_fail(c_basic_buffer<void> old_buffer, c_basic_buffer<void> new_buffer) = 0;
     virtual void dispose_resize_buffer(c_basic_buffer<void> buffer) = 0;
 };
-struct physical_stage {
-    unsigned long begin, end;
+struct s_physical_memory_stage {
+    unsigned long low_address, high_address;
     char *next_available_zero_allocation;
     unsigned long allocation_count;
-    unsigned long fixed_allocation_count;
+    unsigned long fixed_address_allocation_count;
 };
 // Layout agrees with the startup initialization in shell_xenon.cpp.
 struct physical_globals {
@@ -31,7 +31,7 @@ struct physical_globals {
     unsigned long begin;
     unsigned long end;
     long initialized;
-    physical_stage stages[8];
+    s_physical_memory_stage stages[8];
 };
 extern "C" physical_globals physical_memory_globals;
 
@@ -42,9 +42,9 @@ static __forceinline void *physical_memory_map_physical_address(unsigned long ph
 
 static __forceinline c_basic_buffer<void> physical_memory_current_stage_buffer()
 {
-    physical_stage *stage = &physical_memory_globals.stages[physical_memory_globals.current_stage];
-    char *begin = static_cast<char *>(physical_memory_map_physical_address(stage->begin));
-    char *end = static_cast<char *>(physical_memory_map_physical_address(stage->end));
+    s_physical_memory_stage *stage = &physical_memory_globals.stages[physical_memory_globals.current_stage];
+    char *begin = static_cast<char *>(physical_memory_map_physical_address(stage->low_address));
+    char *end = static_cast<char *>(physical_memory_map_physical_address(stage->high_address));
     return c_basic_buffer<void>(begin, end - begin);
 }
 

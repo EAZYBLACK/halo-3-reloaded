@@ -89,7 +89,7 @@ enum e_network_session_privacy;
 enum e_session_game_start_status;
 enum e_session_game_start_error;
 typedef char uinet_joining_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, joining) +
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, joining) +
     offsetof(c_life_cycle_state_handler_joining, m_previous_state) == 0x9a70))) ? 1 : -1];
 typedef char uinet_globals_last_game_was_started_from_main_menu_mode_offset[(offsetof(s_user_interface_networking_globals, last_game_was_started_from_main_menu_mode) == 0x14) ? 1 : -1];
 typedef char uinet_globals_current_error_controller_index_offset[(offsetof(s_user_interface_networking_globals, current_error_controller_index) == 0x28) ? 1 : -1];
@@ -139,7 +139,7 @@ bool user_interface_networking_get_closed(void)
 {
   c_network_session *session = 0;
   bool closed = true;
-  if (network_life_cycle_in_squad_session(&session) && session->established()) {
+  if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const c_network_session_parameters *parameters = session->get_session_parameters();
     if (parameters->m_parameters.privacy_mode.m_flags & 1) {
       const s_network_session_privacy_mode *state = parameters->m_parameters.privacy_mode.get();
@@ -358,7 +358,7 @@ bool user_interface_networking_set_closed(bool closed)
 {
     bool result = false;
     c_network_session *session = 0;
-    if (network_life_cycle_in_squad_session(&session)) {
+    if (network_life_cycle_in_squad_session_inline(&session)) {
         network_session_set_privacy_details(session, -1, -1, closed != 0, -1);
         result = true;
     }
@@ -556,7 +556,7 @@ extern "C" long user_interface_networking_get_current_location(void)
 {
     long result = -1;
     c_network_session *squad_session = 0;
-    if (user_interface_squad_try_and_get_session((s_network_session **)&squad_session)) {
+    if (user_interface_get_squad_session((s_network_session **)&squad_session)) {
         switch (user_interface_get_session_game_mode()) {
         case _session_game_mode_none:
             break;
@@ -634,7 +634,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
             user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
             break;
         case _gui_dialog_choice_second: {
-            long user = controller_get_or_allocate_user_index(controller_get(dialog_result_message->get_controller()));
+            long user = controller_interface_get_or_create_user_index(controller_get(dialog_result_message->get_controller()));
             uinl_ui_set_local_user_state(user, _network_session_interface_user_state_error_confirm_temporary);
             break;
         }
@@ -1102,7 +1102,7 @@ static __forceinline bool uinl_start_game_peers_established(void)
 {
     bool result = false;
     c_network_session *session = 0;
-    if (user_interface_squad_try_and_get_session((s_network_session **)&session)) {
+    if (user_interface_get_squad_session((s_network_session **)&session)) {
         // match: 0x490fa0: assume keeps the globals ref in r30; removal swaps it with rlwinm temps into r31 (15 reg-only insns)
         __assume(session != 0);
         result = ((c_network_session *)session)->get_session_membership()->all_peers_established();
@@ -1197,10 +1197,10 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
                 if (pane_name != -1) {
                     widget = self->get_child_widget(_gui_screen_widget, pane_name);
                 }
-                translation = widget && start_menu_pane_is_valid_type(widget) != 0
+                translation = widget && gui_screen_widget_is_start_menu_pane_screen(widget) != 0
                     ? static_cast<c_start_menu_pane_screen_widget *>(widget)->m_appearance_camera_zoom
                     : 0.0f;
-                float rotation = widget && start_menu_pane_is_valid_type(widget) != 0
+                float rotation = widget && gui_screen_widget_is_start_menu_pane_screen(widget) != 0
                     ? static_cast<c_start_menu_pane_screen_widget *>(widget)->m_appearance_camera_yaw
                     : 0.0f;
                 bool clear = self->m_is_rooted && self->m_breadcrumbs.count() == 1;
@@ -1293,7 +1293,7 @@ void user_interface_network_dialogs_update()
         }
     } while (++user_index < k_number_of_controllers);
     if (!user_interface_networking_xbox_guide_was_active_recently() && active_controller_count == 0 && state < _network_session_interface_user_state_error_everybody_signed_out &&
-        (network_life_cycle_in_squad_session(0)
+        (network_life_cycle_in_squad_session_inline(0)
             || globals.active_alert == _user_interface_networking_string_no_profile_sent_to_main_menu)
         && user_interface_networking_dialog_game_in_progress()) {
         if (tls_game_globals()->options.game_mode == 3)

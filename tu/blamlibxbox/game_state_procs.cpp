@@ -58,9 +58,9 @@ extern "C" unsigned char game_state_compressor_lock(s_game_state_compressed_buff
     bool result = false;
     if (buffer->locked == 0) {
         void *token = _optional_cache_try_to_allocate(_optional_cache_user_game_state_compressor, _optional_cache_user_cant_fail_blocking, 0x400000, &g_game_state_compressor_optional_cache_callback);
-        buffer->compressed_buffer = static_cast<s_game_state_compression_buffer *>(token);
+        buffer->compressed_game_state_buffer = static_cast<s_game_state_compression_buffer *>(token);
         if (token != 0) {
-            buffer->compressed_size = 0x400000;
+            buffer->compressed_game_state_buffer_size = 0x400000;
         }
         result = (token != 0);
         if (result != 0) {
@@ -75,9 +75,9 @@ extern "C" unsigned char game_state_compressor_lock(s_game_state_compressed_buff
 extern "C" void game_state_compressor_unlock(s_game_state_compressed_buffer *buffer)
 {
     if (buffer->locked != 0) {
-        ::_optional_cache_free(_optional_cache_user_game_state_compressor, buffer->compressed_buffer);
-        buffer->compressed_buffer = 0;
-        buffer->compressed_size = 0;
+        ::_optional_cache_free(_optional_cache_user_game_state_compressor, buffer->compressed_game_state_buffer);
+        buffer->compressed_game_state_buffer = 0;
+        buffer->compressed_game_state_buffer_size = 0;
         buffer->locked = 0;
         buffer->compressed_game_state_size = 0;
         buffer->status = 0;

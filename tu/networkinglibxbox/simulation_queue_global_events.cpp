@@ -276,7 +276,7 @@ void simulation_queue_player_event_apply(const s_simulation_queue_element *eleme
                 else
                     player->flags &= ~1;
                 if (active)
-                    game_engine_notify_player_activated(player_index);
+                    game_engine_player_activated(player_index);
                 simulation_action_game_engine_player_update((short)player_index, 0x2000);
             }
         }
@@ -551,7 +551,7 @@ static __forceinline void simulation_queue_sandbox_event_execute(const s_simulat
                     game_engine_sandbox_set_object_definition_index(action->object_definition_index, player_index, &action->position);
                     break;
                 case 1:
-                    if (game_engine_sandbox_is_active())
+                    if (game_engine_is_sandbox())
                     {
                         tls_game_engine_globals()->sandbox.object_under_cursor[datum_index_to_absolute_index(player_index)] = -1;
                         c_sandbox_engine::player_delete_object(player_index, action->map_variant_index);

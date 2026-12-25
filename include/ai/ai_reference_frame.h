@@ -43,8 +43,8 @@ static __forceinline float ai_distance3d(const c_ai_point3d *p0, const c_ai_poin
 bool ai_reference_frame_transform_vector(short ai_reference_frame_index, const real_vector3d *vector_in, real_vector3d *vector_out);
 bool ai_reference_frame_inverse_transform_vector(short ai_reference_frame_index, const real_vector3d *vector_in, real_vector3d *vector_out);
 bool ai_reference_frame_inverse_transform_point(short ai_reference_frame_index, const real_point3d *point_in, real_point3d *point_out);
-extern "C" bool object_can_have_reference_frames(long object_index);
-bool ai_reference_frames_are_incompatible(short a, short b);
+extern "C" bool object_is_mobile(long object_index);
+bool ai_reference_frames_isolated(short a, short b);
 extern "C" bool ai_point3d_new(const real_point3d *world_position, long object_index, long bsp_reference, c_ai_point3d *out);
 
 #endif // AI_AI_REFERENCE_FRAME_H

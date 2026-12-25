@@ -79,7 +79,7 @@
 #include "tag_files/tag_groups.h"
 #include "game/game_engine_runtime_constants.h"
 // @address 0x119cb88 g_controller_globals
-// @address 0x9900b8 ?g_level_globals@@3Us_levels_globals@@A
+// @address 0x9900b8 ?g_level_globals@@3Us_level_globals@@A
 #include "interface/c_gui_list_item_widget.h"
 #include "interface/gui_data.h"
 
@@ -883,7 +883,7 @@ extern "C" bool parse_map(c_gui_screen_widget *screen, wchar_t *buffer, long buf
   c_static_wchar_string<1024> text;
   if (campaign_id != -1) {
     long map_id = static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.map_id;
-    if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
+    if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map_id, &level))
       text.set(level.name);
   } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type >= 1
       && static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= 10) {

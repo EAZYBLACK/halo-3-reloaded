@@ -65,8 +65,8 @@ static __forceinline void network_session_parameter_types_register_all(c_network
         144);
     collection->register_session_parameter_type(_network_session_parameter_type_map_variant, "map-variant", network_session_parameters_chunked_update_encode,
         network_session_parameters_chunked_update_decode, 144, network_session_parameters_chunked_update_encode, network_session_parameters_chunked_update_decode, 144);
-    collection->register_session_parameter_type(_network_session_parameter_type_saved_film, "saved-film", saved_film_encode,
-        saved_film_decode_function, 536, saved_film_encode, saved_film_decode_function, 536);
+    collection->register_session_parameter_type(_network_session_parameter_type_saved_film, "saved-film", saved_film_encode_function,
+        saved_film_decode_function, 536, saved_film_encode_function, saved_film_decode_function, 536);
     collection->register_session_parameter_type(_network_session_parameter_type_saved_film_game_options, "saved-film-game-options",
         network_session_parameters_chunked_update_encode, network_session_parameters_chunked_update_decode, 144, network_session_parameters_chunked_update_encode, network_session_parameters_chunked_update_decode,
         144);
@@ -112,8 +112,8 @@ static __forceinline void network_session_parameter_types_register_all(c_network
         "matchmaking-progress-search-criteria", matchmaking_progress_search_criteria_encode_function, matchmaking_progress_search_criteria_decode_function,
         36, matchmaking_progress_search_criteria_encode_function, matchmaking_progress_search_criteria_decode_function, 36);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_assembly_peer_evict_mask,
-        "matchmaking-assembly-peer-evict-mask", matchmaking_assembly_peer_evict_mask_encode, matchmaking_assembly_peer_evict_mask_decode_function, 4,
-        matchmaking_assembly_peer_evict_mask_encode, matchmaking_assembly_peer_evict_mask_decode_function, 4);
+        "matchmaking-assembly-peer-evict-mask", matchmaking_assembly_peer_evict_mask_encode_function, matchmaking_assembly_peer_evict_mask_decode_function, 4,
+        matchmaking_assembly_peer_evict_mask_encode_function, matchmaking_assembly_peer_evict_mask_decode_function, 4);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_rematch_data, "matchmaking-rematch-data",
         matchmaking_rematch_encode_function, matchmaking_rematch_decode_function, 1156, matchmaking_rematch_encode_function,
         matchmaking_rematch_decode_function, 1156);

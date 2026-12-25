@@ -19,8 +19,8 @@
 // @address 0x201d98 ?character_data_detach@@YAXPAVc_font_cache_base@@W4e_character_data_index@@@Z
 // @address 0x201bc8 character_data_find
 // @address 0x201e30 font_cache_pixel_block_is_locked
-// @address 0x201e98 font_cache_compute_hash
-// @address 0x201ea8 font_cache_test_keys_equal
+// @address 0x201e98 font_character_hash_function
+// @address 0x201ea8 font_character_compare_function
 // @address 0x2022d8 font_package_cache_new
 // @address 0x202b20 font_cache_compare_range
 // @address 0x202b48 font_cache_compare_entry
@@ -101,13 +101,13 @@ struct s_font_cache_swap_storage
     font_cache_swap_definition metrics;
 };
 
-struct s_font_cache_predict_entry
+struct s_font_cache_predicted_datum
 {
-    s_datum_header datum;
+    s_datum_header identifier;
     unsigned short reserved;
     union
     {
-        long key;
+        long character_id_key;
         struct
         {
             unsigned short font;
@@ -117,7 +117,7 @@ struct s_font_cache_predict_entry
 };
 struct s_font_cache_predict_state
 {
-    s_font_cache_predict_entry *element;
+    s_font_cache_predicted_datum *element;
     s_data_iterator iterator;
 };
 
@@ -366,7 +366,7 @@ void tracking_data_initialize(void)
     s_font_cache_globals *globals = g_font_cache_globals;
     globals->predicted_data = data_new("predicted data", 200, 8, 0, &g_runtime_state_allocation);
     s_hash_table *table = hash_table_new("font character hash table", sizeof(e_character_data_index), 0x640, 0x320,
-        font_cache_compute_hash, font_cache_test_keys_equal, &g_runtime_state_allocation);
+        font_character_hash_function, font_character_compare_function, &g_runtime_state_allocation);
     s_font_cache_globals *current = g_font_cache_globals;
     globals->hash_table.m_hash_table = table;
     data_make_valid(current->predicted_data);
@@ -504,12 +504,12 @@ extern "C" void font_cache_flush(void)
     }
 }
 
-extern "C" unsigned long font_cache_compute_hash(void *character_key)
+extern "C" unsigned long font_character_hash_function(void *character_key)
 {
     return _rotl(*(unsigned short *)(character_key), 2);
 }
 
-extern "C" unsigned char font_cache_test_keys_equal(void *first_key, void *second_key)
+extern "C" unsigned char font_character_compare_function(void *first_key, void *second_key)
 {
     return *(int *)first_key == *(int *)second_key;
 }
@@ -778,7 +778,7 @@ static __forceinline s_font_cache_swap_storage *font_cache_get_swap_storage()
 static __forceinline void font_cache_swap(element_type_t *type, void *data)
 {
     if (data)
-        byte_swap_element(type, (char *)data, type->definition, 0, 0);
+        _byte_swap_data(type, (char *)data, type->definition, 0, 0);
 }
 
 static __forceinline unsigned char font_cache_validate_page(s_font_package *page);
@@ -881,17 +881,17 @@ bool c_font_cache_base::character_predict(enum e_font_id font_id, struct utf32 c
         state.iterator.absolute_index = -1;
         state.iterator.index = -1;
         bool found = false;
-        state.element = (s_font_cache_predict_entry *)data_iterator_next(&state.iterator);
+        state.element = (s_font_cache_predicted_datum *)data_iterator_next(&state.iterator);
         if (state.element != 0)
         {
             do
             {
-                if ((unsigned int)state.element->key == key)
+                if ((unsigned int)state.element->character_id_key == key)
                 {
                     found = true;
                     break;
                 }
-                state.element = (s_font_cache_predict_entry *)data_iterator_next(&state.iterator);
+                state.element = (s_font_cache_predicted_datum *)data_iterator_next(&state.iterator);
             } while (state.element != 0);
         }
         if (found == 0)
@@ -900,8 +900,8 @@ bool c_font_cache_base::character_predict(enum e_font_id font_id, struct utf32 c
             if (datum != -1)
             {
                 s_data_array *array = globals->predicted_data;
-                s_font_cache_predict_entry *entry = datum_get<s_font_cache_predict_entry>(array, datum);
-                entry->key = (long)key;
+                s_font_cache_predicted_datum *entry = datum_get<s_font_cache_predicted_datum>(array, datum);
+                entry->character_id_key = (long)key;
             }
         }
     }
@@ -928,14 +928,14 @@ void font_cache_idle()
         c_font_cache_base cache;
         lruv_idle((s_lruv_cache *)g_font_cache_globals->character_cache);
         ++g_font_cache_globals->time;
-        c_data_iterator<s_font_cache_predict_entry> iterator;
+        c_data_iterator<s_font_cache_predicted_datum> iterator;
         c_flags<long, unsigned long, 2> flags(6);
         iterator.m_iterator.absolute_index = -1;
         iterator.m_iterator.index = -1;
         iterator.m_iterator.data = g_font_cache_globals->predicted_data;
         while (iterator.next())
         {
-            utf32 character = { iterator.get_datum()->key & 0xffff };
+            utf32 character = { iterator.get_datum()->character_id_key & 0xffff };
             if (font_cache_load_internal(&cache, iterator.get_datum()->font, character.character, flags, 0, 0, 0) != 1)
                 datum_delete(g_font_cache_globals->predicted_data, iterator.get_index());
         }
@@ -948,7 +948,7 @@ static __forceinline unsigned char font_cache_validate_page(s_font_package *page
     if (page)
     {
         element_type_t *const &type = &font_cache_get_swap_storage()->page.type;
-        byte_swap_element(type, (char *)page, font_cache_get_swap_storage()->page.type.definition, 0, 0);
+        _byte_swap_data(type, (char *)page, font_cache_get_swap_storage()->page.type.definition, 0, 0);
     }
     bool header_valid = true;
     header_valid &= page->table_count > 0;
@@ -964,7 +964,7 @@ static __forceinline unsigned char font_cache_validate_page(s_font_package *page
             if (entry)
             {
                 element_type_t *const &type = &font_cache_get_swap_storage()->entry.type;
-                byte_swap_element(type, (char *)entry, font_cache_get_swap_storage()->entry.type.definition, 0, 0);
+                _byte_swap_data(type, (char *)entry, font_cache_get_swap_storage()->entry.type.definition, 0, 0);
             }
             long font_index = entry->font_index;
             bool entry_valid = true;

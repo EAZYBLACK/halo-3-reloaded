@@ -4,9 +4,9 @@
 #include <xtl.h>
 #include "networking/transport/transport_security_types.h"
 
-struct s_online_search_result
+struct s_online_session_search_result
 {
-    wchar_t name[32];
+    wchar_t session_name[32];
     union
     {
         XSESSION_INFO info;
@@ -20,6 +20,6 @@ struct s_online_search_result
 };
 typedef char online_session_description_size[(sizeof(XSESSION_INFO) == sizeof(s_transport_session_description)) ? 1 : -1];
 
-struct s_online_search_results { unsigned long count; s_online_search_result entries[50]; };
+struct s_online_session_search_results { unsigned long result_count; s_online_session_search_result entries[50]; };
 
 #endif

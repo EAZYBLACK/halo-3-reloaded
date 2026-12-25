@@ -1130,7 +1130,7 @@ extern "C" int content_catalogue_content_item_name_unique(c_content_catalogue *c
         check_personal = !found;
     } else if ((unsigned int)(file_type - 1) <= 8) {
         bool found = false;
-        e_game_engine_type engine_type = game_content_type_to_game_engine_type((e_game_content_type)game_content_type);
+        e_game_engine_type engine_type = game_content_type_to_game_engine_index((e_game_content_type)game_content_type);
         if (engine_type != _game_engine_type_none && game_engine_settings_try_and_get() != 0) {
             long item_count = game_engine_tag_defined_variant_get_default_variant_count(engine_type);
             long index = 0;

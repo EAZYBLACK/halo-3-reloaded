@@ -8,7 +8,7 @@
 // read from the cache file by c_language_pack::load_data (text_group.cpp).
 
 struct utf8;
-struct s_string_definition;
+struct s_multilingual_unicode_string_list_group_header;
 template<long k_maximum_count> class c_static_wchar_string;
 
 extern "C" bool string_list_get_string(long tag_index, long string, wchar_t *buffer, long buffer_count);
@@ -38,8 +38,8 @@ public:
     long m_data_loaded;
 private:
     const utf8 *get_string_utf8(long string_id, long start_index, long length);
-    friend bool language_pack_get_string(c_language_pack *, long, s_string_definition *, long, c_static_wchar_string<256> *);
-    friend bool language_pack_get_string_1024(c_language_pack *, long, s_string_definition *, long, c_static_wchar_string<1024> *);
+    friend bool language_pack_get_string(c_language_pack *, long, s_multilingual_unicode_string_list_group_header *, long, c_static_wchar_string<256> *);
+    friend bool language_pack_get_string_1024(c_language_pack *, long, s_multilingual_unicode_string_list_group_header *, long, c_static_wchar_string<1024> *);
     friend bool string_list_get_string(long, long, wchar_t *, long);
 };
 

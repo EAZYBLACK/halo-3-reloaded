@@ -266,7 +266,7 @@ const s_user_interface_tag_globals *user_interface_tag_globals_try_and_get(void)
 {
     void *result = 0;
     if (global_scenario && global_game_globals && global_game_globals->interface_tag_references.count != 0) {
-        s_game_globals_interface_tags *interface_tags = (s_game_globals_interface_tags *)global_game_globals->interface_tag_references.address;
+        s_game_globals_interface_tag_references *interface_tags = (s_game_globals_interface_tag_references *)global_game_globals->interface_tag_references.address;
         if (interface_tags) {
             int index = -1;
             switch (global_scenario->type) {
@@ -274,10 +274,10 @@ const s_user_interface_tag_globals *user_interface_tag_globals_try_and_get(void)
                 index = interface_tags->singleplayer_scenario_user_interface_globals.index;
                 break;
             case 1:
-                index = interface_tags->multiplayer.index;
+                index = interface_tags->multiplayer_scenario_user_interface_globals.index;
                 break;
             case 2:
-                index = interface_tags->mainmenu.index;
+                index = interface_tags->mainmenu_scenario_user_interface_globals.index;
                 break;
             }
             if (index != -1)
@@ -745,7 +745,7 @@ extern "C" void user_interface_get_number_of_render_windows(long user_index,long
  if(count>1) {
   long window = player_get_user_from_controller(controller_index_from_user_index(user_index));
   if(window<0 || window>=count) window=0;
-  const view_config *view=&splitscreen_view_config(rasterizer_get_is_widescreen()->fIsWideScreen!=0,count,window);
+  const s_splitscreen_view_config *view=&splitscreen_view_config(rasterizer_get_is_widescreen()->fIsWideScreen!=0,count,window);
   *horizontal_window_count = view->right-view->left>0.5f ? 1:2;
   *vertical_window_count = view->bottom-view->top>0.5f ? 1:2;
  } else {

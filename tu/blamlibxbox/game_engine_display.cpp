@@ -207,7 +207,7 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
     bool result = false;
     long engine_index = tls_game_engine_globals()->game_engine_index;
     if (!game_engine_display_hud_engine_index_out_of_range(engine_index) && game_engines[engine_index] != 0) {
-        if (simulation_is_pending_start()) {
+        if (simulation_starting_up()) {
             result = true;
             buffer[0] = 0;
         } else {
@@ -263,8 +263,8 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                         (s_multiplayer_runtime_globals_definition *)tag_block_get_element_with_size(&multiplayer->runtime,
                         0,
                         sizeof(s_multiplayer_runtime_globals_definition));
-                    s_hud_state_entry *entry = (s_hud_state_entry *)tag_block_get_element_with_size(
-                        &runtime->status_responses, g_local_game_engine_globals->user_player_state_data[user_index].current_state_response_index, sizeof(s_hud_state_entry));
+                    s_game_engine_status_response *entry = (s_game_engine_status_response *)tag_block_get_element_with_size(
+                        &runtime->status_responses, g_local_game_engine_globals->user_player_state_data[user_index].current_state_response_index, sizeof(s_game_engine_status_response));
                     if (user_index != -1) {
                         long player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
                         long state_index = -1;
@@ -272,9 +272,9 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                             state_index = game_engine_get_player_state_index(player_index);
                         if (player_index != -1 && state_index == g_local_game_engine_globals->user_player_state_data[user_index].current_state_index) {
                             if (game_engine_has_teams() != 0)
-                                message_string_id = entry->with_teams_value;
+                                message_string_id = entry->team_message;
                             else
-                                message_string_id = entry->without_teams_value;
+                                message_string_id = entry->ffa_message;
                             if ((unsigned char)for_hud_rendering != 0 &&
                                 (g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 26 ||
                                     g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 5 ||

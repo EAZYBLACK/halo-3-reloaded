@@ -159,7 +159,7 @@ __declspec(thread) s_effect_counts *g_effect_counts;
 // @address 0x152b80 ?effect_get_event@@YAPBUevent_datum@@PBUeffect_datum@@J@Z
 // @address 0x243738 ?set_bit@?$c_synchronized_bitvector@$0CAA@@@QAAXJ_N@Z
 // @address 0x2457b8 ?effect_detach@@YAXJ@Z
-// @address 0x24bad0 ?effect_location_find_next_of_type@@YAJPBUeffect_datum@@JF@Z
+// @address 0x24bad0 ?effect_location_get_next_valid_index@@YAJPBUeffect_datum@@JF@Z
 // @address 0x24d4b8 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x24d590 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_counts_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 #include "cseries/crt_xdk.h"
@@ -556,8 +556,8 @@ bool effect_get_valid(long effect_index)
     return effect_datum_try_and_get(::effect_data, effect_index) != 0;
 }
 
-// @address 0x24d100 effect_send_render_message
-extern "C" void effect_send_render_message(const s_effect_message *message)
+// @address 0x24d100 effect_queue_message
+extern "C" void effect_queue_message(const s_effect_message *message)
 {
     effects_add_render_message(message);
 }
@@ -798,8 +798,8 @@ void effect_detach(long effect_index)
     if (datum) {
         object_datum *object = (object_datum *)object_try_and_get_and_verify_type(datum->object_index, 0xffffffff);
         if (object) {
-            s_object_datum_attachment *attachments = (s_object_datum_attachment *)((char *)object + object->attachments.offset);
-            int count = object->attachments.size / sizeof(s_object_datum_attachment);
+            object_attachment *attachments = (object_attachment *)((char *)object + object->attachments.offset);
+            int count = object->attachments.size / sizeof(object_attachment);
             for (int i = 0; i < count; i++) {
                 if (attachments[i].attachment_index == effect_index && attachments[i].attachment_type == 2) {
                     attachments[i].attachment_index = -1;
@@ -1227,7 +1227,7 @@ void effect_delete_first_person_locations(effect_datum *effect)
     }
 }
 
-long effect_location_find_next_of_type(const effect_datum *effect, long location_index, short type)
+long effect_location_get_next_valid_index(const effect_datum *effect, long location_index, short type)
 {
     long result = location_index;
     if (location_index != -1)
@@ -1245,7 +1245,7 @@ long effect_location_find_next_of_type(const effect_datum *effect, long location
             break;
         }
         if (first_person != desired)
-            result = effect_location_find_next_of_type(effect, location->next_instance_location_index, type);
+            result = effect_location_get_next_valid_index(effect, location->next_instance_location_index, type);
     }
     return result;
 }
@@ -1302,7 +1302,7 @@ bool event_update_time(long effect_index, long event_datum_index, float delta_ti
 // @address 0x24bb58 ?effect_location_get_next_instance@@YAPAUeffect_location_datum@@PBUeffect_datum@@PAJF@Z
 effect_location_datum *effect_location_get_next_instance(const effect_datum *effect, long *location_datum_index, short camera_mode)
 {
-    long next_location_index = effect_location_find_next_of_type(effect, *location_datum_index, camera_mode);
+    long next_location_index = effect_location_get_next_valid_index(effect, *location_datum_index, camera_mode);
     effect_location_datum *location = 0;
     *location_datum_index = next_location_index;
     if (next_location_index != -1) {
@@ -1396,8 +1396,8 @@ void effect_update(long effect_index, float time_step)
 }
 
 
-// @address 0x24c080 ?effect_set_location_vector@@YAXJPBTreal_vector3d@@@Z
-void effect_set_location_vector(long effect_index, const real_vector3d *vector)
+// @address 0x24c080 ?effect_ping_from_child_projectile@@YAXJPBTreal_vector3d@@@Z
+void effect_ping_from_child_projectile(long effect_index, const real_vector3d *vector)
 {
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     if (effect) {
@@ -1490,8 +1490,8 @@ bool effect_in_player_range(const s_effect_creation_data *creation_data)
 }
 
 
-// @address 0x24c3a8 ?effect_initialize_lightprobe_slot@@YAXJPBUs_effect_creation_data@@@Z
-void effect_initialize_lightprobe_slot(long effect_index, const s_effect_creation_data *creation_data)
+// @address 0x24c3a8 ?effect_initialize_lighting_samples@@YAXJPBUs_effect_creation_data@@@Z
+void effect_initialize_lighting_samples(long effect_index, const s_effect_creation_data *creation_data)
 {
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     s_effect_lightprobe_slot *slot =
@@ -1679,7 +1679,7 @@ void effect_get_part_to_node(const effect_part_definition *part_definition, cons
 {
     matrix4x3_rotation_from_angles(part_to_node, part_definition->euler_angles.yaw, part_definition->euler_angles.pitch, 0.0f);
     part_to_node->position = part_definition->offset;
-    matrix4x3_compute_product(location_matrix, part_to_node, part_to_node);
+    matrix4x3_multiply(location_matrix, part_to_node, part_to_node);
 }
 
 // @address 0x249c68 ?effect_update_object@@YA_NJ@Z
@@ -1756,7 +1756,7 @@ static __forceinline void effects_first_person_weapon_get_worldspace_node_matrix
 {
     s_first_person_weapon_user_data *first_person = &((s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
     long weapon_slot = first_person_weapon_get_weapon_slot(user_index, object_index);
-    matrix4x3_compute_product(&first_person->camera_matrix, &first_person->weapons[weapon_slot].node_matrices[node_index], matrix);
+    matrix4x3_multiply(&first_person->estimated_root_matrix, &first_person->weapon[weapon_slot].node_matrices[node_index], matrix);
 }
 static __forceinline short effects_real_node_index(short node_index)
 {
@@ -1777,7 +1777,7 @@ static __forceinline float effects_accelerate_normalize(real_vector3d *vector)
 }
 static __forceinline effect_location_datum *effects_accelerate_next_location(const effect_datum *effect, long *location_index)
 {
-    long next_location_index = effect_location_find_next_of_type(effect, *location_index, 0);
+    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, 0);
     effect_location_datum *location = 0;
     *location_index = next_location_index;
     if (next_location_index != -1) {
@@ -1923,7 +1923,7 @@ void effect_start(long effect_index)
 
 static __forceinline effect_location_datum *effects_next_location_instance(const effect_datum *effect, long *location_index, short type)
 {
-    *location_index = effect_location_find_next_of_type(effect, *location_index, type);
+    *location_index = effect_location_get_next_valid_index(effect, *location_index, type);
     effect_location_datum *location = 0;
     if (*location_index != -1) {
         location = effects_location_get(*location_index);
@@ -1947,7 +1947,7 @@ extern "C" const real_matrix4x3 *effect_get_first_valid_location(const effect_da
         if (location->node_designator != 0xffff && effect->object_index != -1) {
             real_matrix4x3 node_matrix;
             effect_get_node_matrix(effect, (short)location->node_designator, &node_matrix);
-            matrix4x3_compute_product(&node_matrix, &location->matrix, storage);
+            matrix4x3_multiply(&node_matrix, &location->matrix, storage);
             return storage;
         }
         return &location->matrix;
@@ -1974,7 +1974,7 @@ const real_matrix4x3 *effect_get_transformed_location(const effect_datum *effect
     if (location->node_designator != 0xffff && effect->object_index != -1) {
         real_matrix4x3 node_matrix;
         effect_get_node_matrix(effect, (short)location->node_designator, &node_matrix);
-        matrix4x3_compute_product(&node_matrix, &location->matrix, storage);
+        matrix4x3_multiply(&node_matrix, &location->matrix, storage);
         return storage;
     } else {
         return &location->matrix;
@@ -1984,7 +1984,7 @@ static __forceinline const real_matrix4x3 *effects_first_person_weapon_get_camer
 {
     long weapon_slot = first_person_weapon_get_weapon_slot(user_index, object_index);
     s_first_person_weapon_user_data *first_person = &((s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
-    s_first_person_weapon_data *weapon = &first_person->weapons[weapon_slot];
+    first_person_weapon_data *weapon = &first_person->weapon[weapon_slot];
     return &weapon->node_matrices[node_index];
 }
 
@@ -2008,7 +2008,7 @@ const real_matrix4x3 *effect_get_transformed_location_world_or_local(
     if (location->node_designator != 0xffff && effect->object_index != -1) {
         real_matrix4x3 node_matrix;
         effects_build_location(effect, (short)location->node_designator, &node_matrix, local);
-        matrix4x3_compute_product(&node_matrix, &location->matrix, storage);
+        matrix4x3_multiply(&node_matrix, &location->matrix, storage);
         result = storage;
         built = true;
     }
@@ -2037,7 +2037,7 @@ void effect_update_particle_locations(const effect_datum *effect, c_particle_sys
     if (location_block_index != -1) {
         long particle_location_index = particle_system->get_first_location_index();
         long previous_location_index = -1;
-        long location_index = effect_location_find_next_of_type(effect, effect->location_datum_indices[location_block_index], camera_mode);
+        long location_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[location_block_index], camera_mode);
         while (location_index != -1) {
             const effect_location_datum *location = effects_location_get(location_index);
             if (particle_location_index == -1)
@@ -2070,7 +2070,7 @@ void effect_update_particle_locations(const effect_datum *effect, c_particle_sys
                 previous_location_index = particle_location_index;
                 particle_location_index = particle_location->get_next_location();
             }
-            location_index = effect_location_find_next_of_type(effect, location->next_instance_location_index, camera_mode);
+            location_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, camera_mode);
         }
         if (particle_location_index != -1)
             particle_system->remove_further_particle_locations(previous_location_index);
@@ -2118,7 +2118,7 @@ void event_request_light_volume_system_location(
         message.m_add_light_volume_system_location.m_random_seed =
             (unsigned long)(effect_real_random_range("event-request-light_volume-system", false, effect, 0.0f, 1.0f) * 4294967296.0f);
         message.m_flags = 0;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 
@@ -2230,7 +2230,7 @@ bool effect_update_attached_sound(long effect_index, real_point3d *out_position,
 
 static __forceinline effect_location_datum *effects_handle_deleted_next_location(const effect_datum *effect, long *location_index)
 {
-    long next_location_index = effect_location_find_next_of_type(effect, *location_index, 0);
+    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, 0);
     effect_location_datum *location = 0;
     *location_index = next_location_index;
     if (next_location_index != -1) {
@@ -2244,7 +2244,7 @@ static __forceinline void effects_handle_deleted_localize_location(const effect_
     if (location->node_designator != 0xffff && effect->object_index != -1) {
         real_matrix4x3 node_matrix;
         effect_get_node_matrix(effect, (short)location->node_designator, &node_matrix);
-        matrix4x3_compute_product(&node_matrix, &location->matrix, &location->matrix);
+        matrix4x3_multiply(&node_matrix, &location->matrix, &location->matrix);
     }
 }
 // @address 0x107860 ?effect_handle_deleted_object@@YAXJ@Z
@@ -2355,15 +2355,15 @@ extern "C" void effect_update_particle_system(c_particle_system *particle_system
                 particle_system->m_location = effect->location;
                 const void *matrix = 0;
                 if (particle_system->m_breakable_surface_event_index != -1) {
-                    s_breakable_surfaces_broken_event *attached =
-                        (s_breakable_surfaces_broken_event *)datum_try_and_get((const s_data_array *)g_breakable_surface_event_data,
+                    s_breakable_surface_set_broken_event *attached =
+                        (s_breakable_surface_set_broken_event *)datum_try_and_get((const s_data_array *)g_breakable_surface_event_data,
                         particle_system->m_breakable_surface_event_index);
                     if (attached) {
                         short cluster_index = attached->instanced_geometry_instance_index;
                         if (cluster_index == -1) {
                             matrix = global_identity4x3;
                         } else {
-                            signed char bsp_index = attached->bsp_index;
+                            signed char bsp_index = attached->structure_bsp_index;
                             s_tag_block *bsps = &global_scenario->structure_bsp_references;
                             scenario_structure_bsp_reference *bsp = &((scenario_structure_bsp_reference *)bsps->address)[bsp_index];
                             const char *definition = TAG_GET('sbsp', const char, bsp->structure_bsp.index);
@@ -2512,7 +2512,7 @@ extern "C" void effect_get_part_to_world(
     if (node_index != 0xffff && effect->object_index != -1) {
         real_matrix4x3 node_matrix;
         effect_get_node_matrix(effect, (short)node_index, &node_matrix);
-        matrix4x3_compute_product(&node_matrix, part_to_world, part_to_world);
+        matrix4x3_multiply(&node_matrix, part_to_world, part_to_world);
     }
     if (part_definition->flags & 1) {
         part_to_world->forward = *global_down3d;
@@ -2636,14 +2636,14 @@ extern "C" void effect_get_location_from_object(effect_datum *effect)
         effect->velocity = object->translational_velocity;
         effect->location = object->location;
         if (!game_test_cluster_activation(&effect->cluster_reference)) {
-            s_cluster_reference_iterator iterator;
-            s_cluster_reference cluster = objects_cluster_reference_get_first(&iterator, root_object_index);
+            object_cluster_iterator iterator;
+            s_cluster_reference cluster = object_get_first_cluster(&iterator, root_object_index);
             while (cluster.bsp_index != -1) {
                 if (game_test_cluster_activation(&cluster)) {
                     effect->cluster_reference = cluster;
                     break;
                 }
-                cluster = objects_cluster_reference_get_next(&iterator, root_object_index);
+                cluster = object_get_next_cluster(&iterator, root_object_index);
             }
         }
     } else {
@@ -2808,7 +2808,7 @@ static __forceinline void effects_request_system(long effect_index, long event_i
         message.m_create_contrail_system.m_part_block_index = part_index;
         if (type == s_effect_message::k_create_contrail_system)
             message.m_create_contrail_system.m_lightprobe_index = (float)effect->lightprobe_index;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 // @address 0x247898 ?event_request_contrail_system@@YAXJJPBUeffect_part_definition@@J@Z
@@ -2827,7 +2827,7 @@ void event_request_contrail_system(long effect_index, long event_datum_index, co
         message.m_create_contrail_system.m_first_person_user_mask = (signed char)effect->first_person_weapon_user_mask | effect->first_person_player_user_mask;
         message.m_create_contrail_system.m_part_block_index = part_block_index;
         message.m_create_contrail_system.m_lightprobe_index = (float)effect->lightprobe_index;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 
 }
@@ -2885,7 +2885,7 @@ void event_request_light_volume_system(long effect_index, long event_datum_index
         message.m_create_light_volume_system.m_object_index = effect->object_index;
         message.m_create_light_volume_system.m_first_person_user_mask = (signed char)effect->first_person_weapon_user_mask | effect->first_person_player_user_mask;
         message.m_create_light_volume_system.m_part_block_index = part_block_index;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 // @address 0x248388 event_request_beam_system
@@ -2903,7 +2903,7 @@ extern "C" void event_request_beam_system(long effect_index, long event_datum_in
         message.m_create_beam_system.m_object_index = effect->object_index;
         message.m_create_beam_system.m_first_person_user_mask = (signed char)effect->first_person_weapon_user_mask | effect->first_person_player_user_mask;
         message.m_create_beam_system.m_part_block_index = part_block_index;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 
@@ -3238,7 +3238,7 @@ static __forceinline real_vector3d *effects_lens_transform_normal(const real_mat
 
 static __forceinline effect_location_datum *effects_lens_next_location(const effect_datum *effect, long *location_index, short type)
 {
-    long next_location_index = effect_location_find_next_of_type(effect, *location_index, type);
+    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, type);
     effect_location_datum *location = 0;
     *location_index = next_location_index;
     if (next_location_index != -1)
@@ -3347,7 +3347,7 @@ extern "C" void event_request_beam_system_location(
         message.m_add_beam_system_location.m_random_seed = (unsigned long)(effect_real_random_range("event-request-beam-system", false, effect, 0.0f,
             1.0f) * 4294967296.0f);
         message.m_flags = first_person != 0;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 
@@ -3365,7 +3365,7 @@ void effect_send_relocated_messages(long effect_index, bool restarted)
             const effect_location_definition *locations = (const effect_location_definition *)location_block->address;
             const effect_location_definition *location_definition = &locations[index];
             if ((bool)(_rotl(location_definition->flags, 30) & 1)) {
-                long location_index = effect_location_find_next_of_type(effect, effect->location_datum_indices[index], 0);
+                long location_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[index], 0);
                 while (location_index != -1) {
                     message.m_location_relocated.m_location_datum_index = location_index;
                     const effect_location_datum *location = effects_location_get(location_index);
@@ -3374,12 +3374,12 @@ void effect_send_relocated_messages(long effect_index, bool restarted)
                     const real_matrix4x3 *matrix;
                     if (location->node_designator != 0xffff && effect->object_index != -1) {
                         effect_get_node_matrix(effect, (short)location->node_designator, &node_matrix);
-                        matrix4x3_compute_product(&node_matrix, &location->matrix, &world_matrix);
+                        matrix4x3_multiply(&node_matrix, &location->matrix, &world_matrix);
                         matrix = &world_matrix;
                     } else matrix = &location->matrix;
                     memcpy(&message.m_location_relocated.m_matrix, matrix, sizeof(real_matrix4x3));
                     effects_add_render_message(&message);
-                    location_index = effect_location_find_next_of_type(effect, location->next_instance_location_index, 0);
+                    location_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, 0);
                 }
             }
         }
@@ -3483,8 +3483,8 @@ extern "C" e_geometry_sample_result effect_sample_lightprobes(const real_point3d
             float farthest_distance = -100.0f;
             for (long entry_index = 0; entry_index < entries->count; entry_index++)
             {
-                const s_lightmap_airprobe *entry = &((const s_lightmap_airprobe *)entries->address)[entry_index];
-                if (entry->bsp_mask & bsp_flags)
+                const s_scenario_lightmap_airprobe *entry = &((const s_scenario_lightmap_airprobe *)entries->address)[entry_index];
+                if (entry->manual_bsp_flags & bsp_flags)
                 {
                     float distance = sqrtf(distance_squared3d(&entry->position, point));
                     if (distance < 60.0f)
@@ -3541,19 +3541,19 @@ extern "C" e_geometry_sample_result effect_sample_lightprobes(const real_point3d
                 result->dominant_light_contrast = 10.0f;
                 for (long probe_index = 0; probe_index < probe_count; probe_index++)
                 {
-                    const s_lightmap_airprobe *entry = &((const s_lightmap_airprobe *)entries->address)[indices[probe_index]];
+                    const s_scenario_lightmap_airprobe *entry = &((const s_scenario_lightmap_airprobe *)entries->address)[indices[probe_index]];
                     float weight = weights[probe_index];
-                    result->m_dominant_light_dir.i += half_to_real(entry->lightprobe.dominant_light_direction[0]) * weight;
-                    result->m_dominant_light_dir.j += half_to_real(entry->lightprobe.dominant_light_direction[1]) * weight;
-                    result->m_dominant_light_dir.k += half_to_real(entry->lightprobe.dominant_light_direction[2]) * weight;
-                    result->dominant_light_intensity.red += half_to_real(entry->lightprobe.dominant_light_intensity[0]) * weight;
-                    result->dominant_light_intensity.green += half_to_real(entry->lightprobe.dominant_light_intensity[1]) * weight;
-                    result->dominant_light_intensity.blue += half_to_real(entry->lightprobe.dominant_light_intensity[2]) * weight;
+                    result->m_dominant_light_dir.i += half_to_real(entry->probe.dominant_light_direction[0]) * weight;
+                    result->m_dominant_light_dir.j += half_to_real(entry->probe.dominant_light_direction[1]) * weight;
+                    result->m_dominant_light_dir.k += half_to_real(entry->probe.dominant_light_direction[2]) * weight;
+                    result->dominant_light_intensity.red += half_to_real(entry->probe.dominant_light_intensity[0]) * weight;
+                    result->dominant_light_intensity.green += half_to_real(entry->probe.dominant_light_intensity[1]) * weight;
+                    result->dominant_light_intensity.blue += half_to_real(entry->probe.dominant_light_intensity[2]) * weight;
                     for (long coefficient_index = 0; coefficient_index < 9; coefficient_index++)
                     {
-                        result->light_probe_r[coefficient_index] += half_to_real(entry->lightprobe.channel_coefficients[0][coefficient_index]) * weight;
-                        result->light_probe_g[coefficient_index] += half_to_real(entry->lightprobe.channel_coefficients[1][coefficient_index]) * weight;
-                        result->light_probe_b[coefficient_index] += half_to_real(entry->lightprobe.channel_coefficients[2][coefficient_index]) * weight;
+                        result->light_probe_r[coefficient_index] += half_to_real(entry->probe.channel_coefficients[0][coefficient_index]) * weight;
+                        result->light_probe_g[coefficient_index] += half_to_real(entry->probe.channel_coefficients[1][coefficient_index]) * weight;
+                        result->light_probe_b[coefficient_index] += half_to_real(entry->probe.channel_coefficients[2][coefficient_index]) * weight;
                     }
                 }
                 effects_lightprobe_normalize(&result->m_dominant_light_dir, 1.0f, k_effects_common_epsilon);
@@ -3863,7 +3863,7 @@ void event_create_particle_systems(long effect_index, long event_datum_index)
                 if (effect->flags.test(_effect_weather_bit)) create_message.m_flags |= 8;
                 else create_message.m_flags &= ~8;
                 effects_add_render_message(&create_message);
-                long location_index = effect_location_find_next_of_type(effect, effect->location_datum_indices[system_definition->m_location_index], location_type);
+                long location_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[system_definition->m_location_index], location_type);
                 while (location_index != -1) {
                     const effect_location_datum *location = effects_location_get(location_index);
                     unsigned short first_person = system_definition->m_coordinate_system;
@@ -3875,7 +3875,7 @@ void event_create_particle_systems(long effect_index, long event_datum_index)
                     location_message.m_add_particle_system_location.m_velocity = effect->velocity;
                     location_message.m_flags = location->node_designator != 0xffff && (location->node_designator & 0x8000);
                     effects_add_render_message(&location_message);
-                    location_index = effect_location_find_next_of_type(effect, location->next_instance_location_index, location_type);
+                    location_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, location_type);
                 }
                 s_effect_message finalize_message(effect_index, event_datum_index, system_definition->m_priority);
                 finalize_message.m_type = s_effect_message::k_initialize_particle_system;
@@ -3937,7 +3937,7 @@ extern "C" void effect_update_light_volume_system(c_light_volume_system *system)
         if (part->location_index != -1) {
             long node_index = system->m_first_location_index;
             long previous_index = -1;
-            long location_index = effect_location_find_next_of_type(effect, effect->location_datum_indices[part->location_index], render_type);
+            long location_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[part->location_index], render_type);
             while (location_index != -1) {
                 effect_location_datum *location = effects_location_get(location_index);
                 s_light_volume_spawn_parameters spawn;
@@ -3954,7 +3954,7 @@ extern "C" void effect_update_light_volume_system(c_light_volume_system *system)
                     previous_index = node_index;
                     node_index = node->m_next_sibling_index;
                 }
-                location_index = effect_location_find_next_of_type(effect, location->next_instance_location_index, render_type);
+                location_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, render_type);
             }
             if (node_index != -1) {
                 long next_index;
@@ -4007,7 +4007,7 @@ void effect_update_beam_system(c_beam_system *beam_system, float delta_time)
             return;
         long location_chain = beam_system->m_first_location_index;
         long last_visited = -1;
-        long valid_index = effect_location_find_next_of_type(effect, effect->location_datum_indices[part->location_index], render_type);
+        long valid_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[part->location_index], render_type);
         long secondary_index = -1;
         bool fixed_secondary = false;
         short secondary_type = render_type;
@@ -4017,7 +4017,7 @@ void effect_update_beam_system(c_beam_system *beam_system, float delta_time)
             if (fixed_secondary)
                 secondary_type = 0;
             if (!fixed_secondary || effect->flags.test(_effect_child_location_valid_bit))
-                secondary_index = effect_location_find_next_of_type(effect, effect->location_datum_indices[part->secondary_location_index], secondary_type);
+                secondary_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[part->secondary_location_index], secondary_type);
         }
         if (valid_index != -1) {
             do {
@@ -4055,9 +4055,9 @@ void effect_update_beam_system(c_beam_system *beam_system, float delta_time)
                     last_visited = location_chain;
                     location_chain = volume->m_next_sibling_index;
                 }
-                valid_index = effect_location_find_next_of_type(effect, location->next_instance_location_index, render_type);
+                valid_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, render_type);
                 if (secondary_index != -1 && !fixed_secondary)
-                    secondary_index = effect_location_find_next_of_type(effect, secondary_location->next_instance_location_index, secondary_type);
+                    secondary_index = effect_location_get_next_valid_index(effect, secondary_location->next_instance_location_index, secondary_type);
             } while (valid_index != -1);
         }
         if (location_chain == -1)
@@ -4218,7 +4218,7 @@ extern "C" void effect_new_unattached_from_markers_ex(c_tag_index definition_ind
 }
 static __forceinline effect_location_datum *effects_danger_next_location(const effect_datum *effect, long *location_index)
 {
-    long next_location_index = effect_location_find_next_of_type(effect, *location_index, 0);
+    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, 0);
     effect_location_datum *location = 0;
     *location_index = next_location_index;
     if (next_location_index != -1) {
@@ -4448,9 +4448,9 @@ void effects_object_model_state_changed(long object_index)
     object_datum *object = object_get(object_index);
     const _object_definition *definition = TAG_GET('obje', const _object_definition, object->definition_index);
     if (definition->attachments.count > 0) {
-        s_object_datum_attachment *attachments = (s_object_datum_attachment *)((char *)object + object->attachments.offset);
+        object_attachment *attachments = (object_attachment *)((char *)object + object->attachments.offset);
         for (long attachment_index = 0; attachment_index < definition->attachments.count; attachment_index++) {
-            s_object_datum_attachment *attachment = &attachments[attachment_index];
+            object_attachment *attachment = &attachments[attachment_index];
             if (attachment->attachment_type == 2) {
                 long effect_index = attachment->attachment_index;
                 effect_datum *effect = effects_model_effect_try_and_get(attachment->attachment_index);
@@ -4832,7 +4832,7 @@ extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_e
     if (location_index != -1) {
         long previous_location_index = -1;
         long current_location_index = contrail_system->m_first_location_index;
-        long effect_location_index = effect_location_find_next_of_type(effect, effect->location_datum_indices[location_index], render_type);
+        long effect_location_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[location_index], render_type);
         while (effect_location_index != -1) {
             const effect_location_datum *location = effects_location_get(effect_location_index);
             real_matrix4x3 part_to_world;
@@ -4856,7 +4856,7 @@ extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_e
                 previous_location_index = current_location_index;
                 current_location_index = contrail_location->m_next_sibling_index;
             }
-            effect_location_index = effect_location_find_next_of_type(effect, location->next_instance_location_index, render_type);
+            effect_location_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, render_type);
         }
         if (current_location_index != -1) {
             long removed_location_index;
@@ -4921,7 +4921,7 @@ static __forceinline long effects_first_person_weapon_next_user(long weapon_inde
     for (long user_index = previous_user_index + 1; user_index < 4; ++user_index) {
         const s_first_person_weapon_user_data *user = &((const s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
         for (long slot = 0; slot < 2; ++slot) {
-            if (weapon_index == user->weapons[slot].object_indices[2]) {
+            if (weapon_index == user->weapon[slot].attachment[2]) {
                 result = user_index;
                 break;
             }
@@ -5043,7 +5043,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                     effect_compute_scenario_location(effect);
                 }
                 if (effect->lightprobe_index != -1) {
-                    effect_initialize_lightprobe_slot(effect_index, creation_data);
+                    effect_initialize_lighting_samples(effect_index, creation_data);
                     effect_send_sample_lightmap_message(effect_index);
                 }
                 if (definition->flags.test(_effect_depends_on_environment_bit)) {
@@ -5159,8 +5159,8 @@ long effect_new_attached_from_marker_name(c_tag_index definition_index, const s_
 // @address 0x244f80 effect_new_breakable_surface
 extern "C" long effect_new_breakable_surface(c_tag_index definition_index, long breakable_surface_event_index, float acceleration_scale, float area_scale)
 {
-    s_breakable_surfaces_broken_event *event =
-        datum_get<s_breakable_surfaces_broken_event>(g_breakable_surface_event_data, breakable_surface_event_index);
+    s_breakable_surface_set_broken_event *event =
+        datum_get<s_breakable_surface_set_broken_event>(g_breakable_surface_event_data, breakable_surface_event_index);
     s_effect_vector vector;
     s_effect_creation_data creation_data;
     creation_data.flags = 0;
@@ -5201,15 +5201,15 @@ extern "C" void handle_effect_reverse_messages()
     __lwsync();
     s_effect_pool_node *node = effects_async_reverse_list(list);
     while (node) {
-        effects_async_payload *payload = &node->creation;
+        s_spawn_effect_from_particle *payload = &node->creation;
         s_effect_vector vectors[7];
-        build_common_effect_vectors(&payload->point, &payload->forward, &payload->up, vectors);
+        build_common_effect_vectors(&payload->position, &payload->forward, &payload->normal, vectors);
         c_tag_index definition = node->definition_index;
         s_effect_creation_data creation;
         creation.flags = 0;
         memset(&creation, 0, sizeof(creation));
-        s_location location_hint = payload->location_hint;
-        long object_index = payload->object_index;
+        s_location location_hint = payload->location;
+        long object_index = payload->parent_particle_datum_index;
         creation.scale_a = payload->scale_a;
         creation.node_index = -1;
         creation.scale_b = payload->scale_b;
@@ -5230,8 +5230,8 @@ extern "C" void handle_effect_reverse_messages()
         creation.location_constraint_plane = 0;
         creation.effect_vectors = vectors;
         if (creation.parent_particle_index != -1) {
-            creation.scale_a_index = payload->lightprobe_slot;
-            creation.scale_b_index = payload->user_mask;
+            creation.scale_a_index = payload->scale_a_index;
+            creation.scale_b_index = payload->scale_b_index;
         }
         effect_new_from_creation_data(&creation);
         s_effect_pool_node *next = node->free;
@@ -5471,7 +5471,7 @@ static __forceinline void effects_finish_contrail_system(long effect_index, long
     {
         s_effect_message message(effect_index, event_index, part->priority);
         message.m_type = s_effect_message::k_initialize_contrail_system;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 
@@ -5482,7 +5482,7 @@ static __forceinline void effects_finish_light_volume_system(long effect_index, 
     {
         s_effect_message message(effect_index, event_index, part->priority);
         message.m_type = s_effect_message::k_initialize_light_volume_system;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 
@@ -5493,7 +5493,7 @@ static __forceinline void effects_finish_beam_system(long effect_index, long eve
     {
         s_effect_message message(effect_index, event_index, part->priority);
         message.m_type = s_effect_message::k_initialize_beam_system;
-        effect_send_render_message(&message);
+        effect_queue_message(&message);
     }
 }
 
@@ -5532,7 +5532,7 @@ void event_generate_parts(long effect_index, long event_datum_index, bool state_
                 case 'beam': event_request_beam_system(effect_index, event_datum_index, part, part_index); break;
                 }
 
-                long location_index = effect_location_find_next_of_type(effect, effect->location_datum_indices[part->location_index], part->camera_mode);
+                long location_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[part->location_index], part->camera_mode);
                 while (location_index != -1)
                 {
                     const effect_location_datum *location = effects_location_get(location_index);
@@ -5568,7 +5568,7 @@ void event_generate_parts(long effect_index, long event_datum_index, bool state_
                     bool may_delete_location = part->runtime_tag_reference_base_class_tag == 'jpt!' || part->runtime_tag_reference_base_class_tag == 'obje' || part->runtime_tag_reference_base_class_tag == 'char';
                     if (may_delete_location && !datum_try_and_get((const s_data_array *)g_effect_location_data, location_index))
                         break;
-                    location_index = effect_location_find_next_of_type(effect, location->next_instance_location_index, part->camera_mode);
+                    location_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, part->camera_mode);
                 }
 
                 switch (part->runtime_tag_reference_base_class_tag)
@@ -5656,7 +5656,7 @@ void event_generate_part(long effect_index, long event_datum_index, unsigned cha
                 placement.up = part_to_world->up;
                 if (definition->conical_distribution.count)
                 {
-                    const s_effect_conical_distribution *distribution = (const s_effect_conical_distribution *)definition->conical_distribution.address;
+                    const s_effect_conical_distribution_definition *distribution = (const s_effect_conical_distribution_definition *)definition->conical_distribution.address;
                     if (distribution->pitch_count && distribution->yaw_count)
                     {
                         long count = distribution->yaw_count * distribution->pitch_count;

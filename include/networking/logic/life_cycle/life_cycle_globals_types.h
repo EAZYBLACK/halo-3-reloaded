@@ -21,7 +21,7 @@
 #include "networking/logic/life_cycle/life_cycle_handler_post_match.h"
 class c_network_session;
 class c_network_observer;
-struct s_life_cycle_globals
+struct s_network_life_cycle_globals
 {
     bool initialized;
     __declspec(align(8)) c_life_cycle_state_manager manager;
@@ -44,7 +44,7 @@ struct s_life_cycle_globals
     c_life_cycle_state_handler_end_match_write_stats end_match_write_stats;
     c_life_cycle_state_handler_post_match post_match;
 
-    static __forceinline void initialize_handler(s_life_cycle_globals *globals, c_life_cycle_state_handler *handler, long state,
+    static __forceinline void initialize_handler(s_network_life_cycle_globals *globals, c_life_cycle_state_handler *handler, long state,
         long flags, unsigned __int64 state1, unsigned __int64 state2)
     {
         handler->m_manager=&globals->manager; handler->m_state=(e_life_cycle_state)state; handler->m_handler_flags=flags;
@@ -52,22 +52,22 @@ struct s_life_cycle_globals
         globals->manager.m_handlers[state]=handler;
     }
 };
-typedef char life_cycle_manager_offset[(offsetof(s_life_cycle_globals, manager) == 8) ? 1 : -1];
+typedef char life_cycle_manager_offset[(offsetof(s_network_life_cycle_globals, manager) == 8) ? 1 : -1];
 typedef char life_cycle_squad_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, manager) + offsetof(c_life_cycle_state_manager, m_active_squad_session) == 0x58))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, manager) + offsetof(c_life_cycle_state_manager, m_active_squad_session) == 0x58))) ? 1 : -1];
 typedef char life_cycle_group_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, manager) + offsetof(c_life_cycle_state_manager, m_group_session) == 0x60))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, manager) + offsetof(c_life_cycle_state_manager, m_group_session) == 0x60))) ? 1 : -1];
 typedef char life_cycle_observer_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, manager) + offsetof(c_life_cycle_state_manager, m_observer) == 0x64))) ? 1 : -1];
-typedef char life_cycle_in_game_offset[(sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, in_game) == 0x99a0))) ? 1 : -1];
-typedef char life_cycle_find_and_gather_offset[(sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, find_and_gather) == 0xe3f0))) ? 1 : -1];
-typedef char life_cycle_assemble_offset[(sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, assemble) == 0x12de8))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, manager) + offsetof(c_life_cycle_state_manager, m_observer) == 0x64))) ? 1 : -1];
+typedef char life_cycle_in_game_offset[(sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, in_game) == 0x99a0))) ? 1 : -1];
+typedef char life_cycle_find_and_gather_offset[(sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, find_and_gather) == 0xe3f0))) ? 1 : -1];
+typedef char life_cycle_assemble_offset[(sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, assemble) == 0x12de8))) ? 1 : -1];
 typedef char life_cycle_joining_destination_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, joining) +
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, joining) +
     offsetof(c_life_cycle_state_handler_joining, m_previous_state) == 0x9a70))) ? 1 : -1];
-typedef char life_cycle_post_match_offset[(sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, post_match) == 0x131b0))) ? 1 : -1];
-extern "C" s_life_cycle_globals g_network_life_cycle_globals;
-static __forceinline s_life_cycle_globals *network_life_cycle_globals_get()
+typedef char life_cycle_post_match_offset[(sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, post_match) == 0x131b0))) ? 1 : -1];
+extern "C" s_network_life_cycle_globals g_network_life_cycle_globals;
+static __forceinline s_network_life_cycle_globals *network_life_cycle_globals_get()
 {
     return &g_network_life_cycle_globals;
 }

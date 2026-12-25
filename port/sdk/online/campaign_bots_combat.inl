@@ -169,7 +169,7 @@ static float bot_weapon_fullness(const weapon_datum *weapon)
     if (!wd)
         return 0.0f;
     if (wd->magazines.count() > 0) {
-        const s_weapon_magazine_definition *magazine = wd->magazines.begin();
+        const weapon_magazine_definition *magazine = wd->magazines.begin();
         float most = (float)(magazine->rounds_loaded_maximum + magazine->rounds_inventory_maximum);
         if (most < 1.0f)
             return 1.0f;

@@ -32,13 +32,13 @@ class c_network_session;
 // @address 0x3f6128 ?set_current_state@c_life_cycle_state_manager@@AAAXW4e_life_cycle_state@@JPAX@Z
 // @address 0x4063d0 ?set@c_network_session_parameter_session_mode@@QAA_NW4e_network_session_mode@@@Z
 // @address 0x944f0 network_life_cycle_in_session
-// @address 0x9b828 network_life_cycle_try_and_get_squad_session
+// @address 0x9b828 network_life_cycle_in_squad_session
 // @address 0xa3ed8 ?reset_session_state@c_life_cycle_state_handler@@IAAXXZ
 // @address 0xa45b8 ?network_life_cycle_in_group_session@@YA_NPAPAVc_network_session@@@Z
 // @address 0x3b8788 ?network_life_cycle_get_matchmaking_progress@@YAXPAUs_life_cycle_matchmaking_progress@@@Z
 // @address 0x3b8220 ?network_life_cycle_dispose@@YAXXZ
 // @address 0x3b85c8 ?network_life_cycle_squad_local_peer_is_leader@@YA_NXZ
-// @address 0x3b8640 network_life_cycle_is_squad_host
+// @address 0x3b8640 network_life_cycle_squad_local_peer_is_host
 // @address 0x3b89f8 ?network_life_cycle_set_pre_game_state@@YA_NXZ
 // @address 0x3b8d48 ?set@?$c_generic_network_session_parameter@_N@@QAA_NPB_N@Z
 // @address 0x3b75d0 ?get_state_string@c_life_cycle_state_handler_leaving@@UAAPBDXZ
@@ -140,46 +140,46 @@ class c_life_cycle_state_handler;
 #include "networking/logic/life_cycle/life_cycle_tracker_view.h"
 #include "networking/logic/life_cycle/life_cycle_globals_types.h"
 typedef char life_cycle_globals_none_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, none) == 0x9910))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, none) == 0x9910))) ? 1 : -1];
 typedef char life_cycle_globals_pre_game_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, pre_game) == 0x9938))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, pre_game) == 0x9938))) ? 1 : -1];
 typedef char life_cycle_globals_start_game_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, start_game) == 0x9970))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, start_game) == 0x9970))) ? 1 : -1];
 typedef char life_cycle_globals_in_game_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, in_game) == 0x99a0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, in_game) == 0x99a0))) ? 1 : -1];
 typedef char life_cycle_globals_end_game_write_stats_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, end_game_write_stats) == 0x99e0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, end_game_write_stats) == 0x99e0))) ? 1 : -1];
 typedef char life_cycle_globals_leaving_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, leaving) == 0x9a10))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, leaving) == 0x9a10))) ? 1 : -1];
 typedef char life_cycle_globals_joining_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, joining) == 0x9a40))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, joining) == 0x9a40))) ? 1 : -1];
 typedef char life_cycle_start_nat_warning_offset[
     (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_start, m_last_warning_toast_time) == 0x40))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_start_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, matchmaking_start) == 0x9a78))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, matchmaking_start) == 0x9a78))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_find_match_client_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, matchmaking_find_match_client) == 0x9ac0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, matchmaking_find_match_client) == 0x9ac0))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_find_match_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, matchmaking_find_match) == 0x9af0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, matchmaking_find_match) == 0x9af0))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_find_and_assemble_match_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, find_and_gather) == 0xe3f0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, find_and_gather) == 0xe3f0))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_assemble_match_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, assemble) == 0x12de8))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, assemble) == 0x12de8))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_select_host_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, matchmaking_select_host) == 0x12f10))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, matchmaking_select_host) == 0x12f10))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_arbitration_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, matchmaking_arbitration) == 0x12f48))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, matchmaking_arbitration) == 0x12f48))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_prepare_map_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, matchmaking_prepare_map) == 0x13108))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, matchmaking_prepare_map) == 0x13108))) ? 1 : -1];
 typedef char life_cycle_globals_in_match_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, in_match) == 0x13140))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, in_match) == 0x13140))) ? 1 : -1];
 typedef char life_cycle_globals_end_match_write_stats_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, end_match_write_stats) == 0x13180))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, end_match_write_stats) == 0x13180))) ? 1 : -1];
 typedef char life_cycle_globals_post_match_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, post_match) == 0x131b0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, post_match) == 0x131b0))) ? 1 : -1];
 
 // @address 0xf6db48 g_network_life_cycle_globals
-s_life_cycle_globals g_network_life_cycle_globals;
+s_network_life_cycle_globals g_network_life_cycle_globals;
 
 __forceinline bool c_network_session_parameter_session_mode::request_change(e_network_session_mode session_mode)
 {
@@ -198,7 +198,7 @@ __forceinline bool c_network_session_parameter_session_mode::request_change(e_ne
 // match: 0x9b828: favor-speed boundary; without it 0x844f0 loses its switch jump table and 0x94138 branches switch cr6 to cr0
 #pragma optimize("t", on)
 /* natural 0x8b8a0: no March name or pairing is available; the squad-session twin of network_life_cycle_in_group_session. */
-extern "C" bool network_life_cycle_try_and_get_squad_session(c_network_session **session)
+extern "C" bool network_life_cycle_in_squad_session(c_network_session **session)
 {
     bool result = false;
     if (g_network_life_cycle_globals.initialized) {
@@ -271,7 +271,7 @@ extern "C" bool network_life_cycle_in_session(c_network_session **session)
     case _life_cycle_state_matchmaking_find_match:
     case _life_cycle_state_matchmaking_find_and_assemble_match:
     case _life_cycle_state_matchmaking_assemble_match:
-        result = network_life_cycle_try_and_get_squad_session(session);
+        result = network_life_cycle_in_squad_session(session);
         break;
     case _life_cycle_state_matchmaking_arbitration:
     case _life_cycle_state_matchmaking_select_host:
@@ -453,7 +453,7 @@ static bool network_life_cycle_hosted_session_try_get(c_network_session **sessio
     return result;
 }
 
-extern "C" bool network_life_cycle_is_squad_host(void)
+extern "C" bool network_life_cycle_squad_local_peer_is_host(void)
 {
     bool result = false;
     c_network_session *session = 0;
@@ -727,7 +727,7 @@ c_network_session_manager *&network_life_cycle_manager_storage()
 // @address 0x3b7a78 network_life_cycle_initialize
 extern "C" bool network_life_cycle_initialize(void *observer, void *session_manager, void *squad_session_one, void *squad_session_two, void *group_session)
 {
-    s_life_cycle_globals *globals=&g_network_life_cycle_globals;
+    s_network_life_cycle_globals *globals=&g_network_life_cycle_globals;
     for (long index=0; index<18; ++index) globals->manager.m_handlers[index]=0;
 
     globals->manager.m_current_state=_life_cycle_state_none;
@@ -740,26 +740,26 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     globals->manager.m_matchmaking_messaging_session_identifier_valid=false;
     for (long index=0; index<k_transport_secure_identifier_length; ++index) globals->manager.m_matchmaking_messaging_session_identifier.data[index]=0;
     globals->manager.m_matchmaking_messaging_current_cookie=-1;
-    s_life_cycle_globals::initialize_handler(globals,&globals->none,0,0,0,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->pre_game,1,1,0,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->start_game,2,1,0,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->in_game,3,1,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->none,0,0,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->pre_game,1,1,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->start_game,2,1,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->in_game,3,1,0,0);
     globals->in_game.m_game_instance=~0ULL;
-    s_life_cycle_globals::initialize_handler(globals,&globals->end_game_write_stats,4,1,0,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->leaving,5,0,0,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->joining,6,4,0,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_start,7,0x25,0x120000000ULL,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->end_game_write_stats,4,1,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->leaving,5,0,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->joining,6,4,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_start,7,0x25,0x120000000ULL,0);
     globals->matchmaking_start.m_last_warning_toast_time=-1;
-    s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_find_match_client,8,0x25,0x520000000ULL,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_find_match,9,0x25,0x520000000ULL,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->find_and_gather,10,0x2f,0x520000000ULL,0x530002640ULL);
-    s_life_cycle_globals::initialize_handler(globals,&globals->assemble,11,0x2f,0x520000000ULL,0x530002640ULL);
-    s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_select_host,13,0x2f,0,0x570002740ULL);
-    s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_arbitration,12,0x2f,0,0x570002640ULL);
-    s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_prepare_map,14,0x2f,0,0x570002740ULL);
-    s_life_cycle_globals::initialize_handler(globals,&globals->in_match,15,0x17,0,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->end_match_write_stats,16,0x17,0,0);
-    s_life_cycle_globals::initialize_handler(globals,&globals->post_match,17,0x17,0,0x120000000ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_find_match_client,8,0x25,0x520000000ULL,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_find_match,9,0x25,0x520000000ULL,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->find_and_gather,10,0x2f,0x520000000ULL,0x530002640ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->assemble,11,0x2f,0x520000000ULL,0x530002640ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_select_host,13,0x2f,0,0x570002740ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_arbitration,12,0x2f,0,0x570002640ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_prepare_map,14,0x2f,0,0x570002740ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->in_match,15,0x17,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->end_match_write_stats,16,0x17,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->post_match,17,0x17,0,0x120000000ULL);
     multiplayer_game_hopper_globals.configuration_downloader.set_automatic_retries_enabled(true);
     multiplayer_game_hopper_globals.description_downloader.set_automatic_retries_enabled(true);
     multiplayer_game_hopper_globals.game_set_downloader.set_automatic_retries_enabled(true);

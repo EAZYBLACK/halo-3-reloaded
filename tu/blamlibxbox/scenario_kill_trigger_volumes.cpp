@@ -16,7 +16,7 @@
 #include "cache/restricted_memory_registration.h"
 
 // @address 0x120202c g_scenario_kill_trigger_volumes_state
-extern "C" { __declspec(thread) s_kill_trigger_volume_runtime_state *g_scenario_kill_trigger_volumes_state; }
+extern "C" { __declspec(thread) s_scenario_kill_trigger_volumes_state *g_scenario_kill_trigger_volumes_state; }
 
 // @address 0xf0b20 ?scenario_kill_trigger_volume_test_object@@YA_NJPA_N@Z
 bool scenario_kill_trigger_volume_test_object(long object_index, bool *safe_position)
@@ -61,9 +61,9 @@ bool scenario_kill_trigger_volume_test_object(long object_index, bool *safe_posi
 // @address 0x236f98 ?scenario_kill_trigger_volumes_initialize@@YAXXZ
 void scenario_kill_trigger_volumes_initialize(void)
 {
-    s_kill_trigger_volume_runtime_state *state = (s_kill_trigger_volume_runtime_state *)
+    s_scenario_kill_trigger_volumes_state *state = (s_scenario_kill_trigger_volumes_state *)
         g_scenario_kill_trigger_volumes_state_allocator.reserve_memory("kill trigger volume state", 0,
-            sizeof(s_kill_trigger_volume_runtime_state), 0);
+            sizeof(s_scenario_kill_trigger_volumes_state), 0);
     g_scenario_kill_trigger_volumes_state = state;
     state->map_initialized = false;
 }
@@ -77,7 +77,7 @@ void scenario_kill_trigger_volumes_dispose(void)
 // @address 0x237000 ?scenario_kill_trigger_volumes_initialize_for_new_map@@YAXXZ
 void scenario_kill_trigger_volumes_initialize_for_new_map()
 {
-    s_kill_trigger_volume_runtime_state *state = g_scenario_kill_trigger_volumes_state;
+    s_scenario_kill_trigger_volumes_state *state = g_scenario_kill_trigger_volumes_state;
     memset(state->inactive_volumes_bit_vector, 0, sizeof(state->inactive_volumes_bit_vector));
     state->map_initialized = true;
 }
@@ -101,7 +101,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_scenario_kill_trigger_volumes_state = (s_kill_trigger_volume_runtime_state *)address;
+  g_scenario_kill_trigger_volumes_state = (s_scenario_kill_trigger_volumes_state *)address;
   return restricted_region_get_base_address(1) + g_restricted_regions[1].get_member_offset(member_index);
 }
 

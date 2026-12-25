@@ -786,7 +786,7 @@ unsigned long c_voice_observer::get_player_in_game_mask(long player_index)
                     mask |= 1 << index;
             }
         } else if (voice_observer_player_is_valid_in_game(player_index) && voice_player_try_and_get_datum(player_index)) {
-            if (simulation_is_pending_start()) {
+            if (simulation_starting_up()) {
                 mask = voice_observer_get_team_chat_mask(this, player_index);
             } else if (tls_game_globals()->options.game_mode == 1) {
                 mask = get_player_voice_state_mask(player_index);
@@ -823,7 +823,7 @@ void c_voice_observer::update_local_player_death_gurgles()
                             voice_observer_player_is_valid_in_game(local_player_index) &&
                             players_can_team_chat(local_player_index, player_index) &&
                             !voice_get_mute(local_player_index, player_index) && !voice_get_mute(player_index, local_player_index))
-                            voice_observer_new_multiplayer_sound(this, local_player_index, 0);
+                            voice_observer_local_player_headset_effect(this, local_player_index, 0);
                     }
                 }
                 m_player_death_gurgle_mask[player_index] = 0;
@@ -1184,8 +1184,8 @@ extern "C" long voice_observer_local_player_play_sound_through_headset(long play
     }
     return result;
 }
-// @address 0x4378c0 voice_observer_new_multiplayer_sound
-extern "C" long voice_observer_new_multiplayer_sound(c_voice_observer *observer, long player_index, long sound_type)
+// @address 0x4378c0 voice_observer_local_player_headset_effect
+extern "C" long voice_observer_local_player_headset_effect(c_voice_observer *observer, long player_index, long sound_type)
 {
     long result = -1;
     if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2)
@@ -1263,7 +1263,7 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
         bool dpad_side_down = gamepad->button_frames[4] > 0 || gamepad->button_frames[5] > 0;
         bool dead = player_ever_alive(player_index) && game_engine_in_round() && !player_is_alive_or_wounded(player_index);
         bool allowed = true;
-        if (!(tls_game_globals()->options.game_mode == 2 && game_engine_sandbox_is_active()))
+        if (!(tls_game_globals()->options.game_mode == 2 && game_engine_is_sandbox()))
             dpad_down = dpad_down || gamepad->button_frames[2] > 0;
         if (m_player_mute_mask[player_index] == 0 && dead)
             m_player_mute_mask[player_index] = time;
@@ -1284,7 +1284,7 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
                 if (pressed) {
                     if (!allowed) {
                         if (m_player_voice_flags[player_index] == 0) {
-                            voice_observer_new_multiplayer_sound(this, player_index, 1);
+                            voice_observer_local_player_headset_effect(this, player_index, 1);
                             m_player_voice_flags[player_index] = time;
                         } else if ((float)network_time_since_inline(m_player_voice_flags[player_index]) >= global_invalid_dead_point.z) {
                             m_player_voice_flags[player_index] = 0;

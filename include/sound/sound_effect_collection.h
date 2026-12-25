@@ -27,7 +27,7 @@ struct s_platform_sound_playback_definition
     c_typed_tag_block<s_sound_effect_definition> sound_effect;
 };
 
-struct sound_effect_collection_entry
+struct s_platform_sound_playback_named_definition
 {
     string_id name;
     s_platform_sound_playback_definition playback;
@@ -35,11 +35,11 @@ struct sound_effect_collection_entry
 
 struct sound_effect_collection_definition
 {
-    c_typed_tag_block<sound_effect_collection_entry> sound_effects;
+    c_typed_tag_block<s_platform_sound_playback_named_definition> sound_effects;
 };
 
 typedef char platform_sound_playback_definition_size[(sizeof(s_platform_sound_playback_definition) == 0x48) ? 1 : -1];
-typedef char sound_effect_collection_entry_size[(sizeof(sound_effect_collection_entry) == 0x4c) ? 1 : -1];
+typedef char sound_effect_collection_entry_size[(sizeof(s_platform_sound_playback_named_definition) == 0x4c) ? 1 : -1];
 
 typedef char platform_sound_playback_radio_channel_offset[(offsetof(s_platform_sound_playback_definition, radio_channel) == 0x10) ? 1 : -1];
 

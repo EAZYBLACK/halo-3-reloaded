@@ -41,7 +41,7 @@ void clump_update_behavior_state(long clump_index);
 void clump_absorb_memory(long to_index, long from_index);
 
 struct c_clump_behavior_state;
-extern "C" short clump_timed_entry_is_recent(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions);
+extern "C" short group_state_postcombat_next_state(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions);
 extern "C" short group_state_searching_next_state(c_clump_behavior_state *group, float *member_state_array, float *cumulative_state_array);
 extern "C" short group_state_attacking_next_state(c_clump_behavior_state *group, float *member_state_array, float *cumulative_state_array);
 bool group_state_searching_override(float *member_state_array, float *cumulative_state_array);

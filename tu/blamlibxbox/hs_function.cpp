@@ -278,9 +278,9 @@
 
 
 struct s_data_array;
-struct s_camera_script_globals;
+struct s_scripted_camera_globals;
 struct s_cinematic_new_globals_definition;
-struct s_player_training_entry_data;
+struct s_player_training_user;
 struct s_depth_of_field;
 struct s_object_globals;
 struct s_scripted_exposure;
@@ -605,10 +605,10 @@ namespace {
 static __forceinline void scripted_camera_set_first_person(long unit_index)
 {
     if (unit_index != -1) {
-        s_camera_script_globals *state = g_camera_script_globals;
+        s_scripted_camera_globals *state = g_camera_script_globals;
         state->mode = 4;
-        state->animation_changed = true;
-        state->object_index = unit_index;
+        state->first_update = true;
+        state->relative_object_index = unit_index;
     }
 }
 static __forceinline void game_pvs_scripted_set_object(long object_index)
@@ -716,7 +716,7 @@ static __forceinline void hs_object_set_shield_stun(long object_index, float sec
 }
 }
 
-struct s_player_training_entry_data;
+struct s_player_training_user;
 
 namespace {
 static __forceinline void player_training_show_scripted_training_text(bool show)
@@ -1085,7 +1085,7 @@ static __forceinline short hs_function_game_difficulty_get()
 }
 static __forceinline bool hs_function_action_test(long action)
 {
-    return (g_player_control_globals_deterministic->action_test_flags >> action) & 1;
+    return (g_player_control_globals_deterministic->deterministic_action_test_flags >> action) & 1;
 }
 static __forceinline bool hs_function_action_test_requested(long action)
 {
@@ -1108,7 +1108,7 @@ static __forceinline void hs_function_game_save(long request_kind)
 }
 static __forceinline long hs_function_camera_time_hs_ticks()
 {
-    float seconds = (float)g_camera_script_globals->animation_duration * game_time_globals->tick_length;
+    float seconds = (float)g_camera_script_globals->game_tick_timer * game_time_globals->tick_length;
     return (long)(seconds * 30.0f + 0.5f);
 }
 }
@@ -1931,7 +1931,7 @@ static __forceinline void objects_scripting_attach(long parent_object_index, lon
             }
             if (ultimate_parent_index != child_object_index) {
                 if (!((1 << child_object->object_type) & 0xc) || !((item_datum *)child_object)->inventory_state) {
-                    object_attach_to_marker_with_type(parent_object_index, parent_marker_name_id, child_object_index, child_marker_name_id);
+                    object_attach_to_marker(parent_object_index, parent_marker_name_id, child_object_index, child_marker_name_id);
                     if (child_object->parent_object_index == parent_object_index)
                         ::simulation_action_object_update(child_object_index, 0x800);
                 }
@@ -5605,7 +5605,7 @@ static __forceinline unsigned char ai_scripting_player_needs_vehicle(long unit_i
     bool result = false;
     long player_index = ((unit_datum *)object_get(unit_index))->unit.player_index;
     if (player_index != -1)
-        result = ai_player_has_no_nearby_vehicle(hs_function_ai_player_index_get(player_index));
+        result = ai_player_state_needs_vehicle(hs_function_ai_player_index_get(player_index));
     return result;
 }
 }
@@ -5634,7 +5634,7 @@ extern "C" void ai_scripting_player_any_needs_vehicle_evaluate(short function_in
         long player_index = ai_players[ai_player_index].player_index;
         if (player_index != -1
             && datum_get<player_datum>(player_data, player_index)->unit_index != -1) {
-            found = ai_player_has_no_nearby_vehicle(ai_player_index);
+            found = ai_player_state_needs_vehicle(ai_player_index);
             if (found)
                 break;
         }
@@ -10870,7 +10870,7 @@ void scripted_camera_set_cinematic_evaluate(short function_index, long thread_in
     g_camera_script_globals->camera_track.animation_start_tick = -1;
     g_camera_script_globals->camera_track.cinematic_time = 0;
     g_camera_script_globals->mode = 5;
-    g_camera_script_globals->animation_changed = true;
+    g_camera_script_globals->first_update = true;
     g_camera_script_globals->camera_track.cinematic_transition = false;
     g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
     hs_return(thread_index, 0);
@@ -10883,9 +10883,9 @@ static __forceinline void scripted_camera_set_cinematic_scene(long cinematic_sce
 {
     if (cinematic_scene_index != -1 && g_camera_script_globals->mode == 5) {
         s_cinematic_scene *definition = (s_cinematic_scene *)tag_get(0, cinematic_scene_index);
-        if (definition->shots.count > 0 && ((hs_cinematic_shot *)definition->shots.address)[shot_index].frame_count > 0) {
+        if (definition->shots.count > 0 && ((s_scene_shot *)definition->shots.address)[shot_index].frames_count > 0) {
             g_camera_script_globals->mode = 5;
-            g_camera_script_globals->animation_changed = true;
+            g_camera_script_globals->first_update = true;
             g_camera_script_globals->camera_track.cinematic_transition = false;
             g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
             g_camera_script_globals->camera_track.cinematic_tag_index = cinematic_scene_index;
@@ -11294,7 +11294,7 @@ void player_control_action_test_look_relative_all_directions_evaluate(short func
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = (g_player_control_globals_deterministic->action_test_flags & 0x3c00) != 0;
+    result.boolean_value = (g_player_control_globals_deterministic->deterministic_action_test_flags & 0x3c00) != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11304,7 +11304,7 @@ void player_control_action_test_move_relative_all_directions_evaluate(short func
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = (g_player_control_globals_deterministic->action_test_flags & 0x3c000) != 0;
+    result.boolean_value = (g_player_control_globals_deterministic->deterministic_action_test_flags & 0x3c000) != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11349,7 +11349,7 @@ void player0_looking_up_evaluate(short function_index, long thread_index, bool i
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = player_control_get_look_pitch() >= g_player_looking_pitch_threshold;
+    result.boolean_value = player0_get_looking_pitch() >= g_player_looking_pitch_threshold;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11358,7 +11358,7 @@ void player0_looking_down_evaluate(short function_index, long thread_index, bool
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = -player_control_get_look_pitch() >= g_player_looking_pitch_threshold;
+    result.boolean_value = -player0_get_looking_pitch() >= g_player_looking_pitch_threshold;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11814,7 +11814,7 @@ extern "C" void cinematic_light_object_evaluate(short function_index, long threa
         long cinematic_lighting_index = arguments[2].long_value;
         if (global_scenario && cinematic_lighting_index != -1) {
             long lighting_index =
-        ((s_scenario_cinematic_lighting *)global_scenario->cinematic_lighting_palette.address)[cinematic_lighting_index].lighting.index;
+        ((s_scenario_cinematic_lighting_palette_entry *)global_scenario->cinematic_lighting_palette.address)[cinematic_lighting_index].cinematic_lighting_reference.index;
             if (lighting_index != -1 && object_index != -1 && object_try_and_get_and_verify_type(object_index, 0xffffffff) &&
                 camera_point_index >= 0 && camera_point_index < global_scenario->cutscene_camera_points.count) {
                 scenario_cutscene_camera_point *camera_point =
@@ -11937,8 +11937,8 @@ static __forceinline long cinematic_tag_reference_get_effect(long cinematic_inde
     if (scene_tag_index != -1) {
         s_cinematic_scene *scene = (s_cinematic_scene *)tag_get(0, scene_tag_index);
         if (shot_index >= 0 && shot_index < scene->shots.count) {
-            hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[shot_index];
-            if (effect_index >= 0 && effect_index < shot->effect_count)
+            s_scene_shot *shot = &((s_scene_shot *)scene->shots.address)[shot_index];
+            if (effect_index >= 0 && effect_index < shot->effects_count)
                 effect_tag_index = shot->effects[effect_index].effect.index;
         }
     }
@@ -11951,7 +11951,7 @@ static __forceinline long cinematic_tag_reference_get_dialogue(long cinematic_in
     if (scene_tag_index != -1) {
         s_cinematic_scene *scene = (s_cinematic_scene *)tag_get(0, scene_tag_index);
         if (shot_index >= 0 && shot_index < scene->shots.count) {
-            hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[shot_index];
+            s_scene_shot *shot = &((s_scene_shot *)scene->shots.address)[shot_index];
             if (dialogue_index >= 0 && dialogue_index < shot->dialogue_count)
                 dialogue_tag_index = shot->dialogue[dialogue_index].dialogue.index;
         }
@@ -12676,7 +12676,7 @@ namespace {
 static __forceinline void player_training_activate_flashlight()
 {
     for (long user_index = hs_function_first_active_user(); user_index != -1; user_index = players_get_next_user_with_player(user_index))
-        ((s_player_training_entry_data *)player_training_globals)[user_index].trigger_flags |= 1;
+        ((s_player_training_user *)player_training_globals)[user_index].scripted_training |= 1;
 }
 }
 
@@ -14567,7 +14567,7 @@ static __forceinline bool hs_function_terminal_flag_test(long terminal_object_in
     bool result = false;
     object_datum *object = object_get(terminal_object_index);
     if (((1 << object->object_type) & 0x10) != 0) {
-        short terminal_index = ((s_terminal_definition *)tag_get(0, object->definition_index))->terminal_number;
+        short terminal_index = ((terminal_definition *)tag_get(0, object->definition_index))->terminal_number;
         if (terminal_index > 0)
             result = ((1 << (terminal_index - 1)) & terminal_flags) != 0;
     }
@@ -14890,8 +14890,8 @@ void play_bink_movie_from_tag_evaluate(short function_index, long thread_index, 
 
 
 
-// @address 0x2f26b8 ?saved_film_set_playback_game_speed_evaluate@@YAXFJ_N@Z
-void saved_film_set_playback_game_speed_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f26b8 ?saved_film_manager_set_playback_game_speed_evaluate@@YAXFJ_N@Z
+void saved_film_manager_set_playback_game_speed_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -15683,17 +15683,17 @@ void player_active_camouflage_on_evaluate(short function_index, long thread_inde
 }
 
 namespace {
-static __forceinline hs_cinematic_shot *hs_function_cinematic_shot_get(long cinematic_index, long scene_index, long shot_index)
+static __forceinline s_scene_shot *hs_function_cinematic_shot_get(long cinematic_index, long scene_index, long shot_index)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && shot_index >= 0 && shot_index < scene->shots.count)
-        return &((hs_cinematic_shot *)scene->shots.address)[shot_index];
+        return &((s_scene_shot *)scene->shots.address)[shot_index];
     return 0;
 }
 static __forceinline void cinematic_scripting_start_dialogue(
     long cinematic_index, long scene_index, const long &shot_index, long dialogue_index, long object_index)
 {
-    hs_cinematic_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
+    s_scene_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
     if (shot && dialogue_index >= 0 && dialogue_index < shot->dialogue_count) {
         s_scene_shot_dialogue *dialogue = &shot->dialogue[dialogue_index];
         long subtitle = dialogue->subtitle;
@@ -15707,8 +15707,8 @@ static __forceinline void cinematic_scripting_start_dialogue(
 static __forceinline void cinematic_scripting_start_effect(
     long cinematic_index, long scene_index, const long &shot_index, long effect_index, long object_index)
 {
-    hs_cinematic_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
-    if (shot && effect_index >= 0 && effect_index < shot->effect_count) {
+    s_scene_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
+    if (shot && effect_index >= 0 && effect_index < shot->effects_count) {
         s_scene_shot_effect *effect = &shot->effects[effect_index];
         hs_effect_new_from_object_marker(effect->effect.index, object_index, effect->marker_name);
     }
@@ -15717,9 +15717,9 @@ static __forceinline void cinematic_scripting_play_cortana_effect(long cinematic
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && shot_index >= 0 && shot_index < scene->shots.count) {
-        hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[shot_index];
-        if (shot && cortana_effect_index >= 0 && cortana_effect_index < shot->screen_effect_count) {
-            cortana_effect_play(shot->screen_effects[cortana_effect_index].effect.index);
+        s_scene_shot *shot = &((s_scene_shot *)scene->shots.address)[shot_index];
+        if (shot && cortana_effect_index >= 0 && cortana_effect_index < shot->cortana_effects_count) {
+            cortana_effect_play(shot->cortana_effects[cortana_effect_index].effect.index);
             g_render_texture_camera_globals->active = true;
         }
     }
@@ -15860,7 +15860,7 @@ void scripted_foley_predict_evaluate(short function_index, long thread_index, bo
         if (foley_index != -1) {
             looping_sound_definition *foley = (looping_sound_definition *)tag_get(0, foley_index);
             for (short index = 0; index < foley->tracks.count; index++)
-                scripted_sound_predict(((looping_sound_track_definition *)foley->tracks.address)[index].loop.index);
+                scripted_sound_predict(((looping_sound_track *)foley->tracks.address)[index].loop_sound.index);
         }
         hs_return(thread_index, 0);
     }

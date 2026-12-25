@@ -46,7 +46,7 @@ struct s_behavior_input;
 struct s_behavior_arguments;
 
 // behavior_swarm_scatter's data after the layer header
-struct swarm_scatter_state : public c_behavior_state { bool scattering; char pad25; short timer; };
+struct c_scatter_data : public c_behavior_state { bool safe; char pad25; short safe_ticks; };
 
 static __forceinline void swarm_clump_actor_iterator_new(clump_actor_iterator *iterator, long index)
 {
@@ -100,7 +100,7 @@ static __forceinline swarm_creature_state *swarm_behavior_creature_state_get(cre
 // @address 0x58a578 ?behavior_swarm_scatter_next@@YAFJPAVc_behavior_state@@0@Z
 short behavior_swarm_scatter_next(long actor_index,c_behavior_state *behavior_state,c_behavior_state *next_data)
 {
- swarm_scatter_state *state=(swarm_scatter_state*)behavior_state;
+ c_scatter_data *state=(c_scatter_data*)behavior_state;
  actor_datum *a=datum_get<actor_datum>(tls_actor_data(), actor_index);
  long prop_index=a->target_prop_index;
  long swarm_index;
@@ -111,9 +111,9 @@ short behavior_swarm_scatter_next(long actor_index,c_behavior_state *behavior_st
    result=-2;
    unsigned char suppress=(a->stimulus_flags>>20)&1;
    if(!suppress) {
-    if(state->scattering) {
-     state->timer++;
-     if(game_ticks_to_seconds((float)state->timer)>=p->scatter_time) result=-1;
+    if(state->safe) {
+     state->safe_ticks++;
+     if(game_ticks_to_seconds((float)state->safe_ticks)>=p->scatter_time) result=-1;
     } else {
      prop_state *prop=(prop_state*)prop_state_get_by_index(prop_index);
      bool clear=true;
@@ -127,7 +127,7 @@ short behavior_swarm_scatter_next(long actor_index,c_behavior_state *behavior_st
        if(distance<radius) { clear=false; break; }
       }
      }
-     if(clear) state->scattering=true;
+     if(clear) state->safe=true;
     }
    }
   }

@@ -191,7 +191,7 @@ void c_start_menu_game_campaign::initialize_datasource()
                     item->clear_disabled_elements();
                     // Directly launched offline Campaign has no hosted squad.
                     const bool local_campaign = tls_game_globals()->options.game_simulation == _game_simulation_local;
-                    if (!local_campaign && !network_life_cycle_is_squad_host())
+                    if (!local_campaign && !network_life_cycle_squad_local_peer_is_host())
                     {
                         item->set_disabled_element(_string_id_name, _string_id_revert_to_last_save);
                         item->set_disabled_element(_string_id_name, _string_id_restart_level);

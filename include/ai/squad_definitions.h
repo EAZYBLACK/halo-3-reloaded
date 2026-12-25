@@ -13,22 +13,22 @@ typedef char squads_group_definition_size[(sizeof(squads_group_definition) == 0x
 typedef char squads_group_definition_objective_offset[(offsetof(squads_group_definition, objective) == 0x24) ? 1 : -1];
 
 struct actor_starting_location_definition;
-struct fire_team_definition {
-    short difficulty_mask;
+struct s_fire_team_definition {
+    short difficulty_flags;
     short spare_after_difficulty_mask;
     short spawn_count;
-    short upgrade;
-    union { short character; short character_index; };
+    short major_upgrade;
+    union { short character_palette_index; short character_index; };
     short weapon_palette_index;
-    short secondary_weapon;
-    short grenade;
-    short equipment;
-    short vehicle_type;
-    long vehicle_variant;
-    char script_name[32];
-    short script_index;
-    long activity;
-    short activity_type;
+    short secondary_weapon_palette_index;
+    short grenade_type;
+    short equipment_palette_index;
+    short vehicle_type_index;
+    long vehicle_variant_name;
+    char placement_script_name[32];
+    short placement_script_index;
+    long activity_name;
+    short deprecated_activity;
     short point_set_index;
     short patrol_mode;
     s_tag_block patrol_points;
@@ -41,7 +41,7 @@ struct fire_team_definition {
         };
     };
 };
-typedef fire_team_definition s_new_location;
+typedef s_fire_team_definition s_new_location;
 struct squad_definition {
     char name[32];
     unsigned long flags;
@@ -55,7 +55,7 @@ struct squad_definition {
         s_tag_block fire_teams;
         struct {
             long fire_team_count;
-            TAG_POINTER(fire_team_definition) fire_team_elements;
+            TAG_POINTER(s_fire_team_definition) fire_team_elements;
             long fire_teams_definition;
         };
     };
@@ -98,10 +98,10 @@ typedef char starting_location_seat_preference_offset[(offsetof(actor_starting_l
 typedef char squad_definition_editor_folder_offset
     [(offsetof(squad_definition, editor_folder_index) == 0x3c) ? 1 : -1];
 typedef char squad_definition_header_size[(sizeof(squad_definition) == 64) ? 1 : -1];
-typedef char fire_team_definition_header_size[(sizeof(fire_team_definition) == 96) ? 1 : -1];
+typedef char fire_team_definition_header_size[(sizeof(s_fire_team_definition) == 96) ? 1 : -1];
 typedef char starting_location_definition_header_size[(sizeof(actor_starting_location_definition) == 136) ? 1 : -1];
-typedef char fire_team_patrol_count_offset[(offsetof(fire_team_definition, patrol_mode) == 68) ? 1 : -1];
-typedef char fire_team_patrol_points_offset[(offsetof(fire_team_definition, patrol_points) == 72) ? 1 : -1];
+typedef char fire_team_patrol_count_offset[(offsetof(s_fire_team_definition, patrol_mode) == 68) ? 1 : -1];
+typedef char fire_team_patrol_points_offset[(offsetof(s_fire_team_definition, patrol_points) == 72) ? 1 : -1];
 typedef char starting_location_patrol_count_offset[(offsetof(actor_starting_location_definition, patrol_mode) == 122) ? 1 : -1];
 typedef char starting_location_patrol_points_offset[(offsetof(actor_starting_location_definition, patrol_points) == 124) ? 1 : -1];
 typedef char actor_starting_location_definition_initial_movement_mode_offset
@@ -110,7 +110,7 @@ typedef char actor_starting_location_definition_swarm_count_offset[(offsetof(act
 typedef char actor_starting_location_definition_equipment_palette_index_offset
     [(offsetof(actor_starting_location_definition, equipment_palette_index) == 0x6e) ? 1 : -1];
 typedef char actor_starting_location_definition_activity_name_offset[(offsetof(actor_starting_location_definition, activity_name) == 0x70) ? 1 : -1];
-typedef char fire_team_definition_activity_offset[(offsetof(fire_team_definition, activity) == 0x3c) ? 1 : -1];
+typedef char fire_team_definition_activity_name_offset[(offsetof(s_fire_team_definition, activity_name) == 0x3c) ? 1 : -1];
 typedef char starting_location_starting_location_name_offset[(offsetof(actor_starting_location_definition, starting_location_name) == 0x4) ? 1 : -1];
 typedef char starting_location_weapon_palette_index_offset[(offsetof(actor_starting_location_definition, weapon_palette_index) == 0x2a) ? 1 : -1];
 typedef char starting_location_secondary_weapon_palette_index_offset[(offsetof(actor_starting_location_definition, secondary_weapon_palette_index) == 0x2c) ? 1 : -1];
@@ -126,7 +126,7 @@ typedef char starting_location_biped_index_offset[(offsetof(actor_starting_locat
 typedef char starting_location_initial_movement_mode_offset[(offsetof(actor_starting_location_definition, initial_movement_mode) == 0x4a) ? 1 : -1];
 
 typedef char fire_team_activity_type_offset
-    [(offsetof(fire_team_definition, activity_type) == 0x40) ? 1 : -1];
+    [(offsetof(s_fire_team_definition, deprecated_activity) == 0x40) ? 1 : -1];
 typedef char squad_trigger_index_offset
     [(offsetof(squad_definition, trigger_index) == 0x2a) ? 1 : -1];
 typedef char starting_location_activity_type_offset

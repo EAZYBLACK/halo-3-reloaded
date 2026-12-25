@@ -72,7 +72,7 @@ A player's own weapon has its own camera ([`override_projection`](../../tu/graph
 | Why does an object vanish far away? | [`visibility_render_objects_compute_lod_transparency`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1211) |
 | Why is a shadow blocky or missing? | [`render_lightmap_shadow_calculate_radius`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L108) |
 | Why does the picture get brighter or darker? | [`c_camera_fx_values`](../../tu/graphicslibxbox/camera_fx_settings.cpp#L150) |
-| Why does glass or smoke look wrong behind something? | [`render_transparents_test_sort_order`](../../tu/graphicslibxbox/render_transparents.cpp#L33) |
+| Why does glass or smoke look wrong behind something? | [`transparent_layer_and_z_sort_proc`](../../tu/graphicslibxbox/render_transparents.cpp#L33) |
 | How does camouflage bend the background? | [`render_active_camo_object_context`](../../tu/graphicslibxbox/render_objects.cpp#L1417) |
 | How does a material move or change colour? | [`evaluate_function`](../../tu/graphicslibxbox/render_method_submit.cpp#L1113) |
 | How wide is each window in split screen? | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L194) |

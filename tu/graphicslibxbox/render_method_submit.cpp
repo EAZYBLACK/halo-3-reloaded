@@ -98,7 +98,7 @@
 #include "rasterizer/rasterizer_shader_tag_types.h"
 #include "cseries/pointer_utilities.h"
 #include "rasterizer/xenon/d3d_vertex_shader.h"
-struct s_rm_category_dependency { long category; s_tag_block category_options; };
+struct s_global_shader_category_dependency { long render_method_definition_category_index; s_tag_block category_options; };
 struct s_render_method_submit_declaration
 {
     long position;
@@ -162,24 +162,24 @@ enum e_binding_range
     k_binding_range_count
 };
 
-struct s_binding_route
+struct s_render_method_routing_info
 {
-    unsigned short destination;
-    unsigned char source;
+    unsigned short destination_index;
+    unsigned char source_index;
     union
     {
-        unsigned char sampler_offset;
+        unsigned char bitmap_flags;
         signed char extern_type;
     };
 };
 
 struct s_binding_range
 {
-    const s_binding_route *first;
-    const s_binding_route *last;
+    const s_render_method_routing_info *first;
+    const s_render_method_routing_info *last;
 
-    const s_binding_route *begin() const { return first; }
-    const s_binding_route *end() const { return last; }
+    const s_render_method_routing_info *begin() const { return first; }
+    const s_render_method_routing_info *end() const { return last; }
 };
 
 struct s_render_method_binding_plan
@@ -194,7 +194,7 @@ struct s_render_method_binding_plan
     unsigned short template_salt;
     s_binding_range ranges[k_binding_range_count];
     // Each packed range has six count bits.
-    s_binding_route routes[k_binding_range_count * 63];
+    s_render_method_routing_info routes[k_binding_range_count * 63];
 };
 
 constexpr unsigned int k_binding_plan_count = 128;
@@ -242,13 +242,13 @@ static const s_render_method_binding_plan &render_method_submit_get_binding_plan
         for (unsigned int index = 0; index < count; ++index)
         {
             const auto &binding = bindings[(packed & 0x3ff) + index];
-            output->destination = binding.destination;
-            output->source = binding.source;
+            output->destination_index = binding.destination_index;
+            output->source_index = binding.source_index;
             if (range >= _binding_extern_sampler)
-                output->extern_type = binding.source < k_number_of_render_method_externs
-                    ? k_global_shader_parameters[binding.source].type : -1;
+                output->extern_type = binding.source_index < k_number_of_render_method_externs
+                    ? k_global_shader_parameters[binding.source_index].type : -1;
             else
-                output->sampler_offset = range == _binding_texture && (binding.flags & 1) ? 20 : 0;
+                output->bitmap_flags = range == _binding_texture && (binding.bitmap_flags & 1) ? 20 : 0;
             ++output;
         }
     }
@@ -716,13 +716,13 @@ bool render_method_submit(long render_method_context_tag_index, class c_render_m
 const c_rasterizer_compiled_vertex_shader *c_render_method::get_compiled_vertex_shader(e_vertex_type vertex_type, e_entry_point entry_point) const
 {
     const s_render_method_shader_definition *definition = (const s_render_method_shader_definition *)tag_get(0, this->definition.index);
-    const s_rasterizer_global_vertex_shader_definition *shared = (const s_rasterizer_global_vertex_shader_definition *)tag_get(0,
+    const s_global_render_method_vertex_shader *shared = (const s_global_render_method_vertex_shader *)tag_get(0,
         definition->shared_vertex_shader.index);
     const s_tag_block *vertex_entry = (const s_tag_block *)tag_block_get_element_with_size(&shared->vertex_types, vertex_type, sizeof(s_tag_block));
     const s_rasterizer_global_shader_entry_point *global_entry = (const s_rasterizer_global_shader_entry_point
         *)tag_block_get_element_with_size(vertex_entry, entry_point, sizeof(s_rasterizer_global_shader_entry_point));
-    if (global_entry->shader_index != -1)
-        return (const c_rasterizer_compiled_vertex_shader *)tag_block_get_element_with_size(&shared->shaders, global_entry->shader_index,
+    if (global_entry->default_compiled_shader_index != -1)
+        return (const c_rasterizer_compiled_vertex_shader *)tag_block_get_element_with_size(&shared->compiled_shaders, global_entry->default_compiled_shader_index,
             sizeof(c_rasterizer_compiled_vertex_shader));
     else
     {
@@ -737,20 +737,20 @@ const c_rasterizer_compiled_pixel_shader *c_render_method::get_compiled_pixel_sh
 {
     const s_render_method_shader_definition *definition = (const s_render_method_shader_definition *)tag_get(0, this->definition.index);
     long shader_index = -1;
-    const s_rasterizer_global_pixel_shader_definition *shared = (const s_rasterizer_global_pixel_shader_definition *)tag_get(0,
+    const s_global_render_method_pixel_shader *shared = (const s_global_render_method_pixel_shader *)tag_get(0,
         definition->shared_pixel_shader.index);
     const s_rasterizer_global_shader_entry_point *global_entry_point = (const s_rasterizer_global_shader_entry_point
         *)tag_block_get_element_with_size(&shared->entry_points, entry_point, sizeof(s_rasterizer_global_shader_entry_point));
     if (global_entry_point->category_dependency.count != 0)
     {
-        const s_rm_category_dependency *dependency = (const s_rm_category_dependency
-            *)tag_block_get_element_with_size(&global_entry_point->category_dependency, 0, sizeof(s_rm_category_dependency));
+        const s_global_shader_category_dependency *dependency = (const s_global_shader_category_dependency
+            *)tag_block_get_element_with_size(&global_entry_point->category_dependency, 0, sizeof(s_global_shader_category_dependency));
         const long *option = (const long *)tag_block_get_element_with_size(&dependency->category_options,
-            (short)this->get_selected_option((short)dependency->category), sizeof(long));
+            (short)this->get_selected_option((short)dependency->render_method_definition_category_index), sizeof(long));
         shader_index = *option;
     }
-    else if (global_entry_point->shader_index != -1)
-        shader_index = global_entry_point->shader_index;
+    else if (global_entry_point->default_compiled_shader_index != -1)
+        shader_index = global_entry_point->default_compiled_shader_index;
     if (shader_index == -1)
     {
         const s_render_method_postprocess_definition *postprocess = this->get_postprocess_definition();
@@ -760,7 +760,7 @@ const c_rasterizer_compiled_pixel_shader *c_render_method::get_compiled_pixel_sh
         return shader->get_compiled_shader(entry_point, 0);
     }
     else
-        return (const c_rasterizer_compiled_pixel_shader *)tag_block_get_element_with_size(&shared->shaders, shader_index,
+        return (const c_rasterizer_compiled_pixel_shader *)tag_block_get_element_with_size(&shared->compiled_shaders, shader_index,
             sizeof(c_rasterizer_compiled_pixel_shader));
 }
 // @address 0x196068 ?get_default_texture_rasterizer_texture_ref@c_rasterizer_globals@@QBA?BVc_rasterizer_texture_ref@@J@Z
@@ -1183,8 +1183,8 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
         if (type == route.extern_type)
         {
             if (g_render_state_cache_should_be_invalidated)
-                last_sampler_textures[route.destination] = -1;
-            submit_extern_texture(0, 0, route.source, route.destination);
+                last_sampler_textures[route.destination_index] = -1;
+            submit_extern_texture(0, 0, route.source_index, route.destination_index);
         }
     }
     for (const auto &route : plan.ranges[_binding_pixel_extern])
@@ -1192,8 +1192,8 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
         if (force || type == route.extern_type)
         {
             real_vector4d value;
-            get_extern_constant(route.source, &value);
-            c_rasterizer::get_device()->SetPixelShaderConstantF(route.destination, value.n, 1);
+            get_extern_constant(route.source_index, &value);
+            c_rasterizer::get_device()->SetPixelShaderConstantF(route.destination_index, value.n, 1);
         }
     }
     for (const auto &route : plan.ranges[_binding_vertex_extern])
@@ -1201,8 +1201,8 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
         if (force || type == route.extern_type)
         {
             real_vector4d value;
-            get_extern_constant(route.source, &value);
-            c_rasterizer::get_device()->SetVertexShaderConstantF(route.destination, value.n, 1);
+            get_extern_constant(route.source_index, &value);
+            c_rasterizer::get_device()->SetVertexShaderConstantF(route.destination_index, value.n, 1);
         }
     }
 }
@@ -1221,15 +1221,15 @@ void render_method_submit_apply_bindings(const s_render_method_postprocess_defin
     const rasterizer_implicit_geometry_template *shader_template, long entry_point, long *last_sampler_textures)
 {
     const auto &plan = render_method_submit_get_binding_plan(shader_template, postprocess->m_template.index, entry_point);
-    const auto *textures = (const s_render_method_texture *)postprocess->m_textures.address;
+    const auto *textures = (const s_render_method_postprocess_texture *)postprocess->m_textures.address;
     const auto *values = (const real_vector4d *)postprocess->m_real_constants.address;
     const long *integer_values = (const long *)postprocess->m_int_constants.address;
     unsigned long boolean_values = postprocess->m_bool_constants;
     render_method_submit_apply_externs(plan, 1, false, last_sampler_textures);
     for (const auto &binding : plan.ranges[_binding_texture])
     {
-        long sampler = binding.destination + binding.sampler_offset;
-        const s_render_method_texture *texture = &textures[binding.source];
+        long sampler = binding.destination_index + binding.bitmap_flags;
+        const s_render_method_postprocess_texture *texture = &textures[binding.source_index];
         long address_mode = texture->address_mode & 15;
         c_rasterizer::set_sampler_address_mode(sampler, (c_rasterizer::e_sampler_address_mode)address_mode,
             (c_rasterizer::e_sampler_address_mode)(texture->address_mode >> 4),
@@ -1237,7 +1237,7 @@ void render_method_submit_apply_bindings(const s_render_method_postprocess_defin
         c_rasterizer::set_sampler_filter_mode(sampler, static_cast<c_rasterizer::e_sampler_filter_mode>(texture->filter_mode));
         if (!set_extern_texture(0, sampler, texture->extern_texture_mode))
         {
-            long bitmap_index = texture->bitmap.index;
+            long bitmap_index = texture->bitmap_reference.index;
             if (bitmap_index != -1)
             {
                 const bitmap_group *bitmap =
@@ -1259,25 +1259,25 @@ void render_method_submit_apply_bindings(const s_render_method_postprocess_defin
     }
     for (const auto &binding : plan.ranges[_binding_pixel_constant])
     {
-        c_rasterizer::set_pixel_shader_constant(binding.destination, 1, &values[binding.source]);
+        c_rasterizer::set_pixel_shader_constant(binding.destination_index, 1, &values[binding.source_index]);
     }
     for (const auto &binding : plan.ranges[_binding_integer_constant])
     {
         int value[4];
-        value[0] = integer_values[binding.source];
+        value[0] = integer_values[binding.source_index];
         value[1] = 0;
         value[2] = 1;
         value[3] = 0;
-        D3DDevice_SetPixelShaderConstantI(g_rasterizer_device, binding.destination, value, 1);
+        D3DDevice_SetPixelShaderConstantI(g_rasterizer_device, binding.destination_index, value, 1);
     }
     for (const auto &binding : plan.ranges[_binding_vertex_constant])
     {
-        c_rasterizer::set_vertex_shader_constant(binding.destination, 1, &values[binding.source]);
+        c_rasterizer::set_vertex_shader_constant(binding.destination_index, 1, &values[binding.source_index]);
     }
     for (const auto &binding : plan.ranges[_binding_boolean_constant])
     {
-        int boolean_constant = (boolean_values & (1 << binding.source)) != 0;
-        D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, binding.destination, &boolean_constant, 1);
+        int boolean_constant = (boolean_values & (1 << binding.source_index)) != 0;
+        D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, binding.destination_index, &boolean_constant, 1);
     }
 }
 
@@ -1391,17 +1391,17 @@ void c_command_buffer_cache::set_dynamic_render_state(s_cached_command_buffer *c
     const auto &plan = render_method_submit_get_binding_plan(shader_template, template_index, entry_point);
     if (cached->flags & 0x400000)
     {
-        const auto *textures = (const s_render_method_texture *)postprocess->m_textures.address;
+        const auto *textures = (const s_render_method_postprocess_texture *)postprocess->m_textures.address;
         for (const auto &route : plan.ranges[_binding_texture])
         {
-            const s_render_method_texture *texture = &textures[route.source];
+            const s_render_method_postprocess_texture *texture = &textures[route.source_index];
             if (texture->extern_texture_mode)
             {
-                long sampler = route.destination + route.sampler_offset;
+                long sampler = route.destination_index + route.bitmap_flags;
                 c_rasterizer::x_last_sampler_textures[sampler] = -1;
                 if (!set_extern_texture(0, sampler, texture->extern_texture_mode))
                 {
-                    long bitmap_index = texture->bitmap.index;
+                    long bitmap_index = texture->bitmap_reference.index;
                     if (bitmap_index != -1)
                     {
                         const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, bitmap_index);
@@ -1423,17 +1423,17 @@ void c_command_buffer_cache::set_dynamic_render_state(s_cached_command_buffer *c
     const long *integers = (const long *)postprocess->m_int_constants.address;
     for (const auto &route : plan.ranges[_binding_boolean_constant])
     {
-        int enabled = (booleans & (1 << route.source)) != 0;
-        c_rasterizer::get_device()->SetPixelShaderConstantB(route.destination, &enabled, 1);
+        int enabled = (booleans & (1 << route.source_index)) != 0;
+        c_rasterizer::get_device()->SetPixelShaderConstantB(route.destination_index, &enabled, 1);
     }
     for (const auto &route : plan.ranges[_binding_integer_constant])
     {
         int value[4];
-        value[0] = integers[route.source];
+        value[0] = integers[route.source_index];
         value[1] = 0;
         value[2] = 1;
         value[3] = 0;
-        c_rasterizer::get_device()->SetPixelShaderConstantI(route.destination, value, 1);
+        c_rasterizer::get_device()->SetPixelShaderConstantI(route.destination_index, value, 1);
     }
     if (postprocess->m_flags & 2)
         rasterizer_set_alpha_test_enabled(1, 0);
@@ -1471,15 +1471,15 @@ bool render_method_submit_volatile_per_node(long render_method_context_tag_index
             if (entry_point < postprocess->m_entry_points.count)
             {
                 const unsigned short *entry_points = (const unsigned short *)postprocess->m_entry_points.address;
-                const s_rm_postprocess_pass *pass = &postprocess->m_passes[entry_points[entry_point] & 0x3ff];
-                for (long index = 0; index < (long)(pass->textures.value >> 10); index++)
+                const s_render_method_postprocess_pass *pass = &postprocess->m_passes[entry_points[entry_point] & 0x3ff];
+                for (long index = 0; index < (long)(pass->bitmaps.value >> 10); index++)
                 {
                     const s_rm_constant_route *route = &(
-                        (const s_rm_constant_route *)postprocess->m_routing_info.address)[(pass->textures.value & 0x3ff) + index];
+                        (const s_rm_constant_route *)postprocess->m_routing_info.address)[(pass->bitmaps.value & 0x3ff) + index];
                     const s_render_method_animated_parameter *animated = &postprocess->m_overlays[route->parameter_index];
-                    const s_render_method_texture *texture = &((const s_render_method_texture *)postprocess->m_textures.address)[route->constant_index];
+                    const s_render_method_postprocess_texture *texture = &((const s_render_method_postprocess_texture *)postprocess->m_textures.address)[route->constant_index];
                     float value = evaluate_function(render_method_context_tag_index, animated);
-                    const bitmap_group *group = (const bitmap_group *)tag_get(0, texture->bitmap.index);
+                    const bitmap_group *group = (const bitmap_group *)tag_get(0, texture->bitmap_reference.index);
                     long bitmap_index =
                         (long)((float)floor((float)fmod(
                                    (double)animated->function.map_to_output_range_legacy(value),
@@ -1493,20 +1493,20 @@ bool render_method_submit_volatile_per_node(long render_method_context_tag_index
                         c_rasterizer::set_sampler_filter_mode(route->register_index, static_cast<c_rasterizer::e_sampler_filter_mode>(texture->filter_mode));
                     }
                     c_rasterizer::x_last_sampler_textures[route->register_index] = -1;
-                    render_method_submit_set_bitmap_texture(c_rasterizer::get_device(), 0, route->register_index, texture->bitmap.index, bitmap_index);
+                    render_method_submit_set_bitmap_texture(c_rasterizer::get_device(), 0, route->register_index, texture->bitmap_reference.index, bitmap_index);
                 }
-                if ((pass->vertex_constants.value >> 10) != 0 || (pass->pixel_constants.value >> 10) != 0)
+                if ((pass->vertex_real_constants.value >> 10) != 0 || (pass->pixel_real_constants.value >> 10) != 0)
                 {
                     real_vector4d constants[64];
                     s_destination_info destinations[64];
                     short destination_count = 0;
                     memcpy(constants, postprocess->m_real_constants.address, postprocess->m_real_constants.count() * sizeof(real_vector4d));
-                    update_constants(render_method_context_tag_index, constants, destinations, &destination_count, pass->vertex_constants,
+                    update_constants(render_method_context_tag_index, constants, destinations, &destination_count, pass->vertex_real_constants,
                         postprocess->m_routing_info, postprocess->m_overlays);
                     for (long destination_index = 0; destination_index < destination_count; destination_index++)
                         c_rasterizer::get_device()->SetVertexShaderConstantF(
                             destinations[destination_index].dest_index, constants[destinations[destination_index].source_index].n, 1);
-                    update_constants(render_method_context_tag_index, constants, destinations, &destination_count, pass->pixel_constants, postprocess->m_routing_info,
+                    update_constants(render_method_context_tag_index, constants, destinations, &destination_count, pass->pixel_real_constants, postprocess->m_routing_info,
                         postprocess->m_overlays);
                     for (long destination_index = 0; destination_index < destination_count; destination_index++)
                         c_rasterizer::get_device()->SetPixelShaderConstantF(
@@ -1538,7 +1538,7 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
         if (route.extern_type == 0 || route.extern_type == 1)
         {
             rasterizer_entry->flags |= 0x200000;
-            render_method_submit_constant_mask_set(pixel_mask, route.destination);
+            render_method_submit_constant_mask_set(pixel_mask, route.destination_index);
         }
     }
     for (const auto &route : plan.ranges[_binding_vertex_extern])
@@ -1546,7 +1546,7 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
         if (route.extern_type == 0 || route.extern_type == 1)
         {
             rasterizer_entry->flags |= 0x200000;
-            render_method_submit_constant_mask_set(vertex_mask, route.destination);
+            render_method_submit_constant_mask_set(vertex_mask, route.destination_index);
         }
     }
     for (const auto &route : plan.ranges[_binding_extern_sampler])
@@ -1554,11 +1554,11 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
         if (route.extern_type == 0)
             rasterizer_entry->flags |= 0x200000;
     }
-    const auto *textures = (const s_render_method_texture *)postprocess->m_textures.address;
+    const auto *textures = (const s_render_method_postprocess_texture *)postprocess->m_textures.address;
     for (const auto &route : plan.ranges[_binding_texture])
     {
-        const long sampler = route.destination + route.sampler_offset;
-        if (textures[route.source].extern_texture_mode)
+        const long sampler = route.destination_index + route.bitmap_flags;
+        if (textures[route.source_index].extern_texture_mode)
         {
             *texture_mask |= 1 << sampler;
             if ((rasterizer_entry->flags & 0x3800000) == 0)
@@ -1570,26 +1570,26 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
     }
     if (c_render_method_data::m_valid && entry_point < postprocess->m_entry_points.count)
     {
-        const s_rm_postprocess_pass *pass = &postprocess->m_passes[((const unsigned short *)postprocess->m_entry_points.address)[entry_point] & 0x3ff];
-        for (long index = 0; index < (long)(pass->pixel_constants.value >> 10); index++)
+        const s_render_method_postprocess_pass *pass = &postprocess->m_passes[((const unsigned short *)postprocess->m_entry_points.address)[entry_point] & 0x3ff];
+        for (long index = 0; index < (long)(pass->pixel_real_constants.value >> 10); index++)
         {
             long register_index =
-                postprocess->m_routing_info[(pass->pixel_constants.value & 0x3ff) + index]
+                postprocess->m_routing_info[(pass->pixel_real_constants.value & 0x3ff) + index]
                     .register_index;
             rasterizer_entry->flags |= 0x200000;
             render_method_submit_constant_mask_set(pixel_mask, register_index);
         }
-        for (long index = 0; index < (long)(pass->vertex_constants.value >> 10); index++)
+        for (long index = 0; index < (long)(pass->vertex_real_constants.value >> 10); index++)
         {
             long register_index =
-                postprocess->m_routing_info[(pass->vertex_constants.value & 0x3ff) + index]
+                postprocess->m_routing_info[(pass->vertex_real_constants.value & 0x3ff) + index]
                     .register_index;
             rasterizer_entry->flags |= 0x200000;
             render_method_submit_constant_mask_set(vertex_mask, register_index);
         }
-        for (long index = 0; index < (long)(pass->textures.value >> 10); index++)
+        for (long index = 0; index < (long)(pass->bitmaps.value >> 10); index++)
         {
-            long register_index = postprocess->m_routing_info[(pass->textures.value & 0x3ff) + index].register_index;
+            long register_index = postprocess->m_routing_info[(pass->bitmaps.value & 0x3ff) + index].register_index;
             *texture_mask |= 1 << register_index;
             rasterizer_entry->flags |= 0x200000;
         }
@@ -1921,7 +1921,7 @@ static __forceinline long render_method_submit_allocate_constant()
         return g_command_buffer_cache.m_constant_count++;
     return -1;
 }
-static __forceinline long render_method_submit_get_frame(const s_render_method_texture *texture)
+static __forceinline long render_method_submit_get_frame(const s_render_method_postprocess_texture *texture)
 {
     if (texture->bitmap_index > 0)
         return texture->bitmap_index;
@@ -1937,7 +1937,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
 {
     bool result = true;
     const auto &plan = render_method_submit_get_binding_plan(definition, postprocess->m_template.index, entry_point);
-    const s_render_method_texture *textures = (const s_render_method_texture *)postprocess->m_textures.address;
+    const s_render_method_postprocess_texture *textures = (const s_render_method_postprocess_texture *)postprocess->m_textures.address;
     const real_vector4d *values = (const real_vector4d *)postprocess->m_real_constants.address;
     for (const auto &route : plan.ranges[_binding_extern_sampler])
     {
@@ -1946,8 +1946,8 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
             s_command_buffer_resource_snapshot *memory_entry = g_command_buffer_cache.new_resource_snapshot(request);
             if (memory_entry != 0)
             {
-                submit_extern_texture(g_command_buffer_device, memory_entry, route.source, route.destination);
-                long sampler = route.destination;
+                submit_extern_texture(g_command_buffer_device, memory_entry, route.source_index, route.destination_index);
+                long sampler = route.destination_index;
                 if (c_rasterizer::g_trilinear_threshold <= 3)
                     g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = c_rasterizer::g_trilinear_threshold;
             }
@@ -1957,12 +1957,12 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
     }
     for (const auto &route : plan.ranges[_binding_texture])
     {
-        long sampler = route.destination;
-        const s_render_method_texture *texture = &textures[route.source];
+        long sampler = route.destination_index;
+        const s_render_method_postprocess_texture *texture = &textures[route.source_index];
         // The recorded-state mask tests the serialized sampler before remapping it.
         if (((1 << sampler) & *texture_mask) == 0)
         {
-            sampler += route.sampler_offset;
+            sampler += route.bitmap_flags;
             render_method_submit_set_address_mode(g_command_buffer_device, sampler, (c_rasterizer::e_sampler_address_mode)(texture->address_mode & 0xf),
                 (c_rasterizer::e_sampler_address_mode)(texture->address_mode >> 4), (c_rasterizer::e_sampler_address_mode)(texture->address_mode & 0xf));
             unsigned long filter = texture->filter_mode;
@@ -1970,14 +1970,14 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
                 rasterizer_device_set_sampler_filter_modes(g_command_buffer_device, sampler, filter, filter);
             if (set_extern_texture(g_command_buffer_device, sampler, texture->extern_texture_mode) == 0)
             {
-                if (texture->bitmap.index != -1)
+                if (texture->bitmap_reference.index != -1)
                 {
                     const bitmap_group *bitmap =
-                        (const bitmap_group *)global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(texture->bitmap.index)].definition;
+                        (const bitmap_group *)global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(texture->bitmap_reference.index)].definition;
                     long frame = MIN(render_method_submit_get_frame(texture), bitmap->bitmaps.count - 1);
                     s_command_buffer_resource_snapshot *memory_entry = g_command_buffer_cache.new_resource_snapshot(request);
                     if (memory_entry != 0)
-                        render_method_submit_set_bitmap_texture(g_command_buffer_device, memory_entry, sampler, texture->bitmap.index, frame);
+                        render_method_submit_set_bitmap_texture(g_command_buffer_device, memory_entry, sampler, texture->bitmap_reference.index, frame);
                     else
                         result = false;
                 }
@@ -2020,7 +2020,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
     {
         for (const auto &route : plan.ranges[_binding_pixel_constant])
         {
-            long register_index = route.destination;
+            long register_index = route.destination_index;
             if (((1ui64 << ((unsigned __int64)register_index >> 2)) & pixel_mask[0]) != 0)
             {
                 if (((1ui64 << (register_index % 64)) & pixel_mask[(register_index / 64) + 1]) == 0)
@@ -2036,8 +2036,8 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
 #else
                         request->constant_count++;
 #endif
-                        memcpy(g_command_buffer_cache.constant_data[stage], &values[route.source], sizeof(values[route.source]));
-                        g_command_buffer_cache.constant_keys[stage] = route.destination + 0x100;
+                        memcpy(g_command_buffer_cache.constant_data[stage], &values[route.source_index], sizeof(values[route.source_index]));
+                        g_command_buffer_cache.constant_keys[stage] = route.destination_index + 0x100;
                     }
                     else
                         result = false;
@@ -2045,12 +2045,12 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
             }
             else
             {
-                g_command_buffer_device->SetPixelShaderConstantF(route.destination, values[route.source].n, 1);
+                g_command_buffer_device->SetPixelShaderConstantF(route.destination_index, values[route.source_index].n, 1);
             }
         }
         for (const auto &route : plan.ranges[_binding_vertex_constant])
         {
-            long register_index = route.destination;
+            long register_index = route.destination_index;
             if (((1ui64 << ((unsigned __int64)register_index >> 2)) & vertex_mask[0]) != 0)
             {
                 if (((1ui64 << (register_index % 64)) & vertex_mask[(register_index / 64) + 1]) == 0)
@@ -2066,8 +2066,8 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
 #else
                         request->constant_count++;
 #endif
-                        memcpy(g_command_buffer_cache.constant_data[stage], &values[route.source], sizeof(values[route.source]));
-                        g_command_buffer_cache.constant_keys[stage] = route.destination;
+                        memcpy(g_command_buffer_cache.constant_data[stage], &values[route.source_index], sizeof(values[route.source_index]));
+                        g_command_buffer_cache.constant_keys[stage] = route.destination_index;
                     }
                     else
                         result = false;
@@ -2075,7 +2075,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
             }
             else
             {
-                g_command_buffer_device->SetVertexShaderConstantF(route.destination, values[route.source].n, 1);
+                g_command_buffer_device->SetVertexShaderConstantF(route.destination_index, values[route.source_index].n, 1);
             }
         }
     }
@@ -2083,15 +2083,15 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
     {
         for (const auto &route : plan.ranges[_binding_pixel_constant])
         {
-            long register_index = route.destination;
+            long register_index = route.destination_index;
             if (((1ui64 << ((unsigned __int64)register_index >> 2)) & pixel_mask[0]) == 0)
-                g_command_buffer_device->SetPixelShaderConstantF(route.destination, values[route.source].n, 1);
+                g_command_buffer_device->SetPixelShaderConstantF(route.destination_index, values[route.source_index].n, 1);
         }
         for (const auto &route : plan.ranges[_binding_vertex_constant])
         {
-            long register_index = route.destination;
+            long register_index = route.destination_index;
             if (((1ui64 << ((unsigned __int64)register_index >> 2)) & vertex_mask[0]) == 0)
-                g_command_buffer_device->SetVertexShaderConstantF(route.destination, values[route.source].n, 1);
+                g_command_buffer_device->SetVertexShaderConstantF(route.destination_index, values[route.source_index].n, 1);
         }
     }
     return result;

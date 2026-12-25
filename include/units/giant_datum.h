@@ -51,7 +51,7 @@ struct s_buckling_workspace
     real_point3d points[32][32];
 };
 
-struct s_giant_datum
+struct giant_datum
 {
     object_datum object;
     _unit_datum unit;
@@ -61,12 +61,12 @@ struct s_giant_datum
     real_matrix4x3 bottom_center;
     real_point3d maxima;
     real_point3d minima;
-    real_quaternion rotation;
-    union { unsigned long giant_flags; s_giant_scarab_motor_flags motor_flags; };
+    real_quaternion buckle_rotation;
+    union { unsigned long flags; s_giant_scarab_motor_flags motor_flags; };
     unsigned char static_physics_timer;
     float buckling_slider_start;
     float buckling_slider_velocity;
-    float buckle_acceleration;
+    float buckling_slider_acceleration;
     float buckling_depth;
     float buckling_timeout;
     float custom_animation_recovery_time;
@@ -74,11 +74,11 @@ struct s_giant_datum
     char last_known_graph_index[0x35e4 - 0x35e0];
     long weapon_timeout; // zeroed at construction, never read
     char trigger_timeout[0x35ec - 0x35e8];
-    long node_index;
+    long buckle_rotation_node_index;
     short buckling_type;
     c_enum<e_giant_buckle_state, short, 0, k_number_of_giant_buckle_states> buckling_state;
     real_matrix4x3 buckling_target;
-    long pathfinding_time;
+    long last_pathfinding_attempt_time;
     short pathfinding_structure_index;
     long pathfinding_surface_index;
     c_sector_ref pathfinding_sector;
@@ -87,27 +87,27 @@ struct s_giant_datum
     unsigned long pathfinding_bsp_reference;
     real_point3d pathfinding_point;
 };
-typedef char giant_foot_data_offset[(offsetof(s_giant_datum, foot_data) == 0x448) ? 1 : -1];
-typedef char giant_buckling_map_offset[(offsetof(s_giant_datum, buckling_map) == 0x55c) ? 1 : -1];
-typedef char giant_buckling_target_offset[(offsetof(s_giant_datum, buckling_target) == 0x35f4) ? 1 : -1];
-typedef char giant_datum_size[(sizeof(s_giant_datum) == 0x3650) ? 1 : -1];
+typedef char giant_foot_data_offset[(offsetof(giant_datum, foot_data) == 0x448) ? 1 : -1];
+typedef char giant_buckling_map_offset[(offsetof(giant_datum, buckling_map) == 0x55c) ? 1 : -1];
+typedef char giant_buckling_target_offset[(offsetof(giant_datum, buckling_target) == 0x35f4) ? 1 : -1];
+typedef char giant_datum_size[(sizeof(giant_datum) == 0x3650) ? 1 : -1];
 
 
-typedef char giant_offset_motor_flags[(offsetof(s_giant_datum, motor_flags) == 0x35bc) ? 1 : -1];
-typedef char giant_offset_buckling_slider_start[(offsetof(s_giant_datum, buckling_slider_start) == 0x35c4) ? 1 : -1];
-typedef char giant_offset_buckling_depth[(offsetof(s_giant_datum, buckling_depth) == 0x35d0) ? 1 : -1];
-typedef char giant_offset_custom_animation_recovery_time[(offsetof(s_giant_datum, custom_animation_recovery_time) == 0x35d8) ? 1 : -1];
-typedef char giant_offset_anim[(offsetof(s_giant_datum, buckling_type) == 0x35f0) ? 1 : -1];
-typedef char giant_offset_buckling_state[(offsetof(s_giant_datum, buckling_state) == 0x35f2) ? 1 : -1];
+typedef char giant_offset_motor_flags[(offsetof(giant_datum, motor_flags) == 0x35bc) ? 1 : -1];
+typedef char giant_offset_buckling_slider_start[(offsetof(giant_datum, buckling_slider_start) == 0x35c4) ? 1 : -1];
+typedef char giant_offset_buckling_depth[(offsetof(giant_datum, buckling_depth) == 0x35d0) ? 1 : -1];
+typedef char giant_offset_custom_animation_recovery_time[(offsetof(giant_datum, custom_animation_recovery_time) == 0x35d8) ? 1 : -1];
+typedef char giant_offset_anim[(offsetof(giant_datum, buckling_type) == 0x35f0) ? 1 : -1];
+typedef char giant_offset_buckling_state[(offsetof(giant_datum, buckling_state) == 0x35f2) ? 1 : -1];
 
-typedef char giant_offset_static_physics_timer[(offsetof(s_giant_datum, static_physics_timer) == 0x35c0) ? 1 : -1];
-typedef char giant_offset_pathfinding_time[(offsetof(s_giant_datum, pathfinding_time) == 0x3628) ? 1 : -1];
-typedef char giant_offset_pathfinding_structure_index[(offsetof(s_giant_datum, pathfinding_structure_index) == 0x362c) ? 1 : -1];
-typedef char giant_offset_pathfinding_surface_index[(offsetof(s_giant_datum, pathfinding_surface_index) == 0x3630) ? 1 : -1];
+typedef char giant_offset_static_physics_timer[(offsetof(giant_datum, static_physics_timer) == 0x35c0) ? 1 : -1];
+typedef char giant_offset_last_pathfinding_attempt_time[(offsetof(giant_datum, last_pathfinding_attempt_time) == 0x3628) ? 1 : -1];
+typedef char giant_offset_pathfinding_structure_index[(offsetof(giant_datum, pathfinding_structure_index) == 0x362c) ? 1 : -1];
+typedef char giant_offset_pathfinding_surface_index[(offsetof(giant_datum, pathfinding_surface_index) == 0x3630) ? 1 : -1];
 typedef char giant_offset_pathfinding_instanced_geometry_index[
-    (offsetof(s_giant_datum, pathfinding_instanced_geometry_index) == 0x3638) ? 1 : -1];
-typedef char giant_offset_pathfinding_object_index[(offsetof(s_giant_datum, pathfinding_object_index) == 0x363c) ? 1 : -1];
-typedef char giant_offset_pathfinding_bsp_reference[(offsetof(s_giant_datum, pathfinding_bsp_reference) == 0x3640) ? 1 : -1];
-typedef char giant_offset_pathfinding_point[(offsetof(s_giant_datum, pathfinding_point) == 0x3644) ? 1 : -1];
+    (offsetof(giant_datum, pathfinding_instanced_geometry_index) == 0x3638) ? 1 : -1];
+typedef char giant_offset_pathfinding_object_index[(offsetof(giant_datum, pathfinding_object_index) == 0x363c) ? 1 : -1];
+typedef char giant_offset_pathfinding_bsp_reference[(offsetof(giant_datum, pathfinding_bsp_reference) == 0x3640) ? 1 : -1];
+typedef char giant_offset_pathfinding_point[(offsetof(giant_datum, pathfinding_point) == 0x3644) ? 1 : -1];
 
 #endif // UNITS_GIANT_DATUM_H

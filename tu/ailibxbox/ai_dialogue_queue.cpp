@@ -252,7 +252,7 @@ extern "C" bool dialogue_still_desirable(ai_dialogue_definitions *dialogue_globa
         else if (u->unit.actor_index != -1)
         {
             actor_datum *a = dialogue_queue_actor_get(u->unit.actor_index);
-            if (a->combat_status > def->maximum_combat_status)
+            if (a->combat_status > def->max_combat_status)
                 result = false;
             else if (record->required_dialogue_state &&
                 (a->clump_index == -1 || dialogue_queue_clump_get(a->clump_index)->dialogue_state != record->required_dialogue_state))
@@ -552,10 +552,10 @@ long ai_queue_dialogue(c_dialogue_event *event, long unit_index, short vocalizat
         record->remove = false;
         record->priority = definition->priority;
         game_sound_deterministic_pick_permutation(sound_definition_index, &record->deterministic_permutation, &exhausted);
-        record->creation_time = ai_dialogue_queue_ticks(definition->pre_vocalization_delay) + desired_start_time;
+        record->creation_time = ai_dialogue_queue_ticks(definition->pre_delay) + desired_start_time;
         record->start_time = record->creation_time;
         record->notification_delay = (short)ai_dialogue_queue_ticks(definition->notification_delay);
-        record->post_delay = (short)ai_dialogue_queue_ticks(definition->post_vocalization_delay);
+        record->post_delay = (short)ai_dialogue_queue_ticks(definition->post_delay);
         record->allowable_queue_delay = (short)ai_dialogue_queue_ticks(definition->allowable_queue_delay);
         short duration = unit_dialogue_get_speech_duration(record->priority, record->sound_definition_index, &record->deterministic_permutation);
         record->duration = ai_dialogue_queue_duration(duration, record->post_delay);

@@ -6,14 +6,14 @@
 template<long k_maximum_count> class c_static_wchar_string;
 enum e_utf32;
 
-struct s_user_interface_string_parser
+struct s_parse_text_table_entry
 {
-    const wchar_t *name;
-    long character;
-    void (*parse)(long, e_utf32, c_static_wchar_string<1024> *);
+    const wchar_t *content_string;
+    long private_character;
+    void (*parser_function)(long, e_utf32, c_static_wchar_string<1024> *);
 };
 
-extern "C" s_user_interface_string_parser g_parse_text_table[127];
+extern "C" s_parse_text_table_entry g_parse_text_table[127];
 
 bool online_user_get_gamertag(long user_index, c_static_wchar_string<16> *gamertag);
 bool string_contains_special_characters(const wchar_t *string);

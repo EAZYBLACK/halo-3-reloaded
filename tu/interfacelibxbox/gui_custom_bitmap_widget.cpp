@@ -37,21 +37,21 @@
 union s_gui_custom_bitmap_widget_load_task
 {
     s_async_task storage;
-    s_network_storage_bitmap_load_task load;
+    s_load_image_from_buffer_task load;
 };
 
-struct s_gui_custom_bitmap_widget_file_load_task
+struct s_load_image_from_file_task
 {
     long state;
     s_file_reference *file;
-    long offset;
-    void *buffer;
-    unsigned long buffer_size;
-    long storage_index;
-    long image_type;
-    c_synchronized_long *cancel;
+    long file_size;
+    void *load_buffer;
+    unsigned long load_buffer_length;
+    long storage_item_index;
+    long desired_aspect_ratio;
+    c_synchronized_long *cancelled;
     c_synchronized_long *success;
-    bool flag;
+    bool image_source_was_dlc;
 };
 
 
@@ -206,10 +206,10 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
         if (widget->m_storage_item_index != -1)
         {
             s_gui_custom_bitmap_widget_load_task task;
-            task.load.image_data = buffer;
-            task.load.image_size = buffer_length;
-            task.load.bitmap_index = widget->m_storage_item_index;
-            task.load.aspect_index = aspect_ratio;
+            task.load.buffer = buffer;
+            task.load.buffer_length = buffer_length;
+            task.load.storage_item_index = widget->m_storage_item_index;
+            task.load.desired_aspect_ratio = aspect_ratio;
             task.load.success = &widget->m_async_task_success;
             widget->m_async_task_success.set(0);
             widget->m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task.storage, static_cast<e_async_category>(9),
@@ -252,7 +252,7 @@ extern "C" bool gui_custom_bitmap_widget_get_map_filename(
         s_level_datum definition;
         c_static_string<256> name;
         name.m_string[0] = '\0';
-        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &definition) ||
+        if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map_id, &definition) ||
             levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &definition))
         {
             strncpy(name.m_string, definition.image_file_base, sizeof(name.m_string));
@@ -356,21 +356,21 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                             union
                             {
                                 s_async_task storage;
-                                s_gui_custom_bitmap_widget_file_load_task file_load;
+                                s_load_image_from_file_task file_load;
                             } task;
                             task.file_load.state = 0;
                             task.file_load.file = &m_file_reference;
                             file_reference_create_from_path(&m_file_reference, m_current_async_file_to_display, false);
-                            task.file_load.offset = 0;
-                            task.file_load.storage_index = m_storage_item_index;
-                            task.file_load.buffer_size = 0xc000;
-                            task.file_load.buffer = m_async_load_buffer;
-                            task.file_load.cancel = &m_async_task_cancelled;
+                            task.file_load.file_size = 0;
+                            task.file_load.storage_item_index = m_storage_item_index;
+                            task.file_load.load_buffer_length = 0xc000;
+                            task.file_load.load_buffer = m_async_load_buffer;
+                            task.file_load.cancelled = &m_async_task_cancelled;
                             task.file_load.success = &m_async_task_success;
                             __lwsync();
                             _InterlockedExchange(&task.file_load.success->value, 0);
-                            task.file_load.image_type = m_desired_aspect_ratio;
-                            task.file_load.flag = false;
+                            task.file_load.desired_aspect_ratio = m_desired_aspect_ratio;
+                            task.file_load.image_source_was_dlc = false;
                             m_async_task_cancelled.set(0);
                             m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task.storage, static_cast<e_async_category>(9),
                                 reinterpret_cast<e_async_completion (*)(s_async_task *)>(load_image_from_blf_file_callback), &m_async_task_signal, true);

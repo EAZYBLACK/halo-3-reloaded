@@ -336,15 +336,15 @@ unsigned char havok_component_is_active(c_havok_component *component)
     return result;
 }
 
-// 0x112470 (no dev name; havok_object_needs_physics until one is found)
-// @address 0x122338 havok_object_needs_physics
-extern "C" bool havok_object_needs_physics(long object_index, long definition_index)
+// 0x112470 (no dev name; object_should_have_havok_component until one is found)
+// @address 0x122338 object_should_have_havok_component
+extern "C" bool object_should_have_havok_component(long object_index, long definition_index)
 {
     _object_definition *definition = TAG_GET('obje', _object_definition, definition_index);
     long mask = 1 << definition->type;
     bool result = false;
     if (mask & (1 << 6)) {
-        result = !((((s_scenery_definition *)definition)->scenery_flags & 1) && object_index != -1 &&
+        result = !((((scenery_definition *)definition)->flags & 1) && object_index != -1 &&
                    !(_rotl((object_get(object_index))->physics_flags, 12) & 1));
     } else if (mask & 0x1cdf) {
         result = true;
@@ -452,7 +452,7 @@ void havok_component_aquire(long object_index, bool recursive, bool force)
 
     if (!force && !(header->flags & 1))
         return;
-    if (havok_object_needs_physics(object_index, object->definition_index))
+    if (object_should_have_havok_component(object_index, object->definition_index))
     {
         if (recursive)
         {
@@ -468,7 +468,7 @@ extern "C" void havok_component_release(long object_index, bool recursive)
 {
     object_datum *object = object_get(object_index);
 
-    if (havok_object_needs_physics(-1, object->definition_index))
+    if (object_should_have_havok_component(-1, object->definition_index))
     {
         if (recursive)
         {
@@ -495,7 +495,7 @@ bool havok_can_allocate_space_for_instance_of_object_definition(long object_defi
 {
     bool result = true;
 
-    if (havok_object_needs_physics(-1, object_definition_index))
+    if (object_should_have_havok_component(-1, object_definition_index))
         result = ((s_data_array *)g_havok_component_data)->actual_count < ((s_data_array *)g_havok_component_data)->maximum_count;
     return result;
 }
@@ -762,7 +762,7 @@ c_entity_listener *g_global_entity_listener;
 c_world_entity_listener *g_world_entity_listener;
 
 // @address 0xf0b5a0 g_havok_runtime_pool_cache
-s_havok_runtime_pool_cache g_havok_runtime_pool_cache;
+s_havok_shape_cache_globals g_havok_runtime_pool_cache;
 
 }
 __forceinline bool c_entity_listener::is_deactivated_entity_queue_empty()
@@ -1306,7 +1306,7 @@ void havok_object_new(long object_index)
     object_datum *object = object_get(object_index);
 
     havok_memory_garbage_collect_locked();
-    if (object->havok_component_index == -1 && havok_object_needs_physics(object_index, object->definition_index))
+    if (object->havok_component_index == -1 && object_should_have_havok_component(object_index, object->definition_index))
     {
         object->m_physics_flags.set(_object_has_havok_shape_phantoms_bit, false);
         if (g_havok_globals.rigid_bodies_active)
@@ -1690,17 +1690,17 @@ void havok_notify_object_changed_region_permutation(long object_index, long old_
             continue;
         if (old_region_permutation_indices[region_index] == -1 || permutations[region_index] == -1) {
             long permutation_index = old_region_permutation_indices[region_index] != -1 ? old_region_permutation_indices[region_index] : permutations[region_index];
-            s_model_region_permutation *permutation =
-                (s_model_region_permutation *)region->permutations.address + permutation_index;
+            s_model_permutation *permutation =
+                (s_model_permutation *)region->permutations.address + permutation_index;
             if (permutation->physics_permutation_index != -1) {
                 rebuild = true;
                 break;
             }
         } else {
-            s_model_region_permutation *old_permutation =
-                (s_model_region_permutation *)region->permutations.address + old_region_permutation_indices[region_index];
-            s_model_region_permutation *permutation =
-                (s_model_region_permutation *)region->permutations.address + permutations[region_index];
+            s_model_permutation *old_permutation =
+                (s_model_permutation *)region->permutations.address + old_region_permutation_indices[region_index];
+            s_model_permutation *permutation =
+                (s_model_permutation *)region->permutations.address + permutations[region_index];
             if (old_permutation->physics_permutation_index != permutation->physics_permutation_index) {
                 rebuild = true;
                 break;
@@ -2014,11 +2014,11 @@ void havok_initialize_for_new_structure_bsp_internal(unsigned long /*structure_b
         g_havok_globals.broadphase_attachment_disabled = true;
     g_havok_globals.can_modify_state++;
     phys_bool use_aabb_caching;
-    memset(&g_havok_runtime_pool_cache, -1, sizeof(g_havok_runtime_pool_cache.buckets));
-    memset(g_havok_runtime_pool_cache.entries, -1, sizeof(g_havok_runtime_pool_cache.entries));
+    memset(&g_havok_runtime_pool_cache, -1, sizeof(g_havok_runtime_pool_cache.header_indices));
+    memset(g_havok_runtime_pool_cache.headers, -1, sizeof(g_havok_runtime_pool_cache.headers));
     phys_bool *use_aabb_caching_flag = &use_aabb_caching;
-    g_havok_runtime_pool_cache.count = 0;
-    g_havok_runtime_pool_cache.next_index = 0;
+    g_havok_runtime_pool_cache.allocated_count = 0;
+    g_havok_runtime_pool_cache.element_allocation_index = 0;
     g_havok_runtime_pool_cache.initialized = true;
     new (use_aabb_caching_flag) phys_bool(false);
     *g_havok_game_state = game_time_globals->time;

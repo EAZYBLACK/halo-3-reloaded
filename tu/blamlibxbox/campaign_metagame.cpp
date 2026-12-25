@@ -135,12 +135,12 @@ template void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(
 
 // @address 0x228010 ?campaign_metagame_initialize@@YAXXZ
 
-static __forceinline s_campaign_metagame_definition *campaign_metagame_scale_block_get(void)
+static __forceinline s_campaign_metagame_globals *campaign_metagame_globals_get(void)
 {
-  s_campaign_metagame_definition *block = 0;
+  s_campaign_metagame_globals *block = 0;
   s_game_globals *globals = global_game_globals;
   if (globals && globals->campaign_metagame_block.s_tag_block::count == 1)
-    block = (s_campaign_metagame_definition *)globals->campaign_metagame_block.address;
+    block = (s_campaign_metagame_globals *)globals->campaign_metagame_block.address;
   return block;
 }
 
@@ -203,8 +203,8 @@ void campaign_metagame_award_points(long object_index, short point_count)
         return;
 
     s_metagame_state *m = slot;
-    s_campaign_metagame_definition *block = campaign_metagame_scale_block_get();
-    int timer = campaign_metagame_seconds_to_ticks_round(block->window_seconds);
+    s_campaign_metagame_globals *block = campaign_metagame_globals_get();
+    int timer = campaign_metagame_seconds_to_ticks_round(block->multi_kill_window_period);
     float scale = campaign_metagame_scenario_subtotal_multiplier_get();
     float f_delta = (float)point_count;
     int delta = (int)(scale * f_delta);
@@ -355,14 +355,14 @@ c_level campaign_metagame_get_highest_level(void)
   return result;
 }
 
-// @address 0x228988 campaign_metagame_is_enabled
-bool campaign_metagame_is_enabled(void)
+// @address 0x228988 campaign_metagame_enabled
+bool campaign_metagame_enabled(void)
 {
   return tls_game_globals()->options.campaign_metagame_enabled && !(g_campaign_metagame_runtime_globals->flags & 0x10) && !(g_campaign_metagame_runtime_globals->flags & 0x20);
 }
 
-// @address 0x229430 campaign_metagame_compute_medal
-int campaign_metagame_compute_medal(unsigned char flags)
+// @address 0x229430 campaign_metagame_style_from_damage_reporting_info
+int campaign_metagame_style_from_damage_reporting_info(unsigned char flags)
 {
   int result = -1;
   unsigned int index = flags >> 2;
@@ -412,11 +412,11 @@ float campaign_metagame_scenario_completion_multiplier_get(long tick_count, floa
     *optional_threshold_minutes = -1.0f;
   scenario *scenario = global_scenario;
   if (scenario->campaign_metagame_scenario_block.count && !tls_game_globals()->options.campaign_insertion_point) {
-    s_campaign_metagame_time_curve *curve = (s_campaign_metagame_time_curve *)scenario->campaign_metagame_scenario_block.address;
+    s_campaign_metagame_scenario *curve = (s_campaign_metagame_scenario *)scenario->campaign_metagame_scenario_block.address;
     if (curve && curve->completion_bonus_block.s_tag_block::count) {
       for (long i = 0; i < curve->completion_bonus_block.s_tag_block::count; i++) {
-        s_campaign_metagame_time_entry *entries = (s_campaign_metagame_time_entry *)curve->completion_bonus_block.address;
-        s_campaign_metagame_time_entry *entry = &entries[i];
+        s_campaign_metagame_scenario_completion_bonus *entries = (s_campaign_metagame_scenario_completion_bonus *)curve->completion_bonus_block.address;
+        s_campaign_metagame_scenario_completion_bonus *entry = &entries[i];
         if (entry->time > minutes) {
           result = entry->point_count_multiplier;
           if (optional_threshold_minutes)
@@ -433,7 +433,7 @@ float campaign_metagame_scenario_completion_multiplier_get(long tick_count, floa
 extern "C" void campaign_metagame_notify_reverting(void)
 {
     s_game_globals *metagame_definitions;
-    s_campaign_metagame_definition *kill_config;
+    s_campaign_metagame_globals *kill_config;
     int player_unit_index;
     int scored_player_index;
     s_metagame_state_secondary *kill_player_slot;
@@ -445,7 +445,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
     metagame_definitions = global_game_globals;
     if (!metagame_definitions) return;
     if (metagame_definitions->campaign_metagame_block.s_tag_block::count != 1) return;
-    kill_config = (s_campaign_metagame_definition *)metagame_definitions->campaign_metagame_block.address;
+    kill_config = (s_campaign_metagame_globals *)metagame_definitions->campaign_metagame_block.address;
     if (!kill_config) return;
     metagame_iterator.m_iterator.absolute_index = -1;
     metagame_iterator.m_iterator.index = -1;
@@ -462,7 +462,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
                 kill_player_slot = template_metagame_state_get(
                     &g_campaign_metagame_runtime_globals_secondary, scored_player_index, 1);
                 campaign_metagame_add_negative_points(scored_player_index,
-                    campaign_metagame_scenario_subtotal_multiplier_get() * (float)(double)(int)kill_config->suicide_points);
+                    campaign_metagame_scenario_subtotal_multiplier_get() * (float)(double)(int)kill_config->player_death_point_count);
                 kill_player_slot->deaths++;
             }
         }
@@ -490,7 +490,7 @@ extern "C" void campaign_metagame_notify_reverting_finished(void)
     }
 }
 
-static __forceinline short campaign_metagame_player_count_get(void)
+static __forceinline short game_difficulty_level_get_inline(void)
 {
   long count;
   if (tls_game_globals()->options.game_mode == 1)
@@ -500,14 +500,14 @@ static __forceinline short campaign_metagame_player_count_get(void)
   return count;
 }
 
-// @address 0x229618 campaign_metagame_get_player_count_scale
-float campaign_metagame_get_player_count_scale(void)
+// @address 0x229618 campaign_metagame_scenario_difficulty_multiplier_get
+float campaign_metagame_scenario_difficulty_multiplier_get(void)
 {
-  s_campaign_metagame_definition *block = campaign_metagame_scale_block_get();
-  long count = campaign_metagame_player_count_get();
+  s_campaign_metagame_globals *block = campaign_metagame_globals_get();
+  long count = game_difficulty_level_get_inline();
   float result = 1.0f;
-  if (block && count >= 0 && count < block->player_count_multipliers.s_tag_block::count)
-    result = block->player_count_multipliers.begin()[count];
+  if (block && count >= 0 && count < block->difficulty_block.s_tag_block::count)
+    result = block->difficulty_block.begin()[count];
   return result;
 }
 
@@ -531,18 +531,18 @@ static __forceinline unsigned char campaign_metagame_skull_is_active_secondary(i
 }
 
 // The sum of the active skulls' score multipliers.
-// @address 0x2296a0 campaign_metagame_get_skull_bonus
-float campaign_metagame_get_skull_bonus(void)
+// @address 0x2296a0 campaign_metagame_scenario_skull_multiplier_get
+float campaign_metagame_scenario_skull_multiplier_get(void)
 {
-  s_campaign_metagame_definition *block = campaign_metagame_scale_block_get();
+  s_campaign_metagame_globals *block = campaign_metagame_globals_get();
   float total = 0.0f;
   for (long skull = 0; skull < 9; skull++) {
-    if (campaign_metagame_skull_is_active_primary(skull) && skull < block->primary_skull_multipliers.s_tag_block::count)
-      total += block->primary_skull_multipliers.begin()[skull];
+    if (campaign_metagame_skull_is_active_primary(skull) && skull < block->primary_skull_data.s_tag_block::count)
+      total += block->primary_skull_data.begin()[skull];
   }
   for (long skull = 0; skull < 5; skull++) {
-    if (campaign_metagame_skull_is_active_secondary(skull) && skull < block->secondary_skull_multipliers.s_tag_block::count)
-      total += block->secondary_skull_multipliers.begin()[skull];
+    if (campaign_metagame_skull_is_active_secondary(skull) && skull < block->secondary_skull_data.s_tag_block::count)
+      total += block->secondary_skull_data.begin()[skull];
   }
   return total;
 }
@@ -551,9 +551,9 @@ float campaign_metagame_get_skull_bonus(void)
 // @address 0x2297d8 campaign_metagame_scenario_subtotal_multiplier_get
 float campaign_metagame_scenario_subtotal_multiplier_get(void)
 {
-  short count = campaign_metagame_player_count_get();
-  float scale = campaign_metagame_get_player_count_scale();
-  float bonus = campaign_metagame_get_skull_bonus();
+  short count = game_difficulty_level_get_inline();
+  float scale = campaign_metagame_scenario_difficulty_multiplier_get();
+  float bonus = campaign_metagame_scenario_skull_multiplier_get();
   float result = 0.0f;
   switch (count) {
   case 0:
@@ -579,7 +579,7 @@ extern "C" void campaign_metagame_award_score_achievements(void)
         long value = -1;
         scenario *current_scenario = global_scenario;
         if (current_scenario->campaign_metagame_scenario_block.count != 0 && current_scenario->campaign_metagame_scenario_block.address != 0)
-            amount = (int)((s_campaign_metagame_time_curve *)current_scenario->campaign_metagame_scenario_block.address)->achievement_threshold;
+            amount = (int)((s_campaign_metagame_scenario *)current_scenario->campaign_metagame_scenario_block.address)->achievement_threshold;
         if (g->options.map_id != -1) {
             long table[11];
             table[0] = -1;
@@ -875,7 +875,7 @@ extern "C" bool parse_xml_difficulty_multiplier(c_gui_widget *source, wchar_t *b
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
-        float multiplier = campaign_metagame_get_player_count_scale();
+        float multiplier = campaign_metagame_scenario_difficulty_multiplier_get();
         parse_multiplier_helper(source, multiplier, buffer, buffer_length);
         result = true;
     }
@@ -888,7 +888,7 @@ extern "C" bool parse_xml_skulls_multiplier(c_gui_widget *source, wchar_t *buffe
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
-        float multiplier = campaign_metagame_get_skull_bonus();
+        float multiplier = campaign_metagame_scenario_skull_multiplier_get();
         parse_multiplier_helper(source, multiplier, buffer, buffer_length);
         result = true;
     }
@@ -905,7 +905,7 @@ static __forceinline short campaign_metagame_difficulty_level_get(void)
 extern "C" float calculate_subtotal(void)
 {
     float result = 0.0f;
-    float bonus = campaign_metagame_get_skull_bonus();
+    float bonus = campaign_metagame_scenario_skull_multiplier_get();
     float scale_bonus;
     if (fabs(bonus) < 0.0001f)
         scale_bonus = 1.0f;
@@ -914,14 +914,14 @@ extern "C" float calculate_subtotal(void)
 
     switch (campaign_metagame_difficulty_level_get()) {
     case _campaign_difficulty_level_easy:
-        result = campaign_metagame_get_player_count_scale() * scale_bonus;
+        result = campaign_metagame_scenario_difficulty_multiplier_get() * scale_bonus;
         break;
     case _campaign_difficulty_level_normal:
         result = scale_bonus;
         break;
     case _campaign_difficulty_level_heroic:
     case _campaign_difficulty_level_legendary:
-        result = campaign_metagame_get_player_count_scale() + bonus;
+        result = campaign_metagame_scenario_difficulty_multiplier_get() + bonus;
         break;
     default:
         break;
@@ -1138,8 +1138,8 @@ extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_inde
 }
 
 
-// @address 0x2292e0 campaign_metagame_try_and_get_kill_definition
-extern "C" s_campaign_metagame_bucket *campaign_metagame_try_and_get_kill_definition(long object_index)
+// @address 0x2292e0 campaign_metagame_object_bucket_get
+extern "C" s_campaign_metagame_bucket *campaign_metagame_object_bucket_get(long object_index)
 {
     s_campaign_metagame_bucket *result = 0;
     s_object_header *header = object_header_get(object_index);
@@ -1187,10 +1187,10 @@ static __forceinline long campaign_metagame_object_type_mask(long object_index)
 {
     return 1 << ((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].object_type;
 }
-static __forceinline float campaign_metagame_medal_multiplier(const s_campaign_metagame_definition *config, long medal)
+static __forceinline float campaign_metagame_medal_multiplier(const s_campaign_metagame_globals *config, long medal)
 {
     float multiplier = 1.0f;
-    multiplier *= (medal != -1) ? config->style_multipliers.begin()[medal] : 1.0f;
+    multiplier *= (medal != -1) ? config->style_block.begin()[medal] : 1.0f;
     if (multiplier == 0.0f)
         multiplier = 1.0f;
     return multiplier;
@@ -1204,8 +1204,8 @@ static __forceinline void campaign_metagame_set_points(s_metagame_state *player,
 extern "C" void campaign_metagame_process_kill(
     long object_index, long player_index, long damage_owner_index, long, unsigned char damage_flags, long, long)
 {
-    const s_campaign_metagame_definition *config = (const s_campaign_metagame_definition *)campaign_metagame_scale_block_get();
-    if (tls_game_globals()->options.game_mode != 1 || !config || config->style_multipliers.s_tag_block::count != 8)
+    const s_campaign_metagame_globals *config = (const s_campaign_metagame_globals *)campaign_metagame_globals_get();
+    if (tls_game_globals()->options.game_mode != 1 || !config || config->style_block.s_tag_block::count != 8)
         return;
     if (g_campaign_metagame_runtime_globals->flags & 1)
         return;
@@ -1252,7 +1252,7 @@ extern "C" void campaign_metagame_process_kill(
             victim_team = OBJECT_GET(object_index, creature_datum, _object_mask_creature)->creature.team;
         bool enemy = game_team_is_enemy((e_game_team)killer->unit.team, (e_game_team)victim_team) &&
             !game_team_is_ally((e_game_team)killer->unit.team, (e_game_team)victim_team);
-        long medal = campaign_metagame_compute_medal(damage_flags);
+        long medal = campaign_metagame_style_from_damage_reporting_info(damage_flags);
         if (!enemy)
         {
             if (campaign_metagame_object_type_mask(object_index) & 0x1003)
@@ -1272,7 +1272,7 @@ extern "C" void campaign_metagame_process_kill(
                     victim_slot->deaths++;
                     if (victim_player_index != player_index)
                     {
-                        float points = (float)config->betrayal_points * scale;
+                        float points = (float)config->player_betrayal_point_count * scale;
                         campaign_metagame_set_points(owner, points);
                         campaign_metagame_add_negative_points(player_index, points);
                         killer_slot->betrayals++;
@@ -1283,7 +1283,7 @@ extern "C" void campaign_metagame_process_kill(
                     s_metagame_state *owner = template_metagame_state_get(g_campaign_metagame_runtime_globals, player_index, 1);
                     owner->ai_betrayal_count++;
                     const s_campaign_metagame_bucket *definition =
-                        (const s_campaign_metagame_bucket *)campaign_metagame_try_and_get_kill_definition(object_index);
+                        (const s_campaign_metagame_bucket *)campaign_metagame_object_bucket_get(object_index);
                     if (definition)
                     {
                         float scale = campaign_metagame_scenario_subtotal_multiplier_get();
@@ -1297,7 +1297,7 @@ extern "C" void campaign_metagame_process_kill(
         }
         if (enemy || victim_team == -1)
         {
-            const s_campaign_metagame_bucket *definition = campaign_metagame_try_and_get_kill_definition(object_index);
+            const s_campaign_metagame_bucket *definition = campaign_metagame_object_bucket_get(object_index);
             if (definition && (!(definition->flags & 1) || victim_team != -1))
             {
                 s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
@@ -1332,7 +1332,7 @@ extern "C" void campaign_metagame_process_kill(
     if (campaign_metagame_object_type_mask(object_index) & 0x1003)
     {
         unit_datum *victim = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
-        long medal = campaign_metagame_compute_medal(damage_flags);
+        long medal = campaign_metagame_style_from_damage_reporting_info(damage_flags);
         if (victim->unit.player_index != -1 && (player_index == -1 || player_index == victim->unit.player_index))
         {
             s_metagame_state *owner = template_metagame_state_get(g_campaign_metagame_runtime_globals, victim->unit.player_index, 1);
@@ -1340,7 +1340,7 @@ extern "C" void campaign_metagame_process_kill(
                 &g_campaign_metagame_runtime_globals_secondary, victim->unit.player_index, 1);
             float multiplier = campaign_metagame_medal_multiplier(config, medal);
             float scale = campaign_metagame_scenario_subtotal_multiplier_get() * multiplier;
-            float points = scale * (float)config->suicide_points;
+            float points = scale * (float)config->player_death_point_count;
             campaign_metagame_set_points(owner, points);
             campaign_metagame_add_negative_points(victim->unit.player_index, points);
             victim_slot->deaths++;
@@ -1372,10 +1372,10 @@ void campaign_metagame_update()
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
     if (!globals || !(globals->flags & 2) || (globals->flags & 4))
         return;
-    s_campaign_metagame_definition *config = (s_campaign_metagame_definition *)campaign_metagame_scale_block_get();
-    if (game_is_campaign() && config && config->style_multipliers.s_tag_block::count == 8) {
+    s_campaign_metagame_globals *config = (s_campaign_metagame_globals *)campaign_metagame_globals_get();
+    if (game_is_campaign() && config && config->style_block.s_tag_block::count == 8) {
         long time = game_time_get();
-        long cutoff = campaign_metagame_seconds_to_ticks_round(config->window_seconds);
+        long cutoff = campaign_metagame_seconds_to_ticks_round(config->multi_kill_window_period);
         short remaining[256];
         unsigned long seen[8];
         memset(seen, 0, sizeof(seen));
@@ -1409,8 +1409,8 @@ void campaign_metagame_update()
                 }
             }
             slot->transient_subtotal = 0;
-            bool enough = count >= config->minimum_kills;
-            float base = enough ? config->style_multipliers.begin()[5] : 0.0f;
+            bool enough = count >= config->multi_kill_count;
+            float base = enough ? config->style_block.begin()[5] : 0.0f;
             if (expired && enough) {
                 slot->multikill_display_timer = tls_game_time_globals()->tick_rate * 2;
                 slot->style_counts[5]++;
@@ -1426,13 +1426,13 @@ void campaign_metagame_update()
                     float multiplier = base;
                     long style = event.style_type;
                     if (style != -1) {
-                        float style_multiplier = config->style_multipliers.begin()[style];
+                        float style_multiplier = config->style_block.begin()[style];
                         multiplier += style_multiplier;
                         if (expired)
                             slot->style_counts[style]++;
                     }
                     if (event.emp_kill) {
-                        float multikill_multiplier = config->style_multipliers.begin()[7];
+                        float multikill_multiplier = config->style_block.begin()[7];
                         multiplier += multikill_multiplier;
                         if (expired)
                             slot->style_counts[7]++;

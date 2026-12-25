@@ -98,7 +98,7 @@ bool synchronous_out_of_sync_decode_function(c_bitstream *, void *, long);
 
 void network_session_parameters_chunked_update_encode(c_bitstream *, const void *, long);
 bool network_session_parameters_chunked_update_decode(c_bitstream *, void *, long);
-void saved_film_encode(c_bitstream *, const void *, long);
+void saved_film_encode_function(c_bitstream *, const void *, long);
 bool saved_film_decode_function(c_bitstream *, void *, long);
 }
 

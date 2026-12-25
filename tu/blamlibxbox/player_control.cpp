@@ -101,7 +101,7 @@ struct s_player_control_aim_assist_angles
     float scale;
 };
 // @address 0x1201f48 g_player_control_globals_deterministic
-__declspec(thread) s_player_control_deterministic_globals *g_player_control_globals_deterministic;
+__declspec(thread) s_player_control_globals_deterministic *g_player_control_globals_deterministic;
 // @address 0x1201e78 player_control_globals
 __declspec(thread) s_player_control_globals *player_control_globals;
 // @address 0x8295e0 g_simulation_globals
@@ -163,7 +163,7 @@ static __forceinline long restricted_region_add_player_control_deterministic_mem
 {
     long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_player_control_globals_deterministic_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member_index);
-    g_player_control_globals_deterministic = (s_player_control_deterministic_globals *)address;
+    g_player_control_globals_deterministic = (s_player_control_globals_deterministic *)address;
     return member_index;
 }
 }
@@ -214,7 +214,7 @@ void player_control_initialize_for_new_map()
     player_control_globals->action_test_flags = 0;
     player_control_globals->inhibit_button_flags = 0;
     player_control_globals->control_flags = 0;
-    g_player_control_globals_deterministic->action_test_flags = 0;
+    g_player_control_globals_deterministic->deterministic_action_test_flags = 0;
     for (long input_user_index = 0; input_user_index < 4; input_user_index++) {
         player_control_input_set_unit_index(input_user_index, -1);
         if (input_user_index != -1) {
@@ -326,7 +326,7 @@ void player_control_initialize()
         1420,
         0);
     g_player_control_globals_deterministic =
-        (s_player_control_deterministic_globals *)
+        (s_player_control_globals_deterministic *)
         g_player_control_globals_deterministic_allocator.reserve_memory(k_player_control_deterministic_allocation_name,
             0,
             4,
@@ -340,8 +340,8 @@ void player_control_initialize()
     player_control_globals->maximum_up_pitch_allowed = 0.0f;
 }
 
-// @address 0x2227e8 player_control_can_use_debug_controls
-extern "C" bool player_control_can_use_debug_controls(void)
+// @address 0x2227e8 player_control_machinima_available
+extern "C" bool player_control_machinima_available(void)
 {
     return game_in_progress_inline() && game_globals->options.game_mode != 3 && game_globals->options.game_network_type != 3;
 }
@@ -369,7 +369,7 @@ extern "C" void player_control_update_machinima(void)
     unsigned char button_access_allowed;
     unsigned char modifier_down_frames;
     int debug_controller_index;
-    debug_controls_ready = !((((unsigned char)player_control_can_use_debug_controls()) == 0)) &&
+    debug_controls_ready = !((((unsigned char)player_control_machinima_available()) == 0)) &&
         (((unsigned int)player_control_globals->machinima_camera_enabled != 0));
     if ((((unsigned char)debug_controls_ready) != 0))
     {
@@ -429,7 +429,7 @@ extern "C" void player_control_update_machinima(void)
 // @address 0x225d18 player_control_get_machinima_camera_use_old_controls
 extern "C" bool player_control_get_machinima_camera_use_old_controls(void)
 {
-    return player_control_can_use_debug_controls() && player_control_globals->machinima_camera_enabled &&
+    return player_control_machinima_available() && player_control_globals->machinima_camera_enabled &&
         player_control_globals->machinima_camera_old_controls;
 }
 
@@ -622,8 +622,8 @@ static __forceinline long player_control_first_active_input_user()
     return result;
 }
 
-// @address 0x227098 player_control_get_look_pitch
-extern "C" float player_control_get_look_pitch(void)
+// @address 0x227098 player0_get_looking_pitch
+extern "C" float player0_get_looking_pitch(void)
 {
     long input_user_index = player_control_first_active_input_user();
     float pitch = 0.0f;
@@ -1352,7 +1352,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                         real_euler_angles2d new_angles;
                         real_vector3d *forward = &unit->object.forward;
                         matrix4x3_inverse(&state->last_local_physics_transform, &inverse);
-                        matrix4x3_compute_product(&transform, &inverse, &delta);
+                        matrix4x3_multiply(&transform, &inverse, &delta);
                         {
                             real_vector3d facing;
                             matrix4x3_transform_vector(&delta, forward, &facing);
@@ -2203,7 +2203,7 @@ extern "C" void player_control_update_player(
             user->use_autolevel = false;
         }
 
-        if (player_control_can_use_debug_controls())
+        if (player_control_machinima_available())
         {
             if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, 8))
             {

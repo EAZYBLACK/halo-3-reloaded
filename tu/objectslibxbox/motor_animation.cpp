@@ -591,7 +591,7 @@ bool motor_animation_get_range(long mover_index, long mode_name, long state_name
         }
     }
     if (animation) {
-        animation_definitions_compute_movement_totals(motor_animation_manager_get_graph(manager), animation_id, axis, keyframe_range, total_range);
+        model_animation_graph_get_axis_offsets(motor_animation_manager_get_graph(manager), animation_id, axis, keyframe_range, total_range);
         if (total_ticks)
             *total_ticks = (short)game_seconds_to_ticks_round(animation->get_frame_count() / 30.0f);
         if (keyframe_ticks) {
@@ -907,7 +907,7 @@ bool motor_animation_fix_pill(long unit_index, long mode_name, long state_name)
     real_point3d position = current->position;
     position.z -= original_translation.z;
     real_matrix4x3 transformed;
-    matrix4x3_compute_product(current, &original_inverse, &transformed);
+    matrix4x3_multiply(current, &original_inverse, &transformed);
     real_vector3d forward = transformed.forward;
     forward.k = 0.0f;
     if (normalize3d(&forward) == 0.0f)
@@ -988,7 +988,7 @@ void motor_animation_posture_exit_end(long unit_index, long mode_name, long weap
     if (unit_animation_build_root_matrix_by_seat_and_state(unit_index, mode_name, state_name, false, 3, &matrix_c))
     {
         matrix4x3_inverse(&matrix_c, &inverse);
-        matrix4x3_compute_product(&matrix_b, &inverse, &matrix_c);
+        matrix4x3_multiply(&matrix_b, &inverse, &matrix_c);
         real_vector3d forward_vec;
         forward_vec = matrix_c.forward;
         forward_vec.k = 0.0f;
@@ -1022,7 +1022,7 @@ void motor_animation_posture_exit_end(long unit_index, long mode_name, long weap
     real_orientation *orientations = motor_animation_posture_orientations_get(object);
     object_get_world_matrix(unit_index, &inverse);
     matrix4x3_inverse(&inverse, &matrix_c);
-    matrix4x3_compute_product(&matrix_c, &matrix_b, &matrix_a);
+    matrix4x3_multiply(&matrix_c, &matrix_b, &matrix_a);
     motor_animation_posture_matrix_rotation_to_quaternion(&matrix_a, &local_point.quat);
     orientations->rotation = local_point.quat;
     orientations->translation = matrix_a.position;
@@ -1217,8 +1217,8 @@ bool motor_task_enter_seat_internal(long unit_index, long parent_unit_index, sho
             real_matrix4x3 inverse;
             matrix4x3_inverse(&markers.matrix, &inverse);
             real_matrix4x3 multiplied;
-            matrix4x3_compute_product(&inverse, node_matrix, &multiplied);
-            object_attach_to_marker_with_type(parent_unit_index, seat->marker, unit_index, 0);
+            matrix4x3_multiply(&inverse, node_matrix, &multiplied);
+            object_attach_to_marker(parent_unit_index, seat->marker, unit_index, 0);
             unit->unit.parent_seat_index = seat_index;
             simulation_action_object_update(unit_index, 0x8000);
             unit_update_driver_and_gunner(parent_unit_index);

@@ -14,7 +14,7 @@
 extern "C" void ai_dialogue_notify(
     long unit_index, short vocalization_index, long record_index, ai_information_packet *information);
 
-struct s_vocalization_entry
+struct s_vocalization_sound
 {
     long flags;
     long vocalization_name;

@@ -1,13 +1,13 @@
 #ifndef SHELL_SHELL_H
 #define SHELL_SHELL_H
 
-struct shell_name_entry {
+struct s_compatible_build {
     int build_number;
-    const char *name;
+    const char *build_string;
 };
 
 struct shell_name_table {
-    shell_name_entry entries[4];   // TU2 (12070): 4; TU0 (11855): 1
+    s_compatible_build entries[4];   // TU2 (12070): 4; TU0 (11855): 1
 };
 
 extern "C" {

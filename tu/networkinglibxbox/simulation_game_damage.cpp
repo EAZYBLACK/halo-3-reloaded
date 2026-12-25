@@ -90,13 +90,13 @@ static __forceinline void damage_read_raw_data(c_bitstream *packet, const char *
         size_in_bits -= word_count * 64;
         do
         {
-            *(unsigned __int64 *)data = bitstream_read_window_bits(packet, 64);
+            *(unsigned __int64 *)data = bitstream_read_accumulator_from_memory(packet, 64);
             data += sizeof(unsigned __int64);
         } while (--word_count != 0);
     }
     if (size_in_bits != 0)
     {
-        unsigned __int64 value = bitstream_read_window_bits(packet, size_in_bits) << (unsigned long)(64 - size_in_bits);
+        unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, size_in_bits) << (unsigned long)(64 - size_in_bits);
         if (size_in_bits >= 8)
         {
             unsigned long byte_count = (unsigned long)size_in_bits / 8;
@@ -661,8 +661,8 @@ static __forceinline void damage_section_response_fire_from_simulation_event(
         s_damage_owner damage_owner = k_damage_owner_unknown;
         if (response_type == 1)
         {
-            s_damage_section *section = &((s_damage_section *)damage_info->damage_sections.address)[damage_section_index];
-            s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->responses.address)[response_index];
+            s_model_damage_section *section = &((s_model_damage_section *)damage_info->damage_sections.address)[damage_section_index];
+            s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->instantaneous_health_responses.address)[response_index];
             damage_spawn_effect_from_marker_name(
                 response->response_delay_effect.index, object_index, &damage_owner, response->response_delay_effect_effect_marker_name, TEST_BIT(response->response_flags, 20), false);
         }
@@ -691,23 +691,23 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
         if (object_definition->model.index != -1)
         {
             long damage_section_count = 0;
-            s_damage_object_section_state *damage_sections =
-                (s_damage_object_section_state *)simulation_game_damage_object_header_block_get_with_count(
-                    object_index, object, sizeof(s_damage_object_section_state), &damage_section_count);
+            object_damage_section *damage_sections =
+                (object_damage_section *)simulation_game_damage_object_header_block_get_with_count(
+                    object_index, object, sizeof(object_damage_section), &damage_section_count);
             if (data->damage_section_index >= 0 && data->damage_section_index < damage_section_count)
             {
-                s_damage_section *section = 0;
+                s_model_damage_section *section = 0;
                 s_model_definition *model_definition = TAG_GET('mode', s_model_definition, object_definition->model.index);
                 s_model_damage_info *damage_info = (s_model_damage_info *)model_definition->damage_info.address;
                 if (model_definition->damage_info.count > 0)
                 {
-                    section = &((s_damage_section *)damage_info->damage_sections.address)[data->damage_section_index];
-                    if (data->response_index >= 0 && data->response_index < section->responses.count)
+                    section = &((s_model_damage_section *)damage_info->damage_sections.address)[data->damage_section_index];
+                    if (data->response_index >= 0 && data->response_index < section->instantaneous_health_responses.count)
                     {
                         if (data->response_type >= 0 && data->response_type < 2)
                         {
-                            s_damage_object_section_state *damage_section = &damage_sections[data->damage_section_index];
-                            s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->responses.address)[data->response_index];
+                            object_damage_section *damage_section = &damage_sections[data->damage_section_index];
+                            s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->instantaneous_health_responses.address)[data->response_index];
                             if (!TEST_BIT(damage_section->response_flags, data->response_index))
                             {
                                 if (data->response_type != 1 || response->response_delay_effect.index != -1)

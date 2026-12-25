@@ -8,10 +8,10 @@
 // @address 0x3b50e0 ?is_authority@c_simulation_world@@QBA_NXZ
 // @address 0x3eabd8 ?simulation_entity_create@@YAJW4e_simulation_entity_type@@JJ@Z
 // @address 0x3eacc0 ?simulation_entity_update@@YAXJJK@Z
-// @address 0x3ead60 ?simulation_entity_latch_update@@YAXJJK@Z
+// @address 0x3ead60 ?simulation_entity_force_update@@YAXJJK@Z
 // @address 0x3eae00 simulation_entity_delete
 // @address 0x3eb0a8 ?simulation_entity_get_gamestate_index@@YAJJ@Z
-// @address 0x3eb128 simulation_entity_is_object_entity
+// @address 0x3eb128 simulation_entity_is_object
 // @address 0x4442e0 ?prepare_state_data_for_gameworld@c_simulation_map_variant_entity_definition@@UAAXKJPAX@Z
 #include <ppcintrinsics.h>
 #include "tag_files/tag_types.h"
@@ -74,7 +74,7 @@ void simulation_entity_update(long entity_index, long object_index, unsigned lon
     }
 }
 
-void simulation_entity_latch_update(long entity_index, long unused, unsigned long update_mask)
+void simulation_entity_force_update(long entity_index, long unused, unsigned long update_mask)
 {
     c_simulation_world *world = simulation_get_world();
     if (world->is_distributed() && world->is_authority())
@@ -142,7 +142,7 @@ enum e_simulation_entity_type simulation_entity_type_from_object_creation(long o
     case _object_type_projectile: result = _simulation_entity_type_projectile; break;
     case _object_type_terminal: case _object_type_machine: case _object_type_control: result = _simulation_entity_type_device; break;
     case _object_type_scenery:
-        if (game_engine_sandbox_is_active())
+        if (game_engine_is_sandbox())
         {
             if (simulation_game_entities_has_multiplayer_properties(definition)) result = _simulation_entity_type_generic;
         }
@@ -185,7 +185,7 @@ static __forceinline bool simulation_game_entities_entity_type_in_range(long ent
     return result;
 }
 
-extern "C" bool simulation_entity_is_object_entity(long entity_index)
+extern "C" bool simulation_entity_is_object(long entity_index)
 {
     bool result = false;
     if (entity_index != -1)

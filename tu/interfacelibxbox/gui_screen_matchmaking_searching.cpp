@@ -541,7 +541,7 @@ void c_gui_screen_matchmaking_searching::update_tips()
     c_url_string url;
     online_url_make_matchmaking_tips(&url);
     m_tips_downloader.set_url(&url);
-    if (network_life_cycle_is_squad_host()) {
+    if (network_life_cycle_squad_local_peer_is_host()) {
         long interval = get_constants_datasource_integer(_matchmaking_searching_string_tip_cycle_time);
         if (GetTickCount() > m_last_tip_update_time + interval * 1000) {
             long index;

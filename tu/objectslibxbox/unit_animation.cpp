@@ -224,7 +224,7 @@ void unit_animation_preprocess_root_node_matrix(long unit_index, real_matrix4x3 
     {
         unit_datum *root_unit = (unit_datum *)object_get_and_verify_type(root_index, 8195);
         real_matrix4x3 *node_matrix = (real_matrix4x3 *)object_header_block_get(object_get(root_index), &root_unit->object.node_matrices);
-        matrix4x3_compute_product(node_matrix, matrix, matrix);
+        matrix4x3_multiply(node_matrix, matrix, matrix);
     }
 }
 
@@ -737,7 +737,7 @@ void aim_eye_matrix_at_world_point(const real_point3d *focus_point, real_matrix4
 
     real_matrix4x3 rotation;
     matrix4x3_rotation_from_angles(&rotation, angles.yaw, angles.pitch, k_real_zero_storage);
-    matrix4x3_compute_product(&original, &rotation, eye_matrix);
+    matrix4x3_multiply(&original, &rotation, eye_matrix);
     eye_matrix->scale = scale;
 }
 

@@ -41,13 +41,13 @@ struct s_scenario_zone_set_structure_bsp_pvs
 
 // 12-byte machine door object
 // references from the first block in each per-BSP mapping.
-struct s_scenario_machine_door_reference
+struct s_structure_portal_device_machine_association
 {
-    c_object_identifier identifier;
-    unsigned short portal_index;
+    c_object_identifier object_identifier;
+    unsigned short first_game_portal_index;
     unsigned short game_portal_index_count;
 };
-typedef char scenario_machine_door_reference_size[(sizeof(s_scenario_machine_door_reference) == 12) ? 1 : -1];
+typedef char scenario_machine_door_reference_size[(sizeof(s_structure_portal_device_machine_association) == 12) ? 1 : -1];
 
 // March game_get_machine_door_portal_reference (82c47c78) reads the second
 // block (+0xc) in this 24-byte per-BSP mapping.
@@ -57,23 +57,23 @@ struct s_scenario_bsp_machine_door_mapping
     s_tag_block machine_door_portal_references;
 };
 
-struct s_scenario_zone_set_visibility
+struct s_scenario_zone_set_pvs
 {
     unsigned long structure_bsp_mask;
     short version;
     unsigned short flags;
-    s_tag_block bsp_checksums;
+    s_tag_block structure_bsp_import_info_checksum_block;
     __forceinline bool contains_bsp(long index) const { return (structure_bsp_mask & (1UL << index)) != 0; }
     s_tag_block structure_bsp_pvs;
-    s_tag_block machine_door_mappings;
+    s_tag_block structure_portal_device_mapping_block;
 };
 
 typedef char scenario_bsp_pvs_size[(sizeof(s_scenario_zone_set_structure_bsp_pvs) == 84) ? 1 : -1];
 typedef char scenario_bsp_sky_indices_offset[(offsetof(s_scenario_zone_set_structure_bsp_pvs, cluster_visible_sky_indices) == 36) ? 1 : -1];
 typedef char scenario_bsp_skies_bit_vector_offset[(offsetof(s_scenario_zone_set_structure_bsp_pvs, cluster_multiple_skies_visible_bit_vector) == 48) ? 1 : -1];
-typedef char scenario_zone_set_visibility_size[(sizeof(s_scenario_zone_set_visibility) == 44) ? 1 : -1];
-typedef char scenario_zone_set_visibility_bsp_offset[(offsetof(s_scenario_zone_set_visibility, structure_bsp_pvs) == 20) ? 1 : -1];
-typedef char scenario_zone_set_visibility_doors_offset[(offsetof(s_scenario_zone_set_visibility, machine_door_mappings) == 32) ? 1 : -1];
+typedef char scenario_zone_set_visibility_size[(sizeof(s_scenario_zone_set_pvs) == 44) ? 1 : -1];
+typedef char scenario_zone_set_visibility_bsp_offset[(offsetof(s_scenario_zone_set_pvs, structure_bsp_pvs) == 20) ? 1 : -1];
+typedef char scenario_zone_set_visibility_doors_offset[(offsetof(s_scenario_zone_set_pvs, structure_portal_device_mapping_block) == 32) ? 1 : -1];
 typedef char scenario_bsp_machine_door_mapping_size[(sizeof(s_scenario_bsp_machine_door_mapping) == 24) ? 1 : -1];
 
 struct s_scenario_zone_set

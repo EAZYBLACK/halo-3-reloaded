@@ -12,7 +12,7 @@
 class c_gui_roster_data;
 class c_gui_game_details;
 extern "C" void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster);
-extern "C" void gui_roster_data_compute_team_maxima(c_gui_roster_data *roster);
+extern "C" void gui_active_roster_data_calculate_group_aggregates_for_sorting(c_gui_roster_data *roster);
 
 static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, int type);
 
@@ -77,7 +77,7 @@ public:
     };
     friend class c_gui_game_details;
     friend void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster);
-    friend void gui_roster_data_compute_team_maxima(c_gui_roster_data *roster);
+    friend void gui_active_roster_data_calculate_group_aggregates_for_sorting(c_gui_roster_data *roster);
     friend void gui_roster_data_add_slot(c_gui_roster_data *roster, int type);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);

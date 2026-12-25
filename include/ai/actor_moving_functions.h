@@ -100,7 +100,7 @@ extern "C" bool actor_moving_vehicle_test_destination(
     bool *last_step_ref,
     bool *next_step_valid_ref,
     real_vector3d *next_step_direction_ref);
-extern "C" bool actor_moving_is_reserved_hint_less(long a, long b, const void *context);
+extern "C" bool hint_penalty_compare(long a, long b, const void *context);
 
 struct s_hint_penalty_cache;
 class c_hint_ref;

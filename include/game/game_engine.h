@@ -51,7 +51,7 @@ void game_engine_update(void);
 struct c_static_wchar_string_1024;
 struct s_player_navpoint_data;
 
-extern "C" long game_engine_get_scores_player_score(long player_index, bool combined);
+extern "C" long game_engine_get_team_score_for_display(long player_index, bool combined);
 extern "C" void game_engine_player_set_spawn_timer(long player_index, long respawn_timer);
 extern "C" void game_engine_get_multiplayer_string(long string_index, c_static_wchar_string_1024 *buffer);
 extern "C" void game_engine_game_ending(void);
@@ -70,11 +70,11 @@ extern "C" long game_engine_get_winning_player(void);
 extern "C" void game_engine_get_winning_status(long player_index, long *win_status);
 extern "C" bool game_engine_player_has_infinite_ammo(long player_index);
 void game_engine_reset_stats_for_round_switch(void);
-extern "C" bool game_engine_has_grenades_enabled(void);
+extern "C" bool game_engine_grenades_on_map_allowed(void);
 extern "C" bool game_engine_current_game_rules_symmetric(void);
 extern "C" bool game_engine_current_game_rules_asymmetric(void);
 void __tls_set_g_game_engine_globals_allocator(void *new_address);
-extern "C" void game_statborg_start_stats(c_game_statborg *statborg);
+extern "C" void game_statborg_stats_start(c_game_statborg *statborg);
 extern "C" long simulation_get_player_netdebug_filled_bar_count(long player_index);
 extern "C" void player_navpoint_data_update(s_player_navpoint_data *player_navpoint_data);
 void data_mine_insert_multiplayer_game_options(const char *event_name, const c_game_variant *variant);
@@ -98,9 +98,9 @@ extern "C" long game_engine_get_team_rounds_won(e_game_team team_index);
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 struct s_list_globals;
-struct s_game_engine_score_cache;
+struct s_game_engine_ranking_cache;
 void __tls_set_g_local_game_engine_globals_allocator(void *new_address);
-extern "C" s_game_engine_score_cache g_game_engine_score_cache[2];
+extern "C" s_game_engine_ranking_cache g_game_engine_score_cache[2];
 extern "C" s_list_globals g_game_engine_globals_messages;
 extern t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_local_game_engine_globals_allocator> g_local_game_engine_globals_allocator;

@@ -561,7 +561,7 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
                             {
                                 const squad_definition *squad = &((const squad_definition *)global_scenario->ai_squads.address)[
                                     datum_index_to_absolute_index(actor->squad_index)];
-                                const fire_team_definition *cell = &((const fire_team_definition *)squad->fire_teams.address)[actor->fire_team_index];
+                                const s_fire_team_definition *cell = &((const s_fire_team_definition *)squad->fire_teams.address)[actor->fire_team_index];
                                 const actor_starting_location_definition *starting_location = &(
                                     (const actor_starting_location_definition *)cell->starting_locations.address)[actor->starting_location_index];
                                 if (::csstricmp((char const *)(squad->name), (char const *)(squad_name)) == 0 &&
@@ -721,10 +721,10 @@ static __forceinline long user_interface_utilities_pitch_range_count(const s_cac
     return sound->pitch_range_count;
 }
 static __forceinline s_cache_file_sound_pitch_range *user_interface_utilities_pitch_range(s_cache_file_sound_definition *sound, long index) {
-    return &g_sound_cache_file_gestalt.data->pitch_ranges[sound->first_pitch_range_index + index];
+    return &g_sound_cache_file_gestalt.sound_gestalt->pitch_ranges[sound->first_pitch_range_index + index];
 }
 static __forceinline long user_interface_utilities_pitch_range_name(const s_cache_file_sound_pitch_range *range) {
-    return ((long *)g_sound_cache_file_gestalt.data->import_names.address)[range->import_name_index];
+    return ((long *)g_sound_cache_file_gestalt.sound_gestalt->import_names.address)[range->import_name_index];
 }
 #define user_interface_utilities_current_language(result) do { \
     result = g_current_language; \

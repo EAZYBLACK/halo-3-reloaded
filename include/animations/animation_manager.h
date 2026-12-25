@@ -21,7 +21,7 @@ extern "C" const c_model_animation *animation_manager_find_impulse_or_state_anim
     long search_name);
 extern "C" bool animation_manager_current_mode_contains_acceleration_screen(const c_animation_manager *manager);
 extern "C" float animation_channel_get_playback_ratio(const c_animation_channel *channel);
-extern "C" bool animation_manager_compute_wrapped_range_fraction(float value, float start, float end, float length, float *fraction);
+extern "C" bool test_value_in_range_with_wrapping(float value, float start, float end, float length, float *fraction);
 extern "C" bool animation_manager_update_interpolators(c_animation_manager *manager);
 extern "C" bool animation_manager_update_analog_movement_from_throttle(
     c_animation_manager *manager,

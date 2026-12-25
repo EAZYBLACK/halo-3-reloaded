@@ -1688,7 +1688,7 @@ extern "C" void rasterizer_main_initialize_loading_camera_curves(real_point2d **
 
 
 // @address 0x858480 g_rasterizer_shared_shader_cache
-rasterizer_main_shader_cache g_rasterizer_shared_shader_cache;
+s_rasterizer_global_shader_globals g_rasterizer_shared_shader_cache;
 // @address 0x8e6888 g_rasterizer_shared_shaders_initialized
 unsigned char g_rasterizer_shared_shaders_initialized;
 extern "C" {
@@ -2446,7 +2446,7 @@ void c_rasterizer::dispose()
 // @address 0x46fd60 rasterizer_initialize_global_shaders
 void rasterizer_initialize_global_shaders(void)
 {
-    rasterizer_main_shader_cache *shader_cache = &g_rasterizer_shared_shader_cache;
+    s_rasterizer_global_shader_globals *shader_cache = &g_rasterizer_shared_shader_cache;
     // TU2 (12070) adds shared shaders 8 and 9: explicit shader index -2/-3 in rasterizer_psuedo_dynamic_screen_quad_draw, which
     // render_bitmap asks for to draw a matchmaking lobby's rank badges and player bitmaps.
     for (long i = 0; i < k_rasterizer_shared_shader_count; i++) {

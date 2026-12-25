@@ -303,8 +303,8 @@ extern "C" unsigned char cache_file_get_content_signature(unsigned long *out_sig
     }
     return has_map_digest;
 }
-// @address 0x1b1980 cache_file_reset_security_globals
-extern "C" void cache_file_reset_security_globals(void)
+// @address 0x1b1980 cache_file_invalidate_signature
+extern "C" void cache_file_invalidate_signature(void)
 {
     s_cache_file_security_globals *security_globals = cache_file_get_security_globals();
     if (security_globals)
@@ -360,7 +360,7 @@ extern "C" void scenario_tags_unload(void)
         cache_file_block_until_not_busy();
         cache_file_table_of_contents.open_map_file_index = -1;
     }
-    cache_file_reset_security_globals();
+    cache_file_invalidate_signature();
     g_cache_file_globals.tags_loaded = false;
 #if !defined(_XBOX) || defined(__clang__)
     if (g_cache_file_globals.tags_header)
@@ -571,8 +571,8 @@ bool cache_file_blocking_read(long section, long offset, long size, void *buffer
     return success;
 }
 
-// @address 0x206388 cache_file_get_max_file_size
-extern "C" unsigned long cache_file_get_max_file_size(unsigned long mode)
+// @address 0x206388 cache_file_get_maximum_size
+extern "C" unsigned long cache_file_get_maximum_size(unsigned long mode)
 {
     unsigned long size = 0;
     switch (mode)
@@ -653,7 +653,7 @@ bool cache_file_header_verify(const s_cache_file_header *game_state_header, cons
             {
                 if (game_state_header->scenario_type >= 0 && game_state_header->scenario_type < 5)
                 {
-                    maximum_size = (long)cache_file_get_max_file_size(game_state_header->scenario_type);
+                    maximum_size = (long)cache_file_get_maximum_size(game_state_header->scenario_type);
                     if (game_state_header->size > maximum_size)
                         message.print("was too large for its scenario type (%d, should be within [0, %d])", game_state_header->size, maximum_size);
 #if !defined(_XBOX) || defined(__clang__)
@@ -792,7 +792,7 @@ static void scenario_tags_apply_sound_fixes(long game_globals_index, long scenar
     s_game_globals *game_globals = (s_game_globals *)tag_get('matg', game_globals_index);
     if (!game_globals || game_globals->sound_globals.count() == 0 || !game_globals->sound_globals.address)
         return;
-    sound_classes *classes_tag = (sound_classes *)tag_get('sncl', game_globals->sound_globals.begin()->sound_classes.index);
+    sound_classes *classes_tag = (sound_classes *)tag_get('sncl', game_globals->sound_globals.begin()->sound_classes_reference.index);
     if (!classes_tag)
         return;
     sound_class_definition *classes = classes_tag->classes;
@@ -864,7 +864,7 @@ bool scenario_tags_load(const char *scenario_path)
     long scenario_index = -1;
     bool success = false;
     bool file_opened = false;
-    cache_file_reset_security_globals();
+    cache_file_invalidate_signature();
     if (cache_file_open(scenario_path, cache_file_globals_get_header()))
     {
         file_opened = true;
@@ -917,7 +917,7 @@ bool scenario_tags_load(const char *scenario_path)
                     {
                         const char *data = (const char *)security->hash_addresses[section_index];
                         long remaining = security->hash_sizes[section_index];
-                        if (security_initialize_hash(hash_state, 1024, true))
+                        if (security_incremental_hash_begin(hash_state, 1024, true))
                         {
                             while (remaining > 0)
                             {
@@ -1007,7 +1007,7 @@ bool scenario_tags_load(const char *scenario_path)
             global_preferences_invalidate_maps();
 #if !defined(_XBOX) || defined(__clang__)
         cache_file_close();
-        cache_file_reset_security_globals();
+        cache_file_invalidate_signature();
         cache_files_release_tag_storage();
         memset(&g_cache_file_globals.header, 0, sizeof(g_cache_file_globals.header));
 #else

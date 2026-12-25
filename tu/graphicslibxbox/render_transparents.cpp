@@ -1,7 +1,7 @@
 // graphicslibxbox/render_transparents.obj: from the records 0x9bcb8 0x17f810 0x463400 0x463558
 // @flags /TP /O2 /Oc
 // @address 0xaba90 ?plane3d_distance_to_point@@YAMPBUreal_plane3d@@PBTreal_point3d@@@Z
-// @address 0x47a218 render_transparents_test_sort_order
+// @address 0x47a218 transparent_layer_and_z_sort_proc
 // @address 0x858474 ?m_markers@c_transparency_renderer@@0PAUs_transparency_marker@@A
 // @address 0x886ec0 ?transparents@c_transparency_renderer@@0V?$c_static_array@Us_transparent_types@@$0EAA@@@A
 // @address 0x7df520 ?transparent_sorted_order@c_transparency_renderer@@0V?$c_sorter@Us_transparent_types@@$0EAA@@@A
@@ -30,7 +30,7 @@ c_sorter<s_transparent_types, c_transparency_renderer::k_maximum_transparent_cou
 
 struct s_transparent_side_vote { float value; };
 
-extern "C" bool render_transparents_test_sort_order(unsigned short index_a, unsigned short index_b, s_transparent_types *records)
+extern "C" bool transparent_layer_and_z_sort_proc(unsigned short index_a, unsigned short index_b, s_transparent_types *records)
 {
     s_transparent_types *a = &records[index_a];
     s_transparent_types *b = &records[index_b];

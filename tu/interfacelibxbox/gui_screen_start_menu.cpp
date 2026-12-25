@@ -209,9 +209,9 @@ void c_start_menu_screen_widget::update_pane()
         }
         if (pane_name == -1)
             return;
-        float fade_in = pane && start_menu_pane_is_valid_type(pane)
+        float fade_in = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
             ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
-        float fade_out = pane && start_menu_pane_is_valid_type(pane)
+        float fade_out = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
             ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_yaw : 0.0f;
         load_pane(pane_name, false, _screen_transition_normal, -1, -1, fade_in, fade_out);
     } else if (pane && pane->get_focused_widget() && m_breadcrumb_to_load_valid) {
@@ -391,7 +391,7 @@ extern "C" long start_menu_screen_widget_get_current_game_pane_name(void)
             long game_mode = tls_game_globals()->options.game_mode;
             if (game_mode == 1)
                 name = _start_menu_string_start_menu_game_campaign;
-            else if (game_engine_sandbox_is_active())
+            else if (game_engine_is_sandbox())
                 name = _start_menu_string_start_menu_game_editor;
             else if (game_mode == 2)
                 name = _start_menu_string_start_menu_game_multiplayer;
@@ -608,9 +608,9 @@ void c_start_menu_screen_widget::back_out_current_pane()
     s_start_menu_breadcrumb *breadcrumb = m_breadcrumbs.get_top();
     m_breadcrumb_to_load = *breadcrumb;
     m_breadcrumb_to_load_valid = true;
-    float fade_in = pane && start_menu_pane_is_valid_type(pane)
+    float fade_in = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
         ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
-    float fade_out = pane && start_menu_pane_is_valid_type(pane)
+    float fade_out = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
         ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_yaw : 0.0f;
     load_pane_direct(m_breadcrumb_to_load.screen_id, _screen_transition_type_custom1,
         _start_menu_string_sidebar, m_breadcrumb_to_load.element_handle, fade_in, fade_out);
@@ -629,7 +629,7 @@ bool c_start_menu_screen_widget::handle_global_start_button_press(const c_contro
     if (controller_input_message->get_event_type() == _event_type_button_press && controller_input_message->get_component() == 12)
     {
         c_controller_interface *controller = controller_get(controller_input_message->get_controller());
-        if (!simulation_is_pending_start() && controller->in_use() && controller->get_user_index() != -1)
+        if (!simulation_starting_up() && controller->in_use() && controller->get_user_index() != -1)
         {
             e_controller_index controller_index = controller_input_message->get_controller();
             s_player_identifier identifier;
@@ -769,9 +769,9 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
             c_gui_screen_widget *pane = 0;
             if (m_pane != -1)
                 pane = (c_gui_screen_widget *)get_child_widget(_gui_screen_widget, m_pane);
-            float translation = pane && start_menu_pane_is_valid_type(pane)
+            float translation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
                 ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
-            float rotation = pane && start_menu_pane_is_valid_type(pane)
+            float rotation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
                 ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_yaw : 0.0f;
             load_pane(pane_name, true, transition, -1, -1, translation, rotation);
         }

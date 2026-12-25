@@ -26,19 +26,19 @@ struct c_decal_definition
     __forceinline bool get_has_sprite() const { return ((flags >> 2) & 1) != 0; }
 };
 
-struct s_decals_system_definition {
+struct c_decal_system_definition {
     unsigned long flags; unsigned long overlap_max_count; float overlap_amount;
-    float near_distance; float far_distance;
-    long decal_count; TAG_POINTER(c_decal_definition) decals; long decal_block_definition; float radius_max;
+    float distance_fade_start; float distance_fade_end;
+    long decals_count; TAG_POINTER(c_decal_definition) decals; long decals_definition; float radius_max;
     __forceinline bool get_no_secondary_collisions() const { return ((flags >> 3) & 1) != 0; }
     __forceinline bool get_no_instance_secondary_collisions() const { return ((flags >> 4) & 1) != 0; }
     __forceinline bool get_same_material_only() const { return ((flags >> 5) & 1) != 0; }
     __forceinline bool get_first_collision_only() const { return ((flags >> 6) & 1) != 0; }
     __forceinline bool get_no_structure_collision() const { return ((flags >> 7) & 1) != 0; }
     __forceinline bool get_no_instance_collision() const { return ((flags >> 8) & 1) != 0; }
-    static __forceinline const s_decals_system_definition *get(long definition_index)
+    static __forceinline const c_decal_system_definition *get(long definition_index)
     {
-        return (const s_decals_system_definition *)tag_get('decs', definition_index);
+        return (const c_decal_system_definition *)tag_get('decs', definition_index);
     }
 };
 

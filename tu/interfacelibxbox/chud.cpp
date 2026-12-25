@@ -261,18 +261,18 @@ struct s_cortana_tentacle_point
     float width;
 };
 
-struct s_chud_cinematic_strip_tuning
+struct s_tentacle_config
 {
-    float center_start;
-    float center_end;
-    float width_start;
-    float width_end;
-    float wave_length;
-    float wave_speed;
-    float horizontal_amplitude_start;
-    float horizontal_amplitude_end;
-    float vertical_amplitude_start;
-    float vertical_amplitude_end;
+    float k_y_min;
+    float k_y_max;
+    float k_width_min;
+    float k_width_max;
+    float k_delta_time;
+    float k_normal_time_scale;
+    float k_x_wobble_min;
+    float k_x_wobble_max;
+    float k_y_wobble_min;
+    float k_y_wobble_max;
 };
 
 struct s_chud_cinematic_curve_set
@@ -348,7 +348,7 @@ extern "C" long chud_get_active_skin_index(long user_index)
     if (key != 0) {
         s_chud_globals_definition *table = chud_globals;
         for (long i = 0; i < table->row_count; ++i) {
-            if (table->skins[i].key == key) {
+            if (table->skins[i].type == key) {
                 result = i;
                 break;
             }
@@ -552,15 +552,15 @@ long c_chud_equipment_effect_manager::sensor_get_noisemaker_zone(const real_poin
 // @address 0x144dd8 chud_compute_curvature_info
 extern "C" chud_table_entry *chud_compute_curvature_info(long user_index, long current_resolution)
 {
-    chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
+    s_chud_skin_info *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
     long index = 0;
-    for (; index < row->entry_count; ++index) {
-        if ((row->entries[index].supported_res_flags & (1 << current_resolution)) != 0)
+    for (; index < row->curvature_infos_count; ++index) {
+        if ((row->curvature_infos[index].supported_res_flags & (1 << current_resolution)) != 0)
             break;
     }
-    if (index >= row->entry_count)
+    if (index >= row->curvature_infos_count)
         index = 0;
-    return &row->entries[index];
+    return &row->curvature_infos[index];
 }
 
 // Every widget in this user's update sees the same player masks.
@@ -796,8 +796,8 @@ void __tls_set_g_chud_persistent_global_data_allocator(void *new_address)
     c_chud_manager::x_persistent_global_data = (c_chud_persistent_global_data *)new_address;
 }
 
-// @address 0x4882c8 chud_get_external_type_value
-extern "C" int chud_get_external_type_value(int type)
+// @address 0x4882c8 map_quality_value_to_shader_value
+extern "C" int map_quality_value_to_shader_value(int type)
 {
     int result = -1;
     switch (type)
@@ -1313,8 +1313,8 @@ extern "C" void cortana_effect_play(long activation_name)
         } while (flag_index < flag_count);
     }
     if (flag_index != flag_count) {
-        g_camera_script_globals->active = true;
-        g_camera_script_globals->animation_changed = true;
+        g_camera_script_globals->enabled = true;
+        g_camera_script_globals->first_update = true;
     }
 }
 
@@ -1763,7 +1763,7 @@ static __forceinline void chud_damage_flash_get_angles(long unit_index, const re
 }
 
 // @address 0x75043c g_tentacle_config
-s_chud_cinematic_strip_tuning g_tentacle_config = { -1.5f, 1.0f, 0.17f, 0.03f, -0.1f, 0.05f, 0.8f, 0.6f, 0.1f, 0.2f };
+s_tentacle_config g_tentacle_config = { -1.5f, 1.0f, 0.17f, 0.03f, -0.1f, 0.05f, 0.8f, 0.6f, 0.1f, 0.2f };
 
 
 static __forceinline float chud_strip_scales(long strip_index, float *center_scale, float *width_scale)
@@ -1776,7 +1776,7 @@ static __forceinline float chud_strip_scales(long strip_index, float *center_sca
     float width_offset = 28.274334f;
     s_cortana_globals *cortana_globals = g_cortana_globals;
     long ticks = cortana_globals->cortana_effect_tick;
-    float wave_speed = g_tentacle_config.wave_speed;
+    float wave_speed = g_tentacle_config.k_normal_time_scale;
     long rate = game_time_globals->tick_rate;
     float phase = (float)strip_index * strip_spacing + (float)ticks * wave_speed / (float)rate;
     *center_scale = (periodic_function_evaluate(function, phase + center_offset) + bias) * half;
@@ -1847,21 +1847,21 @@ extern "C" void cortana_effect_build_tentacle(long tentacle_index, s_cortana_ten
     {
         s_cortana_tentacle_point *point = &tentacle[i];
         float t = (float)i / 31.0f;
-        float center = g_tentacle_config.center_start +
-            (g_tentacle_config.center_end - g_tentacle_config.center_start) * t * center_scale;
+        float center = g_tentacle_config.k_y_min +
+            (g_tentacle_config.k_y_max - g_tentacle_config.k_y_min) * t * center_scale;
         float width_t = (float)pow((double)t, 0.5);
-        float wave_phase = g_tentacle_config.wave_length * t + phase;
+        float wave_phase = g_tentacle_config.k_delta_time * t + phase;
         float y = (periodic_function_evaluate(10, wave_phase + 1.0f) - 0.5f) *
-                (g_tentacle_config.vertical_amplitude_start +
-                    (g_tentacle_config.vertical_amplitude_end - g_tentacle_config.vertical_amplitude_start) * t) +
+                (g_tentacle_config.k_y_wobble_min +
+                    (g_tentacle_config.k_y_wobble_max - g_tentacle_config.k_y_wobble_min) * t) +
             center;
         float x = (periodic_function_evaluate(10, wave_phase) - 0.5f) *
-            (g_tentacle_config.horizontal_amplitude_start +
-                (g_tentacle_config.horizontal_amplitude_end - g_tentacle_config.horizontal_amplitude_start) * t);
+            (g_tentacle_config.k_x_wobble_min +
+                (g_tentacle_config.k_x_wobble_max - g_tentacle_config.k_x_wobble_min) * t);
         point->position.x = x;
         point->position.y = y;
-        point->width = g_tentacle_config.width_start +
-            (g_tentacle_config.width_end - g_tentacle_config.width_start) * width_t * width_scale;
+        point->width = g_tentacle_config.k_width_min +
+            (g_tentacle_config.k_width_max - g_tentacle_config.k_width_min) * width_t * width_scale;
     }
     for (long i = 0; i < 32; i++)
     {
@@ -2094,10 +2094,10 @@ __forceinline void c_chud_persistent_user_data::active_chud_definition_notify_wi
 __forceinline void c_chud_persistent_user_data::update_sounds(long user_index, c_chud_update_user_data *update_data)
 {
     unsigned long sound_flags = update_data->get_sound_flags();
-    chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
+    s_chud_skin_info *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
     if (((1UL << ((s_director_globals *)g_director_globals)->director_info[user_index].perspective) & 3) == 0)
         sound_flags = 0;
-    chud_play_sound(user_index, sound_flags, &row->sounds, m_last_sound_handles, &m_sound_flags);
+    chud_play_sound(user_index, sound_flags, &row->warning_sounds, m_last_sound_handles, &m_sound_flags);
 }
 
 // @address 0x233de8 ?chud_dispose@@YAXXZ
@@ -2586,9 +2586,9 @@ __forceinline void c_chud_scripting::initialize_for_new_map()
 void chud_initialize_for_new_map(void)
 {
     s_game_globals *game_globals = global_game_globals;
-    s_game_globals_interface_tags *interface_tags =
+    s_game_globals_interface_tag_references *interface_tags =
         game_globals->interface_tag_references.count != 0
-            ? (s_game_globals_interface_tags *)game_globals->interface_tag_references.address
+            ? (s_game_globals_interface_tag_references *)game_globals->interface_tag_references.address
             : 0;
     if (interface_tags->chud_globals.index != -1)
         chud_globals = (s_chud_globals_definition *)tag_get('chgd', interface_tags->chud_globals.index);
@@ -2627,8 +2627,8 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
         s_chud_globals_definition *table = chud_globals;
         if (table && user_index >= 0 && user_index < 4)
         {
-            chud_table_row *row = &table->skins[chud_get_active_skin_index(user_index)];
-            chud_play_sound(user_index, 0, &row->sounds, m_last_sound_handles, &m_sound_flags);
+            s_chud_skin_info *row = &table->skins[chud_get_active_skin_index(user_index)];
+            chud_play_sound(user_index, 0, &row->warning_sounds, m_last_sound_handles, &m_sound_flags);
         }
         reset();
         data_delete_all((s_data_array *)g_chud_widget_data[m_user_index]);
@@ -2697,15 +2697,15 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
 
     if (update_data->unit_index != -1)
     {
-        chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
+        s_chud_skin_info *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
         if (update_data->is_dual_wielding)
-            display->backpack_and_equipment_vertical_offset = row->alternate_value;
+            display->backpack_and_equipment_vertical_offset = row->backpack_and_equipment_vertical_offset_dual_wield;
         else if (update_data->has_no_secondary_weapons())
-            display->backpack_and_equipment_vertical_offset = row->no_secondary_weapon_value;
+            display->backpack_and_equipment_vertical_offset = row->backpack_and_equipment_vertical_offset_single_wield;
         else
-            display->backpack_and_equipment_vertical_offset = row->secondary_weapon_value;
+            display->backpack_and_equipment_vertical_offset = row->backpack_and_equipment_vertical_offset_no_wield;
         if (update_data->equipment_index != -1)
-            display->backpack_horizontal_offset = row->highlight_value;
+            display->backpack_horizontal_offset = row->equipment_horizontal_size;
         else
             display->backpack_horizontal_offset = 0.0f;
     }
@@ -2786,7 +2786,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
         if (equipment_index != -1)
         {
             unit_datum *equipment = (unit_datum *)object_get_and_verify_type(equipment_index, 0x800);
-            s_equipment_definition *definition = (s_equipment_definition *)tag_get('eqip', equipment->object.definition_index);
+            equipment_definition *definition = (equipment_definition *)tag_get('eqip', equipment->object.definition_index);
             if (definition->equipment_types[7].count != 0)
             {
                 float fraction = equipment_active_fraction(equipment_index);
@@ -2958,9 +2958,9 @@ static __forceinline bool chud_campaign_metagame_enabled()
         && !(g_campaign_metagame_runtime_globals->flags & 0x20);
 }
 
-static __forceinline const s_campaign_metagame_definition *chud_campaign_metagame_definition_get()
+static __forceinline const s_campaign_metagame_globals *chud_campaign_metagame_definition_get()
 {
-    const s_campaign_metagame_definition *definition = 0;
+    const s_campaign_metagame_globals *definition = 0;
     if (global_game_globals && global_game_globals->campaign_metagame_block.count() == 1)
         definition = global_game_globals->campaign_metagame_block.begin();
     return definition;
@@ -2968,7 +2968,7 @@ static __forceinline const s_campaign_metagame_definition *chud_campaign_metagam
 
 static __forceinline void chud_metagame_post_debug_medal(long medal_value)
 {
-    if (campaign_metagame_is_enabled())
+    if (campaign_metagame_enabled())
     {
         c_chud_messaging_manager *manager = &c_chud_manager::x_persistent_user_data->m_messaging_manager;
         long result;
@@ -2990,12 +2990,12 @@ static __forceinline void chud_metagame_post_debug_medal(long medal_value)
 extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_campaign_metagame_interface_state *state_data)
 {
     long player_index = player_index_from_user_index_render(user_index);
-    const s_campaign_metagame_definition *definition = chud_campaign_metagame_definition_get();
+    const s_campaign_metagame_globals *definition = chud_campaign_metagame_definition_get();
     memset(state_data, 0, sizeof(*state_data));
     if (chud_campaign_metagame_enabled() && player_index != -1)
     {
         state_data->active_player_count = 1;
-        if (game_globals->options.game_mode == 1 && definition && definition->style_multipliers.count() == 8)
+        if (game_globals->options.game_mode == 1 && definition && definition->style_block.count() == 8)
         {
             c_chud_data_iterator<player_datum> iterator;
             iterator.begin(player_data);
@@ -3334,13 +3334,13 @@ float c_chud_update_user_data::evaluate_external_input(long external_input_type,
         result = (float)latency;
         break;
     case _chud_external_input_external_value_0:
-        result = (float)chud_get_external_type_value(external_types_6e0[0]);
+        result = (float)map_quality_value_to_shader_value(external_types_6e0[0]);
         break;
     case _chud_external_input_external_value_1:
-        result = (float)chud_get_external_type_value(external_types_6e0[1]);
+        result = (float)map_quality_value_to_shader_value(external_types_6e0[1]);
         break;
     case _chud_external_input_external_value_2:
-        result = (float)chud_get_external_type_value(external_types_6e0[2]);
+        result = (float)map_quality_value_to_shader_value(external_types_6e0[2]);
         break;
     default:
         break;
@@ -3394,8 +3394,8 @@ void c_chud_equipment_effect_manager::noisemaker_zone_make_fake_directional_dama
             s_chud_globals_definition *table = chud_globals;
             if (table)
             {
-                chud_table_row *row = &table->skins[chud_get_active_skin_index(user_index)];
-                if (row->damage_flash_effect.index != -1)
+                s_chud_skin_info *row = &table->skins[chud_get_active_skin_index(user_index)];
+                if (row->jammer_damage_response.index != -1)
                 {
                     real_euler_angles2d angles;
                     {
@@ -3422,13 +3422,13 @@ void c_chud_equipment_effect_manager::noisemaker_zone_make_fake_directional_dama
                         float one = real_constant_pool_one();
                         ((void (*)(long, long, long, s_damage_flash_owner_argument, const real_vector3d *, float, float, long,
                             bool))player_effect_start)(
-                            unit_index, user_index, row->damage_flash_effect.index, owner, &forward, one, one, 1, true);
+                            unit_index, user_index, row->jammer_damage_response.index, owner, &forward, one, one, 1, true);
 #if !defined(_XBOX) || defined(__clang__)
-                        if (row->damage_flash_sound.index != -1 && !campaign_bot_user(user_index))
+                        if (row->jammer_damage_sound.index != -1 && !campaign_bot_user(user_index))
 #else
                         if (row->damage_flash_sound.index != -1)
 #endif
-                            unspatialized_impulse_sound_new(row->damage_flash_sound.index, one);
+                            unspatialized_impulse_sound_new(row->jammer_damage_sound.index, one);
                     }
                 }
             }
@@ -3698,7 +3698,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
     float vertical_radius = screen_height * 0.8f;
     real_vector2d texture_scale;
     chud_screen_set_vector2d(&texture_scale, (float)(screen_width / 128.0), (float)(screen_height / 128.0));
-    float phase = (float)g_cortana_globals->cortana_effect_tick * g_tentacle_config.wave_speed
+    float phase = (float)g_cortana_globals->cortana_effect_tick * g_tentacle_config.k_normal_time_scale
         / (float)game_time_globals->tick_rate;
     chud_screen_set_rectangle2d(&bounds, -horizontal_radius, horizontal_radius, -vertical_radius, vertical_radius);
     real_vector2d wave;
@@ -4068,7 +4068,7 @@ static __forceinline void chud_bit_flag_set(long &flags, long bit, bool value)
 static __forceinline long verified_equipment_remaining_charges(long equipment_index)
 {
     equipment_datum *equipment = OBJECT_GET(equipment_index, equipment_datum, _object_mask_equipment);
-    short charges = ((s_equipment_definition *)tag_get('eqip', equipment->item.object.definition_index))->max_charges;
+    short charges = ((equipment_definition *)tag_get('eqip', equipment->item.object.definition_index))->charges;
     long remaining = -1;
     if (charges != -1)
         remaining = charges - equipment->charges_used;
@@ -4112,7 +4112,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         m_incoming_definition_infos[i].chud_definition_index = -1;
         m_incoming_definition_infos[i].weapon_index = -1;
     }
-    chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
+    s_chud_skin_info *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
     this->player_index = player_index_from_user_index_render(user_index);
     if (this->player_index != -1)
     {
@@ -4174,7 +4174,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         if (equipment_index != -1)
         {
             unit_datum *equipment = OBJECT_GET(equipment_index, unit_datum, _object_mask_unit);
-            long hud_interface_index = ((s_equipment_definition *)tag_get('eqip', equipment->object.definition_index))->hud_interface_index;
+            long hud_interface_index = ((equipment_definition *)tag_get('eqip', equipment->object.definition_index))->chud_index;
             chud_definition_set(&m_incoming_definition_infos[7], hud_interface_index);
         }
         // match: 0x13daa8: qualifying the guard read keeps the parent lookup load in r8 at 0x12e018 after the seat check.
@@ -4329,7 +4329,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
 
     long voice_state;
     long voice_talking;
-    voice_get_player_voice_state((unsigned short)this->player_index, &voice_state, &voice_talking);
+    voice_get_local_player_hud_state((unsigned short)this->player_index, &voice_state, &voice_talking);
     SET_BIT(active_flags[2], 5, voice_state == 0);
     SET_BIT(active_flags[2], 6, voice_state == 1 || voice_state == 2);
     SET_BIT(active_flags[2], 7, voice_state == 3 && voice_talking == 0);
@@ -4648,8 +4648,8 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
 {
     if (!chud_globals)
         return false;
-    chud_table_row *skin = &chud_globals->skins[chud_get_active_skin_index(user_index)];
-    if (skin->entry_count < 1)
+    s_chud_skin_info *skin = &chud_globals->skins[chud_get_active_skin_index(user_index)];
+    if (skin->curvature_infos_count < 1)
         return false;
 
     s_chud_shared_persistent_user_data *persistent_user_data =
@@ -4815,11 +4815,11 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
         g_chud_draw_globals.global_first_person_theta = 0.0f;
     }
 
-    if (skin->curvature_bitmap.index != -1)
+    if (skin->microtexture_reference.index != -1)
     {
         c_rasterizer_texture_ref texture_ref;
         const bitmap_data *bitmap;
-        bitmap_group_get_xenon_hardware_format(skin->curvature_bitmap.index, 0, &texture_ref, &bitmap, 0);
+        bitmap_group_get_xenon_hardware_format(skin->microtexture_reference.index, 0, &texture_ref, &bitmap, 0);
         c_rasterizer_texture_ref sampler_texture_ref = texture_ref;
         rasterizer_set_sampler_texture_reference(1, sampler_texture_ref);
         c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap,
@@ -4833,11 +4833,11 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
         point_tracker->m_position = persistent_user_data->lockable_target_point;
         chud_point_tracker_prepare_for_draw(point_tracker, 1.0f);
     }
-    if (skin->curvature_vertex_bitmap.index != -1)
+    if (skin->noise_texture_reference.index != -1)
     {
         c_rasterizer_texture_ref texture_ref;
         const bitmap_data *bitmap;
-        bitmap_group_get_xenon_hardware_format(skin->curvature_vertex_bitmap.index, 0, &texture_ref, &bitmap, 0);
+        bitmap_group_get_xenon_hardware_format(skin->noise_texture_reference.index, 0, &texture_ref, &bitmap, 0);
         c_rasterizer_texture_ref vertex_texture_ref = texture_ref;
         c_rasterizer_texture_ref vertex_sampler_texture_ref = vertex_texture_ref;
         chud_draw_set_vertex_texture_select(2, &vertex_texture_ref, &vertex_sampler_texture_ref);

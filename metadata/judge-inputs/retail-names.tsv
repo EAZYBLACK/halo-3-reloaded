@@ -4739,7 +4739,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2f25d0	124	exact	-	0x822b7648	124	?object_recycling_system_add_volume_evaluate@@YAXFJ_N@Z	object_recycling_system_add_volume_evaluate	CIL library: CIL module		
 0x2f2650	24	caller	-	0x822b76c8	24	?game_time_get_evaluate@@YAXFJ_N@Z	game_time_get_evaluate	CIL library: CIL module		
 0x2f2668	76	exact	-	0x822b76e0	76	?runtime_platform_on_target_platform_evaluate@@YAXFJ_N@Z	runtime_platform_on_target_platform_evaluate	CIL library: CIL module		
-0x2f26b8	108	caller	-	0x822b7730	172	?saved_film_set_playback_game_speed_evaluate@@YAXFJ_N@Z	saved_film_set_playback_game_speed_evaluate	CIL library: CIL module		
+0x2f26b8	108	caller	-	0x822b7730	172	?saved_film_manager_set_playback_game_speed_evaluate@@YAXFJ_N@Z	saved_film_manager_set_playback_game_speed_evaluate	CIL library: CIL module		
 0x2f2728	112	haiku	-	0x822b7820	280	?main_activate_designer_zone_evaluate@@YAXFJ_N@Z	?main_activate_designer_zone_evaluate@@YAXFJ_N@Z	blamlibxbox 360cache_play	hs_function.obj	
 0x2f2798	300	caller	-	0x822b7938	216	?main_deactivate_designer_zone_evaluate@@YAXFJ_N@Z	main_deactivate_designer_zone_evaluate	CIL library: CIL module		
 0x2f28c8	112	calls+sim	-	0x822b7a10	112	?object_set_always_active_evaluate@@YAXFJ_N@Z	object_set_always_active_evaluate	CIL library: CIL module		
@@ -5165,10 +5165,10 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x330aa0	124	loose	-	0x820cfe80	124	?object_disconnect_from_physics@@YAXJ@Z	object_disconnect_from_physics	objectslibxbox 360cache_release	objects.obj	
 0x330b20	132	loose	-	0x820cff00	132	?object_reconnect_to_physics@@YAXJ@Z	object_reconnect_to_physics	objectslibxbox 360cache_release	objects.obj	
 0x330c08	176	calls+sim	-	0x820d0300	196	?object_get_marker_object@@YAJJ@Z	object_get_marker_object	CIL library: CIL module		
-0x330d88	472	loose	-	0x820d05f8	472	?object_attach_to_marker@@YAXJJJJ@Z	object_attach_to_marker	objectslibxbox 360cache_release	objects.obj	
+0x330d88	472	loose	-	0x820d05f8	472	?object_attach_to_marker_immediate@@YAXJJJJ@Z	object_attach_to_marker_immediate	objectslibxbox 360cache_release	objects.obj	
 0x330f60	272	callee	1/1	0x820d07d0	272	?object_prepare_axis_vectors@@YAXJPATreal_vector3d@@0@Z	object_prepare_axis_vectors	CIL library: CIL module		
 0x331070	292	loose	-	0x820d08e0	292	?object_align_marker_to_matrix@@YAXJPBUobject_marker@@PBUreal_matrix4x3@@@Z	object_align_marker_to_matrix	objectslibxbox 360cache_release	objects.obj	
-0x331260	932	caller	-	0x820d0a08	936	?object_attach_to_node@@YAXJJF@Z	object_attach_to_node	objectslibxbox 360cache_release	objects.obj	
+0x331260	932	caller	-	0x820d0a08	936	?object_attach_to_node_immediate@@YAXJJF@Z	object_attach_to_node_immediate	objectslibxbox 360cache_release	objects.obj	
 0x331608	204	loose	-	0x820d0db0	204	?object_detach_internal@@YAXJ@Z	object_detach_internal	CIL library: CIL module		
 0x3316d8	232	callee	-	0x820d0e80	232	?object_detach_from_node@@YAXJPBUreal_matrix4x3@@@Z	object_detach_from_node	objectslibxbox 360cache_release	objects.obj	
 0x3317c0	380	loose	-	0x820d1030	380	?object_detach_immediate@@YAXJ@Z	object_detach_immediate	objectslibxbox 360cache_release	objects.obj	
@@ -6624,7 +6624,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x3d78f0	316	caller	-	0x8241b620	320	?voice_update_poll_for_local_chat_data@@YAXXZ	voice_update_poll_for_local_chat_data	CIL library: CIL module		
 0x3d7a30	988	caller	-	0x8241b760	952	?voice_interface_update_local_player_voice@@YAXJ@Z	voice_interface_update_local_player_voice	CIL library: CIL module		
 0x3d7e10	224	callee	-	0x8241bb18	228	?voice_interface_update_remote_player_voice@@YAXJ@Z	voice_interface_update_remote_player_voice	CIL library: CIL module		
-0x3d8058	488	callee	-	0x8241bc00	380	?voice_interface_update_voice_lifecycle@@YAXXZ	voice_interface_update_voice_lifecycle	CIL library: CIL module		
+0x3d8058	488	callee	-	0x8241bc00	380	?voice_interface_update_lifecycle@@YAXXZ	voice_interface_update_lifecycle	CIL library: CIL module		
 0x3d8240	380	callee	-	0x8241bd80	376	?voice_interface_add_players_with_membership@@YAXPBVc_network_session_membership@@@Z	voice_interface_add_players_with_membership	CIL library: CIL module		
 0x3d83c0	500	caller	-	0x8241bef8	480	?voice_interface_remove_players_with_membership@@YAXPBVc_network_session_membership@@@Z	voice_interface_remove_players_with_membership	CIL library: CIL module		
 0x3d85b8	232	loose	-	0x8241c0d8	232	?voice_interface_update_players@@YAXPBVc_network_session_membership@@@Z	voice_interface_update_players	CIL library: CIL module		
@@ -6633,7 +6633,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x3d8ad0	144	exact	-	0x8241c610	144	?voice_interface_register_local_player@@YA_NW4e_controller_index@@_N@Z	voice_interface_register_local_player	CIL library: CIL module		
 0x3d8b60	216	exact	1/1	0x8241c6a0	216	?voice_interface_unregister_remote_player@@YA_NJ@Z	voice_interface_unregister_remote_player	CIL library: CIL module		
 0x3d8c38	432	caller	-	0x8241c778	436	?voice_interface_set_player_processing_mode@@YA_NJW4e_voice_processing_mode@@@Z	voice_interface_set_player_processing_mode	CIL library: CIL module		
-0x3d8de8	484	caller	-	0x8241c930	508	?voice_interface_queue_voice_data_for_sending@@YAXW4e_controller_index@@PBEJJW4e_voice_data_type@@@Z	voice_interface_queue_voice_data_for_sending	CIL library: CIL module		
+0x3d8de8	484	caller	-	0x8241c930	508	?network_queue_local_voice_packet_for_sending@@YAXW4e_controller_index@@PBEJJW4e_voice_data_type@@@Z	network_queue_local_voice_packet_for_sending	CIL library: CIL module		
 0x3d8fd0	356	loose	1/1	0x8241cb30	356	?voice_interface_initialize_player_speaker_states@@YAXXZ	voice_interface_initialize_player_speaker_states	CIL library: CIL module		
 0x3d9710	928	caller	-	0x8243b530	552	?update_download@c_http_buffer_downloader@@AAAXXZ	c_http_buffer_downloader::update_download	networkinglibxbox 360cache_release	network_http_buffer_downloader.obj	
 0x3d9d50	152	exact	-	0x82416120	152	?advance_to_next_line@c_online_file_game_api_parser@@AAA_NXZ	c_online_file_game_api_parser::advance_to_next_line	networkinglibxbox 360cache_release	online_files.obj	

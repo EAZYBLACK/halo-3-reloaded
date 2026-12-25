@@ -11,13 +11,13 @@
 
 #include "physics/collision_bsp_cache_types.h"
 
-struct s_havok_runtime_pool_cache
+struct s_havok_shape_cache_globals
 {
-    short buckets[4096];
-    s_havok_runtime_pool_cache_entry entries[512];
-    __declspec(align(16)) char shapes[512][sizeof(c_collision_surface_shape)]; // each slot holds one cached surface shape
-    long count;
-    long next_index;
+    short header_indices[4096];
+    s_havok_shape_cache_header headers[512];
+    __declspec(align(16)) char elements[512][sizeof(c_collision_surface_shape)]; // each slot holds one cached surface shape
+    long allocated_count;
+    long element_allocation_index;
     bool initialized;
 };
 
@@ -44,6 +44,6 @@ typedef char runtime_instance_scale_offset[
     (sizeof(void *) != 4 || ((offsetof(havok_runtime_pool_instance_collision, geometry_shape) +
         offsetof(c_collision_geometry_shape, m_scale) == 0x4c))) ? 1 : -1];
 typedef char runtime_instance_shape_offset[(sizeof(void *) != 4 || ((offsetof(havok_runtime_pool_instance_collision, shape) == 0x50))) ? 1 : -1];
-typedef char runtime_pool_cache_shapes_offset[(offsetof(s_havok_runtime_pool_cache, shapes) == 0x3800) ? 1 : -1];
+typedef char runtime_pool_cache_elements_offset[(offsetof(s_havok_shape_cache_globals, elements) == 0x3800) ? 1 : -1];
 
 #endif

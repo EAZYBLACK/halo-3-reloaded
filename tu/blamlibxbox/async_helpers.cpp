@@ -60,56 +60,56 @@ unsigned long g_last_io_error;
 bool g_utility_drive_mounted;
 }
 
-struct s_async_read_overlapped_task
+struct s_read_position_overlapped_task
 {
-    void *handle;
+    void *file;
     char *buffer;
     unsigned long size;
-    unsigned long position;
-    c_synchronized_long *progress;
+    unsigned long next_offset;
+    c_synchronized_long *bytes_read;
     unsigned long total_bytes_read;
     s_async_read_context context;
     s_simple_read_file_ex_overlapped_result completion;
     bool pending;
 };
 
-struct s_async_helpers_write_buffer_task
+struct s_write_buffer_to_file_task
 {
     char path[256];
     const char *buffer;
-    unsigned long size;
-    long direct;
-    c_synchronized_long *success_out;
-    void *handle;
+    unsigned long buffer_size;
+    long dst_on_utility_drive;
+    c_synchronized_long *success;
+    void *hFile;
 };
 
 typedef c_flags<e_write_position_flags, unsigned long, k_write_position_flags_count> c_write_position_flags;
 
 namespace {
-struct s_async_copy_task
+struct s_copy_position_task
 {
-    void *source,*destination;
-    unsigned long source_position,destination_position;
+    void *src,*dst;
+    unsigned long src_offset,dst_offset;
     char *buffer;
     unsigned long size;
-    c_synchronized_long *progress;
-    unsigned long copied;
+    c_synchronized_long *bytes_copied;
+    unsigned long total_bytes_copied;
     long state;
 };
-struct s_async_file_task
+struct s_read_entire_file_task
 {
     char path[256];
     void *buffer;
     unsigned long buffer_size;
-    volatile unsigned long *file_size_out;
-    c_synchronized_long *success_out;
-    void *handle;
+    volatile unsigned long *file_size_result;
+    c_synchronized_long *success;
+    void *hFile;
     unsigned long file_size;
 };
 }
 
 namespace {
-struct s_async_helpers_simple_callback_task
+struct s_async_simple_callback_task
 {
     e_async_completion (*callback)(s_async_task *, void *, long);
 #ifdef HALO3_64BIT
@@ -120,11 +120,11 @@ struct s_async_helpers_simple_callback_task
     short data_size;
 };
 
-struct s_async_helpers_set_size_task
+struct s_set_file_size_task
 {
-    void *handle;
+    void *file;
     long size;
-    c_synchronized_long *success_out;
+    c_synchronized_long *success;
 };
 }
 
@@ -141,52 +141,52 @@ struct s_async_helpers_write_header_task
 }
 
 namespace {
-struct s_async_helpers_write_file_task
+struct s_async_nuke_file_task
 {
-    void *handle;
-    unsigned long count;
-    const void *buffer;
-    unsigned char *result;
+    void *file_handle;
+    unsigned long header_size;
+    const void *header_data;
+    unsigned char *out_success;
 };
 }
 
 namespace {
-struct s_async_copy_file_task
+struct s_copy_file_task
 {
     long state;
-    void *source;
-    void *destination;
-    unsigned long file_size;
-    unsigned long count;
-    unsigned long copied;
-    char *buffer;
-    unsigned long buffer_size;
-    bool flush;
-    c_synchronized_long *done;
+    void *source_file;
+    void *dest_file;
+    unsigned long source_file_size;
+    unsigned long bytes_read;
+    unsigned long bytes_written;
+    char *copy_buffer;
+    unsigned long copy_buffer_size;
+    bool destination_on_utility_drive;
+    c_synchronized_long *success;
 };
 }
 
 namespace {
-struct s_async_read_position_task
+struct s_read_position_task
 {
-    void *handle;
+    void *file;
     char *buffer;
     unsigned long size;
-    unsigned long position;
-    c_synchronized_long *progress;
-    unsigned long read;
+    unsigned long offset;
+    c_synchronized_long *bytes_read;
+    unsigned long total_bytes_read;
 };
 }
 
 namespace {
 struct s_async_write_position_task
 {
-    void *handle;
-    char *source;
-    unsigned long source_size;
-    unsigned long position;
+    void *file;
+    char *buffer;
+    unsigned long size;
+    unsigned long offset;
     c_synchronized_long *bytes_written;
-    unsigned long written;
+    unsigned long total_bytes_written;
     unsigned long flags;
 };
 }
@@ -286,7 +286,7 @@ extern "C" int shell_flush_utility_drive_callback(void)
 
 e_async_completion async_simple_callback_task_callback(s_async_task *in_task)
 {
-    s_async_helpers_simple_callback_task *callback_task = (s_async_helpers_simple_callback_task *)in_task;
+    s_async_simple_callback_task *callback_task = (s_async_simple_callback_task *)in_task;
     return callback_task->callback(in_task, callback_task->data, callback_task->data_size);
 }
 
@@ -330,29 +330,29 @@ extern "C" int async_validify_file_callback(s_async_helpers_write_header_task *i
 }
 
 
-extern "C" long async_nuke_file_callback(s_async_helpers_write_file_task *in_task)
+extern "C" long async_nuke_file_callback(s_async_nuke_file_task *in_task)
 {
     bool done = false;
     bool ready = false;
-    if (async_helpers_handle_valid(in_task->handle))
+    if (async_helpers_handle_valid(in_task->file_handle))
     {
         FILE_END_OF_FILE_INFO end_of_file;
         end_of_file.EndOfFile.QuadPart = 0;
-        if (SetFileInformationByHandle(in_task->handle, FileEndOfFileInfo, &end_of_file, sizeof(end_of_file)) != 0)
+        if (SetFileInformationByHandle(in_task->file_handle, FileEndOfFileInfo, &end_of_file, sizeof(end_of_file)) != 0)
             ready = true;
     }
     if (ready)
     {
-        if (async_helpers_seek(in_task->handle, 0) == -1)
+        if (async_helpers_seek(in_task->file_handle, 0) == -1)
         {
             async_helpers_report_io_error(false);
         }
         else
         {
             unsigned long bytes_written;
-            bool written = WriteFile(in_task->handle, in_task->buffer, in_task->count, &bytes_written, 0) != 0;
+            bool written = WriteFile(in_task->file_handle, in_task->header_data, in_task->header_size, &bytes_written, 0) != 0;
             async_helpers_report_io_error(written);
-            if (written && bytes_written == in_task->count)
+            if (written && bytes_written == in_task->header_size)
             {
                 if (g_utility_drive_mounted != 0)
                     XFlushUtilityDrive();
@@ -360,7 +360,7 @@ extern "C" long async_nuke_file_callback(s_async_helpers_write_file_task *in_tas
             }
         }
     }
-    *in_task->result = done;
+    *in_task->out_success = done;
     return 1;
 }
 
@@ -368,31 +368,31 @@ extern "C" long async_nuke_file_callback(s_async_helpers_write_file_task *in_tas
 // @address 0x1fdf68 async_copy_file_callback
 extern "C" e_async_completion async_copy_file_callback(s_async_task *in_task)
 {
-    s_async_copy_file_task *task = (s_async_copy_file_task *)in_task;
+    s_copy_file_task *task = (s_copy_file_task *)in_task;
     bool failed = false;
     bool finished = false;
     switch (task->state)
     {
     case 0:
         task->state = 1;
-        task->file_size = GetFileSize(task->source, 0);
-        failed = async_helpers_seek(task->source, 0) != 0;
+        task->source_file_size = GetFileSize(task->source_file, 0);
+        failed = async_helpers_seek(task->source_file, 0) != 0;
         break;
     case 1:
         task->state = 2;
-        failed = async_helpers_seek(task->destination, 0) != 0;
+        failed = async_helpers_seek(task->dest_file, 0) != 0;
         break;
     case 2:
-        failed = ReadFile(task->source, task->buffer, task->buffer_size, &task->count, 0) == 0;
+        failed = ReadFile(task->source_file, task->copy_buffer, task->copy_buffer_size, &task->bytes_read, 0) == 0;
         task->state = 3;
         break;
     case 3:
     {
         unsigned long written;
-        failed = WriteFile(task->destination, task->buffer, task->count, &written, 0) == 0;
-        task->copied += written;
+        failed = WriteFile(task->dest_file, task->copy_buffer, task->bytes_read, &written, 0) == 0;
+        task->bytes_written += written;
         task->state = 2;
-        if (task->count < task->buffer_size)
+        if (task->bytes_read < task->copy_buffer_size)
             task->state = 4;
         break;
     }
@@ -406,16 +406,16 @@ extern "C" e_async_completion async_copy_file_callback(s_async_task *in_task)
     if (failed)
     {
         GetLastError();
-        task->done->set(0);
+        task->success->set(0);
         finished = true;
     }
     if (finished)
     {
-        CloseHandle(task->source);
-        CloseHandle(task->destination);
-        if (task->flush && g_utility_drive_mounted != 0)
+        CloseHandle(task->source_file);
+        CloseHandle(task->dest_file);
+        if (task->destination_on_utility_drive && g_utility_drive_mounted != 0)
             XFlushUtilityDrive();
-        task->done->set(!failed);
+        task->success->set(!failed);
     }
     return finished ? _async_completion_done : _async_completion_retry;
 }
@@ -477,32 +477,32 @@ void c_async_double_buffer::initialize_internal()
 
 e_async_completion async_read_position_callback(s_async_task *in_task)
 {
-    s_async_read_position_task *read_task = (s_async_read_position_task *)in_task;
+    s_read_position_task *read_task = (s_read_position_task *)in_task;
     unsigned long transfer_limit = 0x20000;
-    unsigned long transfer_size = read_task->size - read_task->read > transfer_limit ? transfer_limit : read_task->size - read_task->read;
+    unsigned long transfer_size = read_task->size - read_task->total_bytes_read > transfer_limit ? transfer_limit : read_task->size - read_task->total_bytes_read;
     unsigned long bytes_read = 0;
-    unsigned long position = async_helpers_seek(read_task->handle, read_task->position);
+    unsigned long position = async_helpers_seek(read_task->file, read_task->offset);
     if (position == -1)
     {
         async_helpers_report_io_error(false);
     }
     else
     {
-        char *buffer = read_task->buffer + read_task->read;
-        async_helpers_report_io_error(ReadFile(read_task->handle, buffer, transfer_size, &bytes_read, 0) != 0);
-        read_task->read += bytes_read;
-        read_task->position += bytes_read;
-        if (read_task->progress)
-            read_task->progress->set(read_task->read);
+        char *buffer = read_task->buffer + read_task->total_bytes_read;
+        async_helpers_report_io_error(ReadFile(read_task->file, buffer, transfer_size, &bytes_read, 0) != 0);
+        read_task->total_bytes_read += bytes_read;
+        read_task->offset += bytes_read;
+        if (read_task->bytes_read)
+            read_task->bytes_read->set(read_task->total_bytes_read);
     }
-    return (e_async_completion)(read_task->size == read_task->read || bytes_read < transfer_size);
+    return (e_async_completion)(read_task->size == read_task->total_bytes_read || bytes_read < transfer_size);
 }
 
 
 // @address 0x1ff6c8 async_read_position_overlapped_callback
 extern "C" e_async_completion async_read_position_overlapped_callback(s_async_task *in_task)
 {
-    s_async_read_overlapped_task *read_task = (s_async_read_overlapped_task *)in_task;
+    s_read_position_overlapped_task *read_task = (s_read_position_overlapped_task *)in_task;
     e_async_completion result = _async_completion_done;
     char *buffer = read_task->buffer + read_task->total_bytes_read;
     if (!read_task->pending)
@@ -512,12 +512,12 @@ extern "C" e_async_completion async_read_position_overlapped_callback(s_async_ta
             transfer_size = 0x20000UL;
         s_async_read_context *context = &read_task->context;
         s_simple_read_file_ex_overlapped_result *completion = &read_task->completion;
-        context->offset = read_task->position;
+        context->offset = read_task->next_offset;
         context->completion = completion;
         context->offset_high = 0;
         completion->bytes_requested = transfer_size;
         completion->done.set(0);
-        bool success = ReadFileEx(read_task->handle, buffer, transfer_size, (OVERLAPPED *)context,
+        bool success = ReadFileEx(read_task->file, buffer, transfer_size, (OVERLAPPED *)context,
             (LPOVERLAPPED_COMPLETION_ROUTINE)simple_read_file_ex_completion_routine) != 0;
         async_helpers_report_io_error(success);
         if (success)
@@ -536,9 +536,9 @@ extern "C" e_async_completion async_read_position_overlapped_callback(s_async_ta
         if (completed && !read_task->completion.error_code)
         {
                 read_task->total_bytes_read += read_task->completion.bytes_transferred;
-                read_task->position += read_task->completion.bytes_transferred;
-                if (read_task->progress)
-                    read_task->progress->set(read_task->total_bytes_read);
+                read_task->next_offset += read_task->completion.bytes_transferred;
+                if (read_task->bytes_read)
+                    read_task->bytes_read->set(read_task->total_bytes_read);
                 if (read_task->total_bytes_read == read_task->size ||
                     read_task->completion.bytes_requested != read_task->completion.bytes_transferred)
                     return _async_completion_done;
@@ -560,105 +560,105 @@ e_async_completion async_write_position_callback(s_async_task *in_task)
     e_async_completion result = _async_completion_retry;
     unsigned long bytes_written = (unsigned long)-1;
     long high = 0;
-    if (SetFilePointer(write_task->handle, write_task->position, &high, 0) == -1)
+    if (SetFilePointer(write_task->file, write_task->offset, &high, 0) == -1)
     {
         g_last_io_error = GetLastError();
         result = _async_completion_done;
     }
     else
     {
-        unsigned long remaining = write_task->source_size - write_task->written;
+        unsigned long remaining = write_task->size - write_task->total_bytes_written;
         unsigned long transfer_size = remaining <= 0x20000 ? remaining : 0x20000;
-        char *source = write_task->source + write_task->written;
-        if (WriteFile(write_task->handle, source, transfer_size, &bytes_written, 0) == 0)
+        char *source = write_task->buffer + write_task->total_bytes_written;
+        if (WriteFile(write_task->file, source, transfer_size, &bytes_written, 0) == 0)
             g_last_io_error = GetLastError();
-        write_task->written += bytes_written;
+        write_task->total_bytes_written += bytes_written;
         in_task->write_position.offset += bytes_written;
-        if (write_task->source_size == write_task->written || bytes_written < transfer_size)
+        if (write_task->size == write_task->total_bytes_written || bytes_written < transfer_size)
         {
             if (write_task->bytes_written)
-                write_task->bytes_written->set(write_task->written);
+                write_task->bytes_written->set(write_task->total_bytes_written);
             result = _async_completion_done;
         }
     }
     if (result == _async_completion_done && (write_task->flags & 1))
-        FlushFileBuffers(write_task->handle);
+        FlushFileBuffers(write_task->file);
     return result;
 }
 
 // @address 0x1ff988 async_copy_position_callback
-extern "C" long async_copy_position_callback(s_async_copy_task *in_task){
+extern "C" long async_copy_position_callback(s_copy_position_task *in_task){
  long complete=0;
- s_async_copy_task *copy=in_task;
+ s_copy_position_task *copy=in_task;
  unsigned long transfer_limit=0x20000;
- unsigned long transfer_size=copy->size-copy->copied>transfer_limit?transfer_limit:copy->size-copy->copied;
+ unsigned long transfer_size=copy->size-copy->total_bytes_copied>transfer_limit?transfer_limit:copy->size-copy->total_bytes_copied;
  if(copy->state==0){
   unsigned long bytes_read=0;
-  unsigned long position=async_helpers_seek(copy->source,copy->source_position);
+  unsigned long position=async_helpers_seek(copy->src,copy->src_offset);
   async_helpers_report_io_error(position!=-1);
   if(position!=-1){
-   int success=ReadFile(copy->source,copy->buffer+copy->copied,transfer_size,&bytes_read,0);
+   int success=ReadFile(copy->src,copy->buffer+copy->total_bytes_copied,transfer_size,&bytes_read,0);
    async_helpers_report_io_error(success && transfer_size==bytes_read);
    bytes_read=success?bytes_read:0;
-   copy->source_position+=bytes_read;
+   copy->src_offset+=bytes_read;
   }
   if(bytes_read<transfer_size)complete=1;
   copy->state=1;
  }else{
   unsigned long bytes_written=0;
-  unsigned long position=async_helpers_seek(copy->destination,copy->destination_position);
+  unsigned long position=async_helpers_seek(copy->dst,copy->dst_offset);
   async_helpers_report_io_error(position!=-1);
   if(position!=-1){
-   int success=WriteFile(copy->destination,copy->buffer+copy->copied,transfer_size,&bytes_written,0);
+   int success=WriteFile(copy->dst,copy->buffer+copy->total_bytes_copied,transfer_size,&bytes_written,0);
    async_helpers_report_io_error(success && transfer_size==bytes_written);
    bytes_written=success?bytes_written:0;
-   copy->copied+=bytes_written;
-   copy->destination_position+=bytes_written;
+   copy->total_bytes_copied+=bytes_written;
+   copy->dst_offset+=bytes_written;
   }
-  if(copy->size==copy->copied || bytes_written<transfer_size)complete=1;
+  if(copy->size==copy->total_bytes_copied || bytes_written<transfer_size)complete=1;
   copy->state=0;
  }
- if(copy->progress)copy->progress->set(copy->copied);
+ if(copy->bytes_copied)copy->bytes_copied->set(copy->total_bytes_copied);
  return complete;
 }
 
 e_async_completion set_file_size_callback(s_async_task *in_task)
 {
-    s_async_helpers_set_size_task *set_size = (s_async_helpers_set_size_task *)in_task;
-    bool success = -1 != async_helpers_seek(set_size->handle, set_size->size);
+    s_set_file_size_task *set_size = (s_set_file_size_task *)in_task;
+    bool success = -1 != async_helpers_seek(set_size->file, set_size->size);
     async_helpers_report_io_error(success);
     if (success)
     {
-        success = SetEndOfFile(set_size->handle) != 0;
+        success = SetEndOfFile(set_size->file) != 0;
         async_helpers_report_io_error(success);
     }
-    if (set_size->success_out)
-        *set_size->success_out = success;
+    if (set_size->success)
+        *set_size->success = success;
     return _async_completion_done;
 }
 
 
 // @address 0x1ffcd8 read_entire_file_callback
-extern "C" int read_entire_file_callback(s_async_file_task *in_task) {
+extern "C" int read_entire_file_callback(s_read_entire_file_task *in_task) {
     bool complete = false;
     bool success = true;
-    if (in_task->handle == (void *)-1) {
-        in_task->handle = CreateFileA(in_task->path, 0x80000000, 1, 0, 3, 128, 0);
-        success = in_task->handle != 0 && in_task->handle != (void *)-1;
+    if (in_task->hFile == (void *)-1) {
+        in_task->hFile = CreateFileA(in_task->path, 0x80000000, 1, 0, 3, 128, 0);
+        success = in_task->hFile != 0 && in_task->hFile != (void *)-1;
     } else if (in_task->file_size == -1) {
-        in_task->file_size = GetFileSize(in_task->handle, 0);
+        in_task->file_size = GetFileSize(in_task->hFile, 0);
         success = -1 != in_task->file_size;
-        if (success && in_task->file_size_out) *in_task->file_size_out = in_task->file_size;
+        if (success && in_task->file_size_result) *in_task->file_size_result = in_task->file_size;
     } else {
         unsigned long size = in_task->file_size > in_task->buffer_size ? in_task->buffer_size : in_task->file_size;
         unsigned long bytes_read;
-        int read_success = async_helpers_read_file(in_task->handle, in_task->buffer, size, &bytes_read);
+        int read_success = async_helpers_read_file(in_task->hFile, in_task->buffer, size, &bytes_read);
         success = read_success && bytes_read == size;
         complete = true;
     }
     if (!success || complete) {
-        if (in_task->handle != (void *)-1) CloseHandle(in_task->handle);
-        if (in_task->success_out) *in_task->success_out = success;
+        if (in_task->hFile != (void *)-1) CloseHandle(in_task->hFile);
+        if (in_task->success) *in_task->success = success;
     }
     int result = complete || !success ? 1 : 0;
     return result;
@@ -667,33 +667,33 @@ extern "C" int read_entire_file_callback(s_async_file_task *in_task) {
 // one step of an async write of a buffer to a file: open, write (the last block padded to 4096), close.
 extern "C" int write_buffer_to_file_callback(s_async_task *in_task)
 {
-    s_async_helpers_write_buffer_task *task = (s_async_helpers_write_buffer_task *)in_task;
+    s_write_buffer_to_file_task *task = (s_write_buffer_to_file_task *)in_task;
     bool complete = false;
     bool success = true;
-    if (task->handle == (void *)-1)
+    if (task->hFile == (void *)-1)
     {
-        task->handle = CreateFileA(task->path, 0x40000000, 0, 0, 2, 128, 0);
-        success = task->handle != (void *)-1;
+        task->hFile = CreateFileA(task->path, 0x40000000, 0, 0, 2, 128, 0);
+        success = task->hFile != (void *)-1;
     }
     else
     {
-        if (task->size > 0)
+        if (task->buffer_size > 0)
         {
             unsigned long bytes_written;
-            unsigned long aligned_size = task->size & ~4095;
-            if (task->direct && aligned_size == task->size)
+            unsigned long aligned_size = task->buffer_size & ~4095;
+            if (task->dst_on_utility_drive && aligned_size == task->buffer_size)
             {
-                success = WriteFile(task->handle, task->buffer, task->size, &bytes_written, 0) && bytes_written == task->size;
+                success = WriteFile(task->hFile, task->buffer, task->buffer_size, &bytes_written, 0) && bytes_written == task->buffer_size;
             }
             else
             {
-                if (aligned_size == 0 || (WriteFile(task->handle, task->buffer, aligned_size, &bytes_written, 0) && bytes_written == aligned_size))
+                if (aligned_size == 0 || (WriteFile(task->hFile, task->buffer, aligned_size, &bytes_written, 0) && bytes_written == aligned_size))
                 {
                     char last_block[4096];
-                    unsigned long remainder = task->size - aligned_size;
+                    unsigned long remainder = task->buffer_size - aligned_size;
                     memcpy(last_block, task->buffer + aligned_size, remainder);
                     memset(last_block + remainder, 0, 4096 - remainder);
-                    success = WriteFile(task->handle, last_block, 4096, &bytes_written, 0) && bytes_written == 4096;
+                    success = WriteFile(task->hFile, last_block, 4096, &bytes_written, 0) && bytes_written == 4096;
                 }
             }
         }
@@ -701,14 +701,14 @@ extern "C" int write_buffer_to_file_callback(s_async_task *in_task)
     }
     if (!success || complete)
     {
-        if (task->handle != (void *)-1)
+        if (task->hFile != (void *)-1)
         {
-            CloseHandle(task->handle);
+            CloseHandle(task->hFile);
             if (file_is_cache_path(task->path) && g_utility_drive_mounted)
                 XFlushUtilityDrive();
         }
-        if (task->success_out)
-            *task->success_out = success;
+        if (task->success)
+            *task->success = success;
     }
     long result = (!complete && success) ? 0 : 1;
     return result;
@@ -823,8 +823,8 @@ extern "C" long async_read_position(void *handle, void *buffer, long size, unsig
         (c_synchronized_long *)done, 1);
 }
 
-// @address 0x1fda98 async_read_header
-extern "C" long async_read_header(void *handle, void *buffer, long size, unsigned long offset, long category, long priority,
+// @address 0x1fda98 async_read_position_overlapped
+extern "C" long async_read_position_overlapped(void *handle, void *buffer, long size, unsigned long offset, long category, long priority,
     c_synchronized_long *progress, c_synchronized_long *done)
 {
     s_async_fixed_write_task task;

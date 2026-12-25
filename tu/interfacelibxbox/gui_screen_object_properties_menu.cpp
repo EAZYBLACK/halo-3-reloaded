@@ -18,7 +18,7 @@
 // @address 0x1e1f10 ?get_variant_object_datum@c_map_variant@@QBA_NJPAUs_variant_object_datum@@@Z
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
 // @address 0x49c238 ?user_interface_free@@YAXPBX@Z
-// @address 0x4f5f38 object_properties_find_category
+// @address 0x4f5f38 find_name_in_palette_by_object_definition_index
 // @address 0x4f61b0 ?update@c_sandbox_object_properties_screen_widget@@UAAXK@Z
 // @address 0x4f6928 ?get_element@c_gui_property_value_datasource@@UAA_NJPAXJ@Z
 // @address 0x4f6970 ?get_text_value@c_gui_property_value_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
@@ -199,7 +199,7 @@ void c_sandbox_object_properties_screen_widget::post_initialize()
     }
 }
 
-extern "C" long object_properties_find_category(s_tag_block *block, long definition_index)
+extern "C" long find_name_in_palette_by_object_definition_index(s_tag_block *block, long definition_index)
 {
     for (short i = 0; i < block->count; ++i)
     {
@@ -284,7 +284,7 @@ bool c_gui_property_value_datasource::initialize(long name)
         {
             for (short i = 0; i < properties->property_values.count(); ++i)
             {
-                const s_object_property_definition *property = &properties->property_values[i];
+                const s_sandbox_property_allowed_values_block *property = &properties->property_values[i];
                 if (property->property_name == m_property)
                 {
                     if (property->allowed_values.count() == 2)
@@ -556,13 +556,13 @@ bool c_sandbox_object_properties_screen_widget::handle_controller_input_message(
                 long category = 0;
                 if (global_scenario)
                 {
-                    category = object_properties_find_category(&global_scenario->map_variant_vehicle_palette, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_weapon_palette, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_equipment_palette, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_scenery_palette, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_teleporter_palette, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_spawn_objects_palette, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_goal_palette, definition_index);
+                    category = find_name_in_palette_by_object_definition_index(&global_scenario->map_variant_vehicle_palette, definition_index);
+                    if (!category) category = find_name_in_palette_by_object_definition_index(&global_scenario->map_variant_weapon_palette, definition_index);
+                    if (!category) category = find_name_in_palette_by_object_definition_index(&global_scenario->map_variant_equipment_palette, definition_index);
+                    if (!category) category = find_name_in_palette_by_object_definition_index(&global_scenario->map_variant_scenery_palette, definition_index);
+                    if (!category) category = find_name_in_palette_by_object_definition_index(&global_scenario->map_variant_teleporter_palette, definition_index);
+                    if (!category) category = find_name_in_palette_by_object_definition_index(&global_scenario->map_variant_spawn_objects_palette, definition_index);
+                    if (!category) category = find_name_in_palette_by_object_definition_index(&global_scenario->map_variant_goal_palette, definition_index);
                 }
                 c_load_budget_screen_message *load = new (memory) c_load_budget_screen_message(
                     message->m_controller, window, budget_index, m_name, category, secondary);

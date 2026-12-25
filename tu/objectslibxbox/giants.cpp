@@ -69,9 +69,9 @@ enum e_foot_tracking_state;
 struct s_giant_foot_tracking_member
 {
     long foot_marker_name;
-    real_bounds foot_ik_range;
-    long ankle_marker;
-    real_bounds ankle_ik_range;
+    real_bounds foot_range;
+    long ankle_marker_name;
+    real_bounds ankle_range;
     short default_setting;
 };
 
@@ -149,17 +149,17 @@ private:
 
 
 
-static __forceinline bool giants_physics_flag_test(const s_giant_datum *giant, long bit)
+static __forceinline bool giants_physics_flag_test(const giant_datum *giant, long bit)
 {
     return ((giant->object.physics_flags >> bit) & 1) != 0;
 }
 
-static __forceinline bool giants_unit_flag_test(const s_giant_datum *giant, long bit)
+static __forceinline bool giants_unit_flag_test(const giant_datum *giant, long bit)
 {
     return ((giant->unit.unit_flags >> bit) & 1) != 0;
 }
 
-static __forceinline bool giants_control_flag_test(const s_giant_datum *giant, long bit)
+static __forceinline bool giants_control_flag_test(const giant_datum *giant, long bit)
 {
     return ((giant->unit.control_flags >> bit) & 1) != 0;
 }
@@ -169,8 +169,8 @@ static __forceinline bool giants_control_flag_test(const s_giant_datum *giant, l
 extern "C" float giant_buckling_magnitude_get(long giant_index)
 {
     float result = 0.0f;
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
-    if ((unsigned char)giant_waiting_to_buckle_or_buckling(giant_index) != 0 && !flag_test(giant->giant_flags, 2L))
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    if ((unsigned char)giant_waiting_to_buckle_or_buckling(giant_index) != 0 && !flag_test(giant->flags, 2L))
     {
         const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
         result = animation->get_mixing_board_slider(6)->get_value().export_real();
@@ -183,7 +183,7 @@ void giant_place(long giant_index, s_scenario_giant *scenario_giant)
 {
     unit_place(giant_index, &scenario_giant->unit);
     giant_setup_foot_tracking_data(giant_index);
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 1 << 13);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 1 << 13);
     short policy;
     switch (scenario_giant->pathfinding_policy)
     {
@@ -208,14 +208,14 @@ void giant_place(long giant_index, s_scenario_giant *scenario_giant)
 // 0x35e0e0: the giant's construction: motor program set, identity matrix copied, foot tracking set up, center found
 bool giant_new(long giant_index, struct object_placement_data *placement, bool *out_of_memory)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     c_motor_program_state *state = (c_motor_program_state *)((char *)giant + giant->unit.motor_state.offset);
     state->set_program(giant_index, _motor_program_giant_scarab);
     giant->weapon_timeout = 0;
     giant->buckling_target = k_real_math_identity_matrix_storage;
     giant_setup_foot_tracking_data(giant_index);
     object_get_center_of_mass(giant_index, &giant->pathfinding_point);
-    giant->pathfinding_time = -1;
+    giant->last_pathfinding_attempt_time = -1;
     giant->pathfinding_structure_index = -1;
     giant->pathfinding_surface_index = -1;
     giant->pathfinding_object_index = -1;
@@ -229,14 +229,14 @@ static const float k_giant_active_interpolation_time = 1.0f;
 // @address 0x374080 ?giant_update@@YA_NJ@Z
 bool giant_update(long giant_index)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     do
     {
         if (*(long *)((char *)giant + giant->unit.motor_state.offset) != 11)
         {
-            if (flag_test(giant->giant_flags, 5L))
+            if (flag_test(giant->flags, 5L))
             {
-                unsigned long *giant_flags = &giant->giant_flags;
+                unsigned long *giant_flags = &giant->flags;
                 *giant_flags &= ~32UL;
                 object_start_interpolation(giant_index, giant->custom_animation_recovery_time);
             }
@@ -251,14 +251,14 @@ bool giant_update(long giant_index)
                 if (havok_component_index != -1)
                     havok_component_update_phantoms(objects_havok_component_get(havok_component_index), (bool)((giant->object.physics_flags >> 12) & 1));
             }
-            s_giant_datum *object = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+            giant_datum *object = OBJECT_GET(giant_index, giant_datum, 0x2000);
             if (giants_control_flag_test(object, 0))
             {
                 if (!giants_unit_flag_test(object, 22))
                 {
-                    unsigned long *object_flags = &object->giant_flags;
+                    unsigned long *object_flags = &object->flags;
                     *object_flags |= 1;
-                    object->giant_flags |= 4;
+                    object->flags |= 4;
                     unsigned long *object_unit_flags = &object->unit.unit_flags;
                     *object_unit_flags |= 0x400000;
                     break;
@@ -268,9 +268,9 @@ bool giant_update(long giant_index)
             }
             if ((bool)(_rotl(object->unit.unit_flags, 10) & 1))
             {
-                unsigned long *object_flags = &object->giant_flags;
+                unsigned long *object_flags = &object->flags;
                 *object_flags &= ~1UL;
-                object->giant_flags |= 4;
+                object->flags |= 4;
                 unsigned long *object_unit_flags = &object->unit.unit_flags;
                 *object_unit_flags &= ~0x400000UL;
             }
@@ -278,11 +278,11 @@ bool giant_update(long giant_index)
         else
         {
             giant->custom_animation_recovery_time = k_giant_active_interpolation_time;
-            if (!flag_test(giant->giant_flags, 5L))
+            if (!flag_test(giant->flags, 5L))
             {
-                unsigned long *giant_flags = &giant->giant_flags;
+                unsigned long *giant_flags = &giant->flags;
                 *giant_flags |= 16;
-                giant->giant_flags |= 32;
+                giant->flags |= 32;
             }
         }
     } while (false);
@@ -318,7 +318,7 @@ extern "C" bool giant_compute_function_value(long giant_index, long function_nam
     }
     else
     {
-        s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+        giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
         signed char index = giant->unit.current_weapon_index;
         if (index != -1)
         {
@@ -332,7 +332,7 @@ extern "C" bool giant_compute_function_value(long giant_index, long function_nam
 
 void giant_clear_foot_tracking_data(long giant_index)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
 
     for (long foot_index = 0; foot_index < 4; foot_index++)
     {
@@ -352,7 +352,7 @@ void giant_clear_foot_tracking_data(long giant_index)
 
 void giant_setup_foot_tracking_data(long giant_index)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
     const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get('jmad', animation->m_graph_tag_index);
 
@@ -372,7 +372,7 @@ void giant_setup_foot_tracking_data(long giant_index)
 // @address 0x3747f8 giant_update_elevation
 extern "C" void giant_update_elevation(long giant_index, float adjustment_scale)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     float elevation = giant->object.relative_position.z;
     long count = 0;
     float elevation_delta = 0.0f;
@@ -405,7 +405,7 @@ extern "C" void giant_update_elevation(long giant_index, float adjustment_scale)
     {
         elevation_delta += k_giant_elevation_delta_bias;
         float average_delta = elevation_delta / (float)count;
-        const s_giant_definition *definition = (const s_giant_definition *)tag_get('gint', giant->object.definition_index);
+        const giant_definition *definition = (const giant_definition *)tag_get('gint', giant->object.definition_index);
         giant->object.relative_position.z += average_delta * definition->elevation_change_rate * adjustment_scale;
     }
 }
@@ -415,7 +415,7 @@ class c_model_animation;
 // @address 0x374928 ?giant_update_foot_tracking@@YAXJ@Z
 void giant_update_foot_tracking(long giant_index)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     const c_animation_manager *manager = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
     for (long foot_index = 0; foot_index < giant->foot_count; foot_index++)
     {
@@ -460,8 +460,8 @@ bool giant_find_ground_point(long giant_index, union real_point3d const *foot_po
     union real_vector3d *test_vector_out, union real_point3d *ground_point_out)
 {
     bool result = false;
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
-    const s_giant_definition *definition = (const s_giant_definition *)tag_get('gint', giant->object.definition_index);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    const giant_definition *definition = (const giant_definition *)tag_get('gint', giant->object.definition_index);
     float height = definition->max_vertical_reach * 2.0f;
     real_point3d start;
     start.x = foot_point->x;
@@ -499,19 +499,19 @@ static __forceinline short giants_game_difficulty_level_get(void)
 // @address 0x375828 giant_set_buckle_desire
 extern "C" void giant_set_buckle_desire(long object_index)
 {
-    s_giant_datum *giant = OBJECT_GET(object_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(object_index, giant_datum, 0x2000);
     bool active = (unsigned char)giant_waiting_to_buckle_or_buckling(object_index) && giant->buckling_type == 0;
     if (!active)
     {
-        unsigned long *flags = &giant->giant_flags;
+        unsigned long *flags = &giant->flags;
         *flags |= 1;
-        giant->giant_flags &= ~4UL;
+        giant->flags &= ~4UL;
         return;
     }
-    const s_giant_definition *definition = (const s_giant_definition *)tag_get(0, giant->object.definition_index);
+    const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x375828: tag definition is non-null, folding the variant check below
     __assume(definition != 0);
-    const giant_buckle_parameters *variant = &definition->variants[giant->buckling_type];
+    const giant_buckle_parameters *variant = &definition->buckle_settings[giant->buckling_type];
     if (!variant)
         return;
     if (giant->buckling_state == k_giant_buckle_state_buckled)
@@ -525,7 +525,7 @@ extern "C" void giant_set_buckle_desire(long object_index)
         c_mixing_board_slider *slider = animation->get_mixing_board_slider(6);
         giant->buckling_slider_start = slider->get_value().export_real();
         giant->buckling_state = k_giant_buckle_state_descending;
-        float *velocity = &giant->buckle_acceleration;
+        float *velocity = &giant->buckling_slider_acceleration;
         *velocity = 0.0f;
         bool settled = (float)fabs(variant->buckle_gravity_scale) >= k_real_epsilon;
         if (!settled)
@@ -538,9 +538,9 @@ extern "C" void giant_set_buckle_desire(long object_index)
 // @address 0x375a78 giant_waiting_to_buckle_or_buckling
 extern "C" long giant_waiting_to_buckle_or_buckling(long giant_index)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     // match: 0x375a78: volatile read preserves memory access order
-    long flag = static_cast<volatile unsigned long &>(giant->giant_flags) & 1;
+    long flag = static_cast<volatile unsigned long &>(giant->flags) & 1;
     long value = giant_get_variant_animation_state(giant_index);
     const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
     return (animation->m_goal_settings.state == value) ? 1 : flag;
@@ -564,18 +564,18 @@ void giant_animation_setup_mixing_board(c_animation_manager *animation_manager)
 // 0x35fcb0: the giant's node orientation, blended from identity by its mixing board slider and multiplied in
 void giant_preprocess_node_orientations(long giant_index, const c_static_flags<255> *node_mask, long node_orientation_count, real_orientation *node_orientations)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
-    if (*(long *)((char *)giant + giant->unit.motor_state.offset) != 11 && flag_test(giant->giant_flags, 1L))
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    if (*(long *)((char *)giant + giant->unit.motor_state.offset) != 11 && flag_test(giant->flags, 1L))
     {
         const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
         if (animation->m_goal_settings.state == giant_get_variant_animation_state(giant_index) &&
-            giant->node_index >= 0 && giant->node_index < node_orientation_count &&
-            (!node_mask || node_mask->test(giant->node_index)))
+            giant->buckle_rotation_node_index >= 0 && giant->buckle_rotation_node_index < node_orientation_count &&
+            (!node_mask || node_mask->test(giant->buckle_rotation_node_index)))
         {
             real_quaternion rotation;
-            quaternions_interpolate(&k_real_math_identity_orientation_storage.rotation, &giant->rotation,
+            quaternions_interpolate(&k_real_math_identity_orientation_storage.rotation, &giant->buckle_rotation,
                 animation->get_mixing_board_slider(6)->get_value().export_real(), &rotation);
-            quaternions_multiply(&node_orientations[giant->node_index].rotation, &rotation, &node_orientations[giant->node_index].rotation);
+            quaternions_multiply(&node_orientations[giant->buckle_rotation_node_index].rotation, &rotation, &node_orientations[giant->buckle_rotation_node_index].rotation);
         }
     }
 }
@@ -589,7 +589,7 @@ float compute_score_of_buckle_angles(const s_buckling_workspace *__restrict work
     real_matrix4x3 rotation;
     matrix4x3_rotation_from_angles(&rotation, 0.0f, pitch_radians, roll_radians);
     real_matrix4x3 world;
-    matrix4x3_compute_product(max_depth_matrix, &rotation, &world);
+    matrix4x3_multiply(max_depth_matrix, &rotation, &world);
     real_vector3d normal = world.up;
     real_point3d origin = max_depth_matrix->position;
     if (normal.k > 0.0f)
@@ -629,11 +629,11 @@ float compute_score_of_buckle_angles(const s_buckling_workspace *__restrict work
 extern "C" long giant_get_variant_animation_state(long giant_index)
 {
     long value = 845;
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
-    const s_giant_definition *definition = (const s_giant_definition *)tag_get(0, giant->object.definition_index);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x376ae8: tag definition is non-null, folding the variant check below
     __assume(definition != 0);
-    const giant_buckle_parameters *variant = &definition->variants[giant->buckling_type];
+    const giant_buckle_parameters *variant = &definition->buckle_settings[giant->buckling_type];
     if (variant && variant->buckle_animation != -1)
         value = variant->buckle_animation;
     return value;
@@ -665,7 +665,7 @@ static __forceinline float giants_buckling_distance_squared2d(const real_point3d
 void setup_buckling_globals(long giant_index, long x_step_count, long y_step_count, const real_matrix4x3 *world_center_matrix,
     float x_min, float y_min, float x_stride, float y_stride)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     giant->buckling_map.width = (short)x_step_count;
     giant->buckling_map.height = (short)y_step_count;
     memcpy(&giant->bottom_center, world_center_matrix, sizeof(real_matrix4x3));
@@ -717,9 +717,9 @@ struct render_model_definition;
 // @address 0x3754b0 ?giant_adjust_node_matrices@@YAXJJPAUreal_matrix4x3@@@Z
 void giant_adjust_node_matrices(long giant_index, long node_matrices_count, real_matrix4x3 *node_matrices)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
-    const s_giant_definition *definition = (const s_giant_definition *)tag_get(0, giant->object.definition_index);
-    float ik_scale = definition->ik_scale > 0.0f ? definition->ik_scale : 1.0f;
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
+    float ik_scale = definition->ankle_ik_scale > 0.0f ? definition->ankle_ik_scale : 1.0f;
     ik_scale = MIN(ik_scale, 1.0f);
     if (*(long *)((char *)giant + giant->unit.motor_state.offset) != 11)
     {
@@ -755,9 +755,9 @@ void giant_adjust_node_matrices(long giant_index, long node_matrices_count, real
                             float range = fabsf(maximum_length - minimum_length);
                             minimum_length += range * 0.25f;
                             maximum_length -= range * 0.2f;
-                            if (member->ankle_marker != -1)
+                            if (member->ankle_marker_name != -1)
                             {
-                                if (internal_object_get_markers_by_string_id(giant_index, member->ankle_marker, &ankle_marker, 1, false))
+                                if (internal_object_get_markers_by_string_id(giant_index, member->ankle_marker_name, &ankle_marker, 1, false))
                                 {
                                     real_vector3d direction;
                                     vector_from_points3d(&foot->target_point, &ankle_marker.matrix.position, &direction);
@@ -766,7 +766,7 @@ void giant_adjust_node_matrices(long giant_index, long node_matrices_count, real
                                     length = PIN(length, minimum_length, maximum_length);
                                     real_point3d ankle_point;
                                     point_from_line3d(&foot->target_point, &direction, length, &ankle_point);
-                                    giant_ik_foot_chain(giant_index, &ankle_point, foot->target_scale *elevation_ratio, member->ankle_marker, -100.0f,
+                                    giant_ik_foot_chain(giant_index, &ankle_point, foot->target_scale *elevation_ratio, member->ankle_marker_name, -100.0f,
                                         100.0f, node_matrices_count, node_matrices);
                                 }
                             }
@@ -795,7 +795,7 @@ bool giant_ik_foot_chain(long giant_index, real_point3d *world_target_point, flo
     long node_matrices_count, real_matrix4x3 *node_matrices)
 {
     bool result = false;
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     const s_model_definition *model = (const s_model_definition *)tag_get(0, 
         ((const _object_definition *)global_tag_instances[datum_index_to_absolute_index(giant->object.definition_index)].definition)->model.index);
     const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get(0, 
@@ -847,14 +847,14 @@ bool giant_ik_foot_chain(long giant_index, real_point3d *world_target_point, flo
             real_matrix4x3 inverse_basis;
             matrix4x3_inverse(&joint_matrix, &inverse_basis);
             real_matrix4x3 root_offset;
-            matrix4x3_compute_product(&inverse_root, &node_matrices[root_index], &root_offset);
+            matrix4x3_multiply(&inverse_root, &node_matrices[root_index], &root_offset);
             real_matrix4x3 joint_offset;
-            matrix4x3_compute_product(&inverse_basis, &node_matrices[joint_index], &joint_offset);
+            matrix4x3_multiply(&inverse_basis, &node_matrices[joint_index], &joint_offset);
             matrix4x3_inverse_kinematics_adjust_matrices_new(&target_matrix, &root_matrix, &joint_matrix, &end_matrix);
-            matrix4x3_compute_product(&root_matrix, &root_offset, &node_matrices[root_index]);
-            matrix4x3_compute_product(&joint_matrix, &joint_offset, &node_matrices[joint_index]);
+            matrix4x3_multiply(&root_matrix, &root_offset, &node_matrices[root_index]);
+            matrix4x3_multiply(&joint_matrix, &joint_offset, &node_matrices[joint_index]);
             real_matrix4x3 delta_matrix;
-            matrix4x3_compute_product(&node_matrices[joint_index], &inverse_joint, &delta_matrix);
+            matrix4x3_multiply(&node_matrices[joint_index], &inverse_joint, &delta_matrix);
             real_matrix4x3 delta_basis;
             memcpy(&delta_basis, &delta_matrix, sizeof(delta_basis));
             matrix4x3_from_point_and_nonaxial_vectors(&delta_matrix, &delta_basis.position, &delta_basis.forward, &delta_basis.up);
@@ -901,7 +901,7 @@ bool giant_solve_future_marker_position(long giant_index, long marker_name, long
     object_marker marker;
     if (internal_object_get_markers_by_string_id(giant_index, marker_name, &marker, 1, false))
     {
-        s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+        giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
         memcpy(marker_matrix_out, &marker.matrix, sizeof(*marker_matrix_out));
         const c_animation_channel *channel = (const c_animation_channel *)((const char *)giant + giant->object.animation.offset);
         if (channel->valid())
@@ -919,7 +919,7 @@ bool giant_solve_future_marker_position(long giant_index, long marker_name, long
                 {
                 const render_model_definition *render_model = (const render_model_definition *)tag_get(0, model->render_model_index);
                 real_orientation *orientations = s_giant_orientations;
-                object_initialize_node_orientations((s_objects_element_array *)render_model, render_model->nodes.count, (char (*)[32])orientations);
+                model_get_node_orientations((s_objects_element_array *)render_model, render_model->nodes.count, (char (*)[32])orientations);
                 channel->apply_weighted_node_orientations_at_playback_ratio(
                     render_model, ratio, 1.0f, 0, render_model->nodes.count, orientations, 0, giant_index);
                 real_matrix4x3 world;
@@ -953,16 +953,16 @@ bool giant_solve_future_marker_position(long giant_index, long marker_name, long
                 real_matrix4x3 local;
                 matrix4x3_from_orientation(&local, &orientations[marker.node_index]);
                 real_matrix4x3 combined;
-                matrix4x3_compute_product(&local, &marker.node_matrix, &combined);
+                matrix4x3_multiply(&local, &marker.node_matrix, &combined);
                 const render_model_node *node = (const render_model_node *)render_model->nodes.address + marker.node_index;
                 while (node->parent_node_index != -1)
                 {
                     real_matrix4x3 parent_matrix;
                     giants_matrix_from_orientation(&parent_matrix, &orientations[node->parent_node_index]);
-                    matrix4x3_compute_product(&parent_matrix, &combined, &combined);
+                    matrix4x3_multiply(&parent_matrix, &combined, &combined);
                     node = (const render_model_node *)render_model->nodes.address + node->parent_node_index;
                 }
-                matrix4x3_compute_product(&world, &combined, &combined);
+                matrix4x3_multiply(&world, &combined, &combined);
                 memcpy(marker_matrix_out, &combined, sizeof(*marker_matrix_out));
                 result = true;
                 }
@@ -980,20 +980,20 @@ bool giant_solve_future_marker_position(long giant_index, long marker_name, long
 // @address 0x3761c8 ?giant_setup_buckling_parameters@@YAXJ@Z
 void giant_setup_buckling_parameters(long giant_index)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     const c_animation_manager *animation_manager = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
-    const s_giant_definition *definition = (const s_giant_definition *)tag_get(0, giant->object.definition_index);
+    const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x3761c8: tag definition is non-null, folding the variant check below
     __assume(definition != 0);
-    const giant_buckle_parameters *variant = &definition->variants[giant->buckling_type];
+    const giant_buckle_parameters *variant = &definition->buckle_settings[giant->buckling_type];
     if (!variant || animation_manager->m_goal_settings.state != variant->buckle_animation)
         return;
 
     giant->buckling_depth = 1.0f;
-    unsigned long *giant_flags = &giant->giant_flags;
+    unsigned long *giant_flags = &giant->flags;
     *giant_flags &= ~2UL;
-    giant->node_index = -1;
-    giant->rotation = *global_identity_quaternion;
+    giant->buckle_rotation_node_index = -1;
+    giant->buckle_rotation = *global_identity_quaternion;
     object_get_world_matrix(giant_index, &giant->buckling_target);
     if (variant->forward_scan_step <= 0 || variant->side_scan_step <= 0)
         return;
@@ -1056,12 +1056,12 @@ void giant_setup_buckling_parameters(long giant_index)
     real_matrix4x3 relative;
     real_matrix4x3 rotation_matrix;
     matrix4x3_inverse(&max_depth_matrix, &matrix);
-    matrix4x3_compute_product(&matrix, node_matrix, &relative);
-    matrix4x3_compute_product(&best_matrix, &relative, &matrix);
+    matrix4x3_multiply(&matrix, node_matrix, &relative);
+    matrix4x3_multiply(&best_matrix, &relative, &matrix);
     matrix4x3_inverse(node_matrix, &relative);
-    matrix4x3_compute_product(&relative, &matrix, &rotation_matrix);
-    matrix3x3_rotation_to_quaternion(&rotation_matrix.rotation, &giant->rotation);
-    giant->node_index = node_index;
+    matrix4x3_multiply(&relative, &matrix, &rotation_matrix);
+    matrix3x3_rotation_to_quaternion(&rotation_matrix.rotation, &giant->buckle_rotation);
+    giant->buckle_rotation_node_index = node_index;
     *giant_flags |= 2UL;
     memcpy(&giant->buckling_target, &best_matrix, sizeof(real_matrix4x3));
 
@@ -1069,7 +1069,7 @@ void giant_setup_buckling_parameters(long giant_index)
     float depth = max_depth_matrix.position.z - center_z;
     giant->buckling_slider_start = 0.0f;
     giant->buckling_depth = 0.0f;
-    giant->buckle_acceleration = giants_motion_epsilon;
+    giant->buckling_slider_acceleration = giants_motion_epsilon;
     if (fabs(depth) < giants_motion_epsilon)
         return;
 
@@ -1079,8 +1079,8 @@ void giant_setup_buckling_parameters(long giant_index)
     float marker_offset = marker.matrix.position.z - center_z;
     giant->buckling_slider_start = PIN(marker_offset / depth, 0.0f, 1.0f);
     float speed = global_gravity_get() * variant->buckle_gravity_scale;
-    giant->buckle_acceleration = speed / (float)fabs(depth);
-    giant->buckle_acceleration = MAX(giant->buckle_acceleration, giants_motion_epsilon);
+    giant->buckling_slider_acceleration = speed / (float)fabs(depth);
+    giant->buckling_slider_acceleration = MAX(giant->buckling_slider_acceleration, giants_motion_epsilon);
 }
 struct s_location;
 
@@ -1131,8 +1131,8 @@ static __forceinline void giants_read_state_motion_offsets(const c_animation_man
 // @address 0x376690 ?giant_handle_motor_update@@YA_NJ_N@Z
 bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevation_control)
 {
-    object_datum *object = (object_datum *)OBJECT_GET(giant_index, s_giant_datum, 0x2000);
-    c_animation_manager *motion = (c_animation_manager *)((char *)object + ((s_giant_datum *)object)->object.animation.offset);
+    object_datum *object = (object_datum *)OBJECT_GET(giant_index, giant_datum, 0x2000);
+    c_animation_manager *motion = (c_animation_manager *)((char *)object + ((giant_datum *)object)->object.animation.offset);
     c_animation_manager *manager = (c_animation_manager *)motion;
     bool result = false;
     if (manager->current_state_contains_motion_data()
@@ -1164,7 +1164,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
         result = true;
     }
     havok_object_halt_keyframed_rigid_bodies(giant_index);
-    if (flag_test(((s_giant_datum *)object)->giant_flags, 4L))
+    if (flag_test(((giant_datum *)object)->flags, 4L))
         object_disconnect_from_physics(giant_index);
     object_compute_node_matrices(giant_index);
     if (allow_giant_ik_and_elevation_control)
@@ -1174,15 +1174,15 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
         giant_adjust_node_matrices(giant_index, node_count, node_matrices);
     }
     bool reconnected = false;
-    if (flag_test(((s_giant_datum *)object)->giant_flags, 4L))
+    if (flag_test(((giant_datum *)object)->flags, 4L))
     {
         object_reconnect_to_physics(giant_index);
         reconnected = true;
     }
-    s_giant_datum *giant = (s_giant_datum *)object;
-    unsigned long *flags = &giant->giant_flags;
+    giant_datum *giant = (giant_datum *)object;
+    unsigned long *flags = &giant->flags;
     *flags &= ~0x10UL;
-    if (flag_test(giant->giant_flags, 6L))
+    if (flag_test(giant->flags, 6L))
     {
         giant->static_physics_timer = (unsigned char)MIN(giant->static_physics_timer + 1, 254);
         float rebuild_time = (float)TLS_GAME_TIME_GLOBALS->tick_rate * 0.7f + 0.5f;
@@ -1193,7 +1193,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
             havok_object_rebuild(giant_index, 0);
             if (object_early_mover_local_space_index(giant_index) != -1)
             {
-                long child_index = ((object_datum *)OBJECT_GET(giant_index, s_giant_datum, 0x2000))->first_child_object_index;
+                long child_index = ((object_datum *)OBJECT_GET(giant_index, giant_datum, 0x2000))->first_child_object_index;
                 while (child_index != -1)
                 {
                     object_datum *child = object_get(child_index);
@@ -1218,13 +1218,13 @@ void giant_find_pathfinding_location(
     // match: 0x376c48: pointer __restrict qualifier prevents alias reload
     long giant_index, short *, long *, c_sector_ref *__restrict sector_ref, real_point3d *pathfinding_point_ref, long *pathfinding_object_index_ref, unsigned long *pathfinding_bsp_reference_ref)
 {
-    s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     bool result = false;
     long game_time = TLS_GAME_TIME_GLOBALS->time;
-    if (game_time > giant->pathfinding_time)
+    if (game_time > giant->last_pathfinding_attempt_time)
     {
         collision_result collision;
-        giant->pathfinding_time = game_time;
+        giant->last_pathfinding_attempt_time = game_time;
         real_point3d start;
         object_get_origin(giant_index, &start);
         point_from_line3d(&start, global_up3d, 0.4f, &start);

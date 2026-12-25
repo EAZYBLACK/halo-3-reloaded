@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "math/function_definitions.h"
 
-struct light_color_parameters {
+struct light_function {
     long input_string_id;
     long range_string_id;
     char spare_before_function[8];
@@ -18,8 +18,8 @@ struct light_definition {
     float near_width;
     float height_scale;
     float field_of_view;
-    light_color_parameters color;
-    light_color_parameters intensity;
+    light_function color;
+    light_function intensity;
     char spare_before_gel_index[108-96];
     long gel_index;
     float light_distance_diffusion;

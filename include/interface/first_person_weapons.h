@@ -36,7 +36,7 @@ struct s_owner;
 extern "C" void first_person_weapons_deallocate(s_owner *self);
 void first_person_weapon_start_interpolation(long user_index, long weapon_slot, float interpolation_time);
 extern "C" void first_person_weapon_clear_animations(long user_index, long weapon_slot);
-extern "C" bool first_person_weapon_is_deterministic_animation(long animation_name);
+extern "C" bool first_person_weapon_state_makes_weapon_busy(long animation_name);
 extern "C" bool first_person_custom_animation_running_on_unit(long unit_index);
 void first_person_primary_animation_event_callback(const s_animation_event_data *event_data, long user_param);
 extern "C" bool first_person_setup_custom_animation_on_unit(long unit_index, long animation_graph_index, long animation_name_id, unsigned char put_away_weapon);

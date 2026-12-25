@@ -49,10 +49,10 @@ static __forceinline void set_vertex_shader_constant_xyzw(unsigned long start_re
 }
 
 namespace {
-static __forceinline s_mesh_node_map *model_skinning_get_node_map(const s_tag_block *block, long index)
+static __forceinline s_per_mesh_node_map *model_skinning_get_node_map(const s_tag_block *block, long index)
 {
-    const long &offset = index * (long)sizeof(s_mesh_node_map);
-    return (s_mesh_node_map *)((char *)block->address + offset);
+    const long &offset = index * (long)sizeof(s_per_mesh_node_map);
+    return (s_per_mesh_node_map *)((char *)block->address + offset);
 }
 }
 long render_model_get_skinning_matrix_count(long render_model_index, long level_of_detail, const unsigned char *region_mesh_indices) {
@@ -66,8 +66,8 @@ long render_model_get_skinning_matrix_count(long render_model_index, long level_
         for (long region_index = 0; region_index < render_model->regions.count; ++region_index) {
             if (region_mesh_indices[region_index] != 255) {
                 long mesh_index = region_mesh_indices[region_index];
-                const s_mesh_node_map *mesh_node_map = &((s_mesh_node_map *)render_model->render_geometry.per_mesh_node_map.address)[mesh_index];
-                matrix_count += mesh_node_map->node_count;
+                const s_per_mesh_node_map *mesh_node_map = &((s_per_mesh_node_map *)render_model->render_geometry.per_mesh_node_map.address)[mesh_index];
+                matrix_count += mesh_node_map->node_map_count;
             }
         }
     }
@@ -138,11 +138,11 @@ void render_model_build_skinning(long object_index, long render_model_index, con
             s_mesh *mesh = &((s_mesh *)render_model->render_geometry.meshes.address)[mesh_index];
             if (render_model->render_geometry.per_mesh_node_map.count > 0) {
                 const s_tag_block *mesh_node_maps = &render_model->render_geometry.per_mesh_node_map;
-                s_mesh_node_map *node_map = model_skinning_get_node_map(mesh_node_maps, mesh_index);
-                const unsigned char *node_indices = node_map->nodes;
+                s_per_mesh_node_map *node_map = model_skinning_get_node_map(mesh_node_maps, mesh_index);
+                const unsigned char *node_indices = node_map->node_map;
                 skinning->regions[region_index].first_matrix_index = (unsigned short)base_node_matrix_count;
-                skinning->regions[region_index].matrix_count = (unsigned short)node_map->node_count;
-                for (long node_index = 0; node_index < node_map->node_count; node_index++) {
+                skinning->regions[region_index].matrix_count = (unsigned short)node_map->node_map_count;
+                for (long node_index = 0; node_index < node_map->node_map_count; node_index++) {
                     unsigned char matrix_index = node_indices[node_index];
                     memcpy(&skinning->base_node_matrices[base_node_matrix_count], &base_node_matrices[matrix_index], sizeof(s_model_skinning_matrix));
                     base_node_matrix_count++;
@@ -251,7 +251,7 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
                             for (long node_index = 1; node_index < orientation_count; ++node, ++node_index) {
                                 const short &parent_node_index = node->parent_node_index;
                                 if (node_mask.m_storage[node_index >> 5] & (1UL << (node_index & 31)))
-                                    matrix4x3_multiply_by_orientation(&matrices[parent_node_index], &orientations[node_index], &matrices[node_index]);
+                                    matrix4x3_apply_orientation(&matrices[parent_node_index], &orientations[node_index], &matrices[node_index]);
                             }
                             if (TEST_BIT(1 << header->object_type, 0))
                                 unit_animation_apply_eye_tracking(object_index, 0, orientation_count, matrices);

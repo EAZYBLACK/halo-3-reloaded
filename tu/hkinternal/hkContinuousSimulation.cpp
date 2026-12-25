@@ -303,7 +303,7 @@ void phys_continuous_simulation::collide_agent_continuous(phys_pair_agent_entry 
     input.m_quality_info = quality;
     input.m_create_pred_agents = quality->m_use_ccd;
     phys_pair_agent_process(pair_agent_entry, input, output, pair_agent_entry->m_contact_manager);
-    if (havok_get_available_memory() == 0)
+    if (havok_available_memory_get() == 0)
         phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
     if (phys_memory::get_singleton_instance().m_memory_state == phys_memory::MEMORY_STATE_EXHAUSTED)
         return;
@@ -670,7 +670,7 @@ void phys_continuous_simulation::collide_island_narrowphase_ccd(phys_island *toi
             input.m_create_pred_agents = input.m_quality_info->m_use_ccd;
             process_output.reset();
             phys_pair_agent_process(entry, input, process_output, entry->m_contact_manager);
-            if (havok_get_available_memory() == 0)
+            if (havok_available_memory_get() == 0)
                 phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
             if (phys_memory::get_singleton_instance().m_memory_state == phys_memory::MEMORY_STATE_EXHAUSTED)
                 return;
@@ -1045,7 +1045,7 @@ void phys_continuous_simulation::collide_entities_broadphase_ccd(phys_entity **e
         world->lock_island_for_constraints(island);
         world->m_broadphase_dispatcher->remove_handle_pairs(static_cast<phys_typed_broadphase_pair *>(sweep_removed_pairs.m_data),
             sweep_removed_pairs.getSize());
-        unsigned int available_memory = havok_get_available_memory();
+        unsigned int available_memory = havok_available_memory_get();
         if (new_pairs.getSize() * 1024u > available_memory)
         {
             phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
@@ -1131,7 +1131,7 @@ __forceinline void phys_continuous_simulation::collide_island_entities_narrowpha
             input.m_quality_info = input.m_agent_dispatcher->get_collision_quality_info(static_cast<signed char>(entry->m_quality_idx));
             input.m_create_pred_agents = input.m_quality_info->m_use_ccd;
             phys_pair_agent_process(entry, input, process_output, entry->m_contact_manager);
-            if (havok_get_available_memory() == 0)
+            if (havok_available_memory_get() == 0)
                 phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
             if (phys_continuous_simulation_out_of_memory())
             {

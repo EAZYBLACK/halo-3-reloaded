@@ -173,11 +173,11 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
             || datum->impulse[i].class_index >= definition->classes.count())
             continue;
         s_damage_response_class_definition *element = &definition->classes[datum->impulse[i].class_index];
-        s_damage_response_rumble_frequency *tracks = element->rumble;
+        s_damage_response_rumble_frequency_definition *tracks = element->rumble;
         float *accumulator = &position.x;
         for (long j = 0; j < 2; j++) {
             if (tracks[j].time_period_in_seconds > scale) {
-                accumulator[j] += tracks[j].function.evaluate_legacy(
+                accumulator[j] += tracks[j].rumble_function.evaluate_legacy(
                                       PIN(scale / tracks[j].time_period_in_seconds,
                                                  0.0f, 1.0f),
                                       1.0f)
@@ -446,7 +446,7 @@ void rumble_update(float elapsed_seconds)
 {
     float *scales = 0;
     unsigned char updated[4] = {};
-    if (!g_shell_application_paused && !simulation_is_pending_start() && !game_is_playback()) {
+    if (!g_shell_application_paused && !simulation_starting_up() && !game_is_playback()) {
         long user = 0; if (user >= 0) for (; user < 4; ++user) {
             player_rumble_datum *datum = player_rumble_get(user);
             rumble_data output = rumble_calculate(datum);

@@ -247,7 +247,7 @@ short path_add_step(obstacle_path *path, const real_point3d *point, c_sector_ref
     obstacle_node *step = path_obstacle_avoidance_get_step(path, path->step_count);
     path->step_count = result + 1;
     step->point = *point;
-    step->sector = sector_ref;
+    step->sector_ref = sector_ref;
     step->direction = direction;
     step->distance = distance;
     step->obstacle_index = obstacle_index;
@@ -522,10 +522,10 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     case 7:
     {
         _machine_datum *machine = (_machine_datum *)object;
-        s_machine_definition *machine_definition = (s_machine_definition *)tag_get('mach', object->definition_index);
-        if (!(machine_definition->flags & 1))
+        machine_definition *machine_tag = (machine_definition *)tag_get('mach', object->definition_index);
+        if (!(machine_tag->flags & 1))
             return false;
-        if ((machine_definition->flags & 2) && machine_definition->type == 0) {
+        if ((machine_tag->flags & 2) && machine_tag->type == 0) {
             if (machine->position == 1.0f) {
                 door_open = true;
             }
@@ -542,8 +542,8 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         break;
     case 3:
     {
-        s_equipment_definition *equipment_definition = (s_equipment_definition *)tag_get('eqip', object->definition_index);
-        if (!(equipment_definition->flags & 1))
+        equipment_definition *equipment_tag = (equipment_definition *)tag_get('eqip', object->definition_index);
+        if (!(equipment_tag->flags & 1))
             return false;
         break;
     }
@@ -786,13 +786,13 @@ short path_add_turning_point_step(obstacle_path *path, short step_index, const r
         {
             path_obstacle_avoidance_inverse_project_point3d(&step->point, path->projection_axis, path->projection_sign, &projected_point);
             inverse_project_vector3d(&direction, path->projection_axis, path->projection_sign, &projected_vector);
-            pathfinding_test_vector(&projected_point, step->sector, g_sector_none, &projected_vector, length, 0, &collision);
+            pathfinding_test_vector(&projected_point, step->sector_ref, g_sector_none, &projected_vector, length, 0, &collision);
             project_point3d(&collision.point, path->projection_axis, path->projection_sign, &collision.point);
             if (!collision.collision)
             {
                 pathfinding_test_pill2d_result pill;
                 if (!pathfinding_test_pill2d(path->ignore_broken_surfaces, path->obstacles, -1, path->projection_axis, path->projection_sign, &projected_point,
-                        step->sector, g_sector_none, &projected_vector, path->radius, length, true, false, path->ignore_optional, 0, &pill))
+                        step->sector_ref, g_sector_none, &projected_vector, path->radius, length, true, false, path->ignore_optional, 0, &pill))
                 {
                     if (path_add_step(path, &collision.point, collision.sector_ref, -1, flag, true, -1, (step->total_distance - step->distance) + length, step_index) != -1)
                         result++;
@@ -853,7 +853,7 @@ short path_add_steps(obstacle_path *path, short step_index, short seed_disc_inde
             inverse_project_vector3d(&vector, path->projection_axis, path->projection_sign, &vector);
             pathfinding_test_pill2d_result result;
             bool blocked = pathfinding_test_pill2d(path->ignore_broken_surfaces, path->obstacles, disc_index, path->projection_axis, path->projection_sign, &origin,
-                step->sector, g_sector_none, &vector, path->radius, length, false, false, path->ignore_optional, 0,
+                step->sector_ref, g_sector_none, &vector, path->radius, length, false, false, path->ignore_optional, 0,
                 &result);
             if (result.disc_index != -1)
             {
@@ -895,7 +895,7 @@ short path_add_steps(obstacle_path *path, short step_index, short seed_disc_inde
                 real_point3d line_origin;
                 inverse_project_point3d(&step->point, path->projection_axis, path->projection_sign, &line_origin);
                 inverse_project_vector3d(&line_vector, path->projection_axis, path->projection_sign, &line_vector);
-                pathfinding_test_vector(&line_origin, step->sector, g_sector_none, &line_vector, distance, 0, &collision);
+                pathfinding_test_vector(&line_origin, step->sector_ref, g_sector_none, &line_vector, distance, 0, &collision);
                 project_point3d(&collision.point, path->projection_axis, path->projection_sign, &collision.point);
                 added = path_add_step(path, &collision.point, collision.sector_ref, obstacle, side > 0, false, seed_disc_index,
                     (step->total_distance - step->distance) + distance, step_index);
@@ -958,7 +958,7 @@ bool path_iterate(obstacle_path *path, bool final_step)
         real_point3d origin;
         inverse_project_point3d(&step->point, path->projection_axis, path->projection_sign, &origin);
         inverse_project_vector3d(&direction, path->projection_axis, path->projection_sign, &direction);
-        pathfinding_test_pill2d(path->ignore_broken_surfaces, path->obstacles, -1, path->projection_axis, path->projection_sign, &origin, step->sector,
+        pathfinding_test_pill2d(path->ignore_broken_surfaces, path->obstacles, -1, path->projection_axis, path->projection_sign, &origin, step->sector_ref,
             path->goal_sector_ref, &direction, path->radius, step->distance, root_step, final_step, path->ignore_optional, 0,
             &result);
         if (result.link_index == -1 || result.link_index == 0xffff)

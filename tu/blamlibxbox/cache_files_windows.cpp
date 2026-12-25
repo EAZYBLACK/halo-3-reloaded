@@ -1459,7 +1459,7 @@ extern "C" bool cache_file_copy_do_action()
         break;
     case _cache_copy_state_read_dvd_header:
         memset(&cache_file_copy_globals.copy_file_header, 0, sizeof(cache_file_copy_globals.copy_file_header));
-        cache_file_copy_globals.copy_task_id = async_read_header(cache_file_copy_globals.source_file_handle,
+        cache_file_copy_globals.copy_task_id = async_read_position_overlapped(cache_file_copy_globals.source_file_handle,
             &cache_file_copy_globals.copy_file_header, sizeof(cache_file_copy_globals.copy_file_header), 0, 1, priority,
             (c_synchronized_long *)&cache_file_copy_globals.copy_bytes_transferred,
             (c_synchronized_long *)&cache_file_copy_globals.copy_task_is_done, false);

@@ -13,7 +13,7 @@ struct s_infection_bitvector {
     __forceinline void set(long bit,bool value) { if(value) bits |= 1 << bit; else bits &= ~(1 << bit); }
 };
 
-struct game_engine_infection_state
+struct s_infection_globals
 {
     union { unsigned short zombies; s_infection_bitvector zombie_flags; };
     union { unsigned short starting_zombies; s_infection_bitvector original_zombie_flags; };
@@ -28,11 +28,11 @@ struct game_engine_infection_state
 struct game_engine_infection_engine_globals
 {
     char engine_state[0xe18c];
-    game_engine_infection_state infection;
+    s_infection_globals infection;
 };
 
-typedef char infection_state_havens_offset[(offsetof(game_engine_infection_state, safe_havens) == 0xc) ? 1 : -1];
-typedef char infection_state_kills_offset[(offsetof(game_engine_infection_state, infection_kills) == 0x4cc) ? 1 : -1];
+typedef char infection_state_havens_offset[(offsetof(s_infection_globals, safe_havens) == 0xc) ? 1 : -1];
+typedef char infection_state_kills_offset[(offsetof(s_infection_globals, infection_kills) == 0x4cc) ? 1 : -1];
 typedef char infection_globals_state_offset[(offsetof(game_engine_infection_engine_globals, infection) == 0xe18c) ? 1 : -1];
 
 #endif

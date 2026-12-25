@@ -3,7 +3,7 @@
 void export_death_hit(int test,int step,float amount) {
     seen={};
     if (test>=11 && step) {
-        s_falling_damage_definition fallback{{0}};
+        s_game_globals_falling_damage fallback{{0}};
         materials.falling_damage={1,&fallback};
         effect.damage.damage_upper_bound={amount,amount};
         // Case 13 uses the arguments passed by team-change preparation.

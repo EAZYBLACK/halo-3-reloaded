@@ -323,7 +323,7 @@ static __forceinline bool glyph_cache_predict_character(c_font_cache_base *font_
         unsigned long key = -1;
         if (index != -1)
             key = (character.character & 0xffff) | (index << 16);
-        if (rasterizer_text_find_entry(font_cache, key) != -1)
+        if (hardware_cache_find_character(font_cache, key) != -1)
             return true;
         result = font_cache->character_predict(font, character);
     }
@@ -428,8 +428,8 @@ static inline bool rasterizer_text_entry_is_free(const s_hardware_character *ent
     return true;
 }
 
-// @address 0x46bc58 rasterizer_text_find_entry
-int rasterizer_text_find_entry(c_font_cache_base *font_cache, unsigned long key)
+// @address 0x46bc58 hardware_cache_find_character
+int hardware_cache_find_character(c_font_cache_base *font_cache, unsigned long key)
 {
     int result = -1;
     if (hardware_character_cache_globals.initialized)
@@ -494,7 +494,7 @@ extern "C" bool hardware_cache_load_character(c_font_cache_base *font_cache, e_f
         unsigned long key = -1;
         if (font_index != -1)
             key = (character.character & 0xffff) | (font_index << 16);
-        index = rasterizer_text_find_entry(font_cache, key);
+        index = hardware_cache_find_character(font_cache, key);
         if (index == -1)
         {
             unsigned long found_key;
@@ -507,7 +507,7 @@ extern "C" bool hardware_cache_load_character(c_font_cache_base *font_cache, e_f
             if (font_cache->character_load(font, character, blocking, &found_key, &found_data_index, &out_font_character.as_character))
             {
                 if (found_key != key)
-                    index = rasterizer_text_find_entry(font_cache, found_key);
+                    index = hardware_cache_find_character(font_cache, found_key);
                 if (index == -1)
                 {
                     long thread_index = g_registered_thread_index;

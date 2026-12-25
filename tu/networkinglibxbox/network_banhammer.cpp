@@ -137,7 +137,7 @@ struct s_banhammer_ban_entry
     unsigned __int64 start_date;
     unsigned __int64 end_date;
 };
-struct s_banhammer_ban_chunk
+struct s_files_user_banhammer
 {
     long ban_count;
     s_banhammer_ban_entry bans[32];
@@ -162,7 +162,7 @@ struct s_banhammer_message_chunk
 typedef char banhammer_file_entry_size[(sizeof(s_files_user_auto_download_queue_item) == 0x50) ? 1 : -1];
 typedef char banhammer_file_entry_server_id_offset[(offsetof(s_files_user_auto_download_queue_item, server_id) == 0x10) ? 1 : -1];
 typedef char banhammer_file_entry_title_index_offset[(offsetof(s_files_user_auto_download_queue_item, title_index) == 0xc) ? 1 : -1];
-typedef char banhammer_ban_chunk_bans_offset[(offsetof(s_banhammer_ban_chunk, bans) == 8) ? 1 : -1];
+typedef char banhammer_ban_chunk_bans_offset[(offsetof(s_files_user_banhammer, bans) == 8) ? 1 : -1];
 typedef char banhammer_ban_upload_size[(sizeof(s_banhammer_ban_upload) == 0x40) ? 1 : -1];
 typedef char banhammer_ban_upload_flags_offset[(offsetof(s_banhammer_ban_upload, player_flags) == 4) ? 1 : -1];
 
@@ -473,7 +473,7 @@ extern "C" void network_banhammer_update_live_ban(void)
         if (!TEST_BIT(network_banhammer_get_controller_ban_flags(controller_index), 8))
             continue;
 
-        s_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
+        s_network_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
         bool in_online_session = false;
         if (life_cycle->initialized)
         {
@@ -496,7 +496,7 @@ extern "C" void network_banhammer_update_live_ban(void)
             continue;
         }
         c_network_session *session = 0;
-        if (network_life_cycle_try_and_get_squad_session(&session)
+        if (network_life_cycle_in_squad_session(&session)
             && session->established() && session->session_class() != _network_session_class_offline)
         {
             session->m_session_class = _network_session_class_offline;
@@ -706,9 +706,9 @@ static __forceinline unsigned __int64 network_banhammer7_player_xuid_get(
         result = slots.users[user_index].player_data.client.xuid;
     return result;
 }
-// @address 0x3e9270 network_banhammer_get_activity_gamepad_state
+// @address 0x3e9270 build_idle_controller_button_state
 // TU2, guessed name: the triggers as they are, every button frame and millisecond count as 0 or 1, sticks cleared.
-static void network_banhammer_get_activity_gamepad_state(const gamepad_state *gamepad, gamepad_state *state)
+static void build_idle_controller_button_state(const gamepad_state *gamepad, gamepad_state *state)
 {
     memset(state, 0, sizeof(*state));
     state->analog_buttons[0] = gamepad->analog_buttons[0];
@@ -769,7 +769,7 @@ void network_banhammer_update_controllers()
         {
             // TU2: activity compares a digital snapshot (held or not) instead of raw frame and millisecond counts,
             // and both stored states are now updated when they change (TU0 never stored them).
-            network_banhammer_get_activity_gamepad_state(gamepad, &state);
+            build_idle_controller_button_state(gamepad, &state);
             if (memcmp(&controller_data->last_changed_button_input, &state, sizeof(state)) != 0)
             {
                 memcpy(&controller_data->last_changed_button_input, &state, sizeof(state));
@@ -839,7 +839,7 @@ void network_banhammer_update_controllers()
                 long chunk_size = size;
                 if (status != _http_download_status_failed_file_not_found && status == _http_download_status_succeeded)
                 {
-                    s_banhammer_ban_chunk *ban_chunk = (s_banhammer_ban_chunk *)network_blf_buffer_reader_find_chunk(
+                    s_files_user_banhammer *ban_chunk = (s_files_user_banhammer *)network_blf_buffer_reader_find_chunk(
                         chunk_data, chunk_size, 0x66756268, 1, _blf_file_authentication_none, 0);
                     if (ban_chunk != 0)
                     {
@@ -1077,7 +1077,7 @@ void network_banhammer_update_machine(void)
    if (status==4 || status==2) {
     unsigned long ban_flags=0,ban_types=0;
     if (status!=4 && status==2) {
-     s_banhammer_ban_chunk *chunk=(s_banhammer_ban_chunk *)network_blf_buffer_reader_find_chunk(data,size,0x66756268,1,_blf_file_authentication_none,0);
+     s_files_user_banhammer *chunk=(s_files_user_banhammer *)network_blf_buffer_reader_find_chunk(data,size,0x66756268,1,_blf_file_authentication_none,0);
      if (chunk && chunk->ban_count>=0 && (unsigned long)chunk->ban_count<=32) {
       __int64 now=0; _time64(&now);
       for (long i=0;i<chunk->ban_count;++i) {

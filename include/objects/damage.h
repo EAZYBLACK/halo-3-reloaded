@@ -58,7 +58,7 @@ void object_deplete_shield_internal(long object_index, const s_damage_owner *dep
 bool area_effect_damage_test_obstruction(long object_index, const real_point3d *closest_point, const s_damage_data *damage_data);
 
 extern "C" {
-float damage_get_object_scale(int object_index);
+float object_acceleration_scale_get(int object_index);
 bool object_is_vehicle_occupied_by_object_or_player(long object_index, bool players_only, bool include_boarding_units, long damaging_player_index,
     bool *driver_was_enemy, long *enemy_occupant_count);
 // Stored to acceleration-info flags bit 1; no code path tests that bit (only bits 0 and 2 are read).

@@ -52,9 +52,9 @@ struct weapon_trigger {
     unsigned short flags;
     long charging_effect_index;
 };
-struct s_weapon_first_person_emulation
+struct weapon_first_person_emulation
 {
-    long animation_graph_index;
+    long graph_index;
     c_animation_id animation_id;
     float animation_time;
     long state_name;
@@ -97,7 +97,7 @@ struct weapon_datum
     long overheated_effect_index;
     long game_time_last_fired;
     long target_time;
-    s_weapon_first_person_emulation first_person_emulation;
+    weapon_first_person_emulation first_person_emulation;
     long first_person_sound_index;
     long current_sound_state;
 };

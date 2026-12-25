@@ -302,8 +302,8 @@ s_scenario_soft_ceiling *scenario_soft_ceiling_from_name(long name)
   return result;
 }
 
-// @address 0x238b60 scenario_soft_ceilings_is_point_in_triangle
-extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_structure_soft_ceiling_triangle *shape, const real_point3d *point,
+// @address 0x238b60 scenario_soft_ceiling_triangle_vs_sphere_fast_test
+extern "C" bool scenario_soft_ceiling_triangle_vs_sphere_fast_test(const long *count_pointer, const s_structure_soft_ceiling_triangle *shape, const real_point3d *point,
                              // match: 0x238b60: pointer __restrict qualifier prevents alias reload
                              float tolerance, float *__restrict distance)
 {
@@ -426,10 +426,10 @@ extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *positio
         phys_bvh_sphere_vm_query_sphere(code, sphere, &hits);
         for (long hit_index = 0; hit_index < hits.getSize(); ++hit_index) {
           c_soft_ceiling_mopp_key key(hits[hit_index].ID);
-          s_soft_ceiling_group *group = &design->groups[key.group_index()];
+          s_structure_soft_ceiling *group = &design->groups[key.group_index()];
           if (group->type == 0) {
             s_structure_soft_ceiling_triangle *triangle = &group->triangles[key.triangle_index()];
-            if (scenario_soft_ceilings_is_point_in_triangle(
+            if (scenario_soft_ceiling_triangle_vs_sphere_fast_test(
                     &design->plane_count, triangle, position, k_ceiling_search_radius, &plane_distance))
             {
               s_scenario_soft_ceiling *ceiling = scenario_soft_ceiling_from_name(group->name);
@@ -495,11 +495,11 @@ extern "C" void scenario_soft_ceilings_get_features(
         phys_bvh_sphere_vm_query_sphere(code, sphere, &hits);
         for (long hit_index = 0; hit_index < hits.getSize(); ++hit_index) {
           c_soft_ceiling_mopp_key key(hits[hit_index].ID);
-          s_soft_ceiling_group *group = &design->groups[key.group_index()];
+          s_structure_soft_ceiling *group = &design->groups[key.group_index()];
           if (group->type == 0) {
             s_structure_soft_ceiling_triangle *triangle = &group->triangles[key.triangle_index()];
             float distance;
-            if (scenario_soft_ceilings_is_point_in_triangle(&design->plane_count, triangle, position, radius, &distance)) {
+            if (scenario_soft_ceiling_triangle_vs_sphere_fast_test(&design->plane_count, triangle, position, radius, &distance)) {
               s_scenario_soft_ceiling *ceiling = scenario_soft_ceiling_from_name(group->name);
               if (ceiling && (ceiling->flags & 4) == 0)
                 scenario_soft_ceiling_triangle_features_get(features, bsp_index, triangle, position, radius, height, width);
@@ -574,7 +574,7 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *sof
         sphere.m_sphere_center(3) = ceiling_search_radius;
         long last_key_hi = -1;
         long type = -1;
-        s_soft_ceiling_group *group;
+        s_structure_soft_ceiling *group;
         float max_d;
         phys_bvh_sphere_vm_query_sphere(mopp_code, sphere, &hits);
         for (long hit_index = 0; hit_index < hits.getSize(); hit_index++) {

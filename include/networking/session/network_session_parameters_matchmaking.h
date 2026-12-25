@@ -27,7 +27,7 @@ extern "C" bool matchmaking_search_preference_decode_function(c_bitstream *bitst
 extern "C" void matchmaking_progress_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size);
 extern "C" bool matchmaking_progress_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size);
 extern "C" void matchmaking_progress_search_criteria_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size);
-extern "C" void matchmaking_assembly_peer_evict_mask_encode(c_bitstream *stream, const void *data, long size);
+extern "C" void matchmaking_assembly_peer_evict_mask_encode_function(c_bitstream *stream, const void *data, long size);
 extern "C" bool matchmaking_assembly_peer_evict_mask_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size);
 extern "C" void matchmaking_messaging_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size);
 extern "C" bool matchmaking_messaging_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size);

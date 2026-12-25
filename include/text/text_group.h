@@ -24,14 +24,14 @@ struct s_string_reference
 
 // The unic (multilingual unicode string list) tag. Only the per-language runs are used; the strings
 // themselves live in the language packs of the globals tag. The block and data ahead of them are unread here.
-struct s_string_definition
+struct s_multilingual_unicode_string_list_group_header
 {
     s_tag_block string_references;
     s_tag_data text_data;
-    s_string_reference languages[12];
+    s_string_reference language_pack_offsets[12];
 };
 
-typedef char s_string_definition_languages_offset[(sizeof(void *) != 4 || offsetof(s_string_definition, languages) == 0x20) ? 1 : -1];
+typedef char s_string_definition_language_pack_offsets_offset[(sizeof(void *) != 4 || offsetof(s_multilingual_unicode_string_list_group_header, language_pack_offsets) == 0x20) ? 1 : -1];
 
 extern "C" bool string_list_get_normal_string(long tag_index, long string, c_static_wchar_string<256> *buffer);
 extern "C" bool string_list_get_normal_string_by_language(long tag_index, long string, long language, c_static_wchar_string<256> *buffer);

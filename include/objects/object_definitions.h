@@ -7,34 +7,34 @@
 #include "cseries/cseries_wrapped.h"
 #include "objects/multiplayer_object_types.h"
 
-struct s_object_attachment_definition { s_tag_reference type; long marker; short change_color; short pad; long primary_scale; long secondary_scale; };
+struct object_attachment_definition { s_tag_reference type; long marker_name; short change_color_reference; short pad; long primary_scale_function_reference; long secondary_scale_function_reference; };
 
-struct s_object_change_color_initial_permutation {
+struct object_change_color_initial_permutation {
     float weight;                   // +0
-    real_rgb_color color_a;         // +4
-    real_rgb_color color_b;         // +16
+    real_rgb_color color_lower_bound;         // +4
+    real_rgb_color color_upper_bound;         // +16
     long variant_name;                 // +28
 };
 
-struct s_object_change_color_function {
+struct object_change_color_function {
     // TagTool ChangeColorFunction Unused: 4 pad bytes on Original (MCC drops them, size 0x24).
     char function_padding[4];
     unsigned long scale_flags;     // +4
-    real_rgb_color color_a;     // +8
-    real_rgb_color color_b;     // +20
+    real_rgb_color color_lower_bound;     // +8
+    real_rgb_color color_upper_bound;     // +20
     long darken_by;        // +32
     long scaled_by;         // +36
 };
 
-struct s_object_change_color_definition {
+struct object_change_color_definition {
     s_tag_block initial_permutations;
     s_tag_block functions;
 };
-typedef char object_tag_layout_1[(sizeof(s_object_attachment_definition) == 0x20) ? 1 : -1];
-typedef char object_tag_layout_2[(sizeof(s_object_change_color_initial_permutation) == 0x20) ? 1 : -1];
-typedef char object_tag_layout_3[(sizeof(s_object_change_color_function) == 0x28) ? 1 : -1];
-typedef char object_tag_layout_4[(sizeof(s_object_change_color_definition) == 0x18) ? 1 : -1];
-typedef char object_tag_layout_5[(offsetof(s_object_change_color_definition, functions) == 0x0c) ? 1 : -1];
+typedef char object_tag_layout_1[(sizeof(object_attachment_definition) == 0x20) ? 1 : -1];
+typedef char object_tag_layout_2[(sizeof(object_change_color_initial_permutation) == 0x20) ? 1 : -1];
+typedef char object_tag_layout_3[(sizeof(object_change_color_function) == 0x28) ? 1 : -1];
+typedef char object_tag_layout_4[(sizeof(object_change_color_definition) == 0x18) ? 1 : -1];
+typedef char object_tag_layout_5[(offsetof(object_change_color_definition, functions) == 0x0c) ? 1 : -1];
 
 struct _object_definition
 {

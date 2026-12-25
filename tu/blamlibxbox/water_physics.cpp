@@ -742,14 +742,14 @@ bool water_physics_update(long object_index)
                                     {
                                         long property_index = water_physics_object_material_physics_drag_class_get(object_index);
                                         property_index = MIN(property_index, material->drag_block.count() - 1);
-                                        const water_physics_material_properties *properties = property_index >= 0 &&
+                                        const s_material_physics_drag_properties *properties = property_index >= 0 &&
                                                 property_index < material->drag_block.count()
                                             ? &material->drag_block[property_index]
                                             : 0;
                                         if (properties)
                                         {
-                                            float drag_q = properties->drag_q;
-                                            float drag_k = properties->drag_k;
+                                            float drag_q = properties->drag_k;
+                                            float drag_k = properties->drag_q;
                                             float drag_e = properties->drag_e;
                                             float mass = component->get_rigid_body_mass(rigid_body_index);
                                             float speed = zero;

@@ -7,7 +7,7 @@ __declspec(thread) void *g_rasterizer_implicit_geometry_globals;
 // @address 0x8e66f0 g_rasterizer_device
 #include "rasterizer/rasterizer_main_globals.h"
 #include "render/render_objects_globals.h"
-// @address 0x47dea0 implicit_geometry_new_primitive
+// @address 0x47dea0 submit_implicit_object
 // @address 0x47e7a0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 #include <xtl.h>
 #include "memory/tls_globals.h"
@@ -133,7 +133,7 @@ void __tls_set_g_rasterizer_implicit_geometry_data_allocator(void *new_address)
     g_rasterizer_implicit_geometry_globals = new_address;
 }
 
-void *implicit_geometry_new_primitive(int object_index, const void *color, const void *transform)
+void *submit_implicit_object(int object_index, const void *color, const void *transform)
 {
     void *result = 0;
     s_rasterizer_implicit_geometry_globals *globals = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals;

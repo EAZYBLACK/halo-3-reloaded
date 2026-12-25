@@ -20,11 +20,11 @@ struct s_director_globals;
 struct real_matrix4x3;
 #include "effects/effect_data.h"
 // One scripted impulse sound slot (March asserts name the slot scripted_impulse_sound).
-struct s_scripted_impulse_sound
+struct s_game_sound_impulse_datum
 {
-    long definition_index;
+    long sound_definition_index;
     long start_time;
-    long sound_index;
+    long sound_impulse_index;
     union
     {
         long permutation;
@@ -37,12 +37,12 @@ struct s_scripted_impulse_sound
         };
     };
 };
-typedef char scripted_impulse_sound_size[(sizeof(s_scripted_impulse_sound) == 0x10) ? 1 : -1];
+typedef char scripted_impulse_sound_size[(sizeof(s_game_sound_impulse_datum) == 0x10) ? 1 : -1];
 
 enum { k_maximum_scripted_impulse_sounds = 32 };
 
 extern "C" {
-extern __declspec(thread) s_scripted_impulse_sound *g_game_sound_scripted_impulses;
+extern __declspec(thread) s_game_sound_impulse_datum *g_game_sound_scripted_impulses;
 }
 
 #endif

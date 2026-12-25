@@ -31,7 +31,7 @@ extern "C" void managed_session_game_start(long managed_session_index);
 extern "C" void managed_session_game_end(long managed_session_index);
 extern "C" long managed_session_retrieve_security_information(const transport_address *usable_address, long address_platform,
     s_transport_session_description *session_description, s_transport_secure_address *secure_address);
-extern "C" unsigned char managed_session_is_valid_handle(void *handle);
+extern "C" unsigned char managed_session_handle_valid(void *handle);
 extern "C" void managed_session_use_new_host(long managed_session_index);
 extern "C" void remove_from_player_list(s_online_session_player *players, long player_count, const unsigned __int64 *xuids, long xuid_count);
 extern "C" void managed_session_remove_players(long managed_session_index, const unsigned __int64 *xuids, long xuid_count);

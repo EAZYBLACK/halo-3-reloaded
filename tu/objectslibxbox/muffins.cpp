@@ -414,9 +414,9 @@ void muffins_transfer(long object_widget_index, long old_object_index, long new_
                 } else {
                     real_matrix4x3 old_marker_matrix;
                     real_matrix4x3 new_node_inverse;
-                    matrix4x3_compute_product(&old_node_matrices[old_node_index], &piece->fixed_node_to_muffin_matrix, &old_marker_matrix);
+                    matrix4x3_multiply(&old_node_matrices[old_node_index], &piece->fixed_node_to_muffin_matrix, &old_marker_matrix);
                     matrix4x3_inverse(&new_node_matrices[new_marker.node_index], &new_node_inverse);
-                    matrix4x3_compute_product(&new_node_inverse, &old_marker_matrix, &piece->fixed_node_to_muffin_matrix);
+                    matrix4x3_multiply(&new_node_inverse, &old_marker_matrix, &piece->fixed_node_to_muffin_matrix);
                 }
             }
         }

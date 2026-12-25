@@ -150,7 +150,7 @@ bool device_terminal_new(long terminal_index, object_placement_data *placement, 
 extern "C" void terminal_end(long terminal_index)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
-    s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
+    terminal_definition *definition = TAG_GET('term', terminal_definition, terminal->definition_index);
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_terminal_screen);
     if (screen)
         screen->transition_out_with_transition_type(0, _screen_transition_normal);
@@ -158,7 +158,7 @@ extern "C" void terminal_end(long terminal_index)
     player_control_globals->action_test_flags &= ~0x4000000;
     float value_a = scripted_exposure_game_globals->m_exposure_stops;
     render_animate_exposure_full(value_a, value_a, scripted_exposure_game_globals->m_exposure_blend, 0.0f, 0.5f);
-    long sound_index = definition->scripted_sound.index;
+    long sound_index = definition->deactivation_sound.index;
     if (sound_index != -1)
         scripted_sound_new_internal(sound_index, terminal_index, 1.0f, k_scripted_sound_default_decibels, k_scripted_sound_default_decibels, -1, 0);
     director_script_camera(false);
@@ -174,7 +174,7 @@ extern "C" void terminal_end(long terminal_index)
 extern "C" unsigned char terminal_is_unread(int terminal_index)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
-    s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
+    terminal_definition *definition = TAG_GET('term', terminal_definition, terminal->definition_index);
     unsigned char result = true;
     if (((1 << (definition->terminal_number - 1)) & players_globals->terminals_read) != 0)
         result = false;
@@ -257,7 +257,7 @@ static __forceinline bool device_terminals_controller_flag_test(const c_controll
 extern "C" void terminal_mark_as_read(long terminal_index)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
-    s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
+    terminal_definition *definition = TAG_GET('term', terminal_definition, terminal->definition_index);
     short difficulty = game_is_campaign() ? tls_game_globals()->options.campaign_difficulty : 1;
     bool legendary = difficulty >= 3;
     for (e_controller_index controller_index = _controller0; controller_index != k_no_controller;
@@ -346,7 +346,7 @@ bool device_terminal_compute_function_value(long terminal_index, long function_i
 float c_gui_screen_terminal::get_scroll_rate() const
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(m_terminal_index);
-    s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
+    terminal_definition *definition = TAG_GET('term', terminal_definition, terminal->definition_index);
     long index = definition->terminal_number - 1;
     if (index < 0 || index >= 7)
         index = 0;
@@ -464,7 +464,7 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
 {
     short i;
     terminal_difficulty_setting *display;
-    s_terminal_definition *definition;
+    terminal_definition *definition;
     short difficulty;
     c_gui_widget *child;
     short icon_flags;
@@ -476,10 +476,10 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     if (terminal->m_state == 3)
         return;
     display = 0;
-    definition = TAG_GET('term', s_terminal_definition, ((_terminal_datum *)object_get(terminal->m_terminal_index))->definition_index);
+    definition = TAG_GET('term', terminal_definition, ((_terminal_datum *)object_get(terminal->m_terminal_index))->definition_index);
     difficulty = game_is_campaign() ? tls_game_globals()->options.campaign_difficulty : 1;
     if (difficulty >= 0 && difficulty < 4)
-        display = &definition->displays[difficulty];
+        display = &definition->settings[difficulty];
     terminal->m_state = 3;
     terminal->m_screen_index = 0;
     terminal->m_state_timer = 0;
@@ -591,7 +591,7 @@ bool device_terminal_update(long terminal_index)
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     long old_state = terminal->state;
     long new_state = old_state;
-    s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
+    terminal_definition *definition = TAG_GET('term', terminal_definition, terminal->definition_index);
     float half_tick = k_real_half;
     switch (old_state)
     {
@@ -615,7 +615,7 @@ bool device_terminal_update(long terminal_index)
         }
         break;
     case 2:
-        if (terminal->state_timer > 5 && device_terminals_update_flag_test((long)g_player_control_globals_deterministic->action_test_flags, 26))
+        if (terminal->state_timer > 5 && device_terminals_update_flag_test((long)g_player_control_globals_deterministic->deterministic_action_test_flags, 26))
         {
             terminal_end(terminal_index);
             new_state = 0;
@@ -699,10 +699,10 @@ bool device_terminal_update(long terminal_index)
                 terminal->screen_state_timer > device_terminals_update_seconds_to_ticks_round(device_terminals_reading_delay_seconds, half_tick))
             {
                 new_screen_state = 3;
-                if (definition->reading_sound.index != -1)
+                if (definition->error_sound.index != -1)
                 {
                     device_terminals_play_reading_sound(
-                        definition->reading_sound.index, terminal_index, *(const real_decibel *)&device_terminals_zero_decibels);
+                        definition->error_sound.index, terminal_index, *(const real_decibel *)&device_terminals_zero_decibels);
                 }
             }
             terminal->activation_error_and_frame_color_values.j = 0.0f;

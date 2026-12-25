@@ -19,7 +19,7 @@
 
 typedef c_map_variant s_game_engine_map_info;
 
-struct s_game_statborg_player_stats
+struct s_game_statborg_player_stats_values
 {
     short values[26];
 };
@@ -28,33 +28,33 @@ struct s_statborg_player {
  short pending;
  short total;
  short stats[9];
- short round_kills;
- short round_deaths;
- long round_time;
- long round_score;
- short round_assists;
- short round_betrayals;
- short round_suicides;
- short round_sprees;
- short last_kill;
- signed char round_locked;
- long round_damage;
+ short kills_in_a_row;
+ short multiple_kills;
+ long last_kill_time;
+ long team_kills_in_a_row;
+ short sniper_kills_in_a_row;
+ short shotgun_kills_in_a_row;
+ short sword_kills_in_a_row;
+ short vehicle_kills_in_a_row;
+ short last_team;
+ signed char total_score_is_final_score;
+ long last_damage_reporting_type;
 };
-struct s_statborg_team {
+struct s_game_statborg_team_stats {
  short pending;
  short total;
  short stats[9];
- signed char round_locked;
+ signed char total_score_is_final_score;
 };
-struct s_game_statborg_team_stats {
+struct s_game_statborg_player_stats {
  short stats[11];
- short killing_spree;
- short multikill_count;
+ short kills_in_a_row;
+ short multiple_kills;
  long last_kill_time;
- long team_kills;
+ long team_kills_in_a_row;
  short weapon_streak[4];
  short last_team;
- long last_damage;
+ long last_damage_reporting_type;
 };
 
 class c_game_statborg
@@ -83,9 +83,9 @@ public:
     union
     {
         short m_player_stats[16][26];
-        s_game_statborg_player_stats player_stats[16];
+        s_game_statborg_player_stats_values player_stats[16];
         s_statborg_player players[16];
-        s_game_statborg_team_stats stats[16];
+        s_game_statborg_player_stats stats[16];
     };
  __forceinline void set_player_stat(long player_index, e_statborg_entry statistic, short value)
  {
@@ -102,7 +102,7 @@ public:
         short m_team_stats[8][12];         /* 24-byte rows */
         struct
         {
-            union { short m_team_rows[8][12]; s_statborg_team teams[8]; };       /* teams[8] */
+            union { short m_team_rows[8][12]; s_game_statborg_team_stats teams[8]; };       /* teams[8] */
             bool m_track_stats;
             unsigned long m_stats_valid_mask;
             union { bool m_finalized; unsigned char flag; };

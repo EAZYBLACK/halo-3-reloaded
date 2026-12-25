@@ -133,7 +133,7 @@ void interface_splitscreen_render(void)
 
         if (rasterizer_get_is_widescreen()->fIsWideScreen && (player_count == 2 || player_count == 3))
         {
-            const view_config *bounds = &splitscreen_view_config(true, player_count, 0);
+            const s_splitscreen_view_config *bounds = &splitscreen_view_config(true, player_count, 0);
             if (bounds->left == 0.0f)
                 return;
             if (player_count == 2)

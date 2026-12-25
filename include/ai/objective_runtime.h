@@ -26,12 +26,12 @@ enum e_task_record_flags
 
 // Runtime records, distinct from the scenario s_objective and s_task tag data.
 // Objective records are 10 bytes and task records are 56 bytes.
-struct s_objective_record
+struct s_objective_datum
 {
     unsigned short identifier;
-    short first_task;
+    short first_task_record_index;
     short first_squad_index;
-    short first_unassigned_squad_index;
+    short first_unassigned_squad;
     union
     {
         short last;
@@ -58,7 +58,7 @@ struct s_task_record
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char objective_record_size[(sizeof(s_objective_record) == 10) ? 1 : -1];
+typedef char objective_record_size[(sizeof(s_objective_datum) == 10) ? 1 : -1];
 typedef char task_record_size[(sizeof(s_task_record) == 56) ? 1 : -1];
 typedef char task_record_behavior_state_offset[(offsetof(s_task_record, behavior_state) == 0x30) ? 1 : -1];
 #endif

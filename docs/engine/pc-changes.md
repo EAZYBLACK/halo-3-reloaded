@@ -39,7 +39,7 @@ These notes were made by reading the source, not by comparing the two versions w
 | ai_atoms.cpp<br>[`action_atom_start`](../../tu/ailibxbox/ai_atoms.cpp#L1324) | Small functions that shared one piece of code on the console have bodies of their own. |
 | ai_dialogue.cpp<br>[`global_dialogue_priorities`](../../tu/ailibxbox/ai_dialogue.cpp#L1573) | A table of the importance of spoken lines, which the console keeps in its finished program, is written out. |
 | ai_hint_definitions.cpp<br>[`object_name_traversable`](../../tu/ailibxbox/ai_hint_definitions.cpp#L86) | A number written out. |
-| ai_player.cpp<br>[`ai_player_has_no_nearby_vehicle`](../../tu/ailibxbox/ai_player.cpp#L117) | A number written out. |
+| ai_player.cpp<br>[`ai_player_state_needs_vehicle`](../../tu/ailibxbox/ai_player.cpp#L117) | A number written out. |
 | ai_script.cpp<br>[`ai_magically_see`](../../tu/ailibxbox/ai_script.cpp#L1136) | Numbers written out. |
 | ai_vehicles.cpp<br>[`ai_unit_get_seat_preference`](../../tu/ailibxbox/ai_vehicles.cpp#L648) | Numbers written out. |
 | behavior.cpp<br>[`k_behavior_posture_type_names`](../../tu/ailibxbox/behavior.cpp#L1485) | The tables of gestures and of each character's own choices are written out, as are many numbers that the console reads from a shared list. |
@@ -233,10 +233,10 @@ These notes were made by reading the source, not by comparing the two versions w
 
 | File | What differs |
 | --- | --- |
-| biped_climb_motor_program.cpp<br>[`biped_climb_motor_state`](../../tu/objectslibxbox/biped_climb_motor_program.cpp#L47) | A check of the console's memory layout is left out. |
-| biped_flying_motor_program.cpp<br>[`biped_flying_motor_state`](../../tu/objectslibxbox/biped_flying_motor_program.cpp#L45) | A check of the console's memory layout is left out. |
+| biped_climb_motor_program.cpp<br>[`c_biped_climb_state`](../../tu/objectslibxbox/biped_climb_motor_program.cpp#L47) | A check of the console's memory layout is left out. |
+| biped_flying_motor_program.cpp<br>[`c_biped_flying_state`](../../tu/objectslibxbox/biped_flying_motor_program.cpp#L45) | A check of the console's memory layout is left out. |
 | biped_posture_motor_program.cpp<br>[`posture_motor_state`](../../tu/objectslibxbox/biped_posture_motor_program.cpp#L25) | A check of the console's memory layout is left out. |
-| biped_vehicle_motor_program.cpp<br>[`biped_vehicle_motor_state`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L39) | A check of the console's memory layout is left out. |
+| biped_vehicle_motor_program.cpp<br>[`c_biped_vehicle_state`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L39) | A check of the console's memory layout is left out. |
 | bipeds.cpp<br>[`biped_footstep_global_collision_bsp_get`](../../tu/objectslibxbox/bipeds.cpp#L2326) | Reads map data the 64-bit way. Two functions get bodies of their own. |
 | creature_ground_motor_program.cpp<br>[`creature_ground_motor_program_airborne_duration`](../../tu/objectslibxbox/creature_ground_motor_program.cpp#L294) | Numbers written out. |
 | device_terminals.cpp<br>[`terminal_seek_to_zero`](../../tu/objectslibxbox/device_terminals.cpp#L197) | On a Mac with an Apple processor, very large turns are cut off at the same limit as on Windows. |

@@ -13,7 +13,7 @@ union real_point3d;
 extern "C" void game_engine_sandbox_change_gametype(int player_index, int selected_gametype);
 extern "C" void game_engine_sandbox_toggle_player_mode(unsigned long player_index);
 
-extern "C" bool game_engine_sandbox_is_active(void);
+extern "C" bool game_engine_is_sandbox(void);
 extern "C" bool detach_biped_from_player(long player_index);
 extern "C" int game_engine_sandbox_get_player_chief_biped_unit_index(int player_index);
 extern "C" void game_engine_sandbox_set_object_definition_index(long object_definition_index, long player_index, const real_point3d *point);
@@ -27,14 +27,14 @@ union real_vector3d;
 
 extern "C" bool player_in_edit_mode(unsigned long player_index);
 long get_player_who_is_editing_object(long object_index);
-extern "C" unsigned char game_engine_sandbox_is_object_tracked(long object_index);
-extern "C" bool game_engine_sandbox_is_object_fixed(long object_index);
+extern "C" unsigned char game_engine_sandbox_is_object_being_tracked(long object_index);
+extern "C" bool game_engine_object_is_fixed(long object_index);
 extern "C" bool object_needs_soft_ceiling_check(long object_index);
 void get_offset_to_bounding_sphere_center(long object_index, union real_vector3d * offset);
 extern "C" void force_object_physics_to_dynamic(unsigned long object_index, long force);
 void snapshot_object_position(bool reset_velocity, long object_index);
 extern "C" void game_engine_sandbox_compute_budget_total(c_map_variant *state);
-extern "C" float game_engine_sandbox_get_object_radius(unsigned long object_index);
+extern "C" float get_object_bounding_radius(unsigned long object_index);
 void sandbox_update_object_position(bool reset_velocity, long object_index, union real_point3d const * origin,
 	union real_vector3d const * forward, union real_vector3d const * up);
 extern "C" void start_tracking_object(int object_index);

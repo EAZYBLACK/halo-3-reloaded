@@ -25,8 +25,8 @@ static __forceinline unsigned long object_element_flags(const c_contrail_system 
   unsigned long flags = 0;
   if (system) {
     const c_contrail_system *object = system;
-    s_contrail_system_definition *definition = TAG_GET('cntl', s_contrail_system_definition, object->definition_index);
-    for (long i = 0; i < definition->count; i++)
+    c_contrail_system_definition *definition = TAG_GET('cntl', c_contrail_system_definition, object->definition_index);
+    for (long i = 0; i < definition->contrails_count; i++)
       flags |= definition->contrails[i].m_used_states;
   }
   return flags;

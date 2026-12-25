@@ -777,11 +777,11 @@ static __forceinline const s_render_method_shader_definition *particle_render_me
 template<> inline c_rasterizer_constant_table_definition *s_gpu_global_vertex_shader<c_particle_emitter_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table()
 {
     const s_render_method_shader_definition *render_method = particle_render_method_get(shader_reference->index);
-    s_rasterizer_global_vertex_shader_definition *vertex_shader = (s_rasterizer_global_vertex_shader_definition *)tag_get('glvs',
+    s_global_render_method_vertex_shader *vertex_shader = (s_global_render_method_vertex_shader *)tag_get('glvs',
         render_method->shared_vertex_shader.index);
     s_tag_block *vertex_entries = &((s_tag_block *)vertex_shader->vertex_types.address)[vertex_type];
     s_rasterizer_global_shader_entry_point *vertex_entry = (s_rasterizer_global_shader_entry_point *)vertex_entries->address;
-    c_rasterizer_compiled_vertex_shader *compiled_shader = &((c_rasterizer_compiled_vertex_shader *)vertex_shader->shaders.address)[vertex_entry->shader_index];
+    c_rasterizer_compiled_vertex_shader *compiled_shader = &((c_rasterizer_compiled_vertex_shader *)vertex_shader->compiled_shaders.address)[vertex_entry->default_compiled_shader_index];
     return get_shader_constant_table(compiled_shader).table;
 }
 
@@ -1471,7 +1471,7 @@ static __forceinline const real_matrix4x3 *particle_block_get_render_matrix(c_pa
         if (local_space) {
             real_matrix4x3 camera;
             c_player_view::get_player_render_camera_orientation(&camera);
-            matrix4x3_compute_product(&camera, storage, storage);
+            matrix4x3_multiply(&camera, storage, storage);
         }
         return storage;
     }

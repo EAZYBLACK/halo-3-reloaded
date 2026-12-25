@@ -16,7 +16,7 @@ extern "C" unsigned int g_active_cinematic_zone_mask;
 extern "C" bool unit_animation_is_running_damage_overlay(unsigned int unit_index);
 
 struct ai_player_state;
-struct s_player_training_entry_data;
+struct s_player_training_user;
 #include "main/main_game.h"
 #include "saved_games/saved_film_globals.h"
 #include "camera/saved_film_director_storage.h"

@@ -93,9 +93,9 @@ class c_overlapped_task;
 
 struct display_statistics {
     s_blf_header header;
-    long widescreen;
-    long width;
-    long height;
+    long display_mode;
+    long screen_width;
+    long screen_height;
 };
 // 'clif': the display statistics of the submitting machine.
 struct s_blf_chunk_local_info : display_statistics
@@ -103,9 +103,9 @@ struct s_blf_chunk_local_info : display_statistics
     __forceinline s_blf_chunk_local_info()
     {
         header.setup('clif', sizeof(*this), 1, 1);
-        widescreen = 0;
-        width = 0;
-        height = 0;
+        display_mode = 0;
+        screen_width = 0;
+        screen_height = 0;
     }
 };
 
@@ -127,25 +127,25 @@ typedef char lsp_controller_statistics_offset[(offsetof(s_game_lsp_controller_st
 typedef char lsp_controller_statistics_size[(sizeof(void *) != 4 || ((sizeof(s_game_lsp_controller_statistics) == 0xa98))) ? 1 : -1];
 
 // 'glcp': one statistics record, with a copy of the signed-in profile, per controller.
-struct s_lsp_local_game_chunk
+struct s_blf_chunk_game_local_players
 {
     s_blf_header header;
     s_game_lsp_controller_statistics controllers[4];
 
-    s_lsp_local_game_chunk();
-    ~s_lsp_local_game_chunk();
+    s_blf_chunk_game_local_players();
+    ~s_blf_chunk_game_local_players();
 };
 #pragma pack(pop)
-typedef char lsp_local_game_chunk_controllers_offset[(offsetof(s_lsp_local_game_chunk, controllers) == 0x10) ? 1 : -1];
-typedef char lsp_local_game_chunk_size[(sizeof(void *) != 4 || ((sizeof(s_lsp_local_game_chunk) == 0x2a70))) ? 1 : -1];
+typedef char lsp_local_game_chunk_controllers_offset[(offsetof(s_blf_chunk_game_local_players, controllers) == 0x10) ? 1 : -1];
+typedef char lsp_local_game_chunk_size[(sizeof(void *) != 4 || ((sizeof(s_blf_chunk_game_local_players) == 0x2a70))) ? 1 : -1];
 
 #pragma pack(push, 8)
-struct s_lsp_campaign_chunk
+struct s_blf_chunk_game_options
 {
     s_blf_header header;
-    game_options state;
+    game_options game_options;
 
-    __forceinline s_lsp_campaign_chunk()
+    __forceinline s_blf_chunk_game_options()
     {
         header.version_major = 1;
         header.version_minor = 1;
@@ -154,21 +154,21 @@ struct s_lsp_campaign_chunk
     }
 };
 #pragma pack(pop)
-typedef char lsp_campaign_chunk_size[(sizeof(s_lsp_campaign_chunk) == 0xf820) ? 1 : -1];
-typedef char lsp_campaign_chunk_state_offset[(offsetof(s_lsp_campaign_chunk, state) == 0x10) ? 1 : -1];
+typedef char lsp_campaign_chunk_size[(sizeof(s_blf_chunk_game_options) == 0xf820) ? 1 : -1];
+typedef char lsp_campaign_chunk_game_options_offset[(offsetof(s_blf_chunk_game_options, game_options) == 0x10) ? 1 : -1];
 
 // BLF payloads are four-byte aligned; the containing chunk supplies alignment.
 #pragma pack(push, 4)
 // 'cmrp': the campaign metagame results, when the metagame was running.
-struct s_blf_chunk_campaign_metagame_globals
+struct s_blf_chunk_campaign_metagame_results
 {
     s_blf_header header;
     unsigned char valid;
-    s_campaign_metagame_runtime_globals globals;
+    s_campaign_metagame_runtime_globals results;
 
-    __forceinline s_blf_chunk_campaign_metagame_globals()
+    __forceinline s_blf_chunk_campaign_metagame_results()
     {
-        s_campaign_metagame_damage_event *event = &globals.damage_stack[0];
+        s_campaign_metagame_damage_event *event = &results.damage_stack[0];
         long events_remaining = 255;
         do {
             event->flags = 0;
@@ -181,37 +181,37 @@ struct s_blf_chunk_campaign_metagame_globals
     }
 };
 // 'cmrs': the campaign metagame player scores.
-struct s_blf_chunk_campaign_metagame_player_globals
+struct s_blf_chunk_campaign_metagame_results_secondary
 {
     s_blf_header header;
     unsigned char valid;
-    s_campaign_metagame_runtime_globals_secondary globals;
+    s_campaign_metagame_runtime_globals_secondary results;
 
-    __forceinline s_blf_chunk_campaign_metagame_player_globals()
+    __forceinline s_blf_chunk_campaign_metagame_results_secondary()
     {
         header.setup('cmrs', sizeof(*this), 1, 1);
     }
 };
-struct s_blffile_webstats_campaign_result
+struct s_blffile_campaign_results
 {
-    s_blffile_webstats_campaign_result();
+    s_blffile_campaign_results();
 
     s_blf_chunk_start_of_file start_of_file;
     s_blf_chunk_author author;
-    s_lsp_campaign_chunk campaign;
-    s_lsp_local_game_chunk local_game_lsp;
-    s_blf_chunk_campaign_metagame_globals metagame_globals;
-    s_blf_chunk_campaign_metagame_player_globals metagame_player_globals;
+    s_blf_chunk_game_options game_options;
+    s_blf_chunk_game_local_players local_game_lsp;
+    s_blf_chunk_campaign_metagame_results metagame_globals;
+    s_blf_chunk_campaign_metagame_results_secondary metagame_player_globals;
     s_blf_chunk_local_info local_info;
     s_blf_chunk_end_of_file end_of_file;
 };
 #pragma pack(pop)
-typedef char campaign_metagame_globals_chunk_size[(sizeof(s_blf_chunk_campaign_metagame_globals) == 0x2448) ? 1 : -1];
-typedef char campaign_metagame_player_globals_chunk_size[(sizeof(s_blf_chunk_campaign_metagame_player_globals) == 120) ? 1 : -1];
+typedef char campaign_metagame_globals_chunk_size[(sizeof(s_blf_chunk_campaign_metagame_results) == 0x2448) ? 1 : -1];
+typedef char campaign_metagame_player_globals_chunk_size[(sizeof(s_blf_chunk_campaign_metagame_results_secondary) == 120) ? 1 : -1];
 typedef char campaign_extended_results_offset_check[
-    (sizeof(void *) != 4 || ((offsetof(s_blffile_webstats_campaign_result, metagame_globals.globals) == 0x12320))) ? 1 : -1];
-typedef char campaign_lsp_offset_check[(offsetof(s_blffile_webstats_campaign_result, local_game_lsp) == 0xf8a0) ? 1 : -1];
-typedef char campaign_file_size_check[(sizeof(void *) != 4 || ((sizeof(s_blffile_webstats_campaign_result) == 0x147fc))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_blffile_campaign_results, metagame_globals.results) == 0x12320))) ? 1 : -1];
+typedef char campaign_lsp_offset_check[(offsetof(s_blffile_campaign_results, local_game_lsp) == 0xf8a0) ? 1 : -1];
+typedef char campaign_file_size_check[(sizeof(void *) != 4 || ((sizeof(s_blffile_campaign_results) == 0x147fc))) ? 1 : -1];
 
 #pragma pack(push,1)
 struct s_lsp_machine_statistics
@@ -416,7 +416,7 @@ struct s_blffile_webstats_multiplayer_game_result
     s_blf_chunk_multiplayer_machines machines;
     s_blf_chunk_multiplayer_statistics statistics;
     s_blf_chunk_multiplayer_events events;
-    s_lsp_local_game_chunk local_game_lsp;
+    s_blf_chunk_game_local_players local_game_lsp;
     s_blf_chunk_local_info local_info;
     s_blf_chunk_end_of_file end_of_file;
 };
@@ -470,18 +470,18 @@ static __forceinline bool game_lsp_statistics_controller_is_guest(const c_contro
     return result;
 }
 
-// @address 0x25bae8 ??0s_lsp_local_game_chunk@@QAA@XZ
-s_lsp_local_game_chunk::s_lsp_local_game_chunk()
+// @address 0x25bae8 ??0s_blf_chunk_game_local_players@@QAA@XZ
+s_blf_chunk_game_local_players::s_blf_chunk_game_local_players()
 {
     header.setup('glcp', sizeof(*this), 1, 1);
 }
 
-// @address 0x25c2b8 ??1s_lsp_local_game_chunk@@QAA@XZ
-s_lsp_local_game_chunk::~s_lsp_local_game_chunk()
+// @address 0x25c2b8 ??1s_blf_chunk_game_local_players@@QAA@XZ
+s_blf_chunk_game_local_players::~s_blf_chunk_game_local_players()
 {
 }
 
-extern "C" void store_local_players(s_lsp_local_game_chunk *local_players)
+extern "C" void store_local_players(s_blf_chunk_game_local_players *local_players)
 {
     for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
         const c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
@@ -535,13 +535,13 @@ void store_local_info(display_statistics *local_info)
     c_rasterizer::get_display_pixel_bounds(&bounds);
     int wide = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     int height = bounds.y1 - bounds.y0;
-    local_info->width = bounds.x1 - bounds.x0;
-    local_info->height = height;
-    local_info->widescreen = wide;
+    local_info->screen_width = bounds.x1 - bounds.x0;
+    local_info->screen_height = height;
+    local_info->display_mode = wide;
 }
 
-// @address 0x25c4f0 ??0s_blffile_webstats_campaign_result@@QAA@XZ
-s_blffile_webstats_campaign_result::s_blffile_webstats_campaign_result()
+// @address 0x25c4f0 ??0s_blffile_campaign_results@@QAA@XZ
+s_blffile_campaign_results::s_blffile_campaign_results()
 {
 }
 
@@ -554,15 +554,15 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_
     s_campaign_metagame_runtime_globals_secondary *metagame_secondary)
 {
     bool submitted;
-    s_blffile_webstats_campaign_result campaign_file;
+    s_blffile_campaign_results campaign_file;
     csstrnzcpy(campaign_file.start_of_file.file_type, "halo3 campaign", 32);
     csstrnzcpy(campaign_file.author.program_name, "", 16);
     campaign_file.author.program_build_number = 0x100002e4fui64;
     csstrnzcpy(campaign_file.author.program_build_string, "12070.08.09.05.2031.halo3_ship", 28);
     csstrnzcpy(campaign_file.author.user, "", 16);
-    campaign_file.campaign.state = *options;
+    campaign_file.game_options.game_options = *options;
     store_local_players(&campaign_file.local_game_lsp);
-    s_campaign_metagame_runtime_globals *metagame_destination = &campaign_file.metagame_globals.globals;
+    s_campaign_metagame_runtime_globals *metagame_destination = &campaign_file.metagame_globals.results;
     if (metagame_primary) {
         campaign_file.metagame_globals.valid = 1;
         *metagame_destination = *metagame_primary;
@@ -572,13 +572,13 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_
     }
     if (metagame_secondary) {
         campaign_file.metagame_player_globals.valid = 1;
-        memcpy(&campaign_file.metagame_player_globals.globals, metagame_secondary, sizeof(*metagame_secondary));
+        memcpy(&campaign_file.metagame_player_globals.results, metagame_secondary, sizeof(*metagame_secondary));
     } else {
         campaign_file.metagame_player_globals.valid = 0;
-        memset(&campaign_file.metagame_player_globals.globals, 0, sizeof(campaign_file.metagame_player_globals.globals));
+        memset(&campaign_file.metagame_player_globals.results, 0, sizeof(campaign_file.metagame_player_globals.results));
     }
     store_local_info(&campaign_file.local_info);
-    campaign_file.end_of_file.total_file_size = offsetof(s_blffile_webstats_campaign_result, end_of_file);
+    campaign_file.end_of_file.total_file_size = offsetof(s_blffile_campaign_results, end_of_file);
     submitted = network_webstats_submit_buffer(online_lsp_service_webstats, &campaign_file, sizeof(campaign_file),
         "application/x-halo3-campaign", -1);
     return submitted;

@@ -52,7 +52,7 @@ bool biped_can_trade_weapon_with_player(long player_index, long biped_index);
 extern "C" void biped_dash(long biped_index, long target_biped_index, long ticks_until_attack, bool uber_dash);
 extern "C" int biped_get_velocity_from_root_movement(long biped_index, real_vector3d *translational_velocity_out, real_vector3d *angular_velocity_out);
 extern "C" unsigned char unit_get_custom_animation_root_velocity(long unit_index, real_vector3d *out_root_velocity);
-extern "C" float biped_get_scale(long object_index);
+extern "C" float biped_get_gravity_scale(long object_index);
 extern "C" void biped_update_mixing_board(long biped_index);
 extern "C" bool biped_melee_target_parameters_in_range(const s_biped_melee_target_parameters *biped_melee_target_parameters, bool is_energy_blade, bool melee_in_progress);
 extern "C" bool weapon_is_energy_blade(long weapon_index);

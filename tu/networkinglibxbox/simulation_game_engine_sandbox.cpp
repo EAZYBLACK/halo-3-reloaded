@@ -31,7 +31,7 @@
 
 #include "game/game_engine_sandbox_state_types.h"
 
-struct s_sandbox_map_variant_object_state
+struct s_simulation_map_variant_object_state
 {
     s_variant_multiplayer_object_properties_definition properties;
     long quota_object_definition_index;
@@ -41,10 +41,10 @@ struct s_sandbox_map_variant_object_state
     real_point3d position;
     real_vector3d forward;
     real_vector3d up;
-    short flags;
-    long entity_index;
-    long gamestate_index;
-    long parent_entity_index;
+    short variant_flags;
+    long object_simulation_entity_index;
+    long object_gamestate_index;
+    long parent_simulation_entity_index;
     long parent_gamestate_index;
 };
 
@@ -245,16 +245,16 @@ static __forceinline void simulation_sandbox_salt_bump(int *handle)
 void c_simulation_map_variant_entity_definition::rotate_entity_indices(const s_simulation_entity *entity)
 {
     int count = 2;
-    s_sandbox_map_variant_object_state *target = (s_sandbox_map_variant_object_state *)((s_simulation_entity *)entity)->state_data;
+    s_simulation_map_variant_object_state *target = (s_simulation_map_variant_object_state *)((s_simulation_entity *)entity)->state_data;
     do {
-        simulation_sandbox_salt_bump((int *)&target[0].entity_index);
-        simulation_sandbox_salt_bump((int *)&target[0].parent_entity_index);
-        simulation_sandbox_salt_bump((int *)&target[1].entity_index);
-        simulation_sandbox_salt_bump((int *)&target[1].parent_entity_index);
-        simulation_sandbox_salt_bump((int *)&target[2].entity_index);
-        simulation_sandbox_salt_bump((int *)&target[2].parent_entity_index);
-        simulation_sandbox_salt_bump((int *)&target[3].entity_index);
-        simulation_sandbox_salt_bump((int *)&target[3].parent_entity_index);
+        simulation_sandbox_salt_bump((int *)&target[0].object_simulation_entity_index);
+        simulation_sandbox_salt_bump((int *)&target[0].parent_simulation_entity_index);
+        simulation_sandbox_salt_bump((int *)&target[1].object_simulation_entity_index);
+        simulation_sandbox_salt_bump((int *)&target[1].parent_simulation_entity_index);
+        simulation_sandbox_salt_bump((int *)&target[2].object_simulation_entity_index);
+        simulation_sandbox_salt_bump((int *)&target[2].parent_simulation_entity_index);
+        simulation_sandbox_salt_bump((int *)&target[3].object_simulation_entity_index);
+        simulation_sandbox_salt_bump((int *)&target[3].parent_simulation_entity_index);
         count = count - 1;
         target = target + 4;
     } while ((unsigned int)count != 0);
@@ -288,22 +288,22 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
     const void *state_data, const s_simulation_view_telemetry_data *telemetry_data,
     c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
-    const s_sandbox_map_variant_object_state *states = (const s_sandbox_map_variant_object_state *)state_data;
+    const s_simulation_map_variant_object_state *states = (const s_simulation_map_variant_object_state *)state_data;
     c_entity_update_encode_helper helper;
     bool result = false;
     if (helper.make_room_for_update(packet, must_leave_space_bits, 0, 32, update_mask))
     {
         for (long object_index = 0; object_index < 8; object_index++)
         {
-            const s_sandbox_map_variant_object_state *object_state = &states[object_index];
+            const s_simulation_map_variant_object_state *object_state = &states[object_index];
             long component_index = object_index * 4;
             if (helper.write_component_header(component_index, "map-variant-object-position-exists"))
             {
                 bool active = true;
                 if (encode_for_network)
                 {
-                    if (object_state->entity_index != -1 && telemetry_data)
-                        active = telemetry_data->provider->entity_is_active(object_state->entity_index);
+                    if (object_state->object_simulation_entity_index != -1 && telemetry_data)
+                        active = telemetry_data->provider->entity_is_active(object_state->object_simulation_entity_index);
                 }
                 if (active)
                 {
@@ -330,8 +330,8 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                 bool active = true;
                 if (encode_for_network)
                 {
-                    if (object_state->entity_index != -1 && telemetry_data)
-                        active = telemetry_data->provider->entity_is_active(object_state->entity_index);
+                    if (object_state->object_simulation_entity_index != -1 && telemetry_data)
+                        active = telemetry_data->provider->entity_is_active(object_state->object_simulation_entity_index);
                 }
                 if (active)
                 {
@@ -341,7 +341,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                     packet->write_integer("spare-clips", object_state->properties.shared_storage, 8);
                     packet->write_integer("boundary-shape", object_state->properties.shape, 8);
                     packet->write_integer("team-designator", object_state->properties.team_affiliation, 8);
-                    packet->write_integer("flags", object_state->flags, 16);
+                    packet->write_integer("flags", object_state->variant_flags, 16);
                     switch (object_state->properties.shape)
                     {
                     case 1:
@@ -374,8 +374,8 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
             {
                 if (encode_for_network)
                 {
-                    long entity_index = object_state->entity_index;
-                    long parent_entity_index = object_state->parent_entity_index;
+                    long entity_index = object_state->object_simulation_entity_index;
+                    long parent_entity_index = object_state->parent_simulation_entity_index;
                     bool active = entity_index == -1;
                     if (entity_index != -1 && telemetry_data)
                         active = telemetry_data->provider->entity_is_active(entity_index);
@@ -389,7 +389,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                         packet->write_bool("parent-entity-exists", parent_entity_index != -1);
                         if (parent_entity_index != -1)
                             replication_entity_index_encode(packet, parent_entity_index);
-                        packet->write_integer("flags", object_state->flags, 16);
+                        packet->write_integer("flags", object_state->variant_flags, 16);
                     }
                     else
                     {
@@ -398,13 +398,13 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                 }
                 else
                 {
-                    packet->write_bool("entity-exists", object_state->gamestate_index != -1);
-                    if (object_state->gamestate_index != -1)
-                        simulation_game_engine_sandbox_gamestate_index_encode(packet, object_state->gamestate_index);
+                    packet->write_bool("entity-exists", object_state->object_gamestate_index != -1);
+                    if (object_state->object_gamestate_index != -1)
+                        simulation_game_engine_sandbox_gamestate_index_encode(packet, object_state->object_gamestate_index);
                     packet->write_bool("parent-entity-exists", object_state->parent_gamestate_index != -1);
                     if (object_state->parent_gamestate_index != -1)
                         simulation_game_engine_sandbox_gamestate_index_encode(packet, object_state->parent_gamestate_index);
-                    packet->write_integer("flags", object_state->flags, 16);
+                    packet->write_integer("flags", object_state->variant_flags, 16);
                 }
             }
             helper.finish_component();
@@ -413,8 +413,8 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                 bool active = true;
                 if (encode_for_network)
                 {
-                    if (object_state->entity_index != -1 && telemetry_data)
-                        active = telemetry_data->provider->entity_is_active(object_state->entity_index);
+                    if (object_state->object_simulation_entity_index != -1 && telemetry_data)
+                        active = telemetry_data->provider->entity_is_active(object_state->object_simulation_entity_index);
                 }
                 if (active)
                 {
@@ -442,14 +442,14 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
 bool c_simulation_map_variant_entity_definition::build_baseline_state_data(
     long creation_data_size, const void *creation_data, long baseline_state_data_size, void *baseline_state_data)
 {
-    s_sandbox_map_variant_object_state *states = (s_sandbox_map_variant_object_state *)baseline_state_data;
+    s_simulation_map_variant_object_state *states = (s_simulation_map_variant_object_state *)baseline_state_data;
     memset(states, 0, sizeof(*states) * 8);
     for (long i = 0; i < 8; ++i)
     {
-        s_sandbox_map_variant_object_state &object = states[i];
-        object.entity_index = -1;
-        object.parent_entity_index = -1;
-        s_sandbox_map_variant_object_state *state = states + i;
+        s_simulation_map_variant_object_state &object = states[i];
+        object.object_simulation_entity_index = -1;
+        object.parent_simulation_entity_index = -1;
+        s_simulation_map_variant_object_state *state = states + i;
         state->properties.initialize_to_default();
         state->quota_object_definition_index = -1;
     }
@@ -474,10 +474,10 @@ static __forceinline long simulation_game_engine_sandbox_gamestate_index_decode(
 bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initial_update, unsigned long *update_mask,
     long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
 {
-    s_sandbox_map_variant_object_state *states = (s_sandbox_map_variant_object_state *)state_data;
+    s_simulation_map_variant_object_state *states = (s_simulation_map_variant_object_state *)state_data;
     unsigned long mask = 0;
     bool success = true;
-    s_sandbox_map_variant_object_state *state = states;
+    s_simulation_map_variant_object_state *state = states;
     for (long component_index = 0; component_index + 1 < 33; component_index += 4, ++state)
     {
         if (packet->read_bool("position"))
@@ -495,7 +495,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
             state->properties.shared_storage = (unsigned char)packet->read_integer("spare-clips", 8);
             state->properties.shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
             state->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-designator", 8);
-            state->flags = (short)packet->read_integer("flags", 16);
+            state->variant_flags = (short)packet->read_integer("flags", 16);
             switch (state->properties.shape)
             {
             case 1:
@@ -521,33 +521,33 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
             {
                 if (packet->read_bool("entity-exists"))
                 {
-                    state->entity_index = simulation_game_engine_sandbox_entity_index_decode(packet);
-                    if (!simulation_entity_is_object_entity(state->entity_index))
+                    state->object_simulation_entity_index = simulation_game_engine_sandbox_entity_index_decode(packet);
+                    if (!simulation_entity_is_object(state->object_simulation_entity_index))
                         success = false;
                 }
                 else
-                    state->entity_index = -1;
+                    state->object_simulation_entity_index = -1;
                 if (packet->read_bool("parent-entity-exists"))
                 {
-                    state->parent_entity_index = simulation_game_engine_sandbox_entity_index_decode(packet);
-                    if (!simulation_entity_is_object_entity(state->parent_entity_index))
+                    state->parent_simulation_entity_index = simulation_game_engine_sandbox_entity_index_decode(packet);
+                    if (!simulation_entity_is_object(state->parent_simulation_entity_index))
                         success = false;
                 }
                 else
-                    state->parent_entity_index = -1;
+                    state->parent_simulation_entity_index = -1;
             }
             else
             {
                 if (packet->read_bool("entity-exists"))
-                    state->gamestate_index = simulation_game_engine_sandbox_gamestate_index_decode(packet);
+                    state->object_gamestate_index = simulation_game_engine_sandbox_gamestate_index_decode(packet);
                 else
-                    state->gamestate_index = -1;
+                    state->object_gamestate_index = -1;
                 if (packet->read_bool("parent-entity-exists"))
                     state->parent_gamestate_index = simulation_game_engine_sandbox_gamestate_index_decode(packet);
                 else
                     state->parent_gamestate_index = -1;
             }
-            state->flags = (short)packet->read_integer("flags", 16);
+            state->variant_flags = (short)packet->read_integer("flags", 16);
             mask |= 1 << (component_index + 1);
         }
         if (packet->read_bool("quota"))
@@ -565,11 +565,11 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
 }
 
 #if defined(__clang__)
-static_assert(sizeof(s_sandbox_map_variant_object_state) == 88, "the retail state is 8 records of 88 bytes");
-static_assert(__builtin_offsetof(s_sandbox_map_variant_object_state, entity_index) == 72 &&
-    __builtin_offsetof(s_sandbox_map_variant_object_state, gamestate_index) == 76 &&
-    __builtin_offsetof(s_sandbox_map_variant_object_state, parent_entity_index) == 80 &&
-    __builtin_offsetof(s_sandbox_map_variant_object_state, parent_gamestate_index) == 84, "retail 0x8242d5a8 record offsets");
+static_assert(sizeof(s_simulation_map_variant_object_state) == 88, "the retail state is 8 records of 88 bytes");
+static_assert(__builtin_offsetof(s_simulation_map_variant_object_state, object_simulation_entity_index) == 72 &&
+    __builtin_offsetof(s_simulation_map_variant_object_state, object_gamestate_index) == 76 &&
+    __builtin_offsetof(s_simulation_map_variant_object_state, parent_simulation_entity_index) == 80 &&
+    __builtin_offsetof(s_simulation_map_variant_object_state, parent_gamestate_index) == 84, "retail 0x8242d5a8 record offsets");
 #endif
 
 // @address 0x44e8f0 ?entity_type@c_simulation_map_variant_entity_definition@@UAA?AW4e_simulation_entity_type@@XZ
@@ -587,7 +587,7 @@ const char *c_simulation_map_variant_entity_definition::entity_type_name()
 // @address 0x443fc8 ?state_data_size@c_simulation_map_variant_entity_definition@@UAAJXZ
 long c_simulation_map_variant_entity_definition::state_data_size()
 {
-    return 8 * sizeof(s_sandbox_map_variant_object_state);
+    return 8 * sizeof(s_simulation_map_variant_object_state);
 }
 
 // @address 0x415240 ?creation_data_size@c_simulation_map_variant_entity_definition@@UAAJXZ

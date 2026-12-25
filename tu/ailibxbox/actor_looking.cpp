@@ -49,7 +49,7 @@
 // @address 0xcccf0 ?actor_get_looking_bounds@@YA_NJPIAM000@Z
 // @address 0xd14b0 ?aiming_at_target@@YA_NJ@Z
 // @address 0xe1198 ?actor_look_get_object_interest_time@@YAJJJ@Z
-// @address 0x582848 ?actor_record_look_interest@@YAXJJ@Z
+// @address 0x582848 ?actor_interest_object_ignore@@YAXJJ@Z
 // @address 0x5828f0 ?actor_update_look_interest@@YAXJ@Z
 // @address 0x582d60 ?idle_time_get@@YAJJ_N0@Z
 // @address 0xbe458 ?normalize2d@@YAMPATreal_vector2d@@@Z
@@ -354,7 +354,7 @@ bool actor_look_valid_aim_vector(float yaw_deviation, real_vector3d *facing_vect
 }
 
 
-void actor_record_look_interest(long actor_index, long object_index)
+void actor_interest_object_ignore(long actor_index, long object_index)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     long oldest_time = 0x7fffffff;
@@ -813,7 +813,7 @@ bool find_new_random_vector(long actor_index, const real_vector3d *input_facing_
                     if (valid)
                     {
                         direction_out->to_object(actor->current_interest_object_index);
-                        actor_record_look_interest(actor_index, actor->current_interest_object_index);
+                        actor_interest_object_ignore(actor_index, actor->current_interest_object_index);
                         result = true;
                         // match: 0xe12d8: goto joins the shared li r26,1 / mr r3,r26 exit; an early return emits a second __restfpr_26/__restgprlr_25 epilogue.
                         goto done;
@@ -1246,7 +1246,7 @@ void actor_look_update(long actor_index)
         if (!used_idle)
             actor_looking_reset_idle_timers(actor_index);
         if (used_override && actor->glance_direction.direction_type == 7)
-            actor_record_look_interest(actor_index, actor->glance_direction.object_index);
+            actor_interest_object_ignore(actor_index, actor->glance_direction.object_index);
     }
     if (!actor->flying && !actor_looking_variable_camera_up(actor->unit_index))
     {

@@ -1790,11 +1790,11 @@ void c_network_observer::quality_statistics_get_ratings(long *out_connectivity_b
     long connectivity_rating = connectivity_count * 100 / 128;
     for (long type = 0; type < 2; ++type)
     {
-        s_network_observer_quality_statistics *statistics = &m_quality_statistics.quality_statistics.type[type];
+        s_network_quality_session_statistics *statistics = &m_quality_statistics.quality_statistics.type[type];
         long client_count = 0;
         for (long word = 0; word < 2; ++word)
         {
-            unsigned __int64 bits = statistics->client_badness[word];
+            unsigned __int64 bits = statistics->client_badness_history[word];
             for (long bit = 0; bit < 64; ++bit)
             {
                 if (bits & 1)
@@ -1808,7 +1808,7 @@ void c_network_observer::quality_statistics_get_ratings(long *out_connectivity_b
         long host_count = 0;
         for (long word = 0; word < 2; ++word)
         {
-            unsigned __int64 bits = statistics->host_badness[word];
+            unsigned __int64 bits = statistics->host_badness_history[word];
             for (long bit = 0; bit < 64; ++bit)
             {
                 if (bits & 1)
@@ -1854,7 +1854,7 @@ void c_network_observer::quality_statistics_notify_peer_left_gracefully(e_networ
         quality_statistics_report_badness(find_observer_index_by_observer(observer), false, k_network_peer_leave_quality_reason);
         s_machine_identifier machine_identifier;
         memcpy(&machine_identifier, observer->remote_secure_address.identifier, sizeof(machine_identifier));
-        game_results_notify_machine_left(&machine_identifier);
+        game_results_notify_machine_left_gracefully(&machine_identifier);
     }
 }
 
@@ -1866,22 +1866,22 @@ void c_network_observer::quality_statistics_report_badness(long observer_index, 
         return;
     if (!observer->badness_reported_squad_host && observer->badness_was_ever_game_squad_host)
     {
-        network_observer_record_badness(m_quality_statistics.quality_statistics.type[0].host_badness, bad_not_good);
+        network_observer_record_badness(m_quality_statistics.quality_statistics.type[0].host_badness_history, bad_not_good);
         observer->badness_reported_squad_host = true;
     }
     if (!observer->badness_reported_squad_client && observer->badness_was_ever_game_squad_client)
     {
-        network_observer_record_badness(m_quality_statistics.quality_statistics.type[0].client_badness, bad_not_good);
+        network_observer_record_badness(m_quality_statistics.quality_statistics.type[0].client_badness_history, bad_not_good);
         observer->badness_reported_squad_client = true;
     }
     if (!observer->badness_reported_group_host && observer->badness_was_ever_game_group_host)
     {
-        network_observer_record_badness(m_quality_statistics.quality_statistics.type[1].host_badness, bad_not_good);
+        network_observer_record_badness(m_quality_statistics.quality_statistics.type[1].host_badness_history, bad_not_good);
         observer->badness_reported_group_host = true;
     }
     if (!observer->badness_reported_group_client && observer->badness_was_ever_game_group_client)
     {
-        network_observer_record_badness(m_quality_statistics.quality_statistics.type[1].client_badness, bad_not_good);
+        network_observer_record_badness(m_quality_statistics.quality_statistics.type[1].client_badness_history, bad_not_good);
         observer->badness_reported_group_client = true;
     }
 }

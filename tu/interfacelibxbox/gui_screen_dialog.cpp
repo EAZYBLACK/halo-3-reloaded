@@ -64,7 +64,7 @@ static __forceinline void update_placeable_object(c_gui_widget *child, long inde
         s_game_engine_globals *g = tls_game_engine_globals();
         c_gui_placeable_object_datasource::s_sandbox_placeable_object definition = list->get_placeable_object(index);
         c_map_variant *variant = &g->runtime_map_variant;
-        long budget = map_variant_find_quota_index(variant, definition.object_definition_index);
+        long budget = map_variant_get_map_variant_index_for_definition_index(variant, definition.object_definition_index);
         if (budget != -1)
         {
             s_variant_quota *entry = &g->runtime_map_variant.quotas[budget];
@@ -179,13 +179,13 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
     {
         for (long dialog_index = 0; dialog_index < globals->gui_dialog_descriptions.count; ++dialog_index)
         {
-            const s_gui_dialog_definition *dialog = TAG_BLOCK_GET_ELEMENT(&globals->gui_dialog_descriptions, dialog_index, const s_gui_dialog_definition);
-            if (dialog->name == dialog_name)
+            const s_gui_dialog_description *dialog = TAG_BLOCK_GET_ELEMENT(&globals->gui_dialog_descriptions, dialog_index, const s_gui_dialog_description);
+            if (dialog->dialog_name == dialog_name)
             {
-                m_title = dialog->title;
-                m_message = dialog->description;
-                m_dialog_flags = dialog->description_flags;
-                m_button_key = dialog->button_key ? dialog->button_key : _gui_dialog_string_default_button_key;
+                m_title = dialog->title_string;
+                m_message = dialog->message_string;
+                m_dialog_flags = dialog->flags;
+                m_button_key = dialog->button_key_string ? dialog->button_key_string : _gui_dialog_string_default_button_key;
                 m_item_names[m_item_name_count] = dialog->choices[0];
                 ++m_item_name_count;
                 if (dialog->choices[1])
@@ -204,7 +204,7 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
                     ++m_item_name_count;
                 }
                 m_b_button_action = dialog->b_button_action;
-                set_initial_focus(_gui_dialog_string_dialog_items, dialog->initial_choice);
+                set_initial_focus(_gui_dialog_string_dialog_items, dialog->default_item);
                 break;
             }
         }

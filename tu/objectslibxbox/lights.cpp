@@ -562,12 +562,12 @@ void cinematic_light_direction_get_direction(const real_euler_angles2d *angles, 
     *light_up = camera_matrix->rotation.up;
 }
 
-static __forceinline float lights_negate_and_power(real_vector3d *direction, const s_light_sh_element *element)
+static __forceinline float lights_negate_and_power(real_vector3d *direction, const s_cinematic_sh_light *element)
 {
     direction->i = -direction->i;
     direction->j = -direction->j;
     float negative_k = -direction->k;
-    float exponent = element->exponent;
+    float exponent = element->intensity;
     direction->k = negative_k;
     return (float)pow(2.0, (double)exponent) - 1.0f;
 }
@@ -575,30 +575,30 @@ static __forceinline float lights_negate_and_power(real_vector3d *direction, con
 // @address 0x2ce970 apply_cinematic_sh_lighting
 void apply_cinematic_sh_lighting(s_sh_light_state *cinematic_sh_lighting, long cinematic_lighting_tag, const real_matrix4x3 *camera_matrix)
 {
-    s_cinematic_lighting_definition *definition = (s_cinematic_lighting_definition *)tag_get(0, cinematic_lighting_tag);
+    s_cinematic_lighting *definition = (s_cinematic_lighting *)tag_get(0, cinematic_lighting_tag);
     cinematic_sh_lighting->cinematic_lighting_tag_index = cinematic_lighting_tag;
     memcpy(&cinematic_sh_lighting->camera_matrix, camera_matrix, sizeof(cinematic_sh_lighting->camera_matrix));
     long index = 0;
-    cinematic_sh_lighting->sampled_lighting_scale *= definition->scale;
-    if (definition->sh_light_count <= 0)
+    cinematic_sh_lighting->sampled_lighting_scale *= definition->sampled_lighting_scale;
+    if (definition->sh_lights_count <= 0)
         return;
     float red_coefficients[12];
     float green_coefficients[12];
     float blue_coefficients[12];
     do {
-        s_light_sh_element *element = &definition->sh_lights[index];
+        s_cinematic_sh_light *element = &definition->sh_lights[index];
         real_vector3d forward;
         real_vector3d up;
-        cinematic_light_direction_get_direction(&element->angles, camera_matrix, &forward, &up);
+        cinematic_light_direction_get_direction(&element->direction, camera_matrix, &forward, &up);
         float power = lights_negate_and_power(&forward, element);
         power = PIN(power, 0.0f, 1024.0f);
-        sh_eval_cone_light(3, &forward, element->angle * 3.1415927f, element->coeff_a *power, element->coeff_b *power,
-            element->coeff_c *power, red_coefficients, green_coefficients, blue_coefficients);
+        sh_eval_cone_light(3, &forward, element->diffusion * 3.1415927f, element->red *power, element->green *power,
+            element->blue *power, red_coefficients, green_coefficients, blue_coefficients);
         sh_add(cinematic_sh_lighting->sh.r, 3, cinematic_sh_lighting->sh.r, red_coefficients);
         sh_add(cinematic_sh_lighting->sh.g, 3, cinematic_sh_lighting->sh.g, green_coefficients);
         sh_add(cinematic_sh_lighting->sh.b, 3, cinematic_sh_lighting->sh.b, blue_coefficients);
         ++index;
-    } while (index < definition->sh_light_count);
+    } while (index < definition->sh_lights_count);
 }
 
 // @address 0x2165b8 ?__tls_set_g_local_game_engine_globals_allocator@@YAXPAX@Z
@@ -1365,11 +1365,11 @@ static __forceinline void lights_rotate_vector(const real_matrix3x3 *matrix, con
 }
 
 // @address 0x316d08 light_new_from_attachment
-long light_new_from_attachment(const s_lights_attachment_definition *definition, const real_point3d *origin,
+long light_new_from_attachment(const s_cinematic_dynamic_light *definition, const real_point3d *origin,
     const real_matrix4x3 *matrix, long object_index, long marker_name)
 {
     long result = -1;
-    if (definition->light.index != -1) {
+    if (definition->light_definition.index != -1) {
         object_marker marker;
         bool has_marker = object_index != -1 && marker_name != 0 && object_try_and_get_and_verify_type(object_index, -1) != 0 &&
             internal_object_get_markers_by_string_id(object_index, marker_name, &marker, 1, false) > 0;
@@ -1381,8 +1381,8 @@ long light_new_from_attachment(const s_lights_attachment_definition *definition,
             forward = marker.matrix.rotation.forward;
             up = marker.matrix.rotation.up;
         } else {
-            cinematic_light_direction_get_direction(&definition->angles, matrix, &forward, &up);
-            point_from_line3d(origin, &forward, -definition->offset, &position);
+            cinematic_light_direction_get_direction(&definition->direction, matrix, &forward, &up);
+            point_from_line3d(origin, &forward, -definition->distance, &position);
         }
         real_vector3d_build_axes_from_vectors(&forward, &up, &forward, &left, &up);
         if ((definition->flags & 2) != 0) {
@@ -1393,9 +1393,9 @@ long light_new_from_attachment(const s_lights_attachment_definition *definition,
             matrix4x3_inverse(lights_object_node_matrix(object_index, node_index), &inverse);
             matrix4x3_transform_point(&inverse, &position, &position);
             lights_rotate_vector(&inverse.rotation, &forward, &forward);
-            result = light_new_unattached(definition->light.index, object_index, (short)node_index, &position, &forward, &left, 1.0f);
+            result = light_new_unattached(definition->light_definition.index, object_index, (short)node_index, &position, &forward, &left, 1.0f);
         } else {
-            result = light_new_unattached(definition->light.index, -1, -1, &position, &forward, &left, 1.0f);
+            result = light_new_unattached(definition->light_definition.index, -1, -1, &position, &forward, &left, 1.0f);
         }
     }
     return result;
@@ -1467,8 +1467,8 @@ static __forceinline long *lights_cinematic_light_slot_new(s_cinematic_light_glo
 void cinematic_light_object_internal(long object_index, long marker_id, long cinematic_lighting_tag, real_matrix4x3 *camera_matrix)
 {
     s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
-    const s_cinematic_lighting_definition *definition = (const s_cinematic_lighting_definition *)tag_get(0, cinematic_lighting_tag);
-    if (definition->sh_light_count > 0 || definition->scale != 1.0f) {
+    const s_cinematic_lighting *definition = (const s_cinematic_lighting *)tag_get(0, cinematic_lighting_tag);
+    if (definition->sh_lights_count > 0 || definition->sampled_lighting_scale != 1.0f) {
         long entry_index = lights_find_cinematic_object_entry(cinematic, object_index, true);
         if (entry_index != -1)
             apply_cinematic_sh_lighting(&cinematic->sh_lights[entry_index], cinematic_lighting_tag, camera_matrix);
@@ -1479,8 +1479,8 @@ void cinematic_light_object_internal(long object_index, long marker_id, long cin
         origin = marker.matrix.position;
     else
         origin = ((object_datum *)object_header_get(object_index)->object)->bounding_center;
-    for (long attachment_index = 0; attachment_index < definition->attachment_count; attachment_index++) {
-        const s_lights_attachment_definition *attachment = &definition->attachments[attachment_index];
+    for (long attachment_index = 0; attachment_index < definition->dynamic_lights_count; attachment_index++) {
+        const s_cinematic_dynamic_light *attachment = &definition->dynamic_lights[attachment_index];
         long *light_index = lights_cinematic_light_slot_new(cinematic, object_index);
         if (light_index)
             *light_index = light_new_from_attachment(attachment, &origin, camera_matrix, object_index, marker_id);

@@ -193,8 +193,8 @@ short game_engine_notify_shot_fired(long player_index, unsigned char damage_repo
     return result;
 }
 
-// @address 0x2883b0 game_engine_notify_player_activated
-extern "C" void game_engine_notify_player_activated(long object_index)
+// @address 0x2883b0 game_engine_player_activated
+extern "C" void game_engine_player_activated(long object_index)
 {
     c_game_engine *engine = game_engine_get();
     if (engine)
@@ -211,7 +211,7 @@ __forceinline void c_game_statborg::player_indices_swapped(long player_absolute_
     {
         long absolute_player_index1 = player_absolute_index_a;
         long absolute_player_index2 = player_absolute_index_b;
-        s_game_statborg_player_stats temporary_stats = player_stats[absolute_player_index1];
+        s_game_statborg_player_stats_values temporary_stats = player_stats[absolute_player_index1];
         player_stats[absolute_player_index1] = player_stats[absolute_player_index2];
         player_stats[absolute_player_index2] = temporary_stats;
         simulation_action_game_statborg_update(1 << absolute_player_index1);
@@ -687,7 +687,7 @@ __forceinline void c_game_statborg::player_added(long player_index)
     if (!notifications_game_is_predicted())
     {
         long absolute_player_index = datum_index_to_absolute_index(player_index);
-        memset(&player_stats[absolute_player_index], 0, sizeof(s_game_statborg_player_stats));
+        memset(&player_stats[absolute_player_index], 0, sizeof(s_game_statborg_player_stats_values));
         simulation_action_game_statborg_update(1 << absolute_player_index);
     }
 }
@@ -944,8 +944,8 @@ extern "C" void game_engine_player_killed(long killing_player_index,
     {
         long absolute_killer = datum_index_to_absolute_index(killing_player_index);
         c_game_statborg *statborg = game_engine_get_statborg();
-        const s_game_statborg_player_stats *killer_stats = &statborg->player_stats[absolute_killer];
-        const s_game_statborg_player_stats *victim_stats = &statborg->player_stats[datum_index_to_absolute_index(dead_player_index)];
+        const s_game_statborg_player_stats_values *killer_stats = &statborg->player_stats[absolute_killer];
+        const s_game_statborg_player_stats_values *victim_stats = &statborg->player_stats[datum_index_to_absolute_index(dead_player_index)];
         long multiple = killer_stats->values[12];
         long streak = killer_stats->values[11];
         long team_streak = (short)*(long *)&killer_stats->values[16];

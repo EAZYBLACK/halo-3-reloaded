@@ -688,16 +688,16 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
             c_gui_screen_widget *pane = start->m_pane != -1
                 ? static_cast<c_gui_screen_widget *>(start->get_child_widget(_gui_screen_widget, start->m_pane))
                 : nullptr;
-            const float translation = pane && start_menu_pane_is_valid_type(pane)
+            const float translation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
                 ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_appearance_camera_zoom
                 : 0.0f;
-            const float rotation = pane && start_menu_pane_is_valid_type(pane)
+            const float rotation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
                 ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_appearance_camera_yaw
                 : 0.0f;
             start->load_pane(pane_name, true,
                              go_right ? _screen_transition_type_cycle_next : _screen_transition_type_cycle_previous,
                              -1, -1, translation, rotation);
-            window_manager_play_input_sound(screen->m_definition.sound_override_reference_index,
+            window_manager_play_controller_sound(screen->m_definition.sound_override_reference_index,
                                             go_right ? _event_type_tab_right : _event_type_tab_left,
                                             go_right ? _controller_component_dpad_right : _controller_component_dpad_left);
             return true;
@@ -1060,7 +1060,7 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
                 return false;
             list = hovered;
             g_user_interface_globals.last_event_handled_milliseconds.set(g_user_interface_globals.m_current_milliseconds.peek());
-            window_manager_play_input_sound(screen->m_definition.sound_override_reference_index,
+            window_manager_play_controller_sound(screen->m_definition.sound_override_reference_index,
                 _event_type_tab_down, _controller_component_dpad_down);
         }
     }

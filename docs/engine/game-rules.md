@@ -116,7 +116,7 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 
 | Name | What it really means |
 | --- | --- |
-| `campaign_metagame_get_player_count_scale` | The score factor for the difficulty |
+| `campaign_metagame_scenario_difficulty_multiplier_get` | The score factor for the difficulty |
 | `game_engine_ctf_traits.cpp` | Also holds the network packing of Oddball |
 | `game_engine_oddball_traits.cpp` | Also reads the built-in rules of Slayer and packs the options that all modes share |
 | `game_engine_assault_traits.cpp` | Also reads those of Juggernaut |

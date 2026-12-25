@@ -186,8 +186,8 @@ struct s_chud_draw_widget_data
     long user_index;
     s_chud_runtime_widget_datum *widget;
     void *widget_definition;
-    s_chud_text_widget *widget_collection;
-    s_chud_text_widget *widget_base;
+    s_chud_widget_text *widget_collection;
+    s_chud_widget_text *widget_base;
 };
 
 struct s_widget_geometry_vertex_fancy
@@ -287,7 +287,7 @@ static __forceinline unsigned long chud_draw_get_skin_color(long skin_index, lon
     skin_index = MIN(MAX(skin_index, 0), chud_globals->row_count - 1);
     color_index = MIN(MAX(color_index, 0), 27);
     if (chud_globals->row_count > 0)
-        color = chud_globals->skins[skin_index].colors[color_index];
+        color = chud_globals->skins[skin_index].chud_skin_colors[color_index];
     return color;
 }
 
@@ -963,7 +963,7 @@ void chud_widget_build_quads_from_bounds(real_rectangle2d *actual_geometry_bound
 // @address 0x4b4dd0 ?chud_bitmap_widget_compute_geometry@@YA_NPAUs_chud_draw_widget_data@@PAUs_widget_geometry@@@Z
 bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw_widget_data, s_widget_geometry *result_geometry)
 {
-    s_chud_bitmap_widget *widget = (s_chud_bitmap_widget *)draw_widget_data->widget_base;
+    s_chud_widget_bitmap *widget = (s_chud_widget_bitmap *)draw_widget_data->widget_base;
     bool result = false;
     s_chud_widget_placement_data *placement = widget->base.placement_data.count
         ? (s_chud_widget_placement_data *)tag_block_get_element_with_size(&widget->base.placement_data, 0, sizeof(s_chud_widget_placement_data)) : 0;
@@ -971,7 +971,7 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw_widget_da
     if (widget->flags & (1 << 5))
         sequence_offset = g_chud_draw_globals.user_skin_index;
     s_chud_bitmap_info bitmap_info;
-    if (chud_bitmap_widget_compute_bitmap_info(widget->bitmap.index, widget->sequence_index + sequence_offset, 0, &bitmap_info) && placement)
+    if (chud_bitmap_widget_compute_bitmap_info(widget->bitmap_reference.index, widget->fullscreen_sequence_index + sequence_offset, 0, &bitmap_info) && placement)
     {
         float margin = 0.0f;
         float x_scale = 1.0f;
@@ -1037,7 +1037,7 @@ static __forceinline float chud_draw_text_scalar(long string_id, s_chud_render_d
 bool chud_text_widget_compute_string(s_chud_draw_widget_data *draw_widget_data, s_chud_render_data *render_data, c_static_wchar_string<256> *parsed_text)
 {
     bool result = false;
-    s_chud_text_widget *widget = draw_widget_data->widget_base;
+    s_chud_widget_text *widget = draw_widget_data->widget_base;
     if (widget->flags & 1)
     {
         c_static_wchar_string<256> number;
@@ -1460,19 +1460,19 @@ void chud_cortana_effect_new_random_basis(s_chud_cortana_effect_basis *basis)
 float chud_build_geometry_from_navpoint(
     long user_index, long sequence_index, long sprite_index, float origin_offset, float scale, struct s_widget_geometry *widget_geometry)
 {
-    chud_table_row *definition = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
+    s_chud_skin_info *definition = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
     s_chud_bitmap_info bitmap_info;
-    chud_bitmap_widget_compute_bitmap_info(definition->navpoint_bitmap.index, sequence_index, sprite_index, &bitmap_info);
+    chud_bitmap_widget_compute_bitmap_info(definition->navpoints_reference.index, sequence_index, sprite_index, &bitmap_info);
     real_rectangle2d bounds;
     set_real_rectangle2d(&bounds, -bitmap_info.sampled_width * 0.5f, bitmap_info.sampled_width * 0.5f, 0.0f, bitmap_info.sampled_height);
     real_rectangle2d texture_bounds = bitmap_info.bitmap_sampled_bounds;
     chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, widget_geometry, 1.0f, 1.0f, false);
     chud_draw_compute_geometry_common_internal(widget_geometry, 0.5f, 1.0f, 0.0f, origin_offset, scale, scale);
     widget_geometry->texture_handle = -1;
-    if (definition->navpoint_arrow_bitmap.index != -1)
+    if (definition->damage_arrow_reference.index != -1)
     {
         const ::bitmap_data *bitmap_data;
-        ::bitmap_group_get_xenon_hardware_format(definition->navpoint_bitmap.index, 0, (c_rasterizer_texture_ref *)&widget_geometry->texture_handle,
+        ::bitmap_group_get_xenon_hardware_format(definition->navpoints_reference.index, 0, (c_rasterizer_texture_ref *)&widget_geometry->texture_handle,
             &bitmap_data, 0);
         widget_geometry->texture_address_mode = 3;
     }
@@ -1543,7 +1543,7 @@ static __forceinline long chud_draw_font_to_font_id(short font)
 
 bool chud_text_widget_compute_geometry(s_chud_draw_widget_data *draw_widget_data, s_widget_geometry *result_geometry, s_chud_render_data *render_data)
 {
-    s_chud_text_widget *widget = draw_widget_data->widget_base;
+    s_chud_widget_text *widget = draw_widget_data->widget_base;
     s_chud_widget_placement_data *placement =
         widget->base.placement_data.count
             ? (s_chud_widget_placement_data *)tag_block_get_element_with_size(
@@ -1555,7 +1555,7 @@ bool chud_text_widget_compute_geometry(s_chud_draw_widget_data *draw_widget_data
         c_static_wchar_string<256> string;
         if (chud_text_widget_compute_string(draw_widget_data, render_data, &string))
         {
-            long font = chud_draw_font_to_font_id(widget->font);
+            long font = chud_draw_font_to_font_id(widget->font_type);
             if (chud_build_text_geometry(result_geometry, string.get_string(), font, false, 1.0f, 0))
             {
                 chud_compute_geometry_common(placement, result_geometry);
@@ -1586,7 +1586,7 @@ static __forceinline unsigned long chud_draw_blip_skin_color(s_chud_globals_defi
     skin_index = MIN(MAX(skin_index, 0), table->row_count - 1);
     color_index = MIN(MAX(color_index, 0), 27);
     if (table->row_count > 0)
-        color = table->skins[skin_index].colors[color_index];
+        color = table->skins[skin_index].chud_skin_colors[color_index];
     return color;
 }
 // 0x18be78
@@ -1694,14 +1694,14 @@ void c_chud_motion_sensor::blip_build_geometry(s_widget_geometry_quad_fancy *qua
     quad->corners[3].color = color;
 }
 
-static __forceinline chud_table_row *chud_draw_get_medal_skin(long user_index)
+static __forceinline s_chud_skin_info *chud_draw_get_medal_skin(long user_index)
 {
     return &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
 }
 // @address 0x4b7ac8 chud_build_geometry_from_medal
 extern "C" void chud_build_geometry_from_medal(long user_index, long sequence_index, s_widget_geometry *widget_geometry)
 {
-    chud_table_row *definition = chud_draw_get_medal_skin(user_index);
+    s_chud_skin_info *definition = chud_draw_get_medal_skin(user_index);
     s_chud_globals_definition *globals = chud_globals;
     game_globals_storage *game = game_globals;
     const ::bitmap_data *bitmap_data;
@@ -1709,7 +1709,7 @@ extern "C" void chud_build_geometry_from_medal(long user_index, long sequence_in
     if (game->options.game_mode == 1)
         chud_bitmap_widget_compute_bitmap_info(globals->metagame_medals.index, sequence_index, 0, &info);
     else
-        chud_bitmap_widget_compute_bitmap_info(definition->medal_bitmap.index, sequence_index, 0, &info);
+        chud_bitmap_widget_compute_bitmap_info(definition->medals_bitmap_reference.index, sequence_index, 0, &info);
     real_rectangle2d bounds;
     set_real_rectangle2d(&bounds, 0.0f, info.sampled_width, 0.0f, info.sampled_height);
     real_rectangle2d texture_bounds = info.bitmap_sampled_bounds;
@@ -1731,7 +1731,7 @@ extern "C" void chud_build_geometry_from_medal(long user_index, long sequence_in
         ::bitmap_group_get_xenon_hardware_format(globals->metagame_medals.index, 0,
             (c_rasterizer_texture_ref *)&widget_geometry->texture_handle, &bitmap_data, 0);
     else
-        ::bitmap_group_get_xenon_hardware_format(definition->medal_bitmap.index, 0,
+        ::bitmap_group_get_xenon_hardware_format(definition->medals_bitmap_reference.index, 0,
             (c_rasterizer_texture_ref *)&widget_geometry->texture_handle, &bitmap_data, 0);
 }
 
@@ -1919,7 +1919,7 @@ void chud_draw_widget_geometry(s_widget_geometry *widget_geometry, real_matrix4x
 {
     real_matrix4x3 matrix;
     chud_geometry_build_transform(widget_geometry, &matrix);
-    matrix4x3_compute_product(anchor_basis, &matrix, &matrix);
+    matrix4x3_multiply(anchor_basis, &matrix, &matrix);
     D3DVertexDeclaration *declaration = rasterizer_get_vertex_declaration(_vertex_type_chud_simple, _transfer_vector_vertex_none, _entry_point_default);
     D3DDevice_SetVertexDeclaration(g_rasterizer_device, declaration);
     D3DDevice *device = g_rasterizer_device;
@@ -2080,7 +2080,7 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
     if (!chud_bitmap_widget_compute_geometry(draw_widget_data, &geometry))
         return;
 
-    s_chud_text_widget *widget = draw_widget_data->widget_base;
+    s_chud_widget_text *widget = draw_widget_data->widget_base;
     chud_apply_widget_animation(draw_widget_data, &basis, &geometry, &render);
     if (widget->flags & (1 << 10))
         render.chud_scalar_output_ef.l *= render.chud_color_outputs[0].l;
@@ -2170,7 +2170,7 @@ extern "C" bool chud_compute_render_data(s_chud_draw_widget_data *draw_widget_da
         g_chud_default_widget_init_needed = false;
     }
 
-    s_chud_text_widget *widget = draw_widget_data->widget_base;
+    s_chud_widget_text *widget = draw_widget_data->widget_base;
     s_chud_widget_render_data *widget_render = widget->base.render_data.count
         ? (s_chud_widget_render_data *)tag_block_get_element_with_size(&widget->base.render_data, 0, sizeof(s_chud_widget_render_data)) : NULL;
     if (!widget_render)
@@ -2228,7 +2228,7 @@ extern "C" void chud_draw_text_widget(int user_index, s_chud_draw_widget_data *d
     s_chud_render_data render;
     real_matrix4x3 anchor;
 
-    s_chud_text_widget *widget = draw_widget_data->widget_base;
+    s_chud_widget_text *widget = draw_widget_data->widget_base;
     if (widget->base.placement_data.count != 0)
     {
         void *element = widget->base.placement_data.address;
@@ -2406,7 +2406,7 @@ static __forceinline unsigned long chud_draw_damage_skin_color(const s_chud_glob
     unsigned long color = 0;
     skin_index = MIN(MAX(skin_index, 0), table->row_count - 1);
     if (table->row_count > 0)
-        color = table->skins[skin_index].colors[23];
+        color = table->skins[skin_index].chud_skin_colors[23];
     return color;
 }
 // @address 0x4b4460 chud_render_data_fetch_color_output
@@ -2459,7 +2459,7 @@ extern "C" void chud_render_data_fetch_color_output(long user_index, short color
 extern "C" unsigned char chud_compute_parent_transform(long user_index, s_chud_draw_widget_data *draw_widget_data, real_matrix4x3 *parent_transform)
 {
     bool result = false;
-    s_chud_text_widget *parent = draw_widget_data->widget_collection;
+    s_chud_widget_text *parent = draw_widget_data->widget_collection;
     if (parent->base.placement_data.count)
     {
         s_chud_widget_placement_data *placement = (s_chud_widget_placement_data *)parent->base.placement_data.address;
@@ -2475,12 +2475,12 @@ extern "C" unsigned char chud_compute_parent_transform(long user_index, s_chud_d
                 geometry.y1 = 0.0f;
                 geometry.texture_handle = NONE;
                 chud_compute_geometry_common(placement, &geometry);
-                s_chud_text_widget *widget = draw_widget_data->widget_base;
+                s_chud_widget_text *widget = draw_widget_data->widget_base;
                 draw_widget_data->widget_base = draw_widget_data->widget_collection;
                 chud_apply_widget_animation(draw_widget_data, &basis, &geometry, 0);
                 draw_widget_data->widget_base = widget;
                 chud_geometry_build_transform(&geometry, parent_transform);
-                matrix4x3_compute_product(&basis, parent_transform, parent_transform);
+                matrix4x3_multiply(&basis, parent_transform, parent_transform);
                 result = true;
             }
         }
@@ -2522,7 +2522,7 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
     real_vector3d forward = (*global_identity4x3).forward;
     real_vector3d up = (*global_identity4x3).up;
     real_vector3d left = (*global_identity4x3).left;
-    chud_table_row *row = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
+    s_chud_skin_info *row = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
     real_point3d anchor_point;
     real_matrix4x3 widget_transform;
     switch (anchor_type)
@@ -2740,7 +2740,7 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
         basis->up = up;
         basis->position = anchor_point;
         if (use_widget_transform)
-            matrix4x3_compute_product(&widget_transform, basis, basis);
+            matrix4x3_multiply(&widget_transform, basis, basis);
     }
     return result;
 }
@@ -3253,13 +3253,13 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)1);
 }
 
-static __forceinline s_chud_text_widget *chud_draw_get_widget_by_index(
+static __forceinline s_chud_widget_text *chud_draw_get_widget_by_index(
     s_chud_widget_collection *group, long widget_index, unsigned char &is_text_widget)
 {
-    s_chud_text_widget *result;
+    s_chud_widget_text *result;
     if (widget_index < group->bitmap_widget_count)
     {
-        result = (s_chud_text_widget *)&group->bitmap_widgets[widget_index];
+        result = (s_chud_widget_text *)&group->bitmap_widgets[widget_index];
         is_text_widget = 0;
     }
     else
@@ -3279,7 +3279,7 @@ extern "C" void chud_draw_widget(long user_index, s_chud_runtime_widget_datum *w
     draw.widget_definition = tag_get('chdt', chud_definition_index);
     s_chud_widget_collection *group = (s_chud_widget_collection *)tag_block_get_element_with_size(
         (const s_tag_block *)draw.widget_definition, widget->collection_index, sizeof(s_chud_widget_collection));
-    draw.widget_collection = (s_chud_text_widget *)group;
+    draw.widget_collection = (s_chud_widget_text *)group;
     unsigned char text_widget;
     draw.widget_base = chud_draw_get_widget_by_index(group, widget->widget_index, text_widget);
     long can_draw = 1;
@@ -3390,8 +3390,8 @@ __forceinline void c_chud_point_tracker::prepare_for_draw(float circular_clamp)
 // @address 0x19c458 chud_navpoint_manager_draw
 extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, long user_index)
 {
-    chud_table_row *definition = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
-    if (definition->navpoint_bitmap.index != NONE)
+    s_chud_skin_info *definition = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
+    if (definition->navpoints_reference.index != NONE)
     {
         for (long index = 0; index < 20; ++index)
         {
@@ -3495,7 +3495,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
     real_vector3d forward = global_identity4x3->forward;
     real_vector3d up = global_identity4x3->up;
     real_vector3d left = global_identity4x3->left;
-    chud_table_row *row = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
+    s_chud_skin_info *row = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
     real_point3d anchor_point;
     real_matrix4x3 widget_transform;
     switch (anchor)
@@ -3714,7 +3714,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
         basis->up = up;
         basis->position = anchor_point;
         if (use_widget_transform)
-            matrix4x3_compute_product(&widget_transform, basis, basis);
+            matrix4x3_multiply(&widget_transform, basis, basis);
     }
     return result;
 }
@@ -3734,14 +3734,14 @@ static __forceinline void chud_draw_expand_pixel32(unsigned long pixel, real_vec
 
 static __forceinline bool chud_draw_get_medal_sequence_index(long user_index, long medal, long *sequence_index)
 {
-    chud_table_row *definition = chud_draw_get_medal_skin(user_index);
+    s_chud_skin_info *definition = chud_draw_get_medal_skin(user_index);
     bool result = false;
-    const unsigned long &medal_bitmap = definition->medal_bitmap.index;
+    const unsigned long &medal_bitmap = definition->medals_bitmap_reference.index;
     if ((long)medal_bitmap != NONE)
     {
-        for (long index = 0; index < definition->medals.count; index++)
+        for (long index = 0; index < definition->medal_names.count; index++)
         {
-            if (static_cast<long *>(definition->medals.address)[index] == medal)
+            if (static_cast<long *>(definition->medal_names.address)[index] == medal)
             {
                 *sequence_index = index;
                 result = true;
@@ -3755,7 +3755,7 @@ static __forceinline bool chud_draw_get_medal_sequence_index(long user_index, lo
 // @address 0x19d0a8 ?draw@c_chud_messaging_manager@@QAAXJ@Z
 void c_chud_messaging_manager::draw(long user_index)
 {
-    chud_table_row *definition = chud_draw_get_medal_skin(user_index);
+    s_chud_skin_info *definition = chud_draw_get_medal_skin(user_index);
 
     s_widget_geometry message_geometry;
     message_geometry.texture_handle = NONE;
@@ -3903,9 +3903,9 @@ void c_chud_directional_damage::draw(long user_index)
 {
     if (something_to_draw(user_index) && g_render_enable_screen_flashes)
     {
-        chud_table_row *definition = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
+        s_chud_skin_info *definition = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
         D3DDevice *device = c_rasterizer::get_device();
-        if (definition->navpoint_arrow_bitmap.index != NONE)
+        if (definition->damage_arrow_reference.index != NONE)
         {
             s_widget_geometry geometry;
             geometry.texture_handle = NONE;
@@ -3923,10 +3923,10 @@ void c_chud_directional_damage::draw(long user_index)
             chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, &geometry, 1.0f, 1.0f, false);
             chud_draw_compute_geometry_common_internal(&geometry, 0.5f, 4.0f, 0.0f, 0.0f, 1.0f, 1.0f);
             geometry.texture_handle = NONE;
-            if (definition->navpoint_arrow_bitmap.index != NONE)
+            if (definition->damage_arrow_reference.index != NONE)
             {
                 const bitmap_data *bitmap;
-                bitmap_group_get_xenon_hardware_format(definition->navpoint_arrow_bitmap.index, 0,
+                bitmap_group_get_xenon_hardware_format(definition->damage_arrow_reference.index, 0,
                     (c_rasterizer_texture_ref *)&geometry.texture_handle, &bitmap, 0);
                 geometry.texture_address_mode = 3;
             }
@@ -3965,7 +3965,7 @@ void c_chud_directional_damage::draw(long user_index)
         chud_draw_compute_geometry_common_internal(&geometry, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
         set_real_point3d(&geometry.widget_origin, 0.0f, 0.0f, 0.0f);
         geometry.texture_handle = NONE;
-        long skin_bitmap = ((chud_table_row *)globals->skins)[chud_get_active_skin_index(user_index)].curvature_bitmap.index;
+        long skin_bitmap = ((s_chud_skin_info *)globals->skins)[chud_get_active_skin_index(user_index)].microtexture_reference.index;
         const bitmap_data *bitmap;
         if (skin_bitmap != NONE)
         {

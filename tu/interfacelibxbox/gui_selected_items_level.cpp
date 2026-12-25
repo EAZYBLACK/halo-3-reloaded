@@ -57,9 +57,9 @@ static __forceinline long gui_selected_items_level_load_acquire(volatile long *a
     return value;
 }
 
-static __forceinline bool levels_enumeration_busy(s_levels_globals *levels)
+static __forceinline bool levels_enumeration_busy(s_level_globals *levels)
 {
-    long enumeration_task_id = levels->enumeration_task_id;
+    long enumeration_task_id = levels->enumeration_task;
     if (enumeration_task_id != -1)
     {
         long value = gui_selected_items_level_load_acquire(&levels->enumeration_complete.value);
@@ -69,12 +69,12 @@ static __forceinline bool levels_enumeration_busy(s_levels_globals *levels)
     return false;
 }
 
-static __forceinline long gui_selected_items_level_campaign_count(s_levels_globals *levels)
+static __forceinline long gui_selected_items_level_campaign_count(s_level_globals *levels)
 {
     long count;
     unsigned long enabled = levels->enabled;
     if (enabled && !levels_enumeration_busy(levels))
-        count = levels->campaign_levels->actual_count;
+        count = levels->campaigns->actual_count;
     else
         count = 0;
     return count;
@@ -320,7 +320,7 @@ bool c_gui_level_subitem_selectable_item_datasource::initialize(long controller_
         m_level_count = 0;
         for (long index = count - 1; index >= 0; --index) {
             s_level_datum level;
-            if (levels_try_and_get_by_map_id((s_data_array *)g_level_globals.map_levels, maps[index], &level) &&
+            if (levels_try_and_get_by_map_id((s_data_array *)g_level_globals.campaign_levels, maps[index], &level) &&
                 gui_selected_items_level_is_campaign_level(level.flags))
             {
                 short level_index = (short)index;

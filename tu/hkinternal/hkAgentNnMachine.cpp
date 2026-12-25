@@ -681,7 +681,7 @@ extern "C" void phys_pair_agent_process_track(phys_constraint_owner *constraint_
             __dcbt(0, phys_pair_agent_add_byte_offset(entry, 128));
             phys_pair_agent_process_inline(entry, 0, input, sweep_entry_count, process_output,
                 static_cast<phys_contact_manager *>(get_process_entry(entry)->m_contact_manager));
-            if (!havok_get_available_memory())
+            if (!havok_available_memory_get())
                 phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
             if (phys_memory::get_singleton_instance().m_memory_state == phys_memory::MEMORY_STATE_EXHAUSTED)
                 return;

@@ -10,7 +10,7 @@
 
 extern "C" void havok_collision_damage_update_collision_damage(long object_index_a, long havok_component_index);
 extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_index_a, long object_index_b);
-extern "C" bool havok_collision_damage_test_biped_state(long object_index);
+extern "C" bool havok_collision_damage_object_is_running_melee_physics(long object_index);
 
 // Datum-based spelling of vehicle_get_type (the index-based one lives in
 // tu/objectslibxbox/vehicles.cpp) for callers that already hold the datum.

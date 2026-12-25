@@ -2712,7 +2712,7 @@ void guide_host_footer(char *text, unsigned long capacity, int closes)
 }
 
 // A key (guide_key, or a controller's button as one: `keyboard` 0) for pane `pane_index`, with the sound Halo 3's
-// window manager plays for its input when it did something (window_manager_play_input_sound; guide.h).
+// window manager plays for its input when it did something (window_manager_play_controller_sound; guide.h).
 static void act(int pane_index, int key, unsigned long character, int keyboard, guide_effects *fx)
 {
     if (!g_guide.open || g_guide.working || pane_index < 0 || pane_index >= GUIDE_PANES ||

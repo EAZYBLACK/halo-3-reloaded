@@ -357,7 +357,7 @@ struct { long player_input_user_mapping[12]; } mapping, *player_mapping_globals=
 long player_data;
 void *datum_try_and_get(long,long i) { return i==7 ? &player_data : nullptr; }
 void simulation_event_generate(...) { ++scene.requests; }
-void object_attach_to_node_with_type(long parent,long i,short node) {
+void object_attach_to_node(long parent,long i,short node) {
     auto &child=scene.objects[i];
     child.parent=parent;
     child.parent_node_index=node;
@@ -442,7 +442,7 @@ UNEXPECTED(unattached_impulse_sound_new)
 UNEXPECTED(projectiles_collision_sound_rotation)
 UNEXPECTED(sound_location_set_forward)
 UNEXPECTED(projectiles_translate_attachment_lens_flares)
-UNEXPECTED(effect_set_location_vector)
+UNEXPECTED(effect_ping_from_child_projectile)
 UNEXPECTED(actor_handle_projectile_impact)
 UNEXPECTED(ai_handle_spatial_effect)
 

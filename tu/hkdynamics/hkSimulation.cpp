@@ -241,7 +241,7 @@ void phys_simulation::collide_agent_discrete(phys_pair_agent_entry *entry, const
     const phys_bool want_predictive_agents = bridge_process_input.m_agent_dispatcher->get_collision_quality_info(entry->m_quality_idx)->m_use_ccd;
     bridge_process_input.m_create_pred_agents = want_predictive_agents;
     phys_pair_agent_process(entry, bridge_process_input, process_output, entry->m_contact_manager);
-    if (havok_get_available_memory() == 0)
+    if (havok_available_memory_get() == 0)
         phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
     if (sim_memory_failed())
         return;
@@ -258,7 +258,7 @@ phys_step_result phys_simulation::integrate_world(float physics_delta_time)
         int mem_needed = m_world->get_integration_mem_usage();
         phys_thread_memory &system_thread_memory = phys_thread_memory::get_singleton_instance();
         if (mem_needed > int(system_thread_memory.m_mem_stack.m_end - system_thread_memory.m_mem_stack.m_current) - 16 &&
-            mem_needed > havok_get_available_memory()) {
+            mem_needed > havok_available_memory_get()) {
             phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
             m_prev_step_result = PHYS_STEP_RESULT_MEMORY_FAILURE_BEFORE_INTEGRATION;
             return PHYS_STEP_RESULT_MEMORY_FAILURE_BEFORE_INTEGRATION;
@@ -318,7 +318,7 @@ void phys_simulation::collide_entities_broadphase_discrete(phys_entity **entitie
         world->m_broadphase_dispatcher->remove_handle_pairs(static_cast<phys_typed_broadphase_pair *>(sweep_removed_pairs.m_data),
             sweep_removed_pairs.getSize());
         int mem_per_pair_estimate = 128 + 192 + 256 + 64;
-        int available_memory = havok_get_available_memory();
+        int available_memory = havok_available_memory_get();
         if (new_pairs.getSize() * mem_per_pair_estimate > available_memory) {
             phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
             return;

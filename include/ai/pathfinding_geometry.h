@@ -88,7 +88,7 @@ typedef char hint_jump_data_sector_offset[(offsetof(hint_jump_data, sector_index
 struct pathfinding_hint             /* 0x14 bytes */
 {
     short type;
-    short next_hint_index;
+    short next_hint;
     union
     {
         long raw_data[4];

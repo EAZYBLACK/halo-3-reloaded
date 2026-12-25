@@ -526,7 +526,7 @@ void check_reload() {
         step(0);
         assert(mag.rounds_loaded==25 && !w.predicted_delay_timer);
         g_network_configuration.weapon_prediction_delay_timer=20;
-        weapon_set_state_update_timer(gun);
+        weapon_delay_predicted_state(gun);
         assert(w.predicted_delay_timer==255);
     }
 

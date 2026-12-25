@@ -124,14 +124,14 @@ long object_new(object_placement_data *data);
 struct s_melee_clamp_data;
 struct s_damage_acceleration;
 
-extern "C" void object_rebuild_havok(long object_index);
+extern "C" void havok_object_activate(long object_index);
 void screen_effect_new(long owner, long object_index, short node_index, const real_point3d *position);
-extern "C" void object_attach_to_marker_with_type(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
+extern "C" void object_attach_to_marker(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
 extern "C" void object_reset(long object_index);
 extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_data *clamp_data, long object_index);
 extern "C" void damage_acceleration_apply(const s_damage_acceleration *damage_acceleration);
 extern "C" void damage_acceleration_queue_end(void);
-extern "C" void object_attach_to_node_with_type(long parent_index, long child_index, short node_index);
+extern "C" void object_attach_to_node(long parent_index, long child_index, short node_index);
 extern "C" bool object_within_visibility_distance_of_any_camera(long object_index, float min_view_distance, float max_view_distance, float *estimated_visibility_scale);
 
 struct s_object_function_definition;
@@ -140,8 +140,8 @@ struct s_objects_element_array;
 extern "C" long game_engine_object_get_emblem_player(long object_index);
 extern "C" void object_set_damage_owner(long object_index, const s_damage_owner *damage_owner, bool initializing);
 extern "C" unsigned char object_get_damage_reporting_type(long object_index);
-extern "C" void object_initialize_node_orientations(s_objects_element_array *array, long count, char (*destination)[32]);
-extern "C" real_orientation *object_get_node_orientations(s_objects_element_array *array, unsigned int count);
+extern "C" void model_get_node_orientations(s_objects_element_array *array, long count, char (*destination)[32]);
+extern "C" real_orientation *get_node_orientation_scratchpad_for_model(s_objects_element_array *array, unsigned int count);
 void objects_handle_deleted_object(long deleted_object_index);
 extern "C" long cluster_partition_get_next_datum_and_payload(long *iterator, const void **payload);
 extern "C" void object_clear_excess_flag_bits(unsigned long *data, long bit_count);
@@ -172,7 +172,7 @@ void object_reconnect_to_map(long object_index, bool connect_to_broadphase, cons
 extern "C" void widgets_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask);
 bool object_compute_bounding_sphere(long object_index);
 void object_compute_node_matrices_non_recursive(long object_index);
-void object_attach_to_marker(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
+void object_attach_to_marker_immediate(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
 bool object_update(long object_index);
 void attachments_update(long object_index);
 bool object_get_change_color(long object_index, long change_color_index, real_rgb_color *color);

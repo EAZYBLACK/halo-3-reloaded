@@ -220,7 +220,7 @@ static __forceinline bool sector_analysis_get_forward(firing_position_definition
         float cosine = (float)cos(position->yaw);
         float sine = (float)sin(position->yaw);
         matrix4x3_rotation_from_axis_and_angle(&facing, global_up3d, sine, cosine);
-        matrix4x3_compute_product(&rotation, &facing, &rotation);
+        matrix4x3_multiply(&rotation, &facing, &rotation);
         *forward = rotation.forward;
         result = true;
     }

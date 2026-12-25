@@ -178,7 +178,7 @@ struct s_network_interfaces
 // match: 0x3b9b48: pooled online globals must share g_online_cached_users as their base anchor.
 struct network_globals_online_initialization_view
 {
-    online_xenon_user_state users[4];
+    s_online_user_globals users[4];
     real_orientation giant_scratch_orientations[255];
     s_simulation_globals simulation;
     s_achievement_globals achievements;
@@ -331,7 +331,7 @@ void transport_global_update(void)
 extern "C" {
 // match: 0x3b9b48: this unit owns the shared cache that anchors the pooled online initialization globals.
 // @address 0x8274e0 g_online_cached_users
-online_xenon_user_state g_online_cached_users[4];
+s_online_user_globals g_online_cached_users[4];
 }
 
 // XUSER_SIGNIN_INFO
@@ -433,7 +433,7 @@ void network_update_online_users(void)
     // Privilege 253 supplements the named XDK privilege checks.
     BOOL privilege_result;
     for (long user_index = 0; user_index < 4; user_index++) {
-        online_xenon_user_state *entry = &g_online_cached_users[user_index];
+        s_online_user_globals *entry = &g_online_cached_users[user_index];
         bool no_guest = false;
         long query_user = user_index;
         s_signin_info signin;
@@ -445,11 +445,11 @@ void network_update_online_users(void)
             if (status == 0)
                 signin.xuid = sponsor.xuid;
             if (XUserCheckPrivilege(query_user, (XPRIVILEGE_TYPE)253, &privilege_result) == 0)
-                no_guest = entry->online_enabled && privilege_result == 0;
+                no_guest = entry->is_online_enabled && privilege_result == 0;
         }
         if (status == 0) {
             bool changed = false;
-            if (signin.xuid != entry->offline_xuid
+            if (signin.xuid != entry->local_xuid
                 || ((signin.flags & 2) != 0 && entry->guest_number == -1))
                 changed = true;
             else if ((signin.flags & 2) == 0 && entry->guest_number != -1)
@@ -471,15 +471,15 @@ void network_update_online_users(void)
             ascii_string_to_wchar_string(signin.name, entry->gamertag, 16, 0);
             bool live = (signin.flags & 1) != 0;
             long state = signin.signin_state;
-            entry->offline_xuid = signin.xuid;
-            entry->signed_in = true;
-            entry->silver_or_gold = live;
+            entry->local_xuid = signin.xuid;
+            entry->is_signed_in = true;
+            entry->is_silver_or_gold_xbox_live = live;
             if (state == 2) {
                 if (overlapped_get_signin_info(user_index, 1, &sponsor) == 0)
                     entry->online_xuid = sponsor.xuid;
                 if (XUserCheckPrivilege(user_index, XPRIVILEGE_MULTIPLAYER_SESSIONS, &privilege_result) == 0) {
-                    entry->online_enabled = privilege_result == 1;
-                    if (!entry->online_enabled) {
+                    entry->is_online_enabled = privilege_result == 1;
+                    if (!entry->is_online_enabled) {
                         bool valid_slot = false;
                         if (controller_globals().controllers[user_index].m_user_index >= 0 && controller_globals().controllers[user_index].m_user_index < 4)
                             valid_slot = g_network_session_interface_local_users[controller_globals().controllers[user_index].m_user_index].state == 2;
@@ -489,12 +489,12 @@ void network_update_online_users(void)
                 }
                 if (entry->guest_number == -1) {
                     if (XUserCheckPrivilege(user_index, (XPRIVILEGE_TYPE)253, &privilege_result) == 0)
-                        entry->online_restricted = entry->online_enabled && privilege_result == 0;
+                        entry->is_free_live_gold = entry->is_online_enabled && privilege_result == 0;
                 } else {
-                    entry->online_restricted = no_guest;
+                    entry->is_free_live_gold = no_guest;
                 }
             } else if (!live || online_is_connected_to_live()) {
-                entry->online_enabled = false;
+                entry->is_online_enabled = false;
             }
             if (XUserCheckPrivilege(query_user, XPRIVILEGE_USER_CREATED_CONTENT, &privilege_result) == 0 && privilege_result == 0) {
                 online_allowed = false;
@@ -502,7 +502,7 @@ void network_update_online_users(void)
                     live_allowed = false;
             }
         } else {
-            if (entry->signed_in) {
+            if (entry->is_signed_in) {
                 memset(entry, 0, sizeof(*entry));
                 transport_secure_random(8, (unsigned char *)&entry->player_identifier);
                 if (entry->player_identifier == 0)
@@ -511,11 +511,11 @@ void network_update_online_users(void)
         }
     }
     for (long i = 0; i < 4; i++) {
-        online_xenon_user_state *user = &g_online_cached_users[i];
-        user->can_use_file_share = online_allowed;
-        user->can_use_friends_user_created_content = live_allowed;
-        if (attention && user->signed_in && user->silver_or_gold)
-            user->online_enabled = false;
+        s_online_user_globals *user = &g_online_cached_users[i];
+        user->is_user_created_content_allowed = online_allowed;
+        user->is_friend_created_content_allowed = live_allowed;
+        if (attention && user->is_signed_in && user->is_silver_or_gold_xbox_live)
+            user->is_online_enabled = false;
     }
 }
 
@@ -975,8 +975,8 @@ void network_initialize()
                     transport_secure_random(8, reinterpret_cast<unsigned char *>(&g_online_cached_users[index].player_identifier));
                     if (!g_online_cached_users[index].player_identifier)
                         g_online_cached_users[index].player_identifier = 3;
-                    g_online_cached_users[index].can_use_file_share = true;
-                    g_online_cached_users[index].can_use_friends_user_created_content = true;
+                    g_online_cached_users[index].is_user_created_content_allowed = true;
+                    g_online_cached_users[index].is_friend_created_content_allowed = true;
                 }
                 memset(&g_online_url_name_globals, 0, sizeof(g_online_url_name_globals));
                 for (long title_index = 0; title_index < 5; ++title_index)

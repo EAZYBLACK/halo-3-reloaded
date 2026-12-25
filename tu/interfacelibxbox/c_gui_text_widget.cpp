@@ -243,7 +243,7 @@ void c_gui_text_widget::add_definition_fields(const s_text_widget_definition *so
             {
                 for (long index = 0; index < globals->color_presets.count(); ++index)
                 {
-                    const s_named_text_color *color = &globals->color_presets[index];
+                    const s_color_preset *color = &globals->color_presets[index];
                     if (source_definition->text_color_preset == color->name)
                     {
                         dest_definition->text_color = color->color;

@@ -8,8 +8,8 @@
 #include "cache/tag_resource_page_datum.h"
 #include "cache/tag_resource_page_reservation_types.h"
 
-extern "C" void tag_resource_page_handle_lruv_delete(void *context, long handle, bool release);
-extern "C" void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
+extern "C" void tag_resource_page_table_lruv_delete_tag_resource_page_thunk(void *context, long handle, bool release);
+extern "C" void tag_resource_page_table_lruv_move_tag_resource_page_thunk(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
 class c_tag_resource_page_table;
 class c_io_result;
 class c_tag_resource_page_table_io_listener;
@@ -145,9 +145,9 @@ private:
  bool lruv_is_tag_resource_page_locked(long page_lruv_block_index);
  static bool lruv_is_tag_resource_page_locked_thunk(void *context, long block_index);
  static void lruv_delete_tag_resource_page_thunk(void *context, long block_index, bool deleting_during_block_alloc);
- friend void tag_resource_page_handle_lruv_delete(void *context, long handle, bool release);
+ friend void tag_resource_page_table_lruv_delete_tag_resource_page_thunk(void *context, long handle, bool release);
  void lruv_move_tag_resource_page(long page_lruv_block_index, unsigned long old_page_index, unsigned long new_page_index);
- friend void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
+ friend void tag_resource_page_table_lruv_move_tag_resource_page_thunk(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
  bool request_page_async(long page_handle, const s_indirect_cache_file_read_request *request);
  friend bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag_resource_page_table *table,
      c_tag_resource_page_table_io_listener *listener, bool include_reading, bool synchronous,

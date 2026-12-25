@@ -63,7 +63,7 @@ extern "C" bool game_time_get_paused(void)
     if (game_time_globals->initialized) {
         // match: 0x2a2f98: preserve the original volatile TLS read in game_time_get_paused.
         bool campaign = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_mode == 1;
-        bool paused = game_is_playback() && !game_is_film_playback_active();
+        bool paused = game_is_playback() && !game_is_authoritative_playback();
         const bool allowed = campaign && !paused;
         unsigned short flags = game_time_globals->paused_flags;
         result = flag_test(flags, 1);

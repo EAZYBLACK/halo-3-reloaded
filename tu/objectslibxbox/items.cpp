@@ -289,7 +289,7 @@ void item_unstow_inventory(long item_index, long owner_unit_index, long parent_m
     }
     item->inventory_state = 1;
     if (parent_marker_name != 0) {
-        object_attach_to_marker_with_type(owner_unit_index, parent_marker_name, item_index, child_marker_name);
+        object_attach_to_marker(owner_unit_index, parent_marker_name, item_index, child_marker_name);
     }
     if (items_unit_does_not_show_readied_weapon(owner_unit_index)) {
         ::object_set_hidden(item_index, true);

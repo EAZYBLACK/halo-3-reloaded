@@ -1856,12 +1856,12 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
             state->player_melee_resolved = false;
             s_game_globals *game_globals = (s_game_globals *)global_game_globals;
             long player_information_index = 0;
-            const s_player_information_definition *player_information =
-            &((const s_player_information_definition *)game_globals->player_information.address)[player_information_index];
-            if (player_information->run_forward > 0.0f)
+            const s_game_globals_player_information *player_information =
+            &((const s_game_globals_player_information *)game_globals->player_information.address)[player_information_index];
+            if (player_information->run_forward_speed > 0.0f)
             {
                 float forward_speed = dot_product3d(&unit->object.forward, &unit->object.translational_velocity);
-                float speed_fraction = forward_speed / player_information->run_forward;
+                float speed_fraction = forward_speed / player_information->run_forward_speed;
                 if (speed_fraction > 0.9f)
                 {
                     state->player_melee_scale = 127;
@@ -1944,7 +1944,7 @@ bool unit_action_melee_player_update(long unit_index, e_action action_type)
             {
                 unit_cause_player_melee_attack(unit_index, animation, state->player_melee_prediction, (float)state->player_melee_scale * 0.003921569f);
             }
-            unit_set_player_melee_remaining(unit_index, remaining);
+            unit_set_player_melee_suppression(unit_index, remaining);
             state->player_melee_reached_attack_frame = 1;
         }
         if (state->player_melee_state == 604 || state->player_melee_state == 605)

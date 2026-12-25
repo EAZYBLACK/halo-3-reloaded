@@ -52,28 +52,28 @@ struct s_work_item_transfer_task {
     void get_base_filename(c_static_string<17> *base_filename);
 };
 
-struct s_online_file_enumerate_task {
-    s_queued_work_item_status_tracker *transfers;
-    long *transfer_count;
-    long maximum_transfer_count;
-    long *upstream_quota;
-    long *transfer_priority;
-    long *succeeded;
+struct s_enumerate_and_or_cleanup_files_task {
+    s_queued_work_item_status_tracker *enumerated_files;
+    long *enumerated_files_count;
+    long max_enumerated_files;
+    long *highest_priority;
+    long *lowest_priority;
+    long *success;
     long *cancelled;
 };
 
-struct s_online_file_upload_task {
+struct s_work_item_transfer_upload_task {
     s_work_item_transfer_task transfer;
-    long flags;
-    char *upload_buffer;
-    char *response_buffer;
+    long task_state;
+    char *http_client;
+    char *http_post_stream;
+    long connection_token;
+    unsigned long start_position;
+    unsigned long total_size;
     long request_cookie;
-    unsigned long bytes_uploaded;
-    unsigned long file_size;
-    long request_id;
-    s_queued_work_item *work_item;
-    char *url;
-    long url_size;
+    s_queued_work_item *transfer_work_item;
+    char *request_buffer;
+    long request_buffer_size;
 };
 
 struct s_online_file_decompression_task {
@@ -91,43 +91,43 @@ struct s_online_file_decompression_task {
     z_stream_s *stream;
 };
 
-struct s_online_files_tracker_enumerate_task {
-    bool *success;
-    volatile long *done;
-    class c_online_files_active_transfer_tracker *tracker;
+struct s_enumerate_queued_files_for_display_task {
+    bool *transfers_list_changed;
+    volatile long *success;
+    class c_online_files_active_transfer_tracker *active_transfer_tracker;
 };
 
-struct s_online_file_compression_task {
+struct s_work_item_transfer_compress_task {
     s_work_item_transfer_task transfer;
-    long state;
-    unsigned long source_size;
-    long chunk_size;
-    unsigned long chunk_position;
-    unsigned long compressed_position;
-    char *buffer;
-    long buffer_size;
-    s_queued_work_item *work_item;
+    long task_state;
+    unsigned long uncompressed_size;
+    long current_chunk_source_size;
+    unsigned long current_chunk_source_start_offset;
+    unsigned long current_chunk_destination_start_offset;
+    char *compression_scratch_buffer;
+    long compression_scratch_buffer_size;
+    s_queued_work_item *transfer_work_item;
     s_blam_zlib_memory *zlib_memory;
-    z_stream_s *stream;
+    z_stream_s *zlib_stream;
     s_online_file_buffered_writer *writer;
 };
 
-struct s_online_file_download_task {
+struct s_work_item_transfer_download_task {
     s_work_item_transfer_task transfer;
-    long mode;
-    c_http_client *client;
-    char *stream;
+    long task_state;
+    c_http_client *http_client;
+    char *http_get_stream;
+    long connection_token;
+    unsigned long start_position;
+    unsigned long total_compressed_size;
+    unsigned long total_uncompressed_size;
     long request_cookie;
-    unsigned long flags;
-    unsigned long compressed_size;
-    unsigned long full_size;
-    long request_id;
-    s_queued_work_item *work_item;
-    char *input;
-    char *output;
-    long output_capacity;
+    s_queued_work_item *download_work_item;
+    char *initial_download_url;
+    char *request_buffer;
+    long request_buffer_size;
     s_online_file_buffered_writer *writer;
-    unsigned long start_time;
+    unsigned long last_flush_time_milliseconds;
 };
 
 struct s_async_task
@@ -193,12 +193,12 @@ struct s_async_task
 #endif
         s_font_loading_task font_loading_task;
         struct { const s_queued_work_item *item; char filename[256]; volatile long *success; } enqueue_transfer;
-        s_online_file_enumerate_task enumerate_files;
-        s_online_file_upload_task upload_file;
-        s_online_file_compression_task compress_file;
-        s_online_file_download_task download_file;
+        s_enumerate_and_or_cleanup_files_task enumerate_files;
+        s_work_item_transfer_upload_task upload_file;
+        s_work_item_transfer_compress_task compress_file;
+        s_work_item_transfer_download_task download_file;
         s_online_file_decompression_task decompress_file;
-        s_online_files_tracker_enumerate_task enumerate_transfers;
+        s_enumerate_queued_files_for_display_task enumerate_transfers;
         struct { char filename[17]; long priority; } bump_transfer_priority;
         struct { char filename[17]; } delete_transfer_files;
     };

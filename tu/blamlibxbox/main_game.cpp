@@ -213,7 +213,7 @@ bool main_game_goto_next_level(void)
         next_map_id = levels_get_campaign_next_map_id(options.campaign_id, options.map_id);
         if (next_map_id != _map_id_none) {
             s_level_datum next_level;
-            if (levels_try_and_get_by_map_id(g_level_globals.map_levels, next_map_id, &next_level))
+            if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, next_map_id, &next_level))
                 csstrnzcpy(next_scenario_path, next_level.scenario_file, sizeof(next_scenario_path));
         }
     }
@@ -327,7 +327,7 @@ void main_menu_build_game_options(game_options *options)
     game_options_new(options);
     options->game_mode = 3;
     internal_critical_section_enter(22);
-    s_level_datum map = g_level_globals.default_map;
+    s_level_datum map = g_level_globals.main_menu;
     internal_critical_section_leave(22);
     csstrnzcpy(options->scenario_path, map.scenario_file, sizeof(options->scenario_path));
     // tmp/probe: HALO3_PROBE_MAP=<campaign map file> (010_jungle) launches that campaign level (map id 3000 + its
@@ -598,7 +598,7 @@ extern "C" bool main_game_internal_open_caches(const game_options *options)
 {
     bool success = true;
     success &= scenario_language_pack_load(options);
-    s_data_array *sounds = xbox_sound_cache_globals.sounds;
+    s_data_array *sounds = xbox_sound_cache_globals.cache_sounds;
     sounds->valid = true;
     data_delete_all(sounds);
     s_cache_file_tags_header *header = g_cache_file_globals.tags_header;
@@ -642,7 +642,7 @@ void main_game_internal_close_caches(void)
 {
     cache_file_tag_resource_runtime_manager_dispose_from_old_map(g_resource_runtime_manager.m_live_object);
     sound_cache_flush_all_sound_guaranteed();
-    xbox_sound_cache_globals.sounds->valid = false;
+    xbox_sound_cache_globals.cache_sounds->valid = false;
     scenario_language_pack_unload();
 }
 
@@ -966,12 +966,12 @@ extern "C" unsigned char main_game_load_map(game_options *options)
     input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
     input_update();
     bink_globals.map_load_complete = 1;
-    if (bink_playback_is_playing()) {
+    if (bink_playback_active()) {
         do {
             input_update();
             main_loop_pregame();
             cache_files_copy_do_work();
-        } while (bink_playback_is_playing());
+        } while (bink_playback_active());
     }
     if (loading_globals.visible) {
         loading_globals.stage = -1;
@@ -1012,7 +1012,7 @@ bool main_game_change_immediate(const game_options *options)
     main_game_effects_flush_messages();
     main_game_unload_and_prepare_for_next_game(options);
     main_game_effects_flush_messages();
-    main_reset_global_requests(0);
+    main_events_reset(0);
     main_game_effects_flush_messages();
     main_status("map", 0);
     if (!options)

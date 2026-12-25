@@ -58,7 +58,7 @@ struct s_data_array;
 
 typedef char visibility_offset_check_157[(offsetof(unit_datum, unit.active_camouflage) == 0x358) ? 1 : -1];
 typedef char visibility_offset_check_158[(offsetof(unit_datum, unit.equipment_object_index) == 0x280) ? 1 : -1];
-typedef char visibility_offset_check_159[(offsetof(s_equipment_definition, equipment_types) + 7 * sizeof(s_tag_block) == 0x218) ? 1 : -1];
+typedef char visibility_offset_check_159[(offsetof(equipment_definition, equipment_types) + 7 * sizeof(s_tag_block) == 0x218) ? 1 : -1];
 typedef char visibility_offset_check_160[(offsetof(render_model_definition, render_geometry.meshes) == 0x68) ? 1 : -1];
 
 static __forceinline bool visibility_object_flag_test(unsigned long flags)
@@ -83,8 +83,8 @@ static __forceinline float render_visibility_collection_equipment_fraction(long 
 {
     float fraction = k_visibility_zero;
     object_datum *equipment = object_get(equipment_index);
-    const s_equipment_definition *definition =
-        TAG_GET('eqip', const s_equipment_definition, equipment->definition_index);
+    const equipment_definition *definition =
+        TAG_GET('eqip', const equipment_definition, equipment->definition_index);
     if (definition->equipment_types[7].count != 0)
         fraction = equipment_active_fraction(equipment_index);
     return fraction;

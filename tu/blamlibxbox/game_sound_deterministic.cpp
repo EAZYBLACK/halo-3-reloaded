@@ -122,12 +122,12 @@ namespace {
 static __forceinline const s_cache_file_sound_pitch_range *game_sound_deterministic_pitch_range_get(
     const s_cache_file_sound_definition *definition, long pitch_range_index)
 {
-  return &g_sound_cache_file_gestalt.data->pitch_ranges[
+  return &g_sound_cache_file_gestalt.sound_gestalt->pitch_ranges[
       definition->first_pitch_range_index + pitch_range_index];
 }
 static __forceinline long game_sound_deterministic_permutation_count(const s_cache_file_sound_pitch_range *range)
 {
-  return g_sound_cache_file_gestalt.use_uncompressed_permutation_counts
+  return g_sound_cache_file_gestalt.dont_use_optional_data
       ? range->permutation_info >> 26
       : (range->permutation_info >> 20) & 63;
 }

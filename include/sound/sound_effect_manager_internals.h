@@ -84,19 +84,19 @@ struct sound_effect_manager_block
     TAG_POINTER(void) definition;
 };
 
-struct sound_effect_manager_component
+struct s_sound_effect_component_definition
 {
-    unsigned long group_tag;
+    unsigned long sound_group_tag;
     char tag_reference_storage[8];
-    long definition_index;
-    real_decibel gain;
+    long sound_index;
+    real_decibel gain_db;
     unsigned long flags;
 };
 
 struct s_sound_effect_definition
 {
     char effect_template[16];
-    sound_effect_manager_block<sound_effect_manager_component> component_sounds;
+    sound_effect_manager_block<s_sound_effect_component_definition> component_sounds;
     char parameter_storage[44];
 };
 
@@ -172,10 +172,10 @@ enum e_sound_impulse_bit
 
 #include "sound/sound_impulse_definition.h"
 
-struct sound_effect_manager_looping_parameters
+struct s_game_looping_sound_parameters
 {
     long loop_state;
-    bool alternate;
+    bool use_alternate;
 };
 
 struct sound_effect_manager_component_callbacks

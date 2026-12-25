@@ -11,9 +11,9 @@ FUNCTIONS = {
         "weapon_should_set_targeting_data", "weapon_is_charged_plasma_pistol",
         "weapons_aim_assist_targeting_is_valid_for_plasma_pistol_lock",
         "weapon_get_projectile_owner_unit_index", "weapon_owner_update",
-        "game_simulation_predicted", "weapon_set_state_update_timer", "weapon_age",
+        "game_simulation_predicted", "weapon_delay_predicted_state", "weapon_age",
         "weapon_get_rounds_inventory", "weapon_take_inventory_rounds", "weapon_magazine_execute_reload",
-        "weapon_try_and_get_magazine_value", "weapon_reloading",
+        "weapon_magazine_is_reloading", "weapon_reloading",
         "weapons_magazine_message", "weapon_magazine_set_state", "weapon_reset",
         "weapons_magazine_state_compatible", "weapons_weapon_can_start_reload",
         "weapon_magazine_start_or_continue_reload", "weapon_magazine_start_chamber",
@@ -49,7 +49,7 @@ FUNCTIONS = {
 def declarations():
     # Keep byte-sized counters and signedness in sync with the actual runtime records.
     types = (ROOT / "include/ai/weapon_datum_types.h").read_text(encoding="utf-8")
-    records = types[types.index("struct weapon_magazine"):types.index("struct s_weapon_first_person_emulation")]
+    records = types[types.index("struct weapon_magazine"):types.index("struct weapon_first_person_emulation")]
     fire = (ROOT / "include/items/weapon_fire_types.h").read_text(encoding="utf-8")
     records += fire[fire.index("struct s_predicted_weapon_fire_data"):fire.index("#endif")]
     world = (HERE / "weapon_world.h").as_posix()

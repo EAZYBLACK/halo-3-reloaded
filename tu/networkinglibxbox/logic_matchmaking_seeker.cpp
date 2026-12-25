@@ -563,24 +563,24 @@ void c_matchmaking_seeker::update_online_session_search()
         __assume(0);
     }
     if (search_complete) {
-        s_online_search_results results;
-        results.count = 0;
+        s_online_session_search_results results;
+        results.result_count = 0;
         memset(results.entries, 0, sizeof(results.entries));
         if (!online_session_build_search_result_from_results_buffer((const char *)online_session_search_globals.session_search_overlapped_task + 8,
             &results)) {
             failed = true;
         } else {
             m_flags.m_storage |= 16;
-            m_session_searches[m_current_session_search_index].session_count = results.count;
+            m_session_searches[m_current_session_search_index].session_count = results.result_count;
             m_session_searches[m_current_session_search_index].completed_timestamp = network_time_get();
             m_current_search_completed_time = network_time_get();
-            m_total_sessions_found += results.count;
+            m_total_sessions_found += results.result_count;
             const void *local_address = logic_matchmaking_seeker_inl_address_get();
-            for (long index = 0; index < (long)results.count; ++index) {
-                s_online_search_result *result = &results.entries[index];
+            for (long index = 0; index < (long)results.result_count; ++index) {
+                s_online_session_search_result *result = &results.entries[index];
                 strncpy(buffer.name, "UNKNOWN", 16);
                 buffer.name[15] = 0;
-                const wchar_t *input = result->name;
+                const wchar_t *input = result->session_name;
                 char *output = buffer.name;
                 long remaining = 16;
                 wchar_t character;

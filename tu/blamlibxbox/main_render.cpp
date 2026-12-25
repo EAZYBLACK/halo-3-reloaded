@@ -242,9 +242,9 @@ struct s_cinematics_scene;
 #include "main/main_render_resources.h"
 #include "interface/first_person_weapon_runtime_types.h"
 #include "interface/first_person_weapon_tls.h"
-struct s_main_render_first_person_render_info {
+struct s_first_person_render_info {
     long player_character_type;
-    long weapon_models[2];
+    long weapon_render_models[2];
 };
 #include "scenario/cluster_reference_helpers.h"
 #include "rasterizer/rasterizer_timing_types.h"
@@ -705,7 +705,7 @@ extern "C" void predicted_resources_add_resources_from_cluster_decals(c_tag_reso
     const structure_cluster *cluster = &((const structure_cluster *)bsp->clusters.address)[cluster_reference.cluster_index];
     unsigned long decal_count = (unsigned short)cluster->runtime_decal_count;
     if ((long)decal_count > 0) {
-        const s_preplaced_decal *decal = (const s_preplaced_decal *)bsp->runtime_decals.address + cluster->first_runtime_decal_index;
+        const scenario_decal *decal = (const scenario_decal *)bsp->runtime_decals.address + cluster->first_runtime_decal_index;
         do {
             decal_count--;
             short palette_index = decal->palette_index;
@@ -969,7 +969,7 @@ extern "C" void main_render_update_loading_screen()
         e_map_id map;
         s_level_datum level;
         network_life_cycle_session_get_map(&campaign, &map);
-        if (!levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level))
+        if (!levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map, &level))
             return;
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
@@ -1093,9 +1093,9 @@ void main_render_process_messages()
         for (long decal_message_index = 0; decal_message_index < decal_message_count; decal_message_index++) {
             if (decal_queue->m_valid.test_bit(decal_message_index)) {
                 if (decal_queue->m_messages[decal_message_index].type >= 1)
-                    decal_system_remove_cluster_from_pvs(&decal_queue->m_messages[decal_message_index].cluster_reference);
+                    decal_system_remove_cluster_from_pvs(&decal_queue->m_messages[decal_message_index].cluster_ref);
                 else
-                    c_decal_system::add_cluster_to_pvs(&decal_queue->m_messages[decal_message_index].cluster_reference);
+                    c_decal_system::add_cluster_to_pvs(&decal_queue->m_messages[decal_message_index].cluster_ref);
             }
         }
     }
@@ -1176,14 +1176,14 @@ extern "C" void main_render_draw_loading_screen()
 // @address 0x10f4 ??_7c_simple_tag_resource_predictor@@6B@
 // @address 0x3e7bc ??_7c_potential_resource_collector@@6B@
 namespace {
-__forceinline void main_render_first_person_get_render_info(long user_index, s_main_render_first_person_render_info *info)
+__forceinline void main_render_first_person_get_render_info(long user_index, s_first_person_render_info *info)
 {
     const fpw_first_person *weapons = &g_first_person_weapon_data[user_index];
     for (long weapon_index = 0; weapon_index < 2; weapon_index++) {
         const fpw_weapon *weapon = &weapons->weapons[weapon_index];
-        info->weapon_models[weapon_index] = -1;
-        if ((weapon->flags & 2) && weapon->object_indices[2] != -1)
-            info->weapon_models[weapon_index] = weapon->object_indices[4];
+        info->weapon_render_models[weapon_index] = -1;
+        if ((weapon->flags & 2) && weapon->attachment[2] != -1)
+            info->weapon_render_models[weapon_index] = weapon->attachment[4];
     }
     info->player_character_type = weapons->object_indices[1];
 }
@@ -1251,7 +1251,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
             c_potential_resource_collector visitor(demand_collector);
             s_cinematic_new_globals_definition *objects = cinematic_new_globals;
             if (objects->cinematic_tag_index != -1 && objects->scene_tag_index != -1 && tag_get('cisc', objects->scene_tag_index))
-                cinematic_iterate_shots(300, cinematic_predict_shot, &visitor);
+                iterate_future_shots(300, cinematic_predict_shot, &visitor);
         }
     } else {
         c_player_render_camera_iterator iterator;
@@ -1264,10 +1264,10 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                 if (user_index != -1) {
                     long unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
                     if (unit_index != -1 && tls_director_globals()->director_info[user_index].perspective == 0) {
-                        s_main_render_first_person_render_info render_info;
+                        s_first_person_render_info render_info;
                         main_render_first_person_get_render_info(user_index, &render_info);
                         for (long weapon_index = 0; weapon_index < 2; weapon_index++)
-                            predicted_resources_add_resources_from_first_person_render_model(&predictor, render_info.weapon_models[weapon_index]);
+                            predicted_resources_add_resources_from_first_person_render_model(&predictor, render_info.weapon_render_models[weapon_index]);
                         predicted_resources_add_resources_from_player_configuration_type(&predictor, m_game_globals_index, render_info.player_character_type);
                         c_simple_tag_resource_predictor object_predictor(m_print_this_frame, priority, demand_collector);
                         for (object_datum *object = object_get(unit_index);
@@ -1407,7 +1407,7 @@ void main_render()
         if (c_rasterizer::begin_frame()) {
             if (!game_in_progress() || !tls_game_globals()->active_structure_bsp_mask)
                 render_game = 0;
-            else if (simulation_is_pending_start())
+            else if (simulation_starting_up())
                 render_game = 0;
             if ((unsigned char)render_game)
                 render_game = 1;

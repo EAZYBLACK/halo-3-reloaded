@@ -508,8 +508,8 @@ extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet
 }
 // the size of the variant's engine structure, by engine type (callers pass the
 // engine type in r4 too; the body switches on the variant's own)
-// @address 0x1d2b58 game_variant_get_size
-extern "C" long game_variant_get_size(const c_game_variant *variant, long engine_type)
+// @address 0x1d2b58 game_variant_get_variant_size_for_game_engine_index
+extern "C" long game_variant_get_variant_size_for_game_engine_index(const c_game_variant *variant, long engine_type)
 {
 #ifdef HALO3_64BIT
     static_assert(offsetof(c_game_engine_slayer_variant, m_score_to_win) == 0x1b0 + variant_layout::k_shift,
@@ -721,7 +721,7 @@ void game_variant_encode_blf(void *destination, const c_game_variant *variant)
 {
     s_blf_game_variant_payload payload = {};
     payload.engine_type = variant->get_game_engine_index();
-    const long size = game_variant_get_size(variant, payload.engine_type) - variant_layout::k_live_slot;
+    const long size = game_variant_get_variant_size_for_game_engine_index(variant, payload.engine_type) - variant_layout::k_live_slot;
     memcpy(payload.engine_data, variant_layout::fields(variant), size);
     memcpy(destination, &payload, sizeof(payload));
 }
@@ -739,7 +739,7 @@ bool game_variant_decode_blf(const char *chunk, long payload_size, bool swap, c_
         return false;
 
     variant->recreate_variant_vtable_for_game_engine_index((e_game_engine_type)payload.engine_type);
-    const long size = game_variant_get_size(variant, payload.engine_type) - variant_layout::k_live_slot;
+    const long size = game_variant_get_variant_size_for_game_engine_index(variant, payload.engine_type) - variant_layout::k_live_slot;
     const char *data = payload.engine_data;
 
     // Older PC builds wrote the native vptr. Identify the widened layout using
@@ -9776,7 +9776,7 @@ bool c_game_variant::is_equal_to(const c_game_variant *other) const
     equal &= get_game_engine_index() == other->get_game_engine_index();
     if (equal)
     {
-        long variant_size = game_variant_get_size(this, get_game_engine_index());
+        long variant_size = game_variant_get_variant_size_for_game_engine_index(this, get_game_engine_index());
 #ifdef HALO3_64BIT
         equal &= memcmp(variant_layout::fields(this), variant_layout::fields(other), variant_size - variant_layout::k_live_slot) == 0;
 #else
@@ -9842,7 +9842,7 @@ extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_g
         return;
 #endif
     variant->recreate_variant_vtable_for_game_engine_index((e_game_engine_type)other->m_game_engine_index);
-    long size = game_variant_get_size(variant, other->m_game_engine_index);
+    long size = game_variant_get_variant_size_for_game_engine_index(variant, other->m_game_engine_index);
 #ifdef HALO3_64BIT
     memcpy(variant_layout::fields(variant), variant_layout::fields(other), size - variant_layout::k_live_slot);
 #else

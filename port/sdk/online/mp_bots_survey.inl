@@ -137,9 +137,9 @@ static bool bot_physics_read(void)
     p.stand_height = def->physics.collision_height_standing;
     p.crouch_height = def->physics.collision_height_crouching;
     p.radius = def->physics.collision_radius;
-    const s_player_information_definition *info = (global_game_globals && global_game_globals->player_information.address)
-        ? (const s_player_information_definition *)global_game_globals->player_information.address : 0;
-    p.run_speed = info ? info->run_forward : 2.25f;
+    const s_game_globals_player_information *info = (global_game_globals && global_game_globals->player_information.address)
+        ? (const s_game_globals_player_information *)global_game_globals->player_information.address : 0;
+    p.run_speed = info ? info->run_forward_speed : 2.25f;
     float g = p.gravity * ((p.gravity_scale > 0.05f && p.gravity_scale < 5.0f) ? p.gravity_scale : 1.0f);
     bool sane = (g > 0.25f && g < 60.0f && p.jump_velocity > 0.5f && p.jump_velocity < 20.0f);
     p.jump_height = sane ? p.jump_velocity * p.jump_velocity / (2.0f * g) : 0.0f;

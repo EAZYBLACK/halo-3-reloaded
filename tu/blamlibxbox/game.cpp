@@ -264,8 +264,8 @@ bool game_is_playback(void)
     return active && globals->options.game_playback != 0;
 }
 
-// @address 0x9bf68 game_is_map_active
-extern "C" bool game_is_map_active(void)
+// @address 0x9bf68 game_in_startup_phase
+extern "C" bool game_in_startup_phase(void)
 {
     game_globals_storage *globals = game_globals;
     return globals && (globals->initializing || globals->map_active);
@@ -374,7 +374,7 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
             if (network_life_cycle_in_session(&session) && static_cast<c_network_session *>(session)->m_local_state == 9) mode_hit = true;
             if (mode_hit) {
                 reason = 4;
-            } else if (simulation_is_pending_start()) {
+            } else if (simulation_starting_up()) {
                 reason = 1;
             } else {
                 bool wanted_mode = false;
@@ -440,13 +440,13 @@ extern "C" void game_grief_update(void)
     {
         long now = GetTickCount();
         long betrayal_count = global_preferences_get_betrayal_count();
-        long quit_count = global_preferences_get_ejection_count();
+        long quit_count = global_preferences_get_eviction_count();
         if (betrayal_count > 0)
         {
-            long elapsed = now - game_grief_globals.betrayal_decay_time;
+            long elapsed = now - game_grief_globals.time_of_last_betrayal_ms;
             if (elapsed >= 0 && (unsigned long)elapsed > g_network_configuration.betrayal_decrement_time)
             {
-                game_grief_globals.betrayal_decay_time = now;
+                game_grief_globals.time_of_last_betrayal_ms = now;
                 betrayal_count = game_decrement_grief_count(betrayal_count);
                 global_preferences_set_betrayal_count(betrayal_count);
                 if ((float)betrayal_count < g_network_configuration.betrayal_cutoff)
@@ -460,16 +460,16 @@ extern "C" void game_grief_update(void)
             }
         }
         if (quit_count > 0 &&
-            (unsigned long)(now - game_grief_globals.quit_decay_time) >
+            (unsigned long)(now - game_grief_globals.time_of_last_ejection_ms) >
                 g_network_configuration.eject_decrement_time)
         {
             quit_count = game_decrement_grief_count(quit_count);
-            game_grief_globals.quit_decay_time = now;
+            game_grief_globals.time_of_last_ejection_ms = now;
             global_preferences_set_eviction_count(quit_count);
         }
-        if (game_grief_globals.reprieve_time > 0 && now - game_grief_globals.reprieve_time >= 10000)
-            game_grief_globals.reprieve_time = 0;
-        game_grief_globals.last_update_time = now;
+        if (game_grief_globals.time_of_last_forgiveness_ms > 0 && now - game_grief_globals.time_of_last_forgiveness_ms >= 10000)
+            game_grief_globals.time_of_last_forgiveness_ms = 0;
+        game_grief_globals.last_update_time_ms = now;
     }
 }
 
@@ -1403,8 +1403,8 @@ static __forceinline bool game_map_active_inline()
     game_globals_storage *globals = game_globals;
     return globals && (globals->initializing || globals->map_active);
 }
-// @address 0x1c8b90 game_is_film_playback_active
-extern "C" bool game_is_film_playback_active()
+// @address 0x1c8b90 game_is_authoritative_playback
+extern "C" bool game_is_authoritative_playback()
 {
     return game_map_active_inline() && game_globals->options.game_playback != 0 && game_globals->options.game_playback != 3;
 }
@@ -1455,8 +1455,8 @@ static __forceinline bool game_skull_active_inline(long skull)
         return true;
     return false;
 }
-// @address 0x1c8c58 game_is_coop_respawn_allowed
-extern "C" bool game_is_coop_respawn_allowed()
+// @address 0x1c8c58 game_coop_allow_respawn
+extern "C" bool game_coop_allow_respawn()
 {
     return !game_skull_active_inline(0);
 }
@@ -1581,8 +1581,8 @@ static __forceinline void game_pvs_clear_inactive(s_game_cluster_bit_vectors *pv
     unsigned long active_mask = g_active_structure_bsp_mask;
     s_scenario_zone_set zone_value; zone_value.zone_set_pvs_index = game_pvs_zone_value(scenario_definition->zone_sets, zone_index);
     const s_scenario_zone_set *zone = &zone_value;
-    const s_scenario_zone_set_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&scenario_definition->zone_set_pvs, zone->zone_set_pvs_index,
-        s_scenario_zone_set_visibility);
+    const s_scenario_zone_set_pvs *visibility = TAG_BLOCK_GET_ELEMENT(&scenario_definition->zone_set_pvs, zone->zone_set_pvs_index,
+        s_scenario_zone_set_pvs);
     for (long bsp_index = 0; bsp_index < 16; bsp_index++) {
         if (visibility->contains_bsp(bsp_index) && !(active_mask & (1UL << bsp_index))) {
             for (long word_index = 0; word_index < 8; word_index++)
@@ -1995,7 +1995,7 @@ extern "C" void saved_film_manager_request_end_film(void)
     game_globals_storage *globals = game_globals;
     if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
         saved_film_in_progress = true;
-    if (saved_film_in_progress && game_is_playback() && game_is_film_playback_active())
+    if (saved_film_in_progress && game_is_playback() && game_is_authoritative_playback())
         saved_film_manager_end_film_internal();
 }
 
@@ -2011,7 +2011,7 @@ static __forceinline bool game_saved_film_in_progress_inline()
 // @address 0x1f2278 saved_film_manager_replay_film
 extern "C" void saved_film_manager_replay_film(void)
 {
-    if (game_saved_film_in_progress_inline() && game_is_playback() && game_is_film_playback_active() && saved_film_history_ready_for_revert_or_reset())
+    if (game_saved_film_in_progress_inline() && game_is_playback() && game_is_authoritative_playback() && saved_film_history_ready_for_revert_or_reset())
     {
         saved_film_manager_globals.desired_revert_index = 0;
         saved_film_manager_playback_lock_set(1.0f, 0);
@@ -2164,7 +2164,7 @@ void game_won(void)
         if (game_mode == 1)
         {
             game_award_level_complete_achievements();
-            if (campaign_metagame_is_enabled())
+            if (campaign_metagame_enabled())
                 metagame_postgame_start();
             if (!game_is_playback())
                 game_lsp_submit_campaign_result(&game_globals->options, game_won_metagame_globals_get(), game_won_slot_globals_get());

@@ -593,10 +593,10 @@ void user_interface_controller_initialize()
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x486560: use r28 for the cache stores and controller stores at r28+0x110 and r28+0x1c4
-    loading_map_path_cache &cache = g_loading_cache_controller_storage.cache;
+    s_user_interface_foreign_globals &cache = g_loading_cache_controller_storage.cache;
     s_user_interface_controller_globals *controller_globals = &g_loading_cache_controller_storage.controllers;
 #else
-    loading_map_path_cache &cache = g_loading_map_path_cache;
+    s_user_interface_foreign_globals &cache = g_loading_map_path_cache;
     s_user_interface_controller_globals *controller_globals = &g_user_interface_controller_globals;
 #endif
     memset(controller_globals, 0, sizeof(*controller_globals));
@@ -624,13 +624,13 @@ void user_interface_controller_initialize()
     }
     g_controller_globals.input_devices_changed = true;
     xenon_player_profile_storage_initialize();
-    cache.campaign = -1;
-    cache.map = -1;
-    memset(cache.path, 0, sizeof(cache.path));
+    cache.last_campaign_id = -1;
+    cache.last_map_id = -1;
+    memset(cache.last_scenario_path, 0, sizeof(cache.last_scenario_path));
 }
 
-// @address 0x496250 window_manager_play_input_sound
-extern "C" void window_manager_play_input_sound(int override_index, int input_type, unsigned int input_component)
+// @address 0x496250 window_manager_play_controller_sound
+extern "C" void window_manager_play_controller_sound(int override_index, int input_type, unsigned int input_component)
 {
     switch (input_type) {
     case _event_type_tab_up:
@@ -756,10 +756,10 @@ extern "C" void window_manager_update_fade(c_window_manager *state, unsigned lon
     {
         if (sound_class_is_valid(class_index))
         {
-            sound_globals_reference *sound_globals = global_game_globals->sound_globals.count() != 0
+            s_sound_globals_definition *sound_globals = global_game_globals->sound_globals.count() != 0
                 ? global_game_globals->sound_globals.begin()
                 : 0;
-            sound_classes *definition = TAG_GET('sncl', sound_classes, sound_globals->sound_classes.index);
+            sound_classes *definition = TAG_GET('sncl', sound_classes, sound_globals->sound_classes_reference.index);
             if (!(definition->classes[class_index].external_flags & 1))
                 sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), k_window_manager_sound_class_fade_time, 3);
         }
@@ -1804,8 +1804,8 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     }
     if (event->type == 13 && (event->component == 0 || event->component == 12))
     {
-        long user_index = controller_get_or_allocate_user_index(controller);
-        window_manager_play_input_sound(-1, event->type, event->component);
+        long user_index = controller_interface_get_or_create_user_index(controller);
+        window_manager_play_controller_sound(-1, event->type, event->component);
         long in_game = 0;
         e_network_join_refuse_reason reason = user_interface_squad_is_joinable();
         long slot_index = 0;
@@ -1996,7 +1996,7 @@ void c_window_manager::process_unhandled_events(unsigned long current_ui_millise
             if (handled)
             {
                 const c_controller_input_message *input = static_cast<const c_controller_input_message *>(current);
-                window_manager_play_input_sound(-1, input->get_event_type(), input->get_component());
+                window_manager_play_controller_sound(-1, input->get_event_type(), input->get_component());
             }
             screenCount((const c_window_manager *)&g_window_manager, _console_window);
             remove = true;
@@ -2240,7 +2240,7 @@ void c_window_manager::update(unsigned long current_ui_milliseconds)
         {
         bool join_in_progress = false;
         c_network_session *session = 0;
-        if (network_life_cycle_in_squad_session(&session) && window_manager_session_established(session))
+        if (network_life_cycle_in_squad_session_inline(&session) && window_manager_session_established(session))
         {
             const c_network_session_parameters *parameters = session->get_session_parameters();
             if (parameters->m_parameters.request_campaign_quit.get_allowed())

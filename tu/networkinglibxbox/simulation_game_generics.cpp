@@ -49,10 +49,10 @@ static __forceinline void simulation_generic_read_raw_data(c_bitstream *stream, 
 {
     unsigned char *data = (unsigned char *)raw_data;
     for (; size_in_bits >= 64; size_in_bits -= 64, data += 8)
-        *(unsigned __int64 *)data = bitstream_read_window_bits(stream, 64);
+        *(unsigned __int64 *)data = bitstream_read_accumulator_from_memory(stream, 64);
     if (size_in_bits > 0)
     {
-        unsigned __int64 value = bitstream_read_window_bits(stream, size_in_bits) << (64 - size_in_bits);
+        unsigned __int64 value = bitstream_read_accumulator_from_memory(stream, size_in_bits) << (64 - size_in_bits);
         for (unsigned long byte_count = (unsigned long)size_in_bits / 8; byte_count != 0; --byte_count)
         {
             *data++ = (unsigned char)(value >> 56);

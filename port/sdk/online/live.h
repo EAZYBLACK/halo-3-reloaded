@@ -348,7 +348,7 @@ typedef struct port_live_friend_presence {
     int match_seconds;                     // how long their match has run, now; -1 for none
     int with_you;                          // in a session with this player (their lobby or match)
     int has_stats;                         // the server has their global statistics (below): their rank
-    int experience, experience_penalty, highest_skill; // as multiplayer_game_hopper_compute_experience_rank takes them
+    int experience, experience_penalty, highest_skill; // as multiplayer_game_hopper_compute_experience_rank_and_grade takes them
     int pad;
 } port_live_friend_presence;
 typedef char port_live_friend_presence_size_check[sizeof(port_live_friend_presence) == 216 ? 1 : -1];

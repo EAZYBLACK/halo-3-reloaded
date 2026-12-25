@@ -627,15 +627,15 @@ void record_first_person(s_tick_record *record)
             if (first_person == 0)
                 continue;
             const fpw_weapon *weapon = &first_person[user].weapons[slot];
-            const long count = weapon->node_matrix_count;
+            const long count = weapon->node_matrices_count;
             if ((weapon->flags & 2) == 0 || count <= 0 || count > k_fp_node_capacity)
                 continue;
             entry->unit_index = first_person[user].unit_index;
-            entry->objects[0] = weapon->object_indices[2];
-            entry->objects[1] = weapon->object_indices[4];
-            entry->objects[2] = weapon->object_indices[6];
+            entry->objects[0] = weapon->attachment[2];
+            entry->objects[1] = weapon->attachment[4];
+            entry->objects[2] = weapon->attachment[6];
             entry->node_count = count;
-            entry->camera_adjustment = weapon->camera_adjustment;
+            entry->camera_adjustment = weapon->camera_control_offset_matrix;
             memcpy(entry->nodes, weapon->node_matrices, count * sizeof(real_matrix4x3));
         }
     }
@@ -1036,11 +1036,11 @@ void blend_first_person(const s_tick_record *previous, float t, s_blend_counts *
         for (long slot = 0; slot < k_fp_slot_count; slot++) {
             const s_fp_record *entry = &previous->first_person[user][slot];
             fpw_weapon *weapon = &first_person[user].weapons[slot];
-            if (entry->node_count == 0 || (weapon->flags & 2) == 0 || weapon->node_matrix_count != entry->node_count ||
-                first_person[user].unit_index != entry->unit_index || weapon->object_indices[2] != entry->objects[0] ||
-                weapon->object_indices[4] != entry->objects[1] || weapon->object_indices[6] != entry->objects[2])
+            if (entry->node_count == 0 || (weapon->flags & 2) == 0 || weapon->node_matrices_count != entry->node_count ||
+                first_person[user].unit_index != entry->unit_index || weapon->attachment[2] != entry->objects[0] ||
+                weapon->attachment[4] != entry->objects[1] || weapon->attachment[6] != entry->objects[2])
                 continue; // another weapon, model or unit: shown as it is
-            bool moved = matrix_blend(&entry->camera_adjustment, &weapon->camera_adjustment, t);
+            bool moved = matrix_blend(&entry->camera_adjustment, &weapon->camera_control_offset_matrix, t);
             for (long node = 0; node < entry->node_count; node++)
                 moved |= matrix_blend(&entry->nodes[node], &weapon->node_matrices[node], t);
             counts->first_person += moved;
@@ -1198,7 +1198,7 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
         if (!same_tick || !seen->valid) {
             const bool cin_active = (cinematic_globals != 0 && cinematic_globals->cinematic_in_progress) &&
                                     (cinematic_new_globals != 0 && cinematic_new_globals->cinematic_tag_index != -1);
-            const s_camera_script_globals *script = g_camera_script_globals;
+            const s_scripted_camera_globals *script = g_camera_script_globals;
             seen->valid = true;
             seen->cinematic_active = cin_active;
             seen->is_cut = false;

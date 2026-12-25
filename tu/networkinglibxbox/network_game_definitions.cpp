@@ -581,7 +581,7 @@ void game_results_decode_player_data(c_bitstream *bitstream, s_game_results_play
     player_configuration_host_decode(bitstream, &player_data->configuration.host, _player_configuration_encoding_full);
     player_data->standing = (signed char)(bitstream->read_integer("standing", 5) - 1);
     unsigned char *buffer = (unsigned char *)&player_data->score;
-    unsigned __int64 value = bitstream_read_window_bits(bitstream, 16) << 48;
+    unsigned __int64 value = bitstream_read_accumulator_from_memory(bitstream, 16) << 48;
     unsigned long bytes = 2;
     do {
         *buffer++ = (unsigned char)(value >> 56);

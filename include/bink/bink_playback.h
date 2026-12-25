@@ -7,7 +7,7 @@ bool netdebug_initialize(const char *title_string, const char *build_identifier_
 
 union rectangle2d;
 
-extern "C" bool bink_playback_is_playing(void);
+extern "C" bool bink_playback_active(void);
 extern "C" void bink_playback_render(void);
 extern "C" void bink_playback_stop(void);
 extern "C" void play_bink_movie(long index);
@@ -33,7 +33,7 @@ void *bink_alloc(unsigned int size_in_bytes);
 bool bink_thread_get_prediction_message(s_bink_runtime *bink_runtime, s_bink_prediction_message *out_prediction_message);
 extern "C" unsigned long bink_xmp_query_drive_empty(int *empty);
 extern "C" unsigned long bink_xmp_send_message(unsigned long message, void *parameter0, void *parameter1);
-extern "C" void bink_playback_build_log_filename(const char *);
+extern "C" void create_sessionid(const char *);
 bool prepare_bink_movie_for_playback_async(s_bink_runtime *bink_runtime, const s_bink_prediction_message *predict_message);
 extern "C" void bink_draw_frame(void);
 extern "C" void bink_playback_update_internal(long render_time_update);

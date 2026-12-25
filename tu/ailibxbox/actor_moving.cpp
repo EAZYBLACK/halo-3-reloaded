@@ -585,7 +585,7 @@ extern "C" void actor_penalty_cache_new(long actor_index, s_hint_penalty_cache *
 
     if (hint_count > 4)
     {
-        actor_moving_qsort_4byte(hints, hint_count, actor_moving_is_reserved_hint_less, 0);
+        actor_moving_qsort_4byte(hints, hint_count, hint_penalty_compare, 0);
         hint_count = 4;
     }
     for (short i = 0; i < hint_count; i++)
@@ -974,8 +974,8 @@ void path_step_update(long actor_index)
     ai_vector_from_points3d(&center, &path->steps[path->step_index].point, &actor->moving_towards_vector);
 }
 
-// @address 0x532490 actor_moving_is_reserved_hint_less
-extern "C" bool actor_moving_is_reserved_hint_less(long a, long b, const void *context)
+// @address 0x532490 hint_penalty_compare
+extern "C" bool hint_penalty_compare(long a, long b, const void *context)
 {
     signed char *pa = (signed char *)&a;
     signed char *pb = (signed char *)&b;

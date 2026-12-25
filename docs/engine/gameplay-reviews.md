@@ -64,9 +64,9 @@ Local host and simulated incoming events were prepared, written, read back and a
 
 ### Which parent supplies the acceleration scale
 
-**Verified** · [`damage_get_object_scale`](../../tu/objectslibxbox/damage.cpp#L886)
+**Verified** · [`object_acceleration_scale_get`](../../tu/objectslibxbox/damage.cpp#L886)
 
-The acceleration handler calls [`damage_get_object_scale`](../../tu/objectslibxbox/damage.cpp#L914) before applying an impulse. In a three-level chain the lookup reached the root, stopped at the middle object with flag bit 7, then stopped at the child with bit 4. The returned scales were 3, 2 and 1. Health loss is separate. [Test](../../port/tools/tests/combat_decisions.py).
+The acceleration handler calls [`object_acceleration_scale_get`](../../tu/objectslibxbox/damage.cpp#L914) before applying an impulse. In a three-level chain the lookup reached the root, stopped at the middle object with flag bit 7, then stopped at the child with bit 4. The returned scales were 3, 2 and 1. Health loss is separate. [Test](../../port/tools/tests/combat_decisions.py).
 
 ## Movement and corrections
 

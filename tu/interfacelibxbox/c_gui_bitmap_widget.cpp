@@ -163,7 +163,7 @@ real_rectangle2d *c_gui_bitmap_widget::get_current_bounds(real_rectangle2d *unan
                 const bitmap_group *group = (const bitmap_group *)tag_get('bitm', m_definition.bitmap_reference_index);
                 if (group != 0 && group->sequences.count > 0)
                 {
-                    real_rectangle2d *sprite_bounds = bitmap_group_get_sprite_bounds_from_sequence(m_definition.bitmap_reference_index,
+                    real_rectangle2d *sprite_bounds = bitmap_group_get_bounding_rect_from_sequence(m_definition.bitmap_reference_index,
                         m_animated_state.bitmap_sprite_sequence, m_animated_state.bitmap_sprite_frame);
                     if (sprite_bounds != 0)
                     {
@@ -740,7 +740,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             if (render_data->source.sequence_index != NONE && render_data->source.frame_index != NONE)
             {
                 real_rectangle2d *bounds =
-                    bitmap_group_get_sprite_bounds_from_sequence(
+                    bitmap_group_get_bounding_rect_from_sequence(
                         render_data->bitmap_definition_index, render_data->source.sequence_index, render_data->source.frame_index);
                 if (bounds)
                 {

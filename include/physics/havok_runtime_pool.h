@@ -8,9 +8,9 @@
 
 extern "C" void *havok_runtime_pool_cache_allocate_entry(long type, unsigned long key);
 
-struct s_havok_runtime_pool_cache;
+struct s_havok_shape_cache_globals;
 extern "C" {
-extern s_havok_runtime_pool_cache g_havok_runtime_pool_cache;
+extern s_havok_shape_cache_globals g_havok_runtime_pool_cache;
 }
 
 extern "C" bool havok_runtime_pool_cache_try_and_get(long type, unsigned long key, void **storage);

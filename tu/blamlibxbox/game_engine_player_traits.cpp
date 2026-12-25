@@ -449,13 +449,13 @@ void c_player_traits::set(const c_player_traits *traits, bool force)
 void c_player_traits::set(const s_game_engine_player_traits *traits, bool force)
 {
     if (traits && traits->shield_traits.count == 1) {
-        const s_player_traits_shield_source *source = (const s_player_traits_shield_source *)traits->shield_traits.address;
+        const s_player_trait_shield_vitality *source = (const s_player_trait_shield_vitality *)traits->shield_traits.address;
         c_player_trait_shield_vitality scratch;
-        scratch.set_damage_resistance_percentage_setting(source->damage_resistance, true);
-        scratch.set_shield_recharge_rate_percentage_setting(source->shield_recharge_rate, true);
-        scratch.set_vampirism_percentage_setting(source->vampirism, true);
-        scratch.set_shield_multiplier_setting(source->shield_multiplier, true);
-        scratch.set_headshot_immunity_setting(source->headshot_immunity, true);
+        scratch.set_damage_resistance_percentage_setting(source->damage_resistance_percentage_setting, true);
+        scratch.set_shield_recharge_rate_percentage_setting(source->shield_recharge_rate_percentage_setting, true);
+        scratch.set_vampirism_percentage_setting(source->vampirism_percentage_setting, true);
+        scratch.set_shield_multiplier_setting(source->shield_multiplier_setting, true);
+        scratch.set_headshot_immunity_setting(source->headshot_immunity_setting, true);
         memset(scratch.m_padding, 0, sizeof(scratch.m_padding));
         m_shield_vitality.set(&scratch, true);
     } else {
@@ -482,11 +482,11 @@ void c_player_traits::set(const s_game_engine_player_traits *traits, bool force)
         m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
     }
     if (traits && traits->movement_traits.count == 1) {
-        const s_player_traits_movement_source *source = (const s_player_traits_movement_source *)traits->movement_traits.address;
+        const s_player_trait_movement *source = (const s_player_trait_movement *)traits->movement_traits.address;
         c_player_trait_movement scratch;
-        scratch.set_speed_setting(source->speed, true);
-        scratch.set_gravity_setting(source->gravity, true);
-        scratch.set_vehicle_usage_setting(source->vehicle_usage, true);
+        scratch.set_speed_setting(source->speed_setting, true);
+        scratch.set_gravity_setting(source->gravity_setting, true);
+        scratch.set_vehicle_usage_setting(source->vehicle_usage_setting, true);
         scratch.m_padding = 0;
         m_movement.set(&scratch, true);
     } else {
@@ -510,10 +510,10 @@ void c_player_traits::set(const s_game_engine_player_traits *traits, bool force)
         m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
     }
     if (traits && traits->sensor_traits.count == 1) {
-        const s_player_traits_sensors_source *source = (const s_player_traits_sensors_source *)traits->sensor_traits.address;
+        const s_player_trait_sensors *source = (const s_player_trait_sensors *)traits->sensor_traits.address;
         c_player_trait_sensors scratch;
-        scratch.set_motion_tracker_setting(source->motion_tracker, true);
-        scratch.set_motion_tracker_range_setting(source->motion_tracker_range, true);
+        scratch.set_motion_tracker_setting(source->motion_tracker_setting, true);
+        scratch.set_motion_tracker_range_setting(source->motion_tracker_range_setting, true);
         m_sensors.set(&scratch, true);
     } else {
         m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;

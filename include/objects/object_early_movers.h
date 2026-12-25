@@ -25,7 +25,7 @@ void object_early_mover_notify_local_objects(long early_mover_object_index);
 void object_early_mover_delete(long early_mover_object_index);
 extern "C" void object_early_mover_update(long early_mover_object_index, long early_mover_array_index);
 extern "C" void object_early_mover_move(long early_mover_object_index, long early_mover_array_index);
-extern "C" bool object_early_mover_is_owner(long object_index, bool check_definition);
+extern "C" bool object_is_valid_early_mover(long object_index, bool check_definition);
 extern "C" bool object_early_mover_get_node_and_rigid_body_index(long early_mover_object_index, long *early_mover_node_index, long *early_mover_rigid_body_index);
 
 union real_point3d;

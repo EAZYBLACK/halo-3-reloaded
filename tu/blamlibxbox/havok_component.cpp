@@ -235,8 +235,8 @@ enum
     k_motion_type_fixed = 7,
 };
 enum e_rigid_body_size { _rigid_body_size_default = 0 };
-struct hc_spring_definition { long name; float max_force; float minimum_force; float spring, damper, power; };
-struct hc_position_definition { long name; float max_force; float minimum_force; float tau, damping, proportional, constant, power; };
+struct s_physics_model_damped_spring_motor { long name; float maximum_force; float minimum_force; float inverse_spring_constant, damping, initial_position; };
+struct s_physics_model_position_motor { long name; float maximum_force; float minimum_force; float tau, damping, proportion_recover_velocity, constant_recover_velocity, initial_position; };
 namespace {
 class c_havok_group_filter {
 public:
@@ -1016,9 +1016,9 @@ bool entity_belongs_in_phantom(long havok_component_index, long body_havok_compo
         _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
-        s_physics_model_phantom *phantom = tag_block_get_element<s_physics_model_phantom>(&physics_model->materials, physics_model_material_index);
+        s_physics_model_material *phantom = tag_block_get_element<s_physics_model_material>(&physics_model->materials, physics_model_material_index);
         s_physics_model_phantom_type *phantom_type = tag_block_get_element<s_physics_model_phantom_type>(
-            &physics_model->phantom_types, phantom->phantom_type_index);
+            &physics_model->phantom_types, phantom->phantom_type_block_index);
         c_havok_component *body_component = havok_component_get(body_havok_component_index);
         s_object_header *header = object_header_get(body_component->get_object_index());
         long size = body_component->get_maximum_rigid_body_size();
@@ -1123,9 +1123,9 @@ extern "C" bool entity_should_update_in_phantom(long component_index, long entit
     _object_definition *definition = (_object_definition *)tag_get('obje', source_object->definition_index);
     s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
     s_physics_model_definition *physics = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
-    s_physics_model_phantom *s = (s_physics_model_phantom *)havok_component_tag_block_element(&physics->materials, shape_index, sizeof(s_physics_model_phantom));
+    s_physics_model_material *s = (s_physics_model_material *)havok_component_tag_block_element(&physics->materials, shape_index, sizeof(s_physics_model_material));
     s_physics_model_phantom_type *p = (s_physics_model_phantom_type *)havok_component_tag_block_element(&physics->phantom_types,
-        s->phantom_type_index, sizeof(s_physics_model_phantom_type));
+        s->phantom_type_block_index, sizeof(s_physics_model_phantom_type));
     c_havok_component *entity = havok_component_get(entity_index);
     s_object_header *h = object_header_get(entity->m_object_index);
     object_datum *o = h->datum;
@@ -1163,14 +1163,14 @@ extern "C" void scale_constraint_motor(const s_physics_model_definition *physics
     if (motor_reference.motor_type != 1) {
         if (motor_reference.motor_type != 2)
             return;
-        const hc_position_definition *definition = tag_block_get_element<hc_position_definition>(
+        const s_physics_model_position_motor *definition = tag_block_get_element<s_physics_model_position_motor>(
             &physics_model->position_motors_block, motor_reference.motor_type_index);
-        maximum_force = definition->max_force;
+        maximum_force = definition->maximum_force;
         minimum_force = definition->minimum_force;
     } else {
-        const hc_spring_definition *definition = tag_block_get_element<hc_spring_definition>(
+        const s_physics_model_damped_spring_motor *definition = tag_block_get_element<s_physics_model_damped_spring_motor>(
             &physics_model->damped_spring_motors_block, motor_reference.motor_type_index);
-        maximum_force = definition->max_force;
+        maximum_force = definition->maximum_force;
         minimum_force = definition->minimum_force;
     }
     float force = (maximum_force - minimum_force) * scale + minimum_force;
@@ -1201,27 +1201,27 @@ phys_motor *build_motor_from_motor_reference(
             result = 0;
             break;
         case 1: {
-            const hc_spring_definition *definition = (const hc_spring_definition *)havok_component_tag_block_element(
+            const s_physics_model_damped_spring_motor *definition = (const s_physics_model_damped_spring_motor *)havok_component_tag_block_element(
                 &instance->physics_model->damped_spring_motors_block, reference->motor_type_index,
-                sizeof(hc_spring_definition));
+                sizeof(s_physics_model_damped_spring_motor));
             phys_spring_damper_motor *spring = new (havok_component_motor_allocate(sizeof(phys_spring_damper_motor)))
-                phys_spring_damper_motor(definition->spring, definition->damper, definition->max_force);
+                phys_spring_damper_motor(definition->inverse_spring_constant, definition->damping, definition->maximum_force);
             result = spring;
-            *initial_position = definition->power;
+            *initial_position = definition->initial_position;
             break;
         }
         case 2: {
-            const hc_position_definition *definition = (const hc_position_definition *)havok_component_tag_block_element(
+            const s_physics_model_position_motor *definition = (const s_physics_model_position_motor *)havok_component_tag_block_element(
                 &instance->physics_model->position_motors_block, reference->motor_type_index,
-                sizeof(hc_position_definition));
+                sizeof(s_physics_model_position_motor));
             phys_position_motor *position = new (havok_component_motor_allocate(sizeof(phys_position_motor))) phys_position_motor(zero);
-            position->m_motor_max_force = definition->max_force;
+            position->m_motor_max_force = definition->maximum_force;
             position->m_tau_scale = definition->tau;
             position->m_motor_damping = definition->damping;
-            position->m_proportional_recovery_vel = definition->proportional;
-            position->m_const_recovery_vel = definition->constant;
+            position->m_proportional_recovery_vel = definition->proportion_recover_velocity;
+            position->m_const_recovery_vel = definition->constant_recover_velocity;
             result = position;
-            *initial_position = definition->power;
+            *initial_position = definition->initial_position;
             break;
         }
         default:
@@ -2038,7 +2038,7 @@ void c_havok_component::calculate_object_transform(real_matrix4x3 *transform, co
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             render_model_definition *render_model = (render_model_definition *)tag_get('mode', model->render_model_index);
             render_model_node *node = tag_block_get_element<render_model_node>(&render_model->nodes, (short)get_object_postion_controlling_node_index());
-            matrix4x3_compute_product(transform, &node->default_inverse_matrix, transform);
+            matrix4x3_multiply(transform, &node->default_inverse_matrix, transform);
         }
     } else {
         memcpy(transform, object_space_rigid_body_transform, sizeof(real_matrix4x3));
@@ -2064,7 +2064,7 @@ void c_havok_component::body_slam_unsimulated_nodes_recursive(long node_index, c
                 real_matrix4x3 inverse;
                 real_matrix4x3 relative;
                 matrix4x3_inverse(object_get_node_matrix(get_object_index(), parent_node_index), &inverse);
-                matrix4x3_compute_product(&inverse, object_get_node_matrix(get_object_index(), node_index), &relative);
+                matrix4x3_multiply(&inverse, object_get_node_matrix(get_object_index(), node_index), &relative);
                 matrix4x3_to_orientation(&relative, &node_orientations[node_index]);
             }
         } else if (desired_simulation_controlled_nodes_bit_vector->test(node_index)) {
@@ -2075,7 +2075,7 @@ void c_havok_component::body_slam_unsimulated_nodes_recursive(long node_index, c
             matrix3x3_rotation_from_quaternion(&matrix.rotation, &render_node->default_rotation);
             matrix.scale = 1.0f;
             matrix.position = render_node->default_translation;
-            matrix4x3_compute_product(parent_matrix, &matrix, node_matrix);
+            matrix4x3_multiply(parent_matrix, &matrix, node_matrix);
             simulation_controlled_nodes_bit_vector->set(node_index, true);
             if (node_orientations) {
                 node_orientations[node_index].rotation = render_node->default_rotation;
@@ -2654,21 +2654,21 @@ void c_havok_component::build_scenery_component()
                 if (permutation_index == -1)
                     continue;
                 s_model_region *region = tag_block_get_element<s_model_region>(&model->runtime_regions, region_index);
-                const long &permutation_offset = permutation_index * (long)sizeof(s_model_region_permutation);
-                s_model_region_permutation *permutation = (s_model_region_permutation *)((char *)region->permutations.address + permutation_offset);
+                const long &permutation_offset = permutation_index * (long)sizeof(s_model_permutation);
+                s_model_permutation *permutation = (s_model_permutation *)((char *)region->permutations.address + permutation_offset);
                 if (region->collision_region_index == -1 || permutation->collision_permutation_index == -1)
                     continue;
                 // match: 0x267318: binding the rotated tag index keeps model in r25 and this in r24 across the region loop
                 const long &collision_model_index = (long)_rotl((unsigned long)model->collision_model_index, 0);
                 collision_model_definition *collision_model = (collision_model_definition *)tag_get(
                     'coll', collision_model_index);
-                s_collision_model_region *collision_region = tag_block_get_element<s_collision_model_region>(
+                collision_model_region *collision_region = tag_block_get_element<collision_model_region>(
                     &collision_model->regions, region->collision_region_index);
                 collision_model_permutation *collision_permutation = tag_block_get_element<collision_model_permutation>(
                     &collision_region->permutations, permutation->collision_permutation_index);
                 if (collision_permutation->bsps.count == 0 || collision_permutation->bsp_physics.count == 0)
                     continue;
-                s_collision_model_bsp *bsp = tag_block_get_element<s_collision_model_bsp>(&collision_permutation->bsps, 0);
+                collision_model_bsp *bsp = tag_block_get_element<collision_model_bsp>(&collision_permutation->bsps, 0);
                 s_collision_bsp_physics_definition *bsp_physics = tag_block_get_element<s_collision_bsp_physics_definition>(
                     &collision_permutation->bsp_physics, 0);
                 phys_vec4 zero;
@@ -3075,10 +3075,10 @@ void havok_component_construct(long havok_component_index)
     } else if ((type_mask & 0x20) != 0) {
         component->build_projectile_component();
     } else if ((type_mask & 0x1000) != 0) {
-        s_giant_datum *datum = (s_giant_datum *)object_get_and_verify_type(
+        giant_datum *datum = (giant_datum *)object_get_and_verify_type(
             component->get_object_index(), 0x1000);
         component->m_flags |= 16;
-        component->m_maximum_rigid_body_size = (signed char)component->build_physics_model_component((unsigned char)((datum->giant_flags >> 7) & 1), true);
+        component->m_maximum_rigid_body_size = (signed char)component->build_physics_model_component((unsigned char)((datum->flags >> 7) & 1), true);
     } else {
         component->m_maximum_rigid_body_size = (signed char)component->build_physics_model_component(false, false);
     }
@@ -3442,10 +3442,10 @@ extern "C" void havok_component_align_rigid_bodies_to_object_tranform(c_havok_co
             object_get_world_matrix(component->get_object_index(), &matrix);
             real_matrix4x3 result;
             matrix4x3_inverse(&object_transform.m, &result);
-            matrix4x3_compute_product(&matrix, &result, &delta);
+            matrix4x3_multiply(&matrix, &result, &delta);
             for (long rigid_body_index = 0; rigid_body_index < component->get_rigid_body_count(); rigid_body_index++) {
                 component->get_rigid_body_transform(rigid_body_index, &matrix);
-                matrix4x3_compute_product(&delta, &matrix, &result);
+                matrix4x3_multiply(&delta, &matrix, &result);
                 matrix3x3_normalize(&result.rotation);
                 havok_component_hkTransform_from_matrix4x3(&transform, &result);
                 component->set_rigid_body_transform_internal(rigid_body_index, &transform);
@@ -3486,7 +3486,7 @@ void c_havok_component::calculate_constraint_transforms(const s_physics_model_in
         real_matrix4x3 transform_matrix;
         calculate_transform_between_nodes_on_rigid_body(rigid_body_index_a, physics_model_rigid_body_a->node_index, node_index_a, &transform_matrix);
         real_matrix4x3 matrix;
-        matrix4x3_compute_product(&transform_matrix, &physics_model_constraint_bodies->transform_a, &matrix);
+        matrix4x3_multiply(&transform_matrix, &physics_model_constraint_bodies->transform_a, &matrix);
         havok_component_hkTransform_from_matrix4x3(havok_transform_a, &matrix);
     } else {
         havok_component_hkTransform_from_matrix4x3(havok_transform_a, &physics_model_constraint_bodies->transform_a);
@@ -3511,7 +3511,7 @@ void c_havok_component::calculate_constraint_transforms(const s_physics_model_in
                 real_matrix4x3 transform_matrix;
                 calculate_transform_between_nodes_on_rigid_body(rigid_body_index_b, physics_model_rigid_body_b->node_index, node_index_b, &transform_matrix);
                 real_matrix4x3 matrix;
-                matrix4x3_compute_product(&physics_model_constraint_bodies->transform_b, &transform_matrix, &matrix);
+                matrix4x3_multiply(&physics_model_constraint_bodies->transform_b, &transform_matrix, &matrix);
                 havok_component_hkTransform_from_matrix4x3(havok_transform_b, &matrix);
             } else {
                 havok_component_hkTransform_from_matrix4x3(havok_transform_b, &physics_model_constraint_bodies->transform_b);
@@ -3704,7 +3704,7 @@ extern "C" void physics_model_rigid_body_shape_list_append_rigid_body(long sourc
             ? &tag_block_get_element<render_model_node>(&nodes->nodes, source_node_index)->default_inverse_matrix
             : &k_real_math_identity_matrix_storage;
         matrix4x3_inverse(a, &inverse);
-        matrix4x3_compute_product(b, &inverse, &relative);
+        matrix4x3_multiply(b, &inverse, &relative);
         phys_transform_from_matrix4x3(transform, &relative);
         phys_transform local;
         havok_component_copy_transform(&local, *transform);
@@ -3843,7 +3843,7 @@ extern "C" void muffin_calculate_jiggle(s_muffin *spring, const s_muffin_type *s
             offset = *up;
         real_matrix4x3 rotation;
         matrix4x3_rotation_between_vectors(&rotation, &offset, up);
-        matrix4x3_compute_product(&spring->fixed_world_to_muffin_matrices[0], &rotation, &spring->fixed_world_to_muffin_matrices[1]);
+        matrix4x3_multiply(&spring->fixed_world_to_muffin_matrices[0], &rotation, &spring->fixed_world_to_muffin_matrices[1]);
     } else {
         spring->fixed_world_to_muffin_matrices[1] = spring->fixed_world_to_muffin_matrices[0];
     }
@@ -3897,7 +3897,7 @@ void c_havok_component::body_slam_object_node_matrices(c_static_flags<255> *simu
                                 const phys_transform_shape *shape = (const phys_transform_shape *)list->get_child_shape(index, shape_buffer);
                                 real_matrix4x3 local_matrix;
                                 extract_havok_transform(&local_matrix, &shape->get_transform());
-                                matrix4x3_compute_product(matrix, &local_matrix, matrix);
+                                matrix4x3_multiply(matrix, &local_matrix, matrix);
                             }
                             changed = true;
                             simulation_controlled_nodes_bit_vector->set(body->node_index, true);
@@ -4278,11 +4278,11 @@ void c_havok_component::build_powered_chain_constraints(s_physics_model_instance
                 }
                 if (node < chain->nodes_block.count - 1)
                 {
-                    s_physics_model_powered_chain_link *link = (s_physics_model_powered_chain_link *)havok_component_chain_tag_element(
-                        &chain->constraints_block, node, sizeof(s_physics_model_powered_chain_link));
-                    if (link->constraint.constraint_type == -1 || link->constraint.constraint_type_index == -1 ||
+                    s_physics_model_powered_chain_constraint *link = (s_physics_model_powered_chain_constraint *)havok_component_chain_tag_element(
+                        &chain->constraints_block, node, sizeof(s_physics_model_powered_chain_constraint));
+                    if (link->constraint_reference.constraint_type == -1 || link->constraint_reference.constraint_type_index == -1 ||
                         !(const s_physics_model_constraint_bodies *)physics_model_constraint_reference_get_constraint_bodies(instance->physics_model,
-                        &link->constraint))
+                        &link->constraint_reference))
                     {
                         valid = false;
                         break;
@@ -4311,11 +4311,11 @@ void c_havok_component::build_powered_chain_constraints(s_physics_model_instance
                     constraint->add_chain_entity((phys_entity *)havok_component_get_rigid_body(rigid_body_index));
                     if (node < chain->nodes_block.count - 1)
                     {
-                        s_physics_model_powered_chain_link *link =
-                            (s_physics_model_powered_chain_link *)havok_component_chain_tag_element(
-                                &chain->constraints_block, node, sizeof(s_physics_model_powered_chain_link));
+                        s_physics_model_powered_chain_constraint *link =
+                            (s_physics_model_powered_chain_constraint *)havok_component_chain_tag_element(
+                                &chain->constraints_block, node, sizeof(s_physics_model_powered_chain_constraint));
                         const s_physics_model_constraint_bodies *bodies = (const s_physics_model_constraint_bodies *)
-                            physics_model_constraint_reference_get_constraint_bodies(instance->physics_model, &link->constraint);
+                            physics_model_constraint_reference_get_constraint_bodies(instance->physics_model, &link->constraint_reference);
                         phys_transform transform_a;
                         phys_transform transform_b;
                         phys_quat inverse;
@@ -4794,8 +4794,8 @@ static __forceinline long havok_component_mapping_get_rigid_body_index(
     const c_runtime_node_to_physics_model_rigid_body_index_mapping *mapping, long node_index, long node_rigid_body_index)
 {
     if (node_index == -1)
-        return mapping->m_unmapped_rigid_bodies.indices[node_rigid_body_index];
-    return mapping->m_node_to_rigid_body_mapping[node_index].indices[node_rigid_body_index];
+        return mapping->m_unmapped_rigid_bodies.rigid_body_indices[node_rigid_body_index];
+    return mapping->m_node_to_rigid_body_mapping[node_index].rigid_body_indices[node_rigid_body_index];
 }
 
 
@@ -4960,8 +4960,8 @@ bool reciprocal_pass, float &phantom_speed_scale, bool &phantom_powered, bool &s
             _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             s_physics_model_definition *physics = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
-            s_physics_model_phantom *phantom = tag_block_get_element<s_physics_model_phantom>(&physics->materials, body_in_phantom.physics_model_material_index);
-            s_physics_model_phantom_type *type = tag_block_get_element<s_physics_model_phantom_type>(&physics->phantom_types, phantom->phantom_type_index);
+            s_physics_model_material *phantom = tag_block_get_element<s_physics_model_material>(&physics->materials, body_in_phantom.physics_model_material_index);
+            s_physics_model_phantom_type *type = tag_block_get_element<s_physics_model_phantom_type>(&physics->phantom_types, phantom->phantom_type_block_index);
             long source_index = reciprocal_pass ? other_object_index : object_index_a;
             long affected_index = reciprocal_pass ? object_index_a : other_object_index;
             long source_body = reciprocal_pass ? body_in_phantom.rigid_body_index : body_in_phantom.self_rigid_body_index;
@@ -5206,7 +5206,7 @@ extern "C" void muffin_datum_update(long muffin_datum_index, float time)
             continue;
         {
             const s_muffin_type *piece_definition = &definition->pieces[piece->type_index];
-            matrix4x3_compute_product(object_get_node_matrix(muffin->object_index, piece->attached_node_index), &piece->fixed_node_to_muffin_matrix, &piece->fixed_world_to_muffin_matrices[0]);
+            matrix4x3_multiply(object_get_node_matrix(muffin->object_index, piece->attached_node_index), &piece->fixed_node_to_muffin_matrix, &piece->fixed_world_to_muffin_matrices[0]);
             piece->flags |= 16;
             if (piece->flags & 1) {
                 point_from_line3d(&piece->fixed_world_to_muffin_matrices[0].position, &piece->fixed_world_to_muffin_matrices[0].rotation.up,

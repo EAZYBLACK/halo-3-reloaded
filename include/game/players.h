@@ -118,13 +118,13 @@ struct s_aim_assist_targeting_result;
 struct cs_point;
 struct s_scenario_game_state;
 
-extern "C" bool players_test_targeting_bounds(s_aim_assist_targeting_result *record);
+extern "C" bool aim_assist_targeting_valid(s_aim_assist_targeting_result *record);
 extern "C" bool player_function_get_function_value(long player_index, long field, float *value, bool *active);
 extern "C" long player_get_first_output_user(long index);
 void __tls_set_g_players_globals_allocator(void *new_address);
 void __tls_set_g_player_data_allocator(void *new_address);
 extern "C" void player_increment_control_context(unsigned long player_index);
-extern "C" bool players_is_zone_transition_active(void);
+extern "C" bool players_zone_set_switch_trigger_active(void);
 extern "C" void map_editor_process_player_control(long player_index, player_action *action);
 extern "C" void players_force_detach_from_object(long object_index);
 void player_prepare_action(long player_index, struct player_action * action);

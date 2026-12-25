@@ -130,7 +130,7 @@ The [attribution cases](../../port/tools/tests/death_credit.cpp) check enemy pri
 
 ## Section damage and delayed responses
 
-The fixture uses the [`s_damage_object_section_state`](../../include/models/model_damage_info.h#L96) declaration and runs [`damage_section_respond_to_damage`](../../tu/objectslibxbox/damage.cpp#L3236). Handler calls are captured before effects, destruction or model changes.
+The fixture uses the [`object_damage_section`](../../include/models/model_damage_info.h#L96) declaration and runs [`damage_section_respond_to_damage`](../../tu/objectslibxbox/damage.cpp#L3236). Handler calls are captured before effects, destruction or model changes.
 
 * A section with bit 0 set absorbed damage without lowering body vitality. With a half-strength section, ten points against a 100-point body stored 50. The single-precision intermediate is 50.999996 before [`new_damage`](../../tu/objectslibxbox/damage.cpp#L3264) truncates to an integer. Rounding to nearest would yield 51. The section response can still appear in [`section_damage`](../../tu/objectslibxbox/damage.cpp#L3679) when shield and direct body responses are zero.
 * Two responses sharing a threshold fired together. A third at a lower threshold waited for another hit. Section bit 2 plus a positive passenger query stopped the damage byte at 254.

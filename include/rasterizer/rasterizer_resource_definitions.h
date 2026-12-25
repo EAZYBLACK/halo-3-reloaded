@@ -3,7 +3,7 @@
 
 // Functions and data defined in tu/graphicslibxbox/rasterizer_resource_definitions.cpp that other units use.
 
-extern "C" unsigned long rasterizer_pack_vector_dhenn3(const float *vector);
+extern "C" unsigned long compress_real_vector3d_normalized_to_DHenN3(const float *vector);
 
 struct _D3DVERTEXELEMENT9;
 struct D3DVertexDeclaration;

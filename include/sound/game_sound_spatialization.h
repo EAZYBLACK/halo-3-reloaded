@@ -45,17 +45,17 @@ typedef char scenario_acoustics_palette_entry_ambience_cutoff_offset[
 typedef char scenario_acoustics_palette_entry_size[
     (sizeof(void *) != 4 || sizeof(s_scenario_acoustics_palette_entry) == 0x54) ? 1 : -1];
 
-struct s_structure_bsp_sound_cluster_definition
+struct s_structure_sound_cluster
 {
     long palette_index;
-    s_tag_block enclosing_portal_designators;
+    s_tag_block portal_designators;
     s_tag_block interior_cluster_indices;
 };
 
 typedef char structure_bsp_sound_cluster_portals_offset[
-    (sizeof(void *) != 4 || offsetof(s_structure_bsp_sound_cluster_definition, enclosing_portal_designators) == 0x4) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(s_structure_sound_cluster, portal_designators) == 0x4) ? 1 : -1];
 typedef char structure_bsp_sound_cluster_size[
-    (sizeof(void *) != 4 || sizeof(s_structure_bsp_sound_cluster_definition) == 0x1c) ? 1 : -1];
+    (sizeof(void *) != 4 || sizeof(s_structure_sound_cluster) == 0x1c) ? 1 : -1];
 
 // Scenario acoustics palette accessors. game_sound_spatialization.cpp instantiates its cluster-attribute
 // search over them (they are template arguments of the two game_sound_find_cluster_attributes instances).

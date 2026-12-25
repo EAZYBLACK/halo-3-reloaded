@@ -36,7 +36,7 @@
 // @address 0xb07f0 ?current_game_engine@@YAPBVc_game_engine@@XZ
 
 extern "C" {
-s_game_engine_score_cache g_game_engine_score_cache[2];
+s_game_engine_ranking_cache g_game_engine_score_cache[2];
 }
 
 struct s_team_comparison
@@ -159,7 +159,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *out_list, lo
 {
     if (tls_game_time_globals()->time != g_game_engine_score_cache[scoring_type].last_ranking_calculation_tick)
     {
-        s_game_engine_score_list *list = &g_game_engine_score_cache[scoring_type].score_list;
+        s_game_engine_score_list *list = &g_game_engine_score_cache[scoring_type].cached_score_list;
         const char *keys = game_engine_scoring_get_keys(scoring_type);
         memset(list, 0, sizeof(*list));
         c_data_iterator<player_datum> iterator;
@@ -197,7 +197,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *out_list, lo
         }
         g_game_engine_score_cache[scoring_type].last_ranking_calculation_tick = tls_game_time_globals()->time;
     }
-    *out_list = g_game_engine_score_cache[scoring_type].score_list;
+    *out_list = g_game_engine_score_cache[scoring_type].cached_score_list;
 }
 
 // @address 0x2aff50 ?game_engine_get_best_player_score@@YAJXZ

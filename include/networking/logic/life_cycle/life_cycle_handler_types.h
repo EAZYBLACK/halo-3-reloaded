@@ -89,7 +89,7 @@ public:
 #pragma pack(push, 4)
 class c_life_cycle_state_handler
 {
-    friend struct s_life_cycle_globals;
+    friend struct s_network_life_cycle_globals;
     friend class c_life_cycle_state_handler_matchmaking_arbitration;
     friend class c_life_cycle_state_handler_matchmaking_assemble_match;
     friend class c_life_cycle_state_handler_matchmaking_find_match;

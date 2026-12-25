@@ -153,8 +153,8 @@ void portal_activation_clear_portals(void)
 void portal_activation_door_portal_search_for_doors(void)
 {
     int zone_set_index = global_zone_set_index;
-    s_scenario_zone_set_visibility *visibility =
-        &((s_scenario_zone_set_visibility *)global_scenario->zone_set_pvs.address)
+    s_scenario_zone_set_pvs *visibility =
+        &((s_scenario_zone_set_pvs *)global_scenario->zone_set_pvs.address)
         [((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].zone_set_pvs_index];
     portal_activation_clear_portals();
     int active_bsp_mask = (int)g_active_structure_bsp_mask;
@@ -165,12 +165,12 @@ void portal_activation_door_portal_search_for_doors(void)
         do {
             int door_index = 0;
             s_scenario_bsp_machine_door_mapping *mapping =
-                &((s_scenario_bsp_machine_door_mapping *)visibility->machine_door_mappings.address)[bsp_index];
+                &((s_scenario_bsp_machine_door_mapping *)visibility->structure_portal_device_mapping_block.address)[bsp_index];
             if (mapping->machine_door_objects.count > 0) {
                 do {
-                    s_scenario_machine_door_reference *door_references =
-                        (s_scenario_machine_door_reference *)mapping->machine_door_objects.address;
-                    s_scenario_machine_door_reference *door_reference = &door_references[door_index];
+                    s_structure_portal_device_machine_association *door_references =
+                        (s_structure_portal_device_machine_association *)mapping->machine_door_objects.address;
+                    s_structure_portal_device_machine_association *door_reference = &door_references[door_index];
                     iterator.begin(128, 0);
                     if ((unsigned char)iterator.next() != 0) {
                         s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
@@ -178,9 +178,9 @@ void portal_activation_door_portal_search_for_doors(void)
                             int object_index = iterator.get_index();
                             visibility_portal_machine_datum *machine =
                                 (visibility_portal_machine_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
-                            if ((unsigned char)door_reference->identifier.is_equal(&machine->object_identifier) != 0)
+                            if ((unsigned char)door_reference->object_identifier.is_equal(&machine->object_identifier) != 0)
                             {
-                                machine->portal_index = door_reference->portal_index;
+                                machine->portal_index = door_reference->first_game_portal_index;
                                 int portal_flags = door_reference->game_portal_index_count;
                                 game_globals_storage *game_globals = tls_game_globals();
                                 machine->portal_structure_bsp_index = (unsigned short)bsp_index;

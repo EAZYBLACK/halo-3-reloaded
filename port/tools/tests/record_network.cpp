@@ -62,13 +62,13 @@ struct XSESSION_SEARCHRESULT {
     XUSER_PROPERTY *pProperties;
 };
 struct XSESSION_SEARCHRESULT_HEADER { unsigned long dwSearchResults; XSESSION_SEARCHRESULT *pResults; };
-struct s_online_search_result {
+struct s_online_session_search_result {
     wchar_t name[32]; XSESSION_INFO info;
     unsigned long public_open,private_open,public_filled,private_filled;
     long property_count; XUSER_PROPERTY properties[3];
     long context_count; XUSER_CONTEXT contexts[2];
 };
-struct s_online_search_results { unsigned long count; s_online_search_result entries[50]; };
+struct s_online_session_search_results { unsigned long count; s_online_session_search_result entries[50]; };
 struct task {
     char padding[16];
     XSESSION_SEARCHRESULT_HEADER header;
@@ -153,7 +153,7 @@ int main() {
     XSESSION_SEARCHRESULT result{{9},1,2,3,4,3,4,contexts,properties};
     task search{{},{1,&result}}, by_id{{},{0,nullptr}};
     online_session_search_globals={&search,&by_id};
-    s_online_search_results output{};
+    s_online_session_search_results output{};
     auto convert=[&](const void *data) { return online_session_build_search_result_from_results_buffer(data,&output); };
     assert(convert((const char *)&search+8) && output.count==1);
     auto &first=output.entries[0];

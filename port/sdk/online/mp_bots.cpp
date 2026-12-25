@@ -1735,11 +1735,11 @@ static bool bot_object_walk_through(long object_index)
     if (phmo && phmo->materials.count() > 0 && phmo->materials.address && phmo->phantom_types.count > 0 &&
         phmo->phantom_types.address)
     {
-        const auto *parts = (const s_physics_model_phantom *)phmo->materials.address;
+        const auto *parts = (const s_physics_model_material *)phmo->materials.address;
         const auto *types = (const s_physics_model_phantom_type *)phmo->phantom_types.address;
         through = true;
         for (long i = 0; i < phmo->materials.count() && through; i++) {
-            const long type = parts[i].phantom_type_index;
+            const long type = parts[i].phantom_type_block_index;
             // (Bit 5 and up: the kinds of object the volume ignores, bipeds first.)
             through = type >= 0 && type < phmo->phantom_types.count && (types[type].flags & (1ul << 5)) != 0;
         }
@@ -5317,7 +5317,7 @@ static int obj_side_of(int abs, const player_datum *pl)
 {
     s_game_engine_globals *ge = game_engine_globals;
     if (ge && ge->game_engine_index == _game_engine_infection) {
-        const game_engine_infection_state &inf = ((game_engine_infection_engine_globals *)ge)->infection;
+        const s_infection_globals &inf = ((game_engine_infection_engine_globals *)ge)->infection;
         return (inf.zombies & (1 << abs)) != 0 ? 100 : 101;
     }
     if (ge && ge->game_engine_index == _game_engine_juggernaut && juggernaut_variant &&
@@ -5637,7 +5637,7 @@ static real_point3d bot_obj_lead_point(int self_abs, const real_point3d &carrier
     float lead_dist);
 static bool bot_ctf_flag_at_home_to_score(void);
 static const c_area *bot_king_next_ordered_hill(long *out_ticks_left, bool *out_is_random);
-static bool bot_infection_stronghold(const game_engine_infection_state &inf, long now_tick, real_point3d *out_pos);
+static bool bot_infection_stronghold(const s_infection_globals &inf, long now_tick, real_point3d *out_pos);
 
 // Capture the Flag. A flag's number is the team it belongs to (8: one nobody owns). A team scores by carrying an
 // enemy flag into its own return area; its own flag, dropped, goes home when a teammate stands by it.
@@ -6363,7 +6363,7 @@ static float bot_trip_ticks(const real_point3d &pos, const real_point3d &goal)
 static void obj_choose_infection(int abs, const real_point3d &my_pos, long now_tick, s_bot_task *t)
 {
     s_game_engine_globals *ge = game_engine_globals;
-    game_engine_infection_state &inf = ((game_engine_infection_engine_globals *)ge)->infection;
+    s_infection_globals &inf = ((game_engine_infection_engine_globals *)ge)->infection;
     if ((inf.zombies & (1 << abs)) != 0) {
         // Infected: hunt the nearest reachable living survivor (with mild pack spreading across zombies).
         int best_surv = -1;
@@ -6544,7 +6544,7 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
         };
         scan_melee_de(wd->melee_damage);
         for (int mi = 0; mi < 6; mi++)
-            scan_melee_de(wd->melee_damage_parameters[mi].damage.index);
+            scan_melee_de(wd->melee_damage_parameters[mi].damage_effect.index);
         if (wd->barrel_count > 0 && wd->barrels)
             scan_melee_de(wd->barrels[0].damage_effect_index);
 
@@ -6586,16 +6586,16 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
     short trig_behavior = -1;
     short charge_barrel = -1;
     if (wd->trigger_count > 0 && wd->triggers) {
-        const s_weapon_trigger_definition &tr = wd->triggers[0];
+        const weapon_trigger_definition &tr = wd->triggers[0];
         trig_behavior = tr.behavior;
         if ((tr.behavior == 3 || tr.behavior == 6) && tr.charging_time > 0.25f) {
             out->charge_kind = _bot_charge_auto_fire;
             out->charge_time = tr.charging_time;
-            charge_barrel = tr.barrel_index;
+            charge_barrel = tr.secondary_barrel_index;
         } else if (tr.behavior == 2 && tr.secondary_action == 1 && tr.charging_time > 0.15f) {
             out->charge_kind = _bot_charge_release;
             out->charge_time = tr.charging_time;
-            charge_barrel = tr.barrel_index;
+            charge_barrel = tr.secondary_barrel_index;
         }
     }
 
@@ -6607,10 +6607,10 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
         *b_hs = false; *b_expl = false; *b_splash = 0.0f;
         if (bi < 0 || bi >= wd->barrel_count || !wd->barrels)
             return;
-        const s_weapon_barrel_definition &b = wd->barrels[bi];
+        const weapon_barrel_definition &b = wd->barrels[bi];
         float rate = b.final_rate_of_fire;
         if (rate < 0.5f)
-            rate = (b.recovery_time > 0.15f && b.recovery_time < 4.0f) ? 1.0f / b.recovery_time : 2.5f;
+            rate = (b.fire_recovery_time > 0.15f && b.fire_recovery_time < 4.0f) ? 1.0f / b.fire_recovery_time : 2.5f;
         *b_rate = rate;
         float pellets = (b.projectiles_per_shot > 1) ? (float)b.projectiles_per_shot : 1.0f;
         const projectile_definition *pd = (b.projectile_index != NONE)
@@ -7607,7 +7607,7 @@ extern "C" bool port_session_player_gamertag(unsigned __int64 xuid, char *out, u
     if (!out || size == 0 || xuid == 0)
         return false;
     out[0] = 0;
-    const s_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
+    const s_network_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
     if (!life_cycle->initialized)
         return false;
     return session_player_gamertag(life_cycle->manager.m_group_session, xuid, out, size) ||
@@ -8187,8 +8187,8 @@ static long bot_team_score(int team)
     c_game_statborg *stats = game_engine_get_statborg();
     if (!stats || team < 0 || team >= 8)
         return 0;
-    const s_statborg_team &t = stats->teams[team];
-    return t.round_locked ? (long)t.total : (long)t.total + (long)t.pending;
+    const s_game_statborg_team_stats &t = stats->teams[team];
+    return t.total_score_is_final_score ? (long)t.total : (long)t.total + (long)t.pending;
 }
 
 // Sanity check the cached floor against actual feet once players have spawned.

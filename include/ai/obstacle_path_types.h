@@ -7,7 +7,7 @@
 struct obstacle_node
 {
     real_point3d point;
-    c_sector_ref sector;
+    c_sector_ref sector_ref;
     real_vector2d direction;
     float distance;
     short obstacle_index;

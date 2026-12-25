@@ -30,11 +30,11 @@ struct s_mesh
     s_tag_block instance_buckets;
     s_tag_block water_indices_start;
 };
-struct s_mesh_node_map
+struct s_per_mesh_node_map
 {
-    long node_count;
-    TAG_POINTER(const unsigned char) nodes;
-    TAG_POINTER(void) definition;
+    long node_map_count;
+    TAG_POINTER(const unsigned char) node_map;
+    TAG_POINTER(void) node_map_definition;
 };
 typedef char mesh_size[(sizeof(s_mesh) == 0x4c) ? 1 : -1];
 typedef char mesh_node_offset[(offsetof(s_mesh, rigid_node_index) == 0x2d) ? 1 : -1];

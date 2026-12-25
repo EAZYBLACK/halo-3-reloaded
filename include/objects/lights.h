@@ -60,10 +60,10 @@ void lights_initialize(void);
 
 class c_player_view;
 extern "C" void light_prepare_for_window(long light_index, long player_window_index, const real_matrix4x3 *camera, float fov_scale);
-struct s_lights_attachment_definition;
+struct s_cinematic_dynamic_light;
 union real_euler_angles2d;
 extern "C" void cinematic_light_globals_dynamic_light_destroy(s_cinematic_light_globals *globals, long dynamic_light_state_index);
 extern "C" void cinematic_light_direction_get_direction(const real_euler_angles2d *angles, const real_matrix4x3 *camera_matrix, real_vector3d *light_forward, real_vector3d *light_up);
-extern "C" long light_new_from_attachment(const s_lights_attachment_definition *definition, const real_point3d *origin,
+extern "C" long light_new_from_attachment(const s_cinematic_dynamic_light *definition, const real_point3d *origin,
     const real_matrix4x3 *matrix, long object_index, long marker_name);
 #endif // OBJECTS_LIGHTS_H

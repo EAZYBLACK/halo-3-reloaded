@@ -307,11 +307,11 @@ bool gear_predicted_position(long object_index, const _device_datum *device, rea
 {
     if (!game_simulation::game_is_predicted() || object_header_get(object_index)->object_type != _object_type_machine)
         return false;
-    const s_machine_definition *definition = (const s_machine_definition *)tag_get('mach', device->definition_index);
+    const machine_definition *definition = (const machine_definition *)tag_get('mach', device->definition_index);
     if (definition->type != 2)
         return false;
     // machine_update's speed: the powered and depowered speeds blended by the power
-    const real speed = device->power * definition->position_transition_time +
+    const real speed = device->power * definition->powered_position_transition_time +
                        (1.0f - device->power) * definition->depowered_position_transition_time;
     if (fabsf(speed) <= k_gear_speed_epsilon)
         return false;

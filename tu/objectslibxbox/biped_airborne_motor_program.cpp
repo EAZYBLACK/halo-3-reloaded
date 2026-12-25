@@ -46,9 +46,9 @@
 // @address 0x39b620 biped_airborne_deactivate
 
 // The airborne program's state in the biped's motor program block (unit.motor_state).
-struct biped_airborne_motor_state : c_motor_program_state
+struct c_biped_airborne_state : c_motor_program_state
 {
-    short airborne_flags;
+    short flags;
     unsigned char falling_danger_counter;
     signed char airborne_ticks;
     float current_arc_position;                                // the falling animation's playback ratio
@@ -56,8 +56,8 @@ struct biped_airborne_motor_state : c_motor_program_state
     float desired_transit_time;
     long descending_ticks;
 };
-typedef char biped_airborne_motor_state_current_arc_position_offset[(sizeof(void *) != 4 || (offsetof(biped_airborne_motor_state, current_arc_position) == 0xc)) ? 1 : -1];
-typedef char biped_airborne_motor_state_size[(sizeof(void *) != 4 || (sizeof(biped_airborne_motor_state) == 0x1c)) ? 1 : -1];
+typedef char biped_airborne_motor_state_current_arc_position_offset[(sizeof(void *) != 4 || (offsetof(c_biped_airborne_state, current_arc_position) == 0xc)) ? 1 : -1];
+typedef char biped_airborne_motor_state_size[(sizeof(void *) != 4 || (sizeof(c_biped_airborne_state) == 0x1c)) ? 1 : -1];
 
 // Private: biped_falling_danger (0x386188) needs this 0x68 frame storage; collision_result is 0x60.
 struct biped_airborne_collision_storage
@@ -75,9 +75,9 @@ static __forceinline void *biped_airborne_block_get(long object_index, const obj
 {
     return (char *)biped_airborne_object_get(object_index) + reference->offset;
 }
-static __forceinline biped_airborne_motor_state *biped_airborne_motor_state_get(biped_datum *biped)
+static __forceinline c_biped_airborne_state *biped_airborne_motor_state_get(biped_datum *biped)
 {
-    return (biped_airborne_motor_state *)((char *)biped + biped->unit.motor_offset);
+    return (c_biped_airborne_state *)((char *)biped + biped->unit.motor_offset);
 }
 static __forceinline bool biped_airborne_task_valid(const c_motor_task *task)
 {
@@ -88,8 +88,8 @@ static __forceinline bool biped_airborne_task_valid(const c_motor_task *task)
 bool biped_airborne_activate(long biped_index)
 {
     biped_datum *biped = biped_airborne_object_get(biped_index);
-    biped_airborne_motor_state *state = (biped_airborne_motor_state *)biped_airborne_block_get(biped_index, &biped->unit.motor_state);
-    state->airborne_flags = 0;
+    c_biped_airborne_state *state = (c_biped_airborne_state *)biped_airborne_block_get(biped_index, &biped->unit.motor_state);
+    state->flags = 0;
     state->generic_flags = 0;
     if (biped->biped.physics.m_mode != c_character_physics_component::_mode_ground)
         biped_airborne_object_get(biped_index)->biped.physics.set_mode(c_character_physics_component::_mode_ground);
@@ -199,7 +199,7 @@ bool biped_airborne_update(long biped_index, s_animation_control_data *animation
     control.set_defaults();
     bool result = false;
     biped_datum *datum = (biped_datum *)object_header_get(biped_index)->datum;
-    biped_airborne_motor_state *motor = biped_airborne_motor_state_get(datum);
+    c_biped_airborne_state *motor = biped_airborne_motor_state_get(datum);
     if (datum->object.havok_component_index != -1)
     {
         long parent_index = datum->object.parent_object_index;
@@ -248,7 +248,7 @@ void biped_falling_danger(long biped_index)
     real_vector3d vector;
     bool falling = false;
     biped_datum *biped = (biped_datum *)object_header_get(biped_index)->datum;
-    biped_airborne_motor_state *mover = biped_airborne_motor_state_get(biped);
+    c_biped_airborne_state *mover = biped_airborne_motor_state_get(biped);
     if (biped->biped.airborne_intentional_ticks != 0)
         biped->biped.airborne_intentional_ticks--;
     if (!biped_airborne_flag_test(biped->biped.flags, 2) &&
@@ -382,7 +382,7 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
     c_animation_id animation_id = manager->find_state_animation_id(226, 226, 988);
     if (!animation_id.valid())
         return;
-    biped_airborne_motor_state *motor = biped_airborne_motor_state_get(unit);
+    c_biped_airborne_state *motor = biped_airborne_motor_state_get(unit);
     real_vector3d velocity;
     object_get_velocities(biped_index, &velocity, 0);
     float gravity = global_gravity_get();

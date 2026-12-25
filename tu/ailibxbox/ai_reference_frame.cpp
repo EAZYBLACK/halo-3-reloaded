@@ -32,8 +32,8 @@
 #include "devices/device_definitions.h"
 
 
-// @address 0x526820 object_can_have_reference_frames
-extern "C" bool object_can_have_reference_frames(long object_index)
+// @address 0x526820 object_is_mobile
+extern "C" bool object_is_mobile(long object_index)
 {
     bool result = false;
     s_object_header *header = object_header_get(object_index);
@@ -42,9 +42,9 @@ extern "C" bool object_can_have_reference_frames(long object_index)
         if (object_type == 10 || object_type == 12)
             result = true;
     } else {
-        const s_machine_definition *machine_definition = TAG_GET('mach', const s_machine_definition, header->datum->definition_index);
-        if ((machine_definition->flags & 16) == 0)
-            result = machine_definition->type != 0;
+        const machine_definition *machine_tag = TAG_GET('mach', const machine_definition, header->datum->definition_index);
+        if ((machine_tag->flags & 16) == 0)
+            result = machine_tag->type != 0;
     }
     return result;
 }
@@ -52,13 +52,13 @@ extern "C" bool object_can_have_reference_frames(long object_index)
 bool object_refresh_reference_frames(long runtime_object_index)
 {
     bool result = false;
-    if (object_can_have_reference_frames(runtime_object_index)) {
+    if (object_is_mobile(runtime_object_index)) {
         scenario *globals = global_scenario;
         object_datum *object = object_get(runtime_object_index);
         bool set_flag = object->identifier.m_type == 12;
         for (short index = 0; index < globals->ai_reference_frames.count; index++) {
-            s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
-            if (attachment->identifier.is_equal(&object->identifier)) {
+            s_ai_reference_frame_definition *attachment = &((s_ai_reference_frame_definition *)globals->ai_reference_frames.address)[index];
+            if (attachment->object_identifier.is_equal(&object->identifier)) {
                 ai_reference_frame *state = &g_ai_reference_frame_data[index];
                 state->object_index = runtime_object_index;
                 if (set_flag)
@@ -103,8 +103,8 @@ static __forceinline short ai_reference_frame_find_by_node_index(const c_object_
     const scenario *globals = global_scenario;
     short result = -1;
     for (short index = 0; index < globals->ai_reference_frames.count; index++) {
-        const s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
-        if (attachment->identifier.is_equal(identifier) && attachment->node_index == node_index) {
+        const s_ai_reference_frame_definition *attachment = &((s_ai_reference_frame_definition *)globals->ai_reference_frames.address)[index];
+        if (attachment->object_identifier.is_equal(identifier) && attachment->node_index == node_index) {
             result = index;
             break;
         }
@@ -125,12 +125,12 @@ bool ai_reference_frame_transform_point(short ai_reference_frame_index, const re
 
     if (ai_reference_frame_index >= 0 && ai_reference_frame_index < globals->ai_reference_frames.count) {
         ai_reference_frame *reference_frame = &g_ai_reference_frame_data[ai_reference_frame_index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[ai_reference_frame_index];
+        s_ai_reference_frame_definition *attachment = &((s_ai_reference_frame_definition *)globals->ai_reference_frames.address)[ai_reference_frame_index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
             if (node_index >= 0 && node_index < (int)(object->node_matrices.size / sizeof(real_matrix4x3))) {
-                short axis = attachment->axis;
+                short axis = attachment->projection_axis;
                 bool flip = (attachment->flags & 1) != 0;
                 real_point3d permuted;
                 for (int i = 0; i < 3; i++)
@@ -228,8 +228,8 @@ float ai_distance_squared3d(const c_ai_point3d *p0, const c_ai_point3d *p1)
     return ai_reference_frame_distance_squared(&pa, &pb);
 }
 
-// @address 0xdd6f0 ?ai_reference_frames_are_incompatible@@YA_NFF@Z
-bool ai_reference_frames_are_incompatible(short a, short b)
+// @address 0xdd6f0 ?ai_reference_frames_isolated@@YA_NFF@Z
+bool ai_reference_frames_isolated(short a, short b)
 {
     bool result = false;
     if (a != b) {
@@ -251,12 +251,12 @@ bool ai_reference_frame_transform_vector(short ai_reference_frame_index, const r
 
     if (ai_reference_frame_index >= 0 && ai_reference_frame_index < globals->ai_reference_frames.count) {
         ai_reference_frame *reference_frame = &g_ai_reference_frame_data[ai_reference_frame_index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[ai_reference_frame_index];
+        s_ai_reference_frame_definition *attachment = &((s_ai_reference_frame_definition *)globals->ai_reference_frames.address)[ai_reference_frame_index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
             if (node_index >= 0 && node_index < (int)(object->node_matrices.size / sizeof(real_matrix4x3))) {
-                short axis = attachment->axis;
+                short axis = attachment->projection_axis;
                 bool flip = (attachment->flags & 1) != 0;
                 real_vector3d permuted;
                 for (int i = 0; i < 3; i++)
@@ -283,7 +283,7 @@ bool ai_reference_frame_inverse_transform_vector(short ai_reference_frame_index,
 
     if (ai_reference_frame_index >= 0 && ai_reference_frame_index < globals->ai_reference_frames.count) {
         ai_reference_frame *reference_frame = &g_ai_reference_frame_data[ai_reference_frame_index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[ai_reference_frame_index];
+        s_ai_reference_frame_definition *attachment = &((s_ai_reference_frame_definition *)globals->ai_reference_frames.address)[ai_reference_frame_index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
@@ -292,7 +292,7 @@ bool ai_reference_frame_inverse_transform_vector(short ai_reference_frame_index,
                 real_vector3d temp;
                 matrix4x3_inverse_transform_vector(&nodes[node_index], vector_in, &temp);
                 bool flip = (attachment->flags & 1) != 0;
-                short axis = attachment->axis;
+                short axis = attachment->projection_axis;
                 set_real_vector3d(vector_out, temp.n[global_projection3d_mappings[axis][flip][0]],
                     temp.n[global_projection3d_mappings[axis][flip][1]], temp.n[global_projection3d_mappings[axis][flip][2]]);
                 return true;
@@ -315,7 +315,7 @@ extern "C" bool ai_point3d_new(const real_point3d *world_position, long object_i
     } else {
         short frame_index = -1;
         collision_model_instance instance;
-        if (object_can_have_reference_frames(object_index) && bsp_reference != -1 &&
+        if (object_is_mobile(object_index) && bsp_reference != -1 &&
             ::collision_model_instance_new(&instance, object_index))
             frame_index = ai_reference_frame_get_by_node_index(object_index, bsp_reference & 255);
         if (frame_index == -1) {
@@ -340,7 +340,7 @@ bool ai_reference_frame_inverse_transform_point(short ai_reference_frame_index, 
 
     if (ai_reference_frame_index >= 0 && ai_reference_frame_index < globals->ai_reference_frames.count) {
         ai_reference_frame *reference_frame = &g_ai_reference_frame_data[ai_reference_frame_index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[ai_reference_frame_index];
+        s_ai_reference_frame_definition *attachment = &((s_ai_reference_frame_definition *)globals->ai_reference_frames.address)[ai_reference_frame_index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
@@ -348,7 +348,7 @@ bool ai_reference_frame_inverse_transform_point(short ai_reference_frame_index, 
                 const real_matrix4x3 *nodes = (const real_matrix4x3 *)((char *)object + object->node_matrices.offset);
                 real_point3d temp;
                 matrix4x3_inverse_transform_point(&nodes[node_index], point_in, &temp);
-                project_point3d(&temp, attachment->axis, (attachment->flags & 1) != 0, point_out);
+                project_point3d(&temp, attachment->projection_axis, (attachment->flags & 1) != 0, point_out);
                 return true;
             }
         }

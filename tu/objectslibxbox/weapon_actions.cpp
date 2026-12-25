@@ -615,7 +615,7 @@ static __forceinline long weapon_actions_get_default_markers_by_group(
             const render_model_node *node = &((const render_model_node *)model->nodes.address)[node_index];
             real_matrix4x3 node_matrix;
             matrix4x3_from_point_and_quaternion(&node_matrix, &node->default_translation, &node->default_rotation);
-            matrix4x3_compute_product(&node_matrix, &result->node_matrix, &result->matrix);
+            matrix4x3_multiply(&node_matrix, &result->node_matrix, &result->matrix);
             result->radius = marker->scale;
             if (mirror)
             {
@@ -668,7 +668,7 @@ extern "C" bool throw_move_to_hand(long unit_index, long object_definition_index
         real_matrix4x3 inverse;
         real_matrix4x3 transform;
         matrix4x3_inverse(&projectile_marker[0].matrix, &inverse);
-        matrix4x3_compute_product(&hand_marker.matrix, &inverse, &transform);
+        matrix4x3_multiply(&hand_marker.matrix, &inverse, &transform);
         placement.forward = transform.forward;
         placement.up = transform.up;
         placement.position = transform.position;
@@ -682,7 +682,7 @@ extern "C" bool throw_move_to_hand(long unit_index, long object_definition_index
     long created_index = object_new(&placement);
     if (created_index != NONE)
     {
-        object_attach_to_node_with_type(unit_index, created_index, hand_node_index);
+        object_attach_to_node(unit_index, created_index, hand_node_index);
         action->throw_object_index = created_index;
         if (object_index_ref)
             *object_index_ref = created_index;
@@ -1629,7 +1629,7 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
         else if (unit->unit.actor_index != NONE && facing_checked)
         {
             if (ai_globals->ai_initialized_for_map)
-                actor_handle_weapon_trade_refusal(unit->unit.actor_index, player->unit_index);
+                actor_handle_get_attention(unit->unit.actor_index, player->unit_index);
             result = true;
         }
     }

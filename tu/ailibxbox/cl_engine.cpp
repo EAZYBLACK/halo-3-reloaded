@@ -294,8 +294,8 @@ short cs_command_end(long actor_index, long object_index, cs_command *dont_use_m
     return 0;
 }
 
-// @address 0x5171b8 cs_command_get_status
-extern "C" short cs_command_get_status(long actor_index,long script_index,cs_command *command,s_atom_control *control,long argument)
+// @address 0x5171b8 cs_control_query
+extern "C" short cs_control_query(long actor_index,long script_index,cs_command *command,s_atom_control *control,long argument)
 {
     return control->status;
 }
@@ -860,7 +860,7 @@ void cs_actor_execute_command_script(long actor_index, long cs_index, short *new
 bool cs_atom_executing(long actor_index, long cs_index, short channel_flags)
 {
     bool result = false;
-    if (cs_helper(actor_index, channel_flags, cs_command_get_status, cs_index) == 2) {
+    if (cs_helper(actor_index, channel_flags, cs_control_query, cs_index) == 2) {
         result = true;
     } else {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);

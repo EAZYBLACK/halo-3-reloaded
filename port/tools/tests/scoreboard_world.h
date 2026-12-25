@@ -6,7 +6,7 @@ bool game_engine_limited_lives_active() { return limited; }
 bool game_engine_team_is_out_of_lives(e_game_team) { return false; }
 bool game_is_finished() { return game.game_finished; }
 bool game_in_progress() { return starting; }
-bool simulation_is_pending_start() { return pending_start; }
+bool simulation_starting_up() { return pending_start; }
 auto scoreboard_game_engine_globals() { return &globals; }
 auto game_engine_statborg_in_range() { return &tracker; }
 auto game_engine_statborg_if_current() { return &tracker; }

@@ -138,8 +138,8 @@ bool simulation_aborted()
     return g_simulation_globals.initialized && g_simulation_globals.simulation_aborted;
 }
 
-// @address 0xa8008 simulation_is_pending_start
-extern "C" bool simulation_is_pending_start(void)
+// @address 0xa8008 simulation_starting_up
+extern "C" bool simulation_starting_up(void)
 {
   bool result = false;
   if (g_simulation_globals.initialized && !g_simulation_globals.simulation_aborted && g_simulation_globals.world->m_world_type != 0)
@@ -988,7 +988,7 @@ static __forceinline bool simulation_saved_film_write_open(const char *descripti
         c_static_string<128> file_path;
         file_path.print("%s\\%s_%s.temp", k_saved_game_autosave_directory, "asq", description);
         success = saved_film_open_for_write(
-            &saved_film_manager_globals.saved_film, file_path.get_string(), options, controller_get_first_signed_in_non_guest());
+            &saved_film_manager_globals.saved_film, file_path.get_string(), options, controller_get_first_non_guest_signed_in_controller());
         if (success)
         {
             strncpy(saved_film_manager_globals.saved_film_name, description, sizeof(saved_film_manager_globals.saved_film_name));
@@ -1368,7 +1368,7 @@ void simulation_update(void)
         }
       }
     }
-    if (simulation_is_pending_start())
+    if (simulation_starting_up())
       simulation_describe_status(g_simulation_globals.status_buffer, 256);
   }
   if (g_simulation_globals.initialized && g_simulation_globals.simulation_aborted && g_simulation_globals.recording_film) {
@@ -1460,7 +1460,7 @@ extern "C" void saved_film_manager_update_after_simulation_update(struct simulat
     {
         _InterlockedExchange(&g_universal_saved_film_tick.value, metadata->saved_film_tick);
         saved_film_manager_handle_camera_update(update->valid_camera_update_mask, &update->camera_updates);
-        if (game_is_film_playback_active())
+        if (game_is_authoritative_playback())
             saved_film_manager_update_seeking(metadata->saved_film_tick);
         if (saved_film_manager_snippets_available() &&
             !saved_film_snippet_update_after_simulation_update(update, metadata) &&

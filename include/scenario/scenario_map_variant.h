@@ -23,9 +23,9 @@ struct s_scenario_multiplayer_object_properties;
 struct s_scenario_multiplayer_object_properties;
 struct s_variant_multiplayer_object_properties_definition;
 
-extern "C" void map_variant_set_placement_properties(const s_variant_multiplayer_object_properties_definition *properties,
+extern "C" void apply_map_variant_multiplayer_object_properties_to_scenario_object_properties(const s_variant_multiplayer_object_properties_definition *properties,
 	s_scenario_multiplayer_object_properties *placement);
-extern "C" long map_variant_find_quota_index(c_map_variant *map_variant, long definition_index);
+extern "C" long map_variant_get_map_variant_index_for_definition_index(c_map_variant *map_variant, long definition_index);
 extern "C" bool map_variant_lossily_compare_to(c_map_variant *map_variant, c_map_variant *other);
 extern "C" const s_scenario_multiplayer_object_properties *map_variant_get_object_scenario_multiplayer_properties(c_map_variant *map_variant, long map_variant_index);
 extern "C" bool map_variant_build_simulation_update(c_map_variant *map_variant, long chunk_index, unsigned long *update_mask,
@@ -40,7 +40,7 @@ void map_variant_create_helper_object(long map_variant_index);
 extern "C" bool map_variant_can_place_scenario_object(c_map_variant *map_variant, e_object_type object_type,
 	long scenario_datum_index, s_variant_multiplayer_object_properties_definition *properties);
 const s_scenario_multiplayer_object_properties *scenario_multiplayer_object_properties_try_and_get(e_object_type object_type, long scenario_datum_index);
-extern "C" void map_variant_set_scenario_object_removed(c_map_variant *map_variant, e_object_type object_type,
+extern "C" void map_variant_remove_scenario_object(c_map_variant *map_variant, e_object_type object_type,
 	long scenario_index, const s_variant_multiplayer_object_properties_definition *properties);
 
 #endif // SCENARIO_SCENARIO_MAP_VARIANT_H

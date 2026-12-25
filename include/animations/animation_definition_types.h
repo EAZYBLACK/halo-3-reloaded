@@ -86,8 +86,8 @@ public:
 };
 
 struct s_frame_event { short event_type; short frame_index; };
-struct s_animation_asset_event { short sound_index, frame; long marker; };
-struct s_animation_dialogue_event { short dialogue, frame; };
+struct s_animation_asset_event { short sound_index, frame_index; long marker_name; };
+struct s_dialogue_event { short dialogue_event_index, frame_index; };
 
 struct s_object_space_node_data;
 
@@ -98,12 +98,12 @@ struct s_foot_lock_cycle {
     short unlock;
     real_point3d lock_location;
 };
-struct s_foot_tracking_foot {
-    short type;
+struct s_foot_tracking_data {
+    short foot_index;
     short pad;
-    long cycle_count;
-    TAG_POINTER(s_foot_lock_cycle) cycles;
-    long definition;
+    long lock_sequences_count;
+    TAG_POINTER(s_foot_lock_cycle) lock_sequences;
+    long lock_sequences_definition;
 };
 
 class c_model_animation
@@ -166,7 +166,7 @@ public:
     s_tag_block effect_events;
     s_tag_block dialogue_events;
     c_typed_tag_block<s_object_space_node_data> object_space_nodes;
-    c_typed_tag_block<s_foot_tracking_foot> foot_tracking_data;
+    c_typed_tag_block<s_foot_tracking_data> foot_tracking_data;
     real_vector3d movement_heading;
     float average_translation_magnitude;
     float average_pivot_magnitude;

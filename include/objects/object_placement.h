@@ -6,7 +6,7 @@
 extern "C" signed char g_skies_delete_on_zone_set_switch_enable;
 
 struct s_simulation_object_creation_data;
-extern "C" long object_placement_create_from_simulation(const s_simulation_object_creation_data *creation);
+extern "C" long simulation_object_entity_definition_object_create_object_by_scenario_datum_index(const s_simulation_object_creation_data *creation);
 
 union real_point3d;
 struct surface_identifier;

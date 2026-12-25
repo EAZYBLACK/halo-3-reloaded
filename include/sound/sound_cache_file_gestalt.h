@@ -22,7 +22,7 @@ struct s_lipsync_keyframe {
     signed char phoneme_value[3];
 };
 
-struct s_lipsync_data {
+struct s_facial_animation {
     float start_time;
     float end_time;
     float blend_in;
@@ -31,14 +31,14 @@ struct s_lipsync_data {
     unsigned long reserved_10;
     unsigned long reserved_14;
     unsigned long reserved_18;
-    long keyframe_count;
-    TAG_POINTER(s_lipsync_keyframe) keyframes;
-    TAG_POINTER(void) keyframe_definition;
+    long runtime_keys_count;
+    TAG_POINTER(s_lipsync_keyframe) runtime_keys;
+    TAG_POINTER(void) runtime_keys_definition;
 };
 
 struct s_sound_extra_info {
     long facial_animation_count;
-    TAG_POINTER(s_lipsync_data) lipsync;
+    TAG_POINTER(s_facial_animation) lipsync;
     TAG_POINTER(void) facial_animation_definition;
 };
 
@@ -130,22 +130,22 @@ typedef char sound_playback_override_offset[
 typedef char sound_playback_parameters_size[
     (sizeof(s_sound_definition_playback_parameters) == 0x44) ? 1 : -1];
 
-struct s_sound_pitch_bounds { short lower, upper; };
-struct s_sound_scale_modifiers
+struct s_sound_parameter_range_shorts { short lower_bound, upper_bound; };
+struct s_sound_definition_scale_modifiers
 {
-    real_decibel gain_lower;
-    real_decibel gain_upper;
-    s_sound_pitch_bounds pitch;
-    real_decibel skip_fraction_lower;
-    real_decibel skip_fraction_upper;
+    real_decibel lower_bound_db;
+    real_decibel upper_bound_db;
+    s_sound_parameter_range_shorts pitch_bounds;
+    real_decibel lower_bound;
+    real_decibel upper_bound;
 };
 
-struct s_sound_gestalt_pitch_parameters
+struct s_cache_file_sound_pitch_range_parameters
 {
     short natural_pitch;
-    s_sound_pitch_bounds bend_bounds;
-    s_sound_pitch_bounds runtime_bend_bounds;
-    s_sound_pitch_bounds maximum_gain_pitch_bounds;
+    s_sound_parameter_range_shorts bend;
+    s_sound_parameter_range_shorts runtime_bend;
+    s_sound_parameter_range_shorts playback_bend;
 };
 
 
@@ -201,9 +201,9 @@ struct s_sound_cache_file_gestalt_definition
 {
     c_typed_tag_block<s_cache_file_sound_codec> codecs;
     c_typed_tag_block<s_sound_definition_playback_parameters> playback_parameters;
-    c_typed_tag_block<s_sound_scale_modifiers> scale_parameters;
+    c_typed_tag_block<s_sound_definition_scale_modifiers> scale_parameters;
     s_tag_block import_names;
-    c_typed_tag_block<s_sound_gestalt_pitch_parameters> pitch_range_parameters;
+    c_typed_tag_block<s_cache_file_sound_pitch_range_parameters> pitch_range_parameters;
     c_typed_tag_block<s_cache_file_sound_pitch_range> pitch_ranges;
     c_typed_tag_block<s_cache_file_sound_permutation> permutations;
     c_typed_tag_block<s_platform_sound_playback_definition> custom_playbacks;
@@ -218,7 +218,7 @@ struct s_sound_cache_file_gestalt_definition
 };
 
 typedef char sound_pitch_maximum_gain_offset[
-    (offsetof(s_sound_gestalt_pitch_parameters, maximum_gain_pitch_bounds) == 0xa) ? 1 : -1];
+    (offsetof(s_cache_file_sound_pitch_range_parameters, playback_bend) == 0xa) ? 1 : -1];
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char sound_promotion_size[(sizeof(s_sound_promotion_parameters) == 36) ? 1 : -1];
@@ -229,13 +229,13 @@ typedef char sound_playback_parameters_size[
 typedef char sound_playback_gain_offset[
     (offsetof(s_sound_definition_playback_parameters, gain_base_db) == 0x1c) ? 1 : -1];
 typedef char sound_scale_modifiers_size[
-    (sizeof(s_sound_scale_modifiers) == 0x14) ? 1 : -1];
+    (sizeof(s_sound_definition_scale_modifiers) == 0x14) ? 1 : -1];
 typedef char sound_pitch_bend_offset[
-    (offsetof(s_sound_gestalt_pitch_parameters, bend_bounds) == 2) ? 1 : -1];
+    (offsetof(s_cache_file_sound_pitch_range_parameters, bend) == 2) ? 1 : -1];
 typedef char sound_pitch_runtime_bend_offset[
-    (offsetof(s_sound_gestalt_pitch_parameters, runtime_bend_bounds) == 6) ? 1 : -1];
+    (offsetof(s_cache_file_sound_pitch_range_parameters, runtime_bend) == 6) ? 1 : -1];
 typedef char sound_pitch_parameters_size[
-    (sizeof(s_sound_gestalt_pitch_parameters) == 0xe) ? 1 : -1];
+    (sizeof(s_cache_file_sound_pitch_range_parameters) == 0xe) ? 1 : -1];
 typedef char sound_codec_size[
     (sizeof(s_cache_file_sound_codec) == 3) ? 1 : -1];
 typedef char sound_gestalt_language_offset[

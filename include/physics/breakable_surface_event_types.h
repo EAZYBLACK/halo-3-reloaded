@@ -9,11 +9,11 @@ struct s_breakable_surfaces_list {
     long count;
     short indices[512];
 };
-struct s_breakable_surfaces_broken_event {
+struct s_breakable_surface_set_broken_event {
     short identifier;
     short pad;
     unsigned long broken_surfaces_flags[8];
-    s_breakable_surfaces_list surface_list;
+    s_breakable_surfaces_list surfaces;
     s_location location;
     real_point3d center;
     real_point3d origin;
@@ -21,14 +21,14 @@ struct s_breakable_surfaces_broken_event {
     long next_broken_event_index;
     long seed_surface_index;
     long game_time;
-    long set_index;
+    long breakable_surface_set_index;
     short instanced_geometry_instance_index;
-    char bsp_index;
+    char structure_bsp_index;
     char effects_created;
 };
 
-typedef char breakable_event_size[(sizeof(s_breakable_surfaces_broken_event) == 0x464) ? 1 : -1];
-typedef char breakable_event_location_offset[(offsetof(s_breakable_surfaces_broken_event, location) == 0x428) ? 1 : -1];
-typedef char breakable_event_variant_offset[(offsetof(s_breakable_surfaces_broken_event, instanced_geometry_instance_index) == 0x460) ? 1 : -1];
+typedef char breakable_event_size[(sizeof(s_breakable_surface_set_broken_event) == 0x464) ? 1 : -1];
+typedef char breakable_event_location_offset[(offsetof(s_breakable_surface_set_broken_event, location) == 0x428) ? 1 : -1];
+typedef char breakable_event_variant_offset[(offsetof(s_breakable_surface_set_broken_event, instanced_geometry_instance_index) == 0x460) ? 1 : -1];
 
 #endif

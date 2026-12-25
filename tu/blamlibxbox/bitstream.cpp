@@ -495,13 +495,13 @@ void c_bitstream::read_bits_internal(unsigned char *data, long size_in_bits)
         size_in_bits -= word_count * 64;
         do
         {
-            bitstream_store_word(data, bitstream_read_window_bits(this, 64));
+            bitstream_store_word(data, bitstream_read_accumulator_from_memory(this, 64));
             data += sizeof(unsigned __int64);
         } while (--word_count != 0);
     }
     if (size_in_bits != 0)
     {
-        unsigned __int64 value = bitstream_read_window_bits(this, size_in_bits) << (unsigned long)(64 - size_in_bits);
+        unsigned __int64 value = bitstream_read_accumulator_from_memory(this, size_in_bits) << (unsigned long)(64 - size_in_bits);
         if (size_in_bits >= 8)
         {
             unsigned long byte_count = (unsigned long)size_in_bits / 8;
@@ -665,8 +665,8 @@ bool c_bitstream::compare_logarithmic_quantized_reals(float value1, float value2
     return result;
 }
 
-// @address 0x2323d0 bitstream_read_window_bits
-extern "C" unsigned __int64 bitstream_read_window_bits(c_bitstream *stream, long size_in_bits)
+// @address 0x2323d0 bitstream_read_accumulator_from_memory
+extern "C" unsigned __int64 bitstream_read_accumulator_from_memory(c_bitstream *stream, long size_in_bits)
 {
     unsigned __int64 result;
     long bits_used = stream->m_bitstream_data.accumulator_bit_count;

@@ -396,7 +396,7 @@ static bool g_inf_stronghold_valid = false;
 
 // Picks one shared high-ground / defensible stronghold for Infection survivors (respecting any live human
 // survivor's chosen hold area!) so survivors hold crossfire together instead of fleeing solo into corners.
-static bool bot_infection_stronghold(const game_engine_infection_state &inf, long now_tick, real_point3d *out_pos)
+static bool bot_infection_stronghold(const s_infection_globals &inf, long now_tick, real_point3d *out_pos)
 {
     if (g_inf_stronghold_valid && now_tick >= g_inf_stronghold_tick && now_tick - g_inf_stronghold_tick < 300) {
         *out_pos = g_inf_stronghold_pos;

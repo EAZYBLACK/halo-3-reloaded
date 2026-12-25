@@ -371,8 +371,8 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
                 long body_object, body_index, material_index;
                 character_physics_phantom_info(component, index, &body_object, &body_index, &material_index);
                 if (body_object == physics_input->object_index) {
-                    s_physics_model_phantom *material = &((s_physics_model_phantom *)physics->materials.address)[material_index];
-                    s_physics_model_phantom_type *phantom = &((s_physics_model_phantom_type *)physics->phantom_types.address)[material->phantom_type_index];
+                    s_physics_model_material *material = &((s_physics_model_material *)physics->materials.address)[material_index];
+                    s_physics_model_phantom_type *phantom = &((s_physics_model_phantom_type *)physics->phantom_types.address)[material->phantom_type_block_index];
                     if ((phantom->flags >> 24) & 1) { out->flags |= 4; break; }
                 }
             }
@@ -594,8 +594,8 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
     bool player_control = character_physics_uses_player_control(physics_input->character_physics_definition) && !disable_player_physics;
     if (player_control)
     {
-        const s_player_information_definition *control =
-            (const s_player_information_definition *)global_game_globals->player_information.address;
+        const s_game_globals_player_information *control =
+            (const s_game_globals_player_information *)global_game_globals->player_information.address;
         real_vector2d movement = { physics_input->throttle.i, physics_input->throttle.j };
         float magnitude_squared = movement.i * movement.i + movement.j * movement.j;
         if (magnitude_squared > character_physics_ground_one())
@@ -607,10 +607,10 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
         movement.i = character_physics_snap_movement(movement.i);
         movement.j = character_physics_snap_movement(movement.j);
         if (movement.i > k_character_physics_ground_zero)
-            physics_input->desired_movement_speed.i = control->run_forward * (character_physics_ground_one() - crouch) + control->sneak_forward * crouch;
+            physics_input->desired_movement_speed.i = control->run_forward_speed * (character_physics_ground_one() - crouch) + control->sneak_forward_speed * crouch;
         else
-            physics_input->desired_movement_speed.i = control->run_backward * (character_physics_ground_one() - crouch) + control->sneak_backward * crouch;
-        physics_input->desired_movement_speed.j = control->run_sideways * (character_physics_ground_one() - crouch) + control->sneak_sideways * crouch;
+            physics_input->desired_movement_speed.i = control->run_backward_speed * (character_physics_ground_one() - crouch) + control->sneak_backward_speed * crouch;
+        physics_input->desired_movement_speed.j = control->run_sideways_speed * (character_physics_ground_one() - crouch) + control->sneak_sideways_speed * crouch;
         physics_input->desired_movement_speed.k = k_character_physics_ground_zero;
         physics_input->acceleration_maximum = control->run_acceleration * (character_physics_ground_one() - crouch) + control->sneak_acceleration * crouch;
         physics_input->airborne_acceleration_maximum = control->airborne_acceleration;

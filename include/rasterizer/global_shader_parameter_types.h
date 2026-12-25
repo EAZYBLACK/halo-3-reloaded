@@ -56,7 +56,7 @@ enum e_render_method_extern
     k_number_of_render_method_externs
 };
 
-struct s_global_shader_parameter
+struct s_extern_description
 {
     long type;
     long register_index;
@@ -65,6 +65,6 @@ struct s_global_shader_parameter
     const char *name;
 };
 
-typedef char global_shader_parameter_size[(sizeof(void *) != 4 || sizeof(s_global_shader_parameter) == 0x14) ? 1 : -1];
+typedef char global_shader_parameter_size[(sizeof(void *) != 4 || sizeof(s_extern_description) == 0x14) ? 1 : -1];
 
 #endif // RASTERIZER_GLOBAL_SHADER_PARAMETER_TYPES_H

@@ -615,8 +615,8 @@ extern "C" long cinematic_tag_reference_get_music_looping(long cinematic_index, 
                 s_cinematic_scene *scene = (s_cinematic_scene *)tag_get('cisc', scene_reference->scene_reference.index);
                 if (shot_index >= 0 && shot_index < scene->shots.count)
                 {
-                    hs_cinematic_shot *shot = (hs_cinematic_shot *)tag_block_get_element_with_size(&scene->shots, shot_index,
-                        sizeof(hs_cinematic_shot));
+                    s_scene_shot *shot = (s_scene_shot *)tag_block_get_element_with_size(&scene->shots, shot_index,
+                        sizeof(s_scene_shot));
                     if (music_index >= 0 && music_index < shot->music.count)
                     {
                         s_scene_shot_music *entry = (s_scene_shot_music *)tag_block_get_element_with_size(
@@ -877,15 +877,15 @@ void scenario_tags_fixup()
                     if (group - 'glps' != 0) {
                         if (group - 'glps' != 0x600)
                             continue;
-                        const s_rasterizer_global_vertex_shader_definition *glvs = (const
-                            s_rasterizer_global_vertex_shader_definition *)tag_get('glvs', index);
-                        long count = glvs->shaders.count;
+                        const s_global_render_method_vertex_shader *glvs = (const
+                            s_global_render_method_vertex_shader *)tag_get('glvs', index);
+                        long count = glvs->compiled_shaders.count;
                         if (count <= 0)
                             continue;
                         unsigned long offset = 0;
                         unsigned long remaining = (unsigned long)count;
                         do {
-                            D3DVertexShader *shader = ((const c_rasterizer_compiled_vertex_shader *)((const char *)glvs->shaders.address
+                            D3DVertexShader *shader = ((const c_rasterizer_compiled_vertex_shader *)((const char *)glvs->compiled_shaders.address
                                 + offset))->get_d3d_shader();
                             if (shader != 0)
                                 XGRegisterVertexShader(shader, pointer_from_address(shader->Identifier));
@@ -893,15 +893,15 @@ void scenario_tags_fixup()
                             offset += 0x50;
                         } while (remaining != 0);
                     } else {
-                        const s_rasterizer_global_pixel_shader_definition *glps = (const
-                            s_rasterizer_global_pixel_shader_definition *)tag_get('glps', index);
-                        long count = glps->shaders.count;
+                        const s_global_render_method_pixel_shader *glps = (const
+                            s_global_render_method_pixel_shader *)tag_get('glps', index);
+                        long count = glps->compiled_shaders.count;
                         if (count <= 0)
                             continue;
                         unsigned long offset = 0;
                         unsigned long remaining = (unsigned long)count;
                         do {
-                            D3DPixelShader *shader = ((const c_rasterizer_compiled_pixel_shader *)((const char *)glps->shaders.address +
+                            D3DPixelShader *shader = ((const c_rasterizer_compiled_pixel_shader *)((const char *)glps->compiled_shaders.address +
                                 offset))->get_d3d_shader();
                             if (shader != 0)
                                 XGRegisterPixelShader(shader, pointer_from_address(shader->Identifier));

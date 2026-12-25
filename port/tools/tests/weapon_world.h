@@ -41,7 +41,7 @@ template<class E=int, class T=unsigned long, int N=32> struct c_flags {
     T get_unsafe() const { return bits; }
 };
 struct s_projectile_targeting_data { long object_index; short model_target_index; };
-struct s_weapon_trigger_definition {
+struct weapon_trigger_definition {
     short behavior, input, primary_barrel, barrel_index, primary_action, secondary_action, prediction_type;
     long flags, charging_damage_response, charging_effect, cancelled_trigger_throw;
     long charging_damage, release_damage, release_effect, overcharged_action;
@@ -52,7 +52,7 @@ struct barrel_firing_effect {
     short shots_lower_bound, shots_upper_bound;
     struct { long index; } effects[4], damage_effects[4], rider_damage_effects[4];
 };
-struct s_weapon_barrel_definition {
+struct weapon_barrel_definition {
     unsigned long flags;
     short rounds_per_shot, minimum_rounds_loaded_per_shot, magazine_index, shots_minimum, shots_maximum;
     short prediction_type, firing_noise, angle_change_function, rounds_between_tracers, distribution_function, projectiles_per_shot;
@@ -69,16 +69,16 @@ struct s_weapon_barrel_definition {
     float damage_error_lower_bound, damage_error_upper_bound, dual_error_lower, dual_error_upper, projectile_dual_error_inner_cone_angle;
     float error_lower, error_upper, projectile_error_inner_cone_angle, projectile_distribution_angle, dual_damage_scale, crate_projectile_speed;
 };
-struct s_weapon_magazine_definition { long flags; short rounds_loaded_maximum, rounds_recharged, rounds_reload;
+struct weapon_magazine_definition { long flags; short rounds_loaded_maximum, rounds_recharged, rounds_reload;
     long chamber_effect, reload_effect;
     float chamber_time; };
 struct s_tag_block { long count; };
 struct weapon_definition {
     c_flags<> m_flags;
     short trigger_count, barrel_count, weapon_type, tracking_type;
-    s_weapon_trigger_definition triggers[2];
-    mutable s_weapon_barrel_definition barrels[2];
-    struct : s_tag_block { s_weapon_magazine_definition data[2]; } magazines;
+    weapon_trigger_definition triggers[2];
+    mutable weapon_barrel_definition barrels[2];
+    struct : s_tag_block { weapon_magazine_definition data[2]; } magazines;
     long depleted_effect, overheated_effect, overheated_damage_effect, turn_on_effect, turn_off_effect;
     float age_rate_of_fire_penalty, overheated_threshold, heat_recovery_threshold, age_heat_recovery_penalty;
     float heat_loss_per_second, overheated_heat_loss_per_second, runtime_weapon_power_on_velocity, runtime_weapon_power_off_velocity;

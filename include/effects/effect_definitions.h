@@ -47,7 +47,7 @@ struct effect_definition {
     float local_space_death_delay;
     s_tag_block conical_distribution;
 };
-struct s_effect_conical_distribution
+struct s_effect_conical_distribution_definition
 {
     short yaw_count;
     short pitch_count;

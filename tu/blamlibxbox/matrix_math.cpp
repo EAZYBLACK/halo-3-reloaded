@@ -4,7 +4,7 @@
 // @address 0x11acd8 ?matrix4x3_from_point_and_nonaxial_forward_and_left@@YAXPAUreal_matrix4x3@@PBTreal_point3d@@PBTreal_vector3d@@2@Z
 // @address 0x11af80 ?matrix4x3_from_point_and_nonaxial_vectors@@YAXPAUreal_matrix4x3@@PBTreal_point3d@@PBTreal_vector3d@@2@Z
 // @address 0x1fd198 ?matrix4x3_from_point_and_nonaxial_vectors_using_up@@YAXPAUreal_matrix4x3@@PBTreal_point3d@@PBTreal_vector3d@@2@Z
-// @address 0xacf80 matrix4x3_compute_product
+// @address 0xacf80 matrix4x3_multiply
 // @address 0xaf8f0 ?matrix4x3_inverse_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
 // @address 0xaf9d0 ?matrix4x3_inverse_transform_vector@@YAPATreal_vector3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
 // @address 0xbdc38 ?matrix4x3_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
@@ -92,7 +92,7 @@ real_matrix3x3 *matrix3x3_rotation_from_quaternion(real_matrix3x3 *matrix, const
 }
 
 // matrix4x3_multiply
-extern "C" void matrix4x3_compute_product(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix4x3 *result)
+extern "C" void matrix4x3_multiply(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix4x3 *result)
 {
     __vector4 permute_forward = __lvx(matrix_math_product_permutes[0], 0);
     __vector4 permute_left = __lvx(matrix_math_product_permutes[1], 0);
@@ -787,8 +787,8 @@ extern "C" void matrix3x3_from_angles(real_matrix3x3 *matrix, float yaw, float p
     matrix_math_store_rotation(matrix, forward, left, up);
 }
 
-// @address 0x117ca0 matrix4x3_multiply_by_orientation
-extern "C" void matrix4x3_multiply_by_orientation(const real_matrix4x3 *matrix, const real_orientation *orientation, real_matrix4x3 *result)
+// @address 0x117ca0 matrix4x3_apply_orientation
+extern "C" void matrix4x3_apply_orientation(const real_matrix4x3 *matrix, const real_orientation *orientation, real_matrix4x3 *result)
 {
     __vector4 quaternion = __lvx(&orientation->rotation, 0);
     __vector4 norm = __vmsum4fp(quaternion, quaternion);

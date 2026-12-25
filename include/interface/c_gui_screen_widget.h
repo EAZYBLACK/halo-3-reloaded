@@ -29,7 +29,7 @@ struct s_runtime_screen_widget_definition : s_runtime_core_widget_definition {
     s_tag_block datasource_blocks;
     s_tag_block group_blocks;
     s_tag_block button_key_blocks;
-    long sound_override_reference_index;              // use: passed to window_manager_play_input_sound
+    long sound_override_reference_index;              // use: passed to window_manager_play_controller_sound
     char script_name[32];
     short script_index;
     short padding;

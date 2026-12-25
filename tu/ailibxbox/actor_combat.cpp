@@ -290,7 +290,7 @@ static __forceinline long ai_seconds_to_ticks_round(float seconds)
 static __forceinline bool actor_combat_task_group_grenade_allowed(unsigned short objective_index, short task_index)
 {
  bool result = false;
- s_task_record *task = &g_tasks_records[(short)(((s_objective_record *)g_objectives_data->data)[objective_index].first_task + task_index)];
+ s_task_record *task = &g_tasks_records[(short)(((s_objective_datum *)g_objectives_data->data)[objective_index].first_task_record_index + task_index)];
  if (task->group_grenade_time != -1)
 #if defined(_XBOX) && !defined(__clang__)
   result = TLS_GAME_TIME_GLOBALS->time - task->group_grenade_time < ai_seconds_to_ticks_round(AI_REAL_CONSTANTS[0x1518 / 4]);
@@ -765,7 +765,7 @@ extern "C" bool actor_aim_equipment(long actor_index, long equipment_index, real
                 ai_point_get_position(&actor->equipment_target, &target_point);
                 valid = true;
             } else if (actor->combat_target_prop_index != -1) {
-                const s_equipment_definition *definition = (const s_equipment_definition *)tag_get(NONE, header->datum->definition_index);
+                const equipment_definition *definition = (const equipment_definition *)tag_get(NONE, header->datum->definition_index);
                 if ((definition->ai_flags & 4) != 0) {
                     actor_combat_prop_get_position(actor->combat_target_prop_index, &target_point);
                     valid = true;

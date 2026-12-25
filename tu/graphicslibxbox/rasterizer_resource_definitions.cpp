@@ -3,7 +3,7 @@
 // @address 0x15d270 rasterizer_get_vertex_declaration
 // @address 0x4711f8 ?concat_decl@c_vertex_declaration_table@@CAXQAU_D3DVERTEXELEMENT9@@QBU2@11@Z
 // @address 0x471350 ?initialize_vertex_declarations@c_vertex_declaration_table@@SA_NXZ
-// @address 0x471560 rasterizer_pack_vector_dhenn3
+// @address 0x471560 compress_real_vector3d_normalized_to_DHenN3
 #define XM_NO_MISALIGNED_VECTOR_ACCESS
 #include <string.h>
 #include <xtl.h>
@@ -325,7 +325,7 @@ static __forceinline float rasterizer_resource_definitions_clamp(float value)
 }
 
 // 0x45a6e8
-extern "C" unsigned long rasterizer_pack_vector_dhenn3(const float *vector)
+extern "C" unsigned long compress_real_vector3d_normalized_to_DHenN3(const float *vector)
 {
     XMVECTOR clamped;
     clamped.v[0] = rasterizer_resource_definitions_clamp(vector[0]);

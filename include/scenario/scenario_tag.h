@@ -20,12 +20,12 @@ struct s_scenario_soft_surface_sink_depths
 typedef char scenario_soft_surface_sink_depths_size[(sizeof(s_scenario_soft_surface_sink_depths) == 0x18) ? 1 : -1];
 
 // scenario cinematic_lighting block element.
-struct s_scenario_cinematic_lighting
+struct s_scenario_cinematic_lighting_palette_entry
 {
     long name;
-    s_tag_reference lighting;
+    s_tag_reference cinematic_lighting_reference;
 };
-typedef char scenario_cinematic_lighting_size[(sizeof(s_scenario_cinematic_lighting) == 0x14) ? 1 : -1];
+typedef char scenario_cinematic_lighting_size[(sizeof(s_scenario_cinematic_lighting_palette_entry) == 0x14) ? 1 : -1];
 
 // The scenario tag uses four-byte tag pointers.
 struct scenario

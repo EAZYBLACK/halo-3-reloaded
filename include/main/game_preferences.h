@@ -19,7 +19,7 @@ extern char g_global_preferences_storage[];
 }
 
 void global_preferences_update(void);
-long global_preferences_get_ejection_count(void);
+long global_preferences_get_eviction_count(void);
 void global_preferences_set_betrayal_count(long betrayal_count);
 void global_preferences_set_eviction_count(long eviction_count);
 extern "C" void global_preferences_update_last_game_setup(const struct s_gui_single_game_setup_storage *setup);

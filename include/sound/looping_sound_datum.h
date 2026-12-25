@@ -42,7 +42,6 @@ struct looping_sound_track_datum
     float pitch_scale;
     float override_speaker_gains[4];
 };
-typedef looping_sound_track_datum looping_sound_track;
 STATIC_ASSERT(sizeof(looping_sound_track_datum) == 0x24, looping_sound_track_datum_size);
 STATIC_ASSERT(offsetof(looping_sound_track_datum, current_playback_state) == 0xc, looping_sound_track_current_offset);
 STATIC_ASSERT(offsetof(looping_sound_track_datum, queued_playback_state) == 0xd, looping_sound_track_queued_offset);
@@ -72,7 +71,7 @@ struct looping_sound_datum                    // 0x124 bytes
     unsigned char flip_flop;
     long playback_controller_index;
     long details[12];
-    looping_sound_track tracks[4];
+    looping_sound_track_datum tracks[4];
 public:
   __forceinline bool wait_until_components_finish() const { return loop_flags.test(1) != 0; }
 public:

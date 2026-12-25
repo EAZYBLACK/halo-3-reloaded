@@ -43,7 +43,7 @@ void scenery_preprocess_root_node_matrix(long object_index, real_matrix4x3 *node
   {
     _scenery_datum *linked_object = (_scenery_datum *)headers[datum_index_to_absolute_index(linked_object_index)].datum;
     const real_matrix4x3 *root_node_matrix = (const real_matrix4x3 *)((char *)linked_object + linked_object->object.node_matrices.offset);
-    matrix4x3_compute_product(root_node_matrix, node_matrix, node_matrix);
+    matrix4x3_multiply(root_node_matrix, node_matrix, node_matrix);
   }
 }
 
@@ -66,7 +66,7 @@ void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery)
     switch (scenario_scenery->pathfinding_policy)
     {
     case 0:
-      pathfinding_policy = TAG_GET('scen', s_scenery_definition, scenery->object.definition_index)->pathfinding_policy;
+      pathfinding_policy = TAG_GET('scen', scenery_definition, scenery->object.definition_index)->pathfinding_policy;
       break;
     case 1:
       pathfinding_policy = 2;
@@ -178,8 +178,8 @@ static __forceinline c_animation_manager *scenery_manager(long scenery_index, co
 bool scenery_new(long object_index, object_placement_data *placement_data, bool *)
 {
   _scenery_datum *scenery = (_scenery_datum *)object_get(object_index);
-  s_scenery_definition *definition =
-      (s_scenery_definition *)tag_get(0, scenery->object.definition_index);
+  scenery_definition *definition =
+      (scenery_definition *)tag_get(0, scenery->object.definition_index);
   scenery->lightmap_object_index = -1;
   scenery->animation_relative_object_index = -1;
   scenery->pathfinding_policy = 3;
@@ -195,7 +195,7 @@ bool scenery_new(long object_index, object_placement_data *placement_data, bool 
   {
     s_model_definition *linked_definition =
         (s_model_definition *)tag_get(0, linked_definition_index);
-    if ((definition->scenery_flags & 1) != 0 || linked_definition->physics_model_index != -1)
+    if ((definition->flags & 1) != 0 || linked_definition->physics_model_index != -1)
       scenery->flags = scenery->flags | 8;
   }
   return true;
@@ -274,8 +274,8 @@ bool scenery_animation_start_private(
     {
       c_animation_manager *manager =
           (c_animation_manager *)((char *)scenery + (short)(unsigned short)scenery_get(scenery_index)->object.animation.offset);
-      const s_scenery_definition *definition =
-          (const s_scenery_definition *)tag_get(0, scenery->object.definition_index);
+      const scenery_definition *definition =
+          (const scenery_definition *)tag_get(0, scenery->object.definition_index);
       if (scenery_get_graph_tag_index(manager) == animation_graph_index || ((c_animation_manager *)manager)->reset_graph(animation_graph_index, definition->model.index, true))
       {
         c_animation_id animation = scenery_get_graph(manager)->find_animation(animation_name_id);

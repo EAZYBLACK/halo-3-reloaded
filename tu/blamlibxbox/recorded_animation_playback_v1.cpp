@@ -9,21 +9,21 @@
 // @address 0x2cf7c8 ?apply_animation_seat@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_animation_seat(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->animation_seat = ((const recorded_seat_event *)anim_event_v1)->seat;
+    control->animation_seat = ((const animation_seat_set_event_v1 *)anim_event_v1)->animation_seat;
     *playback_stream += 6;
 }
 
 // @address 0x2cf7e8 ?apply_aiming_speed@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_aiming_speed(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->aiming_speed = ((const recorded_aiming_speed_event *)anim_event_v1)->speed;
+    control->aiming_speed = ((const aiming_speed_set_event_v1 *)anim_event_v1)->aiming_speed;
     *playback_stream += 6;
 }
 
 // @address 0x2cf808 ?apply_control_flags@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_control_flags(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->control_flags = ((const recorded_flags_event *)anim_event_v1)->flags;
+    control->control_flags = ((const control_flags_set_event_v1 *)anim_event_v1)->control_flags;
     *playback_stream += 6;
 }
 

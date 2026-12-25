@@ -31,9 +31,9 @@
 struct s_memory_pool;
 
 struct s_data_array;
-struct s_camera_script_globals;
+struct s_scripted_camera_globals;
 struct s_cinematic_new_globals_definition;
-struct s_player_training_entry_data;
+struct s_player_training_user;
 struct s_depth_of_field;
 struct s_object_globals;
 struct s_scripted_exposure;

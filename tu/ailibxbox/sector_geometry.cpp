@@ -311,11 +311,11 @@ c_sector_ref collision_surface_get_sector(short structure_bsp_index, long surfac
                                 long node_count;
                                 real_matrix4x3 *matrices = sector_geometry_surface_node_matrices(object_index, &node_count);
                                 if (node >= 0 && node < node_count) {
-                                    s_collision_model_region *region =
-                                        &((s_collision_model_region *)model.collision_model->regions.address)[(bsp_reference >> 24) & 255];
+                                    collision_model_region *region =
+                                        &((collision_model_region *)model.collision_model->regions.address)[(bsp_reference >> 24) & 255];
                                     collision_model_permutation *permutation =
                                         &((collision_model_permutation *)region->permutations.address)[(bsp_reference >> 16) & 255];
-                                    s_collision_model_bsp *entries = (s_collision_model_bsp *)permutation->bsps.address;
+                                    collision_model_bsp *entries = (collision_model_bsp *)permutation->bsps.address;
                                     const collision_bsp *bsp_data =
                                 &entries[(bsp_reference >> 8) & 255].bsp;
                                     if (bsp_data) sector_index = sector_bsp2d_traverse(data, bsp_data, surface_index, &entry->bsp2d_refs, point, &matrices[node]);

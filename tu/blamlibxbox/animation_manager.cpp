@@ -152,8 +152,8 @@ struct s_matched_animation_state {
 };
 
 struct s_channel_limits {
- float yaw_left_scale; float yaw_right_scale; short yaw_left_count; short yaw_right_count;
- float pitch_down_scale; float pitch_up_scale; short pitch_down_count; short pitch_up_count;
+ float negative_yaw_delta; float positive_yaw_delta; short negative_yaw_frame_count; short positive_yaw_frame_count;
+ float negative_pitch_delta; float positive_pitch_delta; short negative_pitch_frame_count; short positive_pitch_frame_count;
 };
 
 struct object_overlay_iterator {
@@ -680,10 +680,10 @@ bool c_aiming_channel::setup_channel(const c_aiming_channel_settings *settings)
   const s_channel_limits *limits = mixing_board_get_blend_screen_bounds(this);
   if (limits)
   {
-   this->m_yaw_min = -((float)limits->yaw_left_count * limits->yaw_left_scale);
-   this->m_yaw_max = (float)limits->yaw_right_count * limits->yaw_right_scale;
-   this->m_pitch_min = -((float)limits->pitch_down_count * limits->pitch_down_scale);
-   this->m_pitch_max = (float)limits->pitch_up_count * limits->pitch_up_scale;
+   this->m_yaw_min = -((float)limits->negative_yaw_frame_count * limits->negative_yaw_delta);
+   this->m_yaw_max = (float)limits->positive_yaw_frame_count * limits->positive_yaw_delta;
+   this->m_pitch_min = -((float)limits->negative_pitch_frame_count * limits->negative_pitch_delta);
+   this->m_pitch_max = (float)limits->positive_pitch_frame_count * limits->positive_pitch_delta;
   }
   if (settings->m_angles_are_valid)
   {
@@ -1225,8 +1225,8 @@ bool c_animation_manager::find_goal(long mode_name, long weapon_class_name, long
 
 
 // (name unknown) the fraction of the way value lies from start to end, where the range may wrap around length.
-// @address 0x2a0f30 animation_manager_compute_wrapped_range_fraction
-bool animation_manager_compute_wrapped_range_fraction(float value, float start, float end, float length, float *fraction)
+// @address 0x2a0f30 test_value_in_range_with_wrapping
+bool test_value_in_range_with_wrapping(float value, float start, float end, float length, float *fraction)
 {
     bool result = false;
     if (start <= end)
@@ -1524,13 +1524,13 @@ bool c_animation_manager::get_current_foot_tracking_state(
         float count = (float)a->get_frame_count();
         for (long i = 0; i < a->foot_tracking_data.count(); ++i)
         {
-            const s_foot_tracking_foot *f = &a->foot_tracking_data[i];
-            if (f->type == foot_index)
+            const s_foot_tracking_data *f = &a->foot_tracking_data[i];
+            if (f->foot_index == foot_index)
             {
-                for (long j = 0; j < f->cycle_count; ++j)
+                for (long j = 0; j < f->lock_sequences_count; ++j)
                 {
-                    const s_foot_lock_cycle *v = &f->cycles[j];
-                    if (animation_manager_compute_wrapped_range_fraction(position, (float)v->begin_locking, (float)v->lock, count, fraction))
+                    const s_foot_lock_cycle *v = &f->lock_sequences[j];
+                    if (test_value_in_range_with_wrapping(position, (float)v->begin_locking, (float)v->lock, count, fraction))
                     {
                         *state = _foot_tracking_plant;
                         *target_frame = v->lock;
@@ -1538,7 +1538,7 @@ bool c_animation_manager::get_current_foot_tracking_state(
                             *target_frame = (short)m_state_channel.get_frame_index();
                         result = true;
                     }
-                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->lock, (float)v->begin_unlocking, count, fraction))
+                    else if (test_value_in_range_with_wrapping(position, (float)v->lock, (float)v->begin_unlocking, count, fraction))
                     {
                         *state = _foot_tracking_on;
                         *target_frame = v->lock;
@@ -1547,7 +1547,7 @@ bool c_animation_manager::get_current_foot_tracking_state(
                             *target_frame = (short)m_state_channel.get_frame_index();
                         result = true;
                     }
-                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->begin_unlocking, (float)v->unlock, count, fraction))
+                    else if (test_value_in_range_with_wrapping(position, (float)v->begin_unlocking, (float)v->unlock, count, fraction))
                     {
                         *state = _foot_tracking_unplant;
                         *target_frame = v->lock;
@@ -1556,7 +1556,7 @@ bool c_animation_manager::get_current_foot_tracking_state(
                             *target_frame = (short)m_state_channel.get_frame_index();
                         result = true;
                     }
-                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->unlock, (float)v->begin_locking, count, fraction))
+                    else if (test_value_in_range_with_wrapping(position, (float)v->unlock, (float)v->begin_locking, count, fraction))
                     {
                         *state = _foot_tracking_none;
                         *target_frame = v->lock;

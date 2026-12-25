@@ -113,8 +113,8 @@ ai_player_state *ai_player_state_get(long id)
   return entry;
 }
 
-// @address 0x514bf8 ai_player_has_no_nearby_vehicle
-bool ai_player_has_no_nearby_vehicle(short index)
+// @address 0x514bf8 ai_player_state_needs_vehicle
+bool ai_player_state_needs_vehicle(short index)
 {
   ai_player_state *state = &TLS_AI_PLAYERS[index];
   bool result = false;

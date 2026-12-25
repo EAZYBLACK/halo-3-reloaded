@@ -63,7 +63,7 @@ extern "C" void ai_scripting_force_active(long ai_index, bool force_active);
 extern "C" bool ai_vehicle_reserve(long vehicle_index, bool reserve);
 extern "C" short ai_play_line_on_object(long object_index, long line_name);
 struct s_duration_sort_entry { short index; short priority; };
-extern "C" bool ai_script_duration_compare(s_duration_sort_entry p0, s_duration_sort_entry p1, const void *context);
+extern "C" bool point_compare(s_duration_sort_entry p0, s_duration_sort_entry p1, const void *context);
 extern "C" void squads_test_activation();
 
 struct unit_seat_source;

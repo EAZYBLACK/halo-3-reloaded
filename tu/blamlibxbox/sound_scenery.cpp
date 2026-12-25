@@ -15,12 +15,12 @@ struct s_scenario_sound_scenery {
 };
 // @address 0x591718 ?sound_scenery_place@@YAXJPAUs_scenario_sound_scenery@@@Z
 void sound_scenery_place(long object_index, s_scenario_sound_scenery *scenario_sound_scenery) {
-    s_sound_scenery_datum *sound_scenery = OBJECT_GET(object_index, s_sound_scenery_datum, _object_mask_sound_scenery);
+    sound_scenery_datum *sound_scenery = OBJECT_GET(object_index, sound_scenery_datum, _object_mask_sound_scenery);
     sound_scenery->volume_type = scenario_sound_scenery->volume_type;
     sound_scenery->height = scenario_sound_scenery->height;
-    sound_scenery->minimum_distance = scenario_sound_scenery->override_minimum_distance;
-    sound_scenery->maximum_distance = scenario_sound_scenery->override_maximum_distance;
-    sound_scenery->inner_cone_angle = scenario_sound_scenery->override_inner_cone_angle;
-    sound_scenery->outer_cone_angle = scenario_sound_scenery->override_outer_cone_angle;
-    sound_scenery->outer_cone_gain = scenario_sound_scenery->override_outer_cone_gain_db;
+    sound_scenery->override_minimum_distance = scenario_sound_scenery->override_minimum_distance;
+    sound_scenery->override_maximum_distance = scenario_sound_scenery->override_maximum_distance;
+    sound_scenery->override_inner_cone_angle = scenario_sound_scenery->override_inner_cone_angle;
+    sound_scenery->override_outer_cone_angle = scenario_sound_scenery->override_outer_cone_angle;
+    sound_scenery->override_outer_cone_gain_db = scenario_sound_scenery->override_outer_cone_gain_db;
 }

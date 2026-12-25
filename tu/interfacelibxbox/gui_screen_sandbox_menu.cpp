@@ -488,7 +488,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                     c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
                     if (data->get_element((list)->get_focused_element_handle(), &object, sizeof(object)))
                     {
-                        long quota_index = map_variant_find_quota_index(&tls_game_engine_globals()->runtime_map_variant, object.object_definition_index);
+                        long quota_index = map_variant_get_map_variant_index_for_definition_index(&tls_game_engine_globals()->runtime_map_variant, object.object_definition_index);
                         if (quota_index != -1)
                         {
                             bool secondary = false;
@@ -567,7 +567,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
     datasource->get_element(list_item_widget->get_element_handle(), &object, sizeof(object));
     s_game_engine_globals *globals = tls_game_engine_globals();
     c_map_variant *map = &globals->runtime_map_variant;
-    long quota_index = map_variant_find_quota_index(map, object.object_definition_index);
+    long quota_index = map_variant_get_map_variant_index_for_definition_index(map, object.object_definition_index);
     const s_variant_quota *quota = &globals->runtime_map_variant.quotas[quota_index];
     if (map->m_spent_budget + object.price_per_item <= map->maximum_budget
         || (quota->maximum_count > quota->placed_on_map && quota->maximum_allowed > quota->placed_on_map))
@@ -618,9 +618,9 @@ void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasour
     {
         scenario_object_palette_entry *element = &palette->address[index];
         c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
-        object.display_name = element->name;
+        object.display_name = element->display_name;
         object.object_definition_index = element->reference.index;
-        object.price_per_item = element->price;
+        object.price_per_item = element->price_per_instance;
         s_sandbox_object_filter_definition *definition =
             TAG_GET('obje', s_sandbox_object_filter_definition, object.object_definition_index);
         bool valid = true;
@@ -699,7 +699,7 @@ bool c_gui_placeable_object_datasource::get_integer_value(long element_handle, l
         if (value_name == _sandbox_menu_string_items_left)
         {
             s_game_engine_globals *globals = tls_game_engine_globals();
-            long quota_index = map_variant_find_quota_index(&globals->runtime_map_variant, m_placeable_objects[element_handle].object_definition_index);
+            long quota_index = map_variant_get_map_variant_index_for_definition_index(&globals->runtime_map_variant, m_placeable_objects[element_handle].object_definition_index);
             if (quota_index != -1)
             {
                 const s_variant_quota *quota = &globals->runtime_map_variant.quotas[quota_index];

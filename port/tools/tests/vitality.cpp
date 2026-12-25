@@ -418,7 +418,7 @@ void shield_routes() {
 
 void materials_and_sections() {
     s_global_material_definition definitions[] = {{10,20},{30,40}};
-    s_damage_armor_modifier armor[] = {{10,2},{20,0.5f},{30,2},{40,1}};
+    s_armor_modifier_definition armor[] = {{10,2},{20,0.5f},{30,2},{40,1}};
     s_damage_material_modifiers modifiers[] = {{3,4,armor},{4,1,armor}};
     reset();
     materials.global_materials = {2,definitions};

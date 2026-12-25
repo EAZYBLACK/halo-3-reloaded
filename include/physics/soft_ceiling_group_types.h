@@ -5,11 +5,11 @@
 #include "tag_files/tag_types.h"
 #include "physics/soft_ceiling_triangle_types.h"
 
-struct s_soft_ceiling_group {
+struct s_structure_soft_ceiling {
     long name;
     unsigned short type;
     short pad6;
-    long triangle_count;
+    long triangles_count;
     TAG_POINTER(s_structure_soft_ceiling_triangle) triangles;
     long pad10;
 };

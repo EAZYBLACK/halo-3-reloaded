@@ -64,7 +64,7 @@ extern "C" void weapon_stop_reload(long weapon_index, bool force_complete_reload
 extern "C" void simulation_weapon_prepare_for_interruption(long weapon_index, long prepare_to_interrupt_reload, bool prepare_to_fire);
 extern "C" long weapon_respond_to_drop(long weapon_index);
 bool weapon_is_dual_wielded(long weapon_index);
-extern "C" void weapon_set_state_update_timer(long weapon_index);
+extern "C" void weapon_delay_predicted_state(long weapon_index);
 long weapon_get_owner_unit_index(long weapon_index);
 long weapon_get_effect_object_index(long weapon_index);
 void weapon_barrel_clear_empty_click_bit(long weapon_index, short barrel_index);
@@ -73,7 +73,7 @@ float weapon_trigger_get_charged_fraction(long weapon_index, short trigger_index
 // match: 0x724728: __restrict keeps the shipped callee mangling (PIA_N) and 0xa8 body; plain prototype emits PA_N with an 848B body and shifts .text +0x400
 bool weapon_barrel_can_fire_this_tick(long weapon_index, short barrel_index, bool *__restrict can_start_recovering, bool *__restrict must_start_recovering, bool *__restrict recovering_empty);
 void weapon_magazine_finish_reload(long weapon_index, short magazine_index, bool interrupted);
-extern "C" bool weapon_try_and_get_magazine_value(long object_index, short slot_index, short *value);
+extern "C" bool weapon_magazine_is_reloading(long object_index, short slot_index, short *value);
 bool weapon_is_charged_plasma_pistol(long weapon_index, bool ignore_state);
 float weapon_get_age(long weapon_index);
 bool weapon_trigger_can_begin_charging(long weapon_index, short trigger_index);

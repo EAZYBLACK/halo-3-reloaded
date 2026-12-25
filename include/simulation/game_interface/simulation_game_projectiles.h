@@ -11,7 +11,7 @@ struct s_simulation_entity;
 struct s_entity_update_data;
 struct s_simulation_view_telemetry_data;
 
-struct s_projectile_state_data { s_simulation_object_state_data object; bool at_rest; };
+struct s_simulation_projectile_state_data { s_simulation_object_state_data object_state; bool at_rest; };
 
 struct s_projectile_targeting_data
 {
@@ -32,7 +32,7 @@ struct s_simulation_projectile_effect_event_data
     long cluster_index;
 };
 
-struct s_projectile_entity_update_state { s_simulation_object_state_data object; union { bool at_rest; unsigned char at_rest_byte; }; };
+struct s_projectile_entity_update_state { s_simulation_object_state_data object_state; union { bool at_rest; unsigned char at_rest_byte; }; };
 
 struct s_simulation_projectile_impact_effect_event_data
 {

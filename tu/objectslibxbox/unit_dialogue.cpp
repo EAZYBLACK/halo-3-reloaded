@@ -44,7 +44,7 @@ bool unit_can_vocalize(long unit_index, short vocalization_index, long *sound_de
         s_dialogue_definition *definition = (s_dialogue_definition *)tag_get('udlg', dialogue_index);
         if (vocalization_index >= 0 && vocalization_index < definition->vocalizations.count) {
             found = false;
-            sound_index = TAG_BLOCK_GET_ELEMENT(&definition->vocalizations, vocalization_index, s_vocalization_entry)->sound.index;
+            sound_index = TAG_BLOCK_GET_ELEMENT(&definition->vocalizations, vocalization_index, s_vocalization_sound)->sound.index;
             if (sound_index != -1)
                 found = true;
         }
@@ -196,7 +196,7 @@ void __cdecl unit_notify_impulse_sound(long unit_index, long sound_definition_in
 
 static __forceinline long unit_dialogue_permutation_count(const s_cache_file_sound_pitch_range *range)
 {
-    return g_sound_cache_file_gestalt.use_uncompressed_permutation_counts ? range->permutation_info >> 26 : (range->permutation_info >> 20) & 63;
+    return g_sound_cache_file_gestalt.dont_use_optional_data ? range->permutation_info >> 26 : (range->permutation_info >> 20) & 63;
 }
 static __forceinline void unit_dialogue_set_permutation(unit_speech_item *item, long sound_index, s_game_sound_deterministic_permutation *permutation)
 {
@@ -205,7 +205,7 @@ static __forceinline void unit_dialogue_set_permutation(unit_speech_item *item, 
         long pitch = permutation->pitch_range_index;
         if (pitch >= 0 && pitch < sound->pitch_range_count) {
             long index = permutation->permutation_index;
-            const s_cache_file_sound_pitch_range *range = &g_sound_cache_file_gestalt.data->pitch_ranges.begin()[sound->first_pitch_range_index + pitch];
+            const s_cache_file_sound_pitch_range *range = &g_sound_cache_file_gestalt.sound_gestalt->pitch_ranges.begin()[sound->first_pitch_range_index + pitch];
             if (index >= 0 && index < unit_dialogue_permutation_count(range)) {
                 item->deterministic_permutation = *permutation;
                 item->permutation_valid = true;

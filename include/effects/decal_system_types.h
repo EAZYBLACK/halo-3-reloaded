@@ -10,7 +10,7 @@
 #include "structures/cluster_bit_vectors.h"
 #include <stddef.h>
 
-struct s_decals_system_definition;
+struct c_decal_system_definition;
 struct s_decal_collision_result;
 
 class c_decal_system {
@@ -37,7 +37,7 @@ private:
     bool check_overlap(const real_point3d *);
     bool collide(const real_point3d *origin, const real_vector3d *velocity, long ignore_object_index,
         c_static_sized_dynamic_array<s_decal_collision_result, 16> *collisions);
-    __forceinline const s_decals_system_definition *get_definition() const;
+    __forceinline const c_decal_system_definition *get_definition() const;
     __forceinline const real_matrix4x3 *get_projection() const { return &m_projection; }
     __forceinline const real_point3d *get_center() const { return &m_projection.position; }
     __forceinline void set_center(const real_point3d *center) { m_projection.position = *center; }
