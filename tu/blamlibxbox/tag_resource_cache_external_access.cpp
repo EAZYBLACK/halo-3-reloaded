@@ -1080,7 +1080,7 @@ static __forceinline void tag_resource_cache_external_access_array_add(tag_resou
 // @address 0x22f580 tag_resource_cache_find_or_add_value
 long tag_resource_cache_find_or_add_value(c_tag_resource_cache_dynamic_predictor *state, long index, unsigned short *count_ptr, long value) {
     unsigned short n = *count_ptr;
-    long *begin = (long *)((char *)state + ((index + 0x2280E) << 2));
+    long *begin = &state->prediction_molecule_atoms.elements[index];
     long *end = begin + n;
     long result = 0;
     bool found = false;
