@@ -5,6 +5,7 @@
 #include "invite.h"
 #include "lan_host.h"
 #include "live_host.h"
+#include "live_wire.h"
 #include "../kernel/storage.h"
 #include "../kernel/storage_host.h"
 #include "../runtime/port_config.h"
@@ -274,17 +275,6 @@ static unsigned int base64_decode(const char *in, u8 *out, unsigned int out_cap)
     return out_len;
 }
 
-static int hex_nibble(char c)
-{
-    if (c >= '0' && c <= '9')
-        return c - '0';
-    if (c >= 'a' && c <= 'f')
-        return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F')
-        return c - 'A' + 10;
-    return -1;
-}
-
 static int parse_hex_bytes(const char *s, u8 *out, unsigned int count)
 {
     for (unsigned int i = 0; i < count; i++) {
@@ -347,125 +337,6 @@ static u32 live_xnaddr_ip(const u8 *xnaddr)
     if (ip == 0)
         ip = load_u32_le(xnaddr);
     return ip != 0 ? ip : 0x7f000001u;
-}
-
-// ---- minimal JSON value extractors ----
-
-static const char *skip_ws(const char *p)
-{
-    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')
-        p++;
-    return p;
-}
-
-// Skips one JSON value starting at p, returning pointer just after it.
-static const char *json_skip_value(const char *p)
-{
-    p = skip_ws(p);
-    if (*p == '"') {
-        p++;
-        while (*p && *p != '"') {
-            if (*p == '\\' && p[1])
-                p++;
-            p++;
-        }
-        return *p == '"' ? p + 1 : p;
-    }
-    if (*p == '{' || *p == '[') {
-        char open = *p, close = (open == '{') ? '}' : ']';
-        int depth = 1;
-        p++;
-        while (*p && depth > 0) {
-            if (*p == '"') {
-                p = json_skip_value(p);
-                continue;
-            }
-            if (*p == open)
-                depth++;
-            else if (*p == close)
-                depth--;
-            p++;
-        }
-        return p;
-    }
-    while (*p && *p != ',' && *p != '}' && *p != ']' && *p != ' ' && *p != '\t' && *p != '\r' && *p != '\n')
-        p++;
-    return p;
-}
-
-// Finds key in a JSON object starting at obj ('{'). Returns pointer to value or 0.
-static const char *json_find_key(const char *obj, const char *key)
-{
-    const char *p = skip_ws(obj);
-    if (*p != '{')
-        return 0;
-    p = skip_ws(p + 1);
-    unsigned int klen = str_len(key);
-    while (*p && *p != '}') {
-        if (*p != '"')
-            return 0;
-        const char *kstart = p + 1;
-        p = json_skip_value(p);
-        unsigned int len = (unsigned int)((p - 1) - kstart);
-        p = skip_ws(p);
-        if (*p != ':')
-            return 0;
-        p = skip_ws(p + 1);
-        if (len == klen && __builtin_memcmp(kstart, key, klen) == 0)
-            return p;
-        p = json_skip_value(p);
-        p = skip_ws(p);
-        if (*p == ',')
-            p = skip_ws(p + 1);
-    }
-    return 0;
-}
-
-static int json_read_string(const char *val, char *out, unsigned int cap)
-{
-    val = skip_ws(val);
-    if (*val != '"')
-        return 0;
-    val++;
-    unsigned int n = 0;
-    while (*val && *val != '"') {
-        char c = *val++;
-        if (c == '\\' && *val)
-            c = *val++;
-        if (n + 1 < cap)
-            out[n++] = c;
-    }
-    if (cap > 0)
-        out[n] = 0;
-    return *val == '"';
-}
-
-// Whether the JSON string at `val` fits `cap` bytes, NUL included (json_read_string cuts one that does not).
-static int json_string_fits(const char *val, unsigned int cap)
-{
-    val = skip_ws(val);
-    if (*val != '"')
-        return 0;
-    val++;
-    unsigned int n = 0;
-    while (*val && *val != '"') {
-        if (*val++ == '\\' && *val)
-            val++;
-        n++;
-    }
-    return n < cap;
-}
-
-static int json_read_uint(const char *val, u32 *out)
-{
-    val = skip_ws(val);
-    if (*val < '0' || *val > '9')
-        return 0;
-    u32 v = 0;
-    while (*val >= '0' && *val <= '9')
-        v = v * 10 + (u32)(*val++ - '0');
-    *out = v;
-    return 1;
 }
 
 // ---- global Live state ----
@@ -1077,142 +948,12 @@ static void idle_close_all(void)
     live_host_unlock();
 }
 
-// A chunked body at p (end: what has come so far): 1 when its last chunk and trailer are in (*size: the body's bytes on
-// the wire), 0 when more must come, -1 when it is not chunked encoding.
-static int chunked_complete(const char *p, const char *end, unsigned int *size)
-{
-    const char *start = p;
-    for (;;) {
-        u32 length = 0;
-        int digits = 0;
-        while (p < end && hex_nibble(*p) >= 0) {
-            if (length > 0x0fffffffu)
-                return -1;
-            length = (length << 4) | (u32)hex_nibble(*p++);
-            digits++;
-        }
-        while (p < end && *p != '\n') // chunk extensions, the CR
-            p++;
-        if (p == end)
-            return 0;
-        if (digits == 0)
-            return -1;
-        p++;
-        if (length == 0) {
-            // trailer fields, then the empty line
-            for (;;) {
-                const char *line = p;
-                while (p < end && *p != '\n')
-                    p++;
-                if (p == end)
-                    return 0;
-                p++;
-                if (p - line <= 2) {
-                    *size = (unsigned int)(p - start);
-                    return 1;
-                }
-            }
-        }
-        if ((unsigned int)(end - p) < length + 2u)
-            return 0;
-        p += length;
-        if (*p == '\r')
-            p++;
-        if (*p != '\n')
-            return -1;
-        p++;
-    }
-}
-
-typedef struct {
-    int status;            // the status code, or -1 when no whole response came
-    unsigned int received; // bytes that came back
-    unsigned int header;   // the header's size (the body follows)
-    int chunked, reusable;
-    int to_close;          // the body runs to the server's close (no length given)
-    int unanswered;        // the server closed or reset the connection before a byte of a response came
-} live_http_response;
-
-// What has come of the response so far (raw, total bytes): whether it is whole, and the connection's fate.
-static int response_complete(const char *method, const char *raw, unsigned int total, live_http_response *r)
-{
-    unsigned int header = 0;
-    for (unsigned int i = 0; i + 3 < total; i++)
-        if (raw[i] == '\r' && raw[i + 1] == '\n' && raw[i + 2] == '\r' && raw[i + 3] == '\n') {
-            header = i + 4;
-            break;
-        }
-    if (header == 0)
-        return 0;
-    // status line: HTTP/1.x NNN
-    if (total < 12 || !str_eq_ci_n(raw, "HTTP/1.", 7) || raw[8] != ' ')
-        return -1;
-    const int http11 = raw[7] == '1';
-    const char *sp = raw + 9;
-    if (!(sp[0] >= '0' && sp[0] <= '9' && sp[1] >= '0' && sp[1] <= '9' && sp[2] >= '0' && sp[2] <= '9'))
-        return -1;
-    r->to_close = 0;
-    r->status = (sp[0] - '0') * 100 + (sp[1] - '0') * 10 + (sp[2] - '0');
-    r->header = header;
-    // header fields (case-insensitive names, RFC 9110 5.1)
-    int have_length = 0, close = !http11;
-    u32 length = 0;
-    r->chunked = 0;
-    for (unsigned int i = 0; i < header;) {
-        unsigned int eol = i;
-        while (eol < header && raw[eol] != '\n')
-            eol++;
-        const char *line = raw + i;
-        const unsigned int n = eol - i;
-        if (n > 15 && str_eq_ci_n(line, "content-length:", 15)) {
-            const char *v = line + 15;
-            while (*v == ' ' || *v == '\t')
-                v++;
-            if (json_read_uint(v, &length))
-                have_length = 1;
-        } else if (n > 18 && str_eq_ci_n(line, "transfer-encoding:", 18)) {
-            for (unsigned int k = 18; k + 7 <= n; k++)
-                if (str_eq_ci_n(line + k, "chunked", 7))
-                    r->chunked = 1;
-        } else if (n > 11 && str_eq_ci_n(line, "connection:", 11)) {
-            for (unsigned int k = 11; k + 5 <= n; k++)
-                if (str_eq_ci_n(line + k, "close", 5))
-                    close = 1;
-        }
-        i = eol + 1;
-    }
-    // a body: none for HEAD, 1xx, 204 and 304 (RFC 9112 6.3); then chunked, then Content-Length, else to the close
-    unsigned int body = 0;
-    if (method[0] == 'H' || (r->status >= 100 && r->status < 200) || r->status == 204 || r->status == 304) {
-        body = 0;
-    } else if (r->chunked) {
-        const int done = chunked_complete(raw + header, raw + total, &body);
-        if (done <= 0)
-            return done;
-    } else if (have_length) {
-        if (total - header < length)
-            return 0;
-        body = length;
-    } else {
-        r->reusable = 0;
-        r->to_close = 1;
-        return 0; // whole once the server has closed
-    }
-    r->reusable = !close && header + body == total; // nothing past the response (no pipelining here)
-    return 1;
-}
-
 // One exchange on the connection: the request out, the response into raw (raw_cap bytes). *sent_any: whether any byte of the
 // request went out.
 static void http_exchange(live_connection conn, const char *method, const char *head, unsigned int head_len,
     const char *body, unsigned int body_len, char *raw, unsigned int raw_cap, live_http_response *r, int *sent_any)
 {
-    r->status = -1;
-    r->received = 0;
-    r->header = 0;
-    r->reusable = 0;
-    r->to_close = 0;
-    r->unanswered = 0;
+    http_response_begin(r);
     *sent_any = 0;
     const char *parts[2] = { head, body };
     const unsigned int sizes[2] = { head_len, body_len };
@@ -1231,82 +972,31 @@ static void http_exchange(live_connection conn, const char *method, const char *
             *sent_any = 1;
             sent += (unsigned int)n;
         }
-    unsigned int total = 0;
-    int whole = 0, malformed = 0;
-    while (total + 1 < raw_cap) {
+    int state = _http_more;
+    while (state == _http_more && r->received + 1 < raw_cap) {
         if (!conn.tls && live_host_tcp_wait_readable(conn.fd, LIVE_HTTP_TIMEOUT_MS) <= 0)
             break;
-        const int size = (int)(raw_cap - 1 - total);
-        const int n = conn.tls ? live_host_tls_recv(conn.tls, raw + total, size)
-                               : live_host_tcp_recv(conn.fd, raw + total, size);
+        const int size = (int)(raw_cap - 1 - r->received);
+        const int n = conn.tls ? live_host_tls_recv(conn.tls, raw + r->received, size)
+                               : live_host_tcp_recv(conn.fd, raw + r->received, size);
         if (n <= 0) {
-            // the server closed: a response read to the close is whole
-            if (n == 0 && total > 0 && response_complete(method, raw, total, r) == 0 && r->to_close)
-                whole = 1;
-            r->unanswered = !conn.tls && total == 0;
+            if (n == 0 && r->to_close) // the server closed: a response read to the close is whole
+                state = _http_whole;
+            r->unanswered = !conn.tls && r->received == 0;
             break;
         }
-        total += (unsigned int)n;
-        const int done = response_complete(method, raw, total, r);
-        if (done != 0) {
-            whole = done > 0;
-            malformed = done < 0;
-            break;
-        }
+        state = http_response_feed(method, raw, (unsigned int)n, r);
     }
-    raw[total] = 0;
-    r->received = total;
-    if (!whole && !malformed && total + 1 >= raw_cap && r->header != 0) {
-        // larger than raw: the body cut at raw's end (the callers' buffers are no larger), as before keep-alive; the
-        // rest is left unread, so the connection is not kept
-        whole = 1;
-        r->reusable = 0;
+    if (state == _http_more && r->received + 1 >= raw_cap && r->header != 0) {
+        // Larger than raw: the body is what fitted (the callers' buffers are no larger). The rest is left unread, so the
+        // connection is not kept.
+        state = _http_whole;
+        r->cut = 1;
     }
-    if (!whole) {
+    if (state != _http_whole) {
         r->status = -1;
         r->reusable = 0;
     }
-}
-
-// The body of a whole response in raw (r->header on), decoded, into resp_body (resp_cap bytes, NUL-terminated).
-static void response_body(const char *raw, const live_http_response *r, char *resp_body, unsigned int resp_cap)
-{
-    if (resp_body == 0 || resp_cap == 0)
-        return;
-    const char *p = raw + r->header;
-    const char *end = raw + r->received;
-    unsigned int out = 0;
-    if (!r->chunked) {
-        const unsigned int avail = (unsigned int)(end - p);
-        out = avail < resp_cap - 1 ? avail : resp_cap - 1;
-        __builtin_memcpy(resp_body, p, out);
-    } else {
-        while (p < end) {
-            u32 length = 0;
-            int any = 0;
-            while (p < end && hex_nibble(*p) >= 0) {
-                length = (length << 4) | (u32)hex_nibble(*p++);
-                any = 1;
-            }
-            while (p < end && *p != '\n')
-                p++;
-            if (p < end)
-                p++;
-            if (!any || length == 0)
-                break;
-            if (length > (u32)(end - p))
-                length = (u32)(end - p);
-            const unsigned int copy = out + length >= resp_cap ? resp_cap - 1 - out : length;
-            __builtin_memcpy(resp_body + out, p, copy);
-            out += copy;
-            p += length;
-            if (p < end && *p == '\r')
-                p++;
-            if (p < end && *p == '\n')
-                p++;
-        }
-    }
-    resp_body[out] = 0;
 }
 
 static int http_connect(live_connection *conn)
@@ -1426,7 +1116,8 @@ static int live_http_request_raw(const char *method, const char *path, const voi
     if (raw == 0)
         return -1;
     const int replayable = method[0] == 'G' || method[0] == 'D'; // GET, DELETE
-    live_http_response r = { -1, 0, 0, 0, 0, 0, 0 };
+    live_http_response r;
+    http_response_begin(&r);
     u64 connect_us = 0;
     int reused = 0, connected = 0;
     for (int attempt = 0; attempt < 2; attempt++) {
@@ -1453,7 +1144,9 @@ static int live_http_request_raw(const char *method, const char *path, const voi
             break;
     }
     if (r.status > 0)
-        response_body(raw, &r, resp_body, resp_cap);
+        http_response_body(raw, &r, resp_body, resp_cap);
+    if (r.status > 0 && (r.cut || (resp_body != 0 && r.body >= resp_cap)))
+        live_log2("http: an answer was cut, it is larger than there is room for: ", path);
     lan_host_pages_free(raw, LIVE_RESP_BUF_SIZE);
 
     if (started != 0) {

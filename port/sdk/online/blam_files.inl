@@ -129,7 +129,7 @@ static int blam_query(unsigned category, unsigned page, const char *search, cons
     http_exchange(conn, "GET", head, b.len, 0, 0, raw, sizeof(raw), &response, &sent);
     connection_close(conn);
     if (response.status != 200) return 0;
-    response_body(raw, &response, json, sizeof(json));
+    http_response_body(raw, &response, json, sizeof(json));
     __builtin_memset(out, 0, sizeof(*out));
     return blam_parse(json, out, related != 0);
 }
@@ -256,12 +256,11 @@ int blam_download(const blam_file *file, blam_payload *out)
     }
     connection_close(conn);
     int ok = 0;
-    if (response.status == 200 && !response.chunked && response.received < limit - 1 &&
-        response.received >= response.header) {
+    if (response.status == 200 && !response.cut) {
         out->capacity = file->size + 4096;
         out->data = lan_host_pages_alloc(out->capacity);
         if (out->data)
-            ok = blam_unpack(file, (const u8 *)raw + response.header, response.received - response.header, out);
+            ok = blam_unpack(file, (const u8 *)raw + response.header, response.body, out);
     }
     if (raw) lan_host_pages_free(raw, limit);
     if (!ok) blam_release(out);

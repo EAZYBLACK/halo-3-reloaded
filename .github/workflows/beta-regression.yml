@@ -162,6 +162,10 @@ jobs:
         run: |
           clang -O1 -Wall -Wextra -Werror port/tools/tests/sort_order.c -o "$RUNNER_TEMP/sort-order"
           "$RUNNER_TEMP/sort-order"
+      - name: Check the readers of server answers
+        run: |
+          clang -std=gnu11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined port/tools/tests/live_wire.c -o "$RUNNER_TEMP/live-wire"
+          "$RUNNER_TEMP/live-wire"
       - name: Check cancellation of queued and active map reads
         run: |
           clang -std=gnu11 -pthread port/tools/tests/map_stream_queue.c -o "$RUNNER_TEMP/map-queue"
