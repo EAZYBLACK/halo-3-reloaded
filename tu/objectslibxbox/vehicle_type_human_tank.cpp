@@ -75,7 +75,7 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
     const s_vehicle_human_tank_definition *__restrict definition = human_tank_get_definition(vehicle->object.definition_index);
     bool result = true;
     switch (function_name) {
-    case _string_id_engine_power:
+    case _string_id_global__engine_power:
         *magnitude = human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         *magnitude = *magnitude * vehicle_engine_get_rpm_function_scale(&m_engine);
         if (vehicle->unit.throttle_scale <= 0.0f) {
@@ -85,31 +85,31 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
             *force_active = true;
         }
         break;
-    case _string_id_engine_rpm:
+    case _string_id_global__engine_rpm:
         *magnitude = human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         *magnitude = *magnitude * vehicle_engine_get_rpm_function_scale(&m_engine);
         break;
-    case _string_id_tread_grind:
+    case _string_id_global__tread_grind:
         if (m_engine.gear != -2 && m_engine.gear != -1) {
             float tread_speed = m_engine.gear == 0 ? definition->reverse_differential.maximum_forward_speed : definition->forward_differential.maximum_forward_speed;
             *magnitude = human_tank_safe_divide(fabsf(m_differential), fabsf(tread_speed));
             *magnitude = 0.5f * (*magnitude + human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity));
         }
         break;
-    case _string_id_left_tread_position:
+    case _string_id_global__left_tread_position:
         *magnitude = human_tank_safe_divide(m_left_tread, definition->wheel_circumference);
         break;
-    case _string_id_right_tread_position:
+    case _string_id_global__right_tread_position:
         *magnitude = human_tank_safe_divide(m_right_tread, definition->wheel_circumference);
         break;
-    case _string_id_left_tread_velocity:
-    case _string_id_right_tread_velocity: {
+    case _string_id_global__left_tread_velocity:
+    case _string_id_global__right_tread_velocity: {
         float left_tread_speed;
         float right_tread_speed;
         compute_tread_speeds(vehicle_index, &left_tread_speed, &right_tread_speed);
         float maximum_ground_speed = definition->engine.engine_max_angular_velocity * human_tank_get_gear_ratio(&definition->engine, m_engine.gear);
         float tread_speed;
-        if (function_name == _string_id_left_tread_velocity)
+        if (function_name == _string_id_global__left_tread_velocity)
             tread_speed = left_tread_speed;
         else
             tread_speed = right_tread_speed;

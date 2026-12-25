@@ -321,7 +321,7 @@ void chud_messaging_special_load(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (begin == 0) + _string_id_hud_loading_begin;
+        long string_index = (begin == 0) + _string_id_global__hud_loading_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -340,7 +340,7 @@ extern "C" void chud_messaging_special_autosave(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (begin == 0) + _string_id_hud_autosave_begin;
+        long string_index = (begin == 0) + _string_id_global__hud_autosave_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -359,7 +359,7 @@ extern "C" void chud_messaging_special_saving(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (begin == 0) + _string_id_hud_saving_begin;
+        long string_index = (begin == 0) + _string_id_global__hud_saving_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -805,19 +805,19 @@ void chud_post_action_response(long user_index)
         switch (state_message)
         {
         case _player_respawn_failure_combat:
-            state_string = _string_id_hud_respawn_faliure_combat;
+            state_string = _string_id_global__hud_respawn_faliure_combat;
             break;
         case _player_respawn_failure_moving:
-            state_string = _string_id_hud_respawn_faliure_moving;
+            state_string = _string_id_global__hud_respawn_faliure_moving;
             break;
         case _player_respawn_failure_vehicle:
-            state_string = _string_id_hud_respawn_faliure_vehicle;
+            state_string = _string_id_global__hud_respawn_faliure_vehicle;
             break;
         case _player_respawn_failure_scripting:
         case _player_respawn_failure_enemies:
         case _player_respawn_failure_waiting_for_checkpoint:
         case _player_respawn_failure_can_not_find_valid_location:
-            state_string = _string_id_hud_respawn_faliure_unsafe;
+            state_string = _string_id_global__hud_respawn_faliure_unsafe;
             break;
         }
         if (state_string != 0)

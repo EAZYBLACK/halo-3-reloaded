@@ -433,8 +433,8 @@ extern "C" c_gui_screen_widget *gui_alert_screen_widget_get_current_alert_ui_for
     c_gui_screen_widget *screen = window_manager->get_topmost_screen(window_index);
     while (screen != 0) {
         long name = screen->m_name;
-        bool alert_screen = name == _string_id_gui_alert_nonblocking || name == _string_id_gui_alert_toast ||
-            name == _string_id_gui_alert_ingame_full || name == _string_id_gui_alert_ingame_split;
+        bool alert_screen = name == _string_id_gui__gui_alert_nonblocking || name == _string_id_gui__gui_alert_toast ||
+            name == _string_id_gui__gui_alert_ingame_full || name == _string_id_gui__gui_alert_ingame_split;
         if (alert_screen) {
             result = screen;
             break;
@@ -721,8 +721,8 @@ extern "C" bool window_manager_non_dead_cam_ui_active_for_game_player_controller
                 c_gui_screen_widget *screen = window_manager->m_channels[window_index][screen_index];
                 if (screen && screen->controller_can_drive(controller_index)) {
                     long name = screen->m_name;
-                    if (name != _string_id_observer_camera_list_screen && name != _string_id_observer_camera_list_splitscreen &&
-                        name != _player_select_string_scoreboard && name != _string_id_scoreboard_half)
+                    if (name != _string_id_gui__observer_camera_list_screen && name != _string_id_gui__observer_camera_list_splitscreen &&
+                        name != _string_id_gui__scoreboard && name != _string_id_gui__scoreboard_half)
                         found = true;
                 }
             }
@@ -791,18 +791,18 @@ extern "C" void user_interface_networking_in_progress_update(void)
     long name = -1;
     long description = -1;
     if (user_interface_networking_globals.showing_join_dialog) {
-        name = _string_id_joining_title;
-        description = _string_id_joining_message;
+        name = _string_id_gui__joining_title;
+        description = _string_id_gui__joining_message;
     } else if (user_interface_networking_globals.start_game_when_ready) {
-        name = _string_id_preparing_title;
-        description = _string_id_preparing_message;
+        name = _string_id_gui__preparing_title;
+        description = _string_id_gui__preparing_message;
     } else if (user_interface_session_is_verifying_strings()) {
-        name = _string_id_verifying_session_strings_title;
-        description = _string_id_verifying_session_strings_message;
+        name = _string_id_gui__verifying_session_strings_title;
+        description = _string_id_gui__verifying_session_strings_message;
     }
     if (name != -1) {
-        if (!g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress)) {
-            if (name == _string_id_joining_title && user_interface_networking_globals.previous_join_alert != -1) {
+        if (!g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress)) {
+            if (name == _string_id_gui__joining_title && user_interface_networking_globals.previous_join_alert != -1) {
                 g_gui_error_manager.clear_error(user_interface_networking_globals.previous_join_alert, k_any_controller, 0);
                 user_interface_networking_globals.previous_join_alert = -1;
             }
@@ -814,7 +814,7 @@ extern "C" void user_interface_networking_in_progress_update(void)
                 user_interface_messaging_post(message);
         }
     } else {
-        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress);
+        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
         if (screen && !window_manager_screen_is_busy(screen))
             g_window_manager.dispose_screen(screen);
     }
@@ -982,7 +982,7 @@ __forceinline bool c_gui_pregame_setup_manager::handle_dialog_result(const c_dia
 static __forceinline bool window_manager_storage_device_selection_handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    if (dialog_result_message->get_screen_name() == _string_id_controller_no_storage_device_chosen) {
+    if (dialog_result_message->get_screen_name() == _string_id_gui__controller_no_storage_device_chosen) {
         if (dialog_result_message->get_dialog_result() == 0)
             content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
         handled = true;
@@ -995,16 +995,16 @@ bool window_manager_handle_dialog_result_message(const c_dialog_result_message *
 {
     bool handled = false;
     switch (dialog_result_message->get_screen_name()) {
-    case _string_id_networking:
+    case _string_id_gui__networking:
         handled = user_interface_networking_dialogs_handle_results(dialog_result_message);
         break;
-    case _string_id_pregame_setup_manager:
+    case _string_id_gui__pregame_setup_manager:
         handled = g_gui_pregame_setup_manager.handle_dialog_result(dialog_result_message);
         break;
-    case _string_id_joining_message:
+    case _string_id_gui__joining_message:
         handled = user_interface_networking_handle_dialog_result(dialog_result_message);
         break;
-    case _string_id_controller_no_storage_device_chosen:
+    case _string_id_gui__controller_no_storage_device_chosen:
         handled = window_manager_storage_device_selection_handle_dialog_result(dialog_result_message);
         break;
     }
@@ -1139,92 +1139,92 @@ e_render_data_size c_gui_screen_widget::get_render_data_size()
 bool c_window_manager::named_screen_defined_in_code(long screen_name)
 {
     bool result = false;
-    if (screen_name == _string_id_error_ok ||
-        screen_name == _main_menu_string_main_menu ||
-        screen_name == _start_menu_string_start_menu ||
-        screen_name == _start_menu_string_start_menu_game_campaign ||
-        screen_name == _start_menu_string_start_menu_game_multiplayer ||
-        screen_name == _start_menu_string_start_menu_game_editor ||
-        screen_name == _start_menu_string_start_menu_game_saved_film ||
-        screen_name == _start_menu_string_start_menu_hq ||
-        screen_name == _start_menu_string_start_menu_hq_service_record ||
-        screen_name == _start_menu_string_start_menu_hq_service_record_file_share ||
-        screen_name == _start_menu_string_start_menu_hq_service_record_file_share_bungie ||
-        screen_name == _string_id_start_menu_hq_service_record_file_share_choose_category ||
-        screen_name == _string_id_start_menu_hq_service_record_file_share_choose_item ||
-        screen_name == _string_id_start_menu_hq_service_record_file_share_item_selected ||
-        screen_name == _start_menu_string_start_menu_hq_screenshots ||
-        screen_name == _string_id_start_menu_hq_screenshots_item_options ||
-        screen_name == _start_menu_string_start_menu_hq_transfers ||
-        screen_name == _string_id_start_menu_hq_transfers_item_selected ||
-        screen_name == _start_menu_string_start_menu_settings ||
-        screen_name == _start_menu_string_start_menu_settings_controls ||
-        screen_name == _start_menu_string_start_menu_settings_controls_button ||
-        screen_name == _start_menu_string_start_menu_settings_controls_thumbstick ||
-        screen_name == _start_menu_string_start_menu_settings_appearance ||
-        screen_name == _start_menu_string_start_menu_settings_appearance_model ||
-        screen_name == _start_menu_string_start_menu_settings_appearance_emblem ||
-        screen_name == _start_menu_string_start_menu_settings_appearance_colors ||
-        screen_name == _start_menu_string_start_menu_settings_voice ||
-        screen_name == _start_menu_string_start_menu_settings_camera ||
-        screen_name == _start_menu_string_start_menu_settings_display ||
-        screen_name == _start_menu_string_start_menu_settings_film_autosave ||
-        screen_name == _string_id_screenshots_viewer ||
-        screen_name == _string_id_screenshots_file_share_previewer ||
-        screen_name == _string_id_gui_alert_nonblocking ||
-        screen_name == _string_id_gui_alert_toast ||
-        screen_name == _string_id_gui_alert_ingame_full ||
-        screen_name == _string_id_gui_alert_ingame_split ||
-        screen_name == _string_id_gui_dialog_two_items ||
-        screen_name == _string_id_gui_dialog_four_items ||
-        screen_name == _string_id_in_progress ||
-        screen_name == _string_id_in_progress_mini ||
-        screen_name == _string_id_in_progress_mini_me ||
-        screen_name == _string_id_spartan_milestone_dialog ||
-        screen_name == _string_id_spartan_rank_dialog ||
-        screen_name == _player_select_string_campaign_settings ||
-        screen_name == _string_id_campaign_select_difficulty ||
-        screen_name == _string_id_campaign_select_level ||
-        screen_name == _string_id_pregame_lobby_campaign ||
-        screen_name == _string_id_pregame_lobby_matchmaking ||
-        screen_name == _string_id_pregame_lobby_multiplayer ||
-        screen_name == _string_id_pregame_lobby_mapeditor ||
-        screen_name == _string_id_pregame_lobby_theater ||
-        screen_name == _string_id_pregame_switch_lobby ||
-        screen_name == _string_id_pregame_selection ||
-        screen_name == _string_id_pregame_advanced_options_matchmaking ||
-        screen_name == _string_id_postgame_lobby ||
-        screen_name == _player_select_string_player_select ||
-        screen_name == _string_id_game_browser ||
-        screen_name == _string_id_boot_betrayer ||
-        screen_name == _string_id_boot_betrayer_splitscreen ||
-        screen_name == _string_id_maximum_party_size ||
-        screen_name == _string_id_game_details ||
-        screen_name == _string_id_game_options ||
-        screen_name == _main_menu_string_alpha_legal ||
-        screen_name == _string_id_alpha_motd ||
-        screen_name == _start_menu_string_alpha_locked_down ||
-        screen_name == _string_id_forge_legal ||
-        screen_name == _string_id_carnage_report ||
-        screen_name == _player_select_string_carnage_report_player_details ||
-        screen_name == _player_select_string_scoreboard ||
-        screen_name == _string_id_scoreboard_half ||
-        screen_name == _game_details_string_scoreboard_player_select ||
-        screen_name == _string_id_scoreboard_player_select_splitscreen ||
-        screen_name == _string_id_matchmaking_searching ||
-        screen_name == _string_id_matchmaking_match_found ||
-        screen_name == _string_id_sandbox_budget_screen ||
-        screen_name == _string_id_sandbox_budget_screen_splitscreen ||
-        screen_name == _string_id_sandbox_objects_menu ||
-        screen_name == _string_id_sandbox_objects_menu_splitscreen ||
-        screen_name == _string_id_sandbox_object_properties_panel ||
-        screen_name == _string_id_sandbox_object_properties_panel_splitscreen ||
-        screen_name == _string_id_observer_camera_list_screen ||
-        screen_name == _string_id_observer_camera_list_splitscreen ||
-        screen_name == _string_id_saved_film_control_pad ||
-        screen_name == _string_id_saved_film_take_screenshot ||
-        screen_name == _string_id_saved_film_snippet ||
-        screen_name == _string_id_terminal_screen)
+    if (screen_name == _string_id_gui__error_ok ||
+        screen_name == _string_id_gui__main_menu ||
+        screen_name == _string_id_gui__start_menu ||
+        screen_name == _string_id_gui__start_menu_game_campaign ||
+        screen_name == _string_id_gui__start_menu_game_multiplayer ||
+        screen_name == _string_id_gui__start_menu_game_editor ||
+        screen_name == _string_id_gui__start_menu_game_saved_film ||
+        screen_name == _string_id_gui__start_menu_hq ||
+        screen_name == _string_id_gui__start_menu_hq_service_record ||
+        screen_name == _string_id_gui__start_menu_hq_service_record_file_share ||
+        screen_name == _string_id_gui__start_menu_hq_service_record_file_share_bungie ||
+        screen_name == _string_id_gui__start_menu_hq_service_record_file_share_choose_category ||
+        screen_name == _string_id_gui__start_menu_hq_service_record_file_share_choose_item ||
+        screen_name == _string_id_gui__start_menu_hq_service_record_file_share_item_selected ||
+        screen_name == _string_id_gui__start_menu_hq_screenshots ||
+        screen_name == _string_id_gui__start_menu_hq_screenshots_item_options ||
+        screen_name == _string_id_gui__start_menu_hq_transfers ||
+        screen_name == _string_id_gui__start_menu_hq_transfers_item_selected ||
+        screen_name == _string_id_gui__start_menu_settings ||
+        screen_name == _string_id_gui__start_menu_settings_controls ||
+        screen_name == _string_id_gui__start_menu_settings_controls_button ||
+        screen_name == _string_id_gui__start_menu_settings_controls_thumbstick ||
+        screen_name == _string_id_gui__start_menu_settings_appearance ||
+        screen_name == _string_id_gui__start_menu_settings_appearance_model ||
+        screen_name == _string_id_gui__start_menu_settings_appearance_emblem ||
+        screen_name == _string_id_gui__start_menu_settings_appearance_colors ||
+        screen_name == _string_id_gui__start_menu_settings_voice ||
+        screen_name == _string_id_gui__start_menu_settings_camera ||
+        screen_name == _string_id_gui__start_menu_settings_display ||
+        screen_name == _string_id_gui__start_menu_settings_film_autosave ||
+        screen_name == _string_id_gui__screenshots_viewer ||
+        screen_name == _string_id_gui__screenshots_file_share_previewer ||
+        screen_name == _string_id_gui__gui_alert_nonblocking ||
+        screen_name == _string_id_gui__gui_alert_toast ||
+        screen_name == _string_id_gui__gui_alert_ingame_full ||
+        screen_name == _string_id_gui__gui_alert_ingame_split ||
+        screen_name == _string_id_gui__gui_dialog_two_items ||
+        screen_name == _string_id_gui__gui_dialog_four_items ||
+        screen_name == _string_id_gui__in_progress ||
+        screen_name == _string_id_gui__in_progress_mini ||
+        screen_name == _string_id_gui__in_progress_mini_me ||
+        screen_name == _string_id_gui__spartan_milestone_dialog ||
+        screen_name == _string_id_gui__spartan_rank_dialog ||
+        screen_name == _string_id_gui__campaign_settings ||
+        screen_name == _string_id_gui__campaign_select_difficulty ||
+        screen_name == _string_id_gui__campaign_select_level ||
+        screen_name == _string_id_gui__pregame_lobby_campaign ||
+        screen_name == _string_id_gui__pregame_lobby_matchmaking ||
+        screen_name == _string_id_gui__pregame_lobby_multiplayer ||
+        screen_name == _string_id_gui__pregame_lobby_mapeditor ||
+        screen_name == _string_id_gui__pregame_lobby_theater ||
+        screen_name == _string_id_gui__pregame_switch_lobby ||
+        screen_name == _string_id_gui__pregame_selection ||
+        screen_name == _string_id_gui__pregame_advanced_options_matchmaking ||
+        screen_name == _string_id_gui__postgame_lobby ||
+        screen_name == _string_id_gui__player_select ||
+        screen_name == _string_id_gui__game_browser ||
+        screen_name == _string_id_gui__boot_betrayer ||
+        screen_name == _string_id_gui__boot_betrayer_splitscreen ||
+        screen_name == _string_id_gui__maximum_party_size ||
+        screen_name == _string_id_gui__game_details ||
+        screen_name == _string_id_gui__game_options ||
+        screen_name == _string_id_gui__alpha_legal ||
+        screen_name == _string_id_gui__alpha_motd ||
+        screen_name == _string_id_gui__alpha_locked_down ||
+        screen_name == _string_id_gui__forge_legal ||
+        screen_name == _string_id_gui__carnage_report ||
+        screen_name == _string_id_gui__carnage_report_player_details ||
+        screen_name == _string_id_gui__scoreboard ||
+        screen_name == _string_id_gui__scoreboard_half ||
+        screen_name == _string_id_gui__scoreboard_player_select ||
+        screen_name == _string_id_gui__scoreboard_player_select_splitscreen ||
+        screen_name == _string_id_gui__matchmaking_searching ||
+        screen_name == _string_id_gui__matchmaking_match_found ||
+        screen_name == _string_id_gui__sandbox_budget_screen ||
+        screen_name == _string_id_gui__sandbox_budget_screen_splitscreen ||
+        screen_name == _string_id_gui__sandbox_objects_menu ||
+        screen_name == _string_id_gui__sandbox_objects_menu_splitscreen ||
+        screen_name == _string_id_gui__sandbox_object_properties_panel ||
+        screen_name == _string_id_gui__sandbox_object_properties_panel_splitscreen ||
+        screen_name == _string_id_gui__observer_camera_list_screen ||
+        screen_name == _string_id_gui__observer_camera_list_splitscreen ||
+        screen_name == _string_id_gui__saved_film_control_pad ||
+        screen_name == _string_id_gui__saved_film_take_screenshot ||
+        screen_name == _string_id_gui__saved_film_snippet ||
+        screen_name == _string_id_gui__terminal_screen)
         result = true;
     return result;
 }
@@ -1234,14 +1234,14 @@ void c_window_manager::insert_screen_after_named_screen(e_window_index window_in
 {
     c_window_manager *screen_stacks = &g_window_manager;
     bool inserted = false;
-    if (screen_name == _string_id_bottom_most) {
+    if (screen_name == _string_id_gui__bottom_most) {
         for (long screen_index = screenCount(screen_stacks, window_index); screen_index > 0; screen_index--)
             screen_stacks->m_channels[window_index][screen_index] = screen_stacks->m_channels[window_index][screen_index - 1];
         screen_stacks->m_channels[window_index][0] = screen;
         __lwsync();
         _InterlockedExchangeAdd(&screen_stacks->m_current_channel_count[window_index].value, 1);
         inserted = true;
-    } else if (screen_name != _string_id_top_most) {
+    } else if (screen_name != _string_id_gui__top_most) {
         for (long screen_index = 0; screen_index < screenCount(screen_stacks, window_index); screen_index++) {
             c_gui_screen_widget *current_screen = screen_stacks->m_channels[window_index][screen_index];
             if (current_screen->m_name == screen_name && !current_screen->transitioning_out()) {
@@ -1490,198 +1490,198 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
     c_gui_screen_widget *screen = 0;
     if (c_window_manager::locate_screen_definition_tag_by_name(screen_name) != NONE)
     {
-        if (screen_name == _string_id_error_ok)
+        if (screen_name == _string_id_gui__error_ok)
             screen = UI_MALLOC_NEW c_error_dialog_ok_screen_widget(screen_name);
-        else if (screen_name == _main_menu_string_main_menu)
+        else if (screen_name == _string_id_gui__main_menu)
             screen = UI_MALLOC_NEW c_main_menu_screen_widget(screen_name);
-        else if (screen_name == _start_menu_string_start_menu)
+        else if (screen_name == _string_id_gui__start_menu)
             screen = UI_MALLOC_NEW c_start_menu_screen_widget(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_game_campaign)
+        else if (screen_name == _string_id_gui__start_menu_game_campaign)
             screen = UI_MALLOC_NEW c_start_menu_game_campaign(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_game_multiplayer)
+        else if (screen_name == _string_id_gui__start_menu_game_multiplayer)
             screen = UI_MALLOC_NEW c_start_menu_game_multiplayer(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_game_editor)
+        else if (screen_name == _string_id_gui__start_menu_game_editor)
             screen = UI_MALLOC_NEW c_start_menu_game_editor(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_game_saved_film)
+        else if (screen_name == _string_id_gui__start_menu_game_saved_film)
             screen = UI_MALLOC_NEW c_start_menu_game_saved_film(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_hq)
+        else if (screen_name == _string_id_gui__start_menu_hq)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_hq_service_record)
+        else if (screen_name == _string_id_gui__start_menu_hq_service_record)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_pane(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_hq_service_record_file_share)
+        else if (screen_name == _string_id_gui__start_menu_hq_service_record_file_share)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_hq_service_record_file_share_bungie)
+        else if (screen_name == _string_id_gui__start_menu_hq_service_record_file_share_bungie)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share(screen_name);
-        else if (screen_name == _string_id_start_menu_hq_service_record_file_share_choose_category)
+        else if (screen_name == _string_id_gui__start_menu_hq_service_record_file_share_choose_category)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share_choose_category(screen_name);
-        else if (screen_name == _string_id_start_menu_hq_service_record_file_share_choose_item)
+        else if (screen_name == _string_id_gui__start_menu_hq_service_record_file_share_choose_item)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share_choose_item(screen_name);
-        else if (screen_name == _string_id_start_menu_hq_service_record_file_share_item_selected)
+        else if (screen_name == _string_id_gui__start_menu_hq_service_record_file_share_item_selected)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share_item_selected(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_hq_screenshots)
+        else if (screen_name == _string_id_gui__start_menu_hq_screenshots)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_screenshots(screen_name);
-        else if (screen_name == _string_id_start_menu_hq_screenshots_item_options)
+        else if (screen_name == _string_id_gui__start_menu_hq_screenshots_item_options)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_screenshots_options(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_hq_transfers)
+        else if (screen_name == _string_id_gui__start_menu_hq_transfers)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_transfers(screen_name);
-        else if (screen_name == _string_id_start_menu_hq_transfers_item_selected)
+        else if (screen_name == _string_id_gui__start_menu_hq_transfers_item_selected)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_transfers_item_selected(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings)
+        else if (screen_name == _string_id_gui__start_menu_settings)
             screen = UI_MALLOC_NEW c_start_menu_settings(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_controls)
+        else if (screen_name == _string_id_gui__start_menu_settings_controls)
             screen = UI_MALLOC_NEW c_start_menu_settings_controls(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_controls_button)
+        else if (screen_name == _string_id_gui__start_menu_settings_controls_button)
             screen = UI_MALLOC_NEW c_start_menu_settings_controls_button(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_controls_thumbstick)
+        else if (screen_name == _string_id_gui__start_menu_settings_controls_thumbstick)
             screen = UI_MALLOC_NEW c_start_menu_settings_controls_thumbstick(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_appearance)
+        else if (screen_name == _string_id_gui__start_menu_settings_appearance)
             screen = UI_MALLOC_NEW c_start_menu_settings_appearance(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_appearance_model)
+        else if (screen_name == _string_id_gui__start_menu_settings_appearance_model)
             screen = UI_MALLOC_NEW c_start_menu_settings_appearance_model(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_appearance_emblem)
+        else if (screen_name == _string_id_gui__start_menu_settings_appearance_emblem)
             screen = UI_MALLOC_NEW c_start_menu_settings_appearance_emblem(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_appearance_colors)
+        else if (screen_name == _string_id_gui__start_menu_settings_appearance_colors)
             screen = UI_MALLOC_NEW c_start_menu_settings_appearance_colors(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_voice)
+        else if (screen_name == _string_id_gui__start_menu_settings_voice)
             screen = UI_MALLOC_NEW c_start_menu_settings_voice(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_camera)
+        else if (screen_name == _string_id_gui__start_menu_settings_camera)
             screen = UI_MALLOC_NEW c_start_menu_settings_camera(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_display)
+        else if (screen_name == _string_id_gui__start_menu_settings_display)
             screen = UI_MALLOC_NEW c_start_menu_settings_display(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_settings_film_autosave)
+        else if (screen_name == _string_id_gui__start_menu_settings_film_autosave)
             screen = UI_MALLOC_NEW c_start_menu_settings_film_autosave(screen_name);
-        else if (screen_name == _string_id_screenshots_viewer)
+        else if (screen_name == _string_id_gui__screenshots_viewer)
             screen = UI_MALLOC_NEW c_screenshots_viewer_screen_widget(screen_name);
-        else if (screen_name == _string_id_screenshots_file_share_previewer)
+        else if (screen_name == _string_id_gui__screenshots_file_share_previewer)
             screen = UI_MALLOC_NEW c_screenshots_file_share_previewer_screen_widget(screen_name);
-        else if (screen_name == _string_id_gui_alert_nonblocking)
+        else if (screen_name == _string_id_gui__gui_alert_nonblocking)
             screen = UI_MALLOC_NEW c_gui_alert_screen_widget(screen_name);
-        else if (screen_name == _string_id_gui_alert_toast)
+        else if (screen_name == _string_id_gui__gui_alert_toast)
             screen = UI_MALLOC_NEW c_gui_alert_screen_widget(screen_name);
-        else if (screen_name == _string_id_gui_alert_ingame_full)
+        else if (screen_name == _string_id_gui__gui_alert_ingame_full)
             screen = UI_MALLOC_NEW c_gui_alert_screen_widget(screen_name);
-        else if (screen_name == _string_id_gui_alert_ingame_split)
+        else if (screen_name == _string_id_gui__gui_alert_ingame_split)
             screen = UI_MALLOC_NEW c_gui_alert_screen_widget(screen_name);
-        else if (screen_name == _string_id_gui_dialog_two_items)
+        else if (screen_name == _string_id_gui__gui_dialog_two_items)
             screen = UI_MALLOC_NEW c_gui_dialog_screen_widget(screen_name);
-        else if (screen_name == _string_id_gui_dialog_four_items)
+        else if (screen_name == _string_id_gui__gui_dialog_four_items)
             screen = UI_MALLOC_NEW c_gui_dialog_screen_widget(screen_name);
-        else if (screen_name == _string_id_in_progress)
+        else if (screen_name == _string_id_gui__in_progress)
             screen = UI_MALLOC_NEW c_gui_screen_in_progress(screen_name);
-        else if (screen_name == _string_id_in_progress_mini)
+        else if (screen_name == _string_id_gui__in_progress_mini)
             screen = UI_MALLOC_NEW c_gui_screen_in_progress(screen_name);
-        else if (screen_name == _string_id_in_progress_mini_me)
+        else if (screen_name == _string_id_gui__in_progress_mini_me)
             screen = UI_MALLOC_NEW c_gui_screen_in_progress(screen_name);
-        else if (screen_name == _string_id_spartan_milestone_dialog)
+        else if (screen_name == _string_id_gui__spartan_milestone_dialog)
             screen = UI_MALLOC_NEW c_gui_spartan_milestone(screen_name);
-        else if (screen_name == _string_id_spartan_rank_dialog)
+        else if (screen_name == _string_id_gui__spartan_rank_dialog)
             screen = UI_MALLOC_NEW c_gui_spartan_rank(screen_name);
-        else if (screen_name == _player_select_string_campaign_settings)
+        else if (screen_name == _string_id_gui__campaign_settings)
             screen = UI_MALLOC_NEW c_gui_screen_campaign_settings(screen_name);
-        else if (screen_name == _string_id_campaign_select_difficulty)
+        else if (screen_name == _string_id_gui__campaign_select_difficulty)
             screen = UI_MALLOC_NEW c_gui_screen_campaign_select_difficulty(screen_name);
-        else if (screen_name == _string_id_campaign_select_level)
+        else if (screen_name == _string_id_gui__campaign_select_level)
             screen = UI_MALLOC_NEW c_gui_screen_campaign_select_level(screen_name);
-        else if (screen_name == _string_id_pregame_lobby_campaign)
+        else if (screen_name == _string_id_gui__pregame_lobby_campaign)
             screen = UI_MALLOC_NEW c_gui_screen_pregame_lobby_campaign(screen_name);
-        else if (screen_name == _string_id_pregame_lobby_matchmaking)
+        else if (screen_name == _string_id_gui__pregame_lobby_matchmaking)
             screen = UI_MALLOC_NEW c_gui_screen_pregame_lobby_matchmaking(screen_name);
-        else if (screen_name == _string_id_pregame_lobby_multiplayer)
+        else if (screen_name == _string_id_gui__pregame_lobby_multiplayer)
             screen = UI_MALLOC_NEW c_gui_screen_pregame_lobby_multiplayer(screen_name);
-        else if (screen_name == _string_id_pregame_lobby_mapeditor)
+        else if (screen_name == _string_id_gui__pregame_lobby_mapeditor)
             screen = UI_MALLOC_NEW c_gui_screen_pregame_lobby_mapeditor(screen_name);
-        else if (screen_name == _string_id_pregame_lobby_theater)
+        else if (screen_name == _string_id_gui__pregame_lobby_theater)
             screen = UI_MALLOC_NEW c_gui_screen_pregame_lobby_theater(screen_name);
-        else if (screen_name == _string_id_pregame_switch_lobby)
+        else if (screen_name == _string_id_gui__pregame_switch_lobby)
             screen = UI_MALLOC_NEW c_gui_screen_pregame_switch_lobby(screen_name);
-        else if (screen_name == _string_id_pregame_selection)
+        else if (screen_name == _string_id_gui__pregame_selection)
             {
                 c_gui_screen_pregame_selection *object = WM_ALLOCATE(c_gui_screen_pregame_selection);
                 screen = object ? new (object) c_gui_screen_pregame_selection(screen_name) : 0;
             }
-        else if (screen_name == _string_id_pregame_advanced_options_matchmaking)
+        else if (screen_name == _string_id_gui__pregame_advanced_options_matchmaking)
             screen = UI_MALLOC_NEW c_gui_screen_matchmaking_advanced_options(screen_name);
-        else if (screen_name == _string_id_postgame_lobby)
+        else if (screen_name == _string_id_gui__postgame_lobby)
             screen = UI_MALLOC_NEW c_gui_screen_postgame_lobby(screen_name);
-        else if (screen_name == _player_select_string_player_select)
+        else if (screen_name == _string_id_gui__player_select)
             {
                 c_gui_player_select_screen_widget *object = WM_ALLOCATE(c_gui_player_select_screen_widget);
                 screen = object ? new (object) c_gui_player_select_screen_widget(screen_name) : 0;
             }
-        else if (screen_name == _string_id_game_browser)
+        else if (screen_name == _string_id_gui__game_browser)
             screen = UI_MALLOC_NEW c_gui_game_browser(screen_name);
-        else if (screen_name == _string_id_boot_betrayer)
+        else if (screen_name == _string_id_gui__boot_betrayer)
             {
                 c_gui_screen_boot_betrayer *object = WM_ALLOCATE(c_gui_screen_boot_betrayer);
                 screen = object ? gui_screen_boot_betrayer_construct(object, screen_name) : 0;
             }
-        else if (screen_name == _string_id_boot_betrayer_splitscreen)
+        else if (screen_name == _string_id_gui__boot_betrayer_splitscreen)
             {
                 c_gui_screen_boot_betrayer *object = WM_ALLOCATE(c_gui_screen_boot_betrayer);
                 screen = object ? gui_screen_boot_betrayer_construct(object, screen_name) : 0;
             }
-        else if (screen_name == _string_id_maximum_party_size)
+        else if (screen_name == _string_id_gui__maximum_party_size)
             screen = UI_MALLOC_NEW c_gui_screen_maximum_party_size(screen_name);
-        else if (screen_name == _string_id_game_details)
+        else if (screen_name == _string_id_gui__game_details)
             screen = UI_MALLOC_NEW c_gui_game_details(screen_name);
-        else if (screen_name == _string_id_game_options)
+        else if (screen_name == _string_id_gui__game_options)
             screen = UI_MALLOC_NEW c_gui_screen_game_options(screen_name);
-        else if (screen_name == _main_menu_string_alpha_legal)
+        else if (screen_name == _string_id_gui__alpha_legal)
             screen = UI_MALLOC_NEW c_gui_screen_alpha_legal(screen_name);
-        else if (screen_name == _string_id_alpha_motd)
+        else if (screen_name == _string_id_gui__alpha_motd)
             screen = UI_MALLOC_NEW c_gui_screen_alpha_motd(screen_name);
-        else if (screen_name == _start_menu_string_alpha_locked_down)
+        else if (screen_name == _string_id_gui__alpha_locked_down)
             screen = UI_MALLOC_NEW c_gui_screen_alpha_locked_down(screen_name);
-        else if (screen_name == _string_id_forge_legal)
+        else if (screen_name == _string_id_gui__forge_legal)
             screen = UI_MALLOC_NEW c_gui_screen_forge_legal(screen_name);
-        else if (screen_name == _string_id_carnage_report)
+        else if (screen_name == _string_id_gui__carnage_report)
             screen = UI_MALLOC_NEW c_gui_screen_carnage_report(screen_name);
-        else if (screen_name == _player_select_string_carnage_report_player_details)
+        else if (screen_name == _string_id_gui__carnage_report_player_details)
             {
                 c_gui_player_select_screen_widget *object = WM_ALLOCATE(c_gui_player_select_screen_widget);
                 screen = object ? new (object) c_gui_player_select_screen_widget(screen_name) : 0;
             }
-        else if (screen_name == _player_select_string_scoreboard)
+        else if (screen_name == _string_id_gui__scoreboard)
             screen = UI_MALLOC_NEW c_gui_screen_scoreboard(screen_name);
-        else if (screen_name == _string_id_scoreboard_half)
+        else if (screen_name == _string_id_gui__scoreboard_half)
             screen = UI_MALLOC_NEW c_gui_screen_scoreboard(screen_name);
-        else if (screen_name == _game_details_string_scoreboard_player_select)
+        else if (screen_name == _string_id_gui__scoreboard_player_select)
             {
                 c_gui_player_select_screen_widget *object = WM_ALLOCATE(c_gui_player_select_screen_widget);
                 screen = object ? new (object) c_gui_player_select_screen_widget(screen_name) : 0;
             }
-        else if (screen_name == _string_id_scoreboard_player_select_splitscreen)
+        else if (screen_name == _string_id_gui__scoreboard_player_select_splitscreen)
             {
                 c_gui_player_select_screen_widget *object = WM_ALLOCATE(c_gui_player_select_screen_widget);
                 screen = object ? new (object) c_gui_player_select_screen_widget(screen_name) : 0;
             }
-        else if (screen_name == _string_id_matchmaking_searching)
+        else if (screen_name == _string_id_gui__matchmaking_searching)
             screen = UI_MALLOC_NEW c_gui_screen_matchmaking_searching(screen_name);
-        else if (screen_name == _string_id_matchmaking_match_found)
+        else if (screen_name == _string_id_gui__matchmaking_match_found)
             screen = UI_MALLOC_NEW c_gui_screen_matchmaking_match_found(screen_name);
-        else if (screen_name == _string_id_sandbox_budget_screen)
+        else if (screen_name == _string_id_gui__sandbox_budget_screen)
             screen = UI_MALLOC_NEW c_sandbox_budget_summary_screen_widget(screen_name);
-        else if (screen_name == _string_id_sandbox_budget_screen_splitscreen)
+        else if (screen_name == _string_id_gui__sandbox_budget_screen_splitscreen)
             screen = UI_MALLOC_NEW c_sandbox_budget_summary_screen_widget(screen_name);
-        else if (screen_name == _string_id_sandbox_objects_menu)
+        else if (screen_name == _string_id_gui__sandbox_objects_menu)
             screen = UI_MALLOC_NEW c_sandbox_object_menu_screen_widget(screen_name);
-        else if (screen_name == _string_id_sandbox_objects_menu_splitscreen)
+        else if (screen_name == _string_id_gui__sandbox_objects_menu_splitscreen)
             screen = UI_MALLOC_NEW c_sandbox_object_menu_screen_widget(screen_name);
-        else if (screen_name == _string_id_sandbox_object_properties_panel)
+        else if (screen_name == _string_id_gui__sandbox_object_properties_panel)
             screen = UI_MALLOC_NEW c_sandbox_object_properties_screen_widget(screen_name);
-        else if (screen_name == _string_id_sandbox_object_properties_panel_splitscreen)
+        else if (screen_name == _string_id_gui__sandbox_object_properties_panel_splitscreen)
             screen = UI_MALLOC_NEW c_sandbox_object_properties_screen_widget(screen_name);
-        else if (screen_name == _string_id_observer_camera_list_screen)
+        else if (screen_name == _string_id_gui__observer_camera_list_screen)
             screen = UI_MALLOC_NEW c_observer_camera_list_screen(screen_name);
-        else if (screen_name == _string_id_observer_camera_list_splitscreen)
+        else if (screen_name == _string_id_gui__observer_camera_list_splitscreen)
             screen = UI_MALLOC_NEW c_observer_camera_list_screen(screen_name);
-        else if (screen_name == _string_id_saved_film_control_pad)
+        else if (screen_name == _string_id_gui__saved_film_control_pad)
             screen = UI_MALLOC_NEW c_saved_film_control_pad(screen_name);
-        else if (screen_name == _string_id_saved_film_take_screenshot)
+        else if (screen_name == _string_id_gui__saved_film_take_screenshot)
             screen = UI_MALLOC_NEW c_saved_film_take_screenshot(screen_name);
-        else if (screen_name == _string_id_saved_film_snippet)
+        else if (screen_name == _string_id_gui__saved_film_snippet)
             screen = UI_MALLOC_NEW c_saved_film_snippet_screen(screen_name);
-        else if (screen_name == _string_id_terminal_screen)
+        else if (screen_name == _string_id_gui__terminal_screen)
             screen = UI_MALLOC_NEW c_gui_screen_terminal(screen_name);
     }
     return screen;
@@ -1718,12 +1718,12 @@ int gui_widget_depth_sort_proc(const void *first_entry, const void *second_entry
 extern "C" bool window_manager_controller_input_should_be_suppressed(c_window_manager *window_manager, e_controller_index controller_index)
 {
     c_gui_screen_widget *responding_screen = window_manager->get_responding_screen(controller_index, 0);
-    c_gui_screen_widget *start_menu = window_manager->get_screen_by_name(_console_window, _start_menu_string_start_menu);
+    c_gui_screen_widget *start_menu = window_manager->get_screen_by_name(_console_window, _string_id_gui__start_menu);
     c_window_manager *screen_stacks = window_manager;
     bool result = true; result = result && screen_stacks->m_fade_out_and_quit_campaign != 0;
     if (responding_screen &&
-        (responding_screen->m_name == _player_select_string_scoreboard ||
-         responding_screen->m_name == _string_id_scoreboard_half))
+        (responding_screen->m_name == _string_id_gui__scoreboard ||
+         responding_screen->m_name == _string_id_gui__scoreboard_half))
     {
         result = result || start_menu != 0;
     }
@@ -1758,7 +1758,7 @@ static __forceinline bool window_manager_player_slot_in_state(short user_index, 
 static __forceinline bool window_manager_screen_accepts_any_controller(long screen_name)
 {
     bool result;
-    if (screen_name == _string_id_error_ok || (screen_name > _start_menu_string_start_menu_settings_display && screen_name <= _string_id_gui_dialog_four_items))
+    if (screen_name == _string_id_gui__error_ok || (screen_name > _string_id_gui__start_menu_settings_display && screen_name <= _string_id_gui__gui_dialog_four_items))
         result = true;
     else
         result = false;
@@ -1790,7 +1790,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     respond |= screen && screen->get_driving_controller() == k_any_controller
         && window_manager_screen_accepts_any_controller(screen->m_name);
     respond |= user_interface_networking_globals.active_alert != -1 || user_interface_networking_globals.active_dialog != -1;
-    respond |= screen && screen->m_name == _main_menu_string_main_menu && (event->type == 1 || event->type == 3);
+    respond |= screen && screen->m_name == _string_id_gui__main_menu && (event->type == 1 || event->type == 3);
     if (respond && !window_manager_bink_blocks_rendering())
     {
         void *storage = user_interface_malloc_tracked(sizeof(c_controller_input_message), 0, 0);

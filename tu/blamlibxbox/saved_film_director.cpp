@@ -45,8 +45,8 @@ void c_saved_film_director::update(float elapsed_time)
     if (controller != -1 && !camera_input_inhibited((e_controller_index)controller))
     {
         s_game_input_state *input = &input_abstraction_globals.input_state[controller];
-        bool menu_open = g_window_manager.get_screen_by_name(_console_window, _string_id_saved_film_control_pad) != 0
-            || g_window_manager.get_screen_by_name(_console_window, _string_id_saved_film_snippet) != 0;
+        bool menu_open = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__saved_film_control_pad) != 0
+            || g_window_manager.get_screen_by_name(_console_window, _string_id_gui__saved_film_snippet) != 0;
         if (game_is_authoritative_playback())
         {
             float amount = input->abstract_gamepad_buttons[1].down_amount();
@@ -85,23 +85,23 @@ void c_saved_film_director::update(float elapsed_time)
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_screen_message), 0, 0);
                 if (memory)
                 {
-                    c_load_screen_message *message = new (memory) c_load_screen_message(_string_id_saved_film_control_pad, k_any_controller, _console_window, _string_id_top_most);
+                    c_load_screen_message *message = new (memory) c_load_screen_message(_string_id_gui__saved_film_control_pad, k_any_controller, _console_window, _string_id_gui__top_most);
                     if (message)
                     {
                         long mode = saved_film_manager_get_snippet_state();
                         long item;
                         if (mode == 5 || mode == 6)
-                            item = _string_id_end_preview;
+                            item = _string_id_gui__end_preview;
                         else if (mode == 3 || mode == 1)
-                            item = _string_id_stop_recording;
+                            item = _string_id_gui__stop_recording;
                         else if (film_finished)
-                            item = _string_id_eject;
+                            item = _string_id_gui__eject;
                         else if (!(saved_film_manager_globals.playback_game_speed <= 0.0f))
-                            item = _string_id_pause_film;
+                            item = _string_id_gui__pause_film;
                         else
-                            item = _string_id_play_film;
+                            item = _string_id_gui__play_film;
                         user_interface_play_sound(_ui_sound_dialog, -1);
-                        message->set_focus_on_load_by_name(_string_id_button_list, _string_id_item, item);
+                        message->set_focus_on_load_by_name(_string_id_gui__button_list, _string_id_gui__item, item);
                         user_interface_messaging_post(message);
                         menu_open = true;
                     }

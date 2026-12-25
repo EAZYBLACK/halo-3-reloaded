@@ -63,17 +63,17 @@ struct s_data_array;
 
 long c_gui_screen_pregame_lobby_campaign::get_options_button_name(bool is_leader)
 {
-    return is_leader ? _pregame_lobby_campaign_string_options_leader_campaign : _pregame_lobby_campaign_string_options_member_campaign;
+    return is_leader ? _string_id_gui__options_leader_campaign : _string_id_gui__options_member_campaign;
 }
 
 long c_gui_screen_pregame_lobby_campaign::get_lobby_header()
 {
-    return _pregame_lobby_campaign_string_header_campaign;
+    return _string_id_gui__header_campaign;
 }
 
 long c_gui_screen_pregame_lobby_campaign::get_lobby_title()
 {
-    return _pregame_lobby_campaign_string_title_campaign;
+    return _string_id_gui__title_campaign;
 }
 
 // @address 0x1c3400 ?get_gui_game_mode@c_gui_screen_pregame_lobby_campaign@@UAAJXZ
@@ -90,9 +90,9 @@ void c_gui_screen_pregame_lobby_campaign::initialize()
 {
     c_gui_screen_pregame_lobby::initialize();
 #if !defined(_XBOX) || defined(__clang__)
-    set_initial_focus_by_name(_pregame_lobby_campaign_string_lobby_list, _pregame_lobby_string_name, _pregame_lobby_string_start_game);
+    set_initial_focus_by_name(_string_id_gui__lobby_list, _string_id_global__name, _string_id_gui__start_game);
 #else
-    set_initial_focus(_pregame_lobby_campaign_string_lobby_list, 4);
+    set_initial_focus(_string_id_gui__lobby_list, 4);
 #endif
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-campaign-level", this, parse_xml_lobby_campaign_level));
@@ -137,9 +137,9 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
     const unsigned long k_player_on_alternate_title_flag = 0x80000000; // TU2: high bit of client +0x54
 
     c_gui_text_widget *start_text =
-        (c_gui_text_widget *)get_child_widget(_gui_text, _pregame_lobby_string_lobby_status);
+        (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_gui__lobby_status);
     c_gui_widget *start_item = gui_screen_widget_find_list_item((c_gui_widget *)this,
-        _pregame_lobby_string_lobby_list, _pregame_lobby_string_name, _pregame_lobby_string_start_game);
+        _string_id_gui__lobby_list, _string_id_global__name, _string_id_gui__start_game);
     unsigned long blocking_players = 0;
     bool start_status_is_seven =
         ::user_interface_get_session_game_start_status(0, &blocking_players) == (e_session_game_start_status)7;
@@ -161,11 +161,11 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
         }
         long leader_player_index = user_interface_squad_get_leader_player_index();
         bool players_on_alternate_title =
-            label == _pregame_lobby_string_error_map_load_failure && blocking_players == alternate_title_players;
+            label == _string_id_game_start__error_map_load_failure && blocking_players == alternate_title_players;
         // PPC slw gives 0 for out-of-range shifts (e.g. no leader, -1); keep that on PC.
         unsigned long leader_mask = (unsigned long)leader_player_index < 32 ? 1UL << leader_player_index : 0;
         bool leader_on_alternate_title =
-            label == _pregame_lobby_string_error_no_map_selected && (leader_mask & alternate_title_players) != 0;
+            label == _string_id_game_start__error_no_map_selected && (leader_mask & alternate_title_players) != 0;
         if (players_on_alternate_title || leader_on_alternate_title)
             start_text->set_text(gui_screen_pregame_lobby_campaign_mythic_players_text());
         else
@@ -238,14 +238,14 @@ bool c_gui_screen_pregame_lobby_campaign::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _pregame_lobby_campaign_string_lobby_list)
+    if (list_name == _string_id_gui__lobby_list)
     {
         long action = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_campaign_string_target, &action))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_gui__target, &action))
         {
             switch (action)
             {
-            case _pregame_lobby_campaign_string_level:
+            case _string_id_global__level:
             {
                 e_campaign_id campaign_id = _campaign_id_pre_game_fallback;
                 e_map_id map_id = _map_id_pre_game_fallback;
@@ -264,7 +264,7 @@ bool c_gui_screen_pregame_lobby_campaign::handle_list_item_chosen(
                 handled = true;
                 break;
             }
-            case _pregame_lobby_campaign_string_difficulty:
+            case _string_id_global__difficulty:
             {
                 c_load_campaign_select_difficulty_screen_message *load = (c_load_campaign_select_difficulty_screen_message *)user_interface_malloc_tracked(
                     sizeof(c_load_campaign_select_difficulty_screen_message), 0, 0);
@@ -314,7 +314,7 @@ long c_gui_screen_pregame_lobby_campaign::get_start_button_name()
     {
         resume = true;
     }
-    return resume ? _pregame_lobby_campaign_string_start_campaign_resume : _pregame_lobby_campaign_string_start_campaign_new;
+    return resume ? _string_id_gui__start_campaign_resume : _string_id_gui__start_campaign_new;
 }
 
 static __forceinline unsigned long gui_screen_pregame_lobby_campaign_milliseconds()
@@ -337,7 +337,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame)
     {
         c_gui_bitmap_widget *difficulty =
-            static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap, _pregame_lobby_campaign_string_difficulty_image));
+            static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap, _string_id_gui__difficulty_image));
         if (difficulty)
             difficulty->set_sprite_frame(user_interface_game_settings_get_campaign_difficulty());
         long player_count = user_interface_squad_get_player_count();
@@ -401,8 +401,8 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
             if (memory)
             {
                 c_load_in_progress_screen_message *message = new (memory) c_load_in_progress_screen_message(
-                    loading_controller, get_render_window(), _pregame_lobby_campaign_string_pregame_selection_enumeration_in_progress_title,
-                    _pregame_lobby_campaign_string_pregame_selection_enumeration_in_progress_message);
+                    loading_controller, get_render_window(), _string_id_gui__pregame_selection_enumeration_in_progress_title,
+                    _string_id_gui__pregame_selection_enumeration_in_progress_message);
                 if (message)
                 {
                     message->m_parent_screen_index = m_screen_index;
@@ -416,7 +416,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
     }
     else if (was_loading)
     {
-        c_gui_screen_widget *screen = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _pregame_lobby_campaign_string_in_progress));
+        c_gui_screen_widget *screen = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _string_id_gui__in_progress));
         if (screen && !screen->transitioning_out() && gui_screen_pregame_lobby_campaign_milliseconds() - m_progress_dialog_start_time_milliseconds >= 3000)
         {
             screen->transition_out_with_transition_type(0, _screen_transition_type_normal);

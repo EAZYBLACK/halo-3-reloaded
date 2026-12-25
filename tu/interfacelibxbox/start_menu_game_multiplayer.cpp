@@ -129,7 +129,7 @@ void c_start_menu_game_multiplayer::initialize_datasource()
         item_slot = view->m_datasource;
         do
         {
-            if ((*item_slot)->get_name() == _start_menu_string_sidebar_items)
+            if ((*item_slot)->get_name() == _string_id_gui__sidebar_items)
             {
                 item = view->m_datasource[index];
                 if (item)
@@ -137,23 +137,23 @@ void c_start_menu_game_multiplayer::initialize_datasource()
                     item->clear_disabled_elements();
                     controller = (int)this->get_any_responding_controller();
                     if (!is_change_teams_allowed((e_controller_index)controller)) {
-                        item->set_disabled_element(_start_menu_string_name, _start_menu_string_change_teams);
+                        item->set_disabled_element(_string_id_global__name, _string_id_global__change_teams);
                     }
                     if (network_life_cycle_squad_local_peer_is_leader() && !network_life_cycle_in_matchmaking()) {
                         local_player_count = ::user_interface_squad_get_local_player_count();
                         if (user_interface_squad_get_player_count() <= local_player_count) {
-                            item->set_disabled_element(_start_menu_string_name, _start_menu_string_leave_game);
+                            item->set_disabled_element(_string_id_global__name, _string_id_global__leave_game);
                         }
                     } else {
-                        item->set_disabled_element(_start_menu_string_name, _start_menu_string_select_network_mode);
-                        item->set_disabled_element(_start_menu_string_name, _start_menu_string_end_game);
+                        item->set_disabled_element(_string_id_global__name, _string_id_gui__select_network_mode);
+                        item->set_disabled_element(_string_id_global__name, _string_id_global__end_game);
                     }
-                    item->set_disabled_element(_start_menu_string_name, _start_menu_string_select_network_mode);
+                    item->set_disabled_element(_string_id_global__name, _string_id_gui__select_network_mode);
                     if (!network_life_cycle_squad_local_peer_is_leader()) {
-                        item->set_disabled_element(_start_menu_string_name, _start_menu_string_in_game_change_network_privacy);
+                        item->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
                     }
                     if (!((network_squad_session_get_session_class() == 2 && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) != 1))) {
-                        item->set_disabled_element(_start_menu_string_name, _start_menu_string_in_game_change_network_privacy);
+                        item->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
                     }
                     in_game = 0;
                     game_index = tls_game_engine_globals()->game_engine_index;
@@ -167,8 +167,8 @@ void c_start_menu_game_multiplayer::initialize_datasource()
                         in_game = 1;
                     }
                     if (!in_game) {
-                        item->set_disabled_element(_start_menu_string_name, _start_menu_string_save_map);
-                        item->set_disabled_element(_start_menu_string_name, _start_menu_string_save_map_as);
+                        item->set_disabled_element(_string_id_global__name, _string_id_gui__save_map);
+                        item->set_disabled_element(_string_id_global__name, _string_id_gui__save_map_as);
                     }
                 }
                 break;
@@ -202,13 +202,13 @@ void c_start_menu_game_multiplayer::update(unsigned long current_milliseconds)
     data = 0;
     for (long i = 0; i < m_datasource_count; i++)
     {
-        if (m_datasource[i]->get_name() == _string_id_teams)
+        if (m_datasource[i]->get_name() == _string_id_gui__teams)
         {
             data = m_datasource[i];
             break;
         }
     }
-    widget = this->get_child_widget(_gui_bitmap, _string_id_map_image);
+    widget = this->get_child_widget(_gui_bitmap, _string_id_gui__map_image);
     if (data)
     {
         const c_game_variant *variant = user_interface_game_settings_get_game_variant();
@@ -219,11 +219,11 @@ void c_start_menu_game_multiplayer::update(unsigned long current_milliseconds)
             mask = game_engine_get_available_teams();
             for (element = data->get_first_element_handle(); element != -1; element = data->get_next_element_handle(element))
             {
-                if (data->get_integer_value(element, _string_id_value, &b) && ((1 << b) & mask) == 0)
+                if (data->get_integer_value(element, _string_id_global__value, &b) && ((1 << b) & mask) == 0)
                 {
                     a = -1;
-                    if (data->get_string_id_value(element, _string_id_name, &a))
-                        data->set_disabled_element(_string_id_name, a);
+                    if (data->get_string_id_value(element, _string_id_global__name, &a))
+                        data->set_disabled_element(_string_id_global__name, a);
                 }
             }
         }
@@ -253,7 +253,7 @@ void c_start_menu_game_multiplayer::submenu_invoked(c_gui_list_widget *submenu_w
     long value = -1;
     switch (submenu_widget->m_name)
     {
-    case _start_menu_string_change_teams:
+    case _string_id_global__change_teams:
     {
         long user = start_menu_game_multiplayer_submenu_user_index(
             this->get_any_responding_controller());
@@ -263,7 +263,7 @@ void c_start_menu_game_multiplayer::submenu_invoked(c_gui_list_widget *submenu_w
     }
     }
     if (value != -1)
-        submenu_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+        submenu_widget->set_focused_datasource_element_from_value(_string_id_global__value, value, false);
 }
 
 
@@ -276,26 +276,26 @@ extern "C" void start_menu_game_multiplayer_handle_leave_game_choice(c_gui_scree
     long mode = ((long)::network_life_cycle_squad_session_get_ui_game_mode());
 #ifdef HALO3_64BIT
     // A directly launched Forge map can be active before a squad mode exists.
-    if (screen->get_name() == _start_menu_string_start_menu_game_editor && game_engine_is_sandbox())
+    if (screen->get_name() == _string_id_gui__start_menu_game_editor && game_engine_is_sandbox())
         mode = _gui_game_setup_mode_mapeditor;
 #endif
     switch (mode)
     {
     default:
-        if (single_player) dialog = _start_menu_string_in_game_leave_game_last_player;
-        else if (unsigned_in_user) dialog = _start_menu_string_in_game_leave_game_more_players_no_profile;
-        else dialog = _start_menu_string_in_game_leave_game_more_players_with_profile;
+        if (single_player) dialog = _string_id_gui_dialog__in_game_leave_game_last_player;
+        else if (unsigned_in_user) dialog = _string_id_gui_dialog__in_game_leave_game_more_players_no_profile;
+        else dialog = _string_id_gui_dialog__in_game_leave_game_more_players_with_profile;
         break;
     case _gui_game_setup_mode_theater:
-        if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task) dialog = _start_menu_string_screenshot_uploading_leave_session;
-        else if (single_player) dialog = _start_menu_string_in_theater_leave_game_one_profile;
-        else if (unsigned_in_user) dialog = _start_menu_string_in_theater_leave_game_temp_profile;
-        else dialog = _start_menu_string_in_theater_leave_game_multi_profile;
+        if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task) dialog = _string_id_gui_dialog__screenshot_uploading_leave_session;
+        else if (single_player) dialog = _string_id_gui_dialog__in_theater_leave_game_one_profile;
+        else if (unsigned_in_user) dialog = _string_id_gui_dialog__in_theater_leave_game_temp_profile;
+        else dialog = _string_id_gui_dialog__in_theater_leave_game_multi_profile;
         break;
     case _gui_game_setup_mode_mapeditor:
-        if (single_player) dialog = _start_menu_string_in_forge_leave_game_one_profile;
-        else if (unsigned_in_user) dialog = _start_menu_string_in_forge_leave_game_temp_profile;
-        else dialog = _start_menu_string_in_forge_leave_game_multi_profile;
+        if (single_player) dialog = _string_id_gui_dialog__in_forge_leave_game_one_profile;
+        else if (unsigned_in_user) dialog = _string_id_gui_dialog__in_forge_leave_game_temp_profile;
+        else dialog = _string_id_gui_dialog__in_forge_leave_game_multi_profile;
         break;
     case _gui_game_setup_mode_matchmaking:
     {
@@ -303,14 +303,14 @@ extern "C" void start_menu_game_multiplayer_handle_leave_game_choice(c_gui_scree
         if (::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &hopper_information))
         {
             if (hopper_information.is_ranked && hopper_information.has_xp_penalty)
-                dialog = single_player ? _start_menu_string_in_match_leave_game_one_profile_lose_skill_and_xp
-                    : _start_menu_string_in_match_leave_game_multi_profile_lose_skill_and_xp;
+                dialog = single_player ? _string_id_gui_dialog__in_match_leave_game_one_profile_lose_skill_and_xp
+                    : _string_id_gui_dialog__in_match_leave_game_multi_profile_lose_skill_and_xp;
             else if (hopper_information.is_ranked)
-                dialog = single_player ? _start_menu_string_in_match_leave_game_one_profile_lose_skill : _start_menu_string_in_match_leave_game_multi_profile_lose_skill;
+                dialog = single_player ? _string_id_gui_dialog__in_match_leave_game_one_profile_lose_skill : _string_id_gui_dialog__in_match_leave_game_multi_profile_lose_skill;
             else if (hopper_information.has_xp_penalty)
-                dialog = single_player ? _start_menu_string_in_match_leave_game_one_profile_lose_xp : _start_menu_string_in_match_leave_game_multi_profile_lose_xp;
+                dialog = single_player ? _string_id_gui_dialog__in_match_leave_game_one_profile_lose_xp : _string_id_gui_dialog__in_match_leave_game_multi_profile_lose_xp;
             else
-                dialog = single_player ? _start_menu_string_in_match_leave_game_one_profile : _start_menu_string_in_match_leave_game_multi_profile;
+                dialog = single_player ? _string_id_gui_dialog__in_match_leave_game_one_profile : _string_id_gui_dialog__in_match_leave_game_multi_profile;
         }
         break;
     }
@@ -333,26 +333,26 @@ bool c_start_menu_game_multiplayer::handle_list_item_chosen(
 {
     bool handled = false;
     long choice;
-    if (list_name == _start_menu_string_change_teams || list_name == _start_menu_string_sidebar)
+    if (list_name == _string_id_global__change_teams || list_name == _string_id_gui__sidebar)
     {
-        if (list_name != _start_menu_string_change_teams)
+        if (list_name != _string_id_global__change_teams)
         {
             choice = -1;
-            if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice))
+            if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &choice))
             {
-                if (choice <= _start_menu_string_save_map_as)
+                if (choice <= _string_id_gui__save_map_as)
                 {
-                    if (choice < _start_menu_string_save_map)
+                    if (choice < _string_id_gui__save_map)
                     {
-                        if (choice != _start_menu_string_leave_game)
+                        if (choice != _string_id_global__leave_game)
                         {
-                            if (choice == _start_menu_string_end_game)
+                            if (choice == _string_id_global__end_game)
                             {
                                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                                 c_load_dialog_screen_message *dialog = memory
                                     ? new (memory) c_load_dialog_screen_message(
                                           message->get_controller(), this->get_render_window(), this->get_name(),
-                                          _start_menu_string_in_game_end_game, this->get_name())
+                                          _string_id_gui_dialog__in_game_end_game, this->get_name())
                                     : 0;
                                 if (dialog) ::user_interface_messaging_post(dialog);
                                 handled = true;
@@ -370,18 +370,18 @@ bool c_start_menu_game_multiplayer::handle_list_item_chosen(
                         c_load_dialog_screen_message *dialog = memory
                             ? new (memory) c_load_dialog_screen_message(
                                   message->get_controller(), this->get_render_window(), this->get_name(),
-                                  _start_menu_string_in_game_save_map, this->get_name())
+                                  _string_id_gui_dialog__in_game_save_map, this->get_name())
                             : 0;
                         if (dialog) ::user_interface_messaging_post(dialog);
                         handled = true;
                     }
                 }
-                else if (choice == _start_menu_string_in_game_change_network_privacy)
+                else if (choice == _string_id_gui_dialog__in_game_change_network_privacy)
                 {
                     void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                     c_load_dialog_screen_message *dialog = memory ? new (memory) c_load_dialog_screen_message(message->get_controller(),
                                                                         this->get_render_window(), this->get_name(),
-                                                                        _start_menu_string_in_game_change_network_privacy, this->get_name())
+                                                                        _string_id_gui_dialog__in_game_change_network_privacy, this->get_name())
                                                                   : 0;
                     if (dialog)
                     {
@@ -393,7 +393,7 @@ bool c_start_menu_game_multiplayer::handle_list_item_chosen(
             }
         }
         choice = -1;
-        if (datasource->get_integer_value(list_item_widget->get_element_handle(), _start_menu_string_value, &choice))
+        if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_global__value, &choice))
         {
             if ((choice >= 0 && choice < 16) || choice == -1)
             {
@@ -414,13 +414,13 @@ bool c_start_menu_game_multiplayer::handle_leave_game_response(c_start_menu_pane
     bool leave_squad = false;
     switch (dialog_result_message->get_dialog_name())
     {
-    case _start_menu_string_in_game_leave_game_last_player:
-    case _start_menu_string_in_match_leave_game_one_profile:
-    case _start_menu_string_in_match_leave_game_one_profile_lose_skill:
-    case _start_menu_string_in_match_leave_game_one_profile_lose_skill_and_xp:
-    case _start_menu_string_in_match_leave_game_one_profile_lose_xp:
-    case _start_menu_string_in_forge_leave_game_one_profile:
-    case _start_menu_string_in_theater_leave_game_one_profile:
+    case _string_id_gui_dialog__in_game_leave_game_last_player:
+    case _string_id_gui_dialog__in_match_leave_game_one_profile:
+    case _string_id_gui_dialog__in_match_leave_game_one_profile_lose_skill:
+    case _string_id_gui_dialog__in_match_leave_game_one_profile_lose_skill_and_xp:
+    case _string_id_gui_dialog__in_match_leave_game_one_profile_lose_xp:
+    case _string_id_gui_dialog__in_forge_leave_game_one_profile:
+    case _string_id_gui_dialog__in_theater_leave_game_one_profile:
         if (dialog_result_message->get_dialog_result() == 0)
         {
             if (::user_interface_squad_get_local_player_count() == 0)
@@ -430,27 +430,27 @@ bool c_start_menu_game_multiplayer::handle_leave_game_response(c_start_menu_pane
         }
         handled = true;
         break;
-    case _start_menu_string_in_game_leave_game_more_players_with_profile:
-    case _start_menu_string_in_match_leave_game_multi_profile:
-    case _start_menu_string_in_match_leave_game_multi_profile_lose_skill:
-    case _start_menu_string_in_match_leave_game_multi_profile_lose_skill_and_xp:
-    case _start_menu_string_in_match_leave_game_multi_profile_lose_xp:
-    case _start_menu_string_in_forge_leave_game_multi_profile:
-    case _start_menu_string_in_theater_leave_game_multi_profile:
+    case _string_id_gui_dialog__in_game_leave_game_more_players_with_profile:
+    case _string_id_gui_dialog__in_match_leave_game_multi_profile:
+    case _string_id_gui_dialog__in_match_leave_game_multi_profile_lose_skill:
+    case _string_id_gui_dialog__in_match_leave_game_multi_profile_lose_skill_and_xp:
+    case _string_id_gui_dialog__in_match_leave_game_multi_profile_lose_xp:
+    case _string_id_gui_dialog__in_forge_leave_game_multi_profile:
+    case _string_id_gui_dialog__in_theater_leave_game_multi_profile:
         if (dialog_result_message->get_dialog_result() == 0)
             leave_squad = true;
         handled = true;
         break;
-    case _start_menu_string_in_game_leave_game_more_players_no_profile:
-    case _start_menu_string_in_forge_leave_game_temp_profile:
-    case _start_menu_string_in_theater_leave_game_temp_profile:
+    case _string_id_gui_dialog__in_game_leave_game_more_players_no_profile:
+    case _string_id_gui_dialog__in_forge_leave_game_temp_profile:
+    case _string_id_gui_dialog__in_theater_leave_game_temp_profile:
         if (dialog_result_message->get_dialog_result() == 0)
             leave_squad = true;
         else if (dialog_result_message->get_dialog_result() == 1)
             controller_get(dialog_result_message->get_controller())->set_as_unsigned_in_user(false);
         handled = true;
         break;
-    case _start_menu_string_screenshot_uploading_leave_session:
+    case _string_id_gui_dialog__screenshot_uploading_leave_session:
         if (dialog_result_message->get_dialog_result() == 0)
         {
             screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
@@ -522,8 +522,8 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
     bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, dialog_result_message);
     if (!handled)
     {
-        long dialog_index = dialog_result_message->get_dialog_name() - _start_menu_string_in_game_end_game;
-        if (dialog_result_message->get_dialog_name() - _start_menu_string_in_game_end_game != 0)
+        long dialog_index = dialog_result_message->get_dialog_name() - _string_id_gui_dialog__in_game_end_game;
+        if (dialog_result_message->get_dialog_name() - _string_id_gui_dialog__in_game_end_game != 0)
         {
             if ((unsigned long)dialog_index != 2)
             {
@@ -579,7 +579,7 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
     if (!handled)
     {
         handled = false;
-        if (dialog_result_message->get_dialog_name() == _start_menu_string_need_to_select_storage_device_to_save)
+        if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save)
         {
             if (dialog_result_message->get_dialog_result() == 0)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
@@ -648,7 +648,7 @@ void c_start_menu_game_multiplayer::initialize()
 // @address 0x4dffd8 ?create_bitmap_widget@c_start_menu_game_multiplayer@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_start_menu_game_multiplayer::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _string_id_map_image)
+    if (definition->widget_identifier == _string_id_gui__map_image)
         return new (0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new (0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }

@@ -2404,23 +2404,23 @@ extern "C" void unit_determine_melee_damage(long unit_index, long unit_action, l
         {
             switch (unit_action)
             {
-            case _string_id_melee_2ndhit:
+            case _string_id_global__melee_2ndhit:
                 first = &parent_definition->melee_damage_parameters[1];
                 break;
-            case _string_id_melee_3rdhit:
+            case _string_id_global__melee_3rdhit:
                 first = &parent_definition->melee_damage_parameters[2];
                 break;
-            case _string_id_melee_lunge:
-            case _string_id_melee_lunge_airborne:
-            case _string_id_melee_lunge_unaimed:
+            case _string_id_global__melee_lunge:
+            case _string_id_global__melee_lunge_airborne:
+            case _string_id_global__melee_lunge_unaimed:
                 first = &parent_definition->melee_damage_parameters[3];
                 break;
-            case _string_id_melee:
-            case _string_id_melee_1sthit:
-            case _string_id_melee_strike_1:
-            case _string_id_melee_strike_2:
-            case _string_id_melee_strike_3:
-            case _string_id_melee_strike_4:
+            case _string_id_global__melee:
+            case _string_id_global__melee_1sthit:
+            case _string_id_global__melee_strike_1:
+            case _string_id_global__melee_strike_2:
+            case _string_id_global__melee_strike_3:
+            case _string_id_global__melee_strike_4:
                 first = &parent_definition->melee_damage_parameters[0];
                 break;
             }

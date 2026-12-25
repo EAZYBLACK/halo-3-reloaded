@@ -202,19 +202,19 @@ bool c_gui_saved_film_category_datasource::initialize(long datasource_name)
   
   m_name = datasource_name;
   c_gui_saved_film_category_datasource *ds = this;
-  ds->add_category(_string_id_recent_films, _string_id_recent_films_description, _saved_film_category_recent_films, 0);
+  ds->add_category(_string_id_gui__recent_films, _string_id_gui__recent_films_description, _saved_film_category_recent_films, 0);
   if (g_utility_drive_mounted) {
-    ds->add_category(_string_id_file_share_owner, _string_id_file_share_owner_description, _saved_film_category_none, 1);
+    ds->add_category(_string_id_gui__file_share_owner, _string_id_gui__file_share_owner_description, _saved_film_category_none, 1);
   }
   internal_beta = get_alpha_is_internal_beta();
   if (internal_beta == '\0') {
-    ds->add_category(_string_id_film_clip, _string_id_film_clip_description, _saved_film_category_film_clips, 2);
-    ds->add_category(_string_id_campaign_film, _string_id_campaign_film_description, _saved_film_category_campaign, 2);
+    ds->add_category(_string_id_gui__film_clip, _string_id_gui__film_clip_description, _saved_film_category_film_clips, 2);
+    ds->add_category(_string_id_gui__campaign_film, _string_id_gui__campaign_film_description, _saved_film_category_campaign, 2);
   }
-  ds->add_category(_string_id_multiplayer_film, _string_id_multiplayer_film_description, _saved_film_category_multiplayer, 2);
+  ds->add_category(_string_id_gui__multiplayer_film, _string_id_gui__multiplayer_film_description, _saved_film_category_multiplayer, 2);
   internal_beta = get_alpha_is_internal_beta();
   if (internal_beta == '\0') {
-    ds->add_category(_string_id_editor_film, _string_id_editor_film_description, _saved_film_category_editor, 2);
+    ds->add_category(_string_id_gui__editor_film, _string_id_gui__editor_film_description, _saved_film_category_editor, 2);
   }
   return 1;
 }
@@ -223,13 +223,13 @@ bool c_gui_saved_film_category_datasource::initialize(long datasource_name)
 void c_gui_saved_film_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[0] = _string_id_category;
+    column_names[0] = _string_id_global__category;
     *column_count = *column_count + 1;
-    column_names[*column_count] = _string_id_title;
+    column_names[*column_count] = _string_id_global__title;
     *column_count = *column_count + 1;
-    column_names[*column_count] = _string_id_description;
+    column_names[*column_count] = _string_id_global__description;
     *column_count = *column_count + 1;
-    column_names[*column_count] = _string_id_special_status;
+    column_names[*column_count] = _string_id_gui__special_status;
     *column_count = *column_count + 1;
 }
 
@@ -256,11 +256,11 @@ bool c_gui_saved_film_category_datasource::get_integer_value(long element_handle
     {
         switch (value_name)
         {
-        case _saved_film_string_special_status:
+        case _string_id_gui__special_status:
             result = true;
             *value_address = m_saved_films[element_handle].special_item_type;
             break;
-        case _saved_film_string_image_index:
+        case _string_id_gui__image_index:
         {
             result = true;
             long category_mode = m_saved_films[element_handle].special_item_type;
@@ -272,7 +272,7 @@ bool c_gui_saved_film_category_datasource::get_integer_value(long element_handle
                 *value_address = m_saved_films[element_handle].category;
             break;
         }
-        case _saved_film_string_category:
+        case _string_id_global__category:
             result = true;
             *value_address = m_saved_films[element_handle].category;
             break;
@@ -286,9 +286,9 @@ bool c_gui_saved_film_category_datasource::get_text_value(long element_handle, l
     bool success = false;
     if (element_handle >= 0 && element_handle < m_saved_film_count)
     {
-        if (value_name != _saved_film_string_title)
+        if (value_name != _string_id_global__title)
         {
-            if (value_name == _saved_film_string_description)
+            if (value_name == _string_id_global__description)
             {
                 out_string->set(m_saved_films[element_handle].description);
                 success = true;
@@ -311,8 +311,8 @@ long c_gui_saved_film_category_datasource::get_current_item_count_internal()
 bool c_gui_saved_film_category_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_film_category_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__film_category_image;
         found = true;
     }
     return found;
@@ -328,11 +328,11 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
     *value = -1;
     if (element_handle >= 0 && element_handle < this->m_saved_film_count) {
         switch (value_name) {
-        case _saved_film_string_locked:
+        case _string_id_global__locked:
             *value = this->m_saved_films[element_handle].get_location() ? -1 : 0;
             valid = true;
             break;
-        case _saved_film_string_game_engine_index: {
+        case _string_id_gui__game_engine_index: {
             const s_ui_saved_game_item_metadata *item = &this->m_saved_films[element_handle].m_metadata;
             if (item->campaign_id == -1)
                 *value = item->game_engine_index;
@@ -341,17 +341,17 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             valid = true;
             break;
         }
-        case _saved_film_string_map_id: {
+        case _string_id_gui__map_id: {
             const s_ui_saved_game_item_metadata *item = &this->m_saved_films[element_handle].m_metadata;
             *value = item->map_id;
             valid = true;
             break;
         }
-        case _saved_film_string_corrupt_file:
+        case _string_id_gui__corrupt_file:
             *value = -(this->m_saved_films[element_handle].get_corrupt() == 0);
             valid = true;
             break;
-        case _saved_film_string_item_saved: {
+        case _string_id_gui__item_saved: {
             c_gui_saved_film_selected_item *item = &this->m_saved_films[element_handle];
             if (item->get_location() == 2) {
                 s_ui_saved_game_item_metadata metadata;
@@ -364,7 +364,7 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             }
             break;
         }
-        case _saved_film_string_image_index: {
+        case _string_id_gui__image_index: {
             c_gui_saved_film_selected_item *item = &this->m_saved_films[element_handle];
             s_ui_saved_game_item_metadata metadata;
             long file_type = ((const s_ui_saved_game_item_metadata *)item->get_metadata(&metadata))->file_type;
@@ -379,7 +379,7 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             }
             break;
         }
-        case _saved_film_string_map_image_type: {
+        case _string_id_gui__map_image_type: {
             c_gui_saved_film_selected_item *item = &this->m_saved_films[element_handle];
             s_ui_saved_game_item_metadata metadata;
             long file_type = ((const s_ui_saved_game_item_metadata *)item->get_metadata(&metadata))->file_type;
@@ -394,7 +394,7 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             }
             break;
         }
-        case _saved_film_string_new:
+        case _string_id_gui__new:
             *value = -(this->m_saved_films[element_handle].get_is_new() == 0);
             valid = true;
             break;
@@ -420,18 +420,18 @@ void c_gui_saved_film_subitem_datasource::update()
 void c_gui_saved_film_subitem_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _string_id_title;
-    column_names[(*column_count)++] = _string_id_description;
-    column_names[(*column_count)++] = _string_id_locked;
-    column_names[(*column_count)++] = _string_id_game_engine_index;
-    column_names[(*column_count)++] = _string_id_map_id;
-    column_names[(*column_count)++] = _string_id_item_saved;
-    column_names[(*column_count)++] = _string_id_image_name;
-    column_names[(*column_count)++] = _string_id_no_hdd;
-    column_names[(*column_count)++] = _string_id_no_items;
-    column_names[(*column_count)++] = _string_id_item_can_be_saved;
-    column_names[(*column_count)++] = _string_id_item_built_in;
-    column_names[(*column_count)++] = _string_id_item_options;
+    column_names[(*column_count)++] = _string_id_global__title;
+    column_names[(*column_count)++] = _string_id_global__description;
+    column_names[(*column_count)++] = _string_id_global__locked;
+    column_names[(*column_count)++] = _string_id_gui__game_engine_index;
+    column_names[(*column_count)++] = _string_id_gui__map_id;
+    column_names[(*column_count)++] = _string_id_gui__item_saved;
+    column_names[(*column_count)++] = _string_id_gui__image_name;
+    column_names[(*column_count)++] = _string_id_gui__no_hdd;
+    column_names[(*column_count)++] = _string_id_gui__no_items;
+    column_names[(*column_count)++] = _string_id_gui__item_can_be_saved;
+    column_names[(*column_count)++] = _string_id_gui__item_built_in;
+    column_names[(*column_count)++] = _string_id_gui__item_options;
 }
 
 // 0x4ef070
@@ -451,26 +451,26 @@ bool c_gui_saved_film_subitem_datasource::get_text_value(long element_handle, lo
 bool c_gui_saved_film_subitem_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_film_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__film_image;
         found = true;
-    } else if (value_name == _string_id_no_hdd) {
-        *value = _string_id_recent_films_no_hdd;
+    } else if (value_name == _string_id_gui__no_hdd) {
+        *value = _string_id_gui__recent_films_no_hdd;
         found = true;
-    } else if (value_name == _string_id_no_items) {
-        *value = this->m_category == 1 ? _string_id_recent_films_no_items : _string_id_recent_films_no_items_in_category;
+    } else if (value_name == _string_id_gui__no_items) {
+        *value = this->m_category == 1 ? _string_id_gui__recent_films_no_items : _string_id_gui__recent_films_no_items_in_category;
         found = true;
-    } else if (value_name == _string_id_item_can_be_saved) {
-        *value = _string_id_film_can_be_saved;
+    } else if (value_name == _string_id_gui__item_can_be_saved) {
+        *value = _string_id_gui__film_can_be_saved;
         found = true;
-    } else if (value_name == _string_id_item_saved) {
-        *value = _string_id_film_saved;
+    } else if (value_name == _string_id_gui__item_saved) {
+        *value = _string_id_gui__film_saved;
         found = true;
-    } else if (value_name == _string_id_item_built_in) {
-        *value = _string_id_film_built_in;
+    } else if (value_name == _string_id_gui__item_built_in) {
+        *value = _string_id_gui__film_built_in;
         found = true;
-    } else if (value_name == _string_id_item_options) {
-        *value = _string_id_film_options;
+    } else if (value_name == _string_id_gui__item_options) {
+        *value = _string_id_gui__film_options;
         found = true;
     }
     return found;

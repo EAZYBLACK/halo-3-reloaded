@@ -259,9 +259,9 @@ static __forceinline void user_interface_text_global_string_get(long string_id, 
 void parse_motion_sensor_enabled_string(long, e_utf32, c_static_wchar_string<1024> *text)
 {
     if (user_interface_game_settings_get_game_variant())
-        user_interface_text_global_string_get(_string_id_on, text);
+        user_interface_text_global_string_get(_string_id_global__on, text);
     else
-        user_interface_text_global_string_get(_string_id_off, text);
+        user_interface_text_global_string_get(_string_id_global__off, text);
 }
 
 // 0x493710
@@ -271,20 +271,20 @@ void parse_teams_enabled_string(long, e_utf32, c_static_wchar_string<1024> *text
     if (game_variant != 0)
     {
         if (game_variant->get_active_variant()->get_miscellaneous_options()->get_teams_enabled())
-            user_interface_text_global_string_get(_string_id_enabled, text);
+            user_interface_text_global_string_get(_string_id_global__enabled, text);
         else
-            user_interface_text_global_string_get(_string_id_disabled, text);
+            user_interface_text_global_string_get(_string_id_global__disabled, text);
     }
     else
     {
-        user_interface_text_global_string_get(_string_id_disabled, text);
+        user_interface_text_global_string_get(_string_id_global__disabled, text);
     }
 }
 
 // 0x4937a8
 void parse_weapon_set_string(long, e_utf32, c_static_wchar_string<1024> *text)
 {
-    user_interface_text_global_string_get(_string_id_normal, text);
+    user_interface_text_global_string_get(_string_id_global__normal, text);
 }
 
 // 0x4937f0
@@ -629,19 +629,19 @@ void parse_coop_difficulty(long user_index, e_utf32 character, c_static_wchar_st
     switch (difficulty)
     {
     case _campaign_difficulty_level_easy:
-        string_id = _string_id_easy;
+        string_id = _string_id_global__easy;
         break;
     case _campaign_difficulty_level_normal:
-        string_id = _string_id_normal;
+        string_id = _string_id_global__normal;
         break;
     case _campaign_difficulty_level_hard:
-        string_id = _string_id_heroic;
+        string_id = _string_id_global__heroic;
         break;
     case _campaign_difficulty_level_impossible:
-        string_id = _string_id_legendary;
+        string_id = _string_id_global__legendary;
         break;
     default:
-        string_id = _string_id_normal;
+        string_id = _string_id_global__normal;
         break;
     }
     user_interface_global_string_get(string_id, reinterpret_cast<unsigned short *>(text));

@@ -97,10 +97,10 @@ bool c_gui_difficulty_selected_item::find_title_and_description(
     long title_id = NONE;
     long description_id = NONE;
     switch (difficulty) {
-    case _campaign_difficulty_level_easy: title_id = 0x119; description_id = _string_id_easy_description; break;
-    case _campaign_difficulty_level_normal: title_id = 0xad; description_id = _string_id_normal_description; break;
-    case _campaign_difficulty_level_hard: title_id = 0x11a; description_id = _string_id_heroic_description; break;
-    case _campaign_difficulty_level_impossible: title_id = 0x11b; description_id = _string_id_legendary_description; break;
+    case _campaign_difficulty_level_easy: title_id = 0x119; description_id = _string_id_gui__easy_description; break;
+    case _campaign_difficulty_level_normal: title_id = 0xad; description_id = _string_id_gui__normal_description; break;
+    case _campaign_difficulty_level_hard: title_id = 0x11a; description_id = _string_id_gui__heroic_description; break;
+    case _campaign_difficulty_level_impossible: title_id = 0x11b; description_id = _string_id_gui__legendary_description; break;
     }
     if (title_id != NONE && description_id != NONE) {
         user_interface_global_string_get(title_id, (unsigned short *)title);
@@ -153,13 +153,13 @@ bool c_gui_difficulty_category_datasource::initialize(long name)
 void c_gui_difficulty_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _string_id_category;
+    column_names[*column_count] = _string_id_global__category;
     ++*column_count;
-    column_names[*column_count] = _string_id_title;
+    column_names[*column_count] = _string_id_global__title;
     ++*column_count;
-    column_names[*column_count] = _string_id_description;
+    column_names[*column_count] = _string_id_global__description;
     ++*column_count;
-    column_names[*column_count] = _string_id_image_index;
+    column_names[*column_count] = _string_id_gui__image_index;
     ++*column_count;
 }
 
@@ -169,9 +169,9 @@ bool c_gui_difficulty_category_datasource::get_integer_value(long element_handle
     *value = NONE;
     if (element_handle >= 0 && element_handle < m_difficulty_count)
     {
-        if (value_name != _string_id_category)
+        if (value_name != _string_id_global__category)
         {
-            if (value_name == _string_id_image_index)
+            if (value_name == _string_id_gui__image_index)
             {
                 *value = m_difficulties[element_handle].get_difficulty();
                 result = true;
@@ -193,11 +193,11 @@ bool c_gui_difficulty_category_datasource::get_text_value(long element_handle, l
     {
         switch (value_name)
         {
-        case _string_id_title:
+        case _string_id_global__title:
             buffer->set(m_difficulties[element_handle].get_title());
             found = true;
             break;
-        case _string_id_description:
+        case _string_id_global__description:
             buffer->set(m_difficulties[element_handle].get_description());
             found = true;
             break;
@@ -209,8 +209,8 @@ bool c_gui_difficulty_category_datasource::get_text_value(long element_handle, l
 bool c_gui_difficulty_category_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_difficulty_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__difficulty_image;
         found = true;
     }
     return found;

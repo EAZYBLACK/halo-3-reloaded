@@ -760,10 +760,10 @@ bool object_get_function_value(long object_index, long function_name, long funct
     *out_function_magnitude = 0.0f;
     if (object_scripting_get_function_variable(object_index, function_name, out_function_magnitude)) {
         result = true;
-    } else if (function_name == 0 || function_name == _string_id_one) {
+    } else if (function_name == 0 || function_name == _string_id_global__one) {
         result = true;
         *out_function_magnitude = 1.0f;
-    } else if (function_name == _string_id_zero) {
+    } else if (function_name == _string_id_global__zero) {
         result = false;
         *out_function_magnitude = 0.0f;
     }
@@ -3503,7 +3503,7 @@ static __forceinline float point_distance_squared3d(const real_point3d *a, const
 static __forceinline void get_unit_head_marker_position(long unit_index, real_point3d *position)
 {
     object_marker marker;
-    internal_object_get_markers_by_string_id(unit_index, _string_id_head, &marker, 1, false);
+    internal_object_get_markers_by_string_id(unit_index, _string_id_global__head, &marker, 1, false);
     *position = marker.matrix.position;
 }
 
@@ -3974,22 +3974,22 @@ bool object_compute_function_value(long object_index, long function_name, long f
     bool result = true;
     float function_value = 0.0f;
     switch (function_name) {
-    case _string_id_current_body_damage:
+    case _string_id_global__current_body_damage:
         function_value = object->current_body_damage;
         break;
-    case _string_id_current_shield_damage:
+    case _string_id_global__current_shield_damage:
         function_value = object->current_shield_damage;
         break;
-    case _string_id_body_vitality:
+    case _string_id_global__body_vitality:
         function_value = object->body_vitality;
         break;
-    case _string_id_shield_vitality:
+    case _string_id_global__shield_vitality:
         function_value = object->shield_vitality;
         break;
-    case _string_id_alive:
+    case _string_id_global__alive:
         function_value = objects_flags_test_ptr(&object->damage_flags, 2) ? 0.0f : k_objects_function_value_maximum;
         break;
-    case _string_id_compass: {
+    case _string_id_global__compass: {
         real_matrix4x3 *matrix = object_get_node_matrix(object_index, 0);
         if (fabsf(matrix->forward.k) < 0.995f) {
             float angle = arctangent(matrix->forward.i, matrix->forward.j);
@@ -4004,7 +4004,7 @@ bool object_compute_function_value(long object_index, long function_name, long f
         }
         break;
     }
-    case _string_id_variant: {
+    case _string_id_global__variant: {
         const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
         if (definition->model.index != -1) {
             const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
@@ -4016,16 +4016,16 @@ bool object_compute_function_value(long object_index, long function_name, long f
         }
         break;
     }
-    case _string_id_object_overshield_amount:
+    case _string_id_global__object_overshield_amount:
         function_value = object->shield_vitality - k_objects_function_value_maximum;
         break;
-    case _string_id_one:
+    case _string_id_global__one:
         function_value = k_objects_function_value_maximum;
         break;
-    case _string_id_zero:
+    case _string_id_global__zero:
         function_value = 0.0f;
         break;
-    case _string_id_shield_depleted: {
+    case _string_id_global__shield_depleted: {
         float maximum_shield_vitality = object->maximum_shield_vitality;
         float recharge_rate = 1.0f;
         if (game_globals->options.game_mode == 2 && ((1 << object->identifier_type) & 4099) != 0 && ((unit_datum *)object)->unit.player_index != -1) {
@@ -4045,79 +4045,79 @@ bool object_compute_function_value(long object_index, long function_name, long f
         }
         break;
     }
-    case _string_id_random_constant: {
+    case _string_id_global__random_constant: {
         unsigned long random_seed = (unsigned long)object_index;
         function_value = _real_random_range(&random_seed, 0.0f, 1.0f);
         break;
     }
-    case _string_id_electrical_power:
+    case _string_id_global__electrical_power:
         function_value = k_objects_function_value_maximum;
         break;
-    case _string_id_all_quiet:
+    case _string_id_global__all_quiet:
         function_value = objects_function_value_elapsed();
         break;
-    case _string_id_time_hours:
+    case _string_id_global__time_hours:
         function_value = objects_function_value_hour();
         *deterministic = false;
         break;
-    case _string_id_time_minutes:
+    case _string_id_global__time_minutes:
         function_value = objects_function_value_minute();
         *deterministic = false;
         break;
-    case _string_id_time_seconds:
+    case _string_id_global__time_seconds:
         function_value = objects_function_value_second();
         *deterministic = false;
         break;
-    case _string_id_phantom_power:
+    case _string_id_global__phantom_power:
         function_value = (float)object->phantom_power_scale / 255.0f;
         break;
-    case _string_id_phantom_speed:
+    case _string_id_global__phantom_speed:
         function_value = (float)object->phantom_speed_scale / 255.0f;
         break;
-    case _string_id_phantom_on:
+    case _string_id_global__phantom_on:
         function_value = objects_flags_test_ptr(&object->physics_flags, 17) ? k_objects_function_value_maximum : 0.0f;
         break;
-    case _string_id_jetpack_exhaust:
+    case _string_id_global__jetpack_exhaust:
         function_value = ((1 << object->identifier_type) & 1) != 0
             ? (biped_get_gravity_scale(object_index) < k_objects_function_value_maximum ? k_objects_function_value_maximum : 0.0f)
             : 0.0f;
         break;
-    case _string_id_morse_code:
+    case _string_id_global__morse_code:
         function_value = k_objects_function_value_maximum;
         break;
-    case _string_id_flashlights_allowed:
+    case _string_id_global__flashlights_allowed:
         function_value = objects_game_flashlight_magnitude();
         break;
-    case _string_id_holiday:
+    case _string_id_global__holiday:
         function_value = compute_holiday();
         *deterministic = false;
         break;
-    case _string_id_scripted_object_function_a:
+    case _string_id_global__scripted_object_function_a:
         function_value = object_globals->scripted_object_functions[0];
         break;
-    case _string_id_scripted_object_function_b:
+    case _string_id_global__scripted_object_function_b:
         function_value = object_globals->scripted_object_functions[1];
         break;
-    case _string_id_scripted_object_function_c:
+    case _string_id_global__scripted_object_function_c:
         function_value = object_globals->scripted_object_functions[2];
         break;
-    case _string_id_scripted_object_function_d:
+    case _string_id_global__scripted_object_function_d:
         function_value = object_globals->scripted_object_functions[3];
         break;
-    case _string_id_oddball_effect:
-    case _string_id_mp_goal_active:
+    case _string_id_global__oddball_effect:
+    case _string_id_global__mp_goal_active:
         function_value = game_engine_compute_object_function(object_index, function_name);
         break;
-    case _string_id_teleporter_active:
+    case _string_id_game_engine__teleporter_active:
         function_value = ((1 << object->identifier_type) & 1088) != 0 ? game_engine_teleporter_active(object_index) : 0.0f;
         break;
-    case _string_id_teleporter_blocked:
+    case _string_id_game_engine__teleporter_blocked:
         function_value = 0.0f;
         break;
-    case _string_id_teleporter_cannot_send:
+    case _string_id_game_engine__teleporter_cannot_send:
         function_value = ((1 << object->identifier_type) & 1088) != 0 ? game_engine_teleporter_cannot_send(object_index) : 0.0f;
         break;
-    case _string_id_teleporter_sent:
+    case _string_id_game_engine__teleporter_sent:
         function_value = ((1 << object->identifier_type) & 1088) != 0 ? game_engine_teleporter_recently_teleported(object_index) : 0.0f;
         break;
     default:
@@ -4139,19 +4139,19 @@ bool unit_compute_function_value(long unit_index, long function_name, long funct
     float function_value = 0.0f;
     bool result = true;
     switch (function_name) {
-    case _string_id_crouch:
+    case _string_id_global__crouch:
         function_value = unit->unit.crouch_amount;
         break;
-    case _string_id_active_camouflage:
+    case _string_id_global__active_camouflage:
         function_value = unit->unit.active_camouflage;
         break;
-    case _string_id_emp_disabled:
+    case _string_id_global__emp_disabled:
         function_value = unit->unit.emp_timer ? 1.0f : 0.0f;
         break;
-    case _string_id_boost:
+    case _string_id_global__boost:
         function_value = ::unit_compute_boost_fraction(unit_index);
         break;
-    case _string_id_driver_seat_power: {
+    case _string_id_global__driver_seat_power: {
         const signed char acceleration_flags = unit->unit.seat_power_valid_flags;
         if (acceleration_flags & 1)
             function_value = unit->unit.seat_power[0];
@@ -4159,7 +4159,7 @@ bool unit_compute_function_value(long unit_index, long function_name, long funct
             result = false;
         break;
     }
-    case _string_id_gunner_seat_power: {
+    case _string_id_global__gunner_seat_power: {
         const signed char acceleration_flags = unit->unit.seat_power_valid_flags;
         if (acceleration_flags & 2)
             function_value = unit->unit.seat_power[1];
@@ -4167,34 +4167,34 @@ bool unit_compute_function_value(long unit_index, long function_name, long funct
             result = false;
         break;
     }
-    case _string_id_aiming_change:
+    case _string_id_global__aiming_change:
         function_value = (float)unit->unit.aiming_change / 255.0f;
         break;
-    case _string_id_horizontal_aiming_change:
+    case _string_id_global__horizontal_aiming_change:
         function_value = (float)unit->unit.horizontal_aiming_change / 255.0f;
         break;
-    case _string_id_mouth_aperture:
+    case _string_id_global__mouth_aperture:
         function_value = unit->unit.mouth_aperture;
         break;
-    case _string_id_integrated_light_power:
+    case _string_id_global__integrated_light_power:
         function_value = unit->unit.integrated_light_power;
         break;
-    case _string_id_can_blink:
+    case _string_id_global__can_blink:
         function_value = !(bool)((unit->object.damage_flags >> 2) & 1) && !(bool)((unit->unit.unit_flags >> 17) & 1) ? 1.0f : 0.0f;
         break;
-    case _string_id_driver_seat_occupied:
+    case _string_id_global__driver_seat_occupied:
         function_value = unit->unit.motion_control_unit_index == -1 && !(bool)((unit->unit.unit_flags >> 1) & 1) ? 0.0f : 1.0f;
         break;
-    case _string_id_gunner_seat_occupied:
+    case _string_id_global__gunner_seat_occupied:
         function_value = unit->unit.weapon_control_unit_index != -1 ? 1.0f : 0.0f;
         break;
-    case _string_id_unit_open:
+    case _string_id_global__unit_open:
         function_value = unit_get_open_amount(unit_index);
         break;
-    case _string_id_unit_closed:
+    case _string_id_global__unit_closed:
         function_value = 1.0f - unit_get_open_amount(unit_index);
         break;
-    case _string_id_vertical_thrust:
+    case _string_id_global__vertical_thrust:
         function_value = unit->unit.throttle.k;
         break;
     default:
@@ -4211,15 +4211,15 @@ bool unit_compute_function_value(long unit_index, long function_name, long funct
             result = player_function_get_function_value(player_index, function_name, value, active);
         else if (game_globals->options.game_mode == 3) {
             switch (function_name) {
-            case _string_id_emblem_active: function_value = 1.0f; result = true; break;
-            case _string_id_emblem_foreground_index: function_value = (float)g_user_interface_emblem_info.foreground_emblem_index; result = true; break;
-            case _string_id_emblem_background_index: function_value = (float)g_user_interface_emblem_info.background_emblem_index; result = true; break;
-            case _string_id_emblem_alternate_foreground_enabled: function_value = (g_user_interface_emblem_info.emblem_info_flags & 1) ? 0.0f : 1.0f; result = true; break;
-            case _string_id_emblem_flip_foreground_image: function_value = (g_user_interface_emblem_info.emblem_info_flags & 2) ? 1.0f : 0.0f; result = true; break;
-            case _string_id_emblem_flip_background_image: function_value = (g_user_interface_emblem_info.emblem_info_flags & 4) ? 1.0f : 0.0f; result = true; break;
-            case _string_id_emblem_primary_color_index: function_value = (float)g_user_interface_emblem_info.primary_color_index; result = true; break;
-            case _string_id_emblem_secondary_color_index: function_value = (float)g_user_interface_emblem_info.secondary_color_index; result = true; break;
-            case _string_id_emblem_background_color_index: function_value = (float)g_user_interface_emblem_info.background_color_index; result = true; break;
+            case _string_id_global__emblem_active: function_value = 1.0f; result = true; break;
+            case _string_id_global__emblem_foreground_index: function_value = (float)g_user_interface_emblem_info.foreground_emblem_index; result = true; break;
+            case _string_id_global__emblem_background_index: function_value = (float)g_user_interface_emblem_info.background_emblem_index; result = true; break;
+            case _string_id_global__emblem_alternate_foreground_enabled: function_value = (g_user_interface_emblem_info.emblem_info_flags & 1) ? 0.0f : 1.0f; result = true; break;
+            case _string_id_global__emblem_flip_foreground_image: function_value = (g_user_interface_emblem_info.emblem_info_flags & 2) ? 1.0f : 0.0f; result = true; break;
+            case _string_id_global__emblem_flip_background_image: function_value = (g_user_interface_emblem_info.emblem_info_flags & 4) ? 1.0f : 0.0f; result = true; break;
+            case _string_id_global__emblem_primary_color_index: function_value = (float)g_user_interface_emblem_info.primary_color_index; result = true; break;
+            case _string_id_global__emblem_secondary_color_index: function_value = (float)g_user_interface_emblem_info.secondary_color_index; result = true; break;
+            case _string_id_global__emblem_background_color_index: function_value = (float)g_user_interface_emblem_info.background_color_index; result = true; break;
             }
             if (result) {
                 *value = function_value;
@@ -4229,9 +4229,9 @@ bool unit_compute_function_value(long unit_index, long function_name, long funct
         if (!result) {
             long weapon_function = 0;
             switch (function_name) {
-            case _string_id_weapon_illumination: weapon_function = _string_id_illumination; break;
-            case _string_id_barrel_spin: weapon_function = _string_id_barrel_spin; break;
-            case _string_id_barrel_spin_rate: weapon_function = _string_id_barrel_spin_rate; break;
+            case _string_id_global__weapon_illumination: weapon_function = _string_id_global__illumination; break;
+            case _string_id_global__barrel_spin: weapon_function = _string_id_global__barrel_spin; break;
+            case _string_id_global__barrel_spin_rate: weapon_function = _string_id_global__barrel_spin_rate; break;
             }
             if (weapon_function) {
                 long weapon_index = -1;
@@ -7662,7 +7662,7 @@ long object_new(object_placement_data *data)
                                 break;
                             }
                         }
-                        if (cinematic_index == -1 && scenario_object->lit_airprobe_name == _string_id_all)
+                        if (cinematic_index == -1 && scenario_object->lit_airprobe_name == _string_id_global__all)
                             cinematic_index = 30000;
                         object->air_probe_index = cinematic_index;
                     }

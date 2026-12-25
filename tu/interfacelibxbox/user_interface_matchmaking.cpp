@@ -90,11 +90,11 @@ bool user_interface_matchmaking_get_category_name(long category_identifier, unsi
   bool result = false;
   long string_identifier = -1;
   switch (category_identifier) {
-  case 0: string_identifier = _string_id_hopper_category_ranked; break;
-  case 1: string_identifier = _string_id_hopper_category_social; break;
-  case 2: string_identifier = _string_id_hopper_category_beta; break;
-  case 3: string_identifier = _string_id_hopper_category_newbie; break;
-  case 4: string_identifier = _string_id_hopper_category_community; break;
+  case 0: string_identifier = _string_id_gui__hopper_category_ranked; break;
+  case 1: string_identifier = _string_id_gui__hopper_category_social; break;
+  case 2: string_identifier = _string_id_gui__hopper_category_beta; break;
+  case 3: string_identifier = _string_id_gui__hopper_category_newbie; break;
+  case 4: string_identifier = _string_id_gui__hopper_category_community; break;
   }
   if (string_identifier != -1) {
     s_matchmaking_wchar_string string;
@@ -127,11 +127,11 @@ bool user_interface_matchmaking_get_category_description(long category_identifie
   bool result = false;
   long string_identifier = -1;
   switch (category_identifier) {
-  case 0: string_identifier = _string_id_hopper_category_ranked_description; break;
-  case 1: string_identifier = _string_id_hopper_category_social_description; break;
-  case 2: string_identifier = _string_id_hopper_category_beta_description; break;
-  case 3: string_identifier = _string_id_hopper_category_newbie_description; break;
-  case 4: string_identifier = _string_id_hopper_category_community_description; break;
+  case 0: string_identifier = _string_id_gui__hopper_category_ranked_description; break;
+  case 1: string_identifier = _string_id_gui__hopper_category_social_description; break;
+  case 2: string_identifier = _string_id_gui__hopper_category_beta_description; break;
+  case 3: string_identifier = _string_id_gui__hopper_category_newbie_description; break;
+  case 4: string_identifier = _string_id_gui__hopper_category_community_description; break;
   }
   if (string_identifier != -1) {
     s_matchmaking_wchar_string string;

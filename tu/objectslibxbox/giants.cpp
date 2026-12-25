@@ -303,7 +303,7 @@ extern "C" bool giant_compute_function_value(long giant_index, long function_nam
     bool result = true;
     switch (function_name)
     {
-    case _string_id_buckle:
+    case _string_id_global__buckle:
         function_value = giant_buckling_magnitude_get(giant_index);
         break;
     default:

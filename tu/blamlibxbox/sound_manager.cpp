@@ -357,16 +357,16 @@ void platform_sound_build_playback_submit_parameters(long definition_index, long
 {
     long label = game_sound_get_platform_playback_label(playback_designator);
     switch (label) {
-    case _string_id_controller_0_headset:
+    case _string_id_global__controller_0_headset:
         out_submit_parameters->headset_output_index = 0;
         break;
-    case _string_id_controller_1_headset:
+    case _string_id_global__controller_1_headset:
         out_submit_parameters->headset_output_index = 1;
         break;
-    case _string_id_controller_2_headset:
+    case _string_id_global__controller_2_headset:
         out_submit_parameters->headset_output_index = 2;
         break;
-    case _string_id_controller_3_headset:
+    case _string_id_global__controller_3_headset:
         out_submit_parameters->headset_output_index = 3;
         break;
     default:

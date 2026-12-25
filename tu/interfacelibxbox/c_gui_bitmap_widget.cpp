@@ -203,7 +203,7 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
         if (screen && m_definition.value_override_list != 0 && m_definition.value_override_list != -1)
         {
             c_gui_widget *list = 0;
-            if (m_definition.value_override_list == _string_id_focused_list)
+            if (m_definition.value_override_list == _string_id_gui__focused_list)
             {
                 if (!screen->m_suppress_focus && screen->m_current_focused_widget)
                     list = gui_widget_get_parent_list(screen->m_current_focused_widget);
@@ -443,10 +443,10 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     // The retail palette is one image. Compress it and its focus ring to the new row pitch.
     // The inactive palette is an unnamed bitmap at depth 10 on the Colors screen.
     bool inactive = m_name == 0 && m_definition.render_depth_bias == 10 && get_parent_screen() &&
-        get_parent_screen()->get_name() == _start_menu_string_start_menu_settings_appearance_colors;
+        get_parent_screen()->get_name() == _string_id_gui__start_menu_settings_appearance_colors;
     bool palette = m_name == 0x2606 || inactive;
     bool ring = get_parent() && get_parent()->get_type() == _gui_list_item &&
-        get_parent()->get_name() == _start_menu_string_color_swatch_focus;
+        get_parent()->get_name() == _string_id_gui__color_swatch_focus;
     if ((palette || ring) && port_config_extended_colors()) {
         if (palette)
             bitmap_render_data->flags |= k_extended_palette;
@@ -463,7 +463,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     {
         for (c_gui_widget *w = this; w != 0; w = w->m_parent.get_value())
         {
-            if (w->m_name == _string_id_network_mode || w->m_name == _string_id_advertisement_mode_image)
+            if (w->m_name == _string_id_gui__network_mode || w->m_name == _string_id_gui__advertisement_mode_image)
             {
                 is_network_mode_live_logo = true;
                 break;

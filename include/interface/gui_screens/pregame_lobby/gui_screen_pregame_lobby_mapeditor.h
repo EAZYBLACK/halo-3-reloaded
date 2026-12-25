@@ -3,15 +3,7 @@
 
 #include "interface/gui_game_mode_types.h"
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_lobby.h"
-
-// String ids the mapeditor lobby screen uses, named after their cache string table entries.
-enum e_pregame_lobby_mapeditor_string_id
-{
-    _pregame_lobby_mapeditor_string_map = 0x270,
-    _pregame_lobby_mapeditor_string_title_mapeditor = 0x102ac,
-    _pregame_lobby_mapeditor_string_header_mapeditor = 0x102b1,
-    _pregame_lobby_mapeditor_string_start_mapeditor = 0x102ba,
-};
+#include "tag_files/string_ids.h"
 
 class c_gui_screen_pregame_lobby_mapeditor : public c_gui_screen_pregame_lobby
 {

@@ -86,11 +86,11 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
 {
     bool result = false;
     buffer->clear();
-    if (element_handle != -1 && value_name == _object_properties_string_value)
+    if (element_handle != -1 && value_name == _string_id_global__value)
     {
         long property_name = -1;
         c_gui_data *base = get_base_datasource();
-        if (base->get_string_id_value(element_handle, _object_properties_string_name, &property_name))
+        if (base->get_string_id_value(element_handle, _string_id_global__name, &property_name))
         {
             // match: 0x4f5190 inlines the datasource search; the out-of-line get_data call shape differs.
             c_gui_data *values = 0;
@@ -111,34 +111,34 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                 s_variant_multiplayer_object_properties_definition *properties = &object.multiplayer_game_object_properties;
                 switch (property_name)
                 {
-                case _object_properties_string_respawn_rate:
+                case _string_id_gui__respawn_rate:
                 {
                     long value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spawn_time_in_seconds);
                     if (value_index == -1)
                         buffer->clear();
                     else
-                        values->get_text_value(value_index, _object_properties_string_name, buffer);
+                        values->get_text_value(value_index, _string_id_global__name, buffer);
                     break;
                 }
-                case _object_properties_string_spare_clips:
-                case _object_properties_string_teleporter_channel:
-                case _object_properties_string_spawn_order:
+                case _string_id_gui__spare_clips:
+                case _string_id_gui__teleporter_channel:
+                case _string_id_gui__spawn_order:
                 {
                     long value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->shared_storage);
                     if (value_index == -1)
                         buffer->clear();
                     else
-                        values->get_text_value(value_index, _object_properties_string_name, buffer);
+                        values->get_text_value(value_index, _string_id_global__name, buffer);
                     break;
                 }
-                case _object_properties_string_unique_object:
-                case _object_properties_string_minimum_count:
-                case _object_properties_string_maximum_count:
+                case _string_id_gui__unique_object:
+                case _string_id_gui__minimum_count:
+                case _string_id_gui__maximum_count:
                     break;
-                case _object_properties_string_on_map_at_start:
-                    values->get_text_value(!(properties->flags.get_unsafe() & 2), _object_properties_string_name, buffer);
+                case _string_id_gui__on_map_at_start:
+                    values->get_text_value(!(properties->flags.get_unsafe() & 2), _string_id_global__name, buffer);
                     break;
-                case _object_properties_string_symmetry:
+                case _string_id_gui__symmetry:
                 {
                     bool asymmetric = (bool)(_rotl(properties->flags.get_unsafe(), 29) & 1);
                     bool symmetric = (bool)(_rotl(properties->flags.get_unsafe(), 30) & 1);
@@ -150,27 +150,27 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                         else if (asymmetric)
                             index = _game_engine_asymmetric_placement;
                     }
-                    values->get_text_value(index, _object_properties_string_name, buffer);
+                    values->get_text_value(index, _string_id_global__name, buffer);
                     break;
                 }
-                case _object_properties_string_team_affiliation:
-                    values->get_text_value(properties->team_affiliation, _object_properties_string_name, buffer);
+                case _string_id_gui__team_affiliation:
+                    values->get_text_value(properties->team_affiliation, _string_id_global__name, buffer);
                     break;
-                case _object_properties_string_shape_type:
+                case _string_id_gui__shape_type:
                     values->get_text_value(map_variant_value_pair_get_value_index(property_name, (long)properties->shape),
-                        _object_properties_string_name, buffer);
+                        _string_id_global__name, buffer);
                     break;
-                case _object_properties_string_shape_radius:
-                case _object_properties_string_shape_width:
+                case _string_id_gui__shape_radius:
+                case _string_id_gui__shape_width:
                     buffer->print(L"%.2f", (double)properties->boundary_width_or_radius);
                     break;
-                case _object_properties_string_shape_top:
+                case _string_id_gui__shape_top:
                     buffer->print(L"%.2f", (double)properties->boundary_positive_height);
                     break;
-                case _object_properties_string_shape_bottom:
+                case _string_id_gui__shape_bottom:
                     buffer->print(L"%.2f", (double)properties->boundary_negative_height);
                     break;
-                case _object_properties_string_shape_depth:
+                case _string_id_gui__shape_depth:
                     buffer->print(L"%.2f", (double)properties->boundary_box_length);
                     break;
                 default:
@@ -190,7 +190,7 @@ bool c_sandbox_object_properties_items_datasource::get_string_id_value(long elem
 
 void c_sandbox_object_properties_screen_widget::post_initialize()
 {
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _object_properties_string_object_properties_list);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__object_properties_list);
     if (list != 0)
     {
         c_gui_data *data = list->get_data();
@@ -245,7 +245,7 @@ bool c_gui_property_value_datasource::get_text_value(long element_handle, long v
         range_value += range_min;
         buffer->print(L"%.2f", range_value);
     }
-    else if (value_name == _object_properties_string_name && element_handle >= 0 && element_handle < number_of_possible_options)
+    else if (value_name == _string_id_global__name && element_handle >= 0 && element_handle < number_of_possible_options)
     {
         if (m_possible_options[element_handle].string_id_value)
             gui_screen_object_properties_menu_sandbox_get_string(m_possible_options[element_handle].string_id_value, buffer);
@@ -259,7 +259,7 @@ bool c_gui_property_value_datasource::get_text_value(long element_handle, long v
 bool c_gui_property_value_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (value_name == _object_properties_string_name)
+    if (value_name == _string_id_global__name)
     {
         if (element_handle >= 0 && element_handle < number_of_possible_options)
         {
@@ -329,16 +329,16 @@ void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const
         switch ((signed char)variant_object->multiplayer_game_object_properties.cached_object_type)
         {
         case _ordinary_object:
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_teleporter_channel);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_team_affiliation);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_type);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_radius);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_width);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_top);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_bottom);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_depth);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spawn_order);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spare_clips);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__teleporter_channel);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__team_affiliation);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_type);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_radius);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_width);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_top);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_bottom);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_depth);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spawn_order);
             break;
         case _grenade_object:
         case _powerup_object:
@@ -346,103 +346,103 @@ void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const
         case _light_land_vehicle:
         case _heavy_land_vehicle:
         case _flying_vehicle:
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_teleporter_channel);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_team_affiliation);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_type);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_radius);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_width);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_top);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_bottom);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_depth);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spawn_order);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spare_clips);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__teleporter_channel);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__team_affiliation);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_type);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_radius);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_width);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_top);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_bottom);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_depth);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spawn_order);
             break;
         case _weapon_object:
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_teleporter_channel);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_team_affiliation);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_type);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_radius);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_width);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_top);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_bottom);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_depth);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spawn_order);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__teleporter_channel);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__team_affiliation);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_type);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_radius);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_width);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_top);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_bottom);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_depth);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spawn_order);
             if (variant_object->definition_index != -1 && weapon_is_age_based(
                 tls_game_engine_globals()->runtime_map_variant.quotas[variant_object->definition_index].object_definition_index))
             {
-                fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
+                fields->set_disabled_element(_string_id_global__name, _string_id_gui__spare_clips);
             }
             break;
         case _koth_hill_area:
         case _juggernaut_destination_zone:
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_symmetry);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__symmetry);
         case _infection_safe_area:
         case _territory_area:
         case _vip_destination_zone:
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_team_affiliation);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__team_affiliation);
         case _player_respawn_zone:
         {
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_respawn_rate);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_on_map_at_start);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_teleporter_channel);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__respawn_rate);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__on_map_at_start);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__teleporter_channel);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spare_clips);
             long shape = variant_object->multiplayer_game_object_properties.shape;
             if (shape != _shape_sphere)
             {
                 if (shape != _shape_cylinder)
                 {
                     if (shape == _shape_box)
-                        fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_radius);
+                        fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_radius);
                 }
                 else
                 {
-                    fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_width);
-                    fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_depth);
+                    fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_width);
+                    fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_depth);
                 }
             }
             else
             {
-                fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_depth);
-                fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_width);
-                fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_top);
-                fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_bottom);
+                fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_depth);
+                fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_width);
+                fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_top);
+                fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_bottom);
             }
             break;
         }
         case _oddball_spawn_location:
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_symmetry);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_team_affiliation);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__symmetry);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__team_affiliation);
         case _player_spawn_location:
         case _ctf_flag_spawn_location:
         case _target_spawn_location:
         case _ctf_flag_return_area:
         case _vip_influence_area:
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_respawn_rate);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_on_map_at_start);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_teleporter_channel);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_type);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_radius);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_width);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_top);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_bottom);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_depth);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spawn_order);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__respawn_rate);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__on_map_at_start);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__teleporter_channel);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spare_clips);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_type);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_radius);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_width);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_top);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_bottom);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_depth);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spawn_order);
             break;
         case _teleporter_2way:
         case _teleporter_sender:
         case _teleporter_receiver:
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_on_map_at_start);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spawn_order);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_respawn_rate);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_type);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_radius);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_width);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_top);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_bottom);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_depth);
-            fields->set_disabled_element(_object_properties_string_name, _object_properties_string_team_affiliation);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__on_map_at_start);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spare_clips);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__spawn_order);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__respawn_rate);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_type);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_radius);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_width);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_top);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_bottom);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__shape_depth);
+            fields->set_disabled_element(_string_id_global__name, _string_id_gui__team_affiliation);
             break;
         default:
             break;
@@ -461,7 +461,7 @@ void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const
 void c_sandbox_object_properties_items_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _object_properties_string_value;
+    column_names[*column_count] = _string_id_global__value;
     ++*column_count;
 }
 
@@ -475,7 +475,7 @@ void c_sandbox_object_properties_screen_widget::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     long property_name = -1;
-    c_gui_data *source = (c_gui_data *)get_data(_object_properties_string_object_properties_datasource, &property_name);
+    c_gui_data *source = (c_gui_data *)get_data(_string_id_gui__object_properties_datasource, &property_name);
     if (source != 0)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_sandbox_object_properties_items_datasource), 0, 0);
@@ -496,7 +496,7 @@ void c_sandbox_object_properties_screen_widget::initialize_datasource()
         this->datasource = source;
         for (long element = source->get_first_element_handle(); element != -1; element = source->get_next_element_handle(element))
         {
-            source->get_string_id_value(element, _object_properties_string_name, &property_name);
+            source->get_string_id_value(element, _string_id_global__name, &property_name);
             void *value_memory = user_interface_malloc_tracked(sizeof(c_gui_property_value_datasource), 0, 0);
             c_gui_property_value_datasource *property = value_memory != 0 ? new (value_memory) c_gui_property_value_datasource(property_name) : 0;
             property->initialize(property_name);
@@ -585,13 +585,13 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
     long property_name;
     switch (list_name)
     {
-    case _object_properties_string_object_properties_list:
+    case _string_id_gui__object_properties_list:
     {
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _object_properties_string_name, &property_name) &&
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &property_name) &&
             property_name != -1 && property_name != 0 && list_item_widget->get_enabled())
         {
-            gui_widget_get_parent_list(list_item_widget)->invoke_submenu(_object_properties_string_common_spinner, property_name, false);
-            c_gui_widget *list = get_child_widget(_gui_list, _object_properties_string_common_spinner);
+            gui_widget_get_parent_list(list_item_widget)->invoke_submenu(_string_id_gui__common_spinner, property_name, false);
+            c_gui_widget *list = get_child_widget(_gui_list, _string_id_gui__common_spinner);
             if (list)
             {
                 s_variant_object_datum object;
@@ -600,25 +600,25 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
                 long value_index;
                 switch (property_name)
                 {
-                case _object_properties_string_respawn_rate:
+                case _string_id_gui__respawn_rate:
                     value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spawn_time_in_seconds);
                     break;
-                case _object_properties_string_spare_clips:
-                case _object_properties_string_teleporter_channel:
-                case _object_properties_string_spawn_order:
+                case _string_id_gui__spare_clips:
+                case _string_id_gui__teleporter_channel:
+                case _string_id_gui__spawn_order:
                     value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->shared_storage);
                     break;
-                case _object_properties_string_on_map_at_start:
+                case _string_id_gui__on_map_at_start:
                 value_index = map_variant_value_pair_get_value_index(
                     property_name, (long)(((unsigned long)~properties->flags.get_unsafe() >> 1) & 1));
                 break;
-                case _object_properties_string_team_affiliation:
+                case _string_id_gui__team_affiliation:
                     value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->team_affiliation);
                     break;
-                case _object_properties_string_shape_type:
+                case _string_id_gui__shape_type:
                     value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->shape);
                     break;
-                case _object_properties_string_symmetry:
+                case _string_id_gui__symmetry:
                 {
                     long placement = _game_engine_disregard_symmetry_for_placement;
                     if (!properties->flags.test(_map_variant_symmetric_placement))
@@ -628,17 +628,17 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
                     value_index = map_variant_value_pair_get_value_index(property_name, placement);
                     break;
                 }
-                case _object_properties_string_shape_radius:
-                case _object_properties_string_shape_width:
+                case _string_id_gui__shape_radius:
+                case _string_id_gui__shape_width:
                     value_index = map_variant_value_pair_get_value_index(property_name, properties->boundary_width_or_radius);
                     break;
-                case _object_properties_string_shape_top:
+                case _string_id_gui__shape_top:
                     value_index = map_variant_value_pair_get_value_index(property_name, properties->boundary_positive_height);
                     break;
-                case _object_properties_string_shape_bottom:
+                case _string_id_gui__shape_bottom:
                     value_index = map_variant_value_pair_get_value_index(property_name, properties->boundary_negative_height);
                     break;
-                case _object_properties_string_shape_depth:
+                case _string_id_gui__shape_depth:
                     value_index = map_variant_value_pair_get_value_index(property_name, properties->boundary_box_length);
                     break;
                 }
@@ -648,7 +648,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
         }
     }
     break;
-    case _object_properties_string_common_spinner:
+    case _string_id_gui__common_spinner:
     {
         property_name = datasource->get_name();
         long value_index = list_item_widget->get_element_handle();
@@ -658,23 +658,23 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
         long name = property_name;
         switch (name)
         {
-        case _object_properties_string_respawn_rate:
+        case _string_id_gui__respawn_rate:
             if (!properties->flags.test(_map_variant_not_initially_placed_bit) || map_variant_value_pair_get_integer(name, value_index) != 0)
                 properties->spawn_time_in_seconds = (unsigned char)map_variant_value_pair_get_integer(name, value_index);
             break;
-        case _object_properties_string_spare_clips:
-        case _object_properties_string_teleporter_channel:
-        case _object_properties_string_spawn_order:
+        case _string_id_gui__spare_clips:
+        case _string_id_gui__teleporter_channel:
+        case _string_id_gui__spawn_order:
             properties->shared_storage = (unsigned char)map_variant_value_pair_get_integer(name, value_index);
             break;
-        case _object_properties_string_on_map_at_start:
+        case _string_id_gui__on_map_at_start:
         {
             bool symmetric = map_variant_value_pair_get_integer(name, value_index) == 0;
             if ((signed char)properties->spawn_time_in_seconds == 0) symmetric = false;
             properties->flags.set(_map_variant_not_initially_placed_bit, symmetric);
             break;
         }
-        case _object_properties_string_symmetry:
+        case _string_id_gui__symmetry:
             switch ((unsigned long)map_variant_value_pair_get_integer(name, value_index))
             {
             case _game_engine_disregard_symmetry_for_placement:
@@ -691,10 +691,10 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
             break;
             }
             break;
-        case _object_properties_string_team_affiliation:
+        case _string_id_gui__team_affiliation:
             properties->team_affiliation = (e_variant_team_designator)map_variant_value_pair_get_integer(name, value_index);
             break;
-        case _object_properties_string_shape_type:
+        case _string_id_gui__shape_type:
             properties->shape = (e_multiplayer_object_boundary_shape)map_variant_value_pair_get_integer(name, value_index);
             memset(&properties->boundary_width_or_radius, 0, 4 * sizeof(float));
             switch (properties->shape)
@@ -711,11 +711,11 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
             }
             show_only_necessary_fields(&object);
             break;
-        case _object_properties_string_shape_radius:
-        case _object_properties_string_shape_width: properties->boundary_width_or_radius = map_variant_value_pair_get_real(name, value_index); break;
-        case _object_properties_string_shape_top: properties->boundary_positive_height = map_variant_value_pair_get_real(name, value_index); break;
-        case _object_properties_string_shape_bottom: properties->boundary_negative_height = map_variant_value_pair_get_real(name, value_index); break;
-        case _object_properties_string_shape_depth: properties->boundary_box_length = map_variant_value_pair_get_real(name, value_index); break;
+        case _string_id_gui__shape_radius:
+        case _string_id_gui__shape_width: properties->boundary_width_or_radius = map_variant_value_pair_get_real(name, value_index); break;
+        case _string_id_gui__shape_top: properties->boundary_positive_height = map_variant_value_pair_get_real(name, value_index); break;
+        case _string_id_gui__shape_bottom: properties->boundary_negative_height = map_variant_value_pair_get_real(name, value_index); break;
+        case _string_id_gui__shape_depth: properties->boundary_box_length = map_variant_value_pair_get_real(name, value_index); break;
         }
         const c_controller_interface *controller = controller_get(message->m_controller);
         if (controller)

@@ -20,10 +20,10 @@ void c_start_menu_settings_controls_thumbstick::post_initialize()
     e_controller_index controller = get_any_responding_controller();
     if ((unsigned long)controller <= 3 && controller_get((e_controller_index)controller)->in_use())
     {
-        c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_sidebar);
+        c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__sidebar);
         if (list)
             list->set_focused_datasource_element_from_value(
-                _string_id_value, controller_get((e_controller_index)controller)->get_player_profile_interface()->get_joystick_preset(), false);
+                _string_id_global__value, controller_get((e_controller_index)controller)->get_player_profile_interface()->get_joystick_preset(), false);
     }
     c_gui_screen_widget::post_initialize();
 }
@@ -49,8 +49,8 @@ bool c_start_menu_settings_controls_thumbstick::handle_controller_input_message(
     if (controller <= 3 && controller_get((e_controller_index)controller)->in_use() && list && data &&
         type == 13 && value == 0) {
         long element = -1;
-        if (data->get_integer_value(list->get_focused_element_handle(), _string_id_value, &element) &&
-            list->get_name() == _string_id_sidebar) {
+        if (data->get_integer_value(list->get_focused_element_handle(), _string_id_global__value, &element) &&
+            list->get_name() == _string_id_gui__sidebar) {
             if (element >= 0)
                 controller_get((e_controller_index)controller)->get_player_profile_interface()->set_joystick_preset((e_joystick_presets)element, true);
             close_current_subpane();

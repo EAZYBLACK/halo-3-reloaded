@@ -197,8 +197,8 @@ void c_life_cycle_state_handler_pre_game::exit(c_life_cycle_state_handler *handl
         state->get_session_parameters()->m_parameters.game_start_status.set(&request);
     }
     ::network_squad_session_request_campaign_quit(0, -1);
-    g_gui_error_manager.clear_error(_string_id_player_quit_from_campaign_error, k_any_controller, 0);
-    g_gui_error_manager.clear_error(_string_id_player_dropped_from_campaign_error, k_any_controller, 0);
+    g_gui_error_manager.clear_error(_string_id_gui_alert__player_quit_from_campaign_error, k_any_controller, 0);
+    g_gui_error_manager.clear_error(_string_id_gui_alert__player_dropped_from_campaign_error, k_any_controller, 0);
 }
 
 struct s_network_leaderboard_globals;

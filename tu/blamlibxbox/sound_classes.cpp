@@ -145,7 +145,7 @@ extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index)
         return;
 
     sound_class_datum *datum = &sound_class_data()[sound_class_index];
-    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_start_menu);
+    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__start_menu);
     float time;
     float gain;
 

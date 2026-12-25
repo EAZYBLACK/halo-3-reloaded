@@ -98,7 +98,7 @@ class c_start_menu_settings_controls : public c_start_menu_pane_screen_widget
 public:
     __forceinline c_start_menu_settings_controls(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_automatic_button_key = _string_id_a_confirm_b_cancel;
+        m_automatic_button_key = _string_id_gui__a_confirm_b_cancel;
         m_appearance_camera_zoom = 0.0f;
         m_appearance_camera_yaw = 0.0f;
     }
@@ -122,7 +122,7 @@ class c_start_menu_settings_voice : public c_start_menu_pane_screen_widget
 public:
     __forceinline c_start_menu_settings_voice(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_automatic_button_key = _string_id_a_confirm_b_cancel;
+        m_automatic_button_key = _string_id_gui__a_confirm_b_cancel;
         m_appearance_camera_zoom = 0.0f;
         m_appearance_camera_yaw = 0.0f;
     }
@@ -141,7 +141,7 @@ class c_start_menu_settings_film_autosave : public c_start_menu_pane_screen_widg
 public:
     __forceinline c_start_menu_settings_film_autosave(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_automatic_button_key = _string_id_a_confirm_b_cancel;
+        m_automatic_button_key = _string_id_gui__a_confirm_b_cancel;
         m_appearance_camera_zoom = 0.0f;
         m_appearance_camera_yaw = 0.0f;
     }

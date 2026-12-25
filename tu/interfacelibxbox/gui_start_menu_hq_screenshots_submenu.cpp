@@ -74,7 +74,7 @@ void c_gui_start_menu_hq_screenshots_options::dispose()
 c_gui_bitmap_widget *c_gui_screenshot_screen::create_bitmap_widget(
     const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _hq_screenshots_submenu_string_screenshots_preview)
+    if (definition->widget_identifier == _string_id_gui__screenshots_preview)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0)
@@ -110,7 +110,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         long screen_name = m_name;
         c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(
             (e_controller_index)m_controller_index, get_render_window(),
-            screen_name, _hq_screenshots_submenu_string_confirm_saved_game_delete, screen_name);
+            screen_name, _string_id_gui_dialog__confirm_saved_game_delete, screen_name);
         if (!message)
             break;
         message->set_parent_screen_index(m_screen_index);
@@ -135,10 +135,10 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         case4_title_text[0] = 0;
         case4_description_text[0] = 0;
         if (!get_string_by_string_id(
-                _hq_screenshots_submenu_string_screenshot_title_keyboard_name, (c_static_wchar_string<1024> *)case4_title_text))
+                _string_id_gui__screenshot_title_keyboard_name, (c_static_wchar_string<1024> *)case4_title_text))
             break;
         if (!get_string_by_string_id(
-                _hq_screenshots_submenu_string_screenshot_title_keyboard_description,
+                _string_id_gui__screenshot_title_keyboard_description,
                 (c_static_wchar_string<1024> *)case4_description_text))
             break;
         gui_start_menu_hq_screenshots_options_get_default_name(this);
@@ -182,7 +182,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         if (memory) {
             c_load_in_progress_screen_message *message = new (memory) c_load_in_progress_screen_message(
                 (e_controller_index)m_controller_index, get_render_window(),
-                _hq_screenshots_submenu_string_updating_metadata_title, _hq_screenshots_submenu_string_updating_metadata_message);
+                _string_id_gui__updating_metadata_title, _string_id_gui__updating_metadata_message);
             if (message) {
                 message->set_parent_screen_index(m_screen_index);
                 user_interface_messaging_post((const c_message *)message);
@@ -201,10 +201,10 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         case7_title_text[0] = 0;
         case7_description_text[0] = 0;
         if (!get_string_by_string_id(
-                _hq_screenshots_submenu_string_screenshot_description_keyboard_name, (c_static_wchar_string<1024> *)case7_title_text))
+                _string_id_gui__screenshot_description_keyboard_name, (c_static_wchar_string<1024> *)case7_title_text))
             break;
         if (!get_string_by_string_id(
-                _hq_screenshots_submenu_string_screenshot_description_keyboard_description,
+                _string_id_gui__screenshot_description_keyboard_description,
                 (c_static_wchar_string<1024> *)case7_description_text))
             break;
         gui_start_menu_hq_screenshots_options_get_default_description(this);
@@ -238,7 +238,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         if (memory) {
             c_load_in_progress_screen_message *message = new (memory) c_load_in_progress_screen_message(
                 (e_controller_index)m_controller_index, get_render_window(),
-                _hq_screenshots_submenu_string_updating_metadata_title, _hq_screenshots_submenu_string_updating_metadata_message);
+                _string_id_gui__updating_metadata_title, _string_id_gui__updating_metadata_message);
             if (message) {
                 message->set_parent_screen_index(m_screen_index);
                 user_interface_messaging_post((const c_message *)message);
@@ -277,30 +277,30 @@ bool c_gui_start_menu_hq_screenshots_options::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _hq_screenshots_submenu_string_screenshots_option) {
+    if (list_name == _string_id_gui__screenshots_option) {
         long item_name;
-        const bool &has_item_name = datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_name, &item_name);
+        const bool &has_item_name = datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &item_name);
         if (has_item_name) {
             switch (item_name) {
-            case _hq_screenshots_submenu_string_cancel:
+            case _string_id_gui__cancel:
                 transition_out_with_transition_type(false, _screen_transition_type_normal);
                 handled = false;
                 break;
-            case _hq_screenshots_submenu_string_delete: {
+            case _string_id_gui__delete: {
                 int controller = message->get_controller();
                 handled = true;
                 m_controller_index = controller;
                 m_state = _hq_screenshots_options_state_start_confirm_delete;
                 break;
             }
-            case _hq_screenshots_submenu_string_edit_title: {
+            case _string_id_gui__edit_title: {
                 int controller = message->get_controller();
                 handled = true;
                 m_state = _hq_screenshots_options_state_open_title;
                 m_controller_index = controller;
                 break;
             }
-            case _hq_screenshots_submenu_string_edit_description: {
+            case _string_id_gui__edit_description: {
                 int controller = message->get_controller();
                 handled = true;
                 m_state = _hq_screenshots_options_state_open_description;
@@ -336,7 +336,7 @@ bool c_gui_start_menu_hq_screenshots_options::handle_controller_input_message(co
 bool c_gui_start_menu_hq_screenshots_options::handle_dialog_result(const c_dialog_result_message *message)
 {
     bool handled = false;
-    if (message->get_dialog_name() == _hq_screenshots_submenu_string_confirm_saved_game_delete) {
+    if (message->get_dialog_name() == _string_id_gui_dialog__confirm_saved_game_delete) {
         handled = true;
         switch (message->get_dialog_result()) {
         case _gui_dialog_choice_first:

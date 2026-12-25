@@ -44,7 +44,7 @@
 
 static bool keyboard_scoreboard(const c_gui_screen_widget *screen)
 {
-    return screen->m_name == _string_id_scoreboard || screen->m_name == _string_id_scoreboard_half;
+    return screen->m_name == _string_id_gui__scoreboard || screen->m_name == _string_id_gui__scoreboard_half;
 }
 
 c_gui_screen_widget *input_abstraction_keyboard_screen(e_window_index *window)
@@ -64,7 +64,7 @@ static e_kbm_context input_abstraction_keyboard_context(unsigned *weapons, long 
 {
     if (game_in_progress_inline() && game_is_ui_shell() && g_window_manager.m_active_screens) {
         c_gui_screen_widget *screen = g_window_manager.get_responding_screen_in_window(_controller0, _console_window);
-        return screen && screen->get_name() == _main_menu_string_main_menu ? k_kbm_main_menu : k_kbm_menu;
+        return screen && screen->get_name() == _string_id_gui__main_menu ? k_kbm_main_menu : k_kbm_menu;
     }
     if (!game_in_progress_inline() || !tls_player_mapping_globals() ||
         !g_window_manager.m_active_screens)

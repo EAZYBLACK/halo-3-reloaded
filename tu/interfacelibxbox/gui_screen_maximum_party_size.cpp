@@ -103,7 +103,7 @@ void c_gui_screen_maximum_party_size::post_initialize()
     update_availability();
     if (list && data) {
         long value = user_interface_networking_get_closed() ? -1 : network_squad_session_get_maximum_player_count();
-        if (list->set_focused_datasource_element_from_value(_string_id_maximum_party_size, value, 0)) {
+        if (list->set_focused_datasource_element_from_value(_string_id_gui__maximum_party_size, value, 0)) {
             long handle = list->get_focused_element_handle();
             c_gui_widget *item = gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, handle);
             this->transfer_focus_without_animations(item, 1, 1);

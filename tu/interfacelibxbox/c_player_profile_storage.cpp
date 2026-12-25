@@ -262,19 +262,19 @@ void c_profile_read_overlapped_task::failure(unsigned long calling_result, unsig
     switch (controller_index)
     {
     case _controller0:
-        error_name = _player_profile_storage_string_player_profile_read_failed_controller0;
+        error_name = _string_id_gui_alert__player_profile_read_failed_controller0;
         break;
     case _controller1:
-        error_name = _player_profile_storage_string_player_profile_read_failed_controller1;
+        error_name = _string_id_gui_alert__player_profile_read_failed_controller1;
         break;
     case _controller2:
-        error_name = _player_profile_storage_string_player_profile_read_failed_controller2;
+        error_name = _string_id_gui_alert__player_profile_read_failed_controller2;
         break;
     case _controller3:
-        error_name = _player_profile_storage_string_player_profile_read_failed_controller3;
+        error_name = _string_id_gui_alert__player_profile_read_failed_controller3;
         break;
     default:
-        error_name = _player_profile_storage_string_player_profile_read_failed_controller0;
+        error_name = _string_id_gui_alert__player_profile_read_failed_controller0;
         break;
     }
     g_gui_error_manager.post_error_with_custom_message(error_name, 0, 0, (e_controller_index)controller_index, false, true);

@@ -227,8 +227,8 @@ short game_engine_get_multiplayer_weapon_selection_absolute_index(long weapon_na
     short result = -1;
     switch(weapon_name) {
     case -1: case 0: result = -1; break;
-    case _multiplayer_weapon_selection_name_unchanged: result = -2; break;
-    case _multiplayer_weapon_selection_name_random: result = -3; break;
+    case _string_id_gui__unchanged: result = -2; break;
+    case _string_id_game_engine__random: result = -3; break;
     default:
         s_multiplayer_globals_definition *m = multiplayer_globals_get();
         if (m && m->universal.count > 0) {
@@ -247,11 +247,11 @@ long game_engine_get_multiplayer_weapon_selection_name(short absolute_index)
 {
     long result = -1;
     if (absolute_index == -3)
-        result = _multiplayer_weapon_selection_name_random;
+        result = _string_id_game_engine__random;
     else if (absolute_index == -1)
         result = 1;
     else if (absolute_index == -2)
-        result = _multiplayer_weapon_selection_name_unchanged;
+        result = _string_id_gui__unchanged;
     else {
         s_multiplayer_globals_definition *multiplayer_globals = multiplayer_globals_get();
         if (multiplayer_globals && multiplayer_globals->universal.count > 0) {

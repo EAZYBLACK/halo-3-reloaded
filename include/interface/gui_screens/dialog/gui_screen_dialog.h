@@ -14,13 +14,6 @@
 
 enum e_gui_dialog_choice;
 
-// Names of this screen's widgets (set 1 of the string_ids table, in table order).
-enum e_gui_dialog_string_id
-{
-    _gui_dialog_string_default_button_key = 0x10067,
-    _gui_dialog_string_dialog_items = 0x10068,
-};
-
 // March 836a3100 constructs c_gui_ordered_data and copies the choices to +0x10c.
 class c_dialog_screen_widget_dialog_items_datasource : public c_gui_ordered_data
 {
@@ -33,7 +26,7 @@ public:
     virtual void get_column_names(long *const column_names, long *column_count)
     {
         *column_count = 0;
-        column_names[(*column_count)++] = _string_id_name;
+        column_names[(*column_count)++] = _string_id_global__name;
     }
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 protected:

@@ -17,7 +17,6 @@
 #include "networking/online/online_xenon.h"
 #include "main/levels.h"
 #include "interface/c_player_profile.h"
-#include "interface/c_player_profile_string_ids.h"
 #include "networking/online/online_guide_xenon.h"
 #include "interface/c_player_profile_storage.h"
 #include "interface/user_interface_error_manager.h"
@@ -677,40 +676,40 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
 {
     bool unlocked;
     switch (unlockable_name) {
-    case _player_profile_string_community:
+    case _string_id_gui__community:
         unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 3) || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_community2:
+    case _string_id_gui__community2:
         unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 4) || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_community3:
+    case _string_id_gui__community3:
         unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 5) || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_bungie:
+    case _string_id_gui__bungie:
         unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 2) || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_achievements_250:
+    case _string_id_gui__achievements_250:
         unlocked = get_total_achievement_points() >= 250 || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_achievements_500:
+    case _string_id_gui__achievements_500:
         unlocked = get_total_achievement_points() >= 500 || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_achievements_750:
+    case _string_id_gui__achievements_750:
         unlocked = get_total_achievement_points() >= 750 || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_achievements_1000:
+    case _string_id_gui__achievements_1000:
         unlocked = get_total_achievement_points() >= 1000 || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_skulls_first_tier:
+    case _string_id_gui__skulls_first_tier:
         unlocked = get_skulls_found_count() >= 5 || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_skulls_second_tier:
+    case _string_id_gui__skulls_second_tier:
         unlocked = get_skulls_found_count() >= 9 || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_skulls_third_tier:
+    case _string_id_gui__skulls_third_tier:
         unlocked = get_skulls_found_count() >= 13 || c_player_profile_unlock_all_hidden_unlockables();
         break;
-    case _player_profile_string_completed_030_heroic_or_legendary: {
+    case _string_id_gui__completed_030_heroic_or_legendary: {
         short level = levels_get_campaign_level_index(1, 3030);
         unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_hard)
             || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
@@ -719,14 +718,14 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
-    case _player_profile_string_completed_030_legendary: {
+    case _string_id_gui__completed_030_legendary: {
         short level = levels_get_campaign_level_index(1, 3030);
         unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
             || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_impossible)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
-    case _player_profile_string_completed_070_heroic_or_legendary: {
+    case _string_id_gui__completed_070_heroic_or_legendary: {
         short level = levels_get_campaign_level_index(1, 3070);
         unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_hard)
             || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
@@ -735,7 +734,7 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
-    case _player_profile_string_completed_070_legendary: {
+    case _string_id_gui__completed_070_legendary: {
         short level = levels_get_campaign_level_index(1, 3070);
         unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
             || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_impossible)
@@ -897,7 +896,7 @@ void c_player_profile_interface::update_service_tag()
                     overlapped_task_start_internal(&m_string_verify_task, "..\\interface\\c_player_profile.cpp", 209);
                 } else {
                     set_service_tag_failed_verification(true, true);
-                    g_gui_error_manager.post_error(_string_id_service_tag_verification_failed, (e_controller_index)m_controller_index, false);
+                    g_gui_error_manager.post_error(_string_id_gui_alert__service_tag_verification_failed, (e_controller_index)m_controller_index, false);
                 }
             } else {
                 m_string_verify_task.reset();

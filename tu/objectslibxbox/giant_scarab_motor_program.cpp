@@ -79,8 +79,8 @@ inline void s_animation_control_data::set_defaults()
 void s_animation_control_data::set_defaults()
 #endif
 {
-    mode_desired = _string_id_current;
-    state_desired = _string_id_idle;
+    mode_desired = _string_id_global__current;
+    state_desired = _string_id_global__idle;
     state_is_urgent = false;
     crouching = false;
     animation_flags = 0;
@@ -105,7 +105,7 @@ extern "C" void giant_exit_buckle(long giant_index, s_animation_control_data *an
     giant->motor_flags.clear(1);
     giant->buckling_state = k_giant_buckle_state_none;
     (animation_control)->set_defaults();
-    animation_control->state_desired = _string_id_idle;
+    animation_control->state_desired = _string_id_global__idle;
     animation_control->animation_flags = 784;
     animation_control->playback_flags = 31;
     ::object_damage_handle_resurrection(giant_index);
@@ -149,20 +149,20 @@ static __forceinline bool giant_locomotion_is_locomotion(long state)
     bool result = false;
     switch (state)
     {
-    case _string_id_move_front:
-    case _string_id_move_back:
-    case _string_id_move_left:
-    case _string_id_move_right:
-    case _string_id_turn_left_45:
-    case _string_id_turn_right_45:
-    case _string_id_move_front_turn_left_45:
-    case _string_id_move_front_turn_right_45:
-    case _string_id_move_back_turn_left_45:
-    case _string_id_move_back_turn_right_45:
-    case _string_id_move_left_turn_left_45:
-    case _string_id_move_left_turn_right_45:
-    case _string_id_move_right_turn_left_45:
-    case _string_id_move_right_turn_right_45:
+    case _string_id_global__move_front:
+    case _string_id_global__move_back:
+    case _string_id_global__move_left:
+    case _string_id_global__move_right:
+    case _string_id_global__turn_left_45:
+    case _string_id_global__turn_right_45:
+    case _string_id_global__move_front_turn_left_45:
+    case _string_id_global__move_front_turn_right_45:
+    case _string_id_global__move_back_turn_left_45:
+    case _string_id_global__move_back_turn_right_45:
+    case _string_id_global__move_left_turn_left_45:
+    case _string_id_global__move_left_turn_right_45:
+    case _string_id_global__move_right_turn_left_45:
+    case _string_id_global__move_right_turn_right_45:
         result = true;
         break;
     default:
@@ -247,22 +247,22 @@ bool giant_build_locomotion_cycle(long giant_index, s_giant_locomotion_cycle *lo
 {
     unit_datum *giant = (unit_datum *)object_get_and_verify_type(giant_index, NONE);
     bool result = false;
-    long state = _string_id_move_front, right = 838, left = 837;
+    long state = _string_id_global__move_front, right = 838, left = 837;
     float movement = 0.0f, turning = 0.0f;
-    long primary = _string_id_turn_right_45, secondary = 838;
+    long primary = _string_id_global__turn_right_45, secondary = 838;
     float forward_amount = MAX(fabsf(giant->unit.throttle.i), 0.0f);
     float side_amount = MAX(fabsf(giant->unit.throttle.j), 0.0f);
     if (forward_amount >= side_amount)
     {
         movement = forward_amount;
-        if (giant->unit.throttle.i >= 0.0f) { state = _string_id_move_front; right = 838; left = 837; }
-        else { state = _string_id_move_back; right = 840; left = 839; }
+        if (giant->unit.throttle.i >= 0.0f) { state = _string_id_global__move_front; right = 838; left = 837; }
+        else { state = _string_id_global__move_back; right = 840; left = 839; }
     }
     else
     {
         movement = side_amount;
-        if (giant->unit.throttle.j <= 0.0f) { state = _string_id_move_right; right = 844; left = 843; }
-        else { state = _string_id_move_left; right = 842; left = 841; }
+        if (giant->unit.throttle.j <= 0.0f) { state = _string_id_global__move_right; right = 844; left = 843; }
+        else { state = _string_id_global__move_left; right = 842; left = 841; }
     }
     real_vector2d forward = { giant->object.forward.i, giant->object.forward.j };
     real_vector2d aiming = { giant->unit.desired_facing_vector.i, giant->unit.desired_facing_vector.j };
@@ -271,8 +271,8 @@ bool giant_build_locomotion_cycle(long giant_index, s_giant_locomotion_cycle *lo
     float angle = signed_angle_between_vectors2d(&forward, &aiming) * 57.29578f;
     angle = PIN(angle, -45.0f, 45.0f);
     turning = MAX(fabsf(angle / 45.0f), 0.0f);
-    if (angle > 0.0f) { primary = _string_id_turn_left_45; secondary = left; }
-    else { primary = _string_id_turn_right_45; secondary = right; }
+    if (angle > 0.0f) { primary = _string_id_global__turn_left_45; secondary = left; }
+    else { primary = _string_id_global__turn_right_45; secondary = right; }
     float threshold = 0.8f;
     if (giant->unit.control_flags & 8) threshold = 0.35f;
     if (movement >= 0.2f || turning >= threshold)
@@ -369,7 +369,7 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
             float buckled_duration = variant->buckle_pause_time[difficulty];
             c_mixing_board_slider *slider = manager->get_mixing_board_slider(6);
             result = true;
-            animation_control->state_desired = _string_id_current;
+            animation_control->state_desired = _string_id_global__current;
             if (giant->buckling_state == k_giant_buckle_state_none)
             {
                 giant->buckling_state = k_giant_buckle_state_descending;
@@ -384,7 +384,7 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
                 {
                     c_animation_channel *channel = manager->get_mixing_board_animation_channel(3);
                     if (!channel->valid() || !channel->playing() || channel->m_impulse_name != impulse)
-                        manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_current, _string_id_current, impulse, 0x401f);
+                        manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_global__current, _string_id_global__current, impulse, 0x401f);
                     c_mixing_board_slider *impulse_slider = manager->get_mixing_board_slider(7);
                     impulse_slider->snap_to_target(_slider_target_on);
                     impulse_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_out, buckle_duration);
@@ -420,7 +420,7 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
                     {
                         c_animation_channel *channel = manager->get_mixing_board_animation_channel(3);
                         if (!channel->valid() || !channel->playing() || channel->m_impulse_name != impulse)
-                            manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_current, _string_id_current, impulse, 0x401f);
+                            manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_global__current, _string_id_global__current, impulse, 0x401f);
                         c_mixing_board_slider *impulse_slider = manager->get_mixing_board_slider(7);
                         impulse_slider->snap_to_target(_slider_target_on);
                         impulse_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_out, buckled_duration);
@@ -488,7 +488,7 @@ bool giant_scarab_update(long giant_index, s_animation_control_data *animation_c
     if (channel_valid)
         unit->m_state_channel.m_playback_speed = MAX(playback_rate, 0.0001f);
     bool result = giant_handle_motor_update(giant_index, true);
-    if (control.mode_desired != _string_id_current || control.state_desired != _string_id_current)
+    if (control.mode_desired != _string_id_global__current || control.state_desired != _string_id_global__current)
     {
         s_animation_state_change_settings settings;
         s_state_changes_requested requested;
@@ -507,7 +507,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
     long locomotion_flags = 784;
     long locomotion_count = 31;
     animation_control->set_defaults();
-    animation_control->state_desired = _string_id_current;
+    animation_control->state_desired = _string_id_global__current;
     animation_control->animation_flags = locomotion_flags;
     animation_control->playback_flags = locomotion_count;
     giant_datum *giant = giant_scarab_motor_get(giant_index);
@@ -515,7 +515,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
     c_animation_manager *manager = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
     c_mixing_board_slider *slider = manager->get_mixing_board_slider(5);
     bool result;
-    if (manager->m_goal_settings.state != _string_id_idle
+    if (manager->m_goal_settings.state != _string_id_global__idle
         && ((!giant_locomotion_use_channel(manager) && !((const c_animation_manager *)manager)->state_channel_finished())
             || (unsigned short)giant->buckling_state != 0))
     {
@@ -525,7 +525,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
     else
     {
         animation_control->set_defaults();
-        animation_control->state_desired = _string_id_idle;
+        animation_control->state_desired = _string_id_global__idle;
         animation_control->animation_flags = locomotion_flags;
         animation_control->playback_flags = locomotion_count;
         {
@@ -573,7 +573,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
                 long impulse = entry->descending_overlay_animation;
                 if (impulse != -1 && !(entry->descending_overlay_scale <= 0.0f) &&
                     ((const c_animation_manager *)manager)->setup_animation_channel_by_parallel_impulse(
-                        channel, _string_id_current, _string_id_current, impulse, 0x401f))
+                        channel, _string_id_global__current, _string_id_global__current, impulse, 0x401f))
                 {
                     float authored = 0.0f;
                     bool channel_valid = manager->m_state_channel.m_initialized && manager->m_state_channel.m_graph_index != -1

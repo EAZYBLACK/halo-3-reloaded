@@ -1,6 +1,8 @@
 #ifndef INTERFACE_USER_INTERFACE_GLOBAL_TEXT_PARSERS_H
 #define INTERFACE_USER_INTERFACE_GLOBAL_TEXT_PARSERS_H
 
+#include "tag_files/string_ids.h"
+
 // Functions defined in tu/interfacelibxbox/user_interface_global_text_parsers.cpp that other units call.
 
 extern "C" void user_interface_register_global_text_parsers(void);
@@ -50,35 +52,5 @@ extern c_magic_string_game_tag_parser g_year_parser;                         // 
 extern c_magic_string_game_tag_parser g_time_hours_mins_seconds_parser;                     // <time_hms
 extern c_magic_string_game_tag_parser g_time_hours_mins_parser;                      // <time_hm
 
-
-// String ids parse_month_name and parse_month look up in the global string list,
-// named after their strings in the cache string table.
-enum e_user_interface_global_text_parser_string_id
-{
-    _user_interface_global_text_parser_string_january = 300,
-    _user_interface_global_text_parser_string_february = 301,
-    _user_interface_global_text_parser_string_march = 302,
-    _user_interface_global_text_parser_string_april = 303,
-    _user_interface_global_text_parser_string_may = 304,
-    _user_interface_global_text_parser_string_june = 305,
-    _user_interface_global_text_parser_string_july = 306,
-    _user_interface_global_text_parser_string_august = 307,
-    _user_interface_global_text_parser_string_september = 308,
-    _user_interface_global_text_parser_string_october = 309,
-    _user_interface_global_text_parser_string_november = 310,
-    _user_interface_global_text_parser_string_december = 311,
-    _user_interface_global_text_parser_string_1 = 313,
-    _user_interface_global_text_parser_string_2 = 314,
-    _user_interface_global_text_parser_string_3 = 315,
-    _user_interface_global_text_parser_string_4 = 316,
-    _user_interface_global_text_parser_string_5 = 317,
-    _user_interface_global_text_parser_string_6 = 318,
-    _user_interface_global_text_parser_string_7 = 319,
-    _user_interface_global_text_parser_string_8 = 320,
-    _user_interface_global_text_parser_string_9 = 321,
-    _user_interface_global_text_parser_string_10 = 322,
-    _user_interface_global_text_parser_string_11 = 323,
-    _user_interface_global_text_parser_string_12 = 324,
-};
 
 #endif // INTERFACE_USER_INTERFACE_GLOBAL_TEXT_PARSERS_H

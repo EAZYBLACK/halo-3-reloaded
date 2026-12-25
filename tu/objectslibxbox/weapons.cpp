@@ -3061,7 +3061,7 @@ void weapon_redraw_lowered_sword(long weapon_index)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     const weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-    if (definition->weapon_class_name != _string_id_sword || weapon->item.inventory_state != 1 ||
+    if (definition->weapon_class_name != _string_id_global__sword || weapon->item.inventory_state != 1 ||
         !weapon->weapon_flags.test(5) || weapon_get_age(weapon_index) >= 1.0f)
         return;
 
@@ -3110,7 +3110,7 @@ bool weapon_put_away(long weapon_index, bool silent, bool immediate)
     for (barrel_index = 0; barrel_index < definition->barrel_count; barrel_index++)
         weapon_barrel_recover(weapon_index, (short)barrel_index, false);
     if (weapon_set_state(weapon_index, _weapon_state_put_away, immediate)) {
-        weapon->state_timer = weapon_get_deterministic_first_person_animation_duration_ticks(weapon_index, _string_id_put_away, 1);
+        weapon->state_timer = weapon_get_deterministic_first_person_animation_duration_ticks(weapon_index, _string_id_global__put_away, 1);
         result = true;
     }
     return result;
@@ -3655,54 +3655,54 @@ bool weapon_set_state(long weapon_index, long new_state, bool immediate)
             long animation_state;
             switch (new_state) {
             case 0:
-                animation_state = _string_id_idle;
+                animation_state = _string_id_global__idle;
                 playback_flags = 31;
                 break;
             case 1:
-                animation_state = _string_id_fire_1;
+                animation_state = _string_id_global__fire_1;
                 break;
             case 2:
-                animation_state = _string_id_fire_2;
+                animation_state = _string_id_global__fire_2;
                 break;
             case 3:
-                animation_state = _string_id_chamber_1;
+                animation_state = _string_id_global__chamber_1;
                 break;
             case 4:
-                animation_state = _string_id_chamber_2;
+                animation_state = _string_id_global__chamber_2;
                 break;
             case 5:
             case 6:
-                animation_state = _string_id_reload_1;
+                animation_state = _string_id_global__reload_1;
                 break;
             case 7:
             case 8:
-                animation_state = _string_id_charged_2;
+                animation_state = _string_id_global__charged_2;
                 break;
             case 9:
-                animation_state = _string_id_ready;
+                animation_state = _string_id_global__ready;
                 break;
             case _weapon_state_put_away:
-                animation_state = _string_id_put_away;
+                animation_state = _string_id_global__put_away;
                 break;
             default:
                 // match: 0x3662c0: without it the switch gains a cmplwi 10/bgt bound check and animation_state spills (frame 0xb0 -> 0xc0)
                 __assume(0);
             }
             long flags = 130;
-            if (animation_state == _string_id_idle) {
+            if (animation_state == _string_id_global__idle) {
                 flags = 150;
                 long owner_unit_index = weapon_owner_unit_index_get(weapon_index);
                 if (owner_unit_index == -1 || weapons_is_stowed(weapon_index))
-                    animation_state = _string_id_disabled;
+                    animation_state = _string_id_global__disabled;
             }
-            long weapon_class = _string_id_default;
+            long weapon_class = _string_id_global__default;
             long owner_unit_index = weapon_owner_unit_index_get(weapon_index);
             if (owner_unit_index != -1 && weapons_unit_is_dual_wielding(owner_unit_index))
-                weapon_class = _string_id_dual;
-            if (manager->set_goal(_string_id_current, weapon_class, _string_id_default, animation_state, flags, playback_flags)) {
+                weapon_class = _string_id_global__dual;
+            if (manager->set_goal(_string_id_global__current, weapon_class, _string_id_global__default, animation_state, flags, playback_flags)) {
                 weapon->state = (unsigned short)new_state;
-            } else if (weapon_class == _string_id_dual &&
-                manager->set_goal(_string_id_current, _string_id_default, _string_id_default, animation_state, flags, playback_flags)) {
+            } else if (weapon_class == _string_id_global__dual &&
+                manager->set_goal(_string_id_global__current, _string_id_global__default, _string_id_global__default, animation_state, flags, playback_flags)) {
                 weapon->state = (unsigned short)new_state;
             }
         }
@@ -4026,35 +4026,35 @@ bool weapon_compute_function_value(long weapon_index, long function_name, long f
     float function_value = 0.0f;
     bool result = true;
     switch (function_name) {
-    case _string_id_ready:
+    case _string_id_global__ready:
         if (weapons_item_in_hand(weapon_index))
             function_value = 1.0f;
         break;
-    case _string_id_active_camouflage:
+    case _string_id_global__active_camouflage:
     {
         long owner_index = weapon_owner_unit_index_get(weapon_index);
         if (owner_index != -1)
-            unit_compute_function_value(owner_index, _string_id_active_camouflage, function_owner_definition_index, &function_value, active, deterministic);
+            unit_compute_function_value(owner_index, _string_id_global__active_camouflage, function_owner_definition_index, &function_value, active, deterministic);
         break;
     }
-    case _string_id_turned_on:
+    case _string_id_global__turned_on:
         if (!weapons_weapon_is_stowed(weapon_index)
             && (!weapons_item_in_hand(weapon_index) || weapon->weapon_flags.test(5))
             && weapon_get_age(weapon_index) < 1.0f)
             function_value = 1.0f;
         break;
-    case _string_id_turning_on:
+    case _string_id_global__turning_on:
         if (weapons_item_in_hand(weapon_index) && !weapon->weapon_flags.test(5) && weapon_get_age(weapon_index) < 1.0f)
             function_value = 1.0f;
         break;
-    case _string_id_heat:
+    case _string_id_global__heat:
         function_value = weapon->heat;
         break;
-    case _string_id_overheated:
+    case _string_id_global__overheated:
         if (weapon->weapon_flags.test(1) && definition->heat_recovery_threshold != 1.0f)
             function_value = (weapon->heat - definition->heat_recovery_threshold) / (1.0f - definition->heat_recovery_threshold);
         break;
-    case _string_id_illumination:
+    case _string_id_global__illumination:
     {
         long barrel_index;
         for (barrel_index = 0; barrel_index < definition->barrel_count; barrel_index++) {
@@ -4081,15 +4081,15 @@ bool weapon_compute_function_value(long weapon_index, long function_name, long f
             function_value = heat_value;
         break;
     }
-    case _string_id_warthog_chaingun_illumination:
+    case _string_id_global__warthog_chaingun_illumination:
         if (!tls_object_runtime_globals()->warthog_chaingun_light_disabled)
-            return weapon_compute_function_value(weapon_index, _string_id_illumination, function_owner_definition_index, value, active, deterministic);
+            return weapon_compute_function_value(weapon_index, _string_id_global__illumination, function_owner_definition_index, value, active, deterministic);
         function_value = 0.0f;
         break;
-    case _string_id_primary_ammunition:
-    case _string_id_secondary_ammunition:
+    case _string_id_global__primary_ammunition:
+    case _string_id_global__secondary_ammunition:
     {
-        long magazine_index = (function_name != _string_id_primary_ammunition);
+        long magazine_index = (function_name != _string_id_global__primary_ammunition);
         if (magazine_index >= definition->magazines.s_tag_block::count)
             break;
         short maximum_rounds = definition->magazines[magazine_index].rounds_loaded_maximum;
@@ -4098,56 +4098,56 @@ bool weapon_compute_function_value(long weapon_index, long function_name, long f
         function_value = (float)weapon->magazines[magazine_index].rounds_loaded / (float)maximum_rounds;
         break;
     }
-    case _string_id_primary_ammunition_ones:
+    case _string_id_global__primary_ammunition_ones:
         if (definition->magazines.s_tag_block::count > 0) {
             short rounds = weapon->magazines[0].rounds_loaded;
             function_value = (float)(rounds % 10) * 0.1f;
         }
         break;
-    case _string_id_primary_ammunition_tens:
+    case _string_id_global__primary_ammunition_tens:
         if (definition->magazines.s_tag_block::count > 0) {
             short rounds = weapon->magazines[0].rounds_loaded;
             function_value = (float)((rounds / 10) % 10) * 0.1f;
         }
         break;
-    case _string_id_primary_ejection_port:
-    case _string_id_secondary_ejection_port:
+    case _string_id_global__primary_ejection_port:
+    case _string_id_global__secondary_ejection_port:
     {
-        long barrel_index = (function_name != _string_id_primary_ejection_port);
+        long barrel_index = (function_name != _string_id_global__primary_ejection_port);
         if (barrel_index < definition->barrel_count)
             function_value = weapon->barrels[barrel_index].ejection_port_position;
         break;
     }
-    case _string_id_primary_rate_of_fire:
-    case _string_id_secondary_rate_of_fire:
+    case _string_id_global__primary_rate_of_fire:
+    case _string_id_global__secondary_rate_of_fire:
     {
-        long barrel_index = (function_name != _string_id_primary_rate_of_fire);
+        long barrel_index = (function_name != _string_id_global__primary_rate_of_fire);
         if (barrel_index < definition->barrel_count)
             function_value = weapon->barrels[barrel_index].rate_of_fire;
         break;
     }
-    case _string_id_primary_barrel_firing:
-    case _string_id_secondary_barrel_firing:
-    case _string_id_primary_barrel_firing_single:
-    case _string_id_primary_barrel_firing_dual_left:
-    case _string_id_primary_barrel_firing_dual_right:
+    case _string_id_global__primary_barrel_firing:
+    case _string_id_global__secondary_barrel_firing:
+    case _string_id_global__primary_barrel_firing_single:
+    case _string_id_global__primary_barrel_firing_dual_left:
+    case _string_id_global__primary_barrel_firing_dual_right:
     {
-        long barrel_index = (function_name == _string_id_secondary_barrel_firing);
+        long barrel_index = (function_name == _string_id_global__secondary_barrel_firing);
         bool barrel_active = true;
-        if (function_name == _string_id_primary_barrel_firing_single || function_name == _string_id_primary_barrel_firing_dual_left ||
-            function_name == _string_id_primary_barrel_firing_dual_right) {
+        if (function_name == _string_id_global__primary_barrel_firing_single || function_name == _string_id_global__primary_barrel_firing_dual_left ||
+            function_name == _string_id_global__primary_barrel_firing_dual_right) {
             long owner_index = weapon_owner_unit_index_get(weapon_index);
             if (owner_index != -1) {
                 long primary_weapon = seat_object(owner_index, 0);
                 long secondary_weapon = seat_object(owner_index, 1);
                 switch (function_name) {
-                case _string_id_primary_barrel_firing_single:
+                case _string_id_global__primary_barrel_firing_single:
                     barrel_active = secondary_weapon == -1 && primary_weapon == weapon_index;
                     break;
-                case _string_id_primary_barrel_firing_dual_left:
+                case _string_id_global__primary_barrel_firing_dual_left:
                     barrel_active = secondary_weapon == weapon_index && primary_weapon != -1;
                     break;
-                case _string_id_primary_barrel_firing_dual_right:
+                case _string_id_global__primary_barrel_firing_dual_right:
                     barrel_active = secondary_weapon != -1 && primary_weapon == weapon_index;
                     break;
                 }
@@ -4161,10 +4161,10 @@ bool weapon_compute_function_value(long weapon_index, long function_name, long f
         }
         break;
     }
-    case _string_id_primary_firing:
-    case _string_id_secondary_firing:
+    case _string_id_global__primary_firing:
+    case _string_id_global__secondary_firing:
     {
-        long barrel_index = (function_name != _string_id_primary_firing);
+        long barrel_index = (function_name != _string_id_global__primary_firing);
         if (barrel_index < definition->barrel_count) {
             function_value = weapon->barrels[barrel_index].rate_of_fire;
             if (game_time_globals->time - weapon->game_time_last_fired > 1)
@@ -4172,58 +4172,58 @@ bool weapon_compute_function_value(long weapon_index, long function_name, long f
         }
         break;
     }
-    case _string_id_primary_charged:
-    case _string_id_secondary_charged:
+    case _string_id_global__primary_charged:
+    case _string_id_global__secondary_charged:
     {
-        long trigger_index = (function_name != _string_id_primary_charged);
+        long trigger_index = (function_name != _string_id_global__primary_charged);
         if (trigger_index < definition->trigger_count)
             function_value = weapon_trigger_get_charged_fraction(weapon_index, (short)trigger_index);
         break;
     }
-    case _string_id_power:
+    case _string_id_global__power:
         function_value = weapon->current_power;
         break;
-    case _string_id_age:
+    case _string_id_global__age:
         function_value = weapon_get_age(weapon_index);
         break;
-    case _string_id_primary_trigger_down:
+    case _string_id_global__primary_trigger_down:
         if (test_bit(weapon->control_flags, 1) && weapon_barrel_can_fire(weapon_index, 0, false))
             function_value = 1.0f;
         break;
-    case _string_id_secondary_trigger_down:
+    case _string_id_global__secondary_trigger_down:
         if (test_bit(weapon->control_flags, 2))
             function_value = 1.0f;
         break;
-    case _string_id_barrel_spin:
+    case _string_id_global__barrel_spin:
         function_value = (float)weapon->barrel_spin * 0.003921569f;
         break;
-    case _string_id_barrel_spin_rate:
+    case _string_id_global__barrel_spin_rate:
         if (definition->barrel_count > 0)
             function_value = weapon->barrels[0].rate_of_fire;
         break;
-    case _string_id_weapon_battery_empty:
+    case _string_id_global__weapon_battery_empty:
         function_value = weapon_get_age(weapon_index) >= 1.0f ? 1.0f : 0.0f;
         break;
-    case _string_id_bomb_arming_amount:
+    case _string_id_global__bomb_arming_amount:
         function_value = 0.0f;
         if (game_is_multiplayer() && weapon->multiplayer_weapon_identifier != -1 && game_engine_weapon_is_bomb(weapon_index))
             function_value = game_engine_bomb_get_arming_theta(weapon_index);
         break;
-    case _string_id_bomb_is_unarmed:
-    case _string_id_bomb_is_arming:
-    case _string_id_bomb_is_armed:
+    case _string_id_global__bomb_is_unarmed:
+    case _string_id_global__bomb_is_arming:
+    case _string_id_global__bomb_is_armed:
         function_value = 0.0f;
         if (game_is_multiplayer() && weapon->multiplayer_weapon_identifier != -1 && game_engine_weapon_is_bomb(weapon_index)) {
             float arming_theta = game_engine_bomb_get_arming_theta(weapon_index);
-            if (function_name == _string_id_bomb_is_unarmed && arming_theta == 0.0f)
+            if (function_name == _string_id_global__bomb_is_unarmed && arming_theta == 0.0f)
                 function_value = 1.0f;
-            else if (function_name == _string_id_bomb_is_arming && arming_theta > 0.0f && arming_theta < 1.0f)
+            else if (function_name == _string_id_global__bomb_is_arming && arming_theta > 0.0f && arming_theta < 1.0f)
                 function_value = 1.0f;
-            else if (function_name == _string_id_bomb_is_armed && arming_theta == 1.0f)
+            else if (function_name == _string_id_global__bomb_is_armed && arming_theta == 1.0f)
                 function_value = 1.0f;
         }
         break;
-    case _string_id_flashlight_intensity:
+    case _string_id_global__flashlight_intensity:
     {
         function_value = 0.0f;
         long owner_index = weapon_owner_unit_index_get(weapon_index);
@@ -4233,12 +4233,12 @@ bool weapon_compute_function_value(long weapon_index, long function_name, long f
                 TAG_GET('unit', unit_definition, owner->definition_index);
             if (test_bit(~owner_definition->flags, 17)) {
                 bool function_active;
-                function_value = object_get_function_value(owner_index, _string_id_integrated_light_power, function_owner_definition_index, &function_value, &function_active);
+                function_value = object_get_function_value(owner_index, _string_id_global__integrated_light_power, function_owner_definition_index, &function_value, &function_active);
             }
         }
         break;
     }
-    case _string_id_stowed:
+    case _string_id_global__stowed:
         function_value = weapons_weapon_is_stowed(weapon_index) ? 1.0f : 0.0f;
         break;
     default:

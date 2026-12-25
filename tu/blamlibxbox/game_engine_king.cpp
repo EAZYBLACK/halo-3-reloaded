@@ -115,7 +115,7 @@ static __forceinline s_king_globals *king_globals_get() {
 float c_king_engine::compute_object_function(long object_index, long function_name) const
 {
     float result = 0.0f;
-    if (function_name == _string_id_mp_goal_active && king_globals_get()->players_in_hill != 0)
+    if (function_name == _string_id_global__mp_goal_active && king_globals_get()->players_in_hill != 0)
         result = 1.0f;
     return result;
 }

@@ -235,7 +235,7 @@ c_gui_widget *row_face(c_gui_list_item_widget *item)
         } else if (child->get_type() == _gui_bitmap) {
             bitmap = child;
             ++bitmap_count;
-            if (child->get_name() == _roster_data_column_base_color && child->should_render(nullptr))
+            if (child->get_name() == _string_id_gui__base_color && child->should_render(nullptr))
                 nameplate = child;
         } else {
             return nullptr;
@@ -611,12 +611,12 @@ long count_visible_list_items(c_gui_list_widget *list)
 bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_ui_mouse_action action)
 {
     auto *parent = screen->get_parent_screen();
-    if (!parent || parent->get_name() != _start_menu_string_start_menu)
+    if (!parent || parent->get_name() != _string_id_gui__start_menu)
         return false;
     auto *start = static_cast<c_start_menu_screen_widget *>(parent);
     if (!start->m_is_rooted || start->m_breadcrumbs.count() != 1)
         return false;
-    auto *tabs = start->get_child_list_widget(_start_menu_string_top_menu);
+    auto *tabs = start->get_child_list_widget(_string_id_gui__top_menu);
     if (!tabs || !tabs->get_data())
         return false;
 
@@ -624,7 +624,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
     constexpr long top_menu_display_item1 = 0x1010d;
     long title_name = on_game ? top_menu_display_item1 : start_menu_screen_widget_get_current_game_pane_name();
     if (title_name == -1)
-        title_name = _start_menu_string_top_menu_display_item0;
+        title_name = _string_id_gui__top_menu_display_item0;
     if (auto *title = screen->get_child_text_widget(title_name)) {
         if (title->should_render(nullptr) && contains_text(title, hit, 4.0f)) {
             const bool next = action == port_ui_mouse_choose ? on_game : action == port_ui_mouse_down;
@@ -681,7 +681,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
             return true;
         }
         long pane_name = -1;
-        if (data->get_string_id_value(target_handle, _start_menu_string_target, &pane_name) &&
+        if (data->get_string_id_value(target_handle, _string_id_gui__target, &pane_name) &&
             pane_name != -1 && pane_name != 0) {
             const bool go_right = steps_right > 0 && (steps_left == 0 || steps_right <= steps_left);
             tabs->set_focused_element_handle(target_handle, true);
@@ -990,7 +990,7 @@ bool handle_button_keys(c_gui_screen_widget *screen, const pointer_hit &hit)
     if (scan_screen(screen))
         return true;
     auto *parent = screen->get_parent_screen();
-    if (parent && parent->get_name() == _start_menu_string_start_menu && scan_screen(parent))
+    if (parent && parent->get_name() == _string_id_gui__start_menu && scan_screen(parent))
         return true;
     return false;
 }

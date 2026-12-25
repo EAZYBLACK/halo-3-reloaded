@@ -1825,7 +1825,7 @@ const c_decal *c_decal::x_currently_submitting_decal;
 // @address 0x2410e0 ?shader_function_callback@c_decal@@SAMJJJ@Z
 float c_decal::shader_function_callback(long object_index, long function_name, long function_owner_tag_index)
 {
-    if (function_name != _string_id_holiday)
+    if (function_name != _string_id_global__holiday)
         return x_currently_submitting_decal->m_age / x_currently_submitting_decal->m_lifespan;
     return compute_holiday();
 }

@@ -243,7 +243,7 @@ void user_interface_update(float shell_seconds_elapsed)
                 break;
             if (!clock->campaign_custom_music_warning_shown && bink_is_idle_and_drive_empty())
             {
-                g_gui_error_manager.post_error_with_custom_message(_string_id_custom_music_in_campaign, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__custom_music_in_campaign, 0, 0, k_any_controller, false, true);
                 clock->campaign_custom_music_warning_shown = true;
             }
         } while (false);
@@ -336,7 +336,7 @@ void c_user_interface_main_menu_music::update()
   bool locked = render_is_load_recently_complete();
   if (locked)
     value = 0;
-  c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_alpha_legal);
+  c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__alpha_legal);
   if (screen != 0)
     value = 0;
   m_next_music_state = value;
@@ -483,7 +483,7 @@ static __forceinline bool user_interface_idle_screen_is_open()
         && (screen = stacks->m_channels[4][stacks->m_current_channel_count[4].peek() - 1]) != 0)
         screen_name = screen->get_name();
     // TU2 (12070): the message-of-the-day popup (0x10005) over the main menu counts as idle too.
-    return screen_name == _string_id_main_menu || screen_name == _string_id_message;
+    return screen_name == _string_id_gui__main_menu || screen_name == _string_id_gui__message;
 }
 
 // @address 0x9dc80 attract_mode_should_start
@@ -643,7 +643,7 @@ static void user_interface_detect_blue_disk(void)
         return;
     }
 #endif
-    const long k_alternate_title_name = _string_id_new;
+    const long k_alternate_title_name = _string_id_gui__new;
     c_gui_data *datasource = interface_get_global_datasource(k_alternate_title_name);
     if (datasource)
     {

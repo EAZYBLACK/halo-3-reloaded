@@ -713,7 +713,7 @@ tu/interfacelibxbox/c_gui_screen_widget.cpp	231	c_gui_screen_widget::initialize	
 tu/interfacelibxbox/c_gui_text_widget.cpp	108	c_gui_text_widget::initialize	Text widget setup
 tu/interfacelibxbox/c_gui_widget.cpp	1237	c_gui_widget::handle_alt_tab	Window focus handling
 tu/interfacelibxbox/c_player_marketplace.cpp	42	c_player_marketplace::start_subscription_get_details	Player catalogue requests
-tu/interfacelibxbox/c_player_profile.cpp	917	c_player_profile_interface::update	Profile interface updates
+tu/interfacelibxbox/c_player_profile.cpp	916	c_player_profile_interface::update	Profile interface updates
 tu/interfacelibxbox/c_player_profile_storage.cpp	401	player_profile_interface_apply_settings	Applying profile settings
 tu/interfacelibxbox/chud.cpp	800	map_quality_value_to_shader_value	HUD data inputs
 tu/interfacelibxbox/chud_definitions.cpp	27	s_chud_widget_base::compute_state_duration_msec	HUD state timing
@@ -728,7 +728,7 @@ tu/interfacelibxbox/gui_animation.cpp	60	gui_real_rectangle2d::transform_real_po
 tu/interfacelibxbox/gui_custom_bitmap_storage.cpp	148	screenshots_handler_acquire	Custom bitmap storage
 tu/interfacelibxbox/gui_custom_bitmap_storage_xenon.cpp	181	c_gui_custom_bitmap_storage_item::load_from_file_or_buffer	Decoding a custom image
 tu/interfacelibxbox/gui_custom_bitmap_widget.cpp	332	c_gui_custom_bitmap_widget::update	Custom bitmap updates
-tu/interfacelibxbox/gui_game_browser.cpp	782	c_gui_game_browser::initialize	Game browser setup
+tu/interfacelibxbox/gui_game_browser.cpp	764	c_gui_game_browser::initialize	Game browser setup
 tu/interfacelibxbox/gui_game_browser_search_criteria.cpp	20	c_gui_model_widget::get_camera_settings_block	Browser model selection
 tu/interfacelibxbox/gui_game_details.cpp	513	c_gui_game_details::initialize	Game details screen
 tu/interfacelibxbox/gui_location_manager.cpp	161	c_gui_location_manager::update	Menu location updates
@@ -741,15 +741,15 @@ tu/interfacelibxbox/gui_screen_alpha_motd.cpp	114	c_gui_screen_alpha_motd::post_
 tu/interfacelibxbox/gui_screen_boot_betrayer.cpp	82	c_gui_screen_boot_betrayer::initialize	Betrayal removal prompt
 tu/interfacelibxbox/gui_screen_campaign_options.cpp	338	c_screenshots_viewer_screen_widget::update	Campaign options
 tu/interfacelibxbox/gui_screen_campaign_select_difficulty.cpp	68	c_gui_screen_campaign_select_difficulty::update	Difficulty selection
-tu/interfacelibxbox/gui_screen_campaign_select_level.cpp	470	c_gui_screen_campaign_select_level::update	Campaign level selection
+tu/interfacelibxbox/gui_screen_campaign_select_level.cpp	469	c_gui_screen_campaign_select_level::update	Campaign level selection
 tu/interfacelibxbox/gui_screen_carnage_report.cpp	1708	c_gui_screen_carnage_report::update	Carnage report
 tu/interfacelibxbox/gui_screen_dialog.cpp	128	c_gui_dialog_screen_widget::update	Dialog updates
 tu/interfacelibxbox/gui_screen_game_options.cpp	1347	c_gui_screen_game_options::update	Game options
 tu/interfacelibxbox/gui_screen_in_progress.cpp	46	c_gui_screen_in_progress::update	Progress screen
 tu/interfacelibxbox/gui_screen_main_menu.cpp	319	c_main_menu_screen_widget::update	Main menu updates
-tu/interfacelibxbox/gui_screen_matchmaking_advanced_options.cpp	164	c_gui_screen_matchmaking_advanced_options::update	Advanced matchmaking options
+tu/interfacelibxbox/gui_screen_matchmaking_advanced_options.cpp	163	c_gui_screen_matchmaking_advanced_options::update	Advanced matchmaking options
 tu/interfacelibxbox/gui_screen_matchmaking_match_found.cpp	387	c_gui_screen_matchmaking_match_found::update	Match found screen
-tu/interfacelibxbox/gui_screen_matchmaking_searching.cpp	585	c_gui_screen_matchmaking_searching::update	Match search screen
+tu/interfacelibxbox/gui_screen_matchmaking_searching.cpp	583	c_gui_screen_matchmaking_searching::update	Match search screen
 tu/interfacelibxbox/gui_screen_maximum_party_size.cpp	90	c_gui_screen_maximum_party_size::update	Party size limit
 tu/interfacelibxbox/gui_screen_object_properties_menu.cpp	274	c_gui_property_value_datasource::initialize	Forge property menu values
 tu/interfacelibxbox/gui_screen_observer_camera_list.cpp	232	observer_camera_list_screen_update_list_widgets	Observer camera colours
@@ -767,7 +767,7 @@ tu/interfacelibxbox/gui_screen_saved_film_control_pad.cpp	133	c_saved_film_contr
 tu/interfacelibxbox/gui_screen_scoreboard.cpp	1392	c_gui_screen_scoreboard::update	Scoreboard updates
 tu/interfacelibxbox/gui_screen_start_menu.cpp	382	start_menu_screen_widget_get_current_game_pane_name	Start menu screen selection
 tu/interfacelibxbox/gui_screen_take_screenshot.cpp	318	c_saved_film_take_screenshot::update	Screenshot screen
-tu/interfacelibxbox/gui_screen_terminals.cpp	534	gui_screen_terminal_set_screen_index	Terminal text selection
+tu/interfacelibxbox/gui_screen_terminals.cpp	533	gui_screen_terminal_set_screen_index	Terminal text selection
 tu/interfacelibxbox/gui_selected_items.cpp	29	c_gui_simple_selected_item::get_metadata	Selected item metadata
 tu/interfacelibxbox/gui_selected_items_difficulty.cpp	74	gui_selected_item_get_file_info	Difficulty item file information
 tu/interfacelibxbox/gui_selected_items_game_variant.cpp	609	game_variant_selected_item_sort_proc	Game variant sorting
@@ -781,9 +781,9 @@ tu/interfacelibxbox/gui_start_menu_hq_service_record.cpp	214	c_gui_start_menu_hq
 tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share.cpp	807	gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user	File share ownership
 tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_choose_category.cpp	118	c_gui_start_menu_hq_service_record_file_share_choose_category::update	File share categories
 tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_choose_item.cpp	717	c_gui_start_menu_hq_service_record_file_share_choose_item::update	File share item choice
-tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cpp	223	c_gui_start_menu_hq_service_record_file_share_item_selected::dispose	Releasing file share selection
+tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cpp	213	c_gui_start_menu_hq_service_record_file_share_item_selected::dispose	Releasing file share selection
 tu/interfacelibxbox/gui_start_menu_hq_transfers.cpp	305	c_gui_start_menu_hq_transfers::update	Transfer list
-tu/interfacelibxbox/gui_start_menu_hq_transfers_item_selected.cpp	90	c_gui_start_menu_hq_transfers_item_selected::update	Selected transfer
+tu/interfacelibxbox/gui_start_menu_hq_transfers_item_selected.cpp	82	c_gui_start_menu_hq_transfers_item_selected::update	Selected transfer
 tu/interfacelibxbox/interface.cpp	88	interface_splitscreen_render	Split screen interface
 tu/interfacelibxbox/interface_constants.cpp	54	interface_scale_rectangle2d_for_xenon_scaler	Scaling interface bounds
 tu/interfacelibxbox/overhead_map.cpp	24	overhead_map_initialize_for_new_map	Clearing overhead map state on load
@@ -797,7 +797,7 @@ tu/interfacelibxbox/start_menu_settings_appearance.cpp	16	c_start_menu_settings_
 tu/interfacelibxbox/start_menu_settings_appearance_colors.cpp	429	c_start_menu_settings_appearance_colors::update	Player colours
 tu/interfacelibxbox/start_menu_settings_appearance_emblem.cpp	77	c_start_menu_settings_appearance_emblem::update	Emblem settings
 tu/interfacelibxbox/start_menu_settings_appearance_model.cpp	271	c_start_menu_settings_appearance_model::update	Model selection
-tu/interfacelibxbox/start_menu_settings_controls.cpp	229	c_start_menu_settings_controls::initialize	Control settings
+tu/interfacelibxbox/start_menu_settings_controls.cpp	228	c_start_menu_settings_controls::initialize	Control settings
 tu/interfacelibxbox/start_menu_settings_controls_button.cpp	17	c_start_menu_settings_controls_button::post_initialize	Button layout
 tu/interfacelibxbox/start_menu_settings_controls_thumbstick.cpp	18	c_start_menu_settings_controls_thumbstick::post_initialize	Stick layout
 tu/interfacelibxbox/user_interface.cpp	845	user_interface_render	Window rendering
@@ -817,7 +817,7 @@ tu/interfacelibxbox/user_interface_objectives.cpp	218	user_interface_build_prima
 tu/interfacelibxbox/user_interface_session.cpp	805	user_interface_session_get_player_data	Session player information
 tu/interfacelibxbox/user_interface_text.cpp	1152	user_interface_text_render	Drawing interface text
 tu/interfacelibxbox/user_interface_text_parser.cpp	87	c_magic_string_game_tag_parser::get_magic_string	Game text substitutions
-tu/interfacelibxbox/user_interface_utilities.cpp	153	tint_widget_to_change_color	Widget tint
+tu/interfacelibxbox/user_interface_utilities.cpp	152	tint_widget_to_change_color	Widget tint
 tu/interfacelibxbox/user_interface_window_manager.cpp	1071	window_manager_render	Rendering a UI window
 tu/networkinglibxbox/http_client.cpp	71	c_http_client::start	Starting a web request
 tu/networkinglibxbox/http_stream.cpp	235	c_http_get_stream::get_length	Request stream length

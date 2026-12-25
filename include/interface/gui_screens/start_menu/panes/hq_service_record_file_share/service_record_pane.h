@@ -65,7 +65,7 @@ public:
         if (VALID_INDEX(element_handle, 4))
         {
             long sprite_index;
-            result = get_integer_value(element_handle, _string_id_image, &sprite_index);
+            result = get_integer_value(element_handle, _string_id_global__image, &sprite_index);
         }
         return result;
     }

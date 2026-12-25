@@ -206,7 +206,7 @@ bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long 
      vehicle->object.definition_index)->jeep;
  bool result=true;
  switch(function_name) {
- case _string_id_engine_power:
+ case _string_id_global__engine_power:
   *magnitude=human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
   *magnitude=*magnitude*vehicle_engine_get_rpm_function_scale(&engine);
   if(vehicle->unit.throttle_scale<=0.0f) {
@@ -216,36 +216,36 @@ bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long 
    *force_active=true;
   }
   break;
- case _string_id_speed_absolute: {
+ case _string_id_global__speed_absolute: {
   float maximum_ground_speed=human_jeep_gear_ratio(&engine, &definition->engine,
       (short)(definition->engine.gears.count-1))*definition->engine.engine_max_angular_velocity;
   float ground_speed=human_jeep_wheel_ground_speed(&engine,&definition->engine);
   *magnitude=human_jeep_safe_divide(fabsf(ground_speed),fabsf(maximum_ground_speed));
   break;
  }
- case _string_id_engine_rpm:
+ case _string_id_global__engine_rpm:
   *magnitude=human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
   *magnitude=*magnitude*vehicle_engine_get_rpm_function_scale(&engine);
   break;
- case _string_id_engine_cruising:
+ case _string_id_global__engine_cruising:
   *magnitude=PIN(1.0f-engine.cruising_to_loaded_transition,0.0f,1.0f)*human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
   break;
- case _string_id_jump:
+ case _string_id_global__jump:
   *magnitude=m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || m_control_e_brake ? 1.0f : 0.0f;
   break;
- case _string_id_front_left_tire_position: case _string_id_front_right_tire_position:
+ case _string_id_global__front_left_tire_position: case _string_id_global__front_right_tire_position:
   *magnitude=human_jeep_safe_divide(wheel,definition->wheel_circumference);
   break;
- case _string_id_back_left_tire_position: case _string_id_back_right_tire_position:
+ case _string_id_global__back_left_tire_position: case _string_id_global__back_right_tire_position:
   *magnitude=human_jeep_safe_divide(rear_wheel,definition->wheel_circumference);
   break;
- case _string_id_front_left_tire_velocity: case _string_id_front_right_tire_velocity:
+ case _string_id_global__front_left_tire_velocity: case _string_id_global__front_right_tire_velocity:
   if(m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0)
    *magnitude=0.0f;
   else
    *magnitude=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));
   break;
- case _string_id_back_left_tire_velocity: case _string_id_back_right_tire_velocity:
+ case _string_id_global__back_left_tire_velocity: case _string_id_global__back_right_tire_velocity:
   if(m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || m_control_e_brake)
    *magnitude=0.0f;
   else

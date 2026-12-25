@@ -110,7 +110,7 @@ int multiplayer_universal_data_get_vehicle_selection_definition_index(int id)
 short multiplayer_universal_data_get_weapon_set_absolute_index_from_string_id(int string_id)
 {
   short result = -1;
-  if (string_id == _multiplayer_weapon_selection_name_random) {
+  if (string_id == _string_id_game_engine__random) {
     result = -2;
   } else if (string_id != -1 && string_id != 0) {
     s_universal *universal = scenario_multiplayer_globals_try_and_get_universal_data();

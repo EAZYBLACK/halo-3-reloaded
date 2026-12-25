@@ -54,16 +54,6 @@
 // @address 0x4cc098 ?get_string_id_value@c_gui_file_share_selected_item_datasource@@UAA_NJJPAJ@Z
 // @address 0x4cc6c8 ?handle_dialog_result@c_gui_start_menu_hq_service_record_file_share_item_selected@@UAA_NPBVc_dialog_result_message@@@Z
 
-enum e_file_share_selected_action
-{
-    _file_share_confirm_delete_from_share = 0x3002b,
-    _file_share_name_conflict = 0x3002c,
-    _file_share_action_recommend = 0x10240,
-    _file_share_action_delete = 0x10241,
-    _file_share_action_download = 0x1023f,
-    _file_share_action_screenshots_preview = 0x1029d,
-};
-
 class c_gui_file_share_selected_item_datasource : public c_gui_ordered_data
 {
 public:
@@ -131,7 +121,7 @@ long c_gui_file_share_selected_item_datasource::get_current_item_count_internal(
 void c_gui_file_share_selected_item_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    append_column_name(column_names, column_count, _start_menu_string_name);
+    append_column_name(column_names, column_count, _string_id_global__name);
 }
 
 bool c_gui_file_share_selected_item_datasource::initialize(long name)
@@ -142,17 +132,17 @@ bool c_gui_file_share_selected_item_datasource::initialize(long name)
     if (m_file_share_slot.file_state == 2) {
         if (m_user_is_slot_administrator) {
             if (m_file_share_slot.description.metadata.file_type == 13) {
-                m_items[m_item_count++] = _file_share_action_screenshots_preview;
+                m_items[m_item_count++] = _string_id_gui__screenshots_preview;
             }
-            m_items[m_item_count++] = _file_share_action_recommend;
-            m_items[m_item_count++] = _file_share_action_download;
-            m_items[m_item_count++] = _file_share_action_delete;
+            m_items[m_item_count++] = _string_id_gui__recommend;
+            m_items[m_item_count++] = _string_id_gui__download;
+            m_items[m_item_count++] = _string_id_gui__delete;
         } else {
             if (m_file_share_slot.description.metadata.file_type == 13) {
-                m_items[m_item_count++] = _file_share_action_screenshots_preview;
+                m_items[m_item_count++] = _string_id_gui__screenshots_preview;
             }
-            m_items[m_item_count++] = _file_share_action_download;
-            m_items[m_item_count++] = _file_share_action_recommend;
+            m_items[m_item_count++] = _string_id_gui__download;
+            m_items[m_item_count++] = _string_id_gui__recommend;
         }
         result = true;
     }
@@ -163,7 +153,7 @@ bool c_gui_file_share_selected_item_datasource::get_string_id_value(
     long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (element_handle >= 0 && element_handle < m_item_count && value_name == _start_menu_string_name) {
+    if (element_handle >= 0 && element_handle < m_item_count && value_name == _string_id_global__name) {
         *value = m_items[element_handle];
         found = true;
     }
@@ -206,7 +196,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::initialize_dat
         new(0, 0, _ui_allocation_marker_dummy)
         c_gui_file_share_selected_item_datasource(m_file_share_slot, m_owner_xuid == m_share_xuid);
     if (datasource) {
-        if (datasource->initialize(_start_menu_string_item))
+        if (datasource->initialize(_string_id_gui__item))
             m_datasource[m_datasource_count++] = (c_gui_data *)datasource;
         else {
             datasource->~c_gui_file_share_selected_item_datasource();
@@ -250,7 +240,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
     wchar_t description_text[1024];
     bool handled = false;
     switch (message->get_dialog_name()) {
-    case _file_share_confirm_delete_from_share:
+    case _string_id_gui_dialog__file_share_confirm_delete_from_share:
         if (message->get_dialog_result() == _gui_dialog_choice_first) {
             // match: 0x4cc6c8: volatile pins the m_size load first in the deleter field schedule
             long size = ((volatile c_gui_start_menu_hq_service_record_file_share_item_selected *)this)->m_slot_index;
@@ -268,14 +258,14 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
         }
         handled = true;
         break;
-    case _file_share_name_conflict:
+    case _string_id_gui_dialog__file_share_name_conflict:
         m_prepare_to_download_state = 0;
         switch (message->get_dialog_result()) {
         case _gui_dialog_choice_first: {
             title[0] = 0;
             description_text[0] = 0;
-            get_string_by_string_id(_start_menu_string_rename_file, (c_static_wchar_string<1024> *)title);
-            get_string_by_string_id(_start_menu_string_rename_file_description, (c_static_wchar_string<1024> *)description_text);
+            get_string_by_string_id(_string_id_gui__rename_file, (c_static_wchar_string<1024> *)title);
+            get_string_by_string_id(_string_id_gui__rename_file_description, (c_static_wchar_string<1024> *)description_text);
             m_keyboard_task->m_controller_index = message->get_controller();
             m_keyboard_task->set_default_text(m_requested_display_name);
             m_keyboard_task->set_title_text(title);
@@ -315,7 +305,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
     }
     if (!handled) {
         handled = false;
-        if (message->get_dialog_name() == _start_menu_string_need_to_select_storage_device_to_save) {
+        if (message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
             if (message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(message->get_controller());
             handled = true;
@@ -358,22 +348,22 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _start_menu_string_item) {
+    if (list_name == _string_id_gui__item) {
         long selected;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &selected)) {
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &selected)) {
             e_controller_index controller = message->get_controller();
             bool allowed = online_cached_user_can_use_file_share(controller);
             switch (selected) {
-            case _file_share_action_recommend:
+            case _string_id_gui__recommend:
                 gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(this);
                 transition_out_with_transition_type(0, _screen_transition_type_normal);
                 break;
-            case _file_share_action_delete: {
+            case _string_id_gui__delete: {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 if (memory) {
                     long name = get_name();
                     c_load_dialog_screen_message *dialog = new(memory) c_load_dialog_screen_message(controller,
-                        get_render_window(), name, _file_share_confirm_delete_from_share, name);
+                        get_render_window(), name, _string_id_gui_dialog__file_share_confirm_delete_from_share, name);
                     if (dialog) {
                         dialog->set_parent_screen_index(get_screen_index());
                         ::user_interface_messaging_post((c_message const *)(c_deletable *)dialog);
@@ -381,24 +371,24 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
                 }
                 break;
             }
-            case _file_share_action_download: {
+            case _string_id_gui__download: {
                 unsigned __int64 required =
                     m_file_share_slot.description.metadata.size_in_bytes + 0x100000;
                 c_content_catalogue *catalogue = get_controller_content_catalogue(controller);
                 if (!content_catalogue_has_storage_device(catalogue)) {
                     user_interface_offer_opportunity_to_select_storage_device(controller, get_name(), get_screen_index());
                 } else if (get_catalogue_free_bytes(catalogue) < required) {
-                    g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_not_enough_space_for_download, 0, 0, controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__online_files_not_enough_space_for_download, 0, 0, controller, false, true);
                 } else if (allowed) {
                     copy_file_share_name(
                         m_requested_display_name, m_file_share_slot.description.metadata.display_name);
                     m_prepare_to_download_state = 3;
                 } else {
-                    g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_not_allowed, 0, 0, controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_not_allowed, 0, 0, controller, false, true);
                 }
                 break;
             }
-            case _file_share_action_screenshots_preview:
+            case _string_id_gui__screenshots_preview:
                 if (!content_catalogue_has_storage_device(get_controller_content_catalogue(controller))) {
                     user_interface_offer_opportunity_to_select_storage_device(controller, get_name(), get_screen_index());
                 } else if (allowed) {
@@ -406,7 +396,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
                         m_requested_display_name, m_file_share_slot.description.metadata.display_name);
                     m_prepare_to_download_state = 4;
                 } else {
-                    g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_not_allowed, 0, 0, controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_not_allowed, 0, 0, controller, false, true);
                 }
                 break;
             }
@@ -447,80 +437,80 @@ extern "C" bool file_share_item_selected_get_category_text(
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_game_variant_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_game_variant_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_game_variant_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_game_variant_spanish; break;
-        case _language_mexican_spanish: string_id = _start_menu_string_recommend_game_variant_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_game_variant_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_game_variant_korean; break;
-        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_game_variant_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_game_variant_portuguese; break;
-        default: string_id = _start_menu_string_recommend_game_variant_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_game_variant_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_game_variant_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_game_variant_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_game_variant_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_game_variant_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_game_variant_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_game_variant_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_game_variant_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_game_variant_pt; break;
+        default: string_id = _string_id_gui__recommend_game_variant_en; break;
         }
     }
     else if (category == 10)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_map_variant_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_map_variant_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_map_variant_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_map_variant_spanish; break;
-        case _language_mexican_spanish: string_id = _start_menu_string_recommend_map_variant_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_map_variant_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_map_variant_korean; break;
-        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_map_variant_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_map_variant_portuguese; break;
-        default: string_id = _start_menu_string_recommend_map_variant_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_map_variant_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_map_variant_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_map_variant_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_map_variant_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_map_variant_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_map_variant_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_map_variant_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_map_variant_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_map_variant_pt; break;
+        default: string_id = _string_id_gui__recommend_map_variant_en; break;
         }
     }
     else if (category == 11)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_film_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_film_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_film_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_film_spanish; break;
-        case _language_mexican_spanish: string_id = _start_menu_string_recommend_film_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_film_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_film_korean; break;
-        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_film_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_film_portuguese; break;
-        default: string_id = _start_menu_string_recommend_film_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_film_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_film_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_film_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_film_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_film_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_film_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_film_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_film_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_film_pt; break;
+        default: string_id = _string_id_gui__recommend_film_en; break;
         }
     }
     else if (category == 12)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_film_clip_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_film_clip_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_film_clip_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_film_clip_spanish; break;
-        case _language_mexican_spanish: string_id = _start_menu_string_recommend_film_clip_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_film_clip_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_film_clip_korean; break;
-        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_film_clip_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_film_clip_portuguese; break;
-        default: string_id = _start_menu_string_recommend_film_clip_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_film_clip_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_film_clip_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_film_clip_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_film_clip_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_film_clip_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_film_clip_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_film_clip_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_film_clip_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_film_clip_pt; break;
+        default: string_id = _string_id_gui__recommend_film_clip_en; break;
         }
     }
     else if (category == 13)
     {
         switch (language)
         {
-        case _language_japanese: string_id = _start_menu_string_recommend_screenshot_japanese; break;
-        case _language_german: string_id = _start_menu_string_recommend_screenshot_german; break;
-        case _language_french: string_id = _start_menu_string_recommend_screenshot_french; break;
-        case _language_spanish: string_id = _start_menu_string_recommend_screenshot_spanish; break;
-        case _language_mexican_spanish: string_id = _start_menu_string_recommend_screenshot_mexican; break;
-        case _language_italian: string_id = _start_menu_string_recommend_screenshot_italian; break;
-        case _language_korean: string_id = _start_menu_string_recommend_screenshot_korean; break;
-        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_screenshot_chinese; break;
-        case _language_portuguese: string_id = _start_menu_string_recommend_screenshot_portuguese; break;
-        default: string_id = _start_menu_string_recommend_screenshot_english; break;
+        case _language_japanese: string_id = _string_id_gui__recommend_screenshot_jpn; break;
+        case _language_german: string_id = _string_id_gui__recommend_screenshot_de; break;
+        case _language_french: string_id = _string_id_gui__recommend_screenshot_fr; break;
+        case _language_spanish: string_id = _string_id_gui__recommend_screenshot_es; break;
+        case _language_mexican_spanish: string_id = _string_id_gui__recommend_screenshot_mx; break;
+        case _language_italian: string_id = _string_id_gui__recommend_screenshot_it; break;
+        case _language_korean: string_id = _string_id_gui__recommend_screenshot_kor; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _string_id_gui__recommend_screenshot_cht; break;
+        case _language_portuguese: string_id = _string_id_gui__recommend_screenshot_pt; break;
+        default: string_id = _string_id_gui__recommend_screenshot_en; break;
         }
     }
     else
@@ -554,11 +544,11 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recomm
         l.description[0] = 0;
         s_file_share_localized_name entries[12];
         if (screen->set_string_with_substitute(
-                _start_menu_string_recommend_file_title,
+                _string_id_gui__recommend_file_title,
                 (e_saved_game_file_type)screen->m_file_share_slot.description.metadata.file_type, l.key,
                 (c_static_wchar_string<256> *)l.name) &&
             screen->set_string_with_substitute(
-                _start_menu_string_recommend_file_player_message,
+                _string_id_gui__recommend_file_player_message,
                 (e_saved_game_file_type)screen->m_file_share_slot.description.metadata.file_type, l.key,
                 (c_static_wchar_string<256> *)l.description))
         {
@@ -577,16 +567,16 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recomm
                     long id;
                     switch (i)
                     {
-                    case _language_japanese: id = _start_menu_string_recommend_file_view_file_japanese; break;
-                    case _language_german: id = _start_menu_string_recommend_file_view_file_german; break;
-                    case _language_french: id = _start_menu_string_recommend_file_view_file_french; break;
-                    case _language_spanish: id = _start_menu_string_recommend_file_view_file_spanish; break;
-                    case _language_mexican_spanish: id = _start_menu_string_recommend_file_view_file_mexican; break;
-                    case _language_italian: id = _start_menu_string_recommend_file_view_file_italian; break;
-                    case _language_korean: id = _start_menu_string_recommend_file_view_file_korean; break;
-                    case _language_traditional_chinese: case _language_simplified_chinese: id = _start_menu_string_recommend_file_view_file_chinese; break;
-                    case _language_portuguese: id = _start_menu_string_recommend_file_view_file_portuguese; break;
-                    default: id = _start_menu_string_recommend_file_view_file_english; break;
+                    case _language_japanese: id = _string_id_gui__recommend_file_view_file_jpn; break;
+                    case _language_german: id = _string_id_gui__recommend_file_view_file_de; break;
+                    case _language_french: id = _string_id_gui__recommend_file_view_file_fr; break;
+                    case _language_spanish: id = _string_id_gui__recommend_file_view_file_es; break;
+                    case _language_mexican_spanish: id = _string_id_gui__recommend_file_view_file_mx; break;
+                    case _language_italian: id = _string_id_gui__recommend_file_view_file_it; break;
+                    case _language_korean: id = _string_id_gui__recommend_file_view_file_kor; break;
+                    case _language_traditional_chinese: case _language_simplified_chinese: id = _string_id_gui__recommend_file_view_file_cht; break;
+                    case _language_portuguese: id = _string_id_gui__recommend_file_view_file_pt; break;
+                    default: id = _string_id_gui__recommend_file_view_file_en; break;
                     }
                     if (screen->set_string_with_substitute( id, (e_saved_game_file_type)screen->m_file_share_slot.description.metadata.file_type, l.item_key,
                             (c_static_wchar_string<256> *)l.value))
@@ -695,7 +685,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
                 long name = screen->m_name;
                 e_controller_index active = screen->get_any_responding_controller();
                 c_load_dialog_screen_message *dialog = new (memory) c_load_dialog_screen_message(active,
-                    screen->get_render_window(), name, _start_menu_string_file_share_name_conflict, name);
+                    screen->get_render_window(), name, _string_id_gui_dialog__file_share_name_conflict, name);
                 if (dialog) { dialog->m_parent_screen_index = screen->get_screen_index(); ::user_interface_messaging_post(dialog); screen->m_prepare_to_download_state = 5; }
             }
             return;
@@ -720,7 +710,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
 void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigned long current_milliseconds)
 {
     gui_screen_widget_update(this, current_milliseconds);
-    c_gui_text_widget *text = get_child_text_widget(_file_share_item_string_title);
+    c_gui_text_widget *text = get_child_text_widget(_string_id_global__title);
     if (text)
         text->set_text(m_file_share_slot.description.metadata.display_name);
 
@@ -728,7 +718,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
 
     if (m_deletion_running)
     {
-        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _start_menu_string_in_progress));
+        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _string_id_gui__in_progress));
         if (m_deleter.m_request_cookie != 0)
         {
             if (!child)
@@ -736,7 +726,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
                 c_load_in_progress_screen_message *message = memory
                     ? new (memory) c_load_in_progress_screen_message(k_any_controller, _console_window,
-                        _start_menu_string_file_share_deleting_title, _start_menu_string_file_share_deleting_message)
+                        _string_id_gui__file_share_deleting_title, _string_id_gui__file_share_deleting_message)
                     : 0;
                 if (message)
                 {
@@ -763,12 +753,12 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
     {
         bool was_upload = state == 2;
         m_prepare_to_download_state = 0;
-        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _start_menu_string_in_progress));
+        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _string_id_gui__in_progress));
         if (child)
             child->transition_out_with_transition_type(0, _screen_transition_type_normal);
         if (m_friends_enumerator.get_task_state() != _overlapped_task_state_succeeded)
         {
-            g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_friends_check_failed, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_friends_check_failed, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
         }
         else
         {
@@ -795,7 +785,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_restricted_to_friends, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_restricted_to_friends, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
             }
         }
         m_friends_enumerator.reset();

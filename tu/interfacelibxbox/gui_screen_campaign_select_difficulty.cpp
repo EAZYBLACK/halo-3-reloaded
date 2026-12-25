@@ -68,11 +68,11 @@ void c_gui_screen_campaign_select_difficulty::initialize_datasource()
 void c_gui_screen_campaign_select_difficulty::update(unsigned long current_milliseconds)
 {
     c_gui_screen_widget::update(current_milliseconds);
-    c_gui_data *data = find_data(_string_id_difficulty, 0);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_difficulty);
-    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_difficulty_image);
+    c_gui_data *data = find_data(_string_id_global__difficulty, 0);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_global__difficulty);
+    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_gui__difficulty_image);
     {
-        c_gui_list_widget *focused_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_difficulty);
+        c_gui_list_widget *focused_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_global__difficulty);
         if (focused_list) {
             long datasource = focused_list->get_datasource_name();
             set_text_widget_text_from_datasource(670, datasource, focused_list->get_focused_element_handle(), 670);
@@ -80,7 +80,7 @@ void c_gui_screen_campaign_select_difficulty::update(unsigned long current_milli
     }
     if (data && bitmap) {
         long frame = -1;
-        if (data->get_integer_value(list->get_focused_element_handle(), _string_id_image_index, &frame))
+        if (data->get_integer_value(list->get_focused_element_handle(), _string_id_gui__image_index, &frame))
             bitmap->set_sprite_frame(frame);
     }
 }
@@ -105,7 +105,7 @@ extern "C" void gui_screen_campaign_select_difficulty_check_blocked(bool *blocke
     if (blocked)
         *blocked = false;
     if (!g_user_interface_globals.campaign_custom_music_warning_shown && bink_is_idle_and_drive_empty()) {
-        g_gui_error_manager.post_error_with_custom_message(_string_id_custom_music_in_campaign, 0, 0, k_any_controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__custom_music_in_campaign, 0, 0, k_any_controller, false, true);
         g_user_interface_globals.campaign_custom_music_warning_shown = true;
         if (blocked)
             *blocked = true;
@@ -115,8 +115,8 @@ extern "C" void gui_screen_campaign_select_difficulty_check_blocked(bool *blocke
 // @address 0x4db4f0 ?difficulty_chosen_immediate@c_gui_screen_campaign_select_difficulty@@AAAXW4e_controller_index@@@Z
 void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_controller_index controller_index)
 {
-    c_gui_data *data = find_data(_string_id_difficulty, 0);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_difficulty);
+    c_gui_data *data = find_data(_string_id_global__difficulty, 0);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_global__difficulty);
     if (data && list) {
         const c_gui_difficulty_selected_item *item = (const c_gui_difficulty_selected_item *)data->get_gui_selected_item(list->get_focused_element_handle());
         if (item) {
@@ -159,7 +159,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
 static __forceinline bool gui_screen_campaign_select_difficulty_handle_device_selection(const c_dialog_result_message *message)
 {
     bool handled = false;
-    if (message->get_dialog_name() == _string_id_need_to_select_storage_device_to_save) {
+    if (message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
         if (message->get_dialog_result() == 0)
             content_catalogue_display_device_selection_guide_interface(message->get_controller());
         handled = true;
@@ -171,7 +171,7 @@ static __forceinline bool gui_screen_campaign_select_difficulty_handle_device_se
 bool c_gui_screen_campaign_select_difficulty::handle_dialog_result(const c_dialog_result_message *message)
 {
     bool handled = false;
-    if (message->get_dialog_name() == _string_id_campaign_changing_setting_will_delete_saved_game) {
+    if (message->get_dialog_name() == _string_id_gui_dialog__campaign_changing_setting_will_delete_saved_game) {
         if (message->get_dialog_result() == 0) {
             user_interface_networking_delete_squad_saved_games(message->get_controller());
             difficulty_chosen_immediate(message->get_controller());
@@ -190,7 +190,7 @@ bool c_gui_screen_campaign_select_difficulty::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool choice_handled = false;
-    if (list_name == _string_id_difficulty)
+    if (list_name == _string_id_global__difficulty)
     {
         bool show_overwrite_dialog = (long)m_campaign_setup_mode == 2
             && user_interface_squad_exists()
@@ -203,7 +203,7 @@ bool c_gui_screen_campaign_select_difficulty::handle_list_item_chosen(
                 long dialog_layer = m_name;
                 long message_controller = message->get_controller();
                 c_load_dialog_screen_message *dialog_message = new (dialog_storage)
-                    c_load_dialog_screen_message((e_controller_index)message_controller, get_render_window(), dialog_layer, _string_id_campaign_changing_setting_will_delete_saved_game, dialog_layer);
+                    c_load_dialog_screen_message((e_controller_index)message_controller, get_render_window(), dialog_layer, _string_id_gui_dialog__campaign_changing_setting_will_delete_saved_game, dialog_layer);
                 if (dialog_message != 0)
                 {
                     dialog_message->set_parent_screen_index(get_screen_index());

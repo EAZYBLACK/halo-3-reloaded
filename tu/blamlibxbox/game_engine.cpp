@@ -2507,7 +2507,7 @@ void user_interface_update_console_scoreboard(void)
     c_gui_screen_scoreboard *owner = c_gui_screen_scoreboard::get_scoreboard_screen(k_any_controller);
     if (owner != 0)
     {
-        c_gui_widget *comp = ((c_gui_widget *)owner)->get_child_widget(_gui_text, _string_id_title);
+        c_gui_widget *comp = ((c_gui_widget *)owner)->get_child_widget(_gui_text, _string_id_global__title);
         if (comp != 0)
         {
             s_animation_transform *sub = comp->get_animated_state();
@@ -3412,7 +3412,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
             s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)(tag_get('mulg',
                 global_game_globals->multiplayer_globals_index));
             string_list_get_normal_string(((s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address)->multiplayer_text_index,
-                _string_id_sudden_death, &text);
+                _string_id_game_engine__sudden_death, &text);
             if (state_data->timed_game)
             {
                 ustrnzcat(text.m_string, state_data->time_left_string, 256);
@@ -3540,18 +3540,18 @@ extern "C" void game_engine_interface_update(float world_seconds_elapsed)
                         if (message != 0) {
                             long screen_name;
                             if (players_get_active_user_count() > 1)
-                                screen_name = _string_id_boot_betrayer_splitscreen;
+                                screen_name = _string_id_gui__boot_betrayer_splitscreen;
                             else
-                                screen_name = _string_id_boot_betrayer;
+                                screen_name = _string_id_gui__boot_betrayer;
 #if defined(_XBOX) && !defined(__clang__)
-                            new (message) c_load_screen_message(screen_name, (e_controller_index)controller, (e_window_index)name, _string_id_top_most);
+                            new (message) c_load_screen_message(screen_name, (e_controller_index)controller, (e_window_index)name, _string_id_gui__top_most);
                             // match: 0x13c678: the real ctor hoists the vtable lis/addi above input_globals and game_grief_globals
                             *reinterpret_cast<char **>(message) = k_boot_betrayer_screen_message_vtable;
                             message->set_current_player(player->player_identifier);
                             message->set_target_player(other->player_identifier);
 #else
                             message = new (message) c_load_boot_betrayer_screen_message(screen_name,
-                                (e_controller_index)controller, (e_window_index)name, _string_id_top_most,
+                                (e_controller_index)controller, (e_window_index)name, _string_id_gui__top_most,
                                 player->player_identifier, other->player_identifier);
 #endif
                             ::user_interface_messaging_post(message);

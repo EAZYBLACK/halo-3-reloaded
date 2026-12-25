@@ -412,16 +412,16 @@ bool projectile_compute_function_value(long projectile_index, long function, lon
     float value = 1.0f;
     bool handled = true;
     switch (function) {
-    case _string_id_time_remaining:
+    case _string_id_global__time_remaining:
         value = projectile->detonation_timer;
         break;
-    case _string_id_range_remaining:
+    case _string_id_global__range_remaining:
         value = definition->detonation_maximum_range != 0.0f ? projectile->odometer / definition->detonation_maximum_range : 0.0f;
         break;
-    case _string_id_tracer:
+    case _string_id_global__tracer:
         value = projectile_flag_test((unsigned long)projectile->flags, _projectile_tracer_bit) ? 1.0f : 0.0f;
         break;
-    case _string_id_acceleration_range:
+    case _string_id_global__acceleration_range:
         if (projectile_flag_test((unsigned long)projectile->flags, _projectile_disable_deceleration_bit)) {
             value = 1.0f;
         } else if (definition->initial_velocity != 0.0f && definition->final_velocity != 0.0f) {
@@ -431,7 +431,7 @@ bool projectile_compute_function_value(long projectile_index, long function, lon
             value = 1.0f;
         }
         break;
-    case _string_id_projectile_attach:
+    case _string_id_global__projectile_attach:
         value = projectile_flag_test((unsigned long)projectile->flags, _projectile_attached_bit) ? 1.0f : 0.0f;
         break;
     default:
@@ -1127,11 +1127,11 @@ extern "C" void projectile_detonation_effect(long projectile_definition_index, c
   vectors[3].forward.j = -projectile_forward->j;
   vectors[3].forward.k = -projectile_forward->k;
   vectors[4].forward = *(non_airborne_normal ? non_airborne_normal : global_up3d);
-  vectors[0].name = _string_id_forward;
-  vectors[1].name = _string_id_gravity;
-  vectors[2].name = _string_id_up;
-  vectors[3].name = _string_id_backward;
-  vectors[4].name = _string_id_normal;
+  vectors[0].name = _string_id_global__forward;
+  vectors[1].name = _string_id_global__gravity;
+  vectors[2].name = _string_id_global__up;
+  vectors[3].name = _string_id_global__backward;
+  vectors[4].name = _string_id_global__normal;
   if (override_forward_vector != 0)
     vectors[0] = *override_forward_vector;
   long effect_tag_index;
@@ -2700,7 +2700,7 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
                 override_vector = &effect_vector;
                 effect_vector.forward = direction;
                 effect_vector.position = point;
-                effect_vector.name = _string_id_forward;
+                effect_vector.name = _string_id_global__forward;
             }
             real_vector3d hit_normal;
             unsigned char reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);

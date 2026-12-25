@@ -128,35 +128,6 @@ typedef char sandbox_range_minimum_offset[(sizeof(void *) != 4 || ((offsetof(c_g
 typedef char sandbox_placeable_size[(sizeof(void *) != 4 || ((sizeof(c_gui_placeable_object_datasource) == 0x414))) ? 1 : -1];
 typedef char sandbox_budget_items_size[(sizeof(void *) != 4 || ((sizeof(c_sandbox_budget_items_datasource) == 20))) ? 1 : -1];
 
-// String IDs used by the sandbox menu screens, datasources and messages.
-enum e_sandbox_menu_string_id
-{
-    _sandbox_menu_string_sandbox_budget_screen = 0x10531,
-    _sandbox_menu_string_sandbox_budget_screen_splitscreen = 0x10532,
-    _sandbox_menu_string_sandbox_objects_menu = 0x10533,
-    _sandbox_menu_string_sandbox_objects_menu_splitscreen = 0x10534,
-    _sandbox_menu_string_sandbox_object_properties_panel = 0x10535,
-    _sandbox_menu_string_sandbox_object_properties_panel_splitscreen = 0x10536,
-    _sandbox_menu_string_create_category_list = 0x10537,
-    _sandbox_menu_string_categories_datasource = 0x1053a,
-    _sandbox_menu_string_category_weapons = 0x1053d,
-    _sandbox_menu_string_category_vehicles = 0x1053e,
-    _sandbox_menu_string_category_equipment = 0x1053f,
-    _sandbox_menu_string_category_scenery = 0x10540,
-    _sandbox_menu_string_category_teleporters = 0x10541,
-    _sandbox_menu_string_category_spawners = 0x10542,
-    _sandbox_menu_string_category_goals = 0x10543,
-    _sandbox_menu_string_common_spinner = 0x10544,
-    _sandbox_menu_string_item_cost = 0x10545,
-    _sandbox_menu_string_items_left = 0x10546,
-    _sandbox_menu_string_budget_datasource = 0x10547,
-    _sandbox_menu_string_budget_placed = 0x10549,
-    _sandbox_menu_string_budget_maximum = 0x1054a,
-    _sandbox_menu_string_budget_minumum = 0x1054b,
-    _sandbox_menu_string_budget_total = 0x1054c,
-    _sandbox_menu_string_budget_total_price = 0x1054d,
-};
-
 // March: gui_screen_sandbox_menu.cpp, constructor c_load_budget_screen_message(e_controller_index, e_window_index, long,
 // long, long, bool). The budget summary screen takes the three values in apply_initial_state.
 class c_load_budget_screen_message : public c_load_screen_message
@@ -164,9 +135,9 @@ class c_load_budget_screen_message : public c_load_screen_message
 public:
     __forceinline c_load_budget_screen_message(e_controller_index controller, e_window_index window,
         long budget_index, long invoked_from, long budget_item_string_id, bool secondary) :
-        c_load_screen_message(secondary ? _sandbox_menu_string_sandbox_budget_screen_splitscreen
-                : _sandbox_menu_string_sandbox_budget_screen,
-            controller, window, _string_id_top_most),
+        c_load_screen_message(secondary ? _string_id_gui__sandbox_budget_screen_splitscreen
+                : _string_id_gui__sandbox_budget_screen,
+            controller, window, _string_id_gui__top_most),
         m_object_definition_index(budget_index), m_invoked_from(invoked_from), m_item_name(budget_item_string_id) {}
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
     long m_object_definition_index;

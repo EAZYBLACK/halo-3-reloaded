@@ -110,9 +110,9 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
 extern "C" {
 c_gui_screen_widget *try_and_get_camera_list_screen_for_window(e_window_index window_index)
 {
-    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(window_index, _string_id_observer_camera_list_screen);
+    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(window_index, _string_id_gui__observer_camera_list_screen);
     if (!screen)
-        screen = g_window_manager.get_screen_by_name(window_index, _string_id_observer_camera_list_splitscreen);
+        screen = g_window_manager.get_screen_by_name(window_index, _string_id_gui__observer_camera_list_splitscreen);
     return screen;
 }
 }
@@ -170,7 +170,7 @@ extern "C" void director_player_switch_gui_update(c_director *director)
     c_gui_data *datasource = 0;
     for (long index = 0; index < screen->m_datasource_count; index++)
     {
-        if (screen->m_datasource[index]->get_name() == _string_id_camera_list_datasource)
+        if (screen->m_datasource[index]->get_name() == _string_id_gui__camera_list_datasource)
         {
             datasource = screen->m_datasource[index];
             break;
@@ -247,9 +247,9 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
     if (!screen) {
         long list_name;
         if (players_get_active_user_count() > 1)
-            list_name = _string_id_observer_camera_list_splitscreen;
+            list_name = _string_id_gui__observer_camera_list_splitscreen;
         else
-            list_name = _string_id_observer_camera_list_screen;
+            list_name = _string_id_gui__observer_camera_list_screen;
         long controller = controller_index_from_user_index(user_index);
         if (controller != -1) {
 #ifdef HALO3_64BIT
@@ -260,7 +260,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
             if (memory) {
                 c_load_game_camera_list_screen_message *message = new (memory) c_load_game_camera_list_screen_message(
                     list_name, (e_controller_index)controller,
-                    (e_window_index)controller_globals().in_use_controller_game_window_indices[controller], _string_id_bottom_most, user_index);
+                    (e_window_index)controller_globals().in_use_controller_game_window_indices[controller], _string_id_gui__bottom_most, user_index);
                 ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
             }
         }

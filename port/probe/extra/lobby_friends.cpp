@@ -216,7 +216,7 @@ void activity(char *out, unsigned long capacity, long *match_seconds)
 // player's primary colour), the emblem, the gamertag, the skill and rank sprites and the rank's box. A friend's row is
 // drawn from copies of their render data, as the game assembled it for a row of this roster this update.
 
-const long k_widget_name = 0x29c;       // the gamertag (_pregame_lobby_string_name)
+const long k_widget_name = 0x29c;       // the gamertag (_string_id_global__name)
 const long k_widget_emblem = 0x103b6;
 const long k_widget_rank_box = 0x103c6;
 // A row with the focus (the pointer on it, or the list's selection) fades these parts out and a larger set in, each
@@ -503,7 +503,7 @@ bool read_roster(c_gui_screen_widget *top, const rectangle2d &viewport, s_templa
     memset(t, 0, sizeof(*t));
     *own_found = false;
     g_why = "the lobby has no roster";
-    c_gui_list_widget *roster = top->get_child_list_widget(_pregame_lobby_string_roster);
+    c_gui_list_widget *roster = top->get_child_list_widget(_string_id_gui__roster);
     if (roster == NULL || !roster->should_render(nullptr))
         return false;
     char me[32] = "";
@@ -541,15 +541,15 @@ bool read_roster(c_gui_screen_widget *top, const rectangle2d &viewport, s_templa
                 rank_focus = alpha > rank_focus ? alpha : rank_focus;
             else if (type == _gui_bitmap && id == k_widget_rank_box_focused)
                 box_focus = alpha > box_focus ? alpha : box_focus;
-            else if (type == _gui_bitmap && id == _roster_data_column_base_color && !has_plate)
+            else if (type == _gui_bitmap && id == _string_id_gui__base_color && !has_plate)
                 plate = render, has_plate = true;
             else if (type == _gui_text && id == k_widget_name && !has_name)
                 name = render, has_name = true;
             else if (type == _gui_bitmap && id == k_widget_emblem && !has_emblem)
                 emblem = render, has_emblem = true;
-            else if (type == _gui_bitmap && id == _roster_data_column_skill_level && !has_skill)
+            else if (type == _gui_bitmap && id == _string_id_gui__skill_level && !has_skill)
                 skill = render, has_skill = true;
-            else if (type == _gui_bitmap && id == _roster_data_column_experience && !has_rank) {
+            else if (type == _gui_bitmap && id == _string_id_gui__experience && !has_rank) {
                 rank = render, has_rank = true;
                 // c_gui_bitmap_widget::update_render_state: flag 6 takes the value as the frame, else flag 7 as the
                 // sequence

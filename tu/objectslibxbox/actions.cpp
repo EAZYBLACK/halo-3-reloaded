@@ -1535,10 +1535,10 @@ bool unit_action_melee_ai_submit(long unit_index, const action_request *request)
 // @address 0x29760 k_melee_player_strikes
 // @rdata 0x82029760..0x82029790
 const s_unit_action_player_melee_strike k_melee_player_strikes[4] = {
-    { _string_id_melee_strike_1, 34, _string_id_melee_strike_1 },
-    { _string_id_melee_strike_2, 35, _string_id_melee_strike_2 },
-    { _string_id_melee_strike_3, 36, _string_id_melee_strike_3 },
-    { _string_id_melee_strike_4, 37, _string_id_melee_strike_4 },
+    { _string_id_global__melee_strike_1, 34, _string_id_global__melee_strike_1 },
+    { _string_id_global__melee_strike_2, 35, _string_id_global__melee_strike_2 },
+    { _string_id_global__melee_strike_3, 36, _string_id_global__melee_strike_3 },
+    { _string_id_global__melee_strike_4, 37, _string_id_global__melee_strike_4 },
 };
 // @rdata-end
 
@@ -1634,38 +1634,38 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
     switch (current_animation)
     {
     case -1:
-    case _string_id_melee_strike_1:
-    case _string_id_melee_strike_2:
-    case _string_id_melee_strike_3:
-    case _string_id_melee_strike_4:
+    case _string_id_global__melee_strike_1:
+    case _string_id_global__melee_strike_2:
+    case _string_id_global__melee_strike_3:
+    case _string_id_global__melee_strike_4:
         if (melee_player_type == 2)
         {
             if (is_biped && motor_system_in_airborne_state(unit_index))
             {
-                melee_animation = _string_id_melee_dash_airborne;
+                melee_animation = _string_id_global__melee_dash_airborne;
                 unit_message = _unit_message_melee_dash_airborne;
-                first_person_animation = _string_id_melee_dash_airborne;
+                first_person_animation = _string_id_global__melee_dash_airborne;
             }
             else
             {
-                melee_animation = _string_id_melee_dash;
+                melee_animation = _string_id_global__melee_dash;
                 unit_message = _unit_message_melee_dash;
-                first_person_animation = _string_id_melee_dash;
+                first_person_animation = _string_id_global__melee_dash;
             }
         }
         if (melee_player_type == 3)
         {
             if (is_biped && motor_system_in_airborne_state(unit_index))
             {
-                melee_animation = _string_id_melee_lunge_unaimed_airborne;
+                melee_animation = _string_id_global__melee_lunge_unaimed_airborne;
                 unit_message = _unit_message_melee_lunge_unaimed_airborne;
-                first_person_animation = _string_id_melee_lunge_unaimed_airborne;
+                first_person_animation = _string_id_global__melee_lunge_unaimed_airborne;
             }
             else
             {
-                melee_animation = _string_id_melee_lunge_unaimed;
+                melee_animation = _string_id_global__melee_lunge_unaimed;
                 unit_message = _unit_message_melee_lunge_unaimed;
-                first_person_animation = _string_id_melee_lunge_unaimed;
+                first_person_animation = _string_id_global__melee_lunge_unaimed;
             }
         }
         else if (melee_player_type == 1)
@@ -1681,55 +1681,55 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
                 }
             }
             if (melee_animation == -1 && weapon_index != -1 &&
-                weapon_get_deterministic_first_person_animation(weapon_index, _string_id_melee_1sthit, 0) != 0)
+                weapon_get_deterministic_first_person_animation(weapon_index, _string_id_global__melee_1sthit, 0) != 0)
             {
-                melee_animation = _string_id_melee_1sthit;
+                melee_animation = _string_id_global__melee_1sthit;
                 unit_message = _unit_message_melee_1sthit;
-                first_person_animation = _string_id_melee_1sthit;
+                first_person_animation = _string_id_global__melee_1sthit;
             }
             if (melee_animation == -1)
             {
-                melee_animation = _string_id_melee;
+                melee_animation = _string_id_global__melee;
                 unit_message = _unit_message_melee;
-                first_person_animation = _string_id_melee;
+                first_person_animation = _string_id_global__melee;
             }
         }
         break;
-    case _string_id_melee_1sthit:
+    case _string_id_global__melee_1sthit:
         if (melee_player_type == 1)
         {
-            melee_animation = _string_id_melee_2ndhit;
+            melee_animation = _string_id_global__melee_2ndhit;
             unit_message = _unit_message_melee_2ndhit;
-            first_person_animation = _string_id_melee_2ndhit;
+            first_person_animation = _string_id_global__melee_2ndhit;
         }
         else
         {
-            melee_animation = _string_id_melee_1sthit2idle;
+            melee_animation = _string_id_global__melee_1sthit2idle;
             unit_message = _unit_message_melee_1sthit2idle;
         }
         break;
-    case _string_id_melee_2ndhit:
+    case _string_id_global__melee_2ndhit:
         if (melee_player_type == 1)
         {
             unit_message = _unit_message_melee_3rdhit;
-            melee_animation = _string_id_melee_3rdhit;
-            first_person_animation = _string_id_melee_3rdhit;
+            melee_animation = _string_id_global__melee_3rdhit;
+            first_person_animation = _string_id_global__melee_3rdhit;
         }
         else
         {
-            melee_animation = _string_id_melee_2ndhit2idle;
+            melee_animation = _string_id_global__melee_2ndhit2idle;
             unit_message = _unit_message_melee_2ndhit2idle;
         }
         break;
-    case _string_id_melee_dash:
-        melee_animation = _string_id_melee_lunge;
+    case _string_id_global__melee_dash:
+        melee_animation = _string_id_global__melee_lunge;
         unit_message = _unit_message_melee_lunge;
-        first_person_animation = _string_id_melee_lunge;
+        first_person_animation = _string_id_global__melee_lunge;
         break;
-    case _string_id_melee_dash_airborne:
-        melee_animation = _string_id_melee_lunge_airborne;
+    case _string_id_global__melee_dash_airborne:
+        melee_animation = _string_id_global__melee_lunge_airborne;
         unit_message = _unit_message_melee_lunge_airborne;
-        first_person_animation = _string_id_melee_lunge_airborne;
+        first_person_animation = _string_id_global__melee_lunge_airborne;
         break;
     }
 
@@ -1746,20 +1746,20 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
         {
             switch (melee_animation)
             {
-            case _string_id_melee_strike_1:
-                motor_request.setup_melee(_action_melee_player, _string_id_melee, 0, false);
+            case _string_id_global__melee_strike_1:
+                motor_request.setup_melee(_action_melee_player, _string_id_global__melee, 0, false);
                 submitted = motor_system_submit(unit_index, &motor_request) != _motor_failed;
                 break;
-            case _string_id_melee_1sthit:
-            case _string_id_melee_2ndhit:
-            case _string_id_melee_3rdhit:
-            case _string_id_melee_strike_2:
-            case _string_id_melee_strike_3:
-            case _string_id_melee_strike_4:
-                motor_request.setup_melee(_action_melee_player, _string_id_melee_strike_1, 0, false);
+            case _string_id_global__melee_1sthit:
+            case _string_id_global__melee_2ndhit:
+            case _string_id_global__melee_3rdhit:
+            case _string_id_global__melee_strike_2:
+            case _string_id_global__melee_strike_3:
+            case _string_id_global__melee_strike_4:
+                motor_request.setup_melee(_action_melee_player, _string_id_global__melee_strike_1, 0, false);
                 if (motor_system_submit(unit_index, &motor_request) == _motor_failed)
                 {
-                    motor_request.setup_melee(_action_melee_player, _string_id_melee, 0, false);
+                    motor_request.setup_melee(_action_melee_player, _string_id_global__melee, 0, false);
                     submitted = motor_system_submit(unit_index, &motor_request) != _motor_failed;
                 }
                 else
@@ -1772,7 +1772,7 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
 
         if (submitted)
         {
-            if (melee_animation == _string_id_melee_dash || melee_animation == _string_id_melee_dash_airborne)
+            if (melee_animation == _string_id_global__melee_dash || melee_animation == _string_id_global__melee_dash_airborne)
             {
                 if (is_biped)
                 {

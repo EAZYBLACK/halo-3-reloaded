@@ -131,16 +131,16 @@ bool gui_screen_take_screenshot_parse_campaign_difficulty(void *context, wchar_t
     switch (difficulty)
     {
     case 0:
-        take_screenshot_global_string_get(_string_id_easy, &string);
+        take_screenshot_global_string_get(_string_id_global__easy, &string);
         break;
     case 1:
         take_screenshot_global_string_get(173, &string);
         break;
     case 2:
-        take_screenshot_global_string_get(_string_id_heroic, &string);
+        take_screenshot_global_string_get(_string_id_global__heroic, &string);
         break;
     case 3:
-        take_screenshot_global_string_get(_string_id_legendary, &string);
+        take_screenshot_global_string_get(_string_id_global__legendary, &string);
         break;
     default:
         take_screenshot_global_string_get(173, &string);
@@ -162,7 +162,7 @@ bool parse_xml_game_engine_type(void *context, wchar_t *buffer, long buffer_leng
     string.clear();
     if (tls_game_globals()->options.game_mode == 1)
     {
-        take_screenshot_global_string_get(_string_id_coop, &string);
+        take_screenshot_global_string_get(_string_id_gui__coop, &string);
     }
     else if (tls_game_globals()->options.game_mode == 2)
     {
@@ -270,10 +270,10 @@ void c_saved_film_take_screenshot::dispose()
     if (memory != 0)
     {
         c_load_screen_message *message = new (memory)
-            c_load_screen_message(_string_id_saved_film_control_pad, k_any_controller, _console_window, get_name());
+            c_load_screen_message(_string_id_gui__saved_film_control_pad, k_any_controller, _console_window, get_name());
         if (message != 0)
         {
-            message->set_focus_on_load_by_name(_take_screenshot_string_button_list, _string_id_item, _film_control_take_screenshot);
+            message->set_focus_on_load_by_name(_string_id_gui__button_list, _string_id_gui__item, _string_id_gui__take_screenshot);
             user_interface_messaging_post(message);
         }
     }
@@ -322,7 +322,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
     {
     case 2:
         {
-            c_gui_screen_widget *progress = g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress);
+            c_gui_screen_widget *progress = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
             if (progress) gui_screen_take_screenshot_virtual_reset(progress);
         }
         break;
@@ -367,8 +367,8 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
         {
             c_static_wchar_string<1024> title_prompt;
             c_static_wchar_string<1024> title_help;
-            if (get_string_by_string_id(_take_screenshot_string_screenshot_title_keyboard_name, &title_prompt) &&
-                get_string_by_string_id(_take_screenshot_string_screenshot_title_keyboard_description, &title_help))
+            if (get_string_by_string_id(_string_id_gui__screenshot_title_keyboard_name, &title_prompt) &&
+                get_string_by_string_id(_string_id_gui__screenshot_title_keyboard_description, &title_help))
             {
                 get_default_name();
                 m_keyboard_task->set_controller_index(m_controller_index);
@@ -410,8 +410,8 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
         {
             c_static_wchar_string<1024> description_prompt;
             c_static_wchar_string<1024> description_help;
-            if (get_string_by_string_id(_take_screenshot_string_screenshot_description_keyboard_name, &description_prompt) &&
-                get_string_by_string_id(_take_screenshot_string_screenshot_description_keyboard_description, &description_help))
+            if (get_string_by_string_id(_string_id_gui__screenshot_description_keyboard_name, &description_prompt) &&
+                get_string_by_string_id(_string_id_gui__screenshot_description_keyboard_description, &description_help))
             {
                 get_default_description();
                 m_keyboard_task->set_controller_index(m_controller_index);
@@ -444,7 +444,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
         {
             c_load_in_progress_screen_message *message = new (0, 0, _ui_allocation_marker_dummy)
                 c_load_in_progress_screen_message(m_controller_index,
-                    get_render_window(), _string_id_screenshot_save_progress_title, _string_id_screenshot_save_progress_message);
+                    get_render_window(), _string_id_gui__screenshot_save_progress_title, _string_id_gui__screenshot_save_progress_message);
             if (message)
             {
                 message->set_parent_screen_index(m_screen_index);
@@ -478,7 +478,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
             if (m_save_screenshot_task != -1) m_state = 8;
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(_string_id_save_screenshot_failed, 0, 0, m_controller_index, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__save_screenshot_failed, 0, 0, m_controller_index, false, true);
                 m_state = 2;
             }
         }
@@ -501,7 +501,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(_string_id_save_screenshot_failed, 0, 0, m_controller_index, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__save_screenshot_failed, 0, 0, m_controller_index, false, true);
                 m_state = 2;
             }
             gui_screen_take_screenshot_virtual_reset(this);
@@ -516,11 +516,11 @@ bool c_saved_film_take_screenshot::handle_list_item_chosen(const c_controller_in
     long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _take_screenshot_string_screenshot_option_list)
+    if (list_name == _string_id_gui__screenshot_option_list)
     {
         long code = -1;
         if (datasource->get_string_id_value(
-                list_item_widget->get_element_handle(), _string_id_item, &code) != 0)
+                list_item_widget->get_element_handle(), _string_id_gui__item, &code) != 0)
         {
             handled = true;
             if (code - 0x10000 - 0x578 != 0)
@@ -601,13 +601,13 @@ void c_saved_film_take_screenshot::get_default_name()
     {
     case 1:
     case 2:
-        string_id = _take_screenshot_string_default_title_multiplayer;
+        string_id = _string_id_gui__default_title_multiplayer;
         break;
     case 0:
-        string_id = _take_screenshot_string_default_title_campaign;
+        string_id = _string_id_gui__default_title_campaign;
         break;
     case 3:
-        string_id = _take_screenshot_string_default_title_editor;
+        string_id = _string_id_gui__default_title_editor;
         break;
     default:
         break;
@@ -639,13 +639,13 @@ void c_saved_film_take_screenshot::get_default_description()
     {
     case 1:
     case 2:
-        string_id = _take_screenshot_string_default_description_multiplayer;
+        string_id = _string_id_gui__default_description_multiplayer;
         break;
     case 0:
-        string_id = _take_screenshot_string_default_description_campaign;
+        string_id = _string_id_gui__default_description_campaign;
         break;
     case 3:
-        string_id = _take_screenshot_string_default_description_editor;
+        string_id = _string_id_gui__default_description_editor;
         break;
     default:
         break;
@@ -758,18 +758,18 @@ void c_saved_film_snippet_screen::dispose()
     if (memory == 0)
         return;
     c_load_screen_message *message = new (memory)
-        c_load_screen_message(_string_id_saved_film_control_pad, k_any_controller, _console_window, get_name());
+        c_load_screen_message(_string_id_gui__saved_film_control_pad, k_any_controller, _console_window, get_name());
     if (message == 0)
         return;
     long string_id;
     long state = saved_film_manager_get_snippet_state();
     if (state == 5 || state == 6)
-        string_id = _film_control_end_preview;
+        string_id = _string_id_gui__end_preview;
     else if (!(saved_film_manager_globals.playback_game_speed <= 0.0f))
-        string_id = _film_control_pause_film;
+        string_id = _string_id_gui__pause_film;
     else
-        string_id = _film_control_play_film;
-    message->set_focus_on_load_by_name(_take_screenshot_string_button_list, _string_id_item, string_id);
+        string_id = _string_id_gui__play_film;
+    message->set_focus_on_load_by_name(_string_id_gui__button_list, _string_id_gui__item, string_id);
     user_interface_messaging_post(message);
 }
 
@@ -795,27 +795,27 @@ bool c_saved_film_snippet_screen::handle_list_item_chosen(const c_controller_inp
     long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _take_screenshot_string_snippet_option_list)
+    if (list_name == _string_id_gui__snippet_option_list)
     {
         long selected_name = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_item, &selected_name))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_gui__item, &selected_name))
         {
             handled = true;
             switch (selected_name)
             {
-            case _take_screenshot_string_save_as:
+            case _string_id_gui__save_as:
                 saved_film_manager_commit_snippet_keyboard(message->m_controller);
                 gui_screen_take_screenshot_virtual_reset(this);
                 break;
-            case _take_screenshot_string_save_auto:
+            case _string_id_gui__save_auto:
                 saved_film_manager_commit_snippet_autoname(message->m_controller);
                 gui_screen_take_screenshot_virtual_reset(this);
                 break;
-            case _take_screenshot_string_snippet_discard:
+            case _string_id_gui__snippet_discard:
                 saved_film_manager_delete_current_snippet();
                 gui_screen_take_screenshot_virtual_reset(this);
                 break;
-            case _take_screenshot_string_snippet_preview:
+            case _string_id_gui__snippet_preview:
                 if (saved_film_manager_snippets_available() && saved_film_snippet_globals.current_state == 4)
                 {
                     if (!saved_film_snippet_preview_start())

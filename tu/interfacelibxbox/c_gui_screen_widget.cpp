@@ -510,7 +510,7 @@ extern "C" bool gui_screen_widget_handle_controller_alt_stick_attempt(c_gui_scre
 bool c_gui_screen_widget::handle_dialog_result(const c_dialog_result_message *message)
 {
     bool result = false;
-    if (message->m_dialog_name == _start_menu_string_need_to_select_storage_device_to_save) {
+    if (message->m_dialog_name == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
         if (message->m_dialog_result == 0) {
             content_catalogue_display_device_selection_guide_interface(message->m_controller);
         }
@@ -652,7 +652,7 @@ void c_gui_screen_widget::transition_out_with_transition_type(long transition_ou
 bool c_gui_screen_widget::get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (string_identifier == _string_id_marketplace) // Media > Marketplace
+    if (string_identifier == _string_id_gui__marketplace) // Media > Marketplace
     {
         buffer->set(L"Blam Network");
         return true;
@@ -686,7 +686,7 @@ extern "C" void gui_screen_widget_set_text_widget_text(c_gui_screen_widget *scre
 // @address 0x49dd68 ?set_text_widget_text_from_datasource@c_gui_screen_widget@@QAAXJJJJ@Z
 void c_gui_screen_widget::set_text_widget_text_from_datasource(long text_widget_name, long datasource_name, long element_handle, long column_name)
 {
-    c_gui_text_widget *text_widget = get_child_text_widget(_string_id_description);
+    c_gui_text_widget *text_widget = get_child_text_widget(_string_id_global__description);
     c_gui_data *data = find_data(datasource_name, 0);
     if (data != 0 && text_widget != 0)
     {
@@ -983,17 +983,17 @@ void c_gui_screen_widget::post_update()
 long c_gui_screen_widget::get_constants_datasource_integer(long constant_name)
 {
     long result = -1;
-    c_gui_data *data = find_data(_string_id_constants, 0);
+    c_gui_data *data = find_data(_string_id_gui__constants, 0);
     if (data)
     {
         for (long element_handle = data->get_first_element_handle(); element_handle != -1;
              element_handle = data->get_next_element_handle(element_handle))
         {
             long element_name = -1;
-            if (data->get_string_id_value(element_handle, _string_id_name, &element_name) && element_name == constant_name)
+            if (data->get_string_id_value(element_handle, _string_id_global__name, &element_name) && element_name == constant_name)
             {
                 long value = -1;
-                if (data->get_integer_value(element_handle, _string_id_value, &value))
+                if (data->get_integer_value(element_handle, _string_id_global__value, &value))
                 {
                     result = value;
                     break;
@@ -1053,16 +1053,16 @@ void c_gui_screen_widget::add_game_tag_parser(c_game_tag_parser *game_tag_parser
 void c_settings_camera_sidebar_items_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _string_id_value;
+    column_names[*column_count] = _string_id_global__value;
     ++*column_count;
 }
 
 // @address 0x4d5d78 ?get_string_id_value@c_settings_camera_sidebar_items_datasource@@UAA_NJJPAJ@Z
 bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long element_handle, long value_name, long *out)
 {
-    if (element_handle != -1 && (value_name == _string_id_value || value_name == _string_id_description)) {
+    if (element_handle != -1 && (value_name == _string_id_global__value || value_name == _string_id_global__description)) {
         long found = -1;
-        if (m_base_datasource->get_string_id_value(element_handle, _string_id_name, &found)) {
+        if (m_base_datasource->get_string_id_value(element_handle, _string_id_global__name, &found)) {
             c_gui_screen_widget *list = screen;
             int i;
             int count = list->m_datasource_count;
@@ -1073,18 +1073,18 @@ bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long elemen
                         int expect = -1;
                         int k;
                         switch (found) {
-                        case _start_menu_string_camera_horizontal_inversion: expect = m_player_profile->m_camera.attached_horizontal; break;
-                        case _start_menu_string_camera_panning: expect = m_player_profile->m_camera.panning; break;
-                        case _start_menu_string_camera_look_sensitivity: expect = m_player_profile->m_camera.look_sensitivity; break;
-                        case _start_menu_string_camera_speed: expect = m_player_profile->m_camera.flying_movement; break;
-                        case _start_menu_string_camera_thrust: expect = m_player_profile->m_camera.flying_thrust; break;
+                        case _string_id_gui__camera_horizontal_inversion: expect = m_player_profile->m_camera.attached_horizontal; break;
+                        case _string_id_gui__camera_panning: expect = m_player_profile->m_camera.panning; break;
+                        case _string_id_gui__camera_look_sensitivity: expect = m_player_profile->m_camera.look_sensitivity; break;
+                        case _string_id_gui__camera_speed: expect = m_player_profile->m_camera.flying_movement; break;
+                        case _string_id_gui__camera_thrust: expect = m_player_profile->m_camera.flying_thrust; break;
                         }
                         k = item->get_first_element_handle();
                         while (k != -1) {
                             long value = -1;
-                            if (item->get_integer_value(k, _string_id_value, &value) && value == expect) {
+                            if (item->get_integer_value(k, _string_id_global__value, &value) && value == expect) {
                                 long result = -1;
-                                if (item->get_string_id_value(k, value_name == _string_id_value ? _string_id_name : _string_id_description, &result))
+                                if (item->get_string_id_value(k, value_name == _string_id_global__value ? _string_id_global__name : _string_id_global__description, &result))
                                     *out = result;
                                 return 1;
                             }
@@ -1107,7 +1107,7 @@ void c_start_menu_settings_camera::initialize_datasource()
     unsigned int controller = get_any_responding_controller();
     if (controller <= 3 && ((c_controller_interface *)&controller_globals().controller[controller])->in_use()) {
         long index = -1;
-        c_gui_data *widget = get_data(_start_menu_string_sidebar_items, &index);
+        c_gui_data *widget = get_data(_string_id_gui__sidebar_items, &index);
         if (widget != 0) {
             void *memory = user_interface_malloc_tracked(sizeof(c_settings_camera_sidebar_items_datasource), 0, 0);
             if (memory != 0) {
@@ -1128,10 +1128,10 @@ void c_start_menu_settings_camera::initialize_datasource()
 // @address 0x4d6710 ?get_string_id_value@c_alternate_controller_datasource@@UAA_NJJPAJ@Z
 bool c_alternate_controller_datasource::get_string_id_value(long index, long id, long *out)
 {
-    if (index == -1 || (id != _string_id_value && id != _string_id_description))
+    if (index == -1 || (id != _string_id_global__value && id != _string_id_global__description))
         return m_base_datasource->get_string_id_value(index, id, out);
     long found = -1;
-    if (!m_base_datasource->get_string_id_value(index, _string_id_name, &found))
+    if (!m_base_datasource->get_string_id_value(index, _string_id_global__name, &found))
         return true;
     c_gui_screen_widget *screen = m_screen;
     for (long i = 0; i < screen->m_datasource_count; i++)
@@ -1144,16 +1144,16 @@ bool c_alternate_controller_datasource::get_string_id_value(long index, long id,
                 long expect = -1;
                 switch (found)
                 {
-                case _start_menu_string_display_subtitles: expect = global_preferences_get_subtitle_setting(m_profile); break;
-                case _start_menu_string_display_brightness: expect = global_preferences_get_display_brightness(); break;
+                case _string_id_gui__display_subtitles: expect = global_preferences_get_subtitle_setting(m_profile); break;
+                case _string_id_gui__display_brightness: expect = global_preferences_get_display_brightness(); break;
                 }
                 for (long element = item->get_first_element_handle(); element != -1; element = item->get_next_element_handle(element))
                 {
                     long value = -1;
-                    if (item->get_integer_value(element, _string_id_value, &value) && value == expect)
+                    if (item->get_integer_value(element, _string_id_global__value, &value) && value == expect)
                     {
                         long result = -1;
-                        if (item->get_string_id_value(element, id == _string_id_value ? _string_id_name : _string_id_description, &result))
+                        if (item->get_string_id_value(element, id == _string_id_global__value ? _string_id_global__name : _string_id_global__description, &result))
                             *out = result;
                         return true;
                     }
@@ -1213,7 +1213,7 @@ extern "C" bool parse_xml_display_setting_description(void *context, wchar_t *bu
         other = 0;
     }
     c_gui_data *data;
-    c_gui_list_widget *list = self->get_child_list_widget(_start_menu_string_sidebar);
+    c_gui_list_widget *list = self->get_child_list_widget(_string_id_gui__sidebar);
     if (list != 0)
         data = (list)->get_data();
     else
@@ -1222,15 +1222,15 @@ extern "C" bool parse_xml_display_setting_description(void *context, wchar_t *bu
     {
         if (other == list && data != 0)
         {
-            if (!data->get_string_id_value((list)->get_focused_element_handle(), _string_id_description, &value))
+            if (!data->get_string_id_value((list)->get_focused_element_handle(), _string_id_global__description, &value))
                 break;
         }
         else
         {
             c_gui_data *focused_data = 0;
             long handle = -1;
-            c_gui_list_widget *primary = self->get_child_list_widget(_start_menu_string_display_subtitles);
-            c_gui_list_widget *secondary = self->get_child_list_widget(_start_menu_string_display_brightness);
+            c_gui_list_widget *primary = self->get_child_list_widget(_string_id_gui__display_subtitles);
+            c_gui_list_widget *secondary = self->get_child_list_widget(_string_id_gui__display_brightness);
             if (primary != 0 && primary->within_focus_chain())
             {
                 focused_data = (primary)->get_data();
@@ -1243,7 +1243,7 @@ extern "C" bool parse_xml_display_setting_description(void *context, wchar_t *bu
             }
             if (focused_data == 0 || handle == -1)
                 break;
-            if (!focused_data->get_string_id_value(handle, _string_id_description, &value))
+            if (!focused_data->get_string_id_value(handle, _string_id_global__description, &value))
                 break;
         }
         if (value != -1)
@@ -1269,7 +1269,7 @@ extern "C" bool parse_xml_display_setting_description(void *context, wchar_t *bu
 void c_alternate_controller_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _string_id_value;
+    column_names[*column_count] = _string_id_global__value;
     ++*column_count;
 }
 
@@ -1280,7 +1280,7 @@ void c_start_menu_settings_display::initialize_datasource()
     unsigned int controller = get_any_responding_controller();
     if (controller <= 3 && ((c_controller_interface *)&controller_globals().controller[controller])->in_use()) {
         long index = -1;
-        c_gui_data *widget = get_data(_start_menu_string_sidebar_items, &index);
+        c_gui_data *widget = get_data(_string_id_gui__sidebar_items, &index);
         if (widget != 0) {
             void *memory = user_interface_malloc_tracked(sizeof(c_alternate_controller_datasource), 0, 0);
             if (memory != 0) {
@@ -1372,7 +1372,7 @@ extern "C" c_gui_widget *gui_screen_widget_find_list_item(c_gui_widget *widget)
 {
     c_gui_widget *result = 0;
     long value;
-    c_gui_list_widget *list = widget->get_child_list_widget(_string_id_lobby_list);
+    c_gui_list_widget *list = widget->get_child_list_widget(_string_id_gui__lobby_list);
     if (list != 0)
     {
         c_gui_data *data = (list)->get_data();
@@ -1383,7 +1383,7 @@ extern "C" c_gui_widget *gui_screen_widget_find_list_item(c_gui_widget *widget)
             {
                 do
                 {
-                    if (data->get_string_id_value(item->get_element_handle(), _string_id_name, &value) && value == _string_id_start_game)
+                    if (data->get_string_id_value(item->get_element_handle(), _string_id_global__name, &value) && value == _string_id_gui__start_game)
                     {
                         result = item;
                         break;

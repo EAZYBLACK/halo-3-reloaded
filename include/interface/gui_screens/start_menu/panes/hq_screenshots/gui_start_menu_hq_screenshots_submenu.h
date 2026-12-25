@@ -10,28 +10,6 @@
 
 struct c_screenshots_handler;
 
-// Set 1 string ids this pane reads (names from the cache string table).
-enum e_hq_screenshots_submenu_string
-{
-    _hq_screenshots_submenu_string_cancel = 0x10020,
-    _hq_screenshots_submenu_string_author = 0x10208,
-    _hq_screenshots_submenu_string_date = 0x10209,
-    _hq_screenshots_submenu_string_size = 0x1020b,
-    _hq_screenshots_submenu_string_delete = 0x10241,
-    _hq_screenshots_submenu_string_screenshots_preview = 0x1029d,
-    _hq_screenshots_submenu_string_screenshots_option = 0x1029e,
-    _hq_screenshots_submenu_string_edit_title = 0x10303,
-    _hq_screenshots_submenu_string_edit_description = 0x10304,
-    _hq_screenshots_submenu_string_image_index = 0x10327,
-    _hq_screenshots_submenu_string_updating_metadata_title = 0x100e5,
-    _hq_screenshots_submenu_string_updating_metadata_message = 0x100e6,
-    _hq_screenshots_submenu_string_screenshot_title_keyboard_name = 0x1057b,
-    _hq_screenshots_submenu_string_screenshot_title_keyboard_description = 0x1057c,
-    _hq_screenshots_submenu_string_screenshot_description_keyboard_name = 0x1057d,
-    _hq_screenshots_submenu_string_screenshot_description_keyboard_description = 0x1057e,
-    _hq_screenshots_submenu_string_confirm_saved_game_delete = 0x30029,
-};
-
 enum e_hq_screenshots_options_state
 {
     _hq_screenshots_options_state_none = 0,
@@ -97,7 +75,7 @@ class c_load_hq_screenshots_options_screen_message : public c_load_screen_messag
 public:
     __forceinline c_load_hq_screenshots_options_screen_message(
         e_controller_index controller_index, e_window_index window, long layered_position, long screenshot_index)
-        : c_load_screen_message(_string_id_start_menu_hq_screenshots_item_options, controller_index, window, layered_position)
+        : c_load_screen_message(_string_id_gui__start_menu_hq_screenshots_item_options, controller_index, window, layered_position)
     {
         m_screenshot_index = screenshot_index;
     }

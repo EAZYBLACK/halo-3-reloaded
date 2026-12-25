@@ -2865,7 +2865,7 @@ void damage_spawn_effect_from_marker_name(long definition_index, long object_ind
     } else {
         object_datum *object = (object_datum *)OBJECT_GET(object_index, s_damage_object_datum, ~0u);
         if (marker_name == 0)
-            marker_name = _string_id_root;
+            marker_name = _string_id_global__root;
         object_marker marker;
         internal_object_get_markers_by_string_id(object_index, marker_name, &marker, 1, false);
         real_vector3d velocity;

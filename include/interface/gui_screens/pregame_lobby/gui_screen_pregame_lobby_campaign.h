@@ -4,25 +4,7 @@
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_lobby.h"
 #include "game/player_types.h"
 #include <string.h>
-
-// String ids the campaign lobby screen uses, named after their cache string table entries.
-enum e_pregame_lobby_campaign_string_id
-{
-    _pregame_lobby_campaign_string_level = 0x271,
-    _pregame_lobby_campaign_string_difficulty = 0x272,
-    _pregame_lobby_campaign_string_target = 0x10011,
-    _pregame_lobby_campaign_string_in_progress = 0x100b3,
-    _pregame_lobby_campaign_string_pregame_selection_enumeration_in_progress_title = 0x100d9,
-    _pregame_lobby_campaign_string_pregame_selection_enumeration_in_progress_message = 0x100da,
-    _pregame_lobby_campaign_string_lobby_list = 0x102a7,
-    _pregame_lobby_campaign_string_title_campaign = 0x102a9,
-    _pregame_lobby_campaign_string_header_campaign = 0x102ae,
-    _pregame_lobby_campaign_string_start_campaign_new = 0x102b4,
-    _pregame_lobby_campaign_string_start_campaign_resume = 0x102b5,
-    _pregame_lobby_campaign_string_options_leader_campaign = 0x102bf,
-    _pregame_lobby_campaign_string_options_member_campaign = 0x102c4,
-    _pregame_lobby_campaign_string_difficulty_image = 0x1032d,
-};
+#include "tag_files/string_ids.h"
 
 struct s_gui_screen_pregame_lobby_campaign_players { s_player_identifier identifiers[16]; };
 class c_gui_screen_pregame_lobby_campaign : public c_gui_screen_pregame_lobby

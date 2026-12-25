@@ -79,11 +79,11 @@ namespace pc_context_settings
             const int option = m_option + h - m_position;
             const long id = first_id + option * stride;
             // The controller page draws two columns. Lobbies use a single label.
-            if (key == _string_id_name || key == _start_menu_string_item)
+            if (key == _string_id_global__name || key == _string_id_gui__item)
             {
                 if (m_added > 1) { *value = id; return true; }
             }
-            else if (key != _string_id_value)
+            else if (key != _string_id_global__value)
                 return false;
             port_settings_row row;
             if (!port_context_read(option, &row)) return false;
@@ -110,7 +110,7 @@ namespace pc_context_settings
             while (h != NONE)
             {
                 long name;
-                if (source->get_string_id_value(h, _string_id_name, &name) && name == before) break;
+                if (source->get_string_id_value(h, _string_id_global__name, &name) && name == before) break;
                 h = source->get_next_element_handle(h);
             }
             if (h == NONE) return;

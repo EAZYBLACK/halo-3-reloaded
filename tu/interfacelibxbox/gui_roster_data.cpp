@@ -130,40 +130,40 @@ c_gui_roster_data::s_player_row *c_gui_roster_data::add_player_internal(
 // @address 0x502de8 ?get_column_names@c_gui_roster_data@@UAAXQAJPAJ@Z
 void c_gui_roster_data::get_column_names(long *const column_names, long *column_count) {
     *column_count = 0;
-    column_names[*column_count] = _roster_data_column_player_row_type;
+    column_names[*column_count] = _string_id_gui__player_row_type;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_player_index;
+    column_names[*column_count] = _string_id_gui__player_index;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_team_index;
+    column_names[*column_count] = _string_id_global__team;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_base_color;
+    column_names[*column_count] = _string_id_gui__base_color;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_controller_index;
+    column_names[*column_count] = _string_id_gui__controller_index;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_voice_output;
+    column_names[*column_count] = _string_id_gui__voice_output;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_button_x;
+    column_names[*column_count] = _string_id_gui__button_x;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_name;
+    column_names[*column_count] = _string_id_global__player_name;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_service_tag;
+    column_names[*column_count] = _string_id_gui__service_tag;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_press_a_to_join;
+    column_names[*column_count] = _string_id_global__press_a_to_join;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_looking_for_player;
+    column_names[*column_count] = _string_id_gui__looking_for_player;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_player_found;
+    column_names[*column_count] = _string_id_gui__player_found;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_experience;
+    column_names[*column_count] = _string_id_gui__experience;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_skill_level;
+    column_names[*column_count] = _string_id_gui__skill_level;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_party_bar_length;
+    column_names[*column_count] = _string_id_gui__party_bar_length;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_special_status;
+    column_names[*column_count] = _string_id_gui__special_status;
     ++*column_count;
     // TU2 (12070)
-    column_names[*column_count] = _roster_data_column_matchmaking;
+    column_names[*column_count] = _string_id_gui__matchmaking;
     ++*column_count;
 }
 
@@ -217,35 +217,35 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
     if (element_handle >= 0 && element_handle < m_player_count) {
         s_player_row *row = &m_players[element_handle];
         switch (value_name) {
-        case _roster_data_column_player_index:
+        case _string_id_gui__player_index:
             *value = row->session_player_index;
             result = true;
             break;
-        case _roster_data_column_team_index:
+        case _string_id_global__team:
             *value = row->player_configuration.host.team_index;
             result = true;
             break;
-        case _roster_data_column_controller_index:
+        case _string_id_gui__controller_index:
             *value = row->local_controller_index;
             result = true;
             break;
-        case _roster_data_column_base_color:
+        case _string_id_gui__base_color:
             *value = row->player_configuration.client.appearance.change_color_index[0];
             result = true;
             break;
-        case _roster_data_column_voice_output:
+        case _string_id_gui__voice_output:
             *value = row->voice_state;
             result = true;
             break;
-        case _roster_data_column_player_row_type:
+        case _string_id_gui__player_row_type:
             *value = row->player_row_type;
             result = true;
             break;
-        case _roster_data_column_special_status:
+        case _string_id_gui__special_status:
             *value = row->special_status;
             result = true;
             break;
-        case _roster_data_column_experience: {
+        case _string_id_gui__experience: {
             // TU2 (12070): both ranks come from the new helper (0 when the stats aren't valid, so an
             // unranked row shows icon [0][0] instead of none); matchmaking rows show the computed rank.
             long global_experience = 0;
@@ -266,19 +266,19 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             result = true;
             break;
         }
-        case _roster_data_column_matchmaking:
+        case _string_id_gui__matchmaking:
             *value = row->in_matchmaking ? 1 : 0;
             result = true;
             break;
-        case _roster_data_column_skill_level:
+        case _string_id_gui__skill_level:
             *value = row->skill;
             result = true;
             break;
-        case _roster_data_column_party_bar_length:
+        case _string_id_gui__party_bar_length:
             *value = row->party_bar_length;
             result = true;
             break;
-        case _roster_data_column_bungienet_user:
+        case _string_id_gui__bungienet_user:
             *value = row->player_configuration.client.bungienet_user;
             result = true;
             break;
@@ -308,27 +308,27 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
     bool result = false;
     if (element_handle >= 0 && element_handle < m_player_count) {
         s_player_row *row = &m_players[element_handle];
-        if (value_name <= _roster_data_column_looking_for_player) {
-            if (value_name != _roster_data_column_looking_for_player) {
-                if (value_name != _roster_data_column_press_a_to_join) {
-                    if (value_name == _roster_data_column_name && row->player_row_type == _player_row_player) {
+        if (value_name <= _string_id_gui__looking_for_player) {
+            if (value_name != _string_id_gui__looking_for_player) {
+                if (value_name != _string_id_global__press_a_to_join) {
+                    if (value_name == _string_id_global__player_name && row->player_row_type == _player_row_player) {
                         value->set(row->player_configuration.host.name);
                         result = true;
                     }
                 }
                 else if (row->player_row_type == 3) {
-                    gui_roster_data_global_string_get(_roster_data_column_press_a_to_join, value);
+                    gui_roster_data_global_string_get(_string_id_global__press_a_to_join, value);
                     result = true;
                 }
             }
             else if (row->player_row_type == 2) {
-                gui_roster_data_global_string_get(_roster_data_column_looking_for_player, value);
+                gui_roster_data_global_string_get(_string_id_gui__looking_for_player, value);
                 result = true;
             }
         }
         else {
-            if ((unsigned long)(value_name - _roster_data_column_player_found) != 0) {
-                if ((unsigned long)(value_name - _roster_data_column_player_found) == 8 && row->player_row_type == _player_row_player) {
+            if ((unsigned long)(value_name - _string_id_gui__player_found) != 0) {
+                if ((unsigned long)(value_name - _string_id_gui__player_found) == 8 && row->player_row_type == _player_row_player) {
                 unsigned char model_choice = row->player_configuration.client.appearance.player_model_choice;
                 c_static_wchar_string<1024> rank_name;
                 if (model_choice == 1)
@@ -344,7 +344,7 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
                 }
             }
             else if (row->player_row_type == 1) {
-                gui_roster_data_global_string_get(_roster_data_column_player_found, value);
+                gui_roster_data_global_string_get(_string_id_gui__player_found, value);
                 result = true;
             }
         }

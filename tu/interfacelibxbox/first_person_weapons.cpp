@@ -135,84 +135,84 @@ long first_person_weapon_state_from_message(short message_type)
     int result = -1;
     switch (message_type) {
     case _unit_message_weapon_idle:
-        return _string_id_idle;
+        return _string_id_global__idle;
     case _unit_message_weapon_primary_fire:
-        return _string_id_fire_1;
+        return _string_id_global__fire_1;
     case _unit_message_weapon_secondary_fire:
-        return _string_id_fire_2;
+        return _string_id_global__fire_2;
     case _unit_message_weapon_primary_misfire:
-        return _string_id_misfire_1;
+        return _string_id_global__misfire_1;
     case _unit_message_weapon_secondary_misfire:
-        return _string_id_misfire_2;
+        return _string_id_global__misfire_2;
     case _unit_message_weapon_light_on:
-        return _string_id_light_on;
+        return _string_id_global__light_on;
     case _unit_message_weapon_light_off:
-        return _string_id_light_off;
+        return _string_id_global__light_off;
     case _unit_message_weapon_reload_while_empty:
-        return _string_id_reload_empty;
+        return _string_id_global__reload_empty;
     case _unit_message_weapon_reload_while_full:
-        return _string_id_reload_full;
+        return _string_id_global__reload_full;
     case _unit_message_weapon_charged:
-        return _string_id_overcharged;
+        return _string_id_global__overcharged;
     case _unit_message_weapon_overheating:
-        return _string_id_overheating;
+        return _string_id_global__overheating;
     case _unit_message_weapon_overheated_exit:
-        return _string_id_o_h_exit;
+        return _string_id_global__o_h_exit;
     case _unit_message_weapon_reload_continuous_enter:
-        return _string_id_reload_enter;
+        return _string_id_global__reload_enter;
     case _unit_message_weapon_reload_continuous_while_empty:
-        return _string_id_reload_continue_empty;
+        return _string_id_global__reload_continue_empty;
     case _unit_message_weapon_reload_continuous_while_full:
-        return _string_id_reload_continue_full;
+        return _string_id_global__reload_continue_full;
     case _unit_message_weapon_reload_continuous_exit:
-        return _string_id_reload_exit;
+        return _string_id_global__reload_exit;
     case _unit_message_melee:
-        return _string_id_melee;
+        return _string_id_global__melee;
     case _unit_message_put_away_primary:
     case _unit_message_put_away_secondary:
-        return _string_id_put_away;
+        return _string_id_global__put_away;
     case _unit_message_ready_primary:
     case _unit_message_ready_secondary:
-        return _string_id_ready;
+        return _string_id_global__ready;
     case _unit_message_ready_primary_overheated:
     case _unit_message_ready_secondary_overheated:
-        return _string_id_ready_overheated;
+        return _string_id_global__ready_overheated;
     case _unit_message_throw_grenade:
-        return _string_id_throw_grenade;
+        return _string_id_global__throw_grenade;
     case _unit_message_throw_grenade_overheated:
-        return _string_id_throw_overheated;
+        return _string_id_global__throw_overheated;
     case _unit_message_throw_equipment:
-        return _string_id_throw_equipment;
+        return _string_id_global__throw_equipment;
     case _unit_message_melee_1sthit:
-        return _string_id_melee_1sthit;
+        return _string_id_global__melee_1sthit;
     case _unit_message_melee_1sthit2idle:
-        return _string_id_melee_1sthit2idle;
+        return _string_id_global__melee_1sthit2idle;
     case _unit_message_melee_2ndhit:
-        return _string_id_melee_2ndhit;
+        return _string_id_global__melee_2ndhit;
     case _unit_message_melee_2ndhit2idle:
-        return _string_id_melee_2ndhit2idle;
+        return _string_id_global__melee_2ndhit2idle;
     case _unit_message_melee_3rdhit:
-        return _string_id_melee_3rdhit;
+        return _string_id_global__melee_3rdhit;
     case _unit_message_melee_strike_1:
-        return _string_id_melee_strike_1;
+        return _string_id_global__melee_strike_1;
     case _unit_message_melee_strike_2:
-        return _string_id_melee_strike_2;
+        return _string_id_global__melee_strike_2;
     case _unit_message_melee_strike_3:
-        return _string_id_melee_strike_3;
+        return _string_id_global__melee_strike_3;
     case _unit_message_melee_strike_4:
-        return _string_id_melee_strike_4;
+        return _string_id_global__melee_strike_4;
     case _unit_message_melee_dash:
-        return _string_id_melee_dash;
+        return _string_id_global__melee_dash;
     case _unit_message_melee_lunge:
-        return _string_id_melee_lunge;
+        return _string_id_global__melee_lunge;
     case _unit_message_melee_dash_airborne:
-        return _string_id_melee_dash_airborne;
+        return _string_id_global__melee_dash_airborne;
     case _unit_message_melee_lunge_airborne:
-        return _string_id_melee_lunge_airborne;
+        return _string_id_global__melee_lunge_airborne;
     case _unit_message_melee_lunge_unaimed:
-        return _string_id_melee_lunge_unaimed;
+        return _string_id_global__melee_lunge_unaimed;
     case _unit_message_melee_lunge_unaimed_airborne:
-        result = _string_id_melee_lunge_unaimed_airborne;
+        result = _string_id_global__melee_lunge_unaimed_airborne;
     }
     return result;
 }
@@ -543,21 +543,21 @@ bool first_person_weapon_state_makes_weapon_busy(long animation_name)
 {
     bool result = false;
     switch (animation_name) {
-    case _string_id_melee:
-    case _string_id_reload_empty:
-    case _string_id_reload_full:
-    case _string_id_melee_1sthit:
-    case _string_id_melee_2ndhit:
-    case _string_id_melee_3rdhit:
-    case _string_id_reload_enter:
-    case _string_id_melee_lunge:
-    case _string_id_melee_lunge_airborne:
-    case _string_id_melee_lunge_unaimed:
-    case _string_id_melee_lunge_unaimed_airborne:
-    case _string_id_melee_strike_1:
-    case _string_id_melee_strike_2:
-    case _string_id_melee_strike_3:
-    case _string_id_melee_strike_4:
+    case _string_id_global__melee:
+    case _string_id_global__reload_empty:
+    case _string_id_global__reload_full:
+    case _string_id_global__melee_1sthit:
+    case _string_id_global__melee_2ndhit:
+    case _string_id_global__melee_3rdhit:
+    case _string_id_global__reload_enter:
+    case _string_id_global__melee_lunge:
+    case _string_id_global__melee_lunge_airborne:
+    case _string_id_global__melee_lunge_unaimed:
+    case _string_id_global__melee_lunge_unaimed_airborne:
+    case _string_id_global__melee_strike_1:
+    case _string_id_global__melee_strike_2:
+    case _string_id_global__melee_strike_3:
+    case _string_id_global__melee_strike_4:
         result = true;
         break;
     }
@@ -745,11 +745,11 @@ const c_model_animation *weapon_get_deterministic_first_person_animation(long we
                     c_animation_manager manager;
                     if (manager.reset_graph(interface->animations.index, -1, true))
                     {
-                        long weapon_class = _string_id_current;
+                        long weapon_class = _string_id_global__current;
                         long dual_wield_unit_index = weapon->item.inventory_unit_index;
                         if (dual_wield_unit_index != -1 && first_person_weapons_unit_is_dual_wielding(dual_wield_unit_index))
-                            weapon_class = _string_id_dual;
-                        result = animation_manager_find_impulse_or_state_animation(&manager, weapon_class, _string_id_current, animation_name);
+                            weapon_class = _string_id_global__dual;
+                        result = animation_manager_find_impulse_or_state_animation(&manager, weapon_class, _string_id_global__current, animation_name);
                     }
                 }
             }
@@ -827,45 +827,45 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                 finished = ((state_channel->m_state_flags >> (1)) & 1) != 0;
             finished = finished || manager->state_channel_finished();
             switch (new_state) {
-            case _string_id_ready:
-                if (current_state == _string_id_ready)
+            case _string_id_global__ready:
+                if (current_state == _string_id_global__ready)
                     new_state = -1;
                 break;
-            case _string_id_ready_overheated:
-                if (current_state == _string_id_ready_overheated)
+            case _string_id_global__ready_overheated:
+                if (current_state == _string_id_global__ready_overheated)
                     new_state = -1;
                 break;
-            case _string_id_overheating:
+            case _string_id_global__overheating:
                 if (((short)definition->weapon_type == 3 || (short)definition->weapon_type == 7) &&
-                    current_state == _string_id_fire_2 && !finished)
+                    current_state == _string_id_global__fire_2 && !finished)
                     new_state = -1;
                 break;
-            case _string_id_overcharged:
-                if (definition->weapon_type == 7 && current_state == _string_id_fire_1)
+            case _string_id_global__overcharged:
+                if (definition->weapon_type == 7 && current_state == _string_id_global__fire_1)
                     new_state = -1;
                 break;
-            case _string_id_light_off:
-            case _string_id_light_on:
-                if (current_state != _string_id_idle && current_state != _string_id_posing)
+            case _string_id_global__light_off:
+            case _string_id_global__light_on:
+                if (current_state != _string_id_global__idle && current_state != _string_id_global__posing)
                     new_state = -1;
                 break;
-            case _string_id_fire_1:
-            case _string_id_fire_2:
+            case _string_id_global__fire_1:
+            case _string_id_global__fire_2:
                 if (weapon->ticks_until_automatic_firing_may_stop > 0)
                     new_state = -1;
                 break;
-            case _string_id_o_h_exit:
-                if (current_state != _string_id_idle && current_state != _string_id_posing && current_state != _string_id_overcharged &&
-                    current_state != _string_id_overheated && current_state != _string_id_overheating &&
-                    current_state != _string_id_ready_overheated && (!finished || current_state != _string_id_throw_overheated))
+            case _string_id_global__o_h_exit:
+                if (current_state != _string_id_global__idle && current_state != _string_id_global__posing && current_state != _string_id_global__overcharged &&
+                    current_state != _string_id_global__overheated && current_state != _string_id_global__overheating &&
+                    current_state != _string_id_global__ready_overheated && (!finished || current_state != _string_id_global__throw_overheated))
                     new_state = -1;
                 break;
-            case _string_id_idle:
+            case _string_id_global__idle:
                 if (definition->weapon_type == 7 &&
-                    (current_state == _string_id_throw_grenade || current_state == _string_id_throw_overheated) && !finished)
+                    (current_state == _string_id_global__throw_grenade || current_state == _string_id_global__throw_overheated) && !finished)
                     new_state = -1;
-                if ((current_state == _string_id_fire_1 || current_state == _string_id_fire_2 ||
-                    current_state == _string_id_throw_grenade || current_state == _string_id_throw_overheated) && !finished)
+                if ((current_state == _string_id_global__fire_1 || current_state == _string_id_global__fire_2 ||
+                    current_state == _string_id_global__throw_grenade || current_state == _string_id_global__throw_overheated) && !finished)
                     new_state = -1;
                 break;
             }
@@ -873,47 +873,47 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                 bool reset_interpolation = false;
                 float interpolation_time = 0.26666668f;
                 switch (new_state) {
-                case _string_id_fire_1:
-                case _string_id_fire_2:
-                case _string_id_ready:
-                case _string_id_overheated:
-                case _string_id_misfire_1:
-                case _string_id_misfire_2:
-                case _string_id_ready_overheated:
-                case _string_id_reload_exit:
+                case _string_id_global__fire_1:
+                case _string_id_global__fire_2:
+                case _string_id_global__ready:
+                case _string_id_global__overheated:
+                case _string_id_global__misfire_1:
+                case _string_id_global__misfire_2:
+                case _string_id_global__ready_overheated:
+                case _string_id_global__reload_exit:
                     interpolation_time = 0.0f;
                     break;
-                case _string_id_melee:
-                case _string_id_reload_empty:
-                case _string_id_reload_full:
-                case _string_id_melee_1sthit:
-                case _string_id_reload_enter:
-                case _string_id_melee_strike_1:
-                case _string_id_melee_strike_2:
-                case _string_id_melee_strike_3:
-                case _string_id_melee_strike_4:
+                case _string_id_global__melee:
+                case _string_id_global__reload_empty:
+                case _string_id_global__reload_full:
+                case _string_id_global__melee_1sthit:
+                case _string_id_global__reload_enter:
+                case _string_id_global__melee_strike_1:
+                case _string_id_global__melee_strike_2:
+                case _string_id_global__melee_strike_3:
+                case _string_id_global__melee_strike_4:
                     interpolation_time = 0.13333334f;
                     break;
                 }
                 switch (new_state) {
-                case _string_id_fire_1:
-                    if (current_state == _string_id_reload_empty || current_state == _string_id_reload_full || current_state == _string_id_reload_enter ||
-                        current_state == _string_id_reload_continue_empty || current_state == _string_id_reload_continue_full ||
-                        current_state == _string_id_reload_exit) {
+                case _string_id_global__fire_1:
+                    if (current_state == _string_id_global__reload_empty || current_state == _string_id_global__reload_full || current_state == _string_id_global__reload_enter ||
+                        current_state == _string_id_global__reload_continue_empty || current_state == _string_id_global__reload_continue_full ||
+                        current_state == _string_id_global__reload_exit) {
                         interpolation_time = 0.0f;
                         reset_interpolation = true;
                     }
                     break;
-                case _string_id_melee:
-                case _string_id_ready:
-                case _string_id_ready_overheated:
-                case _string_id_melee_1sthit:
-                case _string_id_melee_2ndhit:
-                case _string_id_melee_3rdhit:
-                case _string_id_melee_strike_1:
-                case _string_id_melee_strike_2:
-                case _string_id_melee_strike_3:
-                case _string_id_melee_strike_4:
+                case _string_id_global__melee:
+                case _string_id_global__ready:
+                case _string_id_global__ready_overheated:
+                case _string_id_global__melee_1sthit:
+                case _string_id_global__melee_2ndhit:
+                case _string_id_global__melee_3rdhit:
+                case _string_id_global__melee_strike_1:
+                case _string_id_global__melee_strike_2:
+                case _string_id_global__melee_strike_3:
+                case _string_id_global__melee_strike_4:
                     reset_interpolation = true;
                     break;
                 }
@@ -923,34 +923,34 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                     ::first_person_weapon_start_interpolation(user_index, weapon_slot, interpolation_time);
                 unsigned long playback_flags = 29;
                 switch (new_state) {
-                case _string_id_fire_1:
-                case _string_id_fire_2:
+                case _string_id_global__fire_1:
+                case _string_id_global__fire_2:
                     if (_rotl(definition->flags, 32 - 17) & 1)
                         playback_flags = 31;
                     break;
-                case _string_id_idle:
-                case _string_id_overheated:
-                case _string_id_overcharged:
-                case _string_id_overheating:
-                case _string_id_reload_continue_empty:
-                case _string_id_reload_continue_full:
+                case _string_id_global__idle:
+                case _string_id_global__overheated:
+                case _string_id_global__overcharged:
+                case _string_id_global__overheating:
+                case _string_id_global__reload_continue_empty:
+                case _string_id_global__reload_continue_full:
                     playback_flags = 31;
                     break;
                 }
-                if (weapon_class == _string_id_dual) {
+                if (weapon_class == _string_id_global__dual) {
                     if (weapon_slot == 0)
                         playback_flags |= 0x1000;
                     else
                         playback_flags |= 0x2000;
                 }
-                if (reset_sounds && weapon->current_sound_index != -1 && weapon->current_sound_state == _string_id_overheating)
+                if (reset_sounds && weapon->current_sound_index != -1 && weapon->current_sound_state == _string_id_global__overheating)
                     reset_sounds = false;
                 if (((const c_animation_manager *)&weapon->animation_manager)->valid() &&
-                    manager->set_goal(_string_id_current, weapon_class, 1, new_state, 146, playback_flags)) {
+                    manager->set_goal(_string_id_global__current, weapon_class, 1, new_state, 146, playback_flags)) {
                     result = true;
                     weapon->ticks_until_automatic_firing_may_stop = 0;
                     if (manager != 0 && state_channel->valid() && state_channel->m_impulse_name == new_state &&
-                        (new_state == _string_id_fire_1 || new_state == _string_id_fire_2)) {
+                        (new_state == _string_id_global__fire_1 || new_state == _string_id_global__fire_2)) {
                         if (_rotl(definition->flags, 32 - 30) & 1)
                             weapon->ticks_until_automatic_firing_may_stop = (short)weapon->animation_manager.channels[0].get_frames_remaining();
                         else if (_rotl(definition->flags, 32 - 17) & 1)
@@ -1011,7 +1011,7 @@ bool first_person_handle_lowering_weapon_on_unit(unsigned long user_index, long 
             bool any_set = false;
             for (long slot = 0; slot < 2; ++slot) {
                 c_animation_channel *channel = &first_person->weapons[slot].animation_manager.channels[0];
-                if (first_person_weapon_set_state(user_index, slot, _string_id_put_away, false)) {
+                if (first_person_weapon_set_state(user_index, slot, _string_id_global__put_away, false)) {
                     any_set = result;
                     if (hs_ticks > 0) {
                         float speed;
@@ -1118,18 +1118,18 @@ void first_person_weapon_setup_animations(long user_index, long weapon_slot, boo
     weapon->ids[0].clear();
     c_animation_manager *manager = (c_animation_manager *)&weapon->animation_manager;
     manager->setup_animation_channel_by_parallel_impulse(&weapon->extra_channels[1], weapon->attachment[3],
-        _string_id_current, _string_id_overcharged_jitter, 31);
-    weapon->ids[1] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_current, _string_id_overlays);
-    weapon->ids[2] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_current, _string_id_ammunition);
-    weapon->ids[0] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_current, _string_id_pitch_and_turn);
+        _string_id_global__current, _string_id_global__overcharged_jitter, 31);
+    weapon->ids[1] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_global__current, _string_id_global__overlays);
+    weapon->ids[2] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_global__current, _string_id_global__ammunition);
+    weapon->ids[0] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_global__current, _string_id_global__pitch_and_turn);
     bool result = false;
     if (transfer_animation_state) {
         float playback_ratio = animation_channel_get_playback_ratio((const c_animation_channel *)manager);
         long weapon_class = weapon->attachment[3];
         unsigned long playback_flags = 29;
-        if (weapon_class == _string_id_dual)
+        if (weapon_class == _string_id_global__dual)
             playback_flags = 0x101d + (weapon_slot != 0 ? 0x1000 : 0);
-        if (manager->set_goal(_string_id_current, weapon_class, 1, _string_id_current, 146, playback_flags)) {
+        if (manager->set_goal(_string_id_global__current, weapon_class, 1, _string_id_global__current, 146, playback_flags)) {
             result = true;
             if (((c_animation_channel *)manager)->valid())
                 ((c_animation_channel *)manager)->set_frame_position_from_playback_ratio(playback_ratio);
@@ -1137,7 +1137,7 @@ void first_person_weapon_setup_animations(long user_index, long weapon_slot, boo
         }
     }
     if (!result) {
-        first_person_weapon_set_state(user_index, weapon_slot, _string_id_idle, true);
+        first_person_weapon_set_state(user_index, weapon_slot, _string_id_global__idle, true);
         if (weapon_slot == 0) {
             fpw_transition *transition = (fpw_transition *)first_person->camera_transition;
             transition_reset(transition);
@@ -1164,7 +1164,7 @@ extern "C" bool first_person_handle_raising_weapon(unsigned long user_index, lon
                 c_animation_channel *channel = &weapon->animation_manager.channels[0];
                 if ((weapon->flags & 2) && (weapon->flags & 1)) {
                     first_person_weapon_setup_animations(user_index, slot_index, false);
-                    if (first_person_weapon_set_state(user_index, slot_index, _string_id_ready, false)) {
+                    if (first_person_weapon_set_state(user_index, slot_index, _string_id_global__ready, false)) {
                         any_set = true;
                         if (immediate) {
                             if (((c_animation_channel *)channel)->valid())
@@ -1260,60 +1260,60 @@ void first_person_weapon_next_state(long user_index, long weapon_slot)
     weapon_datum *object = (weapon_datum *)object_get_and_verify_type(weapon->attachment[2], 4);
     const weapon_definition *definition = (const weapon_definition *)tag_get('weap', object->definition_index);
     long state = weapon->animation_manager.current.state;
-    long next = _string_id_idle;
-    if (state <= _string_id_melee_1sthit) {
-      if (state != _string_id_melee_1sthit) {
+    long next = _string_id_global__idle;
+    if (state <= _string_id_global__melee_1sthit) {
+      if (state != _string_id_global__melee_1sthit) {
       switch (state) {
-    case _string_id_fire_1: case _string_id_fire_2:
+    case _string_id_global__fire_1: case _string_id_global__fire_2:
         if (weapon->ticks_until_automatic_firing_may_stop > 0)
             return;
-        next = _string_id_idle;
-        if (((short)definition->weapon_type == 3 || (short)definition->weapon_type == 7) && state == _string_id_fire_2) {
-            next = _string_id_overheated;
+        next = _string_id_global__idle;
+        if (((short)definition->weapon_type == 3 || (short)definition->weapon_type == 7) && state == _string_id_global__fire_2) {
+            next = _string_id_global__overheated;
             break;
         }
         break;
-    case _string_id_throw_overheated: case _string_id_overheating: case _string_id_ready_overheated:
-        next = unit_weapon_in_overheated_loop(first_person->unit_index, weapon_slot) ? _string_id_overheated : _string_id_o_h_exit;
+    case _string_id_global__throw_overheated: case _string_id_global__overheating: case _string_id_global__ready_overheated:
+        next = unit_weapon_in_overheated_loop(first_person->unit_index, weapon_slot) ? _string_id_global__overheated : _string_id_global__o_h_exit;
         first_person_weapon_set_state(user_index, weapon_slot, next, false);
         return;
-    case _string_id_overheated:
+    case _string_id_global__overheated:
         if (unit_weapon_in_overheated_loop(first_person->unit_index, weapon_slot))
             return;
-        next = _string_id_o_h_exit;
+        next = _string_id_global__o_h_exit;
         break;
-    case _string_id_overcharged:
+    case _string_id_global__overcharged:
         if (first_person_weapons_next_overheated(object))
             return;
-        next = _string_id_idle;
+        next = _string_id_global__idle;
     default:
         break;
-    case _string_id_put_away:
+    case _string_id_global__put_away:
         weapon->animation_manager.pause_playback(true);
         return;
       }
       } else
-        next = _string_id_melee_1sthit2idle;
+        next = _string_id_global__melee_1sthit2idle;
     } else {
-      if (state <= _string_id_melee_dash) {
-        if (state != _string_id_melee_dash) {
-          if (state != _string_id_melee_2ndhit) {
-            if ((unsigned long)(state - _string_id_reload_enter) <= 2) {
+      if (state <= _string_id_global__melee_dash) {
+        if (state != _string_id_global__melee_dash) {
+          if (state != _string_id_global__melee_2ndhit) {
+            if ((unsigned long)(state - _string_id_global__reload_enter) <= 2) {
             if (!weapon->animation_manager.paused()) {
                 weapon->animation_manager.pause_playback(true);
                 return;
             }
-            next = _string_id_reload_exit;
+            next = _string_id_global__reload_exit;
             }
           } else
-            next = _string_id_melee_2ndhit2idle;
+            next = _string_id_global__melee_2ndhit2idle;
         } else
-            next = _string_id_melee_lunge;
-      } else if (state == _string_id_melee_dash_airborne)
-          next = _string_id_melee_lunge_airborne;
+            next = _string_id_global__melee_lunge;
+      } else if (state == _string_id_global__melee_dash_airborne)
+          next = _string_id_global__melee_lunge_airborne;
     }
-    if (next == _string_id_idle && first_person_weapons_next_overheated(object))
-        next = _string_id_overcharged;
+    if (next == _string_id_global__idle && first_person_weapons_next_overheated(object))
+        next = _string_id_global__overcharged;
     first_person_weapon_set_state(user_index, weapon_slot, next, false);
 }
 
@@ -1483,7 +1483,7 @@ extern "C" void process_first_person_weapon_ik(long user_index, render_first_per
     fpw_weapon *primary = fpw_weapon_get(first_person, 0);
     fpw_weapon *secondary = fpw_weapon_get(first_person, 1);
     if ((primary->flags & 2) != 0 && (secondary->flags & 2) == 0 &&
-        primary->attachment[2] != -1 && primary->attachment[3] != _string_id_dual)
+        primary->attachment[2] != -1 && primary->attachment[3] != _string_id_global__dual)
     {
         s_object_header *header = object_header_get(first_person->unit_index);
         if (((1 << header->object_type >> (0)) & 1) != 0)
@@ -1922,8 +1922,8 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
             if (weapon->ids[2].valid() && first_person_weapons_internal_setup_animation_channel_by_index(animation_manager, &channel, weapon->ids[2], 0))
             {
                 const c_model_animation *animation = first_person_weapons_channel_get_animation((const c_animation_channel *)&channel);
-                if (weapon_tag->weapon_type == 2 && (animations->current.state == _string_id_reload_empty ||
-                    animations->current.state == _string_id_reload_full))
+                if (weapon_tag->weapon_type == 2 && (animations->current.state == _string_id_global__reload_empty ||
+                    animations->current.state == _string_id_global__reload_full))
                 {
                     short frame = weapon_object->magazines[0].rounds_loaded;
                     short ticks = weapon_object->magazines[0].original_time - weapon_object->magazines[0].state_timer;
@@ -2201,7 +2201,7 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force_reb
             if (attachment.object_indices[0] != NONE)
             {
                 const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(attachment.object_indices[0], 8195);
-                attachment.object_indices[3] = first_person_weapons_unit_is_dual_wielding(attachment.object_indices[0]) ? _string_id_dual : _string_id_any;
+                attachment.object_indices[3] = first_person_weapons_unit_is_dual_wielding(attachment.object_indices[0]) ? _string_id_global__dual : _string_id_global__any;
                 if (unit->unit.player_index != NONE)
                 {
                     const s_game_globals *game_globals = (const s_game_globals *)global_game_globals;
@@ -2497,16 +2497,16 @@ void first_person_weapon_update(long user_index)
                         // match: 0x48bf68: zero-bit rotate preserves 32-bit GPR value
                         const unsigned long &channel_flags = _rotl(31, 0);
                         manager->setup_animation_channel_by_parallel_impulse(&weapon->extra_channels[0], weapon_class,
-                            _string_id_current, _string_id_moving, channel_flags);
+                            _string_id_global__current, _string_id_global__moving, channel_flags);
                         first_person_weapon_start_interpolation(user_index, slot_index, 0.13333334f);
                     }
                 }
                 if (((c_animation_channel *)&weapon->extra_channels[1])->valid())
                 {
-                    if (weapon->animation_manager.current.state == _string_id_overcharged)
+                    if (weapon->animation_manager.current.state == _string_id_global__overcharged)
                     {
                         manager->setup_animation_channel_by_parallel_impulse(&weapon->extra_channels[1], weapon_class,
-                            _string_id_current, _string_id_overcharged_jitter, 31);
+                            _string_id_global__current, _string_id_global__overcharged_jitter, 31);
                         float time = ((c_animation_channel *)&weapon->extra_channels[1])->m_frame_position * (1.0f / 30.0f);
                         time += (weapon_data->overcharged + 1.0f) * game_time_globals->tick_length * 2.0f;
                         time = (float)fmod(time, ((c_channel_base *)&weapon->extra_channels[1])->get_authored_duration());
@@ -2543,7 +2543,7 @@ void first_person_weapon_update(long user_index)
                         {
                             weapon->ticks_until_pose = 0;
                             if (_real_random(get_local_random_seed_address()) >= idle->first_person_idle_skip_fraction)
-                                first_person_weapon_set_state(user_index, slot_index, _string_id_posing, true);
+                                first_person_weapon_set_state(user_index, slot_index, _string_id_global__posing, true);
                         }
                     }
                     else
@@ -2552,8 +2552,8 @@ void first_person_weapon_update(long user_index)
                 else
                 {
                     weapon->ticks_idle = 0;
-                    if (weapon->animation_manager.current.state == _string_id_posing)
-                        first_person_weapon_set_state(user_index, slot_index, _string_id_idle, true);
+                    if (weapon->animation_manager.current.state == _string_id_global__posing)
+                        first_person_weapon_set_state(user_index, slot_index, _string_id_global__idle, true);
                 }
                 if (((weapon->flags >> (1)) & 1))
                     first_person_weapon_build_node_matrices(user_index, slot_index);
@@ -2567,7 +2567,7 @@ void first_person_weapon_update(long user_index)
         // match: 0x48bf68: zero-bit rotate preserves 32-bit GPR value
         const fpw_weapon *const &camera_weapon = fpw_weapon_get(first_person, _rotl(0, 0));
         BLAM_ASSUME(camera_weapon != NULL);
-        if (camera_weapon->get_weapon_class() != _string_id_dual && first_person->unit_index != NONE)
+        if (camera_weapon->get_weapon_class() != _string_id_global__dual && first_person->unit_index != NONE)
         {
             const c_animation_channel *channel = first_person_weapons_primary_channel_get(first_person);
             bool slider_active = first_person_weapons_unit_slider_active(first_person->unit_index, object_type_bit);
@@ -2579,7 +2579,7 @@ void first_person_weapon_update(long user_index)
             {
                 const c_model_animation *animation = channel->get_dominant_animation();
                 animation_allows = !animation || !((animation->playback_flags >> (3)) & 1);
-                if (((c_animation_channel *)channel)->m_impulse_name == _string_id_ready &&
+                if (((c_animation_channel *)channel)->m_impulse_name == _string_id_global__ready &&
                     channel->get_playback_time_remaining() < k_standard_interpolation_time)
                     immediate = true;
                 if (((animation->playback_flags >> (7)) & 1))

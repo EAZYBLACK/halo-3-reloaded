@@ -1071,7 +1071,7 @@ bool chud_text_widget_compute_string(s_chud_draw_widget_data *draw_widget_data, 
             label.string[0] = 0;
             const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
-                string_list_get_interface_string(globals->ui_string_list.index, _string_id_halo_currency, &label);
+                string_list_get_interface_string(globals->ui_string_list.index, _string_id_global__halo_currency, &label);
             parsed_text->print(L"%s%d", label.string, (long)(float)floor(value));
         }
         else if (widget->flags & (1 << 12))
@@ -1138,12 +1138,12 @@ else negative = false;
         s_chud_shared_persistent_user_data *persistent = &c_chud_manager::x_persistent_user_data[draw_widget_data->user_index].m_shared_data;
         switch (widget->input_string)
         {
-        case _string_id_chud_variant_name: parsed_text->set(persistent->scoreboard_variant_name); break;
-        case _string_id_chud_talking_player_name: parsed_text->set(persistent->scoreboard_talking_player_name); break;
-        case _string_id_chud_arming_meter_name: parsed_text->set(persistent->scoreboard_arming_meter_name); break;
-        case _string_id_chud_time_left: parsed_text->set(persistent->scoreboard_time_left); break;
-        case _string_id_chud_training_text: parsed_text->set(persistent->player_training_text); break;
-        case _string_id_chud_campaign_objective_text: parsed_text->set(persistent->campaign_objective_text); break;
+        case _string_id_global__chud_variant_name: parsed_text->set(persistent->scoreboard_variant_name); break;
+        case _string_id_global__chud_talking_player_name: parsed_text->set(persistent->scoreboard_talking_player_name); break;
+        case _string_id_global__chud_arming_meter_name: parsed_text->set(persistent->scoreboard_arming_meter_name); break;
+        case _string_id_global__chud_time_left: parsed_text->set(persistent->scoreboard_time_left); break;
+        case _string_id_global__chud_training_text: parsed_text->set(persistent->player_training_text); break;
+        case _string_id_global__chud_campaign_objective_text: parsed_text->set(persistent->campaign_objective_text); break;
         default: chud_get_string(draw_widget_data->user_index, widget->input_string, parsed_text); break;
         }
         result = true;

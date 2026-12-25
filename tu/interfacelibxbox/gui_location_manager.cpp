@@ -75,11 +75,11 @@ long c_gui_location_manager::get_pregame_lobby_name(e_gui_game_mode game_mode)
     long result = -1;
     switch (game_mode + 1) {
     case 0: break;
-    case 1: result = _string_id_pregame_lobby_campaign; break;
-    case 3: result = _string_id_pregame_lobby_multiplayer; break;
-    case 2: result = _string_id_pregame_lobby_matchmaking; break;
-    case 4: result = _string_id_pregame_lobby_mapeditor; break;
-    case 5: result = _string_id_pregame_lobby_theater; break;
+    case 1: result = _string_id_gui__pregame_lobby_campaign; break;
+    case 3: result = _string_id_gui__pregame_lobby_multiplayer; break;
+    case 2: result = _string_id_gui__pregame_lobby_matchmaking; break;
+    case 4: result = _string_id_gui__pregame_lobby_mapeditor; break;
+    case 5: result = _string_id_gui__pregame_lobby_theater; break;
     // match: 0x4be008: __assume(0) omits the cmplwi/bgt default guard so game_mode+1 indexes the jump table unchecked.
     default: __assume(0);
     }
@@ -101,46 +101,46 @@ void c_gui_location_manager::change_location(long new_location_name)
         m_location_change_throttle_count = 0;
         if (location_screen)
         {
-            if (new_location_name == _string_id_matchmaking_searching)
+            if (new_location_name == _string_id_gui__matchmaking_searching)
             {
-                if (location_screen->get_name() == _string_id_pregame_lobby_matchmaking)
+                if (location_screen->get_name() == _string_id_gui__pregame_lobby_matchmaking)
                     transition_type = 5;
             }
-            else if (new_location_name == _string_id_pregame_lobby_matchmaking)
+            else if (new_location_name == _string_id_gui__pregame_lobby_matchmaking)
             {
-                if (location_screen->get_name() == _string_id_matchmaking_searching)
+                if (location_screen->get_name() == _string_id_gui__matchmaking_searching)
                     transition_type = 5;
             }
             location_screen->transition_out_with_transition_type(0, (e_screen_transition_type)transition_type);
         }
         c_window_manager *window_manager = &g_window_manager;
-        if (new_location_name == _string_id_matchmaking_searching)
+        if (new_location_name == _string_id_gui__matchmaking_searching)
         {
             c_gui_screen_widget *excluded_screens[7];
-            excluded_screens[0] = window_manager->get_screen_by_name(_console_window, _string_id_carnage_report);
-            excluded_screens[1] = window_manager->get_screen_by_name(_console_window, _string_id_spartan_milestone_dialog);
-            excluded_screens[2] = window_manager->get_screen_by_name(_console_window, _string_id_spartan_rank_dialog);
-            excluded_screens[3] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_toast);
-            excluded_screens[4] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_nonblocking);
-            excluded_screens[5] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_ingame_full);
-            excluded_screens[6] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_ingame_split);
+            excluded_screens[0] = window_manager->get_screen_by_name(_console_window, _string_id_gui__carnage_report);
+            excluded_screens[1] = window_manager->get_screen_by_name(_console_window, _string_id_gui__spartan_milestone_dialog);
+            excluded_screens[2] = window_manager->get_screen_by_name(_console_window, _string_id_gui__spartan_rank_dialog);
+            excluded_screens[3] = window_manager->get_screen_by_name(_console_window, _string_id_gui__gui_alert_toast);
+            excluded_screens[4] = window_manager->get_screen_by_name(_console_window, _string_id_gui__gui_alert_nonblocking);
+            excluded_screens[5] = window_manager->get_screen_by_name(_console_window, _string_id_gui__gui_alert_ingame_full);
+            excluded_screens[6] = window_manager->get_screen_by_name(_console_window, _string_id_gui__gui_alert_ingame_split);
             window_manager->close_all_screens(excluded_screens, 7);
         }
         else
         {
             c_gui_screen_widget *excluded_screens[6];
-            excluded_screens[0] = window_manager->get_screen_by_name(_console_window, _string_id_spartan_milestone_dialog);
-            excluded_screens[1] = window_manager->get_screen_by_name(_console_window, _string_id_spartan_rank_dialog);
-            excluded_screens[2] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_toast);
-            excluded_screens[3] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_nonblocking);
-            excluded_screens[4] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_ingame_full);
-            excluded_screens[5] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_ingame_split);
+            excluded_screens[0] = window_manager->get_screen_by_name(_console_window, _string_id_gui__spartan_milestone_dialog);
+            excluded_screens[1] = window_manager->get_screen_by_name(_console_window, _string_id_gui__spartan_rank_dialog);
+            excluded_screens[2] = window_manager->get_screen_by_name(_console_window, _string_id_gui__gui_alert_toast);
+            excluded_screens[3] = window_manager->get_screen_by_name(_console_window, _string_id_gui__gui_alert_nonblocking);
+            excluded_screens[4] = window_manager->get_screen_by_name(_console_window, _string_id_gui__gui_alert_ingame_full);
+            excluded_screens[5] = window_manager->get_screen_by_name(_console_window, _string_id_gui__gui_alert_ingame_split);
             window_manager->close_all_screens(excluded_screens, 6);
         }
         if (new_location_name != -1)
         {
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
-            c_load_screen_message *message = new (memory) c_load_screen_message(new_location_name, k_any_controller, _console_window, _string_id_bottom_most);
+            c_load_screen_message *message = new (memory) c_load_screen_message(new_location_name, k_any_controller, _console_window, _string_id_gui__bottom_most);
             if (message)
             {
                 ::user_interface_messaging_post(message);
@@ -254,17 +254,17 @@ void c_gui_location_manager::update()
                     long screen_name = -1;
                     switch (network_location)
                     {
-                    case 0: screen_name = _main_menu_string_main_menu; break;
+                    case 0: screen_name = _string_id_gui__main_menu; break;
                     case 1:
                         {
                             long lobby_game_mode = (long)network_life_cycle_squad_session_get_ui_game_mode();
                             screen_name = get_pregame_lobby_name((e_gui_game_mode)lobby_game_mode);
                         }
                         break;
-                    case 2: screen_name = _string_id_matchmaking_searching; break;
-                    case 3: screen_name = _string_id_matchmaking_match_found; break;
+                    case 2: screen_name = _string_id_gui__matchmaking_searching; break;
+                    case 3: screen_name = _string_id_gui__matchmaking_match_found; break;
                     case 4: break;
-                    case 5: screen_name = _string_id_postgame_lobby; break;
+                    case 5: screen_name = _string_id_gui__postgame_lobby; break;
                     // match: 0x9bfb0: __assume(0) omits the cmplwi/bgt default guard so network_location indexes the jump table unchecked.
                     default: __assume(0);
                     }

@@ -175,18 +175,18 @@ bool parse_month_name(void *context, wchar_t *buffer, long buffer_length)
         long string_id = NONE;
         switch (local_time.tm_mon)
         {
-        case _calendar_month_january: string_id = _user_interface_global_text_parser_string_january; break;
-        case _calendar_month_february: string_id = _user_interface_global_text_parser_string_february; break;
-        case _calendar_month_march: string_id = _user_interface_global_text_parser_string_march; break;
-        case _calendar_month_april: string_id = _user_interface_global_text_parser_string_april; break;
-        case _calendar_month_may: string_id = _user_interface_global_text_parser_string_may; break;
-        case _calendar_month_june: string_id = _user_interface_global_text_parser_string_june; break;
-        case _calendar_month_july: string_id = _user_interface_global_text_parser_string_july; break;
-        case _calendar_month_august: string_id = _user_interface_global_text_parser_string_august; break;
-        case _calendar_month_september: string_id = _user_interface_global_text_parser_string_september; break;
-        case _calendar_month_october: string_id = _user_interface_global_text_parser_string_october; break;
-        case _calendar_month_november: string_id = _user_interface_global_text_parser_string_november; break;
-        case _calendar_month_december: string_id = _user_interface_global_text_parser_string_december; break;
+        case _calendar_month_january: string_id = _string_id_global__january; break;
+        case _calendar_month_february: string_id = _string_id_global__february; break;
+        case _calendar_month_march: string_id = _string_id_global__march; break;
+        case _calendar_month_april: string_id = _string_id_global__april; break;
+        case _calendar_month_may: string_id = _string_id_global__may; break;
+        case _calendar_month_june: string_id = _string_id_global__june; break;
+        case _calendar_month_july: string_id = _string_id_global__july; break;
+        case _calendar_month_august: string_id = _string_id_global__august; break;
+        case _calendar_month_september: string_id = _string_id_global__september; break;
+        case _calendar_month_october: string_id = _string_id_global__october; break;
+        case _calendar_month_november: string_id = _string_id_global__november; break;
+        case _calendar_month_december: string_id = _string_id_global__december; break;
         }
         if (string_id != NONE)
         {
@@ -214,18 +214,18 @@ bool parse_month(void *context, wchar_t *buffer, long buffer_length)
         long string_id = NONE;
         switch (local_time.tm_mon)
         {
-        case _calendar_month_january: string_id = _user_interface_global_text_parser_string_1; break;
-        case _calendar_month_february: string_id = _user_interface_global_text_parser_string_2; break;
-        case _calendar_month_march: string_id = _user_interface_global_text_parser_string_3; break;
-        case _calendar_month_april: string_id = _user_interface_global_text_parser_string_4; break;
-        case _calendar_month_may: string_id = _user_interface_global_text_parser_string_5; break;
-        case _calendar_month_june: string_id = _user_interface_global_text_parser_string_6; break;
-        case _calendar_month_july: string_id = _user_interface_global_text_parser_string_7; break;
-        case _calendar_month_august: string_id = _user_interface_global_text_parser_string_8; break;
-        case _calendar_month_september: string_id = _user_interface_global_text_parser_string_9; break;
-        case _calendar_month_october: string_id = _user_interface_global_text_parser_string_10; break;
-        case _calendar_month_november: string_id = _user_interface_global_text_parser_string_11; break;
-        case _calendar_month_december: string_id = _user_interface_global_text_parser_string_12; break;
+        case _calendar_month_january: string_id = _string_id_global__1; break;
+        case _calendar_month_february: string_id = _string_id_global__2; break;
+        case _calendar_month_march: string_id = _string_id_global__3; break;
+        case _calendar_month_april: string_id = _string_id_global__4; break;
+        case _calendar_month_may: string_id = _string_id_global__5; break;
+        case _calendar_month_june: string_id = _string_id_global__6; break;
+        case _calendar_month_july: string_id = _string_id_global__7; break;
+        case _calendar_month_august: string_id = _string_id_global__8; break;
+        case _calendar_month_september: string_id = _string_id_global__9; break;
+        case _calendar_month_october: string_id = _string_id_global__10; break;
+        case _calendar_month_november: string_id = _string_id_global__11; break;
+        case _calendar_month_december: string_id = _string_id_global__12; break;
         }
         if (string_id != NONE)
         {

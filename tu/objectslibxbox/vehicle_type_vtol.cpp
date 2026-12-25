@@ -209,23 +209,23 @@ bool c_vehicle_type_vtol::compute_function_value(long vehicle_index, long functi
     bool result = true;
     float left, right;
     switch (function) {
-    case _string_id_engine_power_left:
+    case _string_id_global__engine_power_left:
         this->compute_engine_scales((float *)(&left), (float *)(&right));
         *magnitude = left;
         break;
-    case _string_id_engine_power_right:
+    case _string_id_global__engine_power_right:
         this->compute_engine_scales((float *)(&left), (float *)(&right));
         *magnitude = right;
         break;
-    case _string_id_engine_power:
+    case _string_id_global__engine_power:
         this->compute_engine_scales((float *)(&left), (float *)(&right));
         *magnitude = 0.5f * (left + right);
         break;
-    case _string_id_engine_rpm:
+    case _string_id_global__engine_rpm:
         this->compute_engine_scales((float *)(&left), (float *)(&right));
         *magnitude = left > right ? left : right;
         break;
-    case _string_id_gear_position:
+    case _string_id_global__gear_position:
         *magnitude = m_gear_position;
         break;
     default:

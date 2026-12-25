@@ -295,11 +295,11 @@ bool c_gui_tag_datasource::initialize(long name)
 // Disc 2 omits the first three rows. Present the same handles as Classic so
 // the normal profile, save and controller checks still decide what to show.
 static const long k_campaign_rows[] = {
-    _main_menu_string_start_new_campaign, _main_menu_string_resume_campaign, _main_menu_string_campaign
+    _string_id_gui__start_new_campaign, _string_id_gui__resume_campaign, _string_id_gui__campaign
 };
 static bool mythic_main_menu(c_gui_tag_datasource *data)
 {
-    return data->get_name() == _main_menu_string_main_menu && port_mythic_menu_active();
+    return data->get_name() == _string_id_gui__main_menu && port_mythic_menu_active();
 }
 #endif
 
@@ -313,7 +313,7 @@ long c_gui_tag_datasource::get_current_item_count_internal()
 #if !defined(_XBOX) || defined(__clang__)
     if (result && mythic_main_menu(this))
         return result + NUMBEROF(k_campaign_rows);
-    if (get_name() == _string_id_colors && result == k_player_black && port_config_extended_colors())
+    if (get_name() == _string_id_gui__colors && result == k_player_black && port_config_extended_colors())
         return k_swatch_count;
 #endif
     return result;
@@ -386,7 +386,7 @@ bool c_gui_tag_datasource::get_element(long element_handle, void *element, long 
 bool c_gui_tag_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (get_name() == _string_id_colors && value_name == _string_id_color_index && extended_player_color(swatch_color(element_handle))) {
+    if (get_name() == _string_id_gui__colors && value_name == _string_id_gui__color_index && extended_player_color(swatch_color(element_handle))) {
         *value = swatch_color(element_handle);
         return true;
     }
@@ -432,7 +432,7 @@ bool c_gui_tag_datasource::get_text_value(long element_handle, long value_name, 
 bool c_gui_tag_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (value_name == _main_menu_string_name && (unsigned long)element_handle < NUMBEROF(k_campaign_rows) &&
+    if (value_name == _string_id_global__name && (unsigned long)element_handle < NUMBEROF(k_campaign_rows) &&
         mythic_main_menu(this))
     {
         *value = k_campaign_rows[element_handle];
@@ -583,7 +583,7 @@ void c_gui_ordered_data::enable_element(long string_id_column_name, long string_
 bool c_gui_data_proxy::initialize()
 {
     bool result = c_gui_data::initialize(m_base_datasource->get_name());
-    m_base_datasource->set_name(_string_id_proxied_datasource);
+    m_base_datasource->set_name(_string_id_gui__proxied_datasource);
     return result;
 }
 // @address 0x4d9f00 ?initialize@c_gui_data@@UAA_NJ@Z

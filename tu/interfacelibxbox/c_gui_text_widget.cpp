@@ -411,7 +411,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
         if (parent_screen != 0 && definition.value_override_list != 0 && definition.value_override_list != -1)
         {
             c_gui_widget *named_list;
-            if (definition.value_override_list == _string_id_focused_list)
+            if (definition.value_override_list == _string_id_gui__focused_list)
             {
                 named_list = 0;
                 if (!parent_screen->m_suppress_focus && parent_screen->m_current_focused_widget != 0)
@@ -491,10 +491,10 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
     {
         c_static_wchar_string<1024> prefix;
         c_static_wchar_string<1024> decorated;
-        c_gui_text_widget_global_string_get(_string_id_list_selection_left_bracket, &prefix);
+        c_gui_text_widget_global_string_get(_string_id_gui__list_selection_left_bracket, &prefix);
         decorated.append(prefix.get_string());
         decorated.append(string.get_string());
-        c_gui_text_widget_global_string_get(_string_id_list_selection_right_bracket, &prefix);
+        c_gui_text_widget_global_string_get(_string_id_gui__list_selection_right_bracket, &prefix);
         decorated.append(prefix.get_string());
         this->set_text_internal(decorated.get_string(), &source_data, force);
     }
@@ -642,11 +642,11 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     // the footer's background, so fit the resolved glyphs with matching side insets.
     c_gui_widget *parent = get_parent();
     if (parent && parent->m_type == _gui_button_key &&
-        (m_text_source_data.name == _main_menu_string_main_menu_online ||
-            m_text_source_data.name == _main_menu_string_main_menu_offline))
+        (m_text_source_data.name == _string_id_gui__main_menu_online ||
+            m_text_source_data.name == _string_id_gui__main_menu_offline))
     {
         auto *screen = get_parent_screen();
-        if (screen && screen->m_name == _main_menu_string_main_menu)
+        if (screen && screen->m_name == _string_id_gui__main_menu)
         {
             constexpr long k_main_menu_panel_background = 0x2462;
             for (auto *group = screen->get_children(); group; group = group->get_next())

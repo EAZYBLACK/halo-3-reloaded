@@ -105,7 +105,7 @@ struct _bink_globals;
 static __forceinline bool gui_screen_main_menu_widget_handle_dialog_result(const c_dialog_result_message *message)
 {
     bool result = false;
-    if (message->m_dialog_name == _main_menu_string_need_to_select_storage_device_to_save) {
+    if (message->m_dialog_name == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
         if (message->m_dialog_result == 0)
             content_catalogue_display_device_selection_guide_interface((e_controller_index)message->m_controller);
         result = true;
@@ -122,7 +122,7 @@ void c_main_menu_screen_widget::post_initialize()
 {
     c_gui_data *found = 0;
     for (long i = 0; i < this->m_datasource_count; i++) {
-        if (this->m_datasource[i]->get_name() == _main_menu_string_main_menu) {
+        if (this->m_datasource[i]->get_name() == _string_id_gui__main_menu) {
             found = this->m_datasource[i];
             break;
         }
@@ -156,7 +156,7 @@ void c_main_menu_screen_widget::post_initialize()
         if (id != -1 && (handle = found->get_first_element_handle()) != -1) {
             for (;;) {
                 long value = -1;
-                if (found->get_string_id_value(handle, _main_menu_string_name, &value) && value == id)
+                if (found->get_string_id_value(handle, _string_id_global__name, &value) && value == id)
                     break;
                 handle = found->get_next_element_handle(handle);
                 if (handle == -1) {
@@ -164,7 +164,7 @@ void c_main_menu_screen_widget::post_initialize()
                     return;
                 }
             }
-            this->set_initial_focus(_main_menu_string_main_menu, handle);
+            this->set_initial_focus(_string_id_gui__main_menu, handle);
         }
     }
     this->c_gui_screen_widget::post_initialize();
@@ -237,7 +237,7 @@ void c_main_menu_screen_widget::set_list_elements()
     g_main_menu_last_persistent_mask = gui_screen_main_menu_persistent_mask();
     g_main_menu_last_storage_generation = g_saved_game_personal_storage_generation;
     for (long i = 0; i < this->m_datasource_count; i++) {
-        if (this->m_datasource[i]->get_name() == _main_menu_string_main_menu) {
+        if (this->m_datasource[i]->get_name() == _string_id_gui__main_menu) {
             c_gui_data *menu = this->m_datasource[i];
             if (menu) {
                 // TU2 (12070) 0x4c0590: the alternate title (Mythic) never offers Resume Campaign.
@@ -245,33 +245,33 @@ void c_main_menu_screen_widget::set_list_elements()
                     (gui_screen_main_menu_find_resume_controller(k_no_controller, 0) != k_no_controller);
                 menu->clear_disabled_elements();
                 if (has_storage)
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_start_new_campaign);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_gui__start_new_campaign);
                 else
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_resume_campaign);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_gui__resume_campaign);
                 if (get_alpha_is_internal_beta()) {
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_campaign);
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_mapeditor);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_gui__campaign);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_gui__mapeditor);
                 } else {
 #if defined(_XBOX) && !defined(__clang__)
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_leave_game);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_global__leave_game);
 #endif
                     // PC: the menu's own Quit (the beta's leave_game: fade out, then XLaunchNewImage, which ends the
                     // process) stays, as players asked for a way out besides the Guide's Quit Game
                 }
                 if (get_alpha_custom_games_disabled())
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_multiplayer);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_global__multiplayer);
                 if (get_alpha_is_locked_down()) {
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_matchmaking);
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_theater);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_gui__matchmaking);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_gui__theater);
                 } else {
-                    menu->set_disabled_element(_main_menu_string_name, _main_menu_string_locked);
+                    menu->set_disabled_element(_string_id_global__name, _string_id_global__locked);
                 }
             }
             break;
         }
     }
     // TU2 (12070) 0x4c0590: skipped on the alternate title (Mythic).
-    c_gui_widget *child = g_user_interface_is_alternate_title ? 0 : this->get_child_widget(_gui_list, _main_menu_string_main_menu);
+    c_gui_widget *child = g_user_interface_is_alternate_title ? 0 : this->get_child_widget(_gui_list, _string_id_gui__main_menu);
     if (child) {
         c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
         if (target) {
@@ -342,11 +342,11 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
 
     bool locked_down = g_user_interface_is_alpha && (!g_network_configuration.alpha_ui_level || !g_eula_accepted);
     if (locked_down && !get_alpha_is_internal()) {
-        if (!g_window_manager.get_screen_by_name(_console_window, _main_menu_string_alpha_legal)) {
+        if (!g_window_manager.get_screen_by_name(_console_window, _string_id_gui__alpha_legal)) {
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
             if (memory) {
                 c_load_screen_message *message =
-                    new (memory) c_load_screen_message(_main_menu_string_alpha_legal, k_any_controller, _console_window, this->m_name);
+                    new (memory) c_load_screen_message(_string_id_gui__alpha_legal, k_any_controller, _console_window, this->m_name);
                 if (message) {
                     message->set_parent_screen_index(this->m_screen_index);
                     ::user_interface_messaging_post(message);
@@ -362,7 +362,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
         }
     }
     gui_screen_widget_load_display_group_by_name(
-        this, 1, ::online_is_connected_to_live() ? _main_menu_string_main_menu_online : _main_menu_string_main_menu_offline);
+        this, 1, ::online_is_connected_to_live() ? _string_id_gui__main_menu_online : _string_id_gui__main_menu_offline);
 
     long mode = 1;
     if (g_user_interface_is_alpha) {
@@ -385,7 +385,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     if (dirty)
         this->c_main_menu_screen_widget::set_list_elements();
     if (this->m_content_enumeration_active && !g_user_interface_is_alternate_title) { // TU2 (12070) 0x4c0820: not on Mythic
-        c_gui_widget *child = this->get_child_widget(_gui_list, _main_menu_string_main_menu);
+        c_gui_widget *child = this->get_child_widget(_gui_list, _string_id_gui__main_menu);
         if (child) {
             c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
             if (target)
@@ -415,7 +415,7 @@ void c_main_menu_screen_widget::dispose()
 bool c_main_menu_screen_widget::handle_dialog_result(const c_dialog_result_message *message)
 {
     bool handled = false;
-    if (message->m_dialog_name == _main_menu_string_back_out_main_menu_no_profile) {
+    if (message->m_dialog_name == _string_id_gui_dialog__back_out_main_menu_no_profile) {
         if (message->m_dialog_result == 0)
             controller_get((e_controller_index)message->m_controller)->set_as_unsigned_in_user(false);
         handled = true;
@@ -453,7 +453,7 @@ bool c_main_menu_screen_widget::handle_controller_input_message(const c_controll
                     long name = m_name;
                     e_controller_index controller = message->m_controller;
                     c_load_dialog_screen_message *dialog = new (memory)
-                        c_load_dialog_screen_message(controller, get_render_window(), name, _main_menu_string_back_out_main_menu_no_profile, name);
+                        c_load_dialog_screen_message(controller, get_render_window(), name, _string_id_gui_dialog__back_out_main_menu_no_profile, name);
                     if (dialog)
                         ::user_interface_messaging_post(dialog);
                 }
@@ -494,7 +494,7 @@ static __forceinline bool gui_screen_main_menu_check_blocked()
 // The beta's leave_game item reads "Quit to Xbox Dashboard"; on PC it closes the game, so it reads "Quit".
 bool c_main_menu_screen_widget::get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer)
 {
-    if (string_identifier == _main_menu_string_leave_game)
+    if (string_identifier == _string_id_global__leave_game)
     {
         buffer->set(L"QUIT");
         return true;
@@ -509,27 +509,27 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
 {
     bool suppressed = gui_screen_main_menu_input_suppressed();
     bool handled = false;
-    if (!suppressed && list_name == _main_menu_string_main_menu) {
+    if (!suppressed && list_name == _string_id_gui__main_menu) {
         long value = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _main_menu_string_name, &value)) {
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &value)) {
             long game_mode = _gui_game_setup_mode_none;
             switch (value) {
-            case _main_menu_string_campaign:
+            case _string_id_gui__campaign:
                 if (!gui_screen_main_menu_check_blocked())
                     game_mode = _gui_game_setup_mode_campaign;
                 break;
-            case _main_menu_string_matchmaking:
+            case _string_id_gui__matchmaking:
                 game_mode = _gui_game_setup_mode_matchmaking;
                 break;
-            case _main_menu_string_multiplayer:
+            case _string_id_global__multiplayer:
                 game_mode = _gui_game_setup_mode_multiplayer;
                 break;
-            case _main_menu_string_locked:
+            case _string_id_global__locked:
             {
                 void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
                 if (memory) {
                     c_load_screen_message *load =
-                        new (memory) c_load_screen_message(_main_menu_string_alpha_locked_down, k_any_controller, _console_window, _main_menu_string_top_most);
+                        new (memory) c_load_screen_message(_string_id_gui__alpha_locked_down, k_any_controller, _console_window, _string_id_gui__top_most);
                     if (load) {
                         ::user_interface_messaging_post(load);
                         handled = true;
@@ -537,14 +537,14 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                 }
                 break;
             }
-            case _main_menu_string_leave_game:
+            case _string_id_global__leave_game:
                 if (!message->m_from_automation && gui_screen_main_menu_ui_clock_get()->user_interface_shutdown_start_time == -1) {
                     g_window_manager.m_fade_in = 1;
                     gui_screen_main_menu_ui_clock_get()->user_interface_shutdown_start_time = GetTickCount();
                 }
                 handled = true;
                 break;
-            case _main_menu_string_start_new_campaign:
+            case _string_id_gui__start_new_campaign:
                 if (!this->m_content_enumeration_active) {
                     global_preferences_set_last_main_menu_item(value);
                     if (gui_screen_main_menu_signed_in_count() == 1) {
@@ -569,14 +569,14 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                             }
                         }
                     } else {
-                        g_gui_error_manager.post_error_with_custom_message(_string_id_campaign_start_new_campaign_only_one_player, 0, 0, message->m_controller, false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__campaign_start_new_campaign_only_one_player, 0, 0, message->m_controller, false, true);
                     }
                 } else {
                     user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 handled = true;
                 break;
-            case _main_menu_string_resume_campaign:
+            case _string_id_gui__resume_campaign:
                 if (!this->m_content_enumeration_active) {
                     global_preferences_set_last_main_menu_item(value);
                     const long max_coop_players = saved_game_files_get_max_coop_players();
@@ -611,21 +611,21 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     }
                                 }
                             } else {
-                                g_gui_error_manager.post_error_with_custom_message(_string_id_campaign_resume_campaign_failed_to_read_saved_game, 0, 0, message->m_controller, false, true);
+                                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__campaign_resume_campaign_failed_to_read_saved_game, 0, 0, message->m_controller, false, true);
                             }
                         }
                     } else {
-                        g_gui_error_manager.post_error_with_custom_message(_string_id_campaign_resume_campaign_only_one_player, 0, 0, message->m_controller, false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__campaign_resume_campaign_only_one_player, 0, 0, message->m_controller, false, true);
                     }
                 } else {
                     user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 handled = true;
                 break;
-            case _main_menu_string_mapeditor:
+            case _string_id_gui__mapeditor:
                 game_mode = _gui_game_setup_mode_mapeditor;
                 break;
-            case _main_menu_string_theater:
+            case _string_id_gui__theater:
                 game_mode = _gui_game_setup_mode_theater;
                 break;
             }

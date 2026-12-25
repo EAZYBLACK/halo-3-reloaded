@@ -54,34 +54,34 @@ long primary_objectives_string_id_from_index(long index)
     long result = 0;
     switch (index) {
     case 0:
-        result = _string_id_primary_objective_1;
+        result = _string_id_gui__primary_objective_1;
         break;
     case 1:
-        result = _string_id_primary_objective_2;
+        result = _string_id_gui__primary_objective_2;
         break;
     case 2:
-        result = _string_id_primary_objective_3;
+        result = _string_id_gui__primary_objective_3;
         break;
     case 3:
-        result = _string_id_primary_objective_4;
+        result = _string_id_gui__primary_objective_4;
         break;
     case 4:
-        result = _string_id_primary_objective_5;
+        result = _string_id_gui__primary_objective_5;
         break;
     case 5:
-        result = _string_id_primary_objective_6;
+        result = _string_id_gui__primary_objective_6;
         break;
     case 6:
-        result = _string_id_primary_objective_7;
+        result = _string_id_gui__primary_objective_7;
         break;
     case 7:
-        result = _string_id_primary_objective_8;
+        result = _string_id_gui__primary_objective_8;
         break;
     case 8:
-        result = _string_id_primary_objective_9;
+        result = _string_id_gui__primary_objective_9;
         break;
     case 9:
-        result = _string_id_primary_objective_10;
+        result = _string_id_gui__primary_objective_10;
         break;
     }
     return result;
@@ -93,34 +93,34 @@ long secondary_objectives_string_id_from_index(long index)
     long result = 0;
     switch (index) {
     case 0:
-        result = _string_id_secondary_objective_1;
+        result = _string_id_gui__secondary_objective_1;
         break;
     case 1:
-        result = _string_id_secondary_objective_2;
+        result = _string_id_gui__secondary_objective_2;
         break;
     case 2:
-        result = _string_id_secondary_objective_3;
+        result = _string_id_gui__secondary_objective_3;
         break;
     case 3:
-        result = _string_id_secondary_objective_4;
+        result = _string_id_gui__secondary_objective_4;
         break;
     case 4:
-        result = _string_id_secondary_objective_5;
+        result = _string_id_gui__secondary_objective_5;
         break;
     case 5:
-        result = _string_id_secondary_objective_6;
+        result = _string_id_gui__secondary_objective_6;
         break;
     case 6:
-        result = _string_id_secondary_objective_7;
+        result = _string_id_gui__secondary_objective_7;
         break;
     case 7:
-        result = _string_id_secondary_objective_8;
+        result = _string_id_gui__secondary_objective_8;
         break;
     case 8:
-        result = _string_id_secondary_objective_9;
+        result = _string_id_gui__secondary_objective_9;
         break;
     case 9:
-        result = _string_id_secondary_objective_10;
+        result = _string_id_gui__secondary_objective_10;
         break;
     }
     return result;

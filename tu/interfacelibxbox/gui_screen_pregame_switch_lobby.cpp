@@ -30,26 +30,26 @@ void c_gui_screen_pregame_switch_lobby::post_initialize()
 {
     for (long index = 0; index < m_datasource_count; index++)
     {
-        if (m_datasource[index]->get_name() == _pregame_lobby_string_switch_lobby)
+        if (m_datasource[index]->get_name() == _string_id_gui__switch_lobby)
         {
             c_gui_data *data = m_datasource[index];
             if (data != 0)
             {
                 if (get_alpha_is_internal_beta())
                 {
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_campaign);
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_mapeditor);
+                    data->set_disabled_element(_string_id_global__name, _string_id_gui__campaign);
+                    data->set_disabled_element(_string_id_global__name, _string_id_gui__mapeditor);
                 }
                 if (get_alpha_custom_games_disabled())
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_custom_games);
+                    data->set_disabled_element(_string_id_global__name, _string_id_global__multiplayer);
                 if (get_alpha_is_locked_down())
                 {
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_matchmaking);
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_theater);
+                    data->set_disabled_element(_string_id_global__name, _string_id_gui__matchmaking);
+                    data->set_disabled_element(_string_id_global__name, _string_id_gui__theater);
                 }
                 else
                 {
-                    data->set_disabled_element(_pregame_lobby_string_name, _string_id_locked);
+                    data->set_disabled_element(_string_id_global__name, _string_id_global__locked);
                 }
             }
             break;
@@ -63,27 +63,27 @@ bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _pregame_lobby_string_switch_lobby)
+    if (list_name == _string_id_gui__switch_lobby)
     {
         long value = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_name, &value))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &value))
         {
             long game_mode;
             switch (value)
             {
-            case _lobby_selection_campaign:
+            case _string_id_gui__campaign:
                 game_mode = 0;
                 break;
-            case _lobby_selection_matchmaking:
+            case _string_id_gui__matchmaking:
                 game_mode = 1;
                 break;
-            case _lobby_selection_custom_games:
+            case _string_id_global__multiplayer:
                 game_mode = 2;
                 break;
-            case _lobby_selection_mapeditor:
+            case _string_id_gui__mapeditor:
                 game_mode = 3;
                 break;
-            case _lobby_selection_theater:
+            case _string_id_gui__theater:
                 game_mode = 4;
                 break;
             default:

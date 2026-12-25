@@ -35,19 +35,19 @@
 // 0x4c6820
 long c_gui_screen_pregame_lobby_mapeditor::get_lobby_header()
 {
-    return _pregame_lobby_mapeditor_string_header_mapeditor;
+    return _string_id_gui__header_mapeditor;
 }
 
 // 0x4c6830
 long c_gui_screen_pregame_lobby_mapeditor::get_lobby_title()
 {
-    return _pregame_lobby_mapeditor_string_title_mapeditor;
+    return _string_id_gui__title_mapeditor;
 }
 
 // 0x4c6840
 long c_gui_screen_pregame_lobby_mapeditor::get_start_button_name()
 {
-    return _pregame_lobby_mapeditor_string_start_mapeditor;
+    return _string_id_gui__start_mapeditor;
 }
 
 // 0x4c6850
@@ -56,7 +56,7 @@ void c_gui_screen_pregame_lobby_mapeditor::initialize()
     c_gui_screen_pregame_lobby::initialize();
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-mapeditor-map", this, (bool (*)(void *, wchar_t *, long))parse_xml_lobby_multiplayer_map));
-    set_initial_focus(_pregame_lobby_string_lobby_list, 3);
+    set_initial_focus(_string_id_gui__lobby_list, 3);
 }
 
 // 0x4c68f0
@@ -106,15 +106,15 @@ bool c_gui_screen_pregame_lobby_mapeditor::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _pregame_lobby_string_lobby_list)
+    if (list_name == _string_id_gui__lobby_list)
     {
         long selected = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_target, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_gui__target, &selected))
         {
             e_gui_selected_item_type type = _gui_selection_type_none;
             switch (selected)
             {
-            case _pregame_lobby_mapeditor_string_map:
+            case _string_id_global__map:
                 type = _gui_selection_type_map;
                 break;
             }

@@ -1234,19 +1234,19 @@ extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_man
                 }
                 if (game_end->display_cookie != manager->m_matchmaking_messaging_current_cookie && player_sequence < game_end->player_sequence_number) {
                     switch (game_end->type) {
-                    case 0: g_gui_error_manager.post_error_with_custom_message(_string_id_party_leader_idle_controller, 0, 0, k_any_controller, false, true); break;
-                    case 1: g_gui_error_manager.post_error_with_custom_message(_string_id_matchmaking_search_timed_out, 0, 0, k_any_controller, false, true); break;
-                    case 2: g_gui_error_manager.post_error_with_custom_message(_string_id_toast_restarting_search, 0, 0, k_any_controller, false, false); break;
-                    case 3: g_gui_error_manager.post_error_with_custom_message(_string_id_rematch_error_encountered, 0, 0, k_any_controller, false, false); break;
+                    case 0: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__party_leader_idle_controller, 0, 0, k_any_controller, false, true); break;
+                    case 1: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__matchmaking_search_timed_out, 0, 0, k_any_controller, false, true); break;
+                    case 2: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__toast_restarting_search, 0, 0, k_any_controller, false, false); break;
+                    case 3: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__rematch_error_encountered, 0, 0, k_any_controller, false, false); break;
                     case 4:
                         if (parameters->m_parameters.request_campaign_quit.get_allowed()) {
                             const s_network_session_parameter_request_campaign_quit *campaign_quit = parameters->m_parameters.request_campaign_quit.get();
                             if (campaign_quit->quit_reason != 0) {
                                 if (campaign_quit->quit_reason == 1) {
                                     if (campaign_quit->quitting_peer != squad->get_session_membership_for_update()->m_local_peer_index)
-                                        g_gui_error_manager.post_error_with_custom_message(_string_id_player_quit_from_campaign_error, 0, 0, k_any_controller, false, true);
+                                        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__player_quit_from_campaign_error, 0, 0, k_any_controller, false, true);
                                 } else if (campaign_quit->quit_reason == 3)
-                                    g_gui_error_manager.post_error_with_custom_message(_string_id_player_dropped_from_campaign_error, 0, 0, k_any_controller, false, true);
+                                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__player_dropped_from_campaign_error, 0, 0, k_any_controller, false, true);
                             }
                         }
                         break;
@@ -1260,7 +1260,7 @@ extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_man
     bool matchmaking = false;
     if (state >= 11 && (state <= 14 || state == 17)) matchmaking = true;
     if (matchmaking && manager->get_group_session()->m_local_state == 10)
-        g_gui_error_manager.post_error_with_custom_message(_string_id_toast_matchmaking_problem_migration, 0, 0, k_any_controller, false, false);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__toast_matchmaking_problem_migration, 0, 0, k_any_controller, false, false);
 }
 
 // @address 0x2691c k_default_matchmaking_start_data

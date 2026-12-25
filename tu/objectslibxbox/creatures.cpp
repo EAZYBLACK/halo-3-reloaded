@@ -125,7 +125,7 @@ bool creature_compute_function_value(long creature_index, long function_name, lo
   float zero = k_real_zero;
   float one = k_real_one;
   float function_value = zero;
-  if (function_name != _string_id_shooting) {
+  if (function_name != _string_id_global__shooting) {
     result = false;
   }
   else if ((((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.control_data.control_flags & 32) != 0) {

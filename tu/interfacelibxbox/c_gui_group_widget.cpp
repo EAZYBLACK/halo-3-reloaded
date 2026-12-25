@@ -189,10 +189,10 @@ bool c_gui_button_key_widget::get_string_by_string_id(long string_identifier, c_
     {
         string_list_get_interface_string(m_definition.string_list_tag_reference_index, string_identifier, buffer);
 #if !defined(_XBOX) || defined(__clang__)
-        if (string_identifier == _main_menu_string_main_menu_offline ||
-            string_identifier == _main_menu_string_main_menu_online) {
+        if (string_identifier == _string_id_gui__main_menu_offline ||
+            string_identifier == _string_id_gui__main_menu_online) {
             const auto *screen = get_parent_screen();
-            if (screen && screen->m_name == _main_menu_string_main_menu &&
+            if (screen && screen->m_name == _string_id_gui__main_menu &&
                 wcschr(buffer->get_string(), _unicode_private_font_icon_start_button))
                 buffer->append(L"    \uE101 Guide");
         }

@@ -47,31 +47,31 @@ enum e_pregame_selection_name
 
 // @address 0x4de548 ?get_options_button_name@c_gui_screen_pregame_lobby_multiplayer@@UAAJ_N@Z
 long c_gui_screen_pregame_lobby_multiplayer::get_options_button_name(bool is_leader) {
- return is_leader ? _string_id_options_leader_multiplayer : _string_id_options_member_multiplayer;
+ return is_leader ? _string_id_gui__options_leader_multiplayer : _string_id_gui__options_member_multiplayer;
 }
 
 // @address 0x4de568 ?get_lobby_header@c_gui_screen_pregame_lobby_multiplayer@@UAAJXZ
 long c_gui_screen_pregame_lobby_multiplayer::get_lobby_header() {
- return _string_id_header_multiplayer;
+ return _string_id_gui__header_multiplayer;
 }
 
 // @address 0x4de578 ?get_lobby_title@c_gui_screen_pregame_lobby_multiplayer@@UAAJXZ
 long c_gui_screen_pregame_lobby_multiplayer::get_lobby_title() {
- return _string_id_title_multiplayer;
+ return _string_id_gui__title_multiplayer;
 }
 
 // @address 0x4de588 ?get_start_button_name@c_gui_screen_pregame_lobby_multiplayer@@UAAJXZ
 long c_gui_screen_pregame_lobby_multiplayer::get_start_button_name() {
- return _string_id_start_multiplayer;
+ return _string_id_gui__start_multiplayer;
 }
 
 // @address 0x4de710 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_multiplayer@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_pregame_lobby_multiplayer::handle_list_item_chosen(const c_controller_input_message *message,
     long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource) {
  bool handled=false;
- if(list_name==_pregame_lobby_string_lobby_list) {
+ if(list_name==_string_id_gui__lobby_list) {
   long selected=-1;
-  if(datasource->get_string_id_value(list_item_widget->get_element_handle(),_pregame_lobby_string_target,&selected)) {
+  if(datasource->get_string_id_value(list_item_widget->get_element_handle(),_string_id_gui__target,&selected)) {
    e_gui_selected_item_type type=_gui_selection_type_none;
    switch (selected)
    {
@@ -139,7 +139,7 @@ void c_gui_screen_pregame_lobby_multiplayer::update(unsigned long current_millis
     c_gui_screen_pregame_lobby::update(current_milliseconds);
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame)
     {
-        c_gui_widget *sprite = get_child_widget(_gui_bitmap, _pregame_lobby_theater_string_gametype_image);
+        c_gui_widget *sprite = get_child_widget(_gui_bitmap, _string_id_gui__gametype_image);
         // The current variant belongs to the session and does not depend on the widget.
         const c_game_variant *variant = ((c_gui_screen_pregame_lobby_multiplayer *)sprite)->get_current_variant();
         if (sprite != 0 && variant != 0)
@@ -151,7 +151,7 @@ void c_gui_screen_pregame_lobby_multiplayer::update(unsigned long current_millis
 void c_gui_screen_pregame_lobby_multiplayer::initialize(void)
 {
     c_gui_screen_pregame_lobby::initialize();
-    set_initial_focus(_pregame_lobby_string_lobby_list, 4);
+    set_initial_focus(_string_id_gui__lobby_list, 4);
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-multiplayer-game", this, (bool (*)(void *, wchar_t *, long))parse_xml_lobby_multiplayer_game));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
@@ -178,7 +178,7 @@ bool c_gui_screen_pregame_lobby_campaign::handle_controller_input_message(const 
                 long layer = m_name;
                 long controller = message->get_controller();
                 c_load_screen_message *posted = new (load) c_load_screen_message(
-                    _player_select_string_campaign_settings, (e_controller_index)controller, get_render_window(), layer);
+                    _string_id_gui__campaign_settings, (e_controller_index)controller, get_render_window(), layer);
                 if (posted)
                 {
                     posted->m_parent_screen_index = m_screen_index;
@@ -198,5 +198,5 @@ bool c_gui_screen_pregame_lobby_campaign::handle_controller_input_message(const 
 // @address 0x4de8d0 ?get_options_button_name@c_gui_screen_pregame_lobby_mapeditor@@UAAJ_N@Z
 long c_gui_screen_pregame_lobby_mapeditor::get_options_button_name(bool is_leader)
 {
-    return is_leader ? _string_id_options_leader_mapeditor : _string_id_options_member_mapeditor;
+    return is_leader ? _string_id_gui__options_leader_mapeditor : _string_id_gui__options_member_mapeditor;
 }

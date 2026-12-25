@@ -1773,7 +1773,7 @@ extern "C" void main_game_change_update()
         }
         if (metagame_blocks_change == 0) {
             if (game_is_playback()) {
-                c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_carnage_report);
+                c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__carnage_report);
                 if (screen != 0)
                     screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             } else {

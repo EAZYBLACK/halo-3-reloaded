@@ -109,23 +109,23 @@ void c_active_transfers_datasource::update()
 void c_active_transfers_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _start_menu_string_name;
+    column_names[*column_count] = _string_id_global__name;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_description;
+    column_names[*column_count] = _string_id_global__description;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_progress;
+    column_names[*column_count] = _string_id_gui__progress;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_status;
+    column_names[*column_count] = _string_id_gui__status;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_type;
+    column_names[*column_count] = _string_id_gui__type;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_author;
+    column_names[*column_count] = _string_id_gui__author;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_date;
+    column_names[*column_count] = _string_id_gui__date;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_length;
+    column_names[*column_count] = _string_id_gui__length;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_size;
+    column_names[*column_count] = _string_id_gui__size;
     ++*column_count;
 }
 
@@ -138,7 +138,7 @@ bool c_active_transfers_datasource::get_integer_value(long element_handle, long 
         s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
-            if (value_name == _start_menu_string_sort_order)
+            if (value_name == _string_id_gui__sort_order)
             {
                 *value = transfer->priority;
                 result = true;
@@ -159,7 +159,7 @@ bool c_active_transfers_datasource::get_qword_value(long element_handle, long va
         s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
-            if (value_name == _start_menu_string_date)
+            if (value_name == _string_id_gui__date)
             {
                 *value = transfer->description.metadata.date;
                 result = true;
@@ -177,7 +177,7 @@ bool c_active_transfers_datasource::get_real_value(long element_handle, long val
         s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
-            if (value_name == _start_menu_string_progress)
+            if (value_name == _string_id_gui__progress)
             {
                 *value = transfer->progress_ratio;
                 result = true;
@@ -197,18 +197,18 @@ bool c_active_transfers_datasource::get_string_id_value(long element_handle, lon
         {
             switch (value_name)
             {
-            case _start_menu_string_status:
+            case _string_id_gui__status:
                 *value = -1;
                 switch (transfer->status_state)
                 {
-                case 1: *value = _start_menu_string_upload_pending; break;
-                case 2: *value = _start_menu_string_preparing_before_upload; break;
+                case 1: *value = _string_id_gui__upload_pending; break;
+                case 2: *value = _string_id_gui__preparing_before_upload; break;
                 case 3:
-                case 4: *value = _start_menu_string_uploading; break;
-                case 5: *value = _start_menu_string_download_pending; break;
-                case 6: *value = _start_menu_string_downloading; break;
+                case 4: *value = _string_id_gui__uploading; break;
+                case 5: *value = _string_id_gui__download_pending; break;
+                case 6: *value = _string_id_gui__downloading; break;
                 case 7:
-                case 8: *value = _start_menu_string_preparing_after_download; break;
+                case 8: *value = _string_id_gui__preparing_after_download; break;
                 }
                 result = *value != -1;
                 break;
@@ -228,7 +228,7 @@ bool c_active_transfers_datasource::get_text_value(long element_handle, long val
         s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
-            if (value_name == _start_menu_string_progress)
+            if (value_name == _string_id_gui__progress)
             {
                 if (transfer->progress_ratio > 0.0f)
                     result = user_interface_get_percentage_string(transfer->progress_ratio, buffer);
@@ -245,7 +245,7 @@ bool c_active_transfers_datasource::get_text_value(long element_handle, long val
 void c_gui_start_menu_hq_transfers::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *list_widget = get_child_widget(_gui_list, _start_menu_string_sidebar);
+    c_gui_widget *list_widget = get_child_widget(_gui_list, _string_id_gui__sidebar);
     if (list_widget == 0)
         return;
     c_gui_data *data = ((c_gui_list_widget *)list_widget)->get_data();
@@ -253,9 +253,9 @@ void c_gui_start_menu_hq_transfers::update_render_state(unsigned long current_mi
         return;
     for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list_widget, _gui_list_item); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
         float scale = 0.0f;
-        if (data->get_real_value(item->get_element_handle(), _start_menu_string_progress, &scale)) {
-            c_gui_widget *animated = item->get_child_widget(_gui_bitmap, _start_menu_string_progress);
-            item->set_child_visible(_gui_bitmap, _start_menu_string_progress_border, scale > 0.0f);
+        if (data->get_real_value(item->get_element_handle(), _string_id_gui__progress, &scale)) {
+            c_gui_widget *animated = item->get_child_widget(_gui_bitmap, _string_id_gui__progress);
+            item->set_child_visible(_gui_bitmap, _string_id_gui__progress_border, scale > 0.0f);
             if (animated != 0) {
                 s_animation_transform state = animated->m_animated_state;
                 state.scale.i = state.scale.i * scale;
@@ -272,7 +272,7 @@ void c_gui_start_menu_hq_transfers::initialize_datasource()
     void *memory = user_interface_malloc_tracked(sizeof(c_active_transfers_datasource), 0, 0);
     if (memory != 0) {
         c_active_transfers_datasource *task = new (memory) c_active_transfers_datasource();
-        if (task->initialize(_start_menu_string_transfers)) {
+        if (task->initialize(_string_id_gui__transfers)) {
             add_datasource(task);
             return;
         }
@@ -285,7 +285,7 @@ void c_gui_start_menu_hq_transfers::initialize_datasource()
 // @address 0x4cac88 ?create_bitmap_widget@c_gui_start_menu_hq_transfers@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_start_menu_hq_transfers::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _start_menu_string_map)
+    if (definition->widget_identifier == _string_id_global__map)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -306,45 +306,45 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
     c_gui_widget *screen = this;
-    c_gui_widget *list = screen->get_child_widget(_gui_list, _start_menu_string_sidebar);
+    c_gui_widget *list = screen->get_child_widget(_gui_list, _string_id_gui__sidebar);
     c_gui_data *data;
     if (list != 0)
         data = ((c_gui_list_widget *)list)->get_data();
     else
         data = 0;
     const c_online_files_active_transfer_tracker *transfers = c_online_file_manager::get()->get_active_transfers();
-    screen->set_child_visible(_gui_group, _start_menu_string_empty, transfers->get_transfer_count() == 0);
-    screen->set_child_visible(_gui_text, _start_menu_string_empty, transfers->get_transfer_count() == 0);
-    screen->set_child_visible(_gui_group, _start_menu_string_pause,
+    screen->set_child_visible(_gui_group, _string_id_gui__empty, transfers->get_transfer_count() == 0);
+    screen->set_child_visible(_gui_text, _string_id_gui__empty, transfers->get_transfer_count() == 0);
+    screen->set_child_visible(_gui_group, _string_id_global__pause,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
-    screen->set_child_visible(_gui_text, _start_menu_string_pause,
+    screen->set_child_visible(_gui_text, _string_id_global__pause,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
-    screen->set_child_visible(_gui_group, _start_menu_string_failed,
+    screen->set_child_visible(_gui_group, _string_id_gui__failed,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
         && !c_online_file_manager::get()->m_failed_last_attempt);
-    screen->set_child_visible(_gui_text, _start_menu_string_failed,
+    screen->set_child_visible(_gui_text, _string_id_gui__failed,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
         && !c_online_file_manager::get()->m_failed_last_attempt);
     if (list != 0 && data != 0) {
-        c_gui_widget *selected_group = screen->get_child_widget(_gui_group, _start_menu_string_file_info_block);
+        c_gui_widget *selected_group = screen->get_child_widget(_gui_group, _string_id_gui__file_info_block);
         for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_custom_bitmap_widget *progress_bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(
-                _gui_bitmap, _start_menu_string_map);
+                _gui_bitmap, _string_id_global__map);
             s_queued_work_item_status status;
             bool valid = transfers->get_transfer_status(item->get_element_handle(), &status);
-            item->set_child_visible(_gui_bitmap, _start_menu_string_transfers, valid);
+            item->set_child_visible(_gui_bitmap, _string_id_gui__transfers, valid);
             long frame = valid && gui_start_menu_hq_transfers_is_in_progress(status.status_state);
             c_gui_bitmap_widget *icon = (c_gui_bitmap_widget *)item->get_child_widget(
-                _gui_bitmap, _start_menu_string_transfers);
+                _gui_bitmap, _string_id_gui__transfers);
             if (icon != 0)
                 icon->set_sprite_frame(frame);
-            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap, _start_menu_string_transfers, valid && status.status_state != 1 && status.status_state != 5);
+            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap, _string_id_gui__transfers, valid && status.status_state != 1 && status.status_state != 5);
             if (progress_bitmap != 0)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(progress_bitmap, data, item->get_element_handle(), 1);
         }
         if (selected_group != 0) {
             c_gui_custom_bitmap_widget *selected_bitmap = (c_gui_custom_bitmap_widget *)selected_group->get_child_widget(
-                _gui_bitmap, _start_menu_string_map);
+                _gui_bitmap, _string_id_global__map);
             if (selected_bitmap != 0)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
                     selected_bitmap, data, ((c_gui_list_widget *)list)->get_focused_element_handle(), 1);
@@ -367,7 +367,7 @@ bool c_gui_start_menu_hq_transfers::handle_list_item_chosen(const c_controller_i
                                                          c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _start_menu_string_sidebar) {
+    if (list_name == _string_id_gui__sidebar) {
         long transfer_index = list_item_widget->get_element_handle();
         const c_online_files_active_transfer_tracker *transfers = c_online_file_manager::get()->get_active_transfers();
         s_queued_work_item_status status;

@@ -238,36 +238,36 @@ extern "C" bool unit_animation_allows_weapon_ik(long unit_index)
     switch (action)
     {
         case _string_id_invalid: break;
-        case _string_id_chamber_1: break;
-        case _string_id_chamber_2: break;
-        case _string_id_fire_1: break;
-        case _string_id_fire_2: break;
-        case _string_id_charged_1: break;
-        case _string_id_charged_2: break;
-        case _string_id_melee: break;
-        case _string_id_melee_airborne: break;
-        case _string_id_leap_melee: break;
-        case _string_id_melee_1sthit: break;
-        case _string_id_melee_1sthit2idle: break;
-        case _string_id_melee_2ndhit: break;
-        case _string_id_melee_2ndhit2idle: break;
-        case _string_id_melee_3rdhit: break;
-        case _string_id_melee_lunge: case _string_id_melee_lunge_airborne:
-        case _string_id_melee_lunge_unaimed: case _string_id_melee_lunge_unaimed_airborne: break;
-        case _string_id_melee_back: break;
-        case _string_id_melee_left: break;
-        case _string_id_melee_right: break;
-        case _string_id_melee_dash: break;
-        case _string_id_melee_dash_airborne: break;
-        case _string_id_melee_strike_1: break;
-        case _string_id_melee_strike_2: break;
-        case _string_id_melee_strike_3: break;
-        case _string_id_melee_strike_4: break;
-        case _string_id_melee_off_hand: break;
-        case _string_id_melee_flurry: break;
-        case _string_id_melee_tackle: break;
-        case _string_id_infection_spew: result = false; break;
-        case _string_id_pelvis: result = false; break;
+        case _string_id_global__chamber_1: break;
+        case _string_id_global__chamber_2: break;
+        case _string_id_global__fire_1: break;
+        case _string_id_global__fire_2: break;
+        case _string_id_global__charged_1: break;
+        case _string_id_global__charged_2: break;
+        case _string_id_global__melee: break;
+        case _string_id_global__melee_airborne: break;
+        case _string_id_global__leap_melee: break;
+        case _string_id_global__melee_1sthit: break;
+        case _string_id_global__melee_1sthit2idle: break;
+        case _string_id_global__melee_2ndhit: break;
+        case _string_id_global__melee_2ndhit2idle: break;
+        case _string_id_global__melee_3rdhit: break;
+        case _string_id_global__melee_lunge: case _string_id_global__melee_lunge_airborne:
+        case _string_id_global__melee_lunge_unaimed: case _string_id_global__melee_lunge_unaimed_airborne: break;
+        case _string_id_global__melee_back: break;
+        case _string_id_global__melee_left: break;
+        case _string_id_global__melee_right: break;
+        case _string_id_global__melee_dash: break;
+        case _string_id_global__melee_dash_airborne: break;
+        case _string_id_global__melee_strike_1: break;
+        case _string_id_global__melee_strike_2: break;
+        case _string_id_global__melee_strike_3: break;
+        case _string_id_global__melee_strike_4: break;
+        case _string_id_global__melee_off_hand: break;
+        case _string_id_global__melee_flurry: break;
+        case _string_id_global__melee_tackle: break;
+        case _string_id_global__infection_spew: result = false; break;
+        case _string_id_global__pelvis: result = false; break;
         default:
             result = false;
             break;
@@ -276,14 +276,14 @@ extern "C" bool unit_animation_allows_weapon_ik(long unit_index)
         result = false;
     else switch (animation->get_state_name())
     {
-        case _string_id_resurrect_front: case _string_id_resurrect_back: case _string_id_melee_continuous:
-        case _string_id_leap_start: case _string_id_leap_airborne: case _string_id_airborne_dead:
-        case _string_id_landing_dead: case _string_id_exit:
-        case _string_id_flying_front: case _string_id_flying_back: case _string_id_flying_left:
-        case _string_id_flying_right: case _string_id_h_ping: case _string_id_user_animation:
+        case _string_id_global__resurrect_front: case _string_id_global__resurrect_back: case _string_id_global__melee_continuous:
+        case _string_id_global__leap_start: case _string_id_global__leap_airborne: case _string_id_global__airborne_dead:
+        case _string_id_global__landing_dead: case _string_id_global__exit:
+        case _string_id_global__flying_front: case _string_id_global__flying_back: case _string_id_global__flying_left:
+        case _string_id_global__flying_right: case _string_id_global__h_ping: case _string_id_global__user_animation:
             result = false;
             break;
-        case _string_id_exit_and_detach:
+        case _string_id_global__exit_and_detach:
             result = true;
             break;
     }
@@ -327,16 +327,16 @@ void biped_setup_mixing_board(c_animation_manager *animation_manager)
 
 long unit_animation_get_desired_seat(long unit_index, bool, bool)
 {
-    long result = _string_id_current;
+    long result = _string_id_global__current;
     switch (((unit_datum *)object_get(unit_index))->unit.desired_animation_seat) {
-    case _string_id_asleep: result = _string_id_asleep; break;
-    case _string_id_patrol: result = _string_id_patrol; break;
-    case _string_id_combat: result = _string_id_combat; break;
-    case _string_id_flee: result = _string_id_flee; break;
-    case _string_id_flaming: result = _string_id_flaming; break;
-    case _string_id_stunned: result = _string_id_stunned; break;
-    case _string_id_climb: result = _string_id_climb; break;
-    case _string_id_berserk: result = _string_id_berserk; break;
+    case _string_id_global__asleep: result = _string_id_global__asleep; break;
+    case _string_id_global__patrol: result = _string_id_global__patrol; break;
+    case _string_id_global__combat: result = _string_id_global__combat; break;
+    case _string_id_global__flee: result = _string_id_global__flee; break;
+    case _string_id_global__flaming: result = _string_id_global__flaming; break;
+    case _string_id_global__stunned: result = _string_id_global__stunned; break;
+    case _string_id_global__climb: result = _string_id_global__climb; break;
+    case _string_id_global__berserk: result = _string_id_global__berserk; break;
     }
     return result;
 }
@@ -395,22 +395,22 @@ void unit_animation_locate_auxilary_animations(long unit_index)
         long weapon_type = animation->m_goal_settings.weapon_type;
         switch (state)
         {
-                case _string_id_idle: case _string_id_turn_left: case _string_id_turn_right:
-                case _string_id_land_soft: case _string_id_land_hard:
-                case _string_id_flying_front: case _string_id_flying_back: case _string_id_flying_left:
-                case _string_id_flying_right: case _string_id_opening: case _string_id_closing: case _string_id_leap_land:
-                    yaw = _string_id_aim_still_up; pitch = _string_id_aim_still_down; break;
-                case _string_id_move_front: case _string_id_move_back: case _string_id_move_left: case _string_id_move_right:
-                case _string_id_slide_front: case _string_id_slide_back: case _string_id_slide_left: case _string_id_slide_right:
-                case _string_id_airborne: case _string_id_evade_left: case _string_id_evade_right:
-                case _string_id_stunned_front: case _string_id_stunned_back: case _string_id_stunned_left:
-                case _string_id_stunned_right: case _string_id_turn_left_45: case _string_id_turn_right_45: case _string_id_airborne_arc:
-                    yaw = _string_id_aim_move_up; pitch = _string_id_aim_move_down; break;
-                case _string_id_enter: case _string_id_exit:
-                    if (unit->object.parent_object_index == -1) { yaw = _string_id_aim_still_up; pitch = _string_id_aim_still_down; }
+                case _string_id_global__idle: case _string_id_global__turn_left: case _string_id_global__turn_right:
+                case _string_id_global__land_soft: case _string_id_global__land_hard:
+                case _string_id_global__flying_front: case _string_id_global__flying_back: case _string_id_global__flying_left:
+                case _string_id_global__flying_right: case _string_id_global__opening: case _string_id_global__closing: case _string_id_global__leap_land:
+                    yaw = _string_id_global__aim_still_up; pitch = _string_id_global__aim_still_down; break;
+                case _string_id_global__move_front: case _string_id_global__move_back: case _string_id_global__move_left: case _string_id_global__move_right:
+                case _string_id_global__slide_front: case _string_id_global__slide_back: case _string_id_global__slide_left: case _string_id_global__slide_right:
+                case _string_id_global__airborne: case _string_id_global__evade_left: case _string_id_global__evade_right:
+                case _string_id_global__stunned_front: case _string_id_global__stunned_back: case _string_id_global__stunned_left:
+                case _string_id_global__stunned_right: case _string_id_global__turn_left_45: case _string_id_global__turn_right_45: case _string_id_global__airborne_arc:
+                    yaw = _string_id_global__aim_move_up; pitch = _string_id_global__aim_move_down; break;
+                case _string_id_global__enter: case _string_id_global__exit:
+                    if (unit->object.parent_object_index == -1) { yaw = _string_id_global__aim_still_up; pitch = _string_id_global__aim_still_down; }
                     break;
-                case _string_id_airborne_open: case _string_id_airborne_closed:
-                    yaw = _string_id_airborne_overlay; break;
+                case _string_id_global__airborne_open: case _string_id_global__airborne_closed:
+                    yaw = _string_id_global__airborne_overlay; break;
         }
         c_channel_base *yaw_channel = unit_animation_get_component(animation, 3, 0);
         animation->setup_aiming_channel((c_aiming_channel *)yaw_channel, weapon_class, weapon_type, yaw, 0);
@@ -979,7 +979,7 @@ void unit_animation_update_mixing_board(long unit_index)
     state->flags.set(_unit_animation_aiming_with_euler_screen_bit, false);
     state->flags.set(_unit_animation_looking_with_euler_screen_bit, false);
     if (!definition->m_flags.test(_unit_simple_creature_bit) && manager_state->m_graph_tag_index != -1 &&
-        manager_state->m_goal_settings.state != _string_id_user_animation) {
+        manager_state->m_goal_settings.state != _string_id_global__user_animation) {
         if (state->flags.test(_unit_animation_showing_acceleration_bit)) {
             for (long i = 0; i < 3; ++i) {
                 c_channel_base *channel = unit_animation_update_get_component(manager, 2, i);
@@ -1026,13 +1026,13 @@ void unit_animation_update_mixing_board(long unit_index)
                 }
                 suppress = !unit_animations_find_playback_flag(unit_index, _disable_weapon_aiming_screen);
                 if (!definition->m_flags.test(_unit_allow_aim_while_opening_or_closing) &&
-                    (manager_state->m_goal_settings.state == _string_id_opening || manager_state->m_goal_settings.state == _string_id_closing) &&
+                    (manager_state->m_goal_settings.state == _string_id_global__opening || manager_state->m_goal_settings.state == _string_id_global__closing) &&
                     !manager->state_channel_paused())
                     suppress = false;
                 c_animation_channel *primary = manager->get_mixing_board_animation_channel(0);
                 if (unit_animation_update_channel_valid(primary)) {
                     long weapon_class = manager_state->m_goal_settings.weapon_class;
-                    if (weapon_class != _string_id_dual)
+                    if (weapon_class != _string_id_global__dual)
                     {
                         long weapon_index = unit_animation_update_weapon_index(unit_index,
                             ((unit_datum *)object_get_and_verify_type(unit_index, 8195))->unit.current_weapon_index);
@@ -1055,16 +1055,16 @@ void unit_animation_update_mixing_board(long unit_index)
                     long impulse = primary->m_impulse_name;
                     switch (impulse)
                     {
-                    case _string_id_reload_1:
-                        if (weapon_class != _string_id_dual && primary->get_playback_time_remaining() > k_standard_interpolation_time)
+                    case _string_id_global__reload_1:
+                        if (weapon_class != _string_id_global__dual && primary->get_playback_time_remaining() > k_standard_interpolation_time)
                         {
                             suppress = false;
                             transition = true;
                         }
                         break;
-                    case _string_id_melee: case _string_id_melee_1sthit: case _string_id_melee_2ndhit: case _string_id_melee_3rdhit:
-                    case _string_id_melee_lunge: case _string_id_melee_lunge_airborne:
-                    case _string_id_melee_strike_1: case _string_id_melee_strike_2: case _string_id_melee_strike_3: case _string_id_melee_strike_4:
+                    case _string_id_global__melee: case _string_id_global__melee_1sthit: case _string_id_global__melee_2ndhit: case _string_id_global__melee_3rdhit:
+                    case _string_id_global__melee_lunge: case _string_id_global__melee_lunge_airborne:
+                    case _string_id_global__melee_strike_1: case _string_id_global__melee_strike_2: case _string_id_global__melee_strike_3: case _string_id_global__melee_strike_4:
                         if (primary->get_playback_time_remaining() > k_standard_interpolation_time) { suppress = false; transition = true; }
                         break;
                     }

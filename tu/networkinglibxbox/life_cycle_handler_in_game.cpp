@@ -270,31 +270,31 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
             if (game_in_progress() && game_is_playback() && !game_is_authoritative_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
-                        _string_id_saved_film_lost_connection, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
+                        _string_id_gui_alert__saved_film_lost_connection, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         case 7:
             if (game_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
-                        _string_id_saved_film_oos_alert, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
+                        _string_id_gui_alert__saved_film_oos_alert, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             else
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
-                        _string_id_network_coop_oos_alert, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
+                        _string_id_gui_alert__network_coop_oos_alert, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         case 9:
             if (game_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
-                        _string_id_saved_film_playback_error, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
+                        _string_id_gui_alert__saved_film_playback_error, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         }
         *handled_simulation_abort = true;
     }
-    if (!gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_saved_film_lost_connection, 0) &&
-        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_saved_film_oos_alert, 0) &&
-        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_saved_film_playback_error, 0)) {
-        gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_network_coop_oos_alert, 0);
+    if (!gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_gui_alert__saved_film_lost_connection, 0) &&
+        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_gui_alert__saved_film_oos_alert, 0) &&
+        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_gui_alert__saved_film_playback_error, 0)) {
+        gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_gui_alert__network_coop_oos_alert, 0);
     }
     long elapsed;
     if (*simulation_aborted_timestamp == ~0u) {

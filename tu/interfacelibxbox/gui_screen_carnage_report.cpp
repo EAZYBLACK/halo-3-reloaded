@@ -264,22 +264,22 @@ void c_gui_screen_carnage_report::initialize_datasource()
     {
         c_gui_data *game_results = new(0, 0, _ui_allocation_marker_dummy) c_gui_game_results_data();
         if (game_results)
-            carnage_add_or_delete(this, game_results, _player_select_string_player_list);
+            carnage_add_or_delete(this, game_results, _string_id_gui__player_list);
         c_gui_data *team_results = new(0, 0, _ui_allocation_marker_dummy) c_gui_game_results_team_data();
         if (team_results)
-            carnage_add_or_delete(this, team_results, _carnage_report_string_teams_list);
+            carnage_add_or_delete(this, team_results, _string_id_gui__teams_list);
         c_gui_data *top_medals = new(0, 0, _ui_allocation_marker_dummy) c_gui_top_medals_data();
         if (top_medals)
-            carnage_add_or_delete(this, top_medals, _carnage_report_string_top_medals);
+            carnage_add_or_delete(this, top_medals, _string_id_gui__top_medals);
     }
     else if (m_mode == 2)
     {
         c_gui_data *subtitle = new(0, 0, _ui_allocation_marker_dummy) c_gui_campaign_results_data();
         if (subtitle)
-            carnage_add_or_delete(this, subtitle, _player_select_string_player_list);
+            carnage_add_or_delete(this, subtitle, _string_id_gui__player_list);
     }
     setup_pages(carnage_final_game_results());
-    c_gui_data *data = find_data(_carnage_report_string_page, 0);
+    c_gui_data *data = find_data(_string_id_gui__page, 0);
     if (data)
         m_current_page_element_handle = data->get_first_element_handle();
 }
@@ -287,28 +287,28 @@ void c_gui_screen_carnage_report::initialize_datasource()
 // @address 0x4f0358 ?setup_pages@c_gui_screen_carnage_report@@IAAXPBVc_game_results@@@Z
 void c_gui_screen_carnage_report::setup_pages(const c_game_results *game_results)
 {
-    c_gui_data *pages = find_data(_carnage_report_string_page, 0);
+    c_gui_data *pages = find_data(_string_id_gui__page, 0);
     if (pages) {
         struct s_engine_page { long type; long name; };
         s_engine_page engine_pages[9] = {
-            {1, _carnage_report_string_page_objectives_ctf},
-            {2, _carnage_report_string_page_objectives_slayer},
-            {3, _carnage_report_string_page_objectives_oddball},
-            {4, _carnage_report_string_page_objectives_koth},
-            {6, _carnage_report_string_page_objectives_vip},
-            {8, _carnage_report_string_page_objectives_territories},
-            {9, _carnage_report_string_page_objectives_assault},
-            {10, _carnage_report_string_page_objectives_infection},
-            {7, _carnage_report_string_page_objectives_juggernaut}
+            {1, _string_id_gui__page_objectives_ctf},
+            {2, _string_id_gui__page_objectives_slayer},
+            {3, _string_id_gui__page_objectives_oddball},
+            {4, _string_id_gui__page_objectives_koth},
+            {6, _string_id_gui__page_objectives_vip},
+            {8, _string_id_gui__page_objectives_territories},
+            {9, _string_id_gui__page_objectives_assault},
+            {10, _string_id_gui__page_objectives_infection},
+            {7, _string_id_gui__page_objectives_juggernaut}
         };
         long team_pages[4] = {
-            _carnage_report_string_page_results, _carnage_report_string_page_carnage,
-            _carnage_report_string_page_killbreakdown, _carnage_report_string_page_fieldstats
+            _string_id_gui__page_results, _string_id_gui__page_carnage,
+            _string_id_gui__page_killbreakdown, _string_id_gui__page_fieldstats
         };
         long player_pages[5] = {
-            _carnage_report_string_campaign_results, _carnage_report_string_campaign_carnage,
-            _carnage_report_string_campaign_enemies, _carnage_report_string_campaign_vehicles,
-            _carnage_report_string_campaign_field_stats
+            _string_id_gui__campaign_results, _string_id_gui__campaign_carnage,
+            _string_id_gui__campaign_enemies, _string_id_gui__campaign_vehicles,
+            _string_id_gui__campaign_field_stats
         };
         if (m_mode == 1) {
             long game_engine = 2;
@@ -317,15 +317,15 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *game_results
             pages->clear_disabled_elements();
             for (unsigned long index = 0; index < 9; ++index) {
                 if (engine_pages[index].type != game_engine)
-                    pages->set_disabled_element(_string_id_name, engine_pages[index].name);
+                    pages->set_disabled_element(_string_id_global__name, engine_pages[index].name);
             }
             for (short index = 0; (unsigned short)index < 5; ++index)
-                pages->set_disabled_element(_string_id_name, player_pages[index]);
+                pages->set_disabled_element(_string_id_global__name, player_pages[index]);
         } else if (m_mode == 2) {
             for (short index = 0; (unsigned short)index < 9; ++index)
-                pages->set_disabled_element(_string_id_name, engine_pages[index].name);
+                pages->set_disabled_element(_string_id_global__name, engine_pages[index].name);
             for (short index = 0; (unsigned short)index < 4; ++index)
-                pages->set_disabled_element(_string_id_name, team_pages[index]);
+                pages->set_disabled_element(_string_id_global__name, team_pages[index]);
         }
     }
 }
@@ -338,11 +338,11 @@ long c_gui_screen_carnage_report::get_current_page_name()
     if (data_count > 0) {
         do {
             c_gui_data *candidate = this->m_datasource[index];
-            if (candidate->m_name == _carnage_report_string_page) {
+            if (candidate->m_name == _string_id_gui__page) {
                 c_gui_data *data = this->m_datasource[index];
                 if (data != 0) {
                     long value;
-                    if (data->get_string_id_value(this->m_current_page_element_handle, _string_id_name, &value))
+                    if (data->get_string_id_value(this->m_current_page_element_handle, _string_id_global__name, &value))
                         result = value;
                 }
                 break;
@@ -463,7 +463,7 @@ extern "C" bool parse_xml_save_film_reminder(void *context, wchar_t *buffer, lon
 {
     c_gui_screen_carnage_report *screen = (c_gui_screen_carnage_report *)context;
     bool flag = (g_saved_game_files_globals.flags & 1) != 0;
-    long string_id = flag ? _carnage_report_string_film_reminder_saved : _carnage_report_string_film_reminder;
+    long string_id = flag ? _string_id_gui__film_reminder_saved : _string_id_gui__film_reminder;
     c_static_wchar_string<1024> string;
     screen->get_string_by_string_id(string_id, &string);
     string.copy_to(buffer, buffer_length);
@@ -477,10 +477,10 @@ extern "C" bool parse_xml_difficulty(void *context, wchar_t *buffer, long buffer
     if (game_globals->options.game_mode == 1) {
         long string_id = -1;
         switch (game_globals->options.campaign_difficulty) {
-        case 0: string_id = _carnage_report_string_easy; break;
-        case 1: string_id = _carnage_report_string_normal; break;
-        case 2: string_id = _carnage_report_string_heroic; break;
-        case 3: string_id = _carnage_report_string_legendary; break;
+        case 0: string_id = _string_id_global__easy; break;
+        case 1: string_id = _string_id_global__normal; break;
+        case 2: string_id = _string_id_global__heroic; break;
+        case 3: string_id = _string_id_global__legendary; break;
         }
         if (string_id != -1) {
             c_static_wchar_string<1024> string;
@@ -497,25 +497,25 @@ extern "C" bool parse_xml_difficulty(void *context, wchar_t *buffer, long buffer
 void c_gui_game_results_data::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _string_id_name;
-    column_names[(*column_count)++] = _carnage_report_string_results_place;
-    column_names[(*column_count)++] = _carnage_report_string_results_score;
-    column_names[(*column_count)++] = _carnage_report_string_carnage_kills;
-    column_names[(*column_count)++] = _carnage_report_string_carnage_assists;
-    column_names[(*column_count)++] = _carnage_report_string_carnage_deaths;
-    column_names[(*column_count)++] = _carnage_report_string_carnage_kdspread;
-    column_names[(*column_count)++] = _carnage_report_string_killbreakdown_weapon;
-    column_names[(*column_count)++] = _carnage_report_string_killbreakdown_grenade;
-    column_names[(*column_count)++] = _carnage_report_string_killbreakdown_melee;
-    column_names[(*column_count)++] = _carnage_report_string_killbreakdown_other;
-    column_names[(*column_count)++] = _carnage_report_string_fieldstats_headshots;
-    column_names[(*column_count)++] = _carnage_report_string_fieldstats_bestspree;
-    column_names[(*column_count)++] = _carnage_report_string_fieldstats_averagelife;
-    column_names[(*column_count)++] = _carnage_report_string_fieldstats_medals;
-    column_names[(*column_count)++] = _carnage_report_string_objectives_1;
-    column_names[(*column_count)++] = _carnage_report_string_objectives_2;
-    column_names[(*column_count)++] = _carnage_report_string_objectives_3;
-    column_names[(*column_count)++] = _carnage_report_string_objectives_4;
+    column_names[(*column_count)++] = _string_id_global__name;
+    column_names[(*column_count)++] = _string_id_gui__results_place;
+    column_names[(*column_count)++] = _string_id_gui__results_score;
+    column_names[(*column_count)++] = _string_id_gui__carnage_kills;
+    column_names[(*column_count)++] = _string_id_gui__carnage_assists;
+    column_names[(*column_count)++] = _string_id_gui__carnage_deaths;
+    column_names[(*column_count)++] = _string_id_gui__carnage_kdspread;
+    column_names[(*column_count)++] = _string_id_gui__killbreakdown_weapon;
+    column_names[(*column_count)++] = _string_id_gui__killbreakdown_grenade;
+    column_names[(*column_count)++] = _string_id_gui__killbreakdown_melee;
+    column_names[(*column_count)++] = _string_id_gui__killbreakdown_other;
+    column_names[(*column_count)++] = _string_id_gui__fieldstats_headshots;
+    column_names[(*column_count)++] = _string_id_gui__fieldstats_bestspree;
+    column_names[(*column_count)++] = _string_id_gui__fieldstats_averagelife;
+    column_names[(*column_count)++] = _string_id_gui__fieldstats_medals;
+    column_names[(*column_count)++] = _string_id_gui__objectives_1;
+    column_names[(*column_count)++] = _string_id_gui__objectives_2;
+    column_names[(*column_count)++] = _string_id_gui__objectives_3;
+    column_names[(*column_count)++] = _string_id_gui__objectives_4;
 }
 
 // @address 0x50eba8 ?update@c_gui_game_results_data@@UAAXXZ
@@ -548,15 +548,15 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
             const s_game_results_player_data *player = &results->players[player_index];
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
             switch (value_name) {
-            case _scoreboard_column_base_color:
+            case _string_id_gui__base_color:
                 *value = player->configuration.client.appearance.change_color_index[0];
                 result = true;
                 break;
-            case _scoreboard_column_team_color:
+            case _string_id_gui__team_color:
                 *value = player->configuration.host.team_index;
                 result = true;
                 break;
-            case _scoreboard_column_controller_index:
+            case _string_id_gui__controller_index:
                 *value = -1;
                 result = true;
                 if (user_interface_squad_exists()) {
@@ -565,31 +565,31 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                         *value = user_interface_squad_get_controller_index(squad_player_index);
                 }
                 break;
-            case _carnage_report_string_carnage_kills:
+            case _string_id_gui__carnage_kills:
                 *value = statistics->statistics[8].value;
                 result = true;
                 break;
-            case _carnage_report_string_carnage_assists:
+            case _string_id_gui__carnage_assists:
                 *value = statistics->statistics[9].value;
                 result = true;
                 break;
-            case _carnage_report_string_carnage_deaths:
+            case _string_id_gui__carnage_deaths:
                 *value = statistics->statistics[10].value;
                 result = true;
                 break;
-            case _carnage_report_string_killbreakdown_weapon:
+            case _string_id_gui__killbreakdown_weapon:
                 *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills, _game_results_damage_breakdown_type_weapon);
                 result = true;
                 break;
-            case _carnage_report_string_killbreakdown_melee:
+            case _string_id_gui__killbreakdown_melee:
                 *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills, _game_results_damage_breakdown_type_melee);
                 result = true;
                 break;
-            case _carnage_report_string_killbreakdown_grenade:
+            case _string_id_gui__killbreakdown_grenade:
                 *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills, _game_results_damage_breakdown_type_grenade);
                 result = true;
                 break;
-            case _carnage_report_string_killbreakdown_other:
+            case _string_id_gui__killbreakdown_other:
                 *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills,
                         _game_results_damage_breakdown_type_any)
                     - game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills,
@@ -600,22 +600,22 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                         _game_results_damage_breakdown_type_grenade);
                 result = true;
                 break;
-            case _carnage_report_string_fieldstats_headshots:
+            case _string_id_gui__fieldstats_headshots:
                 *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_headshots,
                     _game_results_damage_breakdown_type_any);
                 result = true;
                 break;
-            case _carnage_report_string_fieldstats_bestspree:
+            case _string_id_gui__fieldstats_bestspree:
                 *value = statistics->statistics[13].value;
                 result = true;
                 break;
-            case _carnage_report_string_fieldstats_medals:
+            case _string_id_gui__fieldstats_medals:
                 *value = 0;
                 for (long medal_index = 0; medal_index < 58; medal_index++)
                     *value += statistics->medals[medal_index].value;
                 result = true;
                 break;
-            case _carnage_report_string_objectives_1:
+            case _string_id_gui__objectives_1:
                 switch (results->game_variant.get_game_engine_index()) {
                 case _game_engine_type_ctf:
                     *value = statistics->statistics[15].value;
@@ -647,7 +647,7 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                     break;
                 }
                 break;
-            case _carnage_report_string_objectives_2:
+            case _string_id_gui__objectives_2:
                 switch (results->game_variant.get_game_engine_index()) {
                 case _game_engine_type_ctf:
                     *value = statistics->statistics[16].value;
@@ -686,7 +686,7 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                     break;
                 }
                 break;
-            case _carnage_report_string_objectives_3:
+            case _string_id_gui__objectives_3:
                 switch (results->game_variant.get_game_engine_index()) {
                 case _game_engine_type_ctf:
                     *value = statistics->statistics[18].value;
@@ -716,7 +716,7 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                     break;
                 }
                 break;
-            case _carnage_report_string_objectives_4:
+            case _string_id_gui__objectives_4:
                 if (results->game_variant.get_game_engine_index() == 1) {
                     *value = statistics->statistics[17].value;
                     result = true;
@@ -739,15 +739,15 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
         if (player_index != -1) {
             const s_game_results_player_data *player = &results->players[player_index];
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
-            if (value_name <= _carnage_report_string_fieldstats_averagelife) {
-                if (value_name != _carnage_report_string_fieldstats_averagelife) {
-                    if (value_name <= _carnage_report_string_results_score) {
-                        if (value_name == _carnage_report_string_results_score) {
+            if (value_name <= _string_id_gui__fieldstats_averagelife) {
+                if (value_name != _string_id_gui__fieldstats_averagelife) {
+                    if (value_name <= _string_id_gui__results_score) {
+                        if (value_name == _string_id_gui__results_score) {
                             game_engine_get_score_string(player->score, &text);
                             buffer->set(text.m_string);
                             return true;
-                        } else if (value_name != _string_id_name) {
-                            if (value_name == _carnage_report_string_results_place) {
+                        } else if (value_name != _string_id_global__name) {
+                            if (value_name == _string_id_gui__results_place) {
                                 game_engine_get_place_string(player->standing, &text);
                                 buffer->set(text.m_string);
                                 return true;
@@ -756,7 +756,7 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
                             buffer->set(player->configuration.host.player_name);
                             result = true;
                         }
-                    } else if (value_name == _carnage_report_string_carnage_kdspread) {
+                    } else if (value_name == _string_id_gui__carnage_kdspread) {
                         int difference = (statistics->values[8] >> 1) - (statistics->values[10] >> 1);
                         if (difference == 0) {
                             buffer->set(L"  0");
@@ -772,7 +772,7 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
                 }
             } else {
                 long game_engine_index;
-                switch (value_name - _carnage_report_string_objectives_1) {
+                switch (value_name - _string_id_gui__objectives_1) {
                 case 0:
                     game_engine_index = results->game_variant.get_game_engine_index();
                     if (game_engine_index != 3) {
@@ -881,9 +881,9 @@ long c_gui_game_results_data::get_current_item_count_internal()
 void c_gui_game_results_team_data::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _string_id_name;
-    column_names[(*column_count)++] = _carnage_report_string_results_place;
-    column_names[(*column_count)++] = _carnage_report_string_results_score;
+    column_names[(*column_count)++] = _string_id_global__name;
+    column_names[(*column_count)++] = _string_id_gui__results_place;
+    column_names[(*column_count)++] = _string_id_gui__results_score;
 }
 
 // @address 0x50f738 ?update@c_gui_game_results_team_data@@UAAXXZ
@@ -915,7 +915,7 @@ bool c_gui_game_results_team_data::get_integer_value(long element_handle, long v
         long team_index = element_handle_to_game_results_team_index_mapping[element_handle];
         if (team_index != -1) {
             switch (value_name) {
-            case _scoreboard_column_team_color:
+            case _string_id_gui__team_color:
                 *value = team_index;
                 result = true;
                 break;
@@ -930,21 +930,21 @@ bool c_gui_game_results_team_data::get_text_value(long element_handle, long valu
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
     c_static_wchar_string<256> text;
-    if (results && interface_get_global_datasource(_carnage_report_string_teams) != 0 && element_handle >= 0 && element_handle < team_count) {
+    if (results && interface_get_global_datasource(_string_id_gui__teams) != 0 && element_handle >= 0 && element_handle < team_count) {
         long team_index = element_handle_to_game_results_team_index_mapping[element_handle];
         if (team_index != -1) {
             switch (value_name) {
-            case _string_id_name:
+            case _string_id_global__name:
                 game_engine_get_team_name(team_index, &text);
                 buffer->set(text.m_string);
                 result = true;
                 break;
-            case _carnage_report_string_results_score:
+            case _string_id_gui__results_score:
                 game_engine_get_score_string(results->teams.team[team_index].score, &text);
                 buffer->set(text.m_string);
                 result = true;
                 break;
-            case _carnage_report_string_results_place:
+            case _string_id_gui__results_place:
                 game_engine_get_place_string(results->teams.team[team_index].standing, &text);
                 buffer->set(text.m_string);
                 result = true;
@@ -984,9 +984,9 @@ long c_gui_top_medals_data::get_current_item_count_internal()
 void c_gui_top_medals_data::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _scoreboard_column_name;
-    column_names[(*column_count)++] = _carnage_report_string_player_medal;
-    column_names[(*column_count)++] = _player_select_string_image;
+    column_names[(*column_count)++] = _string_id_global__player_name;
+    column_names[(*column_count)++] = _string_id_gui__player_medal;
+    column_names[(*column_count)++] = _string_id_global__image;
 }
 
 static __forceinline void gui_screen_carnage_report_sort_medals(s_medal_record *records, unsigned long count)
@@ -1036,124 +1036,124 @@ bool c_gui_top_medals_data::initialize(long name)
 // @rdata 0x82034210..0x820343e0
 extern "C" {
 const long g_game_results_medal_names[58] = {
-    _string_id_extermination,
-    _string_id_perfection,
-    _string_id_multiple_kill_2,
-    _string_id_multiple_kill_3,
-    _string_id_multiple_kill_4,
-    _string_id_multiple_kill_5,
-    _string_id_multiple_kill_6,
-    _string_id_multiple_kill_7,
-    _string_id_multiple_kill_8,
-    _string_id_multiple_kill_9,
-    _string_id_multiple_kill_10,
-    _string_id_5_kills_in_a_row,
-    _string_id_10_kills_in_a_row,
-    _string_id_15_kills_in_a_row,
-    _string_id_20_kills_in_a_row,
-    _string_id_25_kills_in_a_row,
-    _string_id_30_kills_in_a_row,
-    _string_id_sniper_kill_5,
-    _string_id_sniper_kill_10,
-    _string_id_shotgun_kill_5,
-    _string_id_shotgun_kill_10,
-    _string_id_collision_kill_5,
-    _string_id_collision_kill_10,
-    _string_id_sword_kill_5,
-    _string_id_sword_kill_10,
-    _string_id_juggernaut_kill_5,
-    _string_id_juggernaut_kill_10,
-    _string_id_zombie_kill_human_5,
-    _string_id_zombie_kill_human_10,
-    _string_id_human_kill_zombie_5,
-    _string_id_human_kill_zombie_10,
-    _string_id_human_kill_zombie_15,
-    _string_id_koth_kill_defence_5,
-    _string_id_shotgun_kill_sword,
-    _string_id_vehicle_impact_kill,
-    _string_id_vehicle_hijack,
-    _string_id_aircraft_hijack,
-    _string_id_deadplayer_kill,
-    _string_id_player_kill_spreeplayer,
-    _string_id_spartanlaser_kill,
-    _string_id_stickygrenade_kill,
-    _string_id_sniper_kill,
-    _string_id_bashbehind_kill,
-    _string_id_bash_kill,
-    _string_id_flame_kill,
-    _string_id_driver_assist_gunner,
-    _string_id_assault_bomb_planted,
-    _string_id_assault_player_kill_carrier,
-    _string_id_vip_player_kill_vip,
-    _string_id_juggernaut_player_kill_juggernaut,
-    _string_id_oddball_carrier_kill_player,
-    _string_id_ctf_flag_captured,
-    _string_id_ctf_flag_player_kill_carrier,
-    _string_id_ctf_flag_carrier_kill_player,
-    _string_id_infection_survive,
-    _string_id_unused1,
-    _string_id_unused2,
-    _string_id_unused3,
+    _string_id_global__extermination,
+    _string_id_global__perfection,
+    _string_id_global__multiple_kill_2,
+    _string_id_global__multiple_kill_3,
+    _string_id_global__multiple_kill_4,
+    _string_id_global__multiple_kill_5,
+    _string_id_global__multiple_kill_6,
+    _string_id_global__multiple_kill_7,
+    _string_id_global__multiple_kill_8,
+    _string_id_global__multiple_kill_9,
+    _string_id_global__multiple_kill_10,
+    _string_id_global__5_kills_in_a_row,
+    _string_id_global__10_kills_in_a_row,
+    _string_id_global__15_kills_in_a_row,
+    _string_id_global__20_kills_in_a_row,
+    _string_id_global__25_kills_in_a_row,
+    _string_id_global__30_kills_in_a_row,
+    _string_id_global__sniper_kill_5,
+    _string_id_global__sniper_kill_10,
+    _string_id_global__shotgun_kill_5,
+    _string_id_global__shotgun_kill_10,
+    _string_id_global__collision_kill_5,
+    _string_id_global__collision_kill_10,
+    _string_id_global__sword_kill_5,
+    _string_id_global__sword_kill_10,
+    _string_id_global__juggernaut_kill_5,
+    _string_id_global__juggernaut_kill_10,
+    _string_id_global__zombie_kill_human_5,
+    _string_id_global__zombie_kill_human_10,
+    _string_id_global__human_kill_zombie_5,
+    _string_id_global__human_kill_zombie_10,
+    _string_id_global__human_kill_zombie_15,
+    _string_id_global__koth_kill_defence_5,
+    _string_id_global__shotgun_kill_sword,
+    _string_id_global__vehicle_impact_kill,
+    _string_id_global__vehicle_hijack,
+    _string_id_global__aircraft_hijack,
+    _string_id_global__deadplayer_kill,
+    _string_id_global__player_kill_spreeplayer,
+    _string_id_global__spartanlaser_kill,
+    _string_id_global__stickygrenade_kill,
+    _string_id_global__sniper_kill,
+    _string_id_global__bashbehind_kill,
+    _string_id_global__bash_kill,
+    _string_id_global__flame_kill,
+    _string_id_global__driver_assist_gunner,
+    _string_id_global__assault_bomb_planted,
+    _string_id_global__assault_player_kill_carrier,
+    _string_id_global__vip_player_kill_vip,
+    _string_id_global__juggernaut_player_kill_juggernaut,
+    _string_id_global__oddball_carrier_kill_player,
+    _string_id_global__ctf_flag_captured,
+    _string_id_global__ctf_flag_player_kill_carrier,
+    _string_id_global__ctf_flag_carrier_kill_player,
+    _string_id_global__infection_survive,
+    _string_id_global__unused1,
+    _string_id_global__unused2,
+    _string_id_global__unused3,
 };
 const long g_game_results_medal_descriptions[58] = {
-    _player_select_string_extermination_description,
-    _player_select_string_perfection_description,
-    _player_select_string_multiple_kill_2_description,
-    _player_select_string_multiple_kill_3_description,
-    _player_select_string_multiple_kill_4_description,
-    _player_select_string_multiple_kill_5_description,
-    _player_select_string_multiple_kill_6_description,
-    _player_select_string_multiple_kill_7_description,
-    _player_select_string_multiple_kill_8_description,
-    _player_select_string_multiple_kill_9_description,
-    _player_select_string_multiple_kill_10_description,
-    _player_select_string_5_kills_in_a_row_description,
-    _player_select_string_10_kills_in_a_row_description,
-    _player_select_string_15_kills_in_a_row_description,
-    _player_select_string_20_kills_in_a_row_description,
-    _player_select_string_25_kills_in_a_row_description,
-    _player_select_string_30_kills_in_a_row_description,
-    _player_select_string_sniper_kill_5_description,
-    _player_select_string_sniper_kill_10_description,
-    _player_select_string_shotgun_kill_5_description,
-    _player_select_string_shotgun_kill_10_description,
-    _player_select_string_collision_kill_5_description,
-    _player_select_string_collision_kill_10_description,
-    _player_select_string_sword_kill_5_description,
-    _player_select_string_sword_kill_10_description,
-    _player_select_string_juggernaut_kill_5_description,
-    _player_select_string_juggernaut_kill_10_description,
-    _player_select_string_zombie_kill_human_5_description,
-    _player_select_string_zombie_kill_human_10_description,
-    _player_select_string_human_kill_zombie_5_description,
-    _player_select_string_human_kill_zombie_10_description,
-    _player_select_string_human_kill_zombie_15_description,
-    _player_select_string_koth_kill_defence_5_description,
-    _player_select_string_shotgun_kill_sword_description,
-    _player_select_string_vehicle_impact_kill_description,
-    _player_select_string_vehicle_hijack_description,
-    _player_select_string_aircraft_hijack_description,
-    _player_select_string_deadplayer_kill_description,
-    _player_select_string_player_kill_spreeplayer_description,
-    _player_select_string_spartanlaser_kill_description,
-    _player_select_string_stickygrenade_kill_description,
-    _player_select_string_sniper_kill_description,
-    _player_select_string_bashbehind_kill_description,
-    _player_select_string_bash_kill_description,
-    _player_select_string_flame_kill_description,
-    _player_select_string_driver_assist_gunner_description,
-    _player_select_string_assault_bomb_planted_description,
-    _player_select_string_assault_player_kill_carrier_description,
-    _player_select_string_vip_player_kill_vip_description,
-    _player_select_string_juggernaut_player_kill_juggernaut_description,
-    _player_select_string_oddball_carrier_kill_player_description,
-    _player_select_string_ctf_flag_captured_description,
-    _player_select_string_ctf_flag_player_kill_carrier_description,
-    _player_select_string_ctf_flag_carrier_kill_player_description,
-    _player_select_string_infection_survive_description,
-    _player_select_string_unused1_description,
-    _player_select_string_unused2_description,
-    _player_select_string_unused3_description
+    _string_id_global__extermination_description,
+    _string_id_global__perfection_description,
+    _string_id_global__multiple_kill_2_description,
+    _string_id_global__multiple_kill_3_description,
+    _string_id_global__multiple_kill_4_description,
+    _string_id_global__multiple_kill_5_description,
+    _string_id_global__multiple_kill_6_description,
+    _string_id_global__multiple_kill_7_description,
+    _string_id_global__multiple_kill_8_description,
+    _string_id_global__multiple_kill_9_description,
+    _string_id_global__multiple_kill_10_description,
+    _string_id_global__5_kills_in_a_row_description,
+    _string_id_global__10_kills_in_a_row_description,
+    _string_id_global__15_kills_in_a_row_description,
+    _string_id_global__20_kills_in_a_row_description,
+    _string_id_global__25_kills_in_a_row_description,
+    _string_id_global__30_kills_in_a_row_description,
+    _string_id_global__sniper_kill_5_description,
+    _string_id_global__sniper_kill_10_description,
+    _string_id_global__shotgun_kill_5_description,
+    _string_id_global__shotgun_kill_10_description,
+    _string_id_global__collision_kill_5_description,
+    _string_id_global__collision_kill_10_description,
+    _string_id_global__sword_kill_5_description,
+    _string_id_global__sword_kill_10_description,
+    _string_id_global__juggernaut_kill_5_description,
+    _string_id_global__juggernaut_kill_10_description,
+    _string_id_global__zombie_kill_human_5_description,
+    _string_id_global__zombie_kill_human_10_description,
+    _string_id_global__human_kill_zombie_5_description,
+    _string_id_global__human_kill_zombie_10_description,
+    _string_id_global__human_kill_zombie_15_description,
+    _string_id_global__koth_kill_defence_5_description,
+    _string_id_global__shotgun_kill_sword_description,
+    _string_id_global__vehicle_impact_kill_description,
+    _string_id_global__vehicle_hijack_description,
+    _string_id_global__aircraft_hijack_description,
+    _string_id_global__deadplayer_kill_description,
+    _string_id_global__player_kill_spreeplayer_description,
+    _string_id_global__spartanlaser_kill_description,
+    _string_id_global__stickygrenade_kill_description,
+    _string_id_global__sniper_kill_description,
+    _string_id_global__bashbehind_kill_description,
+    _string_id_global__bash_kill_description,
+    _string_id_global__flame_kill_description,
+    _string_id_global__driver_assist_gunner_description,
+    _string_id_global__assault_bomb_planted_description,
+    _string_id_global__assault_player_kill_carrier_description,
+    _string_id_global__vip_player_kill_vip_description,
+    _string_id_global__juggernaut_player_kill_juggernaut_description,
+    _string_id_global__oddball_carrier_kill_player_description,
+    _string_id_global__ctf_flag_captured_description,
+    _string_id_global__ctf_flag_player_kill_carrier_description,
+    _string_id_global__ctf_flag_carrier_kill_player_description,
+    _string_id_global__infection_survive_description,
+    _string_id_global__unused1_description,
+    _string_id_global__unused2_description,
+    _string_id_global__unused3_description
 };
 }
 // @rdata-end
@@ -1162,7 +1162,7 @@ const long g_game_results_medal_descriptions[58] = {
 bool c_gui_top_medals_data::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (value_name == _player_select_string_image && element_handle >= 0 && element_handle < medal_count) {
+    if (value_name == _string_id_global__image && element_handle >= 0 && element_handle < medal_count) {
         *value = m_medal_records[element_handle].m_medal_type;
         result = true;
     }
@@ -1177,11 +1177,11 @@ bool c_gui_top_medals_data::get_text_value(long element_handle, long value_name,
     if (results && element_handle >= 0 && element_handle < medal_count) {
         const s_medal_record *record = &m_medal_records[element_handle];
         switch (value_name) {
-        case _scoreboard_column_name:
+        case _string_id_global__player_name:
             if (results->players[record->m_player_index].exists)
                 buffer->set(results->players[record->m_player_index].configuration.host.player_name);
             break;
-        case _carnage_report_string_player_medal:
+        case _string_id_gui__player_medal:
             if (record->m_medal_type < 58) {
                 const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
                 if (globals && globals->ui_string_list.index != -1) {
@@ -1206,24 +1206,24 @@ long c_gui_campaign_results_data::get_current_item_count_internal()
 void c_gui_campaign_results_data::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _string_id_name;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_score;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_deaths;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_betrayals;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_friendlyfire;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_kills;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_infantry;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_leader;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_hero;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_specialist;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_light;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_standard;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_heavy;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_giant;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_medals;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_style;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_kill_percent;
-    column_names[(*column_count)++] = _carnage_report_string_campaign_points;
+    column_names[(*column_count)++] = _string_id_global__name;
+    column_names[(*column_count)++] = _string_id_gui__campaign_score;
+    column_names[(*column_count)++] = _string_id_gui__campaign_deaths;
+    column_names[(*column_count)++] = _string_id_gui__campaign_betrayals;
+    column_names[(*column_count)++] = _string_id_gui__campaign_friendlyfire;
+    column_names[(*column_count)++] = _string_id_gui__campaign_kills;
+    column_names[(*column_count)++] = _string_id_gui__campaign_infantry;
+    column_names[(*column_count)++] = _string_id_gui__campaign_leader;
+    column_names[(*column_count)++] = _string_id_gui__campaign_hero;
+    column_names[(*column_count)++] = _string_id_gui__campaign_specialist;
+    column_names[(*column_count)++] = _string_id_gui__campaign_light;
+    column_names[(*column_count)++] = _string_id_gui__campaign_standard;
+    column_names[(*column_count)++] = _string_id_gui__campaign_heavy;
+    column_names[(*column_count)++] = _string_id_gui__campaign_giant;
+    column_names[(*column_count)++] = _string_id_gui__campaign_medals;
+    column_names[(*column_count)++] = _string_id_gui__campaign_style;
+    column_names[(*column_count)++] = _string_id_gui__campaign_kill_percent;
+    column_names[(*column_count)++] = _string_id_gui__campaign_points;
 }
 
 // @address 0x510240 ?get_integer_value@c_gui_campaign_results_data@@UAA_NJJPAJ@Z
@@ -1245,7 +1245,7 @@ bool c_gui_campaign_results_data::get_integer_value(long element_handle, long va
             int datum_index = player_identifier_to_player_index(player->player_identifier);
             if (datum_index != -1) {
                 switch (value_name) {
-                case _scoreboard_column_controller_index:
+                case _string_id_gui__controller_index:
                     *value = -1;
                     result = true;
                     if (user_interface_squad_exists()) {
@@ -1254,30 +1254,30 @@ bool c_gui_campaign_results_data::get_integer_value(long element_handle, long va
                             *value = user_interface_squad_get_controller_index(squad_player_index);
                     }
                     break;
-                case _scoreboard_column_base_color:
+                case _string_id_gui__base_color:
                 {
                     player_datum *players = (player_datum *)tls_player_data()->data;
                     *value = players[datum_index_to_absolute_index(datum_index)].configuration.client.appearance.change_color_index[0];
                     result = true;
                     break;
                 }
-                case _carnage_report_string_campaign_score: *value = player->player_final_score; result = true; break;
-                case _carnage_report_string_campaign_deaths: *value = slot->score_without_bonus; result = true; break;
-                case _carnage_report_string_campaign_betrayals: *value = slot->bonus; result = true; break;
-                case _carnage_report_string_campaign_friendlyfire: *value = player->ai_betrayal_count; result = true; break;
-                case _carnage_report_string_campaign_kills: *value = player->kill_total_count; result = true; break;
-                case _carnage_report_string_campaign_infantry: *value = (short)player->class_totals[0]; result = true; break;
-                case _carnage_report_string_campaign_leader: *value = (short)player->class_totals[1]; result = true; break;
-                case _carnage_report_string_campaign_hero: *value = (short)player->class_totals[2]; result = true; break;
-                case _carnage_report_string_campaign_specialist: *value = (short)player->class_totals[3]; result = true; break;
-                case _carnage_report_string_campaign_light: *value = (short)player->class_totals[4]; result = true; break;
-                case _carnage_report_string_campaign_standard: *value = (short)player->class_totals[7]; result = true; break;
-                case _carnage_report_string_campaign_heavy: *value = (short)player->class_totals[5]; result = true; break;
-                case _carnage_report_string_campaign_giant: *value = (short)player->class_totals[6]; result = true; break;
-                case _carnage_report_string_campaign_medals: *value = player->style_total_count; result = true; break;
-                case _carnage_report_string_campaign_style: *value = player->style_subtotal; result = true; break;
-                case _carnage_report_string_campaign_kill_percent: *value = player->subtotal - player->style_subtotal; result = true; break;
-                case _carnage_report_string_campaign_points: *value = player->subtotal; result = true; break;
+                case _string_id_gui__campaign_score: *value = player->player_final_score; result = true; break;
+                case _string_id_gui__campaign_deaths: *value = slot->score_without_bonus; result = true; break;
+                case _string_id_gui__campaign_betrayals: *value = slot->bonus; result = true; break;
+                case _string_id_gui__campaign_friendlyfire: *value = player->ai_betrayal_count; result = true; break;
+                case _string_id_gui__campaign_kills: *value = player->kill_total_count; result = true; break;
+                case _string_id_gui__campaign_infantry: *value = (short)player->class_totals[0]; result = true; break;
+                case _string_id_gui__campaign_leader: *value = (short)player->class_totals[1]; result = true; break;
+                case _string_id_gui__campaign_hero: *value = (short)player->class_totals[2]; result = true; break;
+                case _string_id_gui__campaign_specialist: *value = (short)player->class_totals[3]; result = true; break;
+                case _string_id_gui__campaign_light: *value = (short)player->class_totals[4]; result = true; break;
+                case _string_id_gui__campaign_standard: *value = (short)player->class_totals[7]; result = true; break;
+                case _string_id_gui__campaign_heavy: *value = (short)player->class_totals[5]; result = true; break;
+                case _string_id_gui__campaign_giant: *value = (short)player->class_totals[6]; result = true; break;
+                case _string_id_gui__campaign_medals: *value = player->style_total_count; result = true; break;
+                case _string_id_gui__campaign_style: *value = player->style_subtotal; result = true; break;
+                case _string_id_gui__campaign_kill_percent: *value = player->subtotal - player->style_subtotal; result = true; break;
+                case _string_id_gui__campaign_points: *value = player->subtotal; result = true; break;
                 }
             }
         }
@@ -1297,7 +1297,7 @@ bool c_gui_campaign_results_data::get_text_value(long element_handle, long value
         long player_index = m_element_to_player[element_handle];
         if ((unsigned long)player_index <= 3) {
             int index = player_identifier_to_player_index(globals->stats[player_index].player_identifier);
-            if (index != -1 && value_name == _string_id_name) {
+            if (index != -1 && value_name == _string_id_global__name) {
                 s_data_array *players = tls_player_data();
                 player_datum *player = &((player_datum *)players->data)[datum_index_to_absolute_index(index)];
                 buffer->set(player->configuration.host.player_name);
@@ -1348,8 +1348,8 @@ extern "C" int player_identifier_to_player_index(const unsigned char *player_id)
 void c_gui_screen_carnage_report::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_list_widget *first_list = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_player_list);
-    c_gui_list_widget *second_list = (c_gui_list_widget *)get_child_widget(_gui_list, _carnage_report_string_teams_list);
+    c_gui_list_widget *first_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__player_list);
+    c_gui_list_widget *second_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__teams_list);
     if (first_list != 0)
         update_render_state_for_list(first_list);
     if (second_list != 0)
@@ -1365,7 +1365,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
     if (data_count > 0) {
         do {
             c_gui_data *candidate = m_datasource[index];
-            if (candidate->m_name == _carnage_report_string_page_columns) {
+            if (candidate->m_name == _string_id_gui__page_columns) {
                 page_data = (c_gui_data *)m_datasource[index];
                 break;
             }
@@ -1394,13 +1394,13 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
                         if (element != -1) {
                             do {
                                 long name = -1;
-                                if (page_data->get_string_id_value(element, _carnage_report_string_widget_name, &name)
+                                if (page_data->get_string_id_value(element, _string_id_gui__widget_name, &name)
                                     && name == item->m_name) {
                                     long page = -1;
                                     long flags = -1;
-                                    if (page_data->get_string_id_value(element, _carnage_report_string_page, &page)) {
-                                        visible = (unsigned char)(visible | (page == current_page || page == _carnage_report_string_all));
-                                        if (page_data->get_integer_value(element, _carnage_report_string_colors, &flags))
+                                    if (page_data->get_string_id_value(element, _string_id_gui__page, &page)) {
+                                        visible = (unsigned char)(visible | (page == current_page || page == _string_id_global__all));
+                                        if (page_data->get_integer_value(element, _string_id_gui__colors, &flags))
                                             colored = colored | (flags != 0);
                                     }
                                 }
@@ -1411,11 +1411,11 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
                         if (visible != 0 && colored != 0) {
                             if (team_game != 0) {
                                 long color_index = -1;
-                                if (list_data->get_integer_value(head->get_element_handle(), _scoreboard_column_team_color, &color_index))
+                                if (list_data->get_integer_value(head->get_element_handle(), _string_id_gui__team_color, &color_index))
                                     tint_widget_to_change_color(item, color_index, true);
                             } else {
                                 long color_index = -1;
-                                if (list_data->get_integer_value(head->get_element_handle(), _scoreboard_column_base_color, &color_index))
+                                if (list_data->get_integer_value(head->get_element_handle(), _string_id_gui__base_color, &color_index))
                                     tint_widget_to_change_color(item, color_index, false);
                             }
                         }
@@ -1469,7 +1469,7 @@ static __forceinline bool gui_screen_carnage_report_is_playback()
 bool c_gui_screen_carnage_report::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    c_gui_data *pages = find_data(_carnage_report_string_page, 0);
+    c_gui_data *pages = find_data(_string_id_gui__page, 0);
     if (pages && message->get_event_type() == _event_type_button_press) {
         switch (message->get_component()) {
         case 5:
@@ -1608,8 +1608,8 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
 {
     bool handled = false;
     if (this->m_mode == 2) {
-        if (list_name == _player_select_string_player_list) {
-            c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
+        if (list_name == _string_id_gui__player_list) {
+            c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_string_id_gui__player_list, 0);
             if (results_data) {
                 s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
                 if (metagame && (metagame->flags & 2)) {
@@ -1637,7 +1637,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
     } else {
         const s_player_identifier *local_player = 0;
         const s_player_identifier *selected_player = 0;
-        if (list_name == _player_select_string_player_list || list_name == _carnage_report_string_teams_list) {
+        if (list_name == _string_id_gui__player_list || list_name == _string_id_gui__teams_list) {
             e_controller_index controller = message->get_controller();
             const c_game_results *results = user_interface_networking_get_final_game_results();
             if (results) {
@@ -1645,16 +1645,16 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
                 short result_player = -1;
                 if (squad_player != -1)
                     local_player = ::user_interface_squad_get_player_identifier(squad_player);
-                if (list_name == _player_select_string_player_list) {
+                if (list_name == _string_id_gui__player_list) {
                     long slot = list_item_widget->get_element_handle();
                     short player = -1;
                     if (slot >= 0 && slot < ((c_gui_game_results_data *)datasource)->player_count)
                         player = (short)((c_gui_game_results_data *)datasource)->m_element_handle_to_game_results_player_index_mapping[slot];
                     result_player = player;
-                } else if (list_name == _carnage_report_string_teams_list && datasource) {
+                } else if (list_name == _string_id_gui__teams_list && datasource) {
                     long team;
-                    if (datasource->get_integer_value(list_item_widget->get_element_handle(), _scoreboard_column_team_color, &team)) {
-                        c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
+                    if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_gui__team_color, &team)) {
+                        c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_string_id_gui__player_list, 0);
                         if (results_data)
                             result_player = gui_game_results_data_get_mvp_index(results_data, team);
                     }
@@ -1669,7 +1669,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
                 long layer = this->m_name;
                 e_controller_index controller = message->get_controller();
                 c_load_player_select_screen_message *posted = new (load) c_load_player_select_screen_message(
-                    _player_select_string_carnage_report_player_details, controller, this->get_render_window(), layer, local_player, selected_player, true);
+                    _string_id_gui__carnage_report_player_details, controller, this->get_render_window(), layer, local_player, selected_player, true);
                 if (posted) {
                     posted->set_parent_screen_index(this->m_screen_index);
                     ::user_interface_messaging_post((c_message const *)posted);
@@ -1694,7 +1694,7 @@ e_render_data_size c_gui_screen_carnage_report::get_render_data_size()
 // @address 0x4dffd8 ?create_bitmap_widget@c_gui_screen_carnage_report@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_screen_carnage_report::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _carnage_report_string_map_image)
+    if (definition->widget_identifier == _string_id_gui__map_image)
         return new (0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new (0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -1718,17 +1718,17 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
         else if (current_report_type == 1)
         {
             const c_game_results *results = user_interface_networking_get_final_game_results();
-            c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_player_list);
-            c_gui_list_widget *teams_list = (c_gui_list_widget *)get_child_widget(_gui_list, _carnage_report_string_teams_list);
-            c_gui_data *columns_data = find_data(_carnage_report_string_page_columns, 0);
-            c_gui_model_widget *model_widget = (c_gui_model_widget *)get_child_widget(_gui_model, _carnage_report_string_player_model);
+            c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__player_list);
+            c_gui_list_widget *teams_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__teams_list);
+            c_gui_data *columns_data = find_data(_string_id_gui__page_columns, 0);
+            c_gui_model_widget *model_widget = (c_gui_model_widget *)get_child_widget(_gui_model, _string_id_gui__player_model);
             if (results == 0)
             {
                 transition_out_with_transition_type(0, _screen_transition_type_normal);
             }
             else if (players_list != 0 && teams_list != 0 && columns_data != 0)
             {
-                bool show_teams = results->teams_enabled && current_page_name == _carnage_report_string_page_results;
+                bool show_teams = results->teams_enabled && current_page_name == _string_id_gui__page_results;
                 players_list->set_visible(!show_teams);
                 teams_list->set_visible(show_teams);
                 if (show_teams && !teams_list->within_focus_chain())
@@ -1743,19 +1743,19 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                     long first_handle = player_data != 0 ? player_data->get_first_element_handle() : -1;
                     (this)->transfer_focus_to_list(players_list, first_handle, false, false);
                 }
-                c_gui_widget *header_group = get_child_widget(_gui_group, _carnage_report_string_game_summary);
+                c_gui_widget *header_group = get_child_widget(_gui_group, _string_id_gui__game_summary);
                 if (header_group != 0)
                 {
-                    c_gui_widget *teams_header = header_group->get_child_widget(_gui_text, _carnage_report_string_mvp);
-                    c_gui_widget *players_header = header_group->get_child_widget(_gui_text, _carnage_report_string_victor);
-                    header_group->set_visible(current_page_name == _carnage_report_string_page_results);
+                    c_gui_widget *teams_header = header_group->get_child_widget(_gui_text, _string_id_gui__mvp);
+                    c_gui_widget *players_header = header_group->get_child_widget(_gui_text, _string_id_gui__victor);
+                    header_group->set_visible(current_page_name == _string_id_gui__page_results);
                     teams_header->set_visible(show_teams);
                     players_header->set_visible(!show_teams);
                 }
                 gui_screen_widget_load_display_group_by_name(this, 0, current_page_name);
             }
 
-            c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
+            c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_string_id_gui__player_list, 0);
             long current_player_index = m_mvp_index;
             long target_player_index = results_data != 0 ? gui_game_results_data_get_mvp_index(results_data, -1) : -1;
             if (model_widget != 0 && results != 0 && target_player_index != -1 && target_player_index != current_player_index &&
@@ -1780,37 +1780,37 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                 if (progress.type == 5)
                     show_rematch_timer = progress.countdown_started;
             }
-            c_gui_widget *rematch_widget = get_child_widget(_gui_text, _carnage_report_string_timer_next_match);
+            c_gui_widget *rematch_widget = get_child_widget(_gui_text, _string_id_gui__timer_next_match);
             if (rematch_widget != 0)
                 rematch_widget->set_visible(show_rematch_timer);
 
             bool button_key_set = false;
             if ((g_saved_game_files_globals.flags & 1u) != 0)
             {
-                gui_screen_widget_load_display_group_by_name(this, 1, _carnage_report_string_button_key_pgcr_user_saved_film);
+                gui_screen_widget_load_display_group_by_name(this, 1, _string_id_gui__button_key_pgcr_user_saved_film);
                 button_key_set = true;
             }
             if (!button_key_set)
-                gui_screen_widget_load_display_group_by_name(this, 1, _carnage_report_string_button_key_default);
+                gui_screen_widget_load_display_group_by_name(this, 1, _string_id_gui__button_key_default);
         }
         else if (current_report_type == 2)
         {
-            c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_player_list);
+            c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__player_list);
             players_list->set_visible(true);
             gui_screen_widget_load_display_group_by_name(this, 0, current_page_name);
-            c_gui_widget *summary_group = get_child_widget(_gui_group, _carnage_report_string_game_summary);
+            c_gui_widget *summary_group = get_child_widget(_gui_group, _string_id_gui__game_summary);
             if (summary_group != 0)
             {
-                bool show_summary = current_page_name == _carnage_report_string_campaign_results;
+                bool show_summary = current_page_name == _string_id_gui__campaign_results;
                 summary_group->set_visible(show_summary);
                 if (show_summary)
                 {
                     c_gui_bitmap_widget *difficulty_bitmap = (c_gui_bitmap_widget *)get_child_widget(
-                        _gui_bitmap, _carnage_report_string_difficulty_image);
+                        _gui_bitmap, _string_id_gui__difficulty_image);
                     if (difficulty_bitmap != 0)
                         difficulty_bitmap->set_sprite_frame(carnage_report_get_campaign_difficulty());
                     c_gui_custom_bitmap_widget *map_bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(
-                        _gui_bitmap, _carnage_report_string_map_image);
+                        _gui_bitmap, _string_id_gui__map_image);
                     if (map_bitmap != 0)
                         map_bitmap->set_map_image(_custom_map_image_type_normal, (e_map_id)game_globals->options.map_id, true);
                 }

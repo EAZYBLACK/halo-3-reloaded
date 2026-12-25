@@ -85,9 +85,9 @@ bool c_gui_hopper_category_datasource::get_text_value(long element_handle, long 
 {
     bool succeeded = false;
     if (element_handle >= 0 && element_handle < m_hopper_category_count &&
-        (value_name == _hopper_string_title || value_name == _hopper_string_description))
+        (value_name == _string_id_global__title || value_name == _string_id_global__description))
     {
-        const unsigned short *field_text = value_name != _hopper_string_title ?
+        const unsigned short *field_text = value_name != _string_id_global__title ?
             m_hopper_categories[element_handle].description : m_hopper_categories[element_handle].name;
         buffer->set((const wchar_t *)field_text);
         succeeded = true;
@@ -101,9 +101,9 @@ bool c_gui_hopper_category_datasource::get_integer_value(long element_handle, lo
     *value = -1;
     if (element_handle >= 0 && element_handle < m_hopper_category_count)
     {
-        if (value_name != _hopper_string_category)
+        if (value_name != _string_id_global__category)
         {
-            if (value_name == _hopper_string_image_index)
+            if (value_name == _string_id_gui__image_index)
             {
                 *value = m_hopper_categories[element_handle].category_image_index;
                 result = true;
@@ -121,8 +121,8 @@ bool c_gui_hopper_category_datasource::get_integer_value(long element_handle, lo
 bool c_gui_hopper_category_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _hopper_string_category_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__hopper_category_image;
         found = true;
     }
     return found;
@@ -162,7 +162,7 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_integer_value(long ele
 {
     bool result = false;
     *value = -1;
-    if (element_handle >= 0 && element_handle < m_hopper_count && value_name == _hopper_string_image_index)
+    if (element_handle >= 0 && element_handle < m_hopper_count && value_name == _string_id_gui__image_index)
     {
         *value = m_hoppers[element_handle].m_information.image_index;
         result = true;
@@ -247,7 +247,7 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
     {
         switch (value_name)
         {
-        case _hopper_string_title:
+        case _string_id_global__title:
             buffer->set(m_hoppers[element_handle].get_title());
             {
                 const s_hopper_information *info = m_hoppers[element_handle].get_hopper_information();
@@ -265,7 +265,7 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
             }
             found = true;
             break;
-        case _hopper_string_description:
+        case _string_id_global__description:
             unsigned short description[256];
             if (gui_selected_items_hopper_get_hopper_description(m_hoppers[element_handle].get_hopper_information()->hopper_identifier, description))
             {
@@ -285,8 +285,8 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
 bool c_gui_hopper_subitem_selectable_item_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _hopper_string_hopper_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__hopper_image;
         found = true;
     }
     return found;
@@ -304,8 +304,8 @@ const c_gui_selected_item * c_gui_hopper_subitem_selectable_item_datasource::get
 void c_gui_hopper_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[0] = _hopper_string_category;
-    column_names[++*column_count] = _hopper_string_title;
-    column_names[++*column_count] = _hopper_string_description;
+    column_names[0] = _string_id_global__category;
+    column_names[++*column_count] = _string_id_global__title;
+    column_names[++*column_count] = _string_id_global__description;
     ++*column_count;
 }

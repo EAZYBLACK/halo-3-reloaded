@@ -166,9 +166,9 @@ bool c_gui_map_category_datasource::initialize(long name) __restrict
 void c_gui_map_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[0] = _string_id_category;
-    column_names[++*column_count] = _string_id_title;
-    column_names[++*column_count] = _string_id_description;
+    column_names[0] = _string_id_global__category;
+    column_names[++*column_count] = _string_id_global__title;
+    column_names[++*column_count] = _string_id_global__description;
     ++*column_count;
 }
 
@@ -182,11 +182,11 @@ bool c_gui_map_category_datasource::get_text_value(long element_handle, long val
     bool found = false;
     if (element_handle >= 0 && element_handle < m_map_count) {
         switch (value_name) {
-        case _string_id_title:
+        case _string_id_global__title:
             buffer->set(m_maps[element_handle].title);
             found = true;
             break;
-        case _string_id_description:
+        case _string_id_global__description:
             buffer->set(m_maps[element_handle].description.m_string);
             found = true;
             break;
@@ -198,8 +198,8 @@ bool c_gui_map_category_datasource::get_text_value(long element_handle, long val
 bool c_gui_map_category_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_map_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__map_image;
         found = true;
     }
     return found;
@@ -243,17 +243,17 @@ void c_gui_map_subitem_selectable_item_datasource::begin_enumeration(long contro
 void c_gui_map_subitem_selectable_item_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _string_id_title;
-    column_names[(*column_count)++] = _string_id_description;
-    column_names[(*column_count)++] = _string_id_image_index;
-    column_names[(*column_count)++] = _string_id_locked;
-    column_names[(*column_count)++] = _string_id_item_saved;
-    column_names[(*column_count)++] = _string_id_image_name;
-    column_names[(*column_count)++] = _string_id_no_hdd;
-    column_names[(*column_count)++] = _string_id_no_items;
-    column_names[(*column_count)++] = _string_id_item_can_be_saved;
-    column_names[(*column_count)++] = _string_id_item_built_in;
-    column_names[(*column_count)++] = _string_id_item_options;
+    column_names[(*column_count)++] = _string_id_global__title;
+    column_names[(*column_count)++] = _string_id_global__description;
+    column_names[(*column_count)++] = _string_id_gui__image_index;
+    column_names[(*column_count)++] = _string_id_global__locked;
+    column_names[(*column_count)++] = _string_id_gui__item_saved;
+    column_names[(*column_count)++] = _string_id_gui__image_name;
+    column_names[(*column_count)++] = _string_id_gui__no_hdd;
+    column_names[(*column_count)++] = _string_id_gui__no_items;
+    column_names[(*column_count)++] = _string_id_gui__item_can_be_saved;
+    column_names[(*column_count)++] = _string_id_gui__item_built_in;
+    column_names[(*column_count)++] = _string_id_gui__item_options;
 }
 
 // 0x4ec7c0: the entry's display text comes from its metadata block through the saved-files formatter.
@@ -274,26 +274,26 @@ bool c_gui_map_subitem_selectable_item_datasource::get_text_value(long element_h
 bool c_gui_map_subitem_selectable_item_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_map_variant_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__map_variant_image;
         found = true;
-    } else if (value_name == _string_id_no_hdd) {
-        *value = _string_id_recent_maps_no_hdd;
+    } else if (value_name == _string_id_gui__no_hdd) {
+        *value = _string_id_gui__recent_maps_no_hdd;
         found = true;
-    } else if (value_name == _string_id_no_items) {
-        *value = _string_id_recent_maps_no_items;
+    } else if (value_name == _string_id_gui__no_items) {
+        *value = _string_id_gui__recent_maps_no_items;
         found = true;
-    } else if (value_name == _string_id_item_can_be_saved) {
-        *value = _string_id_map_variant_can_be_saved;
+    } else if (value_name == _string_id_gui__item_can_be_saved) {
+        *value = _string_id_gui__map_variant_can_be_saved;
         found = true;
-    } else if (value_name == _string_id_item_saved) {
-        *value = _string_id_map_variant_saved;
+    } else if (value_name == _string_id_gui__item_saved) {
+        *value = _string_id_gui__map_variant_saved;
         found = true;
-    } else if (value_name == _string_id_item_built_in) {
-        *value = _string_id_map_variant_built_in;
+    } else if (value_name == _string_id_gui__item_built_in) {
+        *value = _string_id_gui__map_variant_built_in;
         found = true;
-    } else if (value_name == _string_id_item_options) {
-        *value = _string_id_map_variant_options;
+    } else if (value_name == _string_id_gui__item_options) {
+        *value = _string_id_gui__map_variant_options;
         found = true;
     }
     return found;
@@ -442,8 +442,8 @@ void c_gui_map_subitem_selectable_item_datasource::update_content_enumeration(lo
 void c_gui_hopper_subitem_selectable_item_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _string_id_title;
-    column_names[(*column_count)++] = _string_id_description;
+    column_names[(*column_count)++] = _string_id_global__title;
+    column_names[(*column_count)++] = _string_id_global__description;
 }
 
 // The level subitem columns (March gui_selected_items_level.obj 0x83727c68: title 710, description 711)
@@ -452,8 +452,8 @@ void c_gui_hopper_subitem_selectable_item_datasource::get_column_names(long *con
 void c_gui_level_subitem_selectable_item_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _string_id_title;
-    column_names[(*column_count)++] = _string_id_description;
+    column_names[(*column_count)++] = _string_id_global__title;
+    column_names[(*column_count)++] = _string_id_global__description;
 }
 
 // @address 0x5057e8 ??0c_gui_map_selected_item@@QAA@PBUs_ui_saved_game_item_metadata@@W4e_gui_selected_item_location@@JPBUs_file_reference@@JJEE@Z
@@ -543,28 +543,28 @@ bool c_gui_map_subitem_selectable_item_datasource::get_integer_value(long elemen
     {
         switch (value_name)
         {
-        case _string_id_map_id:
+        case _string_id_gui__map_id:
         {
             const c_gui_map_selected_item *entry = &m_maps[element_handle];
             *value = entry->get_map_id();
             result = true;
             break;
         }
-        case _string_id_locked:
+        case _string_id_global__locked:
         {
             const c_gui_map_selected_item *entry = &m_maps[element_handle];
             *value = entry->get_location() ? -1 : 0;
             result = true;
             break;
         }
-        case _string_id_corrupt_file:
+        case _string_id_gui__corrupt_file:
         {
             const c_gui_map_selected_item *view = &m_maps[element_handle];
             *value = -(view->get_corrupt() == 0);
             result = true;
             break;
         }
-        case _string_id_item_saved:
+        case _string_id_gui__item_saved:
         {
             const c_gui_map_selected_item *entry = &m_maps[element_handle];
             if (entry->get_location() == 2)
@@ -582,7 +582,7 @@ bool c_gui_map_subitem_selectable_item_datasource::get_integer_value(long elemen
             }
             break;
         }
-        case _string_id_new:
+        case _string_id_gui__new:
         {
             const c_gui_map_selected_item *view = &m_maps[element_handle];
             *value = -(view->get_is_new() == 0);
@@ -622,13 +622,13 @@ bool c_gui_map_category_datasource::get_integer_value(long element_handle, long 
     *value = -1;
     if (element_handle >= 0 && element_handle < m_map_count) {
         switch (value_name) {
-        case _string_id_category:
-        case _string_id_map_id:
+        case _string_id_global__category:
+        case _string_id_gui__map_id:
             *value = m_maps[element_handle].map_id;
             _ReadWriteBarrier();
             result = true;
             break;
-        case _string_id_image_index:
+        case _string_id_gui__image_index:
             if (m_maps[element_handle].type == 0) {
                 *value = 0;
                 result = true;
@@ -637,7 +637,7 @@ bool c_gui_map_category_datasource::get_integer_value(long element_handle, long 
                 result = true;
             }
             break;
-        case _string_id_special_status:
+        case _string_id_gui__special_status:
             *value = m_maps[element_handle].type;
             result = true;
             break;

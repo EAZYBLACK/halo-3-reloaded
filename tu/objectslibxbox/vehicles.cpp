@@ -815,13 +815,13 @@ bool vehicle_compute_function_value(long vehicle_index, long function_name, long
     {
         switch (function_name)
         {
-        case _string_id_jump:
+        case _string_id_global__jump:
             result = TEST_BIT(vehicle->unit.control_flags, 1) ? 1.0f : 0.0f;
             break;
-        case _string_id_boost:
+        case _string_id_global__boost:
             result = TEST_BIT(vehicle->unit.control_flags, 12) ? 1.0f : unit_compute_boost_fraction(vehicle_index);
             break;
-        case _string_id_wingtip_contrail:
+        case _string_id_global__wingtip_contrail:
         {
             const float scale = 0.3f;
             real_vector3d parallel, perpendicular;
@@ -830,16 +830,16 @@ bool vehicle_compute_function_value(long vehicle_index, long function_name, long
             result *= result;
             break;
         }
-        case _string_id_mean_antigrav:
+        case _string_id_global__mean_antigrav:
             result = vehicle->vehicle.mean_antigrav_fraction;
             break;
-        case _string_id_emitting:
+        case _string_id_global__emitting:
             result = action_executing(vehicle_index, _action_emit_ai) ? 1.0f : 0.0f;
             break;
-        case _string_id_surge:
+        case _string_id_global__surge:
             result = action_executing(vehicle_index, _action_surge) ? 1.0f : 0.0f;
             break;
-        case _string_id_phase:
+        case _string_id_global__phase:
             result = action_executing(vehicle_index, _action_phase) ? 1.0f : 0.0f;
             break;
         default:

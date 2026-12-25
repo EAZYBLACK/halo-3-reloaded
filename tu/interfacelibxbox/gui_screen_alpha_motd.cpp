@@ -52,15 +52,15 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
         m_bink_was_active = zero;
     }
     if (now >= m_allow_dismissal_milliseconds) {
-        c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_in_progress);
+        c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_gui__in_progress);
         if (spinner != 0)
             spinner->set_visible(false);
-        gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _gui_dialog_string_default_button_key);
+        gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _string_id_gui__default_button_key);
     } else {
-        c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_in_progress);
+        c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_gui__in_progress);
         if (spinner != 0)
             spinner->set_visible(true);
-        gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _start_menu_string_empty);
+        gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _string_id_gui__empty);
     }
     if (m_exiting != 0) {
         unsigned long scale_ready = g_window_manager.m_fade_amount == 1.0f;
@@ -115,7 +115,7 @@ void c_gui_screen_alpha_motd::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
 
-    c_gui_text_widget *text_widget = get_child_text_widget(_string_id_message);
+    c_gui_text_widget *text_widget = get_child_text_widget(_string_id_gui__message);
     if (text_widget != 0) {
         wchar_t text[4096];
         text[0] = 0;

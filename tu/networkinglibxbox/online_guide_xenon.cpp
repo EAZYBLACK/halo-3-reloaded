@@ -451,7 +451,7 @@ static __forceinline void online_guide_xenon_show_loading_dialog(long title, lon
     if (memory)
     {
         c_load_in_progress_screen_message *screen = new (memory)
-            c_load_in_progress_screen_message(_string_id_in_progress, k_any_controller, _console_window, title, message, 0, 1);
+            c_load_in_progress_screen_message(_string_id_gui__in_progress, k_any_controller, _console_window, title, message, 0, 1);
         if (screen)
             ::user_interface_messaging_post((c_message const *)(c_deletable *)screen);
     }
@@ -470,19 +470,19 @@ extern "C" void online_guide_handle_custom_action_pressed(void)
     switch (type)
     {
     case 0:
-        online_guide_xenon_show_loading_dialog(_string_id_retrieving_service_record_title, _string_id_retrieving_service_record);
+        online_guide_xenon_show_loading_dialog(_string_id_gui__retrieving_service_record_title, _string_id_gui__retrieving_service_record);
         g_online_guide_globals.service_record_mode = 1;
         start_menu_screen_widget_close_start_menu();
         return;
     case 1:
-        online_guide_xenon_show_loading_dialog(_string_id_retrieving_service_record_title, _string_id_retrieving_service_record);
+        online_guide_xenon_show_loading_dialog(_string_id_gui__retrieving_service_record_title, _string_id_gui__retrieving_service_record);
         g_online_guide_globals.service_record_mode = 2;
         start_menu_screen_widget_close_start_menu();
         return;
     case 2:
         if (!online_guide_can_join())
             return;
-        online_guide_xenon_show_loading_dialog(_string_id_retrieving_game_details_title, _string_id_retrieving_game_details);
+        online_guide_xenon_show_loading_dialog(_string_id_gui__retrieving_game_details_title, _string_id_gui__retrieving_game_details);
         online_guide_show_player_details_for_player((e_controller_index)controller, (const s_transport_secure_identifier *)&g_online_guide_globals.session);
         return;
     case 3:
@@ -515,7 +515,7 @@ void online_guide_set_dynamic_actions(bool show_details, bool allow_join)
     if (!online_guide_xenon_alpha_locked_down())
     {
         bool found;
-        found = online_guide_xenon_global_string_get(_string_id_show_service_record, &text);
+        found = online_guide_xenon_global_string_get(_string_id_gui__show_service_record, &text);
         if (found)
         {
             actions[count].id = 0;
@@ -523,7 +523,7 @@ void online_guide_set_dynamic_actions(bool show_details, bool allow_join)
             actions[count].flags = 1;
             ++count;
         }
-        found = online_guide_xenon_global_string_get(_string_id_shared_files, &text);
+        found = online_guide_xenon_global_string_get(_string_id_gui__shared_files, &text);
         if (found)
         {
             actions[count].id = 1;
@@ -535,7 +535,7 @@ void online_guide_set_dynamic_actions(bool show_details, bool allow_join)
     if (!online_guide_xenon_alpha_locked_down() && allow_join)
     {
         bool found;
-        found = online_guide_xenon_global_string_get(_string_id_show_game_details, &text);
+        found = online_guide_xenon_global_string_get(_string_id_gui__show_game_details, &text);
         if (found)
         {
             actions[count].id = 2;
@@ -553,7 +553,7 @@ void online_guide_show_player_details_for_player(e_controller_index controller_i
     if (online_session_search_by_id_initiate(session_id, controller_index))
         g_online_guide_globals.player_details_pending = 1;
     else
-        (&g_gui_error_manager)->post_error(_string_id_guide_could_not_get_game_details, g_online_guide_globals.controller_index, false);
+        (&g_gui_error_manager)->post_error(_string_id_gui_alert__guide_could_not_get_game_details, g_online_guide_globals.controller_index, false);
 }
 
 
@@ -705,7 +705,7 @@ bool online_guide_can_join(void)
     bool result = true;
     bool tr10;
     tr10 = game_globals != 0 && (game_globals->initializing || game_globals->map_active);
-    if (tr10 && game_globals->options.game_mode == 1 && g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_carnage_report) != 0)
+    if (tr10 && game_globals->options.game_mode == 1 && g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_gui__carnage_report) != 0)
         result = false;
     return result;
 }
@@ -790,7 +790,7 @@ extern "C" void online_guide_update_get_service_record(void)
             {
                 session_data = &g_online_service_record_manager.current_service_record;
             }
-            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_in_progress);
+            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_gui__in_progress);
             if (g_online_guide_globals.service_record_mode == 1)
             {
                 void *identity = network_blf_buffer_reader_find_chunk(
@@ -812,14 +812,14 @@ extern "C" void online_guide_update_get_service_record(void)
         }
         else if (state == 3 || state == 4)
         {
-            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_in_progress);
+            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_gui__in_progress);
             if (g_online_guide_globals.service_record_mode == 1)
             {
-                g_gui_error_manager.post_error_with_custom_message(_string_id_guide_could_not_get_service_record, 0, 0, g_online_guide_globals.controller_index, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__guide_could_not_get_service_record, 0, 0, g_online_guide_globals.controller_index, false, true);
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(_string_id_guide_could_not_get_service_record_for_file_share, 0, 0, g_online_guide_globals.controller_index, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__guide_could_not_get_service_record_for_file_share, 0, 0, g_online_guide_globals.controller_index, false, true);
             }
             if (screen != 0)
             {
@@ -868,7 +868,7 @@ void online_guide_update_get_game_details(void)
                 g_online_guide_globals.player_details_pending = 2;
             } else {
                 g_online_guide_globals.player_details_pending = 0;
-                (&g_gui_error_manager)->post_error(_string_id_guide_could_not_get_game_details, g_online_guide_globals.controller_index, false);
+                (&g_gui_error_manager)->post_error(_string_id_gui_alert__guide_could_not_get_game_details, g_online_guide_globals.controller_index, false);
             }
         }
     } else if (g_online_guide_globals.player_details_pending == 2 && transport_qos_is_complete(g_online_guide_globals.qos_attempt)) {
@@ -892,7 +892,7 @@ void online_guide_update_get_game_details(void)
                     void *memory = user_interface_malloc_tracked(sizeof(c_load_game_details_screen_message), 0, 0);
                     if (memory) {
                         c_load_game_details_screen_message *message = new (memory) c_load_game_details_screen_message(
-                            _string_id_game_details, g_online_guide_globals.controller_index, _console_window, _string_id_top_most,
+                            _string_id_gui__game_details, g_online_guide_globals.controller_index, _console_window, _string_id_gui__top_most,
                             player_index, &status);
                         ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
                     }
@@ -901,11 +901,11 @@ void online_guide_update_get_game_details(void)
             }
         }
         if (!success)
-            (&g_gui_error_manager)->post_error(_string_id_guide_could_not_get_game_details, g_online_guide_globals.controller_index, false);
+            (&g_gui_error_manager)->post_error(_string_id_gui_alert__guide_could_not_get_game_details, g_online_guide_globals.controller_index, false);
         transport_qos_delete(g_online_guide_globals.qos_attempt);
     }
     if (old_state != 0 && g_online_guide_globals.player_details_pending == 0) {
-        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_in_progress);
+        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_gui__in_progress);
         if (screen)
             screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
     }

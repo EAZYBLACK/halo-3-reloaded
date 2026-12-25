@@ -60,19 +60,19 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_choose_cat
     long category = NONE;
     switch (item)
     {
-    case _string_id_film:
+    case _string_id_gui__film:
         category = 0;
         break;
-    case _string_id_film_clip:
+    case _string_id_gui__film_clip:
         category = 1;
         break;
-    case _string_id_map_variant:
+    case _string_id_global__map_variant:
         category = 2;
         break;
-    case _string_id_screenshot:
+    case _string_id_gui__screenshot:
         category = 3;
         break;
-    case _string_id_game_variant:
+    case _string_id_global__game_variant:
         category = 4;
         break;
     }
@@ -118,11 +118,11 @@ void c_gui_start_menu_hq_service_record_file_share_choose_category::initialize()
 void c_gui_start_menu_hq_service_record_file_share_choose_category::update(unsigned long current_milliseconds)
 {
     gui_screen_widget_update(this, current_milliseconds);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_category);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_global__category);
     if (list)
     {
         long datasource_name = list->m_datasource_name;
-        set_text_widget_string_id_from_datasource(_string_id_description, datasource_name, list->get_focused_element_handle(), _string_id_description);
+        set_text_widget_string_id_from_datasource(_string_id_global__description, datasource_name, list->get_focused_element_handle(), _string_id_global__description);
     }
     if (!gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(get_any_responding_controller()))
         transition_out_with_transition_type(0, _screen_transition_type_normal);
@@ -134,10 +134,10 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_category::handle_list_
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _string_id_category)
+    if (list_name == _string_id_global__category)
     {
         long selected = NONE;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_type, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_gui__type, &selected))
         {
             long category = gui_start_menu_hq_service_record_file_share_choose_category_category(selected);
             if (category != NONE)
@@ -209,7 +209,7 @@ bool gui_start_menu_hq_service_record_file_share_choose_category_remaining_size_
 void c_gui_start_menu_hq_service_record_file_share_choose_category::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_progress);
+    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_gui__progress);
     if (m_quota_used != NONE && bitmap)
     {
         float ratio = MIN(MAX(gui_start_menu_hq_service_record_file_share_choose_category_progress_ratio(this), 0.0f), 1.0f);

@@ -141,7 +141,7 @@ extern "C" bool parse_screenshot_title(c_gui_widget *widget, wchar_t *buffer, un
     text.m_string[0] = 0;
     if (widget)
     {
-        c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+        c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _string_id_gui__screenshots_list);
         if (list)
         {
             c_gui_list_item_widget *item =
@@ -149,7 +149,7 @@ extern "C" bool parse_screenshot_title(c_gui_widget *widget, wchar_t *buffer, un
             c_gui_data *data = ((c_gui_data *)(list)->get_data());
             if (data && item)
             {
-                if (data->get_text_value(item->get_element_handle(), _string_id_title, &text))
+                if (data->get_text_value(item->get_element_handle(), _string_id_global__title, &text))
                 {
                     unsigned int length = buffer_length;
                     if (buffer_length > 1024)
@@ -169,7 +169,7 @@ extern "C" bool parse_screenshot_details(c_gui_widget *widget, wchar_t *buffer, 
     c_static_wchar_string<1024> text;
     bool success = false;
     text.m_string[0] = 0;
-    c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+    c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _string_id_gui__screenshots_list);
     if (list)
     {
         c_gui_list_item_widget *item =
@@ -177,7 +177,7 @@ extern "C" bool parse_screenshot_details(c_gui_widget *widget, wchar_t *buffer, 
         c_gui_data *data = ((c_gui_data *)(list)->get_data());
         if (data && item)
         {
-            if (data->get_text_value(item->get_element_handle(), _string_id_description, &text))
+            if (data->get_text_value(item->get_element_handle(), _string_id_global__description, &text))
             {
                 unsigned int length = buffer_length;
                 if (buffer_length > 1024)
@@ -196,7 +196,7 @@ extern "C" bool parse_screenshot_author(c_gui_widget *widget, wchar_t *buffer, u
     c_static_wchar_string<1024> text;
     bool success = false;
     text.m_string[0] = 0;
-    c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+    c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _string_id_gui__screenshots_list);
     if (list)
     {
         c_gui_list_item_widget *item =
@@ -204,7 +204,7 @@ extern "C" bool parse_screenshot_author(c_gui_widget *widget, wchar_t *buffer, u
         c_gui_data *data = ((c_gui_data *)(list)->get_data());
         if (data && item)
         {
-            if (data->get_text_value(item->get_element_handle(), _start_menu_string_author, &text))
+            if (data->get_text_value(item->get_element_handle(), _string_id_gui__author, &text))
             {
                 unsigned int length = buffer_length;
                 if (buffer_length > 1024)
@@ -223,7 +223,7 @@ extern "C" bool parse_screenshot_date(c_gui_widget *widget, wchar_t *buffer, uns
     c_static_wchar_string<1024> text;
     bool success = false;
     text.m_string[0] = 0;
-    c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+    c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _string_id_gui__screenshots_list);
     if (list)
     {
         c_gui_list_item_widget *item =
@@ -231,7 +231,7 @@ extern "C" bool parse_screenshot_date(c_gui_widget *widget, wchar_t *buffer, uns
         c_gui_data *data = ((c_gui_data *)(list)->get_data());
         if (data && item)
         {
-            if (data->get_text_value(item->get_element_handle(), _start_menu_string_date, &text))
+            if (data->get_text_value(item->get_element_handle(), _string_id_gui__date, &text))
             {
                 unsigned int length = buffer_length;
                 if (buffer_length > 1024)
@@ -250,7 +250,7 @@ extern "C" bool parse_screenshot_size(c_gui_widget *widget, wchar_t *buffer, uns
     c_static_wchar_string<1024> text;
     bool success = false;
     text.m_string[0] = 0;
-    c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+    c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list, _string_id_gui__screenshots_list);
     if (list)
     {
         c_gui_list_item_widget *item =
@@ -258,7 +258,7 @@ extern "C" bool parse_screenshot_size(c_gui_widget *widget, wchar_t *buffer, uns
         c_gui_data *data = ((c_gui_data *)(list)->get_data());
         if (data && item)
         {
-            if (data->get_text_value(item->get_element_handle(), _start_menu_string_size, &text))
+            if (data->get_text_value(item->get_element_handle(), _string_id_gui__size, &text))
             {
                 unsigned int length = buffer_length;
                 if (buffer_length > 1024)
@@ -325,17 +325,17 @@ const c_gui_selected_item *c_player_screenshots_datasource::get_gui_selected_ite
 void c_player_screenshots_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _string_id_name;
+    column_names[*column_count] = _string_id_global__name;
     (*column_count)++;
-    column_names[*column_count] = _string_id_description;
+    column_names[*column_count] = _string_id_global__description;
     (*column_count)++;
-    column_names[*column_count] = _hq_screenshots_submenu_string_image_index;
+    column_names[*column_count] = _string_id_gui__image_index;
     (*column_count)++;
-    column_names[*column_count] = _start_menu_string_author;
+    column_names[*column_count] = _string_id_gui__author;
     (*column_count)++;
-    column_names[*column_count] = _start_menu_string_date;
+    column_names[*column_count] = _string_id_gui__date;
     (*column_count)++;
-    column_names[*column_count] = _start_menu_string_size;
+    column_names[*column_count] = _string_id_gui__size;
     (*column_count)++;
 }
 
@@ -350,11 +350,11 @@ bool c_player_screenshots_datasource::get_integer_value(long element_handle, lon
         c_gui_saved_screenshot_selected_item *entry = start_menu_settings_queue_entry(m_screenshots_handler, element_handle);
         switch (value_name)
         {
-        case _start_menu_string_corrupt_file:
+        case _string_id_gui__corrupt_file:
             *value = (unsigned char)entry->get_corrupt() != 0;
             result = true;
             break;
-        case _hq_screenshots_submenu_string_image_index:
+        case _string_id_gui__image_index:
             *value = element_handle + 1;
             result = true;
             break;
@@ -373,19 +373,19 @@ bool c_player_screenshots_datasource::get_text_value(
     {
         switch (value_name)
         {
-        case _string_id_title:
+        case _string_id_global__title:
             buffer->set(start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->get_title());
             return true;
-        case _string_id_description:
+        case _string_id_global__description:
             buffer->set(start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->get_description());
             return true;
-        case _start_menu_string_author:
+        case _string_id_gui__author:
             buffer->set_char(start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->m_author);
             return true;
-        case _start_menu_string_date:
+        case _string_id_gui__date:
             result = user_interface_get_date_string(start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->m_date, buffer);
             break;
-        case _start_menu_string_size:
+        case _string_id_gui__size:
             return user_interface_get_bytes_size_string((long)start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->m_size_in_bytes, buffer);
         }
     }
@@ -420,7 +420,7 @@ void c_gui_start_menu_hq_screenshots::initialize_datasource()
     {
         int player_index = get_any_responding_controller();
         datasource = new (datasource) c_player_screenshots_datasource(player_index);
-        if (datasource->initialize(_start_menu_string_screenshots_list))
+        if (datasource->initialize(_string_id_gui__screenshots_list))
         {
             m_datasource[m_datasource_count] = datasource;
             m_datasource_count++;
@@ -438,7 +438,7 @@ extern "C" void gui_start_menu_hq_screenshots_update_screenshots_list(c_gui_star
 {
     if (screen->m_screenshots_handler)
     {
-        c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+        c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list, _string_id_gui__screenshots_list);
         c_gui_data *data = list ? ((c_gui_data *)(list)->get_data()) : 0;
         screenshots_handler_update(screen->m_screenshots_handler);
         gui_start_menu_hq_screenshots_update_screenshot_preview_images(screen);
@@ -449,11 +449,11 @@ extern "C" void gui_start_menu_hq_screenshots_update_screenshots_list(c_gui_star
             {
                 long value;
                 if (data->get_integer_value(
-                        ((c_gui_list_item_widget *)item)->get_element_handle(), _start_menu_string_corrupt_file,
+                        ((c_gui_list_item_widget *)item)->get_element_handle(), _string_id_gui__corrupt_file,
                         &value))
                 {
                     bool visible = value != 0;
-                    c_gui_widget *bitmap = item->get_child_widget(_gui_bitmap, _start_menu_string_corrupt_file);
+                    c_gui_widget *bitmap = item->get_child_widget(_gui_bitmap, _string_id_gui__corrupt_file);
                     if (bitmap)
                         bitmap->set_visible(visible);
                 }
@@ -477,7 +477,7 @@ void c_gui_start_menu_hq_screenshots::dispose()
 c_gui_bitmap_widget *c_gui_start_menu_hq_screenshots::create_bitmap_widget(
     const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier != _start_menu_string_image && definition->widget_identifier != _start_menu_string_screenshots_preview)
+    if (definition->widget_identifier != _string_id_global__image && definition->widget_identifier != _string_id_gui__screenshots_preview)
         return c_gui_widget::create_bitmap_widget(definition);
     void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
     if (memory != 0)
@@ -519,9 +519,9 @@ bool c_gui_start_menu_hq_screenshots::handle_list_item_chosen(
     int element;
     c_gui_saved_screenshot_selected_item *slot;
     bool handled = false;
-    if (list_name == _start_menu_string_screenshots_list)
+    if (list_name == _string_id_gui__screenshots_list)
     {
-        list_widget = get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+        list_widget = get_child_widget(_gui_list, _string_id_gui__screenshots_list);
         if (list_widget != 0 && ((c_gui_data *)((c_gui_list_widget *)list_widget)->get_data()) != 0)
         {
             queue = m_screenshots_handler;
@@ -566,7 +566,7 @@ bool c_gui_start_menu_hq_screenshots::handle_list_item_chosen(
                         else
                         {
                             c_gui_error_manager *error_manager = &g_gui_error_manager;
-                            error_manager->post_error_with_custom_message(_string_id_content_item_corrupt, 0, 0, message->get_controller(), false, true);
+                            error_manager->post_error_with_custom_message(_string_id_gui_alert__content_item_corrupt, 0, 0, message->get_controller(), false, true);
                         }
                         handled = true;
                     }
@@ -587,7 +587,7 @@ extern "C" void gui_start_menu_hq_screenshots_update_screenshot_preview_images(c
     if (!gui_widget_get_first_child_widget_by_type(screen, 8) && screen->m_screenshots_handler)
     {
         c_gui_list_widget *list = static_cast<c_gui_list_widget *>(
-            screen->get_child_widget(_gui_list, _start_menu_string_screenshots_list));
+            screen->get_child_widget(_gui_list, _string_id_gui__screenshots_list));
         if (list)
         {
             long scroll_position = list->m_scroll_position;
@@ -668,7 +668,7 @@ extern "C" void gui_start_menu_hq_screenshots_update_screenshot_preview_images(c
 bool c_gui_start_menu_hq_screenshots::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    c_gui_widget *list = get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+    c_gui_widget *list = get_child_widget(_gui_list, _string_id_gui__screenshots_list);
     if (message->get_event_type() == 13)
     {
         switch (message->get_component())
@@ -715,13 +715,13 @@ bool c_gui_start_menu_hq_screenshots::handle_controller_input_message(const c_co
 void c_gui_start_menu_hq_screenshots::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _start_menu_string_screenshots_list);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__screenshots_list);
     c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(
-        _gui_bitmap, _start_menu_string_screenshots_preview);
+        _gui_bitmap, _string_id_gui__screenshots_preview);
     c_gui_list_item_widget *item =
         (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, list->get_focused_element_handle());
-    c_gui_widget *button_key = get_child_widget(_gui_group, _start_menu_string_screenshots_metadata);
-    c_gui_widget *no_items_button_key = get_child_widget(_gui_group, _start_menu_string_screenshots_help);
+    c_gui_widget *button_key = get_child_widget(_gui_group, _string_id_gui__screenshots_metadata);
+    c_gui_widget *no_items_button_key = get_child_widget(_gui_group, _string_id_gui__screenshots_help);
     bool busy = m_screenshots_handler && m_screenshots_handler->m_screenshots_handler_task == _screenshots_handler_task_enumerate;
     bool has_items = m_screenshots_handler && m_screenshots_handler->m_saved_screenshot_count > 0;
     gui_start_menu_hq_screenshots_update_screenshots_list(this);
@@ -738,7 +738,7 @@ void c_gui_start_menu_hq_screenshots::update(unsigned long current_milliseconds)
     {
         long count = m_screenshots_handler->m_saved_screenshot_count;
         bool more_items = item->get_element_handle() < count;
-        gui_screen_widget_load_display_group_by_name(this, 1, more_items ? _string_id_button_key_a_select_b_done_x_options : _string_id_button_key_default);
+        gui_screen_widget_load_display_group_by_name(this, 1, more_items ? _string_id_gui__button_key_a_select_b_done_x_options : _string_id_gui__button_key_default);
     }
     if (button_key)
         button_key->set_visible(!busy && has_items);
@@ -758,7 +758,7 @@ extern "C" bool gui_start_menu_hq_screenshots_build_preview_image(c_gui_start_me
 {
     bool result = false;
     c_gui_custom_bitmap_widget *bitmap =
-        (c_gui_custom_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, _start_menu_string_image);
+        (c_gui_custom_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, _string_id_global__image);
     if (bitmap && screen->m_screenshots_handler)
     {
         if (screenshots_handler_build_image(screen->m_screenshots_handler, bitmap, false,
@@ -781,9 +781,9 @@ extern "C" void gui_start_menu_hq_screenshots_transfer_preview_image(c_gui_start
     c_gui_widget *list_item_from, c_gui_list_item_widget *list_item_to)
 {
     c_gui_custom_bitmap_widget *source = static_cast<c_gui_custom_bitmap_widget *>(list_item_from->get_child_widget(
-        _gui_bitmap, _start_menu_string_image));
+        _gui_bitmap, _string_id_global__image));
     c_gui_custom_bitmap_widget *target = static_cast<c_gui_custom_bitmap_widget *>(
-        list_item_to->get_child_widget(_gui_bitmap, _start_menu_string_image));
+        list_item_to->get_child_widget(_gui_bitmap, _string_id_global__image));
     if (source == 0 || target == 0 || screen->m_screenshots_handler == 0)
         return;
     target->acquire_from_custom_bitmap(source);
@@ -808,7 +808,7 @@ extern "C" void gui_start_menu_hq_screenshots_transfer_preview_image(c_gui_start
 extern "C" void gui_start_menu_hq_screenshots_clear_preview_image(c_gui_start_menu_hq_screenshots *screen, c_gui_list_item_widget *list_item)
 {
     c_gui_custom_bitmap_widget *bitmap =
-        (c_gui_custom_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, _start_menu_string_image);
+        (c_gui_custom_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, _string_id_global__image);
     if (bitmap && screen->m_screenshots_handler)
     {
         bitmap->reset();
@@ -836,7 +836,7 @@ extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(c_gui_s
     {
         item = static_cast<c_gui_list_item_widget *>(gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(screenshots_list, element_handle));
         if (item)
-            source = static_cast<c_gui_custom_bitmap_widget *>(item->get_child_widget(_gui_bitmap, _start_menu_string_image));
+            source = static_cast<c_gui_custom_bitmap_widget *>(item->get_child_widget(_gui_bitmap, _string_id_global__image));
         else
             source = 0;
     }
@@ -888,8 +888,8 @@ public:
         for (long i = 0; i < m_native_count; ++i)
         {
             long pane;
-            if (c_gui_tag_datasource::get_string_id_value(i, _start_menu_string_target, &pane) &&
-                pane == _start_menu_string_start_menu_settings_display)
+            if (c_gui_tag_datasource::get_string_id_value(i, _string_id_gui__target, &pane) &&
+                pane == _string_id_gui__start_menu_settings_display)
             {
                 m_display_row = i;
                 c_gui_tag_datasource::get_string_id_value(i, k_display_group_column, &m_display_group);
@@ -919,13 +919,13 @@ public:
             ++category;
         if (category == m_category_count)
             category = m_all_count; // Reset skips the hidden Keyboard & Mouse category
-        if (column == _start_menu_string_name || column == _start_menu_string_item)
+        if (column == _string_id_global__name || column == _string_id_gui__item)
             *value = PORT_SETTINGS_TITLE_ID + category;
-        else if (column == _start_menu_string_target && category < m_category_count)
+        else if (column == _string_id_gui__target && category < m_category_count)
             *value = PORT_SETTINGS_PANE_ID + category;
         else if (column == k_display_group_column && m_display_group != NONE)
             *value = m_display_group;
-        else if (column == _start_menu_string_description)
+        else if (column == _string_id_global__description)
             *value = PORT_SETTINGS_HINT_ID + category;
         else if (element == m_display_row)
             return c_gui_tag_datasource::get_string_id_value(element, column, value);
@@ -975,7 +975,7 @@ void c_start_menu_settings::initialize_datasource()
 {
     m_pc_reset_state = _pc_reset_idle;
     c_gui_screen_widget::initialize_datasource();
-    c_gui_list_widget *list = get_child_list_widget(_start_menu_string_sidebar);
+    c_gui_list_widget *list = get_child_list_widget(_string_id_gui__sidebar);
     long index;
     if (!list || !get_data(list->m_datasource_name, &index))
         return;
@@ -1025,34 +1025,34 @@ void c_start_menu_settings::update(unsigned long current_milliseconds)
     if (controller_name != -1)
         selected_name = controller_name;
     else
-        selected_name = _start_menu_string_top_menu_display_item0;
+        selected_name = _string_id_gui__top_menu_display_item0;
     c_gui_widget *selected = get_child_widget(_gui_text, selected_name);
-    c_gui_widget *child = get_child_widget(_gui_text, _start_menu_string_top_menu_display_item0);
+    c_gui_widget *child = get_child_widget(_gui_text, _string_id_gui__top_menu_display_item0);
     if (child)
         child->set_visible(false);
-    child = get_child_widget(_gui_text, _start_menu_string_start_menu_game_campaign);
+    child = get_child_widget(_gui_text, _string_id_gui__start_menu_game_campaign);
     if (child)
         child->set_visible(false);
-    child = get_child_widget(_gui_text, _start_menu_string_start_menu_game_saved_film);
+    child = get_child_widget(_gui_text, _string_id_gui__start_menu_game_saved_film);
     if (child)
         child->set_visible(false);
-    child = get_child_widget(_gui_text, _start_menu_string_start_menu_game_editor);
+    child = get_child_widget(_gui_text, _string_id_gui__start_menu_game_editor);
     if (child)
         child->set_visible(false);
-    child = get_child_widget(_gui_text, _start_menu_string_start_menu_game_multiplayer);
+    child = get_child_widget(_gui_text, _string_id_gui__start_menu_game_multiplayer);
     if (child)
         child->set_visible(false);
     if (selected)
         selected->set_visible(true);
     c_start_menu_pane_screen_widget::update(current_milliseconds);
 #if !defined(_XBOX) || defined(__clang__)
-    c_gui_list_widget *list = get_child_list_widget(_start_menu_string_sidebar);
+    c_gui_list_widget *list = get_child_list_widget(_string_id_gui__sidebar);
     c_gui_group_widget *group = m_current_display_group_widgets[_display_group_type_default];
     int count;
     port_settings_categories(&count);
     long hint = NONE;
     if (list && group && list->get_data() && list->get_data()->get_string_id_value(
-        list->get_focused_element_handle(), _start_menu_string_description, &hint) && hint >= PORT_SETTINGS_HINT_ID)
+        list->get_focused_element_handle(), _string_id_global__description, &hint) && hint >= PORT_SETTINGS_HINT_ID)
     {
         c_gui_text_widget *description = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text));
         if (description)
@@ -1076,8 +1076,8 @@ bool c_start_menu_settings::handle_list_item_chosen(
 {
 #if !defined(_XBOX) || defined(__clang__)
     long choice;
-    if (list_name == _start_menu_string_sidebar && datasource &&
-        datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice) && choice >= PORT_SETTINGS_TITLE_ID)
+    if (list_name == _string_id_gui__sidebar && datasource &&
+        datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &choice) && choice >= PORT_SETTINGS_TITLE_ID)
     {
         int count;
         port_settings_categories(&count);
@@ -1096,9 +1096,9 @@ bool c_start_menu_settings::handle_list_item_chosen(
     }
     m_pc_reset_state = _pc_reset_idle;
     long pane = NONE;
-    if (list_name == _start_menu_string_sidebar && datasource && port_input_last_source_is_kbm() &&
-        datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_target, &pane) &&
-        pane == _start_menu_string_start_menu_settings_controls && list_item_widget->get_enabled())
+    if (list_name == _string_id_gui__sidebar && datasource && port_input_last_source_is_kbm() &&
+        datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_gui__target, &pane) &&
+        pane == _string_id_gui__start_menu_settings_controls && list_item_widget->get_enabled())
     {
         // Game Controls opens on its Keyboard & Mouse view for a player using the keyboard and mouse
         c_start_menu_screen_widget *menu = (c_start_menu_screen_widget *)get_parent_screen();
@@ -1126,15 +1126,15 @@ bool c_start_menu_settings::handle_list_item_chosen(
         }
     }
     bool mode = active && session->options.game_mode == 3;
-    if (list_name == _start_menu_string_sidebar)
+    if (list_name == _string_id_gui__sidebar)
     {
         long choice = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice) &&
-            choice == _start_menu_string_appearance)
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &choice) &&
+            choice == _string_id_gui__appearance)
         {
             if (!mode)
             {
-                g_gui_error_manager.post_error_with_custom_message(_string_id_can_not_view_in_game, 0, 0, message->get_controller(), false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__can_not_view_in_game, 0, 0, message->get_controller(), false, true);
                 handled = true;
             }
         }
@@ -1202,7 +1202,7 @@ void c_start_menu_settings_appearance::set_service_tag(e_controller_index contro
     {
         c_static_wchar_string<1024> name;
         name.m_string[0] = 0;
-        if (!get_string_by_string_id(_string_id_service_tag_reserved, &name))
+        if (!get_string_by_string_id(_string_id_gui_alert__service_tag_reserved, &name))
             return;
         c_static_string<256> upper_name;
         upper_name.m_string[0] = 0;
@@ -1210,7 +1210,7 @@ void c_start_menu_settings_appearance::set_service_tag(e_controller_index contro
         start_menu_settings_uppercase(upper_name.m_string);
         if (upper_name.index_of(ascii_code) == -1)
         {
-            if (!get_string_by_string_id(_string_id_service_tag_disallowed, &name))
+            if (!get_string_by_string_id(_string_id_gui_alert__service_tag_disallowed, &name))
                 return;
             c_static_string<256> upper_description;
             upper_description.m_string[0] = 0;
@@ -1224,16 +1224,16 @@ void c_start_menu_settings_appearance::set_service_tag(e_controller_index contro
                     profile->set_desired_service_tag(tag, true);
                 return;
             }
-            g_gui_error_manager.post_error_with_custom_message(_string_id_service_tag_disallowed, 0, 0, (e_controller_index)controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__service_tag_disallowed, 0, 0, (e_controller_index)controller_index, false, true);
         }
         else
         {
-            g_gui_error_manager.post_error_with_custom_message(_string_id_service_tag_reserved, 0, 0, (e_controller_index)controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__service_tag_reserved, 0, 0, (e_controller_index)controller_index, false, true);
         }
     }
     else
     {
-        g_gui_error_manager.post_error_with_custom_message(_string_id_service_tag_invalid_format, 0, 0, (e_controller_index)controller_index, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__service_tag_invalid_format, 0, 0, (e_controller_index)controller_index, false, true);
     }
 }
 
@@ -1261,14 +1261,14 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
         }
     }
     bool mode = active && session->options.game_mode == 3;
-    if (list_name == _start_menu_string_sidebar)
+    if (list_name == _string_id_gui__sidebar)
     {
         long choice = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &choice))
         {
-            if ((unsigned long)(choice - _start_menu_string_gender) != 0)
+            if ((unsigned long)(choice - _string_id_gui__gender) != 0)
             {
-                if ((unsigned long)(choice - _start_menu_string_gender) == (_start_menu_string_service_tag - _start_menu_string_gender))
+                if ((unsigned long)(choice - _string_id_gui__gender) == (_string_id_gui__service_tag - _string_id_gui__gender))
                 {
                     if (mode)
                     {
@@ -1282,7 +1282,7 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
                                 c_static_wchar_string<1024> description;
                                 title.m_string[0] = 0;
                                 description.m_string[0] = 0;
-                                if (get_string_by_string_id(_string_id_service_tag_keyboard_name, &title) && get_string_by_string_id(_string_id_service_tag_keyboard_description, &description))
+                                if (get_string_by_string_id(_string_id_gui__service_tag_keyboard_name, &title) && get_string_by_string_id(_string_id_gui__service_tag_keyboard_description, &description))
                                 {
                                     c_player_profile_interface *profile = controller->get_player_profile_interface();
                                     m_virtual_keyboard_task->m_controller_index = message->get_controller();
@@ -1305,7 +1305,7 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
                     }
                     else
                     {
-                        g_gui_error_manager.post_error_with_custom_message(_string_id_can_not_view_in_game, 0, 0, message->get_controller(), false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__can_not_view_in_game, 0, 0, message->get_controller(), false, true);
                         handled = true;
                     }
                 }
@@ -1318,7 +1318,7 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
                 {
                     long value = m_name;
                     e_controller_index controller = message->get_controller();
-                    long dialog_name = _start_menu_string_settings_pick_gender;
+                    long dialog_name = _string_id_gui_dialog__settings_pick_gender;
                     c_load_dialog_screen_message *posted = new (dialog)
                         c_load_dialog_screen_message(controller, get_render_window(), value, dialog_name, value);
                     if (posted != 0)

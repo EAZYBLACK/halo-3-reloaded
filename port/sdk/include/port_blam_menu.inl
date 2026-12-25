@@ -19,10 +19,10 @@ extern "C" int __cdecl port_blam_thumb_acquire(const blam_file *, const void **,
 extern "C" void __cdecl port_blam_thumb_release(const void *);
 
 namespace {
-const long k_items = _start_menu_string_sidebar;
-const long k_label = _start_menu_string_item;
-const long k_hint = _start_menu_string_description;
-const long k_value = _string_id_value;
+const long k_items = _string_id_gui__sidebar;
+const long k_label = _string_id_gui__item;
+const long k_hint = _string_id_global__description;
+const long k_value = _string_id_global__value;
 const long k_display_group = 0x10012;
 const long k_look_inversion = 0x10114;
 const char *const categories[] = {"All Files", "Maps", "Gametypes", "Films and Clips", "Screenshots", "Search Files"};
@@ -88,7 +88,7 @@ public:
             label = categories[element];
             hint = hints[element];
         }
-        const char *text = column == k_label || column == _string_id_name ? label :
+        const char *text = column == k_label || column == _string_id_global__name ? label :
                            column == k_value ? "" : column == k_hint ? hint : nullptr;
         if (!text) return false;
         blam_text(text, out->m_string, 1024);
@@ -119,7 +119,7 @@ public:
 
     void reload_assets() override
     {
-        m_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
+        m_definition.widget_identifier = _string_id_gui__start_menu_settings_controls;
         c_gui_screen_widget::reload_assets();
         m_name = id;
     }
@@ -138,7 +138,7 @@ public:
         if (stock) {
             for (long h = stock->get_first_element_handle(); h != NONE; h = stock->get_next_element_handle(h)) {
                 long name, group;
-                if (stock->get_string_id_value(h, _string_id_name, &name) &&
+                if (stock->get_string_id_value(h, _string_id_global__name, &name) &&
                     stock->get_string_id_value(h, k_display_group, &group)) {
                     if (name == k_look_inversion) rows->help_group = group;
                 }
@@ -147,7 +147,7 @@ public:
         rows->initialize(id);
         list->m_datasource_name = rows->get_name();
         add_datasource(rows);
-        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_title)) {
+        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_global__title)) {
             title->definition.value_identifier = id;
             title->definition.core.flags |= 0x40; // uppercase, like the localized retail titles
         }
@@ -156,7 +156,7 @@ public:
             for (auto *child = item->get_children(); child; child = child->get_next()) {
                 if (child->get_type() != _gui_text) continue;
                 auto *text = (c_gui_text_widget *)child;
-                if (text->definition.value_identifier == _string_id_name || text->definition.value_identifier == k_value)
+                if (text->definition.value_identifier == _string_id_global__name || text->definition.value_identifier == k_value)
                     text->definition.core.flags = (text->definition.core.flags & ~0x100) | 0x80;
             }
         }
@@ -259,12 +259,12 @@ public:
     {
         if (index < 0 || index >= m_slot_count) return false;
         if (browser->state <= 0 || (unsigned)index >= browser->page.count) {
-            out->set(column == _start_menu_string_filename || column == _start_menu_string_name ?
+            out->set(column == _string_id_gui__filename || column == _string_id_global__name ?
                      m_slots[index].file.metadata.display_name : L"");
             return true;
         }
         // The details panel uses the second metadata line for every file type.
-        if (column == _file_share_item_string_date || column == _string_id_metadata_line_2) {
+        if (column == _string_id_gui__date || column == _string_id_gui__metadata_line_2) {
             const char *date = browser->page.files[index].date;
             blam_text(*date ? date : "-", out->m_string, 1024);
             return true;
@@ -274,7 +274,7 @@ public:
 
     bool get_integer_value(long index, long column, long *value) override
     {
-        if (column == _start_menu_string_bnet_pro_important) {
+        if (column == _string_id_gui__bnet_pro_important) {
             *value = 0;
             return true;
         }
@@ -293,14 +293,14 @@ public:
     void reload_assets() override
     {
         // Favourites has fixed category headings. Blam pages are in API order.
-        m_definition.widget_identifier = _start_menu_string_start_menu_hq_service_record_file_share;
+        m_definition.widget_identifier = _string_id_gui__start_menu_hq_service_record_file_share;
         c_gui_screen_widget::reload_assets();
         m_name = BLAM_FILES;
     }
 
     bool get_string_by_string_id(long key, c_static_wchar_string<1024> *out) override
     {
-        if (key == _start_menu_string_download) {
+        if (key == _string_id_gui__download) {
             out->set(L"Select a file for download options. Change pages with the arrow tiles or X / Y.");
             return true;
         }
@@ -325,7 +325,7 @@ public:
         auto *slots = new(0, 0, _ui_allocation_marker_dummy) c_blam_slots(
             &m_enumerator, get_any_responding_controller(), browser);
         if (!slots) return;
-        if (slots->initialize(_start_menu_string_slots)) {
+        if (slots->initialize(_string_id_gui__slots)) {
             slots->update();
             add_datasource(slots);
         } else {
@@ -472,14 +472,14 @@ public:
         c_start_menu_pane_screen_widget::update(time);
         update_slots();
         update_info_pane();
-        const long hidden[] = {_start_menu_string_need_live_account, _start_menu_string_need_hdd,
-            _start_menu_string_need_hdd_and_live_account, _start_menu_string_failed, _start_menu_string_in_progress,
-            _start_menu_string_owner, _start_menu_string_not_owner};
+        const long hidden[] = {_string_id_gui__need_live_account, _string_id_gui__need_hdd,
+            _string_id_gui__need_hdd_and_live_account, _string_id_gui__failed, _string_id_gui__in_progress,
+            _string_id_gui__owner, _string_id_gui__not_owner};
         for (long group : hidden) set_child_visible(_gui_group, group, false);
         // Storage quota belongs to a player's File Share, not the archive.
-        set_child_visible(_gui_bitmap, _start_menu_string_progress, false);
-        set_child_visible(_gui_bitmap, _start_menu_string_progress_border, false);
-        set_child_visible(_gui_text, _start_menu_string_quota_remaining, false);
+        set_child_visible(_gui_bitmap, _string_id_gui__progress, false);
+        set_child_visible(_gui_bitmap, _string_id_gui__progress_border, false);
+        set_child_visible(_gui_text, _string_id_gui__quota_remaining, false);
         auto *list = get_child_list_widget(k_items);
         // Page controls occupy ordinary selectable slots, but have no file icon.
         if (list) {
@@ -487,10 +487,10 @@ public:
                  item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
                 if (index < 0 || (browser->state > 0 && (unsigned)index < browser->page.count)) continue;
-                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_type, false);
-                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_game_variant, false);
-                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_map, false);
-                auto *label = (c_gui_text_widget *)item->get_child_widget(_gui_text, _start_menu_string_item);
+                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_gui__type, false);
+                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_global__game_variant, false);
+                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_global__map, false);
+                auto *label = (c_gui_text_widget *)item->get_child_widget(_gui_text, _string_id_gui__item);
                 if (label && index < m_slots_used) {
                     label->set_visible(true);
                     label->set_text(index == next ? L">>" : index == previous ? L"<<" :
@@ -498,12 +498,12 @@ public:
                 }
             }
         }
-        auto *info = get_child_widget(_gui_group, _start_menu_string_file_info_block);
+        auto *info = get_child_widget(_gui_group, _string_id_gui__file_info_block);
         const bool file_selected = list && browser->state > 0 &&
             (unsigned)list->get_focused_element_handle() < browser->page.count;
         if (info) info->set_visible(file_selected);
         if (info) {
-            auto *preview = (c_gui_custom_bitmap_widget *)info->get_child_widget(_gui_bitmap, _start_menu_string_map);
+            auto *preview = (c_gui_custom_bitmap_widget *)info->get_child_widget(_gui_bitmap, _string_id_global__map);
             if (preview && file_selected && list->get_data())
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(preview, list->get_data(),
                     list->get_focused_element_handle(), 1);
@@ -514,11 +514,11 @@ public:
             for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item;
                  item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
-                show_thumb((c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap, _start_menu_string_map),
+                show_thumb((c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap, _string_id_global__map),
                     index >= 0 && browser->state > 0 && (unsigned)index < browser->page.count ? &browser->page.files[index] : nullptr);
             }
         }
-        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_title)) {
+        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_global__title)) {
             char text[160];
             const char *label = browser->search[0] ? "Search Results" : categories[browser->category];
             if (browser->state > 0 && browser->page.count) {

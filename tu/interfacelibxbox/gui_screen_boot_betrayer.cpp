@@ -105,7 +105,7 @@ void c_gui_screen_boot_betrayer::dispose()
 bool c_gui_screen_boot_betrayer::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    if (dialog_result_message->get_dialog_name() == _string_id_confirm_boot_betrayer) {
+    if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__confirm_boot_betrayer) {
         if (dialog_result_message->get_dialog_result() == 0) {
             boot_player();
             transition_out_with_transition_type(0, _screen_transition_type_normal);
@@ -114,7 +114,7 @@ bool c_gui_screen_boot_betrayer::handle_dialog_result(const c_dialog_result_mess
     }
     if ((unsigned char)handled == 0) {
         handled = false;
-        if (dialog_result_message->get_dialog_name() == _string_id_need_to_select_storage_device_to_save) {
+        if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
             if (dialog_result_message->get_dialog_result() == 0)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             handled = true;
@@ -151,7 +151,7 @@ bool c_gui_screen_boot_betrayer::handle_controller_input_message(const c_control
         if (memory) {
             long value = m_name;
             e_controller_index controller = message->get_controller();
-            c_load_dialog_screen_message *dialog = new(memory) c_load_dialog_screen_message(controller, get_render_window(), _string_id_top_most, _string_id_confirm_boot_betrayer, value);
+            c_load_dialog_screen_message *dialog = new(memory) c_load_dialog_screen_message(controller, get_render_window(), _string_id_gui__top_most, _string_id_gui_dialog__confirm_boot_betrayer, value);
             if (dialog) {
                 dialog->set_parent_screen_index(m_screen_index);
                 ::user_interface_messaging_post(dialog);

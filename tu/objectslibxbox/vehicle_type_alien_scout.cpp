@@ -234,20 +234,20 @@ bool c_vehicle_type_alien_scout::compute_function_value(long vehicle_index, long
   s_vehicle_alien_scout_definition *scout = (s_vehicle_alien_scout_definition *)definition->alien_scout.address;
   bool result = true;
   switch (function) {
-  case _string_id_anti_gravity_strength:
+  case _string_id_global__anti_gravity_strength:
     if (definition->model.index != -1)
       *magnitude = object->vehicle.mean_antigrav_fraction;
     break;
-  case _string_id_wingtip_contrail:
+  case _string_id_global__wingtip_contrail:
     *magnitude = unit_compute_boost_fraction(vehicle_index) * m_throttle.k;
     break;
-  case _string_id_hover:
+  case _string_id_global__hover:
     *magnitude = m_hover;
     break;
-  case _string_id_engine_power:
+  case _string_id_global__engine_power:
     *magnitude = m_throttle.j;
     break;
-  case _string_id_anti_gravity_engine_position: {
+  case _string_id_global__anti_gravity_engine_position: {
     float limit = scout->engine_function_definition.maximum_function_speed;
     float base = scout->engine_function_definition.minimum_function_speed;
     if (limit - base > k_real_one_thousandth_storage) {
@@ -261,7 +261,7 @@ bool c_vehicle_type_alien_scout::compute_function_value(long vehicle_index, long
     }
     break;
   }
-  case _string_id_gear_position:
+  case _string_id_global__gear_position:
     *magnitude = m_gear_position;
     break;
   default:

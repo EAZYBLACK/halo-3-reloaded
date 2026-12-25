@@ -41,37 +41,6 @@ public:
     long m_layered_position;
 };
 
-// String ids of the columns, lists and dialogs the game-options screen answers
-// (mainmenu string table: value, name, description, game_options, spinner, elipsis,
-// variant_save_options_dirty, variant_save_options_nonwriteable,
-// pregame_selection_item_options, confirm_saved_game_delete,
-// file_share_confirm_delete_from_share, save_game_settings_name,
-// save_game_settings_description, game_variant_save_progress_title,
-// game_variant_save_progress_message, button_key_game_options_party_leader,
-// button_key_game_options_non_party_leader,
-// campaign_changing_setting_will_delete_saved_game).
-enum e_game_options_string_id
-{
-    _game_options_string_value = 0x10a,
-    _game_options_string_name = 0x29c,
-    _game_options_string_description = 0x29e,
-    _game_options_string_game_options = 0x10384,
-    _game_options_string_spinner = 0x10006,
-    _game_options_string_elipsis = 0x10385,
-    _game_options_string_variant_save_options = 0x30023,
-    _game_options_string_variant_save_options_dirty = 0x30024,
-    _game_options_string_variant_save_options_nonwriteable = 0x30025,
-    _game_options_string_confirm_saved_game_overwrite = 0x30028,
-    _game_options_string_confirm_bad_name = 0x3002a,
-    _game_options_string_save_game_settings_name = 0x10388,
-    _game_options_string_save_game_settings_description = 0x10389,
-    _game_options_string_game_variant_save_progress_title = 0x100dd,
-    _game_options_string_game_variant_save_progress_message = 0x100de,
-    _game_options_string_button_key_game_options_party_leader = 0x10062,
-    _game_options_string_button_key_game_options_non_party_leader = 0x10063,
-    _game_options_string_need_to_select_storage_device_to_save = 0x3001e,
-};
-
 // Functions defined in tu/interfacelibxbox/gui_screen_game_options.cpp.
 
 class c_gui_screen_game_options;
@@ -94,6 +63,7 @@ class c_gui_widget;
 #include "interface/gui_pregame_setup_types.h"
 #include "multithreading/synchronized_value.h"
 #include "interface/c_player_profile.h"
+#include "tag_files/string_ids.h"
 
 class c_virtual_keyboard_task;
 

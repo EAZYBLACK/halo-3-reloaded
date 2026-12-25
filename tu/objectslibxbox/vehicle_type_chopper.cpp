@@ -116,7 +116,7 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
     const s_vehicle_chopper_definition *definition = vehicle_get_chopper_definition(vehicle->object.definition_index);
     bool result = true;
     switch (function_name) {
-    case _string_id_engine_power:
+    case _string_id_global__engine_power:
         *magnitude = vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         if (vehicle->unit.throttle_scale <= 0.0f) {
             *magnitude = 0.0f;
@@ -125,7 +125,7 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
             *force_active = true;
         }
         break;
-    case _string_id_speed_absolute: {
+    case _string_id_global__speed_absolute: {
         float maximum_ground_speed = vehicle_type_chopper_gear_ratio(
                                          &engine, &definition->engine, (short)(definition->engine.gears.count - 1)) *
             definition->engine.engine_max_angular_velocity;
@@ -133,22 +133,22 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
         *magnitude = vehicle_type_chopper_safe_divide(fabsf(ground_speed), fabsf(maximum_ground_speed));
         break;
     }
-    case _string_id_engine_rpm:
+    case _string_id_global__engine_rpm:
         *magnitude = vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         break;
-    case _string_id_engine_cruising:
+    case _string_id_global__engine_cruising:
         *magnitude = CHOPPER_PIN(1.0f - engine.cruising_to_loaded_transition, 0.0f, 1.0f) *
             vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         break;
-    case _string_id_jump:
+    case _string_id_global__jump:
         *magnitude = m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags & 2) != 0 || m_control_e_brake ? 1.0f : 0.0f;
         break;
-    case _string_id_front_left_tire_position: case _string_id_front_right_tire_position:
-    case _string_id_back_left_tire_position: case _string_id_back_right_tire_position:
+    case _string_id_global__front_left_tire_position: case _string_id_global__front_right_tire_position:
+    case _string_id_global__back_left_tire_position: case _string_id_global__back_right_tire_position:
         *magnitude = vehicle_type_chopper_safe_divide(wheel, definition->wheel_circumference);
         break;
-    case _string_id_front_left_tire_velocity: case _string_id_front_right_tire_velocity:
-    case _string_id_back_left_tire_velocity: case _string_id_back_right_tire_velocity:
+    case _string_id_global__front_left_tire_velocity: case _string_id_global__front_right_tire_velocity:
+    case _string_id_global__back_left_tire_velocity: case _string_id_global__back_right_tire_velocity:
         *magnitude = vehicle_type_chopper_safe_divide(fabsf(engine.engine_angular_velocity), fabsf(definition->engine.engine_max_angular_velocity));
         break;
     default:

@@ -86,7 +86,7 @@ public:
     __forceinline c_load_screenshots_file_share_previewer_screen_message(e_controller_index controller, e_window_index window,
         long layered_position, unsigned __int64 owner_xuid, unsigned __int64 share_xuid, long slot_index,
         const s_online_file_description *description, const char *server_identifier) :
-        c_load_screen_message(_string_id_screenshots_file_share_previewer, controller, window, layered_position)
+        c_load_screen_message(_string_id_gui__screenshots_file_share_previewer, controller, window, layered_position)
     {
         m_owner_xuid = owner_xuid;
         m_share_xuid = share_xuid;

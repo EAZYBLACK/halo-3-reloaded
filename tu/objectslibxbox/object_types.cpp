@@ -27,7 +27,7 @@ unsigned long g_object_types_with_deleted_object_handlers_mask = 0xFFFFFFFF;
 unsigned long g_object_types_with_deleted_player_handlers_mask = 0xFFFFFFFF;
 // @address 0x75d51c unit_vehicle_enter_animation_names
 // 660-663 are entering-state string ids with no string_ids.h names yet.
-long unit_vehicle_enter_animation_names[5] = { _string_id_enter, 660, 661, 662, 663 };
+long unit_vehicle_enter_animation_names[5] = { _string_id_global__enter, 660, 661, 662, 663 };
 }
 #if !defined(_XBOX) || defined(__clang__)
 #include "objects/objects.h"

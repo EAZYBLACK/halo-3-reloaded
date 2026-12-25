@@ -616,7 +616,7 @@ e_biped_relaxation_pose biped_relaxation_calculate_best_relaxation_pose(long obj
     object_marker marker;
     real_matrix4x3 matrix;
     real_matrix3x3 *m;
-    if (internal_object_get_markers_by_string_id(object_index, _string_id_body, &marker, 1, false) == 1)
+    if (internal_object_get_markers_by_string_id(object_index, _string_id_global__body, &marker, 1, false) == 1)
         m = (real_matrix3x3 *)&marker.matrix.forward;
     else {
         ::object_get_world_matrix(object_index, &matrix);
@@ -957,8 +957,8 @@ enum e_motor_program biped_dead_move(long biped_index, class c_motor_request *ne
     if (object->biped.stun_ticks == 1 && object->biped.physics.m_mode == 3 &&
         (bool)((definition->flags >> 10) & 1) && !(bool)((object->object.damage_flags >> 2) & 1)) {
         biped_enter_default_physics(biped_index);
-        motor_animation_set_mode_weapons_and_state(biped_index, _string_id_default, _string_id_current, _string_id_current,
-            _string_id_default, 0.0f, 2, 31, false);
+        motor_animation_set_mode_weapons_and_state(biped_index, _string_id_global__default, _string_id_global__current, _string_id_global__current,
+            _string_id_global__default, 0.0f, 2, 31, false);
         object_freeze_node_orientations(biped_index, false);
         if (object->biped.physics.m_mode == 2) {
             c_character_physics_mode_flying_datum *flying = object->biped.physics.get_mode_flying();
@@ -1199,8 +1199,8 @@ void biped_exit_relaxation(long biped_index, bool fixup_position)
     if (biped_dead_node_orientations_frozen(biped_index)) {
         object_freeze_node_orientations(biped_index, false);
         object_start_interpolation(biped_index, k_standard_interpolation_time);
-        motor_animation_set_mode_weapons_and_state(biped_index, _string_id_current, _string_id_current, _string_id_current,
-            _string_id_airborne_dead, 0.0f, 0x210, 31, false);
+        motor_animation_set_mode_weapons_and_state(biped_index, _string_id_global__current, _string_id_global__current, _string_id_global__current,
+            _string_id_global__airborne_dead, 0.0f, 0x210, 31, false);
     }
     holder->set_relaxation_state(_biped_relaxation_state_none);
     unsigned long *holder_flags_a = &holder->flags;
@@ -1591,13 +1591,13 @@ bool biped_dead_update(long object_index, s_animation_control_data *animation_co
         requested.transition_flags.clear();
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, settings);
-        if (settings->goal.state == _string_id_landing_dead)
+        if (settings->goal.state == _string_id_global__landing_dead)
             settings->state.m_playback_flags.set(_animation_playback_loop_bit, false);
         c_animation_manager *channel = (c_animation_manager *)object_header_block_get(biped, &biped->object.animation);
         bool valid = channel->m_state_channel.m_initialized != 0 &&
             channel->m_state_channel.m_graph_index != NONE &&
             (unsigned short)channel->m_state_channel.m_animation_id.m_index < 0x8000;
-        if (!valid || settings->goal.state != _string_id_landing_dead || (bool)(((unsigned long)requested.goal_flags >> 3) & 1))
+        if (!valid || settings->goal.state != _string_id_global__landing_dead || (bool)(((unsigned long)requested.goal_flags >> 3) & 1))
             result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default,
                 _action_none, settings, 1, control.state_is_urgent)) | result;
         return result;
@@ -1610,14 +1610,14 @@ bool biped_dead_resurrect_finished(long biped_index, c_motor_task *)
     bool result = true;
     long mode;
     long state;
-    if (motor_animation_get_mode_and_state(biped_index, &mode, &state) && state != _string_id_resurrect_front
-        && state != _string_id_resurrect_back)
+    if (motor_animation_get_mode_and_state(biped_index, &mode, &state) && state != _string_id_global__resurrect_front
+        && state != _string_id_global__resurrect_back)
     {
         if (ai_handle_resurrection(biped_index))
             result = true;
         else
-            result = !motor_animation_set_mode_weapons_and_state(biped_index, _string_id_current, _string_id_current,
-                _string_id_current, _string_id_resurrect_front, 0.1f, 0, 29, false);
+            result = !motor_animation_set_mode_weapons_and_state(biped_index, _string_id_global__current, _string_id_global__current,
+                _string_id_global__current, _string_id_global__resurrect_front, 0.1f, 0, 29, false);
     }
     return result;
 }
@@ -1684,22 +1684,22 @@ e_motor_result biped_dead_resurrect_submit(long biped_index, const c_motor_reque
         switch (request->m_resurrect.resurrection_type)
         {
         case 4:
-            marker_name = _string_id_infection_back;
-            state = _string_id_thrash_back;
+            marker_name = _string_id_global__infection_back;
+            state = _string_id_global__thrash_back;
             break;
         case 3:
-            marker_name = _string_id_infection_front;
-            state = _string_id_thrash_front;
+            marker_name = _string_id_global__infection_front;
+            state = _string_id_global__thrash_front;
             break;
         case 2:
-            state = _string_id_resurrect_back;
+            state = _string_id_global__resurrect_back;
             resurrect_ai = true;
-            marker_name = _string_id_body;
+            marker_name = _string_id_global__body;
             break;
         case 1:
-            state = _string_id_resurrect_front;
+            state = _string_id_global__resurrect_front;
             resurrect_ai = true;
-            marker_name = _string_id_body;
+            marker_name = _string_id_global__body;
             break;
         }
 
@@ -1709,9 +1709,9 @@ e_motor_result biped_dead_resurrect_submit(long biped_index, const c_motor_reque
         if (state != -1)
         {
             if (biped_dead_resurrect_is_unarmed(biped_index))
-                unit_animation_set_weapon(biped_index, _string_id_unarmed, 0, true);
+                unit_animation_set_weapon(biped_index, _string_id_global__unarmed, 0, true);
             c_motor_task *task = motor_task_set_mode_and_state(biped_index, _motor_task_resurrect,
-                request->m_action, _string_id_combat, state, k_biped_relaxation_key_scale, 15, 0, 31,
+                request->m_action, _string_id_global__combat, state, k_biped_relaxation_key_scale, 15, 0, 31,
                 request->force());
             if (task)
             {

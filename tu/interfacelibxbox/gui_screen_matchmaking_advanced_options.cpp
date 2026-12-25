@@ -21,7 +21,6 @@
 #include "interface/gui_data.h"
 #include "interface/gui_widget.h"
 #include "interface/gui_screens/pregame_lobby/advanced_screen/gui_screen_matchmaking_advanced_options.h"
-#include "interface/gui_screens/pregame_lobby/advanced_screen/matchmaking_advanced_options_string_ids.h"
 #include "game/player_types.h"
 #include "interface/game_tag_parser.h"
 #include "interface/user_interface_error_manager.h"
@@ -89,10 +88,10 @@ static bool parse_xml_search_preference(void *context, wchar_t *buffer, long buf
     long string_id;
     switch (user_interface_matchmaking_squad_get_search_preference())
     {
-    case 0: string_id = _matchmaking_advanced_options_string_search_preference_none; break;
-    case 1: string_id = _matchmaking_advanced_options_string_search_preference_skill; break;
-    case 2: string_id = _matchmaking_advanced_options_string_search_preference_connection; break;
-    case 3: string_id = _matchmaking_advanced_options_string_search_preference_language; break;
+    case 0: string_id = _string_id_gui__search_preference_none; break;
+    case 1: string_id = _string_id_gui__search_preference_skill; break;
+    case 2: string_id = _string_id_gui__search_preference_connection; break;
+    case 3: string_id = _string_id_gui__search_preference_language; break;
     // match: 0x4e3978: hint omits the switch range check (cmplwi r3,3 + bgt) and the string_id stack spill (frame stays 0x880)
     default: __assume(0);
     }
@@ -117,10 +116,10 @@ bool parse_xml_search_preference_description(void *context, wchar_t *buffer, lon
     long string_id;
     switch (user_interface_matchmaking_squad_get_search_preference())
     {
-    case 0: string_id = _matchmaking_advanced_options_string_search_preference_none_description; break;
-    case 1: string_id = _matchmaking_advanced_options_string_search_preference_skill_description; break;
-    case 2: string_id = _matchmaking_advanced_options_string_search_preference_connection_description; break;
-    case 3: string_id = _matchmaking_advanced_options_string_search_preference_language_description; break;
+    case 0: string_id = _string_id_gui__search_preference_none_description; break;
+    case 1: string_id = _string_id_gui__search_preference_skill_description; break;
+    case 2: string_id = _string_id_gui__search_preference_connection_description; break;
+    case 3: string_id = _string_id_gui__search_preference_language_description; break;
     // match: 0x4e3a40: hint omits the switch range check (cmplwi r3,3 + bgt) and the string_id stack spill (frame stays 0x880)
     default: __assume(0);
     }
@@ -140,13 +139,13 @@ bool parse_xml_search_preference_description(void *context, wchar_t *buffer, lon
 void c_gui_screen_matchmaking_advanced_options::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _matchmaking_advanced_options_string_search_preference);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__search_preference);
     c_gui_data *data = list != 0 ? list->get_data() : 0;
     update_choices();
     if (list != 0 && data != 0) {
         for (long element_handle = data->get_first_element_handle(); element_handle != NONE; element_handle = data->get_next_element_handle(element_handle)) {
             long search_preference;
-            if (data->get_integer_value(element_handle, _string_id_value, &search_preference)) {
+            if (data->get_integer_value(element_handle, _string_id_global__value, &search_preference)) {
                 if (::user_interface_matchmaking_squad_get_search_preference() == search_preference)
                     transfer_focus_to_list(list, element_handle, 0, 0);
             }
@@ -164,17 +163,17 @@ void c_gui_screen_matchmaking_advanced_options::dispose()
 void c_gui_screen_matchmaking_advanced_options::update(unsigned long current_milliseconds)
 {
     bool enabled = ::network_life_cycle_squad_local_peer_is_leader();
-    c_gui_widget *widget = get_child_widget(_gui_list, _matchmaking_advanced_options_string_search_preference);
+    c_gui_widget *widget = get_child_widget(_gui_list, _string_id_gui__search_preference);
     if (widget)
         widget->set_enabled(enabled);
     update_choices();
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _matchmaking_advanced_options_string_search_preference);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__search_preference);
     c_gui_data *data = list ? list->get_data() : 0;
     long description = NONE;
-    if (list && data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_description, &description))
-        set_text_widget_string_id(_string_id_description, description);
+    if (list && data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_global__description, &description))
+        set_text_widget_string_id(_string_id_global__description, description);
     else
-        set_text_widget_string_id(_string_id_description, _string_id_search_preference_value_description);
+        set_text_widget_string_id(_string_id_global__description, _string_id_gui__search_preference_value_description);
     update_histogram();
     ::user_interface_matchmaking_update_hopper_statistics_for_screen(&m_hopper_stats_downloader, &m_current_hopper_id, &m_statistics_current_statistics);
     c_gui_screen_widget::update(current_milliseconds);
@@ -191,7 +190,7 @@ void c_gui_screen_matchmaking_advanced_options::update_choices()
         entry = m_datasource;
         do
         {
-            if ((*entry)->get_name() == _matchmaking_advanced_options_string_search_preference)
+            if ((*entry)->get_name() == _string_id_gui__search_preference)
             {
                 c_gui_data *data = m_datasource[index];
                 if (!data)
@@ -200,7 +199,7 @@ void c_gui_screen_matchmaking_advanced_options::update_choices()
                 data->clear_disabled_elements();
                 if (::user_interface_matchmaking_get_hopper_information(hopper, &buf) && buf.is_ranked)
                     return;
-                data->set_disabled_element(_string_id_name, _matchmaking_advanced_options_string_search_preference_skill);
+                data->set_disabled_element(_string_id_global__name, _string_id_gui__search_preference_skill);
                 return;
             }
             index = index + 1;
@@ -216,18 +215,18 @@ bool c_gui_screen_matchmaking_advanced_options::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool result = false;
-    if (list_name == _matchmaking_advanced_options_string_search_preference) {
+    if (list_name == _string_id_gui__search_preference) {
         if ((unsigned char)::network_life_cycle_squad_local_peer_is_leader() != 0) {
-            if (this->get_child_widget(_gui_list, _matchmaking_advanced_options_string_search_preference) != 0) {
+            if (this->get_child_widget(_gui_list, _string_id_gui__search_preference) != 0) {
                 long selection = -1;
-                if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_value, &selection)) {
+                if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_global__value, &selection)) {
                     if ((unsigned int)selection <= 3)
                         user_interface_matchmaking_squad_set_search_preference(selection);
                 }
                 transition_out_with_transition_type(0, _screen_transition_type_normal);
             }
         } else {
-            g_gui_error_manager.post_error_with_custom_message(_string_id_party_leader_only, 0, 0, message->get_controller(), false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__party_leader_only, 0, 0, message->get_controller(), false, true);
         }
         result = true;
     }
@@ -244,7 +243,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
 {
     unsigned short hopper = network_squad_session_get_hopper();
     c_gui_custom_bitmap_widget *histogram = (c_gui_custom_bitmap_widget *)this->get_child_widget(
-        _gui_bitmap, _matchmaking_advanced_options_string_statistics);
+        _gui_bitmap, _string_id_gui__statistics);
     if (!histogram)
         return;
     if (m_current_hopper_id != 0xffff && m_current_hopper_id != hopper)
@@ -284,14 +283,14 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         {
             m_histogram_download_completed = false;
         }
-        set_child_visible(_gui_group, _string_id_in_progress, m_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
+        set_child_visible(_gui_group, _string_id_gui__in_progress, m_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
         long status = m_downloader.get_download_status();
-        set_child_visible(_gui_bitmap, _string_id_failed, status == 3 || status == 4);
+        set_child_visible(_gui_bitmap, _string_id_gui__failed, status == 3 || status == 4);
     }
     else
     {
-        set_child_visible(_gui_group, _string_id_in_progress, false);
-        set_child_visible(_gui_bitmap, _string_id_failed, false);
+        set_child_visible(_gui_group, _string_id_gui__in_progress, false);
+        set_child_visible(_gui_bitmap, _string_id_gui__failed, false);
     }
 }
 
@@ -318,7 +317,7 @@ static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long buf
 // @address 0x4e37c0 ?create_bitmap_widget@c_gui_screen_matchmaking_advanced_options@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_screen_matchmaking_advanced_options::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _matchmaking_advanced_options_string_statistics)
+    if (definition->widget_identifier == _string_id_gui__statistics)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0)

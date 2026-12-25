@@ -2316,12 +2316,12 @@ extern "C" void main_modify_zone_activation_private(void)
 // @address 0x222310 ?is_rank_or_milestone_dialog_showing@c_spartan_program_handler@@AAA_NXZ
 bool c_spartan_program_handler::is_rank_or_milestone_dialog_showing()
 {
-    c_gui_screen_widget *rank_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_rank_dialog);
-    c_gui_screen_widget *milestone_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_milestone_dialog);
+    c_gui_screen_widget *rank_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__spartan_rank_dialog);
+    c_gui_screen_widget *milestone_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__spartan_milestone_dialog);
     bool result;
     if ((rank_dialog == 0 || rank_dialog->transitioning_out()) && (milestone_dialog == 0 || milestone_dialog->transitioning_out()) &&
-        c_window_manager::is_screen_queued_to_be_loaded(_string_id_spartan_rank_dialog, _console_window) == 0 &&
-        c_window_manager::is_screen_queued_to_be_loaded(_string_id_spartan_milestone_dialog, _console_window) == 0)
+        c_window_manager::is_screen_queued_to_be_loaded(_string_id_gui__spartan_rank_dialog, _console_window) == 0 &&
+        c_window_manager::is_screen_queued_to_be_loaded(_string_id_gui__spartan_milestone_dialog, _console_window) == 0)
         result = false;
     else
         result = true;
@@ -2342,14 +2342,14 @@ void c_spartan_program_handler::update()
         show = false;
     if (node) {
         switch (node->get_name()) {
-        case _string_id_spartan_milestone_dialog:
-        case _string_id_spartan_rank_dialog:
-        case _string_id_gui_alert_toast:
-        case _string_id_gui_alert_ingame_full:
-        case _string_id_gui_alert_ingame_split:
-        case _string_id_gui_dialog_two_items:
-        case _string_id_gui_dialog_four_items:
-        case _string_id_in_progress:
+        case _string_id_gui__spartan_milestone_dialog:
+        case _string_id_gui__spartan_rank_dialog:
+        case _string_id_gui__gui_alert_toast:
+        case _string_id_gui__gui_alert_ingame_full:
+        case _string_id_gui__gui_alert_ingame_split:
+        case _string_id_gui__gui_dialog_two_items:
+        case _string_id_gui__gui_dialog_four_items:
+        case _string_id_gui__in_progress:
             show = false;
             break;
         }

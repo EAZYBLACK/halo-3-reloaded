@@ -1276,9 +1276,9 @@ void simulation_campaign_state_apply_pose(unit_datum *unit)
     if (!remote.valid || remote.pose.entity != entity || network_time_get() - remote.received > 1100) // a far unit's pose comes about once a second
         return;
     switch (remote.pose.mode) {
-    case _string_id_combat: case _string_id_patrol: case _string_id_asleep:
-    case _string_id_armored: case _string_id_protected: case _string_id_berserk:
-    case _string_id_flee: case _string_id_flaming: case _string_id_stunned:
+    case _string_id_global__combat: case _string_id_global__patrol: case _string_id_global__asleep:
+    case _string_id_global__armored: case _string_id_global__protected: case _string_id_global__berserk:
+    case _string_id_global__flee: case _string_id_global__flaming: case _string_id_global__stunned:
         unit->unit.desired_animation_seat = remote.pose.mode;
         break;
     }

@@ -324,7 +324,7 @@ static e_motor_result animation_task_submit(long biped_index, const c_motor_requ
         if (special)
         {
             if (!motor_request->m_animation.disallow_default_mode)
-                state = _string_id_combat;
+                state = _string_id_global__combat;
         }
         else
         {
@@ -504,7 +504,7 @@ bool hoist_task_update(long biped_index, c_motor_task *task)
 // @address 0x3999f0 ?biped_ground_get_desired_mode@@YAJJ@Z
 long biped_ground_get_desired_mode(long biped_index)
 {
-    long mode = _string_id_current;
+    long mode = _string_id_global__current;
     bool crouch = false;
     bool valid = false;
 
@@ -512,28 +512,28 @@ long biped_ground_get_desired_mode(long biped_index)
     long desired_mode = unit->unit.desired_animation_seat;
     switch (desired_mode)
     {
-    case _string_id_patrol:
-    case _string_id_combat:
-    case _string_id_armored:
-    case _string_id_protected:
+    case _string_id_global__patrol:
+    case _string_id_global__combat:
+    case _string_id_global__armored:
+    case _string_id_global__protected:
         if ((unsigned char)((unsigned int)unit->unit.unit_flags >> 22) & 1)
             crouch = true;
-    case _string_id_berserk:
-    case _string_id_flaming:
-    case _string_id_asleep:
-    case _string_id_flee:
-    case _string_id_stunned:
+    case _string_id_global__berserk:
+    case _string_id_global__flaming:
+    case _string_id_global__asleep:
+    case _string_id_global__flee:
+    case _string_id_global__stunned:
         valid = true;
         break;
 
     default:
-        mode = _string_id_combat;
+        mode = _string_id_global__combat;
         break;
     }
 
     if (crouch)
     {
-        mode = _string_id_crouch;
+        mode = _string_id_global__crouch;
     }
     else
     {
@@ -541,7 +541,7 @@ long biped_ground_get_desired_mode(long biped_index)
             mode = unit->unit.desired_animation_seat;
     }
 
-    if (mode != _string_id_combat)
+    if (mode != _string_id_global__combat)
     {
         bool done = false;
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
@@ -554,9 +554,9 @@ long biped_ground_get_desired_mode(long biped_index)
             {
                 done = true;
             }
-            else if (!valid || (mode = unit->unit.desired_animation_seat) == _string_id_combat)
+            else if (!valid || (mode = unit->unit.desired_animation_seat) == _string_id_global__combat)
             {
-                mode = _string_id_combat;
+                mode = _string_id_global__combat;
                 done = true;
             }
         }
@@ -564,7 +564,7 @@ long biped_ground_get_desired_mode(long biped_index)
         if (!done)
         {
             if (!motor_animation_test_mode(biped_index, mode, weapon_class, weapon_type))
-                return _string_id_combat;
+                return _string_id_global__combat;
         }
     }
 
@@ -577,11 +577,11 @@ char get_biped_state_index_from_string(c_animation_manager *animation_manager, l
     char result = 2;
     switch (state_name)
     {
-    case _string_id_idle: case _string_id_turn_left: case _string_id_turn_right:
+    case _string_id_global__idle: case _string_id_global__turn_left: case _string_id_global__turn_right:
         result = 0;
         break;
-    case _string_id_move_front: case _string_id_move_back: case _string_id_move_left: case _string_id_move_right:
-    case _string_id_airborne: case _string_id_airborne_dead: case _string_id_airborne_arc:
+    case _string_id_global__move_front: case _string_id_global__move_back: case _string_id_global__move_left: case _string_id_global__move_right:
+    case _string_id_global__airborne: case _string_id_global__airborne_dead: case _string_id_global__airborne_arc:
         result = 1;
         break;
     }
@@ -637,9 +637,9 @@ static void biped_update_choose_seat_and_state_from_physics_animation_state(
     long desired_mode = biped_ground_get_desired_mode(biped_index);
     *seat_desired = desired_mode;
     if (!motor_animation_test_mode(biped_index, desired_mode))
-        *seat_desired = _string_id_combat;
+        *seat_desired = _string_id_global__combat;
 
-    if (*state_desired == _string_id_idle)
+    if (*state_desired == _string_id_global__idle)
     {
         switch (animation_state)
         {
@@ -653,17 +653,17 @@ static void biped_update_choose_seat_and_state_from_physics_animation_state(
         case 8: *state_desired = 63; break;
         case 9: *state_desired = 64; break;
         case s_character_physics_update_output_datum::_state_climb_up:
-            *state_desired = _string_id_climb_up;
+            *state_desired = _string_id_global__climb_up;
             break;
         case s_character_physics_update_output_datum::_state_climb_down:
-            *state_desired = _string_id_climb_down;
+            *state_desired = _string_id_global__climb_down;
             break;
         }
 
         if (animation_state != 0)
             *state_is_urgent = physics_state_urgent;
 
-        if (*state_desired == _string_id_idle && !*state_is_urgent)
+        if (*state_desired == _string_id_global__idle && !*state_is_urgent)
         {
             c_animation_channel *channel = (c_animation_channel *)motor_animation_resource_get_channel(biped_index, _motor_resource_state);
             if ((channel->m_state_flags.get_unsafe() & 2) == 0 && channel->m_impulse_name >= 15 && channel->m_impulse_name <= 16)
@@ -698,7 +698,7 @@ bool biped_ground_update_moving(long biped_index, s_animation_control_data *anim
         if (enabled)
         {
             long animation_state = animation_control_data->state_desired;
-            if (animation_control_data->state_desired == _string_id_idle && state->state == 1)
+            if (animation_control_data->state_desired == _string_id_global__idle && state->state == 1)
             {
                 if (state->last_desired_biped_state)
                     state->idle_enter_ticks = 0;
@@ -956,9 +956,9 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
         {
             bool climbing = false;
             bool melee = false;
-            if (animation_manager->m_goal_settings.mode == _string_id_asleep)
+            if (animation_manager->m_goal_settings.mode == _string_id_global__asleep)
                 climbing = true;
-            else if (animation_manager->m_goal_settings.mode == _string_id_flaming)
+            else if (animation_manager->m_goal_settings.mode == _string_id_global__flaming)
                 melee = true;
             if (!climbing)
             {
@@ -980,9 +980,9 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                 bool turning_left = facing_cross > 0.0f;
                 if (facing_dot < -0.9f)
                 {
-                    if (animation_manager->m_goal_settings.state == _string_id_turn_right)
+                    if (animation_manager->m_goal_settings.state == _string_id_global__turn_right)
                         turning_left = true;
-                    else if (animation_manager->m_goal_settings.state == _string_id_turn_left)
+                    else if (animation_manager->m_goal_settings.state == _string_id_global__turn_left)
                         turning_left = false;
                 }
                 if ((signed char)state->state == 1 || biped_ground_test_physics_flag(definition->flags, 0))
@@ -1264,12 +1264,12 @@ void biped_landing_animation(long biped_index, s_animation_control_data *animati
     if ((unsigned short)motor_state->landing != 0xffff)
     {
         if (((c_animation_manager *)((char *)biped + biped->object.animation.offset))->m_goal_settings.state == 77
-            || ((c_animation_manager *)((char *)biped + biped->object.animation.offset))->m_goal_settings.state == _string_id_leap_land)
+            || ((c_animation_manager *)((char *)biped + biped->object.animation.offset))->m_goal_settings.state == _string_id_global__leap_land)
         {
             biped_datum *unit = biped_ground_unit_get(biped_index);
             if (((c_animation_manager *)((char *)unit + unit->object.animation.offset))->find_goal(226, 226, 226, 712, 0))
             {
-                animation_control_data->state_desired = _string_id_leap_land;
+                animation_control_data->state_desired = _string_id_global__leap_land;
                 return;
             }
         }
@@ -1307,8 +1307,8 @@ void biped_landing_animation(long biped_index, s_animation_control_data *animati
                 motor_state->landing_velocity *= k_biped_ground_landing_absorbtion;
                 biped->biped.landing_recovery_offset = (k_biped_ground_maximum_throttle - recovery) * motor_state->landing_offset * -0.75f;
             }
-            if (previous_state == _string_id_move_front || previous_state == _string_id_move_back
-                || previous_state == _string_id_move_left || previous_state == _string_id_move_right)
+            if (previous_state == _string_id_global__move_front || previous_state == _string_id_global__move_back
+                || previous_state == _string_id_global__move_left || previous_state == _string_id_global__move_right)
                 animation_control_data->state_desired = previous_state;
         }
     }
@@ -1346,7 +1346,7 @@ void biped_try_to_make_footsteps(long biped_index)
     if (!loud)
     {
         c_animation_manager *manager = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-        if (manager->m_goal_settings.state == _string_id_turn_left || manager->m_goal_settings.state == _string_id_turn_right)
+        if (manager->m_goal_settings.state == _string_id_global__turn_left || manager->m_goal_settings.state == _string_id_global__turn_right)
         {
             if (((c_animation_manager *)manager)->get_authored_state_time() == 0.0f)
                 animate = true;

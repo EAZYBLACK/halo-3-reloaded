@@ -12,7 +12,7 @@ public:
         m_appearance_camera_zoom = 0.0f;
         m_appearance_camera_yaw = 0.0f;
         m_old_display_brightness = NONE;
-        m_automatic_button_key = _string_id_a_confirm_b_cancel;
+        m_automatic_button_key = _string_id_gui__a_confirm_b_cancel;
     }
 
     virtual void update(unsigned long current_milliseconds);

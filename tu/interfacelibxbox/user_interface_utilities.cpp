@@ -72,7 +72,6 @@
 #include "interface/user_interface_text.h"
 #include "interface/user_interface_text_parser.h"
 #include "interface/user_interface_utilities.h"
-#include "interface/user_interface_utilities_string_ids.h"
 #include "tag_files/string_ids.h"
 #include "objects/model_customization.h"
 #include "sound/sound_definitions.h"
@@ -261,9 +260,9 @@ bool user_interface_get_player_rank_string(e_experience_rank experience_rank, e_
 {
     bool result = false;
     long element_handle = user_interface_get_player_rank_element_handle(experience_rank, experience_grade);
-    c_gui_data *datasource = interface_get_global_datasource(_user_interface_utilities_string_player_rank);
+    c_gui_data *datasource = interface_get_global_datasource(_string_id_gui__player_rank);
     long string_id = -1;
-    if (datasource && element_handle != -1 && datasource->get_string_id_value(element_handle, _string_id_name, &string_id))
+    if (datasource && element_handle != -1 && datasource->get_string_id_value(element_handle, _string_id_global__name, &string_id))
         result = user_interface_global_string_get(string_id, (unsigned short *)text);
     return result;
 }
@@ -273,10 +272,10 @@ bool user_interface_get_player_grade_string(e_experience_rank experience_rank, e
 {
     bool result = false;
     long element_handle = user_interface_get_player_rank_element_handle(experience_rank, experience_grade);
-    c_gui_data *datasource = interface_get_global_datasource(_user_interface_utilities_string_player_rank);
+    c_gui_data *datasource = interface_get_global_datasource(_string_id_gui__player_rank);
     long string_id = -1;
     if (datasource && element_handle != -1 && datasource->get_string_id_value(element_handle,
-        use_short_string ? _user_interface_utilities_string_player_grade_short : _user_interface_utilities_string_player_grade, &string_id))
+        use_short_string ? _string_id_gui__player_grade_short : _string_id_gui__player_grade, &string_id))
     {
         result = user_interface_global_string_get(string_id, (unsigned short *)text);
     }
@@ -300,7 +299,7 @@ bool user_interface_get_player_rank_and_grade_string(
         if (user_interface_get_player_grade_string(experience_rank, experience_grade, true, false, &grade_string))
         {
             c_static_wchar_string<1024> format_string;
-            if (user_interface_utilities_global_string_get(_user_interface_utilities_string_player_rank_and_grade, &format_string))
+            if (user_interface_utilities_global_string_get(_string_id_gui__player_rank_and_grade, &format_string))
             {
                 text->print(format_string.get_string(), rank_string.get_string(), grade_string.get_string());
                 success = true;
@@ -320,7 +319,7 @@ bool user_interface_get_player_total_xp(long total_xp, c_static_wchar_string<102
 {
     bool success = false;
     c_static_wchar_string<1024> format_string;
-    if (user_interface_utilities_global_string_get(_user_interface_utilities_string_xp_format, &format_string))
+    if (user_interface_utilities_global_string_get(_string_id_gui__xp_format, &format_string))
     {
         text->print(format_string.get_string(), total_xp);
         success = true;
@@ -338,22 +337,22 @@ bool user_interface_get_bytes_size_string(long size_bytes, c_static_wchar_string
         size_bytes = 0;
     if (size_bytes < 1024)
     {
-        string_id = _user_interface_utilities_string_bytes;
+        string_id = _string_id_gui__bytes;
         value = (float)size_bytes;
     }
     else if (size_bytes < 1024 * 1024)
     {
-        string_id = _user_interface_utilities_string_kilobytes;
+        string_id = _string_id_gui__kilobytes;
         value = (float)size_bytes * (1.0f / 1024.0f);
     }
     else if (size_bytes < 1024 * 1024 * 1024)
     {
-        string_id = _user_interface_utilities_string_megabytes;
+        string_id = _string_id_gui__megabytes;
         value = (float)size_bytes * (1.0f / (1024.0f * 1024.0f));
     }
     else
     {
-        string_id = _user_interface_utilities_string_gigabytes;
+        string_id = _string_id_gui__gigabytes;
         value = (float)size_bytes * (1.0f / (1024.0f * 1024.0f * 1024.0f));
     }
     c_static_wchar_string<1024> suffix;
@@ -393,13 +392,13 @@ extern "C" bool parse_day_of_week(void *context, wchar_t *buffer, long buffer_le
         long string_id = -1;
         switch (local_time.tm_wday)
         {
-        case 0: string_id = _user_interface_utilities_string_sunday; break;
-        case 1: string_id = _user_interface_utilities_string_monday; break;
-        case 2: string_id = _user_interface_utilities_string_tuesday; break;
-        case 3: string_id = _user_interface_utilities_string_wednesday; break;
-        case 4: string_id = _user_interface_utilities_string_thursday; break;
-        case 5: string_id = _user_interface_utilities_string_friday; break;
-        case 6: string_id = _user_interface_utilities_string_saturday; break;
+        case 0: string_id = _string_id_global__sunday; break;
+        case 1: string_id = _string_id_global__monday; break;
+        case 2: string_id = _string_id_global__tuesday; break;
+        case 3: string_id = _string_id_global__wednesday; break;
+        case 4: string_id = _string_id_global__thursday; break;
+        case 5: string_id = _string_id_global__friday; break;
+        case 6: string_id = _string_id_global__saturday; break;
         }
         if (string_id != -1)
         {
@@ -428,37 +427,37 @@ extern "C" bool parse_day(void *context, wchar_t *buffer, long buffer_length)
         long string_id = -1;
         switch (local_time.tm_mday)
         {
-        case 1: string_id = _user_interface_utilities_string_1; break;
-        case 2: string_id = _user_interface_utilities_string_2; break;
-        case 3: string_id = _user_interface_utilities_string_3; break;
-        case 4: string_id = _user_interface_utilities_string_4; break;
-        case 5: string_id = _user_interface_utilities_string_5; break;
-        case 6: string_id = _user_interface_utilities_string_6; break;
-        case 7: string_id = _user_interface_utilities_string_7; break;
-        case 8: string_id = _user_interface_utilities_string_8; break;
-        case 9: string_id = _user_interface_utilities_string_9; break;
-        case 10: string_id = _user_interface_utilities_string_10; break;
-        case 11: string_id = _user_interface_utilities_string_11; break;
-        case 12: string_id = _user_interface_utilities_string_12; break;
-        case 13: string_id = _user_interface_utilities_string_13; break;
-        case 14: string_id = _user_interface_utilities_string_14; break;
-        case 15: string_id = _user_interface_utilities_string_15; break;
-        case 16: string_id = _user_interface_utilities_string_16; break;
-        case 17: string_id = _user_interface_utilities_string_17; break;
-        case 18: string_id = _user_interface_utilities_string_18; break;
-        case 19: string_id = _user_interface_utilities_string_19; break;
-        case 20: string_id = _user_interface_utilities_string_20; break;
-        case 21: string_id = _user_interface_utilities_string_21; break;
-        case 22: string_id = _user_interface_utilities_string_22; break;
-        case 23: string_id = _user_interface_utilities_string_23; break;
-        case 24: string_id = _user_interface_utilities_string_24; break;
-        case 25: string_id = _user_interface_utilities_string_25; break;
-        case 26: string_id = _user_interface_utilities_string_26; break;
-        case 27: string_id = _user_interface_utilities_string_27; break;
-        case 28: string_id = _user_interface_utilities_string_28; break;
-        case 29: string_id = _user_interface_utilities_string_29; break;
-        case 30: string_id = _user_interface_utilities_string_30; break;
-        case 31: string_id = _user_interface_utilities_string_31; break;
+        case 1: string_id = _string_id_global__1; break;
+        case 2: string_id = _string_id_global__2; break;
+        case 3: string_id = _string_id_global__3; break;
+        case 4: string_id = _string_id_global__4; break;
+        case 5: string_id = _string_id_global__5; break;
+        case 6: string_id = _string_id_global__6; break;
+        case 7: string_id = _string_id_global__7; break;
+        case 8: string_id = _string_id_global__8; break;
+        case 9: string_id = _string_id_global__9; break;
+        case 10: string_id = _string_id_global__10; break;
+        case 11: string_id = _string_id_global__11; break;
+        case 12: string_id = _string_id_global__12; break;
+        case 13: string_id = _string_id_global__13; break;
+        case 14: string_id = _string_id_global__14; break;
+        case 15: string_id = _string_id_global__15; break;
+        case 16: string_id = _string_id_global__16; break;
+        case 17: string_id = _string_id_global__17; break;
+        case 18: string_id = _string_id_global__18; break;
+        case 19: string_id = _string_id_global__19; break;
+        case 20: string_id = _string_id_global__20; break;
+        case 21: string_id = _string_id_global__21; break;
+        case 22: string_id = _string_id_global__22; break;
+        case 23: string_id = _string_id_global__23; break;
+        case 24: string_id = _string_id_global__24; break;
+        case 25: string_id = _string_id_global__25; break;
+        case 26: string_id = _string_id_global__26; break;
+        case 27: string_id = _string_id_global__27; break;
+        case 28: string_id = _string_id_global__28; break;
+        case 29: string_id = _string_id_global__29; break;
+        case 30: string_id = _string_id_global__30; break;
+        case 31: string_id = _string_id_global__31; break;
         }
         if (string_id != -1)
         {
@@ -494,7 +493,7 @@ extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_cont
             if (memory)
                 message = new (memory) c_load_dialog_screen_message(
                     controller_index, _console_window, parent_screen_name,
-                    _user_interface_utilities_string_need_to_select_storage_device_to_save, parent_screen_name);
+                    _string_id_gui_dialog__need_to_select_storage_device_to_save, parent_screen_name);
             if (message)
             {
                 message->set_parent_screen_index(parent_screen_index);
@@ -503,7 +502,7 @@ extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_cont
         }
         else
         {
-            g_gui_error_manager.post_error_with_custom_message(_string_id_content_need_profile_to_save, 0, 0, controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_need_profile_to_save, 0, 0, controller_index, false, true);
         }
     }
 }
@@ -619,7 +618,7 @@ bool user_interface_get_percentage_string(float ratio_value, c_static_wchar_stri
     bool success = false;
     long value = (long)(user_interface_utilities_pin(ratio_value, 0.0f, 1.0f) * 100.0f);
     c_static_wchar_string<1024> suffix;
-    if (user_interface_utilities_global_string_get(_user_interface_utilities_string_percentage, &suffix))
+    if (user_interface_utilities_global_string_get(_string_id_gui__percentage, &suffix))
     {
         text->print(L"%d%s", value, suffix.get_string());
         success = true;
@@ -643,7 +642,7 @@ bool user_interface_get_date_string(__int64 date, c_static_wchar_string<1024> *t
         g_parse_manager.register_parser(&day_parser, 'date');
         g_parse_manager.register_parser(&month_parser, 'date');
         g_parse_manager.register_parser(&year_parser, 'date');
-        if (user_interface_global_string_get_and_parse_xml(NONE, 'date', _user_interface_utilities_string_ui_date_format, date_text, 1024))
+        if (user_interface_global_string_get_and_parse_xml(NONE, 'date', _string_id_global__ui_date_format, date_text, 1024))
         {
             text->set(date_text);
             success = date_text[0] != 0;
@@ -758,18 +757,18 @@ void user_interface_play_sound(enum e_user_interface_sound_effect sound_effect, 
                 long language;
                 user_interface_utilities_current_language(language);
                 switch (language) {
-                default: name = _user_interface_utilities_string_english; break;
-                case _language_japanese: name = _user_interface_utilities_string_japanese; break;
-                case _language_german: name = _user_interface_utilities_string_german; break;
-                case _language_french: name = _user_interface_utilities_string_french; break;
-                case _language_spanish: name = _user_interface_utilities_string_spanish; break;
-                case _language_mexican_spanish: name = _user_interface_utilities_string_mexican; break;
-                case _language_italian: name = _user_interface_utilities_string_italian; break;
-                case _language_korean: name = _user_interface_utilities_string_korean; break;
-                case _language_traditional_chinese: name = _user_interface_utilities_string_chinese; break;
-                case _language_simplified_chinese: name = _user_interface_utilities_string_chinese; break;
-                case _language_portuguese: name = _user_interface_utilities_string_portuguese; break;
-                case _language_polish: name = _user_interface_utilities_string_polish; break;
+                default: name = _string_id_global__english; break;
+                case _language_japanese: name = _string_id_global__japanese; break;
+                case _language_german: name = _string_id_global__german; break;
+                case _language_french: name = _string_id_global__french; break;
+                case _language_spanish: name = _string_id_global__spanish; break;
+                case _language_mexican_spanish: name = _string_id_global__mexican; break;
+                case _language_italian: name = _string_id_global__italian; break;
+                case _language_korean: name = _string_id_global__korean; break;
+                case _language_traditional_chinese: name = _string_id_global__chinese; break;
+                case _language_simplified_chinese: name = _string_id_global__chinese; break;
+                case _language_portuguese: name = _string_id_global__portuguese; break;
+                case _language_polish: name = _string_id_global__polish; break;
                 }
                 if (name != -1) {
                     long count = user_interface_utilities_pitch_range_count(sound);
@@ -840,25 +839,25 @@ extern "C" bool user_interface_get_timespan_string(long length_in_seconds, long 
         format = 3;
     switch (format) {
     case 0:
-        if (user_interface_utilities_global_string_get(_user_interface_utilities_string_date_format_days_hours_minutes_seconds, &format_string)) {
+        if (user_interface_utilities_global_string_get(_string_id_global__date_format_days_hours_minutes_seconds, &format_string)) {
             text->print(format_string.get_string(), days, hours, minutes, remainder);
             result = true;
         }
         break;
     case 1:
-        if (user_interface_utilities_global_string_get(_user_interface_utilities_string_date_format_hours_minutes_seconds, &format_string)) {
+        if (user_interface_utilities_global_string_get(_string_id_global__date_format_hours_minutes_seconds, &format_string)) {
             text->print(format_string.get_string(), hours, minutes, remainder);
             result = true;
         }
         break;
     case 2:
-        if (user_interface_utilities_global_string_get(_user_interface_utilities_string_date_format_minutes_seconds, &format_string)) {
+        if (user_interface_utilities_global_string_get(_string_id_global__date_format_minutes_seconds, &format_string)) {
             text->print(format_string.get_string(), minutes, remainder);
             result = true;
         }
         break;
     case 3:
-        if (user_interface_utilities_global_string_get(_user_interface_utilities_string_date_format_seconds, &format_string)) {
+        if (user_interface_utilities_global_string_get(_string_id_global__date_format_seconds, &format_string)) {
             text->print(format_string.get_string(), remainder);
             result = true;
         }

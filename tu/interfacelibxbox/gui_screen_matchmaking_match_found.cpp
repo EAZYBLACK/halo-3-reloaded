@@ -388,7 +388,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
 {
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
     s_life_cycle_matchmaking_progress progress;
-    c_gui_widget *match_list = get_child_widget(_gui_list, _string_id_roster);
+    c_gui_widget *match_list = get_child_widget(_gui_list, _string_id_gui__roster);
     network_life_cycle_get_matchmaking_progress(&progress);
     *(s_life_cycle_matchmaking_progress *)((char *)&g_user_interface_matchmaking_progress) = progress;
     if (progress.type == 4)
@@ -397,7 +397,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
         ((c_gui_roster_list_widget *)match_list)->m_show_party_bar_internal = true;
     update_status();
     update_timer();
-    c_gui_widget *progress_list = get_child_widget(_gui_group, _string_id_precaching);
+    c_gui_widget *progress_list = get_child_widget(_gui_group, _string_id_gui__precaching);
     if (progress_list != 0)
     {
         long load_progress = 0;
@@ -426,7 +426,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
         show_first = true;
     else
         show_first = false;
-    c_gui_widget *first_widget = get_child_widget(_gui_text, _string_id_party_leader);
+    c_gui_widget *first_widget = get_child_widget(_gui_text, _string_id_gui__party_leader);
     if (first_widget != 0)
         first_widget->set_visible(show_first);
     bool show_second;
@@ -434,7 +434,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
         show_second = true;
     else
         show_second = false;
-    c_gui_widget *second_widget = get_child_widget(_gui_bitmap, _string_id_party_leader_underline);
+    c_gui_widget *second_widget = get_child_widget(_gui_bitmap, _string_id_gui__party_leader_underline);
     if (second_widget != 0)
         second_widget->set_visible(show_second);
     c_gui_screen_widget::update(current_milliseconds);
@@ -445,23 +445,23 @@ void c_gui_screen_matchmaking_match_found::update_status()
 {
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
 
-    c_gui_text_widget *text_a = get_child_text_widget(_string_id_status_line_1);
-    c_gui_text_widget *text_b = get_child_text_widget(_string_id_status_line_2);
-    c_gui_text_widget *text_c = get_child_text_widget(_string_id_field_line_1);
-    c_gui_text_widget *text_d = get_child_text_widget(_string_id_field_line_2);
-    c_gui_text_widget *text_e = get_child_text_widget(_string_id_description);
-    c_gui_text_widget *text_f = get_child_text_widget(_string_id_veto);
-    c_gui_bitmap_widget *bitmap_a = get_child_bitmap_widget(_string_id_veto_bg);
-    c_gui_text_widget *text_g = get_child_text_widget(_string_id_game_name);
-    c_gui_bitmap_widget *bitmap_b = get_child_bitmap_widget(_string_id_gametype_image);
-    c_gui_custom_bitmap_widget *map_image = (c_gui_custom_bitmap_widget *)get_child_bitmap_widget(_string_id_map_image);
+    c_gui_text_widget *text_a = get_child_text_widget(_string_id_gui__status_line_1);
+    c_gui_text_widget *text_b = get_child_text_widget(_string_id_gui__status_line_2);
+    c_gui_text_widget *text_c = get_child_text_widget(_string_id_gui__field_line_1);
+    c_gui_text_widget *text_d = get_child_text_widget(_string_id_gui__field_line_2);
+    c_gui_text_widget *text_e = get_child_text_widget(_string_id_global__description);
+    c_gui_text_widget *text_f = get_child_text_widget(_string_id_gui__veto);
+    c_gui_bitmap_widget *bitmap_a = get_child_bitmap_widget(_string_id_gui__veto_bg);
+    c_gui_text_widget *text_g = get_child_text_widget(_string_id_gui__game_name);
+    c_gui_bitmap_widget *bitmap_b = get_child_bitmap_widget(_string_id_gui__gametype_image);
+    c_gui_custom_bitmap_widget *map_image = (c_gui_custom_bitmap_widget *)get_child_bitmap_widget(_string_id_gui__map_image);
 
-    set_child_visible(_gui_text, _string_id_status_line_2, false);
-    set_child_visible(_gui_text, _string_id_field_line_1, false);
-    set_child_visible(_gui_text, _string_id_field_line_2, false);
-    set_child_visible(_gui_text, _string_id_description, false);
-    set_child_visible(_gui_text, _string_id_veto, false);
-    set_child_visible(_gui_bitmap, _string_id_veto_bg, false);
+    set_child_visible(_gui_text, _string_id_gui__status_line_2, false);
+    set_child_visible(_gui_text, _string_id_gui__field_line_1, false);
+    set_child_visible(_gui_text, _string_id_gui__field_line_2, false);
+    set_child_visible(_gui_text, _string_id_global__description, false);
+    set_child_visible(_gui_text, _string_id_gui__veto, false);
+    set_child_visible(_gui_bitmap, _string_id_gui__veto_bg, false);
 
     if (text_a == 0 || text_b == 0 || text_e == 0 || text_f == 0 || text_c == 0 || text_d == 0
         || bitmap_a == 0 || text_g == 0 || bitmap_b == 0 || map_image == 0)
@@ -475,11 +475,11 @@ void c_gui_screen_matchmaking_match_found::update_status()
     switch (veto->m_current_progress.configuring_match.state)
     {
     case 0:
-        text_a->set_text_from_string_id(this, _string_id_status_configuring_loading);
+        text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_loading);
         break;
     case 3:
-        text_a->set_text_from_string_id(this, _string_id_status_configuring_game_start);
-        text_b->set_text_from_string_id(this, _string_id_status_configuring_veto_disabled);
+        text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_game_start);
+        text_b->set_text_from_string_id(this, _string_id_gui__status_configuring_veto_disabled);
         text_b->set_visible(true);
         return;
     case 1:
@@ -490,31 +490,31 @@ void c_gui_screen_matchmaking_match_found::update_status()
                 if (user_interface_group_is_player_valid(player_index) && user_interface_group_is_local_player(player_index))
                     all_local_players_vetoed = all_local_players_vetoed & ((veto->m_current_progress.ready_player_mask & (1 << player_index)) != 0);
             }
-            text_a->set_text_from_string_id(this, _string_id_status_configuring_veto_countdown);
-            text_b->set_text_from_string_id(this, _string_id_status_configuring_current_veto);
+            text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_veto_countdown);
+            text_b->set_text_from_string_id(this, _string_id_gui__status_configuring_current_veto);
             text_b->set_visible(true);
-            text_c->set_text_from_string_id(this, _string_id_field_configuring_veto_countdown);
+            text_c->set_text_from_string_id(this, _string_id_gui__field_configuring_veto_countdown);
             text_c->set_visible(true);
-            text_d->set_text_from_string_id(this, _string_id_field_configuring_current_veto);
+            text_d->set_text_from_string_id(this, _string_id_gui__field_configuring_current_veto);
             text_d->set_visible(true);
-            text_f->set_text_from_string_id(this, all_local_players_vetoed ? _string_id_veto_activated : _string_id_veto);
+            text_f->set_text_from_string_id(this, all_local_players_vetoed ? _string_id_gui__veto_activated : _string_id_gui__veto);
             gui_widget_set_use_alternate_ambient_state(text_f, all_local_players_vetoed == 0);
             text_f->set_visible(true);
             bitmap_a->set_visible(true);
-            text_e->set_text_from_string_id(this, _string_id_description_configuring_veto);
+            text_e->set_text_from_string_id(this, _string_id_gui__description_configuring_veto);
             text_e->set_visible(true);
         }
         return;
     case 4:
-        text_a->set_text_from_string_id(this, _string_id_status_configuring_veto_failed);
+        text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_veto_failed);
         break;
     case 2:
-        text_a->set_text_from_string_id(this, _string_id_status_configuring_veto_succeeded);
-        text_b->set_text_from_string_id(this, _string_id_status_configuring_loading);
+        text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_veto_succeeded);
+        text_b->set_text_from_string_id(this, _string_id_gui__status_configuring_loading);
         text_b->set_visible(true);
         return;
     case 5:
-        text_a->set_text_from_string_id(this, _string_id_status_configuring_game_start);
+        text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_game_start);
         break;
     default:
         break;
@@ -540,7 +540,7 @@ void c_gui_screen_matchmaking_match_found::update_timer()
 
     if (counting && countdown != veto->m_last_countdown_value)
     {
-        long start_threshold = get_constants_datasource_integer(_string_id_fade);
+        long start_threshold = get_constants_datasource_integer(_string_id_gui__fade);
         if (countdown <= get_constants_datasource_integer(60) + 1 && countdown != -1 && countdown != 0)
         {
             if (starting)
@@ -617,7 +617,7 @@ bool c_gui_screen_matchmaking_match_found::handle_controller_input_message(const
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_matchmaking_match_found@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_matchmaking_match_found::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->override_definition.core.widget_identifier == _pregame_lobby_string_roster) {
+    if (definition->override_definition.core.widget_identifier == _string_id_gui__roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -632,7 +632,7 @@ c_gui_list_widget *c_gui_screen_matchmaking_match_found::create_list_widget(cons
 // @address 0x4dffd8 ?create_bitmap_widget@c_gui_screen_matchmaking_match_found@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_screen_matchmaking_match_found::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _pregame_lobby_string_map_image) {
+    if (definition->widget_identifier == _string_id_gui__map_image) {
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     }
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
@@ -645,7 +645,7 @@ void c_gui_screen_matchmaking_match_found::initialize_datasource()
     void *memory = ::user_interface_malloc_tracked(sizeof(c_gui_squad_roster_data), (char const *)(0), 0);
     c_gui_data *data = memory != 0 ? new(memory) c_gui_squad_roster_data(get_driving_controller()) : 0;
     if (data != 0) {
-        if (data->initialize(_pregame_lobby_string_roster))
+        if (data->initialize(_string_id_gui__roster))
             add_datasource(data);
         else
             {
@@ -660,9 +660,9 @@ bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
  bool handled = false;
- if (list_name == _pregame_lobby_string_roster) {
+ if (list_name == _string_id_gui__roster) {
   long selected = -1;
-  if (datasource->get_integer_value(list_item_widget->get_element_handle(), _pregame_lobby_string_player_index, &selected)) {
+  if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_gui__player_index, &selected)) {
    long player = ::user_interface_session_get_player_at_local_controller(message->get_controller());
    if (player != -1) {
     const s_player_identifier *local_id = user_interface_session_get_player_identifier(player);
@@ -673,7 +673,7 @@ bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
       long layer = this->m_name;
       long controller = message->get_controller();
       c_load_player_select_screen_message *posted = new (load) c_load_player_select_screen_message(
-          _pregame_lobby_string_player_select, (e_controller_index)controller, this->get_render_window(), layer, local_id, selected_id, true);
+          _string_id_gui__player_select, (e_controller_index)controller, this->get_render_window(), layer, local_id, selected_id, true);
       if (posted) {
        posted->set_parent_screen_index(this->m_screen_index);
        ::user_interface_messaging_post(posted);

@@ -1483,7 +1483,7 @@ void scripted_sound_new_internal(long definition_index, long source_object_index
                 attachment.extra_data_flags = 0;
                 if (source_object_index != -1) {
                     object_marker marker;
-                    internal_object_get_markers_by_string_id(source_object_index, _string_id_head, &marker, 1, false);
+                    internal_object_get_markers_by_string_id(source_object_index, _string_id_global__head, &marker, 1, false);
                     object_impulse_sound_initialize_attachment_data(definition_index, source_object_index, marker.node_index,
                         &marker.node_matrix.position, &marker.node_matrix.forward, &attachment);
                 }
@@ -1840,13 +1840,13 @@ extern "C" long object_unattached_impulse_sound_new_internal(long object_index, 
 long c_game_sound_impulse_parameters::submit_unattached_object_sound(long object_index, long marker_label)
 {
     object_marker marker;
-    internal_object_get_markers_by_string_id(object_index, _string_id_head, &marker, 1, false);
+    internal_object_get_markers_by_string_id(object_index, _string_id_global__head, &marker, 1, false);
     struct { s_sound_location sound; s_location location; } spatial;
     spatial.sound.position = marker.matrix.position;
     matrix3x3_rotation_to_quaternion((const real_matrix3x3 *)&marker.matrix.forward, &spatial.sound.orientation);
     spatial.sound.translational_velocity = k_real_math_zero_vector3d_storage;
     object_get_location(object_index, &spatial.location);
-    return object_unattached_impulse_sound_new_internal(object_index, definition_index, _string_id_head, &spatial.sound, scale);
+    return object_unattached_impulse_sound_new_internal(object_index, definition_index, _string_id_global__head, &spatial.sound, scale);
 }
 
 namespace {

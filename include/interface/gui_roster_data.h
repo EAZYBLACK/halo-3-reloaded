@@ -8,6 +8,7 @@
 #include "game/player_configuration.h"
 #include "game/player_identifier_types.h"
 #include "shell/shell.h"
+#include "tag_files/string_ids.h"
 
 class c_gui_roster_data;
 class c_gui_game_details;
@@ -15,28 +16,6 @@ extern "C" void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster);
 extern "C" void gui_active_roster_data_calculate_group_aggregates_for_sorting(c_gui_roster_data *roster);
 
 static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, int type);
-
-enum e_roster_data_column
-{
-    _roster_data_column_player_row_type = 0x103a8,
-    _roster_data_column_player_index = 0x10014,
-    _roster_data_column_team_index = 0x116,
-    _roster_data_column_base_color = 0x10127,
-    _roster_data_column_controller_index = 0x10016,
-    _roster_data_column_voice_output = 0x101eb,
-    _roster_data_column_button_x = 0x1004f,
-    _roster_data_column_name = 0x2ae,
-    _roster_data_column_service_tag = 0x103cd,
-    _roster_data_column_press_a_to_join = 0x118,
-    _roster_data_column_looking_for_player = 0x103c2,
-    _roster_data_column_player_found = 0x103c5,
-    _roster_data_column_experience = 0x103bc,
-    _roster_data_column_skill_level = 0x103ba,
-    _roster_data_column_party_bar_length = 0x103cb,
-    _roster_data_column_special_status = 0x103d7,
-    _roster_data_column_bungienet_user = 0x103da,
-    _roster_data_column_matchmaking = 0x10073, // TU2 (12070)
-};
 
 class c_gui_roster_data : public c_gui_ordered_data {
 public:

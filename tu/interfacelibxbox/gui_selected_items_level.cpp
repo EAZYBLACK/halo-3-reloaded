@@ -125,11 +125,11 @@ bool c_gui_level_category_datasource::get_text_value(long element_handle, long v
     {
         switch (value_name)
         {
-        case _string_id_title:
+        case _string_id_global__title:
             buffer->set(m_levels[element_handle].get_title());
             found = true;
             break;
-        case _string_id_description:
+        case _string_id_global__description:
             buffer->set(m_levels[element_handle].get_description());
             found = true;
             break;
@@ -170,7 +170,7 @@ bool c_gui_level_subitem_selectable_item_datasource::get_integer_value(long elem
     bool found = false;
     *value = -1;
     if (element_handle >= 0 && element_handle < m_level_count) {
-        if (value_name == _string_id_image_index) {
+        if (value_name == _string_id_gui__image_index) {
             *value = m_levels[element_handle].m_item.m_map_id;
             found = true;
         }
@@ -185,11 +185,11 @@ bool c_gui_level_subitem_selectable_item_datasource::get_text_value(long element
     {
         switch (value_name)
         {
-        case _string_id_title:
+        case _string_id_global__title:
             buffer->set(m_levels[element_handle].m_name);
             found = true;
             break;
-        case _string_id_description:
+        case _string_id_global__description:
             buffer->set(m_levels[element_handle].m_item.get_description());
             found = true;
             break;
@@ -201,8 +201,8 @@ bool c_gui_level_subitem_selectable_item_datasource::get_text_value(long element
 bool c_gui_level_subitem_selectable_item_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_level_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__level_image;
         found = true;
     }
     return found;
@@ -341,8 +341,8 @@ bool c_gui_level_subitem_selectable_item_datasource::initialize(long controller_
                     c_static_wchar_string_1024 description, title;
                     description.string[0] = 0;
                     title.string[0] = 0;
-                    if (gui_selected_items_level_global_string_get(_string_id_level_locked, &title)) {
-                        if (gui_selected_items_level_global_string_get(_string_id_level_locked_description, &description)) {
+                    if (gui_selected_items_level_global_string_get(_string_id_gui__level_locked, &title)) {
+                        if (gui_selected_items_level_global_string_get(_string_id_gui__level_locked_description, &description)) {
                             s_gui_level_list_entry &entry = m_levels[m_level_count];
                             ustrnzcpy(entry.m_name, title.string, 48);
                             char item_storage[sizeof(c_gui_level_selected_item)];
@@ -367,7 +367,7 @@ void c_gui_level_category_datasource::get_column_names(long *const column_names,
 {
     *column_count = 0;
     column_names[0] = 254;
-    column_names[++*column_count] = _string_id_title;
-    column_names[++*column_count] = _string_id_description;
+    column_names[++*column_count] = _string_id_global__title;
+    column_names[++*column_count] = _string_id_global__description;
     ++*column_count;
 }

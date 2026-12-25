@@ -788,11 +788,11 @@ bool unit_animation_allows_vehicle_ik(long unit_index)
             result = false;
         else switch (state)
         {
-            case _string_id_surprise_front: case _string_id_surprise_back: case _string_id_resurrect_front: case _string_id_resurrect_back:
-            case _string_id_airborne_dead: case _string_id_landing_dead: case _string_id_exit: case _string_id_h_ping:
-            case _string_id_ai_impulse: case _string_id_board: case _string_id_ejection:
-            case _string_id_shake_fist: case _string_id_cheer: case _string_id_taunt: case _string_id_brace: case _string_id_point:
-            case _string_id_hold: case _string_id_wave: case _string_id_advance: case _string_id_fallback:
+            case _string_id_global__surprise_front: case _string_id_global__surprise_back: case _string_id_global__resurrect_front: case _string_id_global__resurrect_back:
+            case _string_id_global__airborne_dead: case _string_id_global__landing_dead: case _string_id_global__exit: case _string_id_global__h_ping:
+            case _string_id_global__ai_impulse: case _string_id_global__board: case _string_id_global__ejection:
+            case _string_id_global__shake_fist: case _string_id_global__cheer: case _string_id_global__taunt: case _string_id_global__brace: case _string_id_global__point:
+            case _string_id_global__hold: case _string_id_global__wave: case _string_id_global__advance: case _string_id_global__fallback:
                 result = false;
                 break;
         }

@@ -1030,7 +1030,7 @@ void network_banhammer_update_controllers()
                         {
                             ::utf8_string_to_wchar_string(
                                 (utf8 const *)messages->messages[index].text, (wchar_t *)((unsigned short *)text), 128, (long *)(0));
-                            errors->post_error_with_custom_message(_string_id_banhammer_custom_message, 0, text, (e_controller_index)controller_index, false, true);
+                            errors->post_error_with_custom_message(_string_id_gui_alert__banhammer_custom_message, 0, text, (e_controller_index)controller_index, false, true);
                         }
                     }
                 }

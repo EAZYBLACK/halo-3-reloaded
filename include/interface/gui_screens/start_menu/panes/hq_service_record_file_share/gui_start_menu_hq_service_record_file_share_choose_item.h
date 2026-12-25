@@ -14,18 +14,7 @@
 #include "saved_games/saved_game_item_metadata.h"
 #include "memory/static_arrays.h"
 #include "multithreading/synchronized_value.h"
-
-// String ids of the values the file-share item lists answer.
-enum e_file_share_item_string_id
-{
-    _file_share_item_string_title = 0x29d,
-    _file_share_item_string_description = 0x29e,
-    _file_share_item_string_author = 0x10208,
-    _file_share_item_string_date = 0x10209,
-    _file_share_item_string_size = 0x1020b,
-    _file_share_item_string_corrupt_file = 0x102ff,
-    _file_share_item_string_image_index = 0x10327,
-};
+#include "tag_files/string_ids.h"
 
 class c_gui_content_item_datasource : public c_gui_ordered_data
 {

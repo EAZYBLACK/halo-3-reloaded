@@ -127,7 +127,7 @@ void c_gui_error_manager::initialize_for_new_map()
     }
     if (!utility_drive_cleared_message_shown && g_utility_drive_was_formatted)
     {
-        post_error_with_custom_message(_string_id_utility_drive_was_cleared, 0, 0, k_any_controller, false, true);
+        post_error_with_custom_message(_string_id_gui_alert__utility_drive_was_cleared, 0, 0, k_any_controller, false, true);
         utility_drive_cleared_message_shown = true;
     }
 }
@@ -240,8 +240,8 @@ extern "C" unsigned int user_interface_error_manager_count_active_controllers(vo
 
 static __forceinline bool user_interface_error_manager_is_alert_dialog(long name)
 {
-    return name == _string_id_gui_alert_nonblocking || name == _string_id_gui_alert_toast
-        || name == _string_id_gui_alert_ingame_full || name == _string_id_gui_alert_ingame_split;
+    return name == _string_id_gui__gui_alert_nonblocking || name == _string_id_gui__gui_alert_toast
+        || name == _string_id_gui__gui_alert_ingame_full || name == _string_id_gui__gui_alert_ingame_split;
 }
 
 // 0x8d1f0: how errors show (in the UI, or in game while a game runs outside the UI shell), and the controller of the
@@ -346,7 +346,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
             }
         }
         window_alerts[4].queued_error = current_error;
-        window_alerts[4].error_ui_type = current_error && !current_error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_toast;
+        window_alerts[4].error_ui_type = current_error && !current_error->get_blocking() ? _string_id_gui__gui_alert_nonblocking : _string_id_gui__gui_alert_toast;
     }
     else
     {
@@ -356,12 +356,12 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
             if (window_index == 4)
             {
                 c_gui_queued_error *error = window_alerts[4].queued_error;
-                window_alerts[4].error_ui_type = error && !error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_ingame_full;
+                window_alerts[4].error_ui_type = error && !error->get_blocking() ? _string_id_gui__gui_alert_nonblocking : _string_id_gui__gui_alert_ingame_full;
             }
             else if (user_interface_error_manager_count_active_controllers() >= 2)
-                window_alerts[window_index].error_ui_type = _string_id_gui_alert_ingame_split;
+                window_alerts[window_index].error_ui_type = _string_id_gui__gui_alert_ingame_split;
             else
-                window_alerts[window_index].error_ui_type = _string_id_gui_alert_ingame_full;
+                window_alerts[window_index].error_ui_type = _string_id_gui__gui_alert_ingame_full;
         }
     }
     for (long window_index = 0; window_index < 5; ++window_index)

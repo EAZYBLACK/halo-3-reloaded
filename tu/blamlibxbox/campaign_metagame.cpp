@@ -864,7 +864,7 @@ extern "C" void parse_multiplier_helper(
     }
     else
     {
-        screen->get_string_by_string_id(_string_id_pgcr_no_multiplier, &string);
+        screen->get_string_by_string_id(_string_id_gui__pgcr_no_multiplier, &string);
     }
     string.copy_to(buffer, buffer_length);
 }
@@ -1060,7 +1060,7 @@ extern "C" void metagame_postgame_start(void)
     if (memory == 0)
         return;
     c_load_screen_message *message = new (memory)
-        c_load_screen_message(_string_id_carnage_report, k_any_controller, _console_window, _string_id_top_most);
+        c_load_screen_message(_string_id_gui__carnage_report, k_any_controller, _console_window, _string_id_gui__top_most);
     if (message == 0)
         return;
     ::user_interface_messaging_post(message);

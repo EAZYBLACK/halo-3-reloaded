@@ -2153,18 +2153,18 @@ extern "C" bool test_vehicle_filter(long squad_index,s_task *task,void *task_inf
     object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
     switch(task->filter_type) {
     case _objective_filter_vehicle: match=true; break;
-    case _objective_filter_scorpion: match=properties->type_name==_string_id_scorpion; break;
-    case _objective_filter_ghost: match=properties->type_name==_string_id_ghost; break;
-    case _objective_filter_warthog: match=properties->type_name==_string_id_warthog; break;
-    case _objective_filter_spectre: match=properties->type_name==_string_id_spectre; break;
-    case _objective_filter_wraith: match=properties->type_name==_string_id_wraith; break;
-    case _objective_filter_phantom: match=properties->type_name==_string_id_phantom; break;
-    case _objective_filter_pelican: match=properties->type_name==_string_id_pelican; break;
-    case _objective_filter_banshee: match=properties->type_name==_string_id_banshee; break;
-    case _objective_filter_hornet: match=properties->type_name==_string_id_hornet; break;
-    case _objective_filter_chopper: match=properties->type_name==_string_id_chopper; break;
-    case _objective_filter_mauler: match=properties->type_name==_string_id_mauler; break;
-    case _objective_filter_mongoose: match=properties->type_name==_string_id_mongoose; break;
+    case _objective_filter_scorpion: match=properties->type_name==_string_id_global__scorpion; break;
+    case _objective_filter_ghost: match=properties->type_name==_string_id_global__ghost; break;
+    case _objective_filter_warthog: match=properties->type_name==_string_id_global__warthog; break;
+    case _objective_filter_spectre: match=properties->type_name==_string_id_global__spectre; break;
+    case _objective_filter_wraith: match=properties->type_name==_string_id_global__wraith; break;
+    case _objective_filter_phantom: match=properties->type_name==_string_id_global__phantom; break;
+    case _objective_filter_pelican: match=properties->type_name==_string_id_global__pelican; break;
+    case _objective_filter_banshee: match=properties->type_name==_string_id_global__banshee; break;
+    case _objective_filter_hornet: match=properties->type_name==_string_id_global__hornet; break;
+    case _objective_filter_chopper: match=properties->type_name==_string_id_global__chopper; break;
+    case _objective_filter_mauler: match=properties->type_name==_string_id_global__mauler; break;
+    case _objective_filter_mongoose: match=properties->type_name==_string_id_global__mongoose; break;
     }
    }
   }
@@ -2260,7 +2260,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
        vehicle_definition *definition=(vehicle_definition *)tag_get('unit',object->definition);
        if(definition->ai_properties.count>0) {
         object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
-        match=properties->type_name==_string_id_arbiter;
+        match=properties->type_name==_string_id_global__arbiter;
        }
        break_on_match=true;
       }
@@ -2318,7 +2318,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
        vehicle_definition *definition=(vehicle_definition *)tag_get('weap',object->definition);
        if(definition->ai_properties.count>0) {
         object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
-        match=properties->type_name==_string_id_sniper;
+        match=properties->type_name==_string_id_global__sniper;
        }
       }
       break;

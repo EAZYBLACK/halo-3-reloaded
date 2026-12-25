@@ -691,7 +691,7 @@ void c_player_marketplace::update()
     if (m_purchase_task.get_task_state() == _overlapped_task_state_succeeded)
     {
         if (m_purchase_task.m_purchase_result == 0)
-            g_gui_error_manager.post_error_with_custom_message(_string_id_bnet_bought_subscription_wait_for_download, 0, 0, m_purchase_task.m_controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__bnet_bought_subscription_wait_for_download, 0, 0, m_purchase_task.m_controller_index, false, true);
         m_purchase_task.c_overlapped_task::reset();
         m_needs_refresh = true;
     }
@@ -745,7 +745,7 @@ static __forceinline void network_session_interface_set_local_user_properties(lo
 static __forceinline void user_interface_controller_attached(e_controller_index controller_index)
 {
     g_user_interface_controller_globals.controller_removed_dialog_required[controller_index] = false;
-    g_gui_error_manager.clear_error(_string_id_controller_detached, controller_index, 0);
+    g_gui_error_manager.clear_error(_string_id_gui_alert__controller_detached, controller_index, 0);
     user_interface_controller_update_network_properties(controller_index);
 }
 

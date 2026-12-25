@@ -1010,7 +1010,7 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
             game_engine_multiplayer_weapon_reset(weapon_index, &center);
         }
         assault_globals_get()->helper_flags &= ~1;
-        object_attach_to_marker(area->get_object_index(), _string_id_spawn, weapon_index, _string_id_spawn);
+        object_attach_to_marker(area->get_object_index(), _string_id_game_engine__spawn, weapon_index, _string_id_game_engine__spawn);
         simulation_action_object_update(weapon_index, 0x800);
         assault_globals_get()->player_that_placed_bomb[team] = player_index;
         simulation_action_game_engine_globals_update(0x8000);
@@ -1324,7 +1324,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
     c_static_wchar_string<256> label;
     long string_list_index = universal->multiplayer_text_index;
     long language = get_current_language();
-    string_list_get_normal_string_by_language(string_list_index, _string_id_arming_bomb, language, &label);
+    string_list_get_normal_string_by_language(string_list_index, _string_id_game_engine__arming_bomb, language, &label);
     e_multiplayer_team_designator designator = game_engine_team_index_to_team_designator((e_game_team)team_index);
     for (long bomb = 0; bomb < 9; bomb++)
     {
@@ -1341,7 +1341,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
                     return_visible = true;
                     bomb_index = bomb;
                     bomb_time = assault_variant->m_bomb_disarming_time;
-                    string_list_get_normal_string(universal->multiplayer_text_index, _string_id_disarming_bomb, &label);
+                    string_list_get_normal_string(universal->multiplayer_text_index, _string_id_game_engine__disarming_bomb, &label);
                 }
             }
         }
@@ -1380,11 +1380,11 @@ extern "C" void show_effect(long weapon_index, long effect_definition_index, lon
         vectors[3].forward.j = -up.j;
         vectors[3].forward.k = -up.k;
         vectors[4].forward = up;
-        vectors[0].name = _string_id_forward;
-        vectors[1].name = _string_id_gravity;
-        vectors[2].name = _string_id_up;
-        vectors[3].name = _string_id_backward;
-        vectors[4].name = _string_id_root;
+        vectors[0].name = _string_id_global__forward;
+        vectors[1].name = _string_id_global__gravity;
+        vectors[2].name = _string_id_global__up;
+        vectors[3].name = _string_id_global__backward;
+        vectors[4].name = _string_id_global__root;
         effect_new_unattached_from_markers_lite(effect_definition_index, &owner, 0, 5, vectors, 0, 0, _effect_deterministic);
         simulation_action_weapon_effect(weapon_index, &origin, effect_type);
         if (secondary_effect_definition_index != -1)

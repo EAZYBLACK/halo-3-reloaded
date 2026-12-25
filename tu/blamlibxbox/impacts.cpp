@@ -1376,13 +1376,13 @@ void c_impact::update_effects(long impact_datum_index, long rigid_body_index_a, 
     }
     calculate_water_surface_vector(&point, &water_normal);
     s_effect_vector vectors[3];
-    vectors[0].name = _string_id_impact;
+    vectors[0].name = _string_id_global__impact;
     vectors[0].position = point;
     vectors[0].forward = m_normal;
-    vectors[1].name = _string_id_water_surface;
+    vectors[1].name = _string_id_global__water_surface;
     vectors[1].position = point;
     vectors[1].forward = water_normal;
-    vectors[2].name = _string_id_up;
+    vectors[2].name = _string_id_global__up;
     vectors[2].position = point;
     vectors[2].forward = global_identity4x3->up;
     s_location location;

@@ -71,7 +71,7 @@ class c_load_terminal_screen_message : public c_load_screen_message
 {
 public:
     __forceinline c_load_terminal_screen_message(e_controller_index controller_index, e_window_index window_index, long layered_position, long terminal_index)
-        : c_load_screen_message(_string_id_terminal_screen, controller_index, window_index, layered_position), m_terminal_index(terminal_index)
+        : c_load_screen_message(_string_id_gui__terminal_screen, controller_index, window_index, layered_position), m_terminal_index(terminal_index)
     {
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
@@ -151,7 +151,7 @@ extern "C" void terminal_end(long terminal_index)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     terminal_definition *definition = TAG_GET('term', terminal_definition, terminal->definition_index);
-    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_terminal_screen);
+    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__terminal_screen);
     if (screen)
         screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
     players_globals->reading_terminal = false;
@@ -297,37 +297,37 @@ bool device_terminal_compute_function_value(long terminal_index, long function_i
     bool valid = true;
     switch (function_index)
     {
-    case _string_id_terminal_error:
+    case _string_id_global__terminal_error:
         result = terminal->activation_error_and_frame_color_values.j;
         break;
-    case _string_id_activation:
+    case _string_id_global__activation:
         result = terminal->activation_error_and_frame_color_values.i;
         break;
-    case _string_id_layer0_x:
+    case _string_id_global__layer0_x:
         result = terminal->scroll_position.x;
         break;
-    case _string_id_layer0_y:
+    case _string_id_global__layer0_y:
         result = terminal->scroll_position.y;
         break;
-    case _string_id_layer1_x:
+    case _string_id_global__layer1_x:
         result = layer1_x_value;
         break;
-    case _string_id_layer1_y:
+    case _string_id_global__layer1_y:
         result = layer1_y_value;
         break;
-    case _string_id_hex_intensity:
+    case _string_id_global__hex_intensity:
         result = terminal->activation_error_and_frame_color_values.i <= terminal->hex_intensity ? terminal->activation_error_and_frame_color_values.i : terminal->hex_intensity;
         break;
-    case _string_id_overlay_intensity:
+    case _string_id_global__overlay_intensity:
         result = terminal->overlay_intensity;
         break;
-    case _string_id_reading_mode:
+    case _string_id_global__reading_mode:
         result = terminal->reading_mode;
         break;
-    case _string_id_frame_color:
+    case _string_id_global__frame_color:
         result = terminal->activation_error_and_frame_color_values.k;
         break;
-    case _string_id_scroll_speed:
+    case _string_id_global__scroll_speed:
         result = sqrtf(terminal->scroll_velocity.i * terminal->scroll_velocity.i + terminal->scroll_velocity.j * terminal->scroll_velocity.j) * 0.16666667f;
         break;
     default:
@@ -424,11 +424,11 @@ extern "C" bool device_terminal_allow_interaction(long terminal_index, const rea
 }
 
 // @rdata 0x82024774 alias
-static const long device_terminals_primary_labels[5] = { _string_id_error_window0, _string_id_error_window1, _string_id_error_window2, _string_id_error_window3, _string_id_error_window4 };
+static const long device_terminals_primary_labels[5] = { _string_id_gui__error_window0, _string_id_gui__error_window1, _string_id_gui__error_window2, _string_id_gui__error_window3, _string_id_gui__error_window4 };
 // @rdata 0x82024844 alias
-static const long device_terminals_secondary_labels[3] = { _string_id_military, _string_id_public, _string_id_private };
+static const long device_terminals_secondary_labels[3] = { _string_id_gui__military, _string_id_gui__public, _string_id_gui__private };
 // @rdata 0x82024850 alias
-static const long device_terminals_icon_labels[10] = { _string_id_military, _string_id_public, _string_id_private, _string_id_librarian, _string_id_didact, _string_id_mendicant, _string_id_offensive, _string_id_gravemind, _string_id_fleet, _string_id_spark };
+static const long device_terminals_icon_labels[10] = { _string_id_gui__military, _string_id_gui__public, _string_id_gui__private, _string_id_gui__librarian, _string_id_gui__didact, _string_id_gui__mendicant, _string_id_gui__offensive, _string_id_gui__gravemind, _string_id_gui__fleet, _string_id_gui__spark };
 
 static __forceinline long device_terminals_get_label(const long *const &labels, short index)
 {
@@ -485,9 +485,9 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     terminal->m_state_timer = 0;
     gui_screen_terminal_set_screen_index(terminal, 0);
     terminal->m_prescreen_delay_ticks = (short)game_seconds_to_ticks_round(1.0f);
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text, _string_id_main);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text, _string_id_gui__main);
     child->set_visible(false);
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_start_icon);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_gui__start_icon);
     icon_flags = 0;
     if (display)
         icon_flags = display->story_content_flags;
@@ -514,7 +514,7 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     }
     if (!display)
         return;
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_terminals_images);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_gui__terminals_images);
     if (!child)
         return;
     image_widget = (c_gui_custom_bitmap_widget *)child;
@@ -607,7 +607,7 @@ bool device_terminal_update(long terminal_index)
         {
             void *memory = user_interface_malloc_tracked(sizeof(c_load_terminal_screen_message), 0, 0);
             c_load_terminal_screen_message *message =
-                memory ? new (memory) c_load_terminal_screen_message(k_any_controller, _console_window, _string_id_top_most, terminal_index) : 0;
+                memory ? new (memory) c_load_terminal_screen_message(k_any_controller, _console_window, _string_id_gui__top_most, terminal_index) : 0;
             if (message)
                 user_interface_messaging_post(message);
             player_control_globals->action_test_flags &= ~0x4000000;
@@ -656,7 +656,7 @@ bool device_terminal_update(long terminal_index)
     }
 
     float orientation_scale = k_real_third;
-    c_gui_screen_terminal *screen = (c_gui_screen_terminal *)g_window_manager.get_screen_by_name(_console_window, _string_id_terminal_screen);
+    c_gui_screen_terminal *screen = (c_gui_screen_terminal *)g_window_manager.get_screen_by_name(_console_window, _string_id_gui__terminal_screen);
     float random_scale = 1.0f / 65535.0f;
     bool update_screen = true;
     while (update_screen)

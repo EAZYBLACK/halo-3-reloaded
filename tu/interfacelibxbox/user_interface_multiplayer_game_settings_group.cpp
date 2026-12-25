@@ -323,8 +323,8 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
     pair->type = c_game_variant::get_expected_game_engine_setting_parameter_type(game_parameter);
     pair->integer_value = 0;
     pair->string_id_value = -1;
-    pair->text_label = _string_id_undefined_option;
-    pair->description_text = _string_id_undefined_option;
+    pair->text_label = _string_id_gui__undefined_option;
+    pair->description_text = _string_id_gui__undefined_option;
     if (out_optional_definition)
         *out_optional_definition = 0;
     bool result;

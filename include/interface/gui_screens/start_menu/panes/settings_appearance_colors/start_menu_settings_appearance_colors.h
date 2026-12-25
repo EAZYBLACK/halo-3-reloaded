@@ -5,6 +5,7 @@
 
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
 #include "interface/c_gui_list_item_widget.h"
+#include "tag_files/string_ids.h"
 
 class c_start_menu_settings_appearance_colors : public c_start_menu_pane_screen_widget
 {
@@ -23,16 +24,6 @@ private:
     void set_color_values_from_profile();
     void update_model_widget();
     void update_color_picker_enabled_state();
-};
-
-enum e_appearance_color_selector
-{
-    _appearance_color_armor1 = 0x10129,
-    _appearance_color_armor2 = 0x1012a,
-    _appearance_color_armor3 = 0x1012b,
-    _appearance_color_emblem1 = 0x1012c,
-    _appearance_color_emblem2 = 0x1012d,
-    _appearance_color_emblem3 = 0x1012e,
 };
 
 extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long buffer_length);

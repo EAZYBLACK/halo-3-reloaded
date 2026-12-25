@@ -381,9 +381,9 @@ void user_interface_networking_notify_booted_from_session(e_network_session_type
     if (boot_reason != _network_session_boot_user_request_in_game) {
         if (boot_reason != _network_session_boot_from_ui)
             return;
-        g_gui_error_manager.post_error_with_custom_message(_user_interface_networking_string_booted_from_session, 0, 0, k_any_controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__booted_from_session, 0, 0, k_any_controller, false, true);
     } else {
-        g_gui_error_manager.post_error_with_custom_message(_user_interface_networking_string_booted_from_game, 0, 0, k_any_controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__booted_from_game, 0, 0, k_any_controller, false, true);
     }
     user_interface_leave_squad(0);
 }
@@ -438,58 +438,58 @@ void user_interface_networking_join_update(void)
         long desired_alert = -1;
         switch (join_result) {
         case _life_cycle_join_result_failed_to_find_session:
-            desired_alert = _user_interface_networking_string_join_failed_failed_to_find_session;
+            desired_alert = _string_id_gui_alert__join_failed_failed_to_find_session;
             break;
         case _life_cycle_join_result_not_enough_space:
-            desired_alert = _user_interface_networking_string_join_failed_not_enough_space;
+            desired_alert = _string_id_gui_alert__join_failed_not_enough_space;
             break;
         case _life_cycle_join_result_game_not_open:
-            desired_alert = _user_interface_networking_string_join_failed_game_not_open;
+            desired_alert = _string_id_gui_alert__join_failed_game_not_open;
             break;
         case _life_cycle_join_result_target_is_matchmaking:
-            desired_alert = _user_interface_networking_string_join_failed_target_is_matchmaking;
+            desired_alert = _string_id_gui_alert__join_failed_target_is_matchmaking;
             break;
         case _life_cycle_join_result_host_timed_out:
-            desired_alert = _user_interface_networking_string_join_failed_host_timed_out;
+            desired_alert = _string_id_gui_alert__join_failed_host_timed_out;
             break;
         case _life_cycle_join_result_peer_version_too_low:
-            desired_alert = _user_interface_networking_string_join_failed_peer_version_too_low;
+            desired_alert = _string_id_gui_alert__join_failed_peer_version_too_low;
             break;
         case _life_cycle_join_result_host_version_too_low:
-            desired_alert = _user_interface_networking_string_join_failed_host_version_too_low;
+            desired_alert = _string_id_gui_alert__join_failed_host_version_too_low;
             break;
         case _life_cycle_join_result_unable_to_connect_open_nat:
-            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_open_nat;
+            desired_alert = _string_id_gui_alert__join_failed_unable_to_connect_open_nat;
             break;
         case _life_cycle_join_result_unable_to_connect_moderate_nat:
-            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_moderate_nat;
+            desired_alert = _string_id_gui_alert__join_failed_unable_to_connect_moderate_nat;
             break;
         case _life_cycle_join_result_unable_to_connect_strict_nat:
-            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_closed_nat;
+            desired_alert = _string_id_gui_alert__join_failed_unable_to_connect_closed_nat;
             break;
         case _life_cycle_join_result_unable_to_connect_party_open_nat:
-            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_party_open_nat;
+            desired_alert = _string_id_gui_alert__join_failed_unable_to_connect_party_open_nat;
             break;
         case _life_cycle_join_result_unable_to_connect_party_moderate_nat:
-            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_party_moderate_nat;
+            desired_alert = _string_id_gui_alert__join_failed_unable_to_connect_party_moderate_nat;
             break;
         case _life_cycle_join_result_unable_to_connect_party_strict_nat:
-            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_party_strict_nat;
+            desired_alert = _string_id_gui_alert__join_failed_unable_to_connect_party_strict_nat;
             break;
         case _life_cycle_join_result_player_not_online_enabled:
-            desired_alert = _user_interface_networking_string_join_failed_party_member_not_online_enabled;
+            desired_alert = _string_id_gui_alert__join_failed_party_member_not_online_enabled;
             break;
         case _life_cycle_join_result_target_has_film_in_progress:
-            desired_alert = _user_interface_networking_string_join_failed_film_in_progress;
+            desired_alert = _string_id_gui_alert__join_failed_film_in_progress;
             break;
         case _life_cycle_join_result_target_has_campaign:
-            desired_alert = _user_interface_networking_string_join_failed_campaign_in_progress;
+            desired_alert = _string_id_gui_alert__join_failed_campaign_in_progress;
             break;
         case _life_cycle_join_result_user_content_not_permitted:
-            desired_alert = _user_interface_networking_string_join_failed_user_content_not_permitted;
+            desired_alert = _string_id_gui_alert__join_failed_user_content_not_permitted;
             break;
         default:
-            desired_alert = _user_interface_networking_string_join_failed_generic_error;
+            desired_alert = _string_id_gui_alert__join_failed_generic_error;
             break;
         case _life_cycle_join_result_none:
         case _life_cycle_join_result_in_progress:
@@ -617,7 +617,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
     bool reset_users = false;
     long next_state = _network_session_interface_user_state_none;
     switch (dialog_result_message->get_dialog_name()) {
-    case _user_interface_networking_string_not_signed_in_bring_up_guide:
+    case _string_id_gui_dialog__not_signed_in_bring_up_guide:
         if (dialog_result_message->get_dialog_result() != _gui_dialog_choice_first) {
             if (!user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close)
                 reset_users = true;
@@ -627,7 +627,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
         }
         handled = true;
         break;
-    case _user_interface_networking_string_not_signed_in_bring_up_guide_or_use_temporary_account:
+    case _string_id_gui_dialog__not_signed_in_bring_up_guide_or_use_temporary_account:
         switch (dialog_result_message->get_dialog_result()) {
         case _gui_dialog_choice_first:
             XShowSigninUI(4, 0x80000);
@@ -645,16 +645,16 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
         }
         handled = true;
         break;
-    case _user_interface_networking_string_confirm_the_use_of_a_temporary_account:
+    case _string_id_gui_dialog__confirm_the_use_of_a_temporary_account:
         if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             (controller_get(dialog_result_message->get_controller()))->set_as_unsigned_in_user(true);
         reset_users = true;
         handled = true;
         break;
-    case _user_interface_networking_string_sign_in_failed_online_permissions_1_player:
-    case _user_interface_networking_string_sign_in_failed_online_permissions_2_player:
-    case _user_interface_networking_string_sign_in_failed_online_permissions_3_player:
-    case _user_interface_networking_string_sign_in_failed_online_permissions_4_player:
+    case _string_id_gui_dialog__sign_in_failed_online_permissions_1_player:
+    case _string_id_gui_dialog__sign_in_failed_online_permissions_2_player:
+    case _string_id_gui_dialog__sign_in_failed_online_permissions_3_player:
+    case _string_id_gui_dialog__sign_in_failed_online_permissions_4_player:
         if (dialog_result_message->get_dialog_result() != _gui_dialog_choice_second) {
             XShowSigninUI(4, 0x80002);
             user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
@@ -938,9 +938,9 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
             {
                 if (user_interface_squad_get_player_count() - user_interface_squad_get_local_player_count() > 0) {
                     if (leader_with_same_class)
-                        dialog_name = _user_interface_networking_string_join_party_from_party_leader;
+                        dialog_name = _string_id_gui_dialog__join_party_from_party_leader;
                     else if (!no_remote_players)
-                        dialog_name = _user_interface_networking_string_join_party_from_party_member;
+                        dialog_name = _string_id_gui_dialog__join_party_from_party_member;
                 }
             }
             break;
@@ -948,11 +948,11 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
             switch (::network_life_cycle_squad_session_get_ui_game_mode()) {
             case _gui_game_setup_mode_campaign:
                 if (no_remote_players)
-                    dialog_name = _user_interface_networking_string_join_party_while_in_local_campaign;
+                    dialog_name = _string_id_gui_dialog__join_party_while_in_local_campaign;
                 else if (leader_with_same_class)
-                    dialog_name = _user_interface_networking_string_join_party_from_party_leader_in_campaign;
+                    dialog_name = _string_id_gui_dialog__join_party_from_party_leader_in_campaign;
                 else
-                    dialog_name = _user_interface_networking_string_join_party_from_party_member_in_campaign;
+                    dialog_name = _string_id_gui_dialog__join_party_from_party_member_in_campaign;
                 break;
             case _gui_game_setup_mode_matchmaking:
                 {
@@ -961,39 +961,39 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
                         unsigned char special_hopper = information.is_ranked;
                         if (special_hopper != 0 && information.has_xp_penalty != 0)
                             dialog_name = leader_with_same_class
-                                ? _user_interface_networking_string_join_party_from_party_leader_in_match_lose_skill_and_xp
-                                : _user_interface_networking_string_join_party_from_party_member_in_match_lose_skill_and_xp;
+                                ? _string_id_gui_dialog__join_party_from_party_leader_in_match_lose_skill_and_xp
+                                : _string_id_gui_dialog__join_party_from_party_member_in_match_lose_skill_and_xp;
                         else if (special_hopper != 0)
                             dialog_name = leader_with_same_class
-                                ? _user_interface_networking_string_join_party_from_party_leader_in_match_lose_skill
-                                : _user_interface_networking_string_join_party_from_party_member_in_match_lose_skill;
+                                ? _string_id_gui_dialog__join_party_from_party_leader_in_match_lose_skill
+                                : _string_id_gui_dialog__join_party_from_party_member_in_match_lose_skill;
                         else if (information.has_xp_penalty != 0)
                             dialog_name = leader_with_same_class
-                                ? _user_interface_networking_string_join_party_from_party_leader_in_match_lose_xp
-                                : _user_interface_networking_string_join_party_from_party_member_in_match_lose_xp;
+                                ? _string_id_gui_dialog__join_party_from_party_leader_in_match_lose_xp
+                                : _string_id_gui_dialog__join_party_from_party_member_in_match_lose_xp;
                         else
                             dialog_name = leader_with_same_class
-                                ? _user_interface_networking_string_join_party_from_party_leader_in_match
-                                : _user_interface_networking_string_join_party_from_party_member_in_match;
+                                ? _string_id_gui_dialog__join_party_from_party_leader_in_match
+                                : _string_id_gui_dialog__join_party_from_party_member_in_match;
                     }
                 }
                 break;
             case _gui_game_setup_mode_multiplayer:
             case _gui_game_setup_mode_mapeditor:
                 if (no_remote_players)
-                    dialog_name = _user_interface_networking_string_join_party_while_in_local_game;
+                    dialog_name = _string_id_gui_dialog__join_party_while_in_local_game;
                 else if (leader_with_same_class)
-                    dialog_name = _user_interface_networking_string_join_party_from_party_leader;
+                    dialog_name = _string_id_gui_dialog__join_party_from_party_leader;
                 else
-                    dialog_name = _user_interface_networking_string_join_party_from_party_member;
+                    dialog_name = _string_id_gui_dialog__join_party_from_party_member;
                 break;
             case _gui_game_setup_mode_theater:
                 if (no_remote_players)
-                    dialog_name = _user_interface_networking_string_join_party_while_in_local_theater;
+                    dialog_name = _string_id_gui_dialog__join_party_while_in_local_theater;
                 else if (leader_with_same_class)
-                    dialog_name = _user_interface_networking_string_join_party_from_party_leader_in_theater;
+                    dialog_name = _string_id_gui_dialog__join_party_from_party_leader_in_theater;
                 else
-                    dialog_name = _user_interface_networking_string_join_party_from_party_member_in_theater;
+                    dialog_name = _string_id_gui_dialog__join_party_from_party_member_in_theater;
                 break;
             }
             break;
@@ -1002,7 +1002,7 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
     if (dialog_name != -1) {
         void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
         c_load_dialog_screen_message *message = memory ? new (memory, s_user_interface_networking_placement()) c_load_dialog_screen_message(
-            k_any_controller, _console_window, _string_id_top_most, dialog_name, _string_id_joining_message) : 0;
+            k_any_controller, _console_window, _string_id_gui__top_most, dialog_name, _string_id_gui__joining_message) : 0;
         if (message != 0) {
             uinl_join_globals.dialog_name = dialog_name;
             uinl_join_globals.join_to_public_slots = join_to_public_slots;
@@ -1030,13 +1030,13 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
     s_user_interface_networking_globals &uinl_join_globals = user_interface_networking_globals;
     bool result = false;
     const c_dialog_result_message *join_data = dialog_result_message;
-    long join_kind = join_data->m_dialog_name - _user_interface_networking_string_join_party_from_party_leader;
+    long join_kind = join_data->m_dialog_name - _string_id_gui_dialog__join_party_from_party_leader;
     switch (join_kind) {
     case 0:
-    case _user_interface_networking_string_join_party_from_party_leader_in_campaign
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_leader_in_theater
-        - _user_interface_networking_string_join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_leader_in_campaign
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_leader_in_theater
+        - _string_id_gui_dialog__join_party_from_party_leader:
         if (!((unsigned long)join_data->m_dialog_result < 1)) {
             if ((unsigned long)join_data->m_dialog_result == 1) {
             ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(true, uinl_join_globals.join_to_public_slots, true,
@@ -1055,32 +1055,32 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
         result = true;
         break;
     case 1:
-    case _user_interface_networking_string_join_party_from_party_member_in_campaign
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_leader_in_match
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_member_in_match
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_leader_in_match_lose_skill
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_member_in_match_lose_skill
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_leader_in_match_lose_skill_and_xp
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_member_in_match_lose_skill_and_xp
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_leader_in_match_lose_xp
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_member_in_match_lose_xp
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_from_party_member_in_theater
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_while_in_local_game
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_while_in_local_campaign
-        - _user_interface_networking_string_join_party_from_party_leader:
-    case _user_interface_networking_string_join_party_while_in_local_theater
-        - _user_interface_networking_string_join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_member_in_campaign
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_leader_in_match
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_member_in_match
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_leader_in_match_lose_skill
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_member_in_match_lose_skill
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_leader_in_match_lose_skill_and_xp
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_member_in_match_lose_skill_and_xp
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_leader_in_match_lose_xp
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_member_in_match_lose_xp
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_from_party_member_in_theater
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_while_in_local_game
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_while_in_local_campaign
+        - _string_id_gui_dialog__join_party_from_party_leader:
+    case _string_id_gui_dialog__join_party_while_in_local_theater
+        - _string_id_gui_dialog__join_party_from_party_leader:
         if (join_data->m_dialog_result == 0) {
             if (user_interface_get_session_game_mode() == _session_game_mode_matchmaking)
                 network_life_cycle_abort_matchmaking();
@@ -1146,7 +1146,7 @@ void user_interface_networking_start_game_when_ready_update(void)
                 ::user_interface_squad_start_countdown_timer((e_controller_index)uinl_start_globals.start_game_when_ready_controller_index, 0, 0);
             } else if (status == 7 && start_error != 13) {
                 g_gui_error_manager.post_error_with_custom_message(
-                    _user_interface_networking_string_campaign_start_failed_unknown_reason, 0, 0,
+                    _string_id_gui_alert__campaign_start_failed_unknown_reason, 0, 0,
                     (e_controller_index)uinl_start_globals.start_game_when_ready_controller_index, false, true);
                 user_interface_leave_squad(0);
                 uinl_start_globals.start_game_when_ready = 0;
@@ -1294,7 +1294,7 @@ void user_interface_network_dialogs_update()
     } while (++user_index < k_number_of_controllers);
     if (!user_interface_networking_xbox_guide_was_active_recently() && active_controller_count == 0 && state < _network_session_interface_user_state_error_everybody_signed_out &&
         (network_life_cycle_in_squad_session_inline(0)
-            || globals.active_alert == _user_interface_networking_string_no_profile_sent_to_main_menu)
+            || globals.active_alert == _string_id_gui_alert__no_profile_sent_to_main_menu)
         && user_interface_networking_dialog_game_in_progress()) {
         if (tls_game_globals()->options.game_mode == 3)
             state = _network_session_interface_user_state_error_everybody_signed_out;
@@ -1306,38 +1306,38 @@ void user_interface_network_dialogs_update()
             switch (state) {
             case _network_session_interface_user_state_error_not_signed_in:
                 dialog = network_squad_session_get_session_class() == _network_session_class_xbox_live
-                    ? _user_interface_networking_string_not_signed_in_bring_up_guide
-                    : _user_interface_networking_string_not_signed_in_bring_up_guide_or_use_temporary_account;
+                    ? _string_id_gui_dialog__not_signed_in_bring_up_guide
+                    : _string_id_gui_dialog__not_signed_in_bring_up_guide_or_use_temporary_account;
                 break;
             case _network_session_interface_user_state_error_online_permissions:
-                dialog = _user_interface_networking_string_sign_in_failed_online_permissions_1_player;
+                dialog = _string_id_gui_dialog__sign_in_failed_online_permissions_1_player;
                 break;
             case _network_session_interface_user_state_error_user_content_not_permitted:
-                error = _user_interface_networking_string_sign_in_user_content_not_permitted;
+                error = _string_id_gui_alert__sign_in_user_content_not_permitted;
                 break;
             case _network_session_interface_user_state_error_generic:
-                error = _user_interface_networking_string_sign_in_failed_generic;
+                error = _string_id_gui_alert__sign_in_failed_generic;
                 break;
             case _network_session_interface_user_state_error_game_in_matchmaking:
-                error = _user_interface_networking_string_sign_in_game_in_matchmaking;
+                error = _string_id_gui_alert__sign_in_game_in_matchmaking;
                 break;
             case _network_session_interface_user_state_error_game_in_campaign:
-                error = _user_interface_networking_string_sign_in_game_in_campaign;
+                error = _string_id_gui_alert__sign_in_game_in_campaign;
                 break;
             case _network_session_interface_user_state_error_game_in_theater:
-                error = _user_interface_networking_string_sign_in_game_in_theater;
+                error = _string_id_gui_alert__sign_in_game_in_theater;
                 break;
             case _network_session_interface_user_state_error_game_full:
-                error = _user_interface_networking_string_sign_in_failed_game_full;
+                error = _string_id_gui_alert__sign_in_failed_game_full;
                 break;
             case _network_session_interface_user_state_error_no_split_screen_on_alpha:
-                error = _user_interface_networking_string_alpha_sign_in_failed_no_split_screen;
+                error = _string_id_gui_alert__alpha_sign_in_failed_no_split_screen;
                 break;
             case _network_session_interface_user_state_error_everybody_signed_out:
-                error = _user_interface_networking_string_no_profile_sent_to_main_menu;
+                error = _string_id_gui_alert__no_profile_sent_to_main_menu;
                 break;
             case _network_session_interface_user_state_error_confirm_temporary:
-                dialog = _user_interface_networking_string_confirm_the_use_of_a_temporary_account;
+                dialog = _string_id_gui_dialog__confirm_the_use_of_a_temporary_account;
                 break;
             }
         } else {
@@ -1390,13 +1390,13 @@ void user_interface_network_dialogs_update()
         if (error != -1 || dialog != -1) {
             if (error != -1) {
                 g_gui_error_manager.post_error_with_custom_message(error, 0, 0, controller_index, false, true);
-                if (error == _user_interface_networking_string_no_profile_sent_to_main_menu)
+                if (error == _string_id_gui_alert__no_profile_sent_to_main_menu)
                     network_life_cycle_end();
             } else {
                 void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
                 c_load_dialog_screen_message *message = memory
                     ? new (memory, s_user_interface_networking_placement())
-                          c_load_dialog_screen_message(controller_index, _console_window, _string_id_top_most, dialog, _string_id_networking)
+                          c_load_dialog_screen_message(controller_index, _console_window, _string_id_gui__top_most, dialog, _string_id_gui__networking)
                     : 0;
                 if (message) {
                     globals.current_screen_name = message->get_screen_name();

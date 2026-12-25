@@ -1326,11 +1326,11 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long referenc
                 vectors[3].forward.j = -0.0f;
                 vectors[3].forward.k = -1.0f;
                 vectors[4].forward = *global_up3d;
-                vectors[0].name = _string_id_forward;
-                vectors[1].name = _string_id_gravity;
-                vectors[2].name = _string_id_up;
-                vectors[3].name = _string_id_backward;
-                vectors[4].name = _string_id_root;
+                vectors[0].name = _string_id_global__forward;
+                vectors[1].name = _string_id_global__gravity;
+                vectors[2].name = _string_id_global__up;
+                vectors[3].name = _string_id_global__backward;
+                vectors[4].name = _string_id_global__root;
                 s_effect_creation_data creation_data;
                 creation_data.flags = 0;
                 effect_creation_data_initialize(&creation_data);

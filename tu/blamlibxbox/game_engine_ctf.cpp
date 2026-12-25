@@ -559,7 +559,7 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
             player_within_distance_of_position(player_index, &position,
                 constants->flag_reset_stop_distance * constants->flag_reset_stop_distance)) {
             c_static_wchar_string<256> text;
-            string_list_get_normal_string(universal->multiplayer_text_index, _string_id_returning_flag, &text);
+            string_list_get_normal_string(universal->multiplayer_text_index, _string_id_game_engine__returning_flag, &text);
             usnzprintf(interface_state->arming_meter_string, 64, text.get_string());
             interface_state->arming_meter_available = true;
             interface_state->arming_meter_fraction = (float)ctf_array_element(ctf_globals_get()->touch_return_timer, (short)team) /
@@ -1126,7 +1126,7 @@ void flag_reset(long weapon_index, bool defused)
         ctf_globals_get()->helper_flags |= 1;
         game_engine_multiplayer_weapon_reset(weapon_index, &spawn_position);
         ctf_globals_get()->helper_flags &= ~1;
-        object_attach_to_marker(spawn_point->get_object_index(), _string_id_spawn, weapon_index, _string_id_spawn);
+        object_attach_to_marker(spawn_point->get_object_index(), _string_id_game_engine__spawn, weapon_index, _string_id_game_engine__spawn);
         ::simulation_action_object_update(weapon_index, 0x800);
     }
 }
@@ -1638,7 +1638,7 @@ void create_flag(long flag_identifier)
         long flag_object_index = object_new(&placement);
         if (flag_object_index != NONE)
             simulation_action_object_create(flag_object_index);
-        object_attach_to_marker(spawn_point->get_object_index(), _string_id_spawn, flag_object_index, _string_id_spawn);
+        object_attach_to_marker(spawn_point->get_object_index(), _string_id_game_engine__spawn, flag_object_index, _string_id_game_engine__spawn);
         simulation_action_object_update(flag_object_index, 0x800);
         if (flag_object_index != NONE)
             game_engine_multiplayer_weapon_register(flag_object_index, (short)flag_identifier);

@@ -997,20 +997,20 @@ void saved_game_files_get_extra_metadata_display_name_string(e_saved_game_file_t
     buffer[0] = 0;
     long string_id;
     switch (saved_game_file_type) {
-    case _saved_game_campaign: string_id = _string_id_dash_metadata_saved_game_campaign; break;
-    case _saved_game_variant_ctf: string_id = _string_id_dash_metadata_saved_game_variant_ctf; break;
-    case _saved_game_variant_slayer: string_id = _string_id_dash_metadata_saved_game_variant_slayer; break;
-    case _saved_game_variant_oddball: string_id = _string_id_dash_metadata_saved_game_variant_oddball; break;
-    case _saved_game_variant_king: string_id = _string_id_dash_metadata_saved_game_variant_king; break;
-    case _saved_game_variant_juggernaut: string_id = _string_id_dash_metadata_saved_game_variant_juggernaut; break;
-    case _saved_game_variant_territories: string_id = _string_id_dash_metadata_saved_game_variant_territories; break;
-    case _saved_game_variant_assault: string_id = _string_id_dash_metadata_saved_game_variant_assault; break;
-    case _saved_game_variant_infection: string_id = _string_id_dash_metadata_saved_game_variant_infection; break;
-    case _saved_game_variant_vip: string_id = _string_id_dash_metadata_saved_game_variant_vip; break;
-    case _saved_game_map_variant: string_id = _string_id_dash_metadata_saved_game_map_variant; break;
-    case _saved_game_film: string_id = _string_id_dash_metadata_saved_game_film; break;
-    case _saved_game_film_clip: string_id = _string_id_dash_metadata_saved_game_film_clip; break;
-    case _saved_game_screen_shot: string_id = _string_id_dash_metadata_saved_game_screen_shot; break;
+    case _saved_game_campaign: string_id = _string_id_gui__dash_metadata_saved_game_campaign; break;
+    case _saved_game_variant_ctf: string_id = _string_id_gui__dash_metadata_saved_game_variant_ctf; break;
+    case _saved_game_variant_slayer: string_id = _string_id_gui__dash_metadata_saved_game_variant_slayer; break;
+    case _saved_game_variant_oddball: string_id = _string_id_gui__dash_metadata_saved_game_variant_oddball; break;
+    case _saved_game_variant_king: string_id = _string_id_gui__dash_metadata_saved_game_variant_king; break;
+    case _saved_game_variant_juggernaut: string_id = _string_id_gui__dash_metadata_saved_game_variant_juggernaut; break;
+    case _saved_game_variant_territories: string_id = _string_id_gui__dash_metadata_saved_game_variant_territories; break;
+    case _saved_game_variant_assault: string_id = _string_id_gui__dash_metadata_saved_game_variant_assault; break;
+    case _saved_game_variant_infection: string_id = _string_id_gui__dash_metadata_saved_game_variant_infection; break;
+    case _saved_game_variant_vip: string_id = _string_id_gui__dash_metadata_saved_game_variant_vip; break;
+    case _saved_game_map_variant: string_id = _string_id_gui__dash_metadata_saved_game_map_variant; break;
+    case _saved_game_film: string_id = _string_id_gui__dash_metadata_saved_game_film; break;
+    case _saved_game_film_clip: string_id = _string_id_gui__dash_metadata_saved_game_film_clip; break;
+    case _saved_game_screen_shot: string_id = _string_id_gui__dash_metadata_saved_game_screen_shot; break;
     default: return;
     }
     c_static_wchar_string<1024> name;
@@ -1070,16 +1070,16 @@ bool saved_game_files_get_default_film_save_name(long controller_index, unsigned
     long string_id;
     switch (type) {
     case 2:
-        string_id = _string_id_default_film_save_name_format_custom_game;
+        string_id = _string_id_saved_game__default_film_save_name_format_custom_game;
         break;
     case 1:
-        string_id = _string_id_default_film_save_name_format_matchmaking;
+        string_id = _string_id_saved_game__default_film_save_name_format_matchmaking;
         break;
     case 0:
-        string_id = _string_id_default_film_save_name_format_campaign;
+        string_id = _string_id_saved_game__default_film_save_name_format_campaign;
         break;
     case 3:
-        string_id = _string_id_default_film_save_name_format_editor;
+        string_id = _string_id_saved_game__default_film_save_name_format_editor;
         break;
     default:
         string_id = 0;
@@ -1107,16 +1107,16 @@ bool saved_game_files_get_default_film_save_description(long controller_index, u
     long string_id;
     switch (game_mode) {
     case 2:
-        string_id = _string_id_default_film_save_description_format_custom_game;
+        string_id = _string_id_saved_game__default_film_save_description_format_custom_game;
         break;
     case 1:
-        string_id = _string_id_default_film_save_description_format_matchmaking;
+        string_id = _string_id_saved_game__default_film_save_description_format_matchmaking;
         break;
     case 0:
-        string_id = _string_id_default_film_save_description_format_campaign;
+        string_id = _string_id_saved_game__default_film_save_description_format_campaign;
         break;
     case 3:
-        string_id = _string_id_default_film_save_description_format_editor;
+        string_id = _string_id_saved_game__default_film_save_description_format_editor;
         break;
     default:
         string_id = 0;
@@ -1166,7 +1166,7 @@ void saved_game_item_metadata_initialize(s_saved_game_item_metadata *out, unsign
         if (globals) {
             int handle = globals->ui_string_list.index;
             if (handle != -1)
-                ok = string_list_get_interface_string(handle, _string_id_bungie, (c_static_wchar_string<1024> *)buffer);
+                ok = string_list_get_interface_string(handle, _string_id_gui__bungie, (c_static_wchar_string<1024> *)buffer);
         }
         if (ok)
             short_name = buffer;
@@ -1297,7 +1297,7 @@ bool saved_game_item_metadata_get_metadata_integer(const s_saved_game_item_metad
     *out_value = -1;
 
     switch (column_name) {
-    case _string_id_game_engine_index:
+    case _string_id_gui__game_engine_index:
         if ((metadata->file_type >= _saved_game_variant_ctf && metadata->file_type <= _saved_game_variant_vip) ||
             ((metadata->file_type == _saved_game_film || metadata->file_type == _saved_game_film_clip) && metadata->campaign_id == -1))
         {
@@ -1306,14 +1306,14 @@ bool saved_game_item_metadata_get_metadata_integer(const s_saved_game_item_metad
         result = true;
         break;
 
-    case _string_id_difficulty:
+    case _string_id_global__difficulty:
         if ((metadata->file_type == _saved_game_film || metadata->file_type == _saved_game_film_clip) && metadata->campaign_id != -1) {
             *out_value = metadata->campaign_difficulty;
         }
         result = true;
         break;
 
-    case _string_id_map_id:
+    case _string_id_gui__map_id:
         if (metadata->file_type == _saved_game_map_variant || metadata->file_type == _saved_game_film ||
             metadata->file_type == _saved_game_film_clip)
         {
@@ -1322,7 +1322,7 @@ bool saved_game_item_metadata_get_metadata_integer(const s_saved_game_item_metad
         result = true;
         break;
 
-    case _string_id_type: {
+    case _string_id_gui__type: {
         e_metadata_file_type category = s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type);
         if (category != _saved_game_file_category_none) {
             *out_value = category;
@@ -1606,16 +1606,16 @@ bool saved_game_files_parse_campaign_difficulty(void *text_parser_input, wchar_t
     long string_id;
     switch (files_context->difficulty) {
     case 0:
-        string_id = _string_id_easy;
+        string_id = _string_id_global__easy;
         break;
     case 1:
-        string_id = _string_id_normal;
+        string_id = _string_id_global__normal;
         break;
     case 2:
-        string_id = _string_id_heroic;
+        string_id = _string_id_global__heroic;
         break;
     case 3:
-        string_id = _string_id_legendary;
+        string_id = _string_id_global__legendary;
         break;
     default:
         string_id = 0;
@@ -1671,101 +1671,101 @@ bool get_saved_game_metadata_text(unsigned __int64 unique_id, const wchar_t *dis
 {
     bool result = false;
     switch (line_name) {
-    case _string_id_name:
-    case _string_id_title:
+    case _string_id_global__name:
+    case _string_id_global__title:
         text->set(display_name);
         result = true;
         break;
-    case _string_id_description:
+    case _string_id_global__description:
         text->set(description);
         result = true;
         break;
     }
     if (!result) {
-        if (line_name == _string_id_metadata_line_1_label) {
-            result = saved_game_files_global_string_get(_string_id_metadata_author, text);
-        } else if (line_name == _string_id_metadata_line_1) {
+        if (line_name == _string_id_gui__metadata_line_1_label) {
+            result = saved_game_files_global_string_get(_string_id_gui__metadata_author, text);
+        } else if (line_name == _string_id_gui__metadata_line_1) {
             text->set_char(author);
         } else if (size_in_bytes == 0) {
             text->set(L" ");
             result = true;
         } else {
             switch (line_name) {
-            case _string_id_size:
+            case _string_id_gui__size:
                 result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
                 break;
-            case _string_id_metadata_line_1_label:
-            case _string_id_metadata_line_2_label:
-            case _string_id_metadata_line_3_label:
-            case _string_id_metadata_line_4_label: {
+            case _string_id_gui__metadata_line_1_label:
+            case _string_id_gui__metadata_line_2_label:
+            case _string_id_gui__metadata_line_3_label:
+            case _string_id_gui__metadata_line_4_label: {
                 long global_string_id = -1;
                 if (file_type >= 1 && file_type <= 9) {
-                    if (line_name == _string_id_metadata_line_2_label)
-                        global_string_id = _string_id_metadata_date;
-                    else if (line_name == _string_id_metadata_line_3_label)
-                        global_string_id = _string_id_metadata_size;
+                    if (line_name == _string_id_gui__metadata_line_2_label)
+                        global_string_id = _string_id_gui__metadata_date;
+                    else if (line_name == _string_id_gui__metadata_line_3_label)
+                        global_string_id = _string_id_gui__metadata_size;
                 } else if (file_type == 10) {
-                    if (line_name == _string_id_metadata_line_2_label)
-                        global_string_id = _string_id_metadata_date;
-                    else if (line_name == _string_id_metadata_line_3_label)
-                        global_string_id = _string_id_metadata_size;
+                    if (line_name == _string_id_gui__metadata_line_2_label)
+                        global_string_id = _string_id_gui__metadata_date;
+                    else if (line_name == _string_id_gui__metadata_line_3_label)
+                        global_string_id = _string_id_gui__metadata_size;
                 } else if (file_type == 11) {
-                    if (line_name == _string_id_metadata_line_2_label)
-                        global_string_id = _string_id_metadata_date;
-                    else if (line_name == _string_id_metadata_line_3_label)
-                        global_string_id = _string_id_metadata_length;
-                    else if (line_name == _string_id_metadata_line_4_label)
-                        global_string_id = _string_id_metadata_size;
+                    if (line_name == _string_id_gui__metadata_line_2_label)
+                        global_string_id = _string_id_gui__metadata_date;
+                    else if (line_name == _string_id_gui__metadata_line_3_label)
+                        global_string_id = _string_id_gui__metadata_length;
+                    else if (line_name == _string_id_gui__metadata_line_4_label)
+                        global_string_id = _string_id_gui__metadata_size;
                 } else if (file_type == 12) {
-                    if (line_name == _string_id_metadata_line_2_label)
-                        global_string_id = _string_id_metadata_date;
-                    else if (line_name == _string_id_metadata_line_3_label)
-                        global_string_id = _string_id_metadata_length;
-                    else if (line_name == _string_id_metadata_line_4_label)
-                        global_string_id = _string_id_metadata_size;
+                    if (line_name == _string_id_gui__metadata_line_2_label)
+                        global_string_id = _string_id_gui__metadata_date;
+                    else if (line_name == _string_id_gui__metadata_line_3_label)
+                        global_string_id = _string_id_gui__metadata_length;
+                    else if (line_name == _string_id_gui__metadata_line_4_label)
+                        global_string_id = _string_id_gui__metadata_size;
                 } else if (file_type == 13) {
-                    if (line_name == _string_id_metadata_line_2_label)
-                        global_string_id = _string_id_metadata_date;
-                    else if (line_name == _string_id_metadata_line_3_label)
-                        global_string_id = _string_id_metadata_size;
+                    if (line_name == _string_id_gui__metadata_line_2_label)
+                        global_string_id = _string_id_gui__metadata_date;
+                    else if (line_name == _string_id_gui__metadata_line_3_label)
+                        global_string_id = _string_id_gui__metadata_size;
                 }
                 if (global_string_id != -1)
                     result = user_interface_global_string_get(global_string_id, (unsigned short *)text->m_string);
                 break;
             }
-            case _string_id_metadata_line_1:
-            case _string_id_metadata_line_2:
-            case _string_id_metadata_line_3:
-            case _string_id_metadata_line_4:
+            case _string_id_gui__metadata_line_1:
+            case _string_id_gui__metadata_line_2:
+            case _string_id_gui__metadata_line_3:
+            case _string_id_gui__metadata_line_4:
                 text->m_string[0] = 0;
                 if (file_type >= 1 && file_type <= 9) {
-                    if (line_name == _string_id_metadata_line_2)
+                    if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
-                    else if (line_name == _string_id_metadata_line_3)
+                    else if (line_name == _string_id_gui__metadata_line_3)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
                 } else if (file_type == 10) {
-                    if (line_name == _string_id_metadata_line_2)
+                    if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
-                    else if (line_name == _string_id_metadata_line_3)
+                    else if (line_name == _string_id_gui__metadata_line_3)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
                 } else if (file_type == 11) {
-                    if (line_name == _string_id_metadata_line_2)
+                    if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
-                    else if (line_name == _string_id_metadata_line_3)
+                    else if (line_name == _string_id_gui__metadata_line_3)
                         result = user_interface_get_timespan_string(length_seconds, 0, false, text);
-                    else if (line_name == _string_id_metadata_line_4)
+                    else if (line_name == _string_id_gui__metadata_line_4)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
                 } else if (file_type == 12) {
-                    if (line_name == _string_id_metadata_line_2)
+                    if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
-                    else if (line_name == _string_id_metadata_line_3)
+                    else if (line_name == _string_id_gui__metadata_line_3)
                         result = user_interface_get_timespan_string(length_seconds, 0, false, text);
-                    else if (line_name == _string_id_metadata_line_4)
+                    else if (line_name == _string_id_gui__metadata_line_4)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
                 } else if (file_type == 13) {
-                    if (line_name == _string_id_metadata_line_2)
+                    if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
-                    else if (line_name == _string_id_metadata_line_3)
+                    else if (line_name == _string_id_gui__metadata_line_3)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
                 }
                 if (text->length() > 0)
@@ -3319,7 +3319,7 @@ long c_player_marketplace::update_subscription_get_details(c_controller_interfac
                 m_subscription_details_cookie++;
                 if ((previous_status == _subscription_status_never_subscribed || previous_status == _subscription_status_expired) && (m_subscription_status == _subscription_status_subscribed || m_subscription_status == _subscription_status_subscribed_renew)) {
                     if (m_subscription_message[_message_type_just_subscribed_message].length() > 0)
-                        g_gui_error_manager.post_error_with_custom_message(_string_id_bnet_just_subscribed_custom_message, 0, m_subscription_message[_message_type_just_subscribed_message].get_string(),
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__bnet_just_subscribed_custom_message, 0, m_subscription_message[_message_type_just_subscribed_message].get_string(),
                             m_controller_index, false, true);
                 }
             }
@@ -3341,7 +3341,7 @@ long c_player_marketplace::update_assets_enumerate(c_controller_interface *contr
         if (task_state == _overlapped_task_state_succeeded) {
             for (long index = 0; index < m_enumerate_assets_task.m_result_count; index++) {
                 if (m_enumerate_assets_task.m_results[index].quantity > 0) {
-                    g_gui_error_manager.clear_error(_string_id_bnet_bought_subscription_wait_for_download, m_purchase_task.m_controller_index, 0);
+                    g_gui_error_manager.clear_error(_string_id_gui_alert__bnet_bought_subscription_wait_for_download, m_purchase_task.m_controller_index, 0);
                     m_asset_to_consume_valid = true;
                     m_asset_to_consume = m_enumerate_assets_task.m_results[index];
                     break;

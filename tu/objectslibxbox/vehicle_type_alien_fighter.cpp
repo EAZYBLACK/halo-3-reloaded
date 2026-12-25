@@ -111,16 +111,16 @@ bool c_vehicle_type_alien_fighter::compute_function_value(long vehicle_index, lo
   s_vehicle_alien_fighter_definition *alien_fighter = (s_vehicle_alien_fighter_definition *)definition->alien_fighter.address;
   bool result = true;
   switch (function) {
-  case _string_id_thrust:
+  case _string_id_global__thrust:
     *magnitude = m_thrust;
     break;
-  case _string_id_engine_rpm: {
+  case _string_id_global__engine_rpm: {
     float forward_value = alien_fighter_safe_divide((float)fabs(m_speed), (float)fabs(alien_fighter->speed.maximum_forward_speed));
     float vertical_value = alien_fighter_safe_divide((float)fabs(m_slide), (float)fabs(alien_fighter->slide.maximum_forward_speed));
     *magnitude = forward_value > vertical_value ? forward_value : vertical_value;
     break;
   }
-  case _string_id_wingtip_contrail_new: {
+  case _string_id_global__wingtip_contrail_new: {
     float lower = 0.15f;
     float upper = 0.3f;
     float speed = alien_fighter_safe_divide(magnitude3d(&object->object.translational_velocity), alien_fighter->speed.maximum_forward_speed);

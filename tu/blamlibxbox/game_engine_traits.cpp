@@ -180,7 +180,7 @@ static long weapon_set_name(short absolute_index, long fallback)
 {
     long name = fallback;
     if (absolute_index == -2) {
-        name = _multiplayer_weapon_selection_name_random;
+        name = _string_id_game_engine__random;
     } else {
         s_universal *universal = (s_universal *)scenario_multiplayer_globals_try_and_get_universal_data();
         if (universal != 0 && absolute_index >= 0 && absolute_index < universal->weapon_set_count) {

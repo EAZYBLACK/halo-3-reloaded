@@ -1688,12 +1688,12 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, long pa
         const weapon_definition *definition = (const weapon_definition *)tag_get('weap', current_weapon);
         long priority;
         switch (definition->weapon_class_name) {
-        case _string_id_rifle: priority = 0; break;
-        case _string_id_melee:
-        case _string_id_sword: priority = 2; break;
-        case _string_id_missile:
-        case _string_id_support: priority = 3; break;
-        case _string_id_pistol: priority = 1; break;
+        case _string_id_global__rifle: priority = 0; break;
+        case _string_id_global__melee:
+        case _string_id_global__sword: priority = 2; break;
+        case _string_id_global__missile:
+        case _string_id_global__support: priority = 3; break;
+        case _string_id_global__pistol: priority = 1; break;
         default: priority = 4; break;
         }
         if (priority == 0) {

@@ -349,7 +349,7 @@ void achievements_update(float world_seconds_elapsed)
   if (overlapped_task_start_internal((c_overlapped_task *)globals->enumeration_task, "..\\networking\\online\\online_achievements.cpp", 625))
    globals->pending_enumerations[enumeration_controller] = 0;
  }
- c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_start_menu);
+ c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__start_menu);
  if (game_time_get_paused() || online_guide_is_active() || screen)
   globals->achievement_wait_for_cinematics_finished_timer = 0.0f;
  else if (achievement_game_suppressed())

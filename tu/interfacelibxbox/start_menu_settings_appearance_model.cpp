@@ -96,25 +96,25 @@ void c_settings_appearance_model_sidebar_items_datasource::get_column_names(
     long *const column_names, long *column_count)
 {
     *column_count = 0;
-    add_column_name(column_names, column_count, _string_id_value);
-    add_column_name(column_names, column_count, _string_id_description);
+    add_column_name(column_names, column_count, _string_id_global__value);
+    add_column_name(column_names, column_count, _string_id_global__description);
 }
 
 bool c_settings_appearance_model_sidebar_items_datasource::get_string_id_value(
     long element_handle, long value_name, long *value)
 {
     bool success = false;
-    if (element_handle != -1 && (value_name == _string_id_value || value_name == _string_id_description))
+    if (element_handle != -1 && (value_name == _string_id_global__value || value_name == _string_id_global__description))
     {
         long area_name = -1;
-        if (get_base_datasource()->get_string_id_value(element_handle, _string_id_name, &area_name))
+        if (get_base_datasource()->get_string_id_value(element_handle, _string_id_global__name, &area_name))
         {
             c_gui_data *data = m_screen->find_data(area_name, 0);
             if (data)
             {
                 long current_selection = get_current_model_customization_value(m_player_profile, area_name);
                 if (get_model_customization_selection_name(m_screen, area_name, current_selection,
-                    value_name == _string_id_value ? _string_id_name : _string_id_description, value))
+                    value_name == _string_id_global__value ? _string_id_global__name : _string_id_global__description, value))
                     success = true;
             }
         }
@@ -156,16 +156,16 @@ void c_model_customization_selections_datasource::get_column_names(
     long *const column_names, long *column_count)
 {
     *column_count = 0;
-    add_column_name(column_names, column_count, _string_id_value);
-    add_column_name(column_names, column_count, _string_id_name);
-    add_column_name(column_names, column_count, _string_id_description);
+    add_column_name(column_names, column_count, _string_id_global__value);
+    add_column_name(column_names, column_count, _string_id_global__name);
+    add_column_name(column_names, column_count, _string_id_global__description);
 }
 
 bool c_model_customization_selections_datasource::get_integer_value(
     long element_handle, long value_name, long *value)
 {
     bool success = false;
-    if (value_name == _string_id_value) {
+    if (value_name == _string_id_global__value) {
         s_multiplayer_customized_model_character *character =
             get_multiplayer_customized_model_character((e_player_model_choice)m_player_profile->get_player_model_choice());
 
@@ -217,23 +217,23 @@ bool c_model_customization_selections_datasource::get_string_id_value(
                     else if (element_handle == visible_index) {
                         if ((item->flags & 1) != 0 &&
                             !m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j)) {
-                            if (value_name != _string_id_name) {
-                                if (value_name != _string_id_description)
+                            if (value_name != _string_id_global__name) {
+                                if (value_name != _string_id_global__description)
                                     break;
                                 else {
-                                    *value = _string_id_locked_description;
+                                    *value = _string_id_global__locked_description;
                                     success = true;
                                     break;
                                 }
                             }
                             else {
-                                *value = _string_id_locked;
+                                *value = _string_id_global__locked;
                                 success = true;
                                 break;
                             }
                         }
-                        else if (value_name != _string_id_name) {
-                            if (value_name != _string_id_description)
+                        else if (value_name != _string_id_global__name) {
+                            if (value_name != _string_id_global__description)
                                 break;
                             else {
                                 *value = item->selection_description;
@@ -271,14 +271,14 @@ void c_start_menu_settings_appearance_model::initialize()
 void c_start_menu_settings_appearance_model::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
-    c_gui_widget *widget = get_child_widget(_gui_text, _start_menu_string_part_count);
+    c_gui_widget *widget = get_child_widget(_gui_text, _string_id_gui__part_count);
     update_model_widget(false);
     if (widget)
     {
         bool visible = true;
         long area, item;
         if (get_current_model_selection_area_and_item_index((c_gui_screen_widget *)this, &area, &item))
-            visible = (_start_menu_string_model - area) != 0;
+            visible = (_string_id_gui__model - area) != 0;
         widget->set_visible(visible);
     }
 }
@@ -289,10 +289,10 @@ void c_start_menu_settings_appearance_model::update_render_state(unsigned long c
     e_controller_index controller_index = get_any_responding_controller();
     long color = controller_get(controller_index)->m_player_profile.m_appearance.primary_change_color;
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *child = get_child_widget(_gui_bitmap, _start_menu_string_base_color);
+    c_gui_widget *child = get_child_widget(_gui_bitmap, _string_id_gui__base_color);
     while (child != 0)
     {
-        if (child->m_name == _start_menu_string_base_color)
+        if (child->m_name == _string_id_gui__base_color)
             tint_widget_to_change_color(child, color, false);
         child = gui_widget_get_next_widget_of_type(child, _gui_bitmap);
     }
@@ -311,27 +311,27 @@ void c_start_menu_settings_appearance_model::update_model_widget(bool force_upda
         {
             ((c_gui_model_widget *)model)->reset_player_appearance();
             appearance = *((c_gui_model_widget *)model)->get_player_appearance();
-            if (data->get_integer_value(item, _string_id_value, &value) &&
-                data->get_string_id_value(item, _string_id_name, &kind) &&
-                data->get_integer_value(0, _string_id_value, &first))
+            if (data->get_integer_value(item, _string_id_global__value, &value) &&
+                data->get_string_id_value(item, _string_id_global__name, &kind) &&
+                data->get_integer_value(0, _string_id_global__value, &first))
             {
-                if (kind == _string_id_locked) value = first;
+                if (kind == _string_id_global__locked) value = first;
                 switch (area)
                 {
-                case _start_menu_string_model: appearance.player_model_choice = (signed char)PIN(value, 0, 1); break;
-                case _start_menu_string_helmet:
+                case _string_id_gui__model: appearance.player_model_choice = (signed char)PIN(value, 0, 1); break;
+                case _string_id_gui__helmet:
                 appearance.model_permutations[appearance.player_model_choice][0] =
                     (unsigned char)PIN(value, 0, 31);
                 break;
-                case _start_menu_string_leftshoulder:
+                case _string_id_gui__leftshoulder:
                 appearance.model_permutations[appearance.player_model_choice][1] =
                     (unsigned char)PIN(value, 0, 31);
                 break;
-                case _start_menu_string_rightshoulder:
+                case _string_id_gui__rightshoulder:
                 appearance.model_permutations[appearance.player_model_choice][2] =
                     (unsigned char)PIN(value, 0, 31);
                 break;
-                case _string_id_body:
+                case _string_id_global__body:
                 appearance.model_permutations[appearance.player_model_choice][3] =
                     (unsigned char)PIN(value, 0, 31);
                 break;
@@ -366,7 +366,7 @@ void c_start_menu_settings_appearance_model::initialize_datasource()
     {
         c_player_profile_interface *p = controller_get((e_controller_index)controller_index)->get_player_profile_interface();
         long data_index = -1;
-        c_gui_data *base = get_data(_start_menu_string_sidebar_items, &data_index);
+        c_gui_data *base = get_data(_string_id_gui__sidebar_items, &data_index);
         if (base)
         {
             void *memory = ::user_interface_malloc_tracked(sizeof(c_settings_appearance_model_sidebar_items_datasource), 0, 0);
@@ -380,10 +380,10 @@ void c_start_menu_settings_appearance_model::initialize_datasource()
                     ui_track_delete<c_gui_data>(datasource);
             }
         }
-        add_model_customization_selections_datasource(_start_menu_string_helmet, (e_controller_index)controller_index);
-        add_model_customization_selections_datasource(_start_menu_string_leftshoulder, (e_controller_index)controller_index);
-        add_model_customization_selections_datasource(_start_menu_string_rightshoulder, (e_controller_index)controller_index);
-        add_model_customization_selections_datasource(_string_id_body, (e_controller_index)controller_index);
+        add_model_customization_selections_datasource(_string_id_gui__helmet, (e_controller_index)controller_index);
+        add_model_customization_selections_datasource(_string_id_gui__leftshoulder, (e_controller_index)controller_index);
+        add_model_customization_selections_datasource(_string_id_gui__rightshoulder, (e_controller_index)controller_index);
+        add_model_customization_selections_datasource(_string_id_global__body, (e_controller_index)controller_index);
     }
 }
 
@@ -403,28 +403,28 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
         {
             long value = -1;
             if ((unsigned long)controller <= 3 &&
-                data->get_string_id_value(list->get_focused_element_handle(), _string_id_name, &value) && value != _string_id_locked)
+                data->get_string_id_value(list->get_focused_element_handle(), _string_id_global__name, &value) && value != _string_id_global__locked)
             {
                 c_player_profile_interface *profile = controller_get((e_controller_index)controller)->get_player_profile_interface();
                 long selection = -1;
-                if (data->get_integer_value(list->get_focused_element_handle(), _string_id_value, &selection))
+                if (data->get_integer_value(list->get_focused_element_handle(), _string_id_global__value, &selection))
                 {
                     switch (list->m_name)
                     {
-                    case _start_menu_string_model: profile->set_player_model_choice((e_player_model_choice)selection, 1); break;
-                    case _start_menu_string_helmet:
+                    case _string_id_gui__model: profile->set_player_model_choice((e_player_model_choice)selection, 1); break;
+                    case _string_id_gui__helmet:
                     profile->set_model_customization_selection(
                         (e_player_model_choice)profile->get_player_model_choice(), 0, (char)selection, 1);
                     break;
-                    case _start_menu_string_leftshoulder:
+                    case _string_id_gui__leftshoulder:
                     profile->set_model_customization_selection(
                         (e_player_model_choice)profile->get_player_model_choice(), 1, (char)selection, 1);
                     break;
-                    case _start_menu_string_rightshoulder:
+                    case _string_id_gui__rightshoulder:
                     profile->set_model_customization_selection(
                         (e_player_model_choice)profile->get_player_model_choice(), 2, (char)selection, 1);
                     break;
-                    case _string_id_body:
+                    case _string_id_global__body:
                     profile->set_model_customization_selection(
                         (e_player_model_choice)profile->get_player_model_choice(), 3, (char)selection, 1);
                     break;
@@ -448,19 +448,19 @@ long get_current_model_customization_value(c_player_profile_interface *player_pr
     long result = -1;
     switch (area_name)
     {
-    case _start_menu_string_model:
+    case _string_id_gui__model:
         result = player_profile->get_player_model_choice();
         break;
-    case _start_menu_string_helmet:
+    case _string_id_gui__helmet:
         result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 0);
         break;
-    case _start_menu_string_leftshoulder:
+    case _string_id_gui__leftshoulder:
         result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 1);
         break;
-    case _start_menu_string_rightshoulder:
+    case _string_id_gui__rightshoulder:
         result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 2);
         break;
-    case _string_id_body:
+    case _string_id_global__body:
         result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 3);
         break;
     }
@@ -476,7 +476,7 @@ bool get_model_customization_selection_name(c_gui_screen_widget *screen_widget, 
         for (long element_handle = data->get_first_element_handle(); element_handle != -1;
             element_handle = data->get_next_element_handle(element_handle)) {
             long selection_index = -1;
-            if (data->get_integer_value(element_handle, _string_id_value, &selection_index) && selection_index == item_value) {
+            if (data->get_integer_value(element_handle, _string_id_global__value, &selection_index) && selection_index == item_value) {
                 if (data->get_string_id_value(element_handle, value_type_to_retrieve, selection_name))
                     success = true;
                 break;
@@ -489,7 +489,7 @@ bool get_model_customization_selection_name(c_gui_screen_widget *screen_widget, 
 bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen_widget, long *area_name, long *current_selection_index)
 {
     bool success = false;
-    c_gui_list_widget *list = (c_gui_list_widget *)screen_widget->get_child_widget(_gui_list, _start_menu_string_sidebar);
+    c_gui_list_widget *list = (c_gui_list_widget *)screen_widget->get_child_widget(_gui_list, _string_id_gui__sidebar);
     c_gui_widget *focused = screen_widget->get_focused_widget();
     if (list && focused)
     {
@@ -504,7 +504,7 @@ bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen
         {
             c_gui_data *data = list->get_data();
             long value = -1;
-            if (data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_name, area_name))
+            if (data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_global__name, area_name))
             {
                 unsigned int controller = ((c_gui_widget *)screen_widget)->get_any_responding_controller();
                 if (controller <= 3 && controller_get((e_controller_index)controller)->in_use())
@@ -518,7 +518,7 @@ bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen
                             element = parts->get_next_element_handle(element))
                         {
                             long part_value = -1;
-                            if (parts->get_integer_value(element, _string_id_value, &part_value) && part_value == current)
+                            if (parts->get_integer_value(element, _string_id_global__value, &part_value) && part_value == current)
                             {
                                 *current_selection_index = element;
                                 success = true;
@@ -546,7 +546,7 @@ bool parse_xml_part_description(void *widget, wchar_t *buffer, long buffer_lengt
             if (screen->m_datasource[index]->get_name() == area)
             {
                 c_gui_data *data = screen->m_datasource[index];
-                if (data != 0 && data->get_string_id_value(item, _string_id_description, &item) && item != -1 && item != 0)
+                if (data != 0 && data->get_string_id_value(item, _string_id_global__description, &item) && item != -1 && item != 0)
                 {
                     c_static_wchar_string<1024> text;
                     if (screen->get_string_by_string_id(item, &text))
@@ -591,26 +591,26 @@ void c_start_menu_settings_appearance_model::submenu_invoked(c_gui_list_widget *
     long value;
     switch (submenu_widget->m_name)
     {
-    case _start_menu_string_model:
+    case _string_id_gui__model:
         value = profile->get_player_model_choice();
         break;
-    case _string_id_body:
+    case _string_id_global__body:
         value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 3);
         break;
-    case _start_menu_string_helmet:
+    case _string_id_gui__helmet:
         value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 0);
         break;
-    case _start_menu_string_leftshoulder:
+    case _string_id_gui__leftshoulder:
         value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 1);
         break;
-    case _start_menu_string_rightshoulder:
+    case _string_id_gui__rightshoulder:
         value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 2);
         break;
     default:
         return;
     }
     if (value != -1)
-        submenu_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+        submenu_widget->set_focused_datasource_element_from_value(_string_id_global__value, value, false);
 }
 
 bool parse_xml_part_count_total(void *widget, wchar_t *buffer, long buffer_length)

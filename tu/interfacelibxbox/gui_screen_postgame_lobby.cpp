@@ -110,7 +110,7 @@ void c_gui_screen_postgame_lobby::post_initialize()
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_postgame_lobby@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_postgame_lobby::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->override_definition.core.widget_identifier == _postgame_lobby_string_roster) {
+    if (definition->override_definition.core.widget_identifier == _string_id_gui__roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -135,7 +135,7 @@ void c_gui_screen_postgame_lobby::initialize_datasource()
     void *memory = ::user_interface_malloc_tracked(sizeof(c_gui_squad_roster_data), (char const *)(0), 0);
     c_gui_data *data = memory != 0 ? new(memory) c_gui_squad_roster_data(get_driving_controller()) : 0;
     if (data != 0) {
-        if (data->initialize(_postgame_lobby_string_roster))
+        if (data->initialize(_string_id_gui__roster))
             add_datasource(data);
         else {
             data->~c_gui_data();
@@ -147,7 +147,7 @@ void c_gui_screen_postgame_lobby::initialize_datasource()
 // @address 0x4e3d30 ?update@c_gui_screen_postgame_lobby@@UAAXK@Z
 void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
 {
- c_gui_widget *party_list = this->get_child_widget(_gui_list, _postgame_lobby_string_roster);
+ c_gui_widget *party_list = this->get_child_widget(_gui_list, _string_id_gui__roster);
  if (party_list)
   ((c_gui_roster_list_widget *)party_list)->m_show_party_bar_internal = true;
 
@@ -175,21 +175,21 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
   bool teams_enabled = game_variant != 0 && game_variant->has_teams();
   long status;
   if (hopper_information.is_ranked && teams_enabled)
-   status = _postgame_lobby_string_matchmaking_postgame_tip_ranked_team;
+   status = _string_id_gui__matchmaking_postgame_tip_ranked_team;
   else if (hopper_information.is_ranked)
-   status = _postgame_lobby_string_matchmaking_postgame_tip_ranked_ffa;
+   status = _string_id_gui__matchmaking_postgame_tip_ranked_ffa;
   else if (teams_enabled)
-   status = _postgame_lobby_string_matchmaking_postgame_tip_unranked_team;
+   status = _string_id_gui__matchmaking_postgame_tip_unranked_team;
   else
-   status = _postgame_lobby_string_matchmaking_postgame_tip_unranked_ffa;
-  set_text_widget_string_id(_postgame_lobby_string_tips, status);
+   status = _string_id_gui__matchmaking_postgame_tip_unranked_ffa;
+  set_text_widget_string_id(_string_id_gui__tips, status);
 
   bool show_first;
   if (user_interface_squad_get_player_count() > 1)
    show_first = true;
   else
    show_first = false;
-  c_gui_widget *widget = this->get_child_widget(_gui_text, _postgame_lobby_string_party_leader);
+  c_gui_widget *widget = this->get_child_widget(_gui_text, _string_id_gui__party_leader);
   if (widget)
    widget->set_visible(show_first);
 
@@ -198,21 +198,21 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
    show_second = true;
   else
    show_second = false;
-  widget = this->get_child_widget(_gui_bitmap, _postgame_lobby_string_party_leader_underline);
+  widget = this->get_child_widget(_gui_bitmap, _string_id_gui__party_leader_underline);
   if (widget)
    widget->set_visible(show_second);
 
   bool show_timer = m_current_progress.rematch_requested;
-  widget = this->get_child_widget(_gui_group, _postgame_lobby_string_preparing_for_rematch);
+  widget = this->get_child_widget(_gui_group, _string_id_gui__preparing_for_rematch);
   if (widget)
    widget->set_visible(show_timer);
 
   long string_id;
   if (player_count == -1)
-   string_id = _postgame_lobby_string_hopper_name;
+   string_id = _string_id_gui__hopper_name;
   else
-   string_id = _postgame_lobby_string_hopper_with_population;
-  set_text_widget_string_id(_postgame_lobby_string_hopper_name, string_id);
+   string_id = _string_id_gui__hopper_with_population;
+  set_text_widget_string_id(_string_id_gui__hopper_name, string_id);
 
   if (count_bits<unsigned long>(m_current_progress.rematch_party_player_mask) >
       count_bits<unsigned long>(m_last_seen_party_up_mask))
@@ -231,7 +231,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
 // c_gui_screen_widget::handle_dialog_result (inlined)
 static __forceinline bool gui_screen_postgame_lobby_widget_handle_dialog_result(const c_dialog_result_message *message) {
  bool result=false;
- if(message->get_dialog_name()==_postgame_lobby_string_need_to_select_storage_device_to_save) {
+ if(message->get_dialog_name()==_string_id_gui_dialog__need_to_select_storage_device_to_save) {
   if(message->get_dialog_result()==0) content_catalogue_display_device_selection_guide_interface(message->get_controller());
   result=true;
  }
@@ -242,11 +242,11 @@ static __forceinline bool gui_screen_postgame_lobby_widget_handle_dialog_result(
 bool c_gui_screen_postgame_lobby::handle_dialog_result(const c_dialog_result_message *dialog_result_message) {
  bool handled=false;
  switch(dialog_result_message->get_dialog_name()) {
- case _postgame_lobby_string_leave_postgame_lobby:
+ case _string_id_gui_dialog__leave_postgame_lobby:
   if(dialog_result_message->get_dialog_result()==0) user_interface_leave_squad(false);
   handled=true;
   break;
- case _postgame_lobby_string_post_game_leave_voted_to_party_up:
+ case _string_id_gui_dialog__post_game_leave_voted_to_party_up:
   if(dialog_result_message->get_dialog_result()==0) user_interface_reset_networking_to_pregame();
   handled=true;
   break;
@@ -333,44 +333,44 @@ void c_gui_screen_postgame_lobby::update_status(unsigned short current_hopper, s
  long status = -1;
 
  if (progress->rematch_requested && leader_has_voted)
-  status = _postgame_lobby_string_matchmaking_postgame_status_preparing_for_rematch_voted;
+  status = _string_id_gui__matchmaking_postgame_status_preparing_for_rematch_voted;
  else if (progress->rematch_requested)
-  status = _postgame_lobby_string_matchmaking_postgame_status_preparing_for_rematch;
+  status = _string_id_gui__matchmaking_postgame_status_preparing_for_rematch;
  else if (!progress->rematch_enabled)
-  status = _postgame_lobby_string_matchmaking_postgame_status_rematch_disabled;
+  status = _string_id_gui__matchmaking_postgame_status_rematch_disabled;
  else if (!progress->rematch_available_to_squad_leader)
-  status = _postgame_lobby_string_matchmaking_postgame_status_prepare_to_deploy;
+  status = _string_id_gui__matchmaking_postgame_status_prepare_to_deploy;
  else if (leader_has_voted)
-  status = _postgame_lobby_string_matchmaking_postgame_status_party_has_voted_to_join;
+  status = _string_id_gui__matchmaking_postgame_status_party_has_voted_to_join;
  else if (local_peer_is_leader && hopper_information->is_ranked)
-  status = _postgame_lobby_string_matchmaking_postgame_status_press_x_to_join_ranked;
+  status = _string_id_gui__matchmaking_postgame_status_press_x_to_join_ranked;
  else if (local_peer_is_leader)
-  status = _postgame_lobby_string_matchmaking_postgame_status_press_x_to_join_unranked;
+  status = _string_id_gui__matchmaking_postgame_status_press_x_to_join_unranked;
  else
-  status = _postgame_lobby_string_matchmaking_postgame_status_party_leader_can_join;
+  status = _string_id_gui__matchmaking_postgame_status_party_leader_can_join;
 
  if (status != -1)
-  set_text_widget_string_id(_postgame_lobby_string_status, status);
+  set_text_widget_string_id(_string_id_gui__status, status);
 }
 
 // 0x4cbff0 ?update_timer@c_gui_screen_postgame_lobby@@AAAXKGPAUs_hopper_information@@PAUs_life_cycle_matchmaking_progress@@@Z
 void c_gui_screen_postgame_lobby::update_timer(unsigned long current_milliseconds, unsigned short current_hopper,
     s_hopper_information *hopper_information, s_life_cycle_matchmaking_progress *progress)
 {
- c_gui_widget *timer = this->get_child_widget(_gui_group, _postgame_lobby_string_progress);
+ c_gui_widget *timer = this->get_child_widget(_gui_group, _string_id_gui__progress);
  bool timer_active = m_current_progress.type == 5 && progress->countdown_started && !m_current_progress.rematch_requested;
  long seconds = timer_active ? progress->countdown_timer : 0;
  c_static_wchar_string<1024> text;
  text.print(L"%d", (seconds - 1) > 0 ? (seconds - 1) : 0);
- set_text_widget_string_id(_postgame_lobby_string_timer_next_match,
-  timer_active ? _postgame_lobby_string_timer_next_match : _postgame_lobby_string_timer_waiting);
- c_gui_widget *widget = this->get_child_widget(_gui_text, _postgame_lobby_string_timer_next_match);
+ set_text_widget_string_id(_string_id_gui__timer_next_match,
+  timer_active ? _string_id_gui__timer_next_match : _string_id_gui__timer_waiting);
+ c_gui_widget *widget = this->get_child_widget(_gui_text, _string_id_gui__timer_next_match);
  if (widget)
   widget->set_visible(timer_active);
- widget = this->get_child_widget(_gui_text, _postgame_lobby_string_timer);
+ widget = this->get_child_widget(_gui_text, _string_id_gui__timer);
  if (widget)
   ((c_gui_text_widget *)widget)->set_text(text.m_string);
- widget = this->get_child_widget(_gui_text, _postgame_lobby_string_timer);
+ widget = this->get_child_widget(_gui_text, _string_id_gui__timer);
  if (widget)
   widget->set_visible(timer_active);
  if (timer_active && seconds != m_last_countdown_value)
@@ -428,9 +428,9 @@ bool c_gui_screen_postgame_lobby::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
  bool handled = false;
- if (list_name == _postgame_lobby_string_roster) {
+ if (list_name == _string_id_gui__roster) {
   long selected = -1;
-  if (datasource->get_integer_value(list_item_widget->get_element_handle(), _postgame_lobby_string_player_index, &selected)) {
+  if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_gui__player_index, &selected)) {
    long player = ::user_interface_session_get_player_at_local_controller(message->get_controller());
    if (player != -1) {
     const s_player_identifier *local_id = user_interface_session_get_player_identifier(player);
@@ -441,7 +441,7 @@ bool c_gui_screen_postgame_lobby::handle_list_item_chosen(
       long layer = this->name;
       long controller = message->get_controller();
       c_load_player_select_screen_message *posted = new (load) c_load_player_select_screen_message(
-          _postgame_lobby_string_player_select, (e_controller_index)controller, this->get_render_window(), layer, local_id, selected_id, true);
+          _string_id_gui__player_select, (e_controller_index)controller, this->get_render_window(), layer, local_id, selected_id, true);
       if (posted) {
        posted->set_parent_screen_index(this->m_screen_index);
        ::user_interface_messaging_post((c_message const *)(c_deletable *)posted);
@@ -474,7 +474,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
       long name = this->name;
       long controller = message->get_controller();
       dialog = new (memory) c_load_dialog_screen_message((e_controller_index)controller, this->get_render_window(), name,
-       _postgame_lobby_string_post_game_leave_voted_to_party_up, name);
+       _string_id_gui_dialog__post_game_leave_voted_to_party_up, name);
      } else
       dialog = 0;
      if (dialog) {
@@ -491,7 +491,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
      long name = this->name;
      long controller = message->get_controller();
      dialog = new (memory) c_load_dialog_screen_message((e_controller_index)controller, this->get_render_window(), name,
-      _postgame_lobby_string_leave_postgame_lobby, name);
+      _string_id_gui_dialog__leave_postgame_lobby, name);
     } else
      dialog = 0;
     if (dialog) {
@@ -507,7 +507,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
     void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
     if (memory) {
      long name = this->name;
-     load = new (memory) c_load_screen_message(_string_id_carnage_report, k_any_controller, this->get_render_window(), name);
+     load = new (memory) c_load_screen_message(_string_id_gui__carnage_report, k_any_controller, this->get_render_window(), name);
     } else
      load = 0;
     if (load)

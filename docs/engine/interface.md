@@ -80,7 +80,7 @@ All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interface
 | Controls, display, appearance | Written to the player's profile at once, saved in the background |
 | File Share transfers | Put in a line that only moves on the main menu |
 
-Most control settings reach the game in one place: [`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L965) passes the profile to the input system. The ten look sensitivity steps are defined there, from 80 to 260 degrees per second across and 40 to 130 up and down.
+Most control settings reach the game in one place: [`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L964) passes the profile to the input system. The ten look sensitivity steps are defined there, from 80 to 260 degrees per second across and 40 to 130 up and down.
 
 ## The in-game display
 
@@ -113,7 +113,7 @@ In the last row, something on screen also decides something in the game. [`weapo
 | Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4104) |
 | Why did someone not appear on the motion sensor? | [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L338), then [`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L630) |
 | Why does "pick up" not appear? | [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L625) |
-| Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L676) |
+| Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675) |
 | Why did a setting not stay? | [`write_player_profile_interface_to_xenon_profile`](../../tu/interfacelibxbox/c_player_profile_storage.cpp#L523) |
 | Why is an upload not moving? | [`online_file_manager_is_running`](../../tu/networkinglibxbox/online_files.cpp#L704) |
 | What decides the pages of a match report? | [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L288) |
@@ -141,8 +141,8 @@ These parts exist but do nothing useful in this version:
 These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
 - [`c_gui_group_widget::contains_submenu_control_definition`](../../tu/interfacelibxbox/c_gui_group_widget.cpp#L127) looks up the template of a sub-list but never stores it, so a sub-list that takes its name from its template is not found.
-- The connection quality in the list of open games is always zero, so sorting by it puts games that can be joined first and then sorts by player count ([`c_games_datasource::update`](../../tu/interfacelibxbox/gui_game_browser.cpp#L702)).
-- The check that a File Share owner is a friend still handles its result, but nothing starts it ([`gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cpp#L644)).
+- The connection quality in the list of open games is always zero, so sorting by it puts games that can be joined first and then sorts by player count ([`c_games_datasource::update`](../../tu/interfacelibxbox/gui_game_browser.cpp#L684)).
+- The check that a File Share owner is a friend still handles its result, but nothing starts it ([`gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cpp#L634)).
 - The text for the largest party of a playlist is always empty ([`parse_xml_hopper_maximum_party_size`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L598)).
 
 ## Evidence limits

@@ -1483,8 +1483,8 @@ namespace {
 // @address 0x23a38 k_behavior_posture_info
 #if !defined(_XBOX) || defined(__clang__)
 long k_behavior_posture_type_names[35] = {
-    271, _string_id_patrol, 877, _string_id_crouch, 1196, 1197,
-    878, 879, 880, 727, _string_id_combat, 881,
+    271, _string_id_global__patrol, 877, _string_id_global__crouch, 1196, 1197,
+    878, 879, 880, 727, _string_id_global__combat, 881,
     882, 883, 884, 885, 886, 887,
     888, 61, 62, 889, 890, 891,
     892, 655, 893, 894, 895, 896,
@@ -1556,7 +1556,7 @@ s_posture_info k_behavior_posture_info[60] = {
     { 25, 944, 0, -1, false, { 0, 0, 0, 0, 0 } },
     { 26, 943, 0, -1, false, { 0, 0, 0, 0, 0 } },
     { 27, 942, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 28, _string_id_asleep, 0, 36, false, { 0, 0, 0, 0, 0 } },
+    { 28, _string_id_global__asleep, 0, 36, false, { 0, 0, 0, 0, 0 } },
     { 29, 925, 0, -1, false, { 0, 0, 0, 0, 0 } },
     { 30, 926, 0, -1, false, { 0, 0, 0, 0, 0 } },
     { 31, 927, 0, -1, false, { 0, 0, 0, 0, 0 } },

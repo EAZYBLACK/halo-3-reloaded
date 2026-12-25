@@ -122,9 +122,9 @@ bool equipment_compute_function_value(long object_index, long function_type, lon
     float one = 1.0f;
     float value = zero;
     equipment_datum *equipment = (equipment_datum *)object_get_and_verify_type(object_index, NONE);
-    if (function_type != _string_id_age)
+    if (function_type != _string_id_global__age)
     {
-        if (function_type == _string_id_death)
+        if (function_type == _string_id_global__death)
         {
             equipment_definition *definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
             if (definition->equipment_types[3].count != 0)

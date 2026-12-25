@@ -69,8 +69,8 @@ void c_start_menu_settings_appearance_emblem::post_initialize() {
     c_gui_widget *foreground_list = get_child_widget(_gui_list, _emblem_foreground);
     c_gui_widget *background_list = get_child_widget(_gui_list, _emblem_background);
     if (foreground_list != 0 && background_list != 0) {
-        ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(_string_id_image_index, emblem.foreground_emblem_index, true);
-        ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(_string_id_image_index, emblem.background_emblem_index, true);
+        ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(_string_id_gui__image_index, emblem.foreground_emblem_index, true);
+        ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(_string_id_gui__image_index, emblem.background_emblem_index, true);
     }
 }
 // @address 0x4d3f88 ?update@c_start_menu_settings_appearance_emblem@@UAAXK@Z
@@ -81,7 +81,7 @@ void c_start_menu_settings_appearance_emblem::update(unsigned long current_milli
             c_gui_data *data = ((c_gui_list_widget *)list)->get_data();
             if (data) {
                 long value = -1;
-                if (data->get_string_id_value(0, _string_id_display_group, &value)) gui_screen_widget_load_display_group_by_name(this, 0, value);
+                if (data->get_string_id_value(0, _string_id_gui__display_group, &value)) gui_screen_widget_load_display_group_by_name(this, 0, value);
             }
         }
     }
@@ -95,9 +95,9 @@ void c_start_menu_settings_appearance_emblem::update_render_state(unsigned long 
     long color = *(int *)((char *)g_controller_globals.controller + offsetof(c_controller_interface, m_player_profile) +
         offsetof(c_player_profile_interface, m_appearance.primary_change_color) + controller_index * sizeof(s_controller));
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *child = get_child_widget(_gui_bitmap, _start_menu_string_base_color);
+    c_gui_widget *child = get_child_widget(_gui_bitmap, _string_id_gui__base_color);
     while (child != 0) {
-        if (child->m_name == _start_menu_string_base_color) tint_widget_to_change_color(child, color, false);
+        if (child->m_name == _string_id_gui__base_color) tint_widget_to_change_color(child, color, false);
         child = gui_widget_get_next_widget_of_type(child, _gui_bitmap);
     }
 }
@@ -116,7 +116,7 @@ bool c_start_menu_settings_appearance_emblem::handle_list_item_chosen(
         s_emblem_info info = get_emblem_info(profile);
         long element = list_item_widget->get_element_handle();
         long image = -1;
-        if (datasource->get_integer_value(element, _string_id_image_index, &image)) {
+        if (datasource->get_integer_value(element, _string_id_gui__image_index, &image)) {
             bool valid = image >= 0;
             if (valid) {
                 if (foreground) info.foreground_emblem_index = (unsigned char)image;

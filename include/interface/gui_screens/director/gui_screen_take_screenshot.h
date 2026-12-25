@@ -7,6 +7,7 @@
 #include "multithreading/synchronized_value.h"
 #include "saved_games/saved_film_slot_types.h"
 #include "tag_files/file_reference.h"
+#include "tag_files/string_ids.h"
 
 struct s_screenshot_capture_storage;
 
@@ -63,28 +64,6 @@ public:
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
         c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-};
-
-// String IDs used by the take-screenshot screen.
-enum e_take_screenshot_string_id
-{
-    _take_screenshot_string_default_title_multiplayer = 0x1029f,
-    _take_screenshot_string_default_title_campaign = 0x102a0,
-    _take_screenshot_string_default_title_editor = 0x102a1,
-    _take_screenshot_string_default_description_multiplayer = 0x102a2,
-    _take_screenshot_string_default_description_campaign = 0x102a3,
-    _take_screenshot_string_default_description_editor = 0x102a4,
-    _take_screenshot_string_button_list = 0x1055f,
-    _take_screenshot_string_snippet_discard = 0x1056f,
-    _take_screenshot_string_snippet_preview = 0x10570,
-    _take_screenshot_string_snippet_option_list = 0x10571,
-    _take_screenshot_string_screenshot_option_list = 0x10577,
-    _take_screenshot_string_save_as = 0x10578,
-    _take_screenshot_string_save_auto = 0x10579,
-    _take_screenshot_string_screenshot_title_keyboard_name = 0x1057b,
-    _take_screenshot_string_screenshot_title_keyboard_description = 0x1057c,
-    _take_screenshot_string_screenshot_description_keyboard_name = 0x1057d,
-    _take_screenshot_string_screenshot_description_keyboard_description = 0x1057e,
 };
 
 extern "C" bool gui_screen_take_screenshot_parse_campaign_difficulty(void *context, wchar_t *buffer, long buffer_length);

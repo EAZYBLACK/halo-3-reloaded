@@ -73,7 +73,7 @@ void c_storage_device_selector_overlapped_task::failure(unsigned long calling_re
         m_storage_device->storage_device_selection_cancelled();
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory == 0) return;
-        c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(m_controller_index, _console_window, _string_id_top_most, _string_id_controller_no_storage_device_chosen, _string_id_controller_no_storage_device_chosen);
+        c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(m_controller_index, _console_window, _string_id_gui__top_most, _string_id_gui__controller_no_storage_device_chosen, _string_id_gui__controller_no_storage_device_chosen);
         if (message == 0) return;
         ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
         return;
@@ -108,7 +108,7 @@ void c_storage_device::storage_device_selection_succeeded(unsigned long return_r
     wchar_t name[128];
     bool success = ((c_storage_device_device_data_query)get_device_data)(m_device_id, &device_type, &total_bytes, &free_bytes, name, 128);
     if (g_user_interface_is_alpha && device_type != _storage_device_hard_drive) {
-        g_gui_error_manager.post_error_with_custom_message(_string_id_alpha_supports_hard_drive_storage_only, 0, 0, get_controller_index(), false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__alpha_supports_hard_drive_storage_only, 0, 0, get_controller_index(), false, true);
         c_storage_device_clear_controller_flag(get_controller_index());
         release();
         success = false;

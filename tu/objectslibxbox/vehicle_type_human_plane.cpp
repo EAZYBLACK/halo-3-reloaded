@@ -34,11 +34,11 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
         TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->human_plane.address;
     bool result = true;
     switch (function) {
-    case _string_id_hover:
+    case _string_id_global__hover:
         if (definition->rise.maximum_forward_speed > 0.0001f)
             *magnitude = m_rise / definition->rise.maximum_forward_speed;
         break;
-    case _string_id_turn_absolute: {
+    case _string_id_global__turn_absolute: {
         real_vector3d velocities;
         object_get_localized_velocities(vehicle_index, 0, &velocities, 0, 0);
         float xx = velocities.i * velocities.i;
@@ -46,11 +46,11 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
         *magnitude = sqrtf(xx + yy + velocities.k * velocities.k) * 0.63661975f;
         break;
     }
-    case _string_id_thrust:
+    case _string_id_global__thrust:
         if (definition->speed.maximum_forward_speed > 0.0001f)
             *magnitude = m_speed / definition->speed.maximum_forward_speed;
         break;
-    case _string_id_engine_rpm: {
+    case _string_id_global__engine_rpm: {
         float max_high;
         if (fabsf(definition->rise.maximum_forward_speed) > fabsf(definition->rise.maximum_reverse_speed))
             max_high = fabsf(definition->rise.maximum_forward_speed);

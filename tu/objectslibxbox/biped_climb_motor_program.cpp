@@ -77,28 +77,28 @@ bool biped_climb_default_event(long biped_index, c_motor_task *motor_task, e_mot
 void biped_climb_get_state_animation_from_physics(long biped_index,
     s_character_physics_update_output_datum::e_animation_state animation_state, bool physics_state_urgent, long *state_desired, bool *state_is_urgent)
 {
-    if (*state_desired == _string_id_idle)
+    if (*state_desired == _string_id_global__idle)
     {
         switch (animation_state)
         {
-        case 1: *state_desired = _string_id_idle; break;
-        case 2: *state_desired = _string_id_move_right; break;
-        case 3: *state_desired = _string_id_move_left; break;
-        case 4: *state_desired = _string_id_move_front; break;
-        case 5: *state_desired = _string_id_move_back; break;
-        case 6: *state_desired = _string_id_stunned_right; break;
-        case 7: *state_desired = _string_id_stunned_left; break;
-        case 8: *state_desired = _string_id_stunned_front; break;
-        case 9: *state_desired = _string_id_stunned_back; break;
-        case s_character_physics_update_output_datum::_state_climb_up: *state_desired = _string_id_climb_up; break;
-        case s_character_physics_update_output_datum::_state_climb_down: *state_desired = _string_id_climb_down; break;
+        case 1: *state_desired = _string_id_global__idle; break;
+        case 2: *state_desired = _string_id_global__move_right; break;
+        case 3: *state_desired = _string_id_global__move_left; break;
+        case 4: *state_desired = _string_id_global__move_front; break;
+        case 5: *state_desired = _string_id_global__move_back; break;
+        case 6: *state_desired = _string_id_global__stunned_right; break;
+        case 7: *state_desired = _string_id_global__stunned_left; break;
+        case 8: *state_desired = _string_id_global__stunned_front; break;
+        case 9: *state_desired = _string_id_global__stunned_back; break;
+        case s_character_physics_update_output_datum::_state_climb_up: *state_desired = _string_id_global__climb_up; break;
+        case s_character_physics_update_output_datum::_state_climb_down: *state_desired = _string_id_global__climb_down; break;
         }
         if (animation_state != s_character_physics_update_output_datum::_state_none) *state_is_urgent = physics_state_urgent;
-        if (*state_desired == _string_id_idle && !*state_is_urgent)
+        if (*state_desired == _string_id_global__idle && !*state_is_urgent)
         {
             c_animation_channel *channel = motor_animation_resource_get_channel(biped_index, _motor_resource_state);
-            if (!channel->reached_last_frame() && channel->m_impulse_name >= _string_id_turn_left
-                && channel->m_impulse_name <= _string_id_turn_right) *state_desired = channel->m_impulse_name;
+            if (!channel->reached_last_frame() && channel->m_impulse_name >= _string_id_global__turn_left
+                && channel->m_impulse_name <= _string_id_global__turn_right) *state_desired = channel->m_impulse_name;
         }
     }
 }
@@ -177,9 +177,9 @@ bool biped_climb_update_turning(long biped_index, s_animation_control_data *anim
             bool clockwise = dot_product3d(&unit->object.up, &facing_cross) > 0.0f;
             if (facing_dot < -0.9f)
             {
-                if (animation->get_state_name() == _string_id_turn_right)
+                if (animation->get_state_name() == _string_id_global__turn_right)
                     clockwise = true;
-                else if (animation->get_state_name() == _string_id_turn_left)
+                else if (animation->get_state_name() == _string_id_global__turn_left)
                     clockwise = false;
             }
             if ((motor_state->state) == 1 || (definition->flags & 1) != 0)
@@ -211,7 +211,7 @@ bool biped_climb_update_turning(long biped_index, s_animation_control_data *anim
                 if ((unit->unit.control_flags & 8) == 0)
                     limit = definition->runtime_cosine_stationary_turning_threshold + 0.0001f;
                 if (facing_dot <= limit && ((unsigned char)((((const unit_definition *)definition)->flags >> 20) & 1)) == 0)
-                    animation_control_data->state_desired = clockwise ? _string_id_turn_right : _string_id_turn_left;
+                    animation_control_data->state_desired = clockwise ? _string_id_global__turn_right : _string_id_global__turn_left;
             }
         }
     }
@@ -274,11 +274,11 @@ bool biped_climb_update(long object_index, s_animation_control_data *)
             unsigned char animation_type = 2;
             switch (animation->get_state_name())
             {
-            case _string_id_idle: case _string_id_turn_left: case _string_id_turn_right:
+            case _string_id_global__idle: case _string_id_global__turn_left: case _string_id_global__turn_right:
                 animation_type = 0;
                 break;
-            case _string_id_move_front: case _string_id_move_back: case _string_id_move_left: case _string_id_move_right:
-            case _string_id_airborne: case _string_id_airborne_dead: case _string_id_airborne_arc:
+            case _string_id_global__move_front: case _string_id_global__move_back: case _string_id_global__move_left: case _string_id_global__move_right:
+            case _string_id_global__airborne: case _string_id_global__airborne_dead: case _string_id_global__airborne_arc:
                 animation_type = 1;
                 break;
             }
@@ -299,7 +299,7 @@ bool biped_climb_update(long object_index, s_animation_control_data *)
                 biped_climb_get_state_animation_from_physics(
                     object_index, output.animation_state, output.animation_state_urgent, &control.state_desired, &control.state_is_urgent);
                 unit = (biped_datum *)((s_object_header *)tls_object_header_data()->data)[absolute_index].datum;
-                control.mode_desired = (_rotl(unit->unit.unit_flags, 10) & 1) ? _string_id_crouch : _string_id_climb;
+                control.mode_desired = (_rotl(unit->unit.unit_flags, 10) & 1) ? _string_id_global__crouch : _string_id_global__climb;
                 motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);
                 result = true;
             }

@@ -32,7 +32,7 @@ const void *c_gui_simple_selected_item::get_metadata(void *metadata) const {
 }
 c_load_pregame_selection_screen_message::c_load_pregame_selection_screen_message(e_controller_index controller,
     e_window_index window, long layered_position, e_gui_selected_item_type selection_type) :
-    c_load_screen_message(_string_id_pregame_selection, controller, window, layered_position),
+    c_load_screen_message(_string_id_gui__pregame_selection, controller, window, layered_position),
     m_selection_type(selection_type)
 {
 }

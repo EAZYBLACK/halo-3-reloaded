@@ -85,7 +85,7 @@ long c_dialog_screen_widget_dialog_items_datasource::get_current_item_count_inte
 bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (element_handle >= 0 && element_handle < m_item_name_count && value_name == _string_id_name)
+    if (element_handle >= 0 && element_handle < m_item_name_count && value_name == _string_id_global__name)
     {
         *value = m_item_names[element_handle];
         found = true;
@@ -128,8 +128,8 @@ void c_sandbox_object_menu_screen_widget::dispose()
 void c_gui_dialog_screen_widget::update(unsigned long current_milliseconds)
 {
     c_gui_group_widget *button_key_group = m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_button_key];
-    set_text_widget_string_id(_string_id_title, m_title);
-    set_text_widget_string_id(_start_menu_string_message, m_message);
+    set_text_widget_string_id(_string_id_global__title, m_title);
+    set_text_widget_string_id(_string_id_gui__message, m_message);
     if (button_key_group && button_key_group->m_name != m_button_key)
         gui_screen_widget_load_display_group_by_name(this, 1, m_button_key);
     gui_screen_widget_update(this, current_milliseconds);
@@ -160,7 +160,7 @@ bool c_gui_dialog_screen_widget::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool result = false;
-    if (list_name == _gui_dialog_string_dialog_items)
+    if (list_name == _string_id_gui__dialog_items)
     {
         send_dialog_result(message->get_controller(), (e_gui_dialog_choice)list_item_widget->get_element_handle());
         transition_out_with_transition_type(0, _screen_transition_type_normal);
@@ -185,7 +185,7 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
                 m_title = dialog->title_string;
                 m_message = dialog->message_string;
                 m_dialog_flags = dialog->flags;
-                m_button_key = dialog->button_key_string ? dialog->button_key_string : _gui_dialog_string_default_button_key;
+                m_button_key = dialog->button_key_string ? dialog->button_key_string : _string_id_gui__default_button_key;
                 m_item_names[m_item_name_count] = dialog->choices[0];
                 ++m_item_name_count;
                 if (dialog->choices[1])
@@ -204,7 +204,7 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
                     ++m_item_name_count;
                 }
                 m_b_button_action = dialog->b_button_action;
-                set_initial_focus(_gui_dialog_string_dialog_items, dialog->default_item);
+                set_initial_focus(_string_id_gui__dialog_items, dialog->default_item);
                 break;
             }
         }
@@ -267,7 +267,7 @@ void c_gui_dialog_screen_widget::initialize_datasource()
     c_dialog_screen_widget_dialog_items_datasource *data =
         memory ? new (memory) c_dialog_screen_widget_dialog_items_datasource(m_item_names, m_item_name_count) : 0;
     if (data) {
-        if (data->initialize(_gui_dialog_string_dialog_items)) {
+        if (data->initialize(_string_id_gui__dialog_items)) {
             m_datasource[m_datasource_count] = data;
             ++m_datasource_count;
         } else {

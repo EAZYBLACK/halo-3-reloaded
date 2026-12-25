@@ -9,6 +9,7 @@
 #include "interface/gui_data.h"
 #include "interface/gui_simple_selected_item.h"
 #include "memory/static_arrays.h"
+#include "tag_files/string_ids.h"
 
 // Film categories, named after the title string id each category list entry shows.
 enum e_saved_film_category
@@ -19,23 +20,6 @@ enum e_saved_film_category
     _saved_film_category_campaign = 3,
     _saved_film_category_multiplayer = 4,
     _saved_film_category_editor = 5,
-};
-
-// String ids of the values the saved-film datasources answer.
-enum e_saved_film_string_id
-{
-    _saved_film_string_category = 254,
-    _saved_film_string_locked = 0x1fa,
-    _saved_film_string_title = 0x29d,
-    _saved_film_string_description = 0x29e,
-    _saved_film_string_game_engine_index = 0x1000e,
-    _saved_film_string_map_id = 0x10029,
-    _saved_film_string_corrupt_file = 0x102ff,
-    _saved_film_string_item_saved = 0x1030a,
-    _saved_film_string_image_index = 0x10327,
-    _saved_film_string_special_status = 0x103d7,
-    _saved_film_string_map_image_type = 0x105b8,
-    _saved_film_string_new = 0x105bb,
 };
 
 class c_gui_saved_film_selected_item : public c_gui_simple_selected_item

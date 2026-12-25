@@ -1022,8 +1022,8 @@ long create_territory_flag(long territory_index)
     object_placement_data placement;
     object_placement_data_new(&placement, territories_game_engine_get_game_object_definition_index(3), -1, 0);
     placement.parent_object_index = engine_globals->territories().areas[territory_index].get_object_index();
-    placement.parent_marker = _string_id_spawn;
-    placement.child_marker = _string_id_spawn;
+    placement.parent_marker = _string_id_game_engine__spawn;
+    placement.child_marker = _string_id_game_engine__spawn;
     placement.change_color_override_mask = 1;
     territories_game_engine_get_team_color(team_index, &placement.change_color_overrides[0]);
     long object_index = object_new(&placement);
@@ -1178,12 +1178,12 @@ void c_territories_engine::get_hud_interface_state(long player_index, game_engin
             wchar_t format[256];
             if (selected->state == 3)
             {
-                string_list_get_string(universal->multiplayer_text_index, _string_id_capturing_territory, format, 256);
+                string_list_get_string(universal->multiplayer_text_index, _string_id_game_engine__capturing_territory, format, 256);
                 build_multiplayer_string(player_index, format, &event_data, 64, interface_state->arming_meter_string);
             }
             else if (selected->state == 2)
             {
-                string_list_get_string(universal->multiplayer_text_index, _string_id_contesting_territory, format, 256);
+                string_list_get_string(universal->multiplayer_text_index, _string_id_game_engine__contesting_territory, format, 256);
                 build_multiplayer_string(player_index, format, &event_data, 64, interface_state->arming_meter_string);
             }
             if ((selected->state == 3 || selected->state == 2)

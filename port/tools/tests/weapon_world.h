@@ -15,10 +15,10 @@ namespace shot_delivery {
 constexpr long NONE = -1, gun = 1, owner = 2, partner = 3, first_object = 8;
 using datum_index = long;
 #include "items/weapon_control_flags.h"
-enum { _string_id_idle, _string_id_fire_1, _string_id_fire_2, _string_id_chamber_1,
-       _string_id_chamber_2, _string_id_reload_1, _string_id_charged_2, _string_id_ready,
-       _string_id_put_away, _string_id_disabled, _string_id_default, _string_id_dual,
-       _string_id_current, _weapon_state_put_away=10 };
+enum { _string_id_global__idle, _string_id_global__fire_1, _string_id_global__fire_2, _string_id_global__chamber_1,
+       _string_id_global__chamber_2, _string_id_global__reload_1, _string_id_global__charged_2, _string_id_global__ready,
+       _string_id_global__put_away, _string_id_global__disabled, _string_id_global__default, _string_id_global__dual,
+       _string_id_global__current, _weapon_state_put_away=10 };
 using e_unit_messages = int;
 using e_sound_type = int;
 using e_ai_sound_volume = int;

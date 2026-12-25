@@ -6,59 +6,7 @@
 #include "interface/gui_data.h"
 #include "interface/c_gui_screen_widget.h"
 #include "interface/gui_render_data_size_types.h"
-
-enum e_scoreboard_column
-{
-    _scoreboard_column_is_dead = 69,
-    _scoreboard_column_left_game = 152,
-    _scoreboard_column_has_teams = 278,
-    _scoreboard_column_player_row_type = 0x103a8,
-    _scoreboard_column_team_color = 0x10013,
-    _scoreboard_column_base_color = 0x10127,
-    _scoreboard_column_player_index = 0x10014,
-    _scoreboard_column_network_player_index = 0x10015,
-    _scoreboard_column_controller_index = 0x10016,
-    _scoreboard_column_voice_output = 0x101eb,
-    _scoreboard_column_connectivity_rating = 0x1033b,
-    _scoreboard_column_name = 0x2ae,
-    _scoreboard_column_service_tag = 0x103cd,
-    _scoreboard_column_place = 0x103cf,
-    _scoreboard_column_score = 0x103d1,
-    _scoreboard_column_round_score = 0x105bf,
-};
-
-// String ids of the screens, widgets, button keys and busy texts the scoreboard
-// screen answers (mainmenu string table: message, ring_of_light, button_key_empty,
-// button_key_a_select, button_key_x_mute_a_select, button_key_x_unmute_a_select,
-// scoreboard_player_select, film_snippet_preparing_title,
-// film_snippet_preparing_message, team_bar, player_emblem, observer, game,
-// game_film, session, session_film, scoreboard_busy_start_game,
-// scoreboard_busy_end_game, scoreboard_busy_selecting_new_host,
-// scoreboard_busy_connecting_new_host, back).
-enum e_scoreboard_string_id
-{
-    _scoreboard_string_message = 0x10005,
-    _scoreboard_string_ring_of_light = 0x1000b,
-    _scoreboard_string_button_key_empty = 0x10044,
-    _scoreboard_string_button_key_a_select = 0x10052,
-    _scoreboard_string_button_key_x_mute_a_select = 0x10053,
-    _scoreboard_string_button_key_x_unmute_a_select = 0x10054,
-    _scoreboard_string_scoreboard_player_select = 0x100bd,
-    _scoreboard_string_film_snippet_preparing_title = 0x100f1,
-    _scoreboard_string_film_snippet_preparing_message = 0x100f2,
-    _scoreboard_string_team_bar = 0x103d5,
-    _scoreboard_string_player_emblem = 0x103b6,
-    _scoreboard_string_observer = 0x103d3,
-    _scoreboard_string_game = 0x10342,
-    _scoreboard_string_game_film = 0x104c5,
-    _scoreboard_string_session = 0x104c6,
-    _scoreboard_string_session_film = 0x104c7,
-    _scoreboard_string_scoreboard_busy_start_game = 0x104c8,
-    _scoreboard_string_scoreboard_busy_end_game = 0x104c9,
-    _scoreboard_string_scoreboard_busy_selecting_new_host = 0x104ca,
-    _scoreboard_string_scoreboard_busy_connecting_new_host = 0x104cb,
-    _scoreboard_string_back = 0x9a,
-};
+#include "tag_files/string_ids.h"
 
 #pragma pack(push, 4)
 class c_font_cache_base;

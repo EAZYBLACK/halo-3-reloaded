@@ -56,9 +56,9 @@ Every list on screen reads from a data source: rows, each with named values. Som
 
 ### Shared menu helpers
 
-**Understood** · [`get_tint_color`](../../tu/interfacelibxbox/user_interface_utilities.cpp#L167)
+**Understood** · [`get_tint_color`](../../tu/interfacelibxbox/user_interface_utilities.cpp#L166)
 
-Small shared services: rank names and icons, dates, file sizes, percentages and player colours. Rank icons come from a fixed table of rank and grade. [`user_interface_get_player_appearance_biped`](../../tu/interfacelibxbox/user_interface_utilities.cpp#L516) finds the Spartan or Elite that stands in the main menu map, so the menus can dress it like the player. On PC, the extra player colours get their own tints here.
+Small shared services: rank names and icons, dates, file sizes, percentages and player colours. Rank icons come from a fixed table of rank and grade. [`user_interface_get_player_appearance_biped`](../../tu/interfacelibxbox/user_interface_utilities.cpp#L515) finds the Spartan or Elite that stands in the main menu map, so the menus can dress it like the player. On PC, the extra player colours get their own tints here.
 
 ### Delay before menu music
 
@@ -120,7 +120,7 @@ Draws one frame of a picture set. The frame can be fixed, or can come from the r
 
 **Understood** · [`c_gui_model_widget::assemble_render_data`](../../tu/interfacelibxbox/c_gui_model_widget.cpp#L278)
 
-The Spartan or Elite in the menus is a real character standing in the menu map. A second camera films it, and the menu shows that film as a picture. Turning and zooming move the character and that camera. When the player changes armour, [`user_interface_update_main_menu_character_model`](../../tu/interfacelibxbox/user_interface_utilities.cpp#L581) rebuilds the character with the new parts.
+The Spartan or Elite in the menus is a real character standing in the menu map. A second camera films it, and the menu shows that film as a picture. Turning and zooming move the character and that camera. When the player changes armour, [`user_interface_update_main_menu_character_model`](../../tu/interfacelibxbox/user_interface_utilities.cpp#L580) rebuilds the character with the new parts.
 
 ### Moving, turning and scaling pieces
 
@@ -256,9 +256,9 @@ Keeps the four controller slots in step with the platform: who is signed in, whe
 
 ### A player's saved settings
 
-**Understood** · [`c_player_profile_interface::update`](../../tu/interfacelibxbox/c_player_profile.cpp#L917)
+**Understood** · [`c_player_profile_interface::update`](../../tu/interfacelibxbox/c_player_profile.cpp#L916)
 
-Holds everything saved for a player: controls, look settings, colours, emblem, service tag, armour, campaign progress, skulls and the last game set up. Each setter ignores values above its limit and marks the profile as changed; the next update saves it and passes the controls on to the input system ([`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L965)). The ten look sensitivity steps and the button layouts are defined there. Locked armour is checked every time it is read, against achievements, skulls, gamerscore or finished levels ([`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L676)), so a saved choice that is not unlocked shows as the default piece.
+Holds everything saved for a player: controls, look settings, colours, emblem, service tag, armour, campaign progress, skulls and the last game set up. Each setter ignores values above its limit and marks the profile as changed; the next update saves it and passes the controls on to the input system ([`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L964)). The ten look sensitivity steps and the button layouts are defined there. Locked armour is checked every time it is read, against achievements, skulls, gamerscore or finished levels ([`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675)), so a saved choice that is not unlocked shows as the default piece.
 
 ### Saving a profile
 
@@ -276,7 +276,7 @@ The steps for turning a bought item into the Bungie.net subscription that gave e
 
 ### The list of open games
 
-**Understood** · [`c_games_datasource::update`](../../tu/interfacelibxbox/gui_game_browser.cpp#L702)
+**Understood** · [`c_games_datasource::update`](../../tu/interfacelibxbox/gui_game_browser.cpp#L684)
 
 Shows up to 25 games from the network search, leaving out this machine's own game and any game this machine is already in. Games made by an incompatible version always sort last. The connection quality column is always zero, and sorting by it sorts by player count. Choosing a game joins it straight away unless it has 16 players or more; the search itself lives in the networking code.
 
@@ -386,7 +386,7 @@ Used in three ways: for a new campaign from the main menu, which always begins a
 
 ### Choosing a level and rally point
 
-**Understood** · [`c_gui_insertion_point_data::set_campaign_level_id`](../../tu/interfacelibxbox/gui_screen_campaign_select_level.cpp#L134)
+**Understood** · [`c_gui_insertion_point_data::set_campaign_level_id`](../../tu/interfacelibxbox/gui_screen_campaign_select_level.cpp#L133)
 
 A level can be chosen when the player's profile has it unlocked; the first level always can. A rally point is named if any signed-in player has unlocked it, but it can be chosen only if the player at the controls has. The first one is always open. The screen also shows the difficulty icons already earned, alone and in co-op. If there is a saved game that the change would make useless, the player is asked before it is deleted.
 
@@ -412,13 +412,13 @@ The game stores separate player traits for many situations: normal, after respaw
 
 ### Search preference
 
-**Understood** · [`c_gui_screen_matchmaking_advanced_options::update_histogram`](../../tu/interfacelibxbox/gui_screen_matchmaking_advanced_options.cpp#L243)
+**Understood** · [`c_gui_screen_matchmaking_advanced_options::update_histogram`](../../tu/interfacelibxbox/gui_screen_matchmaking_advanced_options.cpp#L242)
 
 Lets the leader prefer good connections, similar skill or the same language. The skill choice is off for playlists that are not ranked. It also shows a picture of how skill is spread in the playlist, downloaded from the server; the player's own level picks which picture.
 
 ### The searching screen
 
-**Understood** · [`c_gui_screen_matchmaking_searching::update_status`](../../tu/interfacelibxbox/gui_screen_matchmaking_searching.cpp#L457)
+**Understood** · [`c_gui_screen_matchmaking_searching::update_status`](../../tu/interfacelibxbox/gui_screen_matchmaking_searching.cpp#L455)
 
 Only shows what the search code reports: how picky the search is at this moment, games found, players still needed and the time left before it gives up. The pulse animations follow counters in that report. The tips come from the server; the host picks one at random every so often, so the whole party reads the same tip.
 
@@ -558,9 +558,9 @@ The list of players on your team that a waiting player can watch. It is built ag
 
 ### The campaign's terminals
 
-**Understood** · [`gui_screen_terminal_update_text_scroll`](../../tu/interfacelibxbox/gui_screen_terminals.cpp#L194)
+**Understood** · [`gui_screen_terminal_update_text_scroll`](../../tu/interfacelibxbox/gui_screen_terminals.cpp#L193)
 
-Each terminal holds a separate set of texts and pictures for every difficulty. The main text is typed line by line, later pages faster than the first, across up to five text areas. Messages at the start and end sweep from alien symbols into readable words ([`gui_screen_terminal_update_translation`](../../tu/interfacelibxbox/gui_screen_terminals.cpp#L379)). The opening message stays for 20 seconds. In the last second and a half its words turn back into alien symbols, and then the main text starts.
+Each terminal holds a separate set of texts and pictures for every difficulty. The main text is typed line by line, later pages faster than the first, across up to five text areas. Messages at the start and end sweep from alien symbols into readable words ([`gui_screen_terminal_update_translation`](../../tu/interfacelibxbox/gui_screen_terminals.cpp#L378)). The opening message stays for 20 seconds. In the last second and a half its words turn back into alien symbols, and then the main text starts.
 
 ## Forge and theater
 
@@ -642,7 +642,7 @@ The Settings page is a list from the data. Appearance can be changed only on the
 
 ### Controls, voice, display and film settings
 
-**Understood** · [`c_start_menu_settings_controls::handle_controller_input_message`](../../tu/interfacelibxbox/start_menu_settings_controls.cpp#L1077)
+**Understood** · [`c_start_menu_settings_controls::handle_controller_input_message`](../../tu/interfacelibxbox/start_menu_settings_controls.cpp#L1076)
 
 Four settings pages in one file. Choosing a value writes it to the player's profile at once. Brightness is applied while the list is open, and goes back if the player leaves without choosing. Brightness and subtitles belong to the machine, not to the player. The voice page warns when the platform's own voice settings disagree. The starting values for a new profile are taken from the player's platform preferences here. Nothing else in this source reads the three switches for saving films automatically. On PC, the controls page gains this port's rows and a keyboard view.
 
@@ -704,7 +704,7 @@ Lists the player's undamaged files of that kind. Files too large for the space l
 
 ### What you can do with a shared file
 
-**Understood** · [`gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cpp#L644)
+**Understood** · [`gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cpp#L634)
 
 Anyone can download the file, recommend it or view a screenshot; the owner can also delete it. A download needs free space for the file plus one megabyte. If the name is already taken, the player can choose another. The copy gets a new number of its own, and the transfer code does the rest. A recommendation is written in up to twelve languages, so that the other player can read it in their own. A check that the owner is a friend is still here, but nothing starts it.
 
@@ -716,7 +716,7 @@ Shows what the transfer code reports: each file, its state and how far it is. Tr
 
 ### Cancelling or moving up a transfer
 
-**Understood** · [`c_gui_start_menu_hq_transfers_item_selected::handle_list_item_chosen`](../../tu/interfacelibxbox/gui_start_menu_hq_transfers_item_selected.cpp#L100)
+**Understood** · [`c_gui_start_menu_hq_transfers_item_selected::handle_list_item_chosen`](../../tu/interfacelibxbox/gui_start_menu_hq_transfers_item_selected.cpp#L92)
 
 Two choices: cancel, which removes the waiting files, or put it first. The second is not offered for the transfer that is already first.
 

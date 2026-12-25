@@ -15,93 +15,11 @@ extern "C" bool parse_xml_difficulty(void *context, wchar_t *buffer, long buffer
 
 class c_game_results;
 
-// Carnage report datasource column/value names (cache string table set 1).
-enum e_carnage_report_string_id
-{
-    _carnage_report_string_timer_next_match = 0x10424,
-    _carnage_report_string_page_results = 0x10446,
-    _carnage_report_string_page_carnage = 0x10447,
-    _carnage_report_string_page_killbreakdown = 0x10448,
-    _carnage_report_string_page_fieldstats = 0x10449,
-    _carnage_report_string_page_objectives_slayer = 0x1044a,
-    _carnage_report_string_page_objectives_ctf = 0x1044b,
-    _carnage_report_string_page_objectives_assault = 0x1044c,
-    _carnage_report_string_page_objectives_vip = 0x1044d,
-    _carnage_report_string_page_objectives_territories = 0x1044e,
-    _carnage_report_string_page_objectives_oddball = 0x1044f,
-    _carnage_report_string_page_objectives_infection = 0x10450,
-    _carnage_report_string_page_objectives_koth = 0x10451,
-    _carnage_report_string_page_objectives_juggernaut = 0x10452,
-    _carnage_report_string_results_place = 0x10453,
-    _carnage_report_string_results_score = 0x10454,
-    _carnage_report_string_carnage_kills = 0x10455,
-    _carnage_report_string_carnage_assists = 0x10456,
-    _carnage_report_string_carnage_deaths = 0x10457,
-    _carnage_report_string_carnage_kdspread = 0x10458,
-    _carnage_report_string_killbreakdown_weapon = 0x10459,
-    _carnage_report_string_killbreakdown_grenade = 0x1045a,
-    _carnage_report_string_killbreakdown_melee = 0x1045b,
-    _carnage_report_string_killbreakdown_other = 0x1045c,
-    _carnage_report_string_fieldstats_headshots = 0x1045d,
-    _carnage_report_string_fieldstats_bestspree = 0x1045e,
-    _carnage_report_string_fieldstats_averagelife = 0x1045f,
-    _carnage_report_string_fieldstats_medals = 0x10460,
-    _carnage_report_string_objectives_1 = 0x10461,
-    _carnage_report_string_objectives_2 = 0x10462,
-    _carnage_report_string_objectives_3 = 0x10463,
-    _carnage_report_string_objectives_4 = 0x10464,
-    _carnage_report_string_page_columns = 0x10465,
-    _carnage_report_string_player_model = 0x10467,
-    _carnage_report_string_campaign_results = 0x10468,
-    _carnage_report_string_campaign_carnage = 0x10469,
-    _carnage_report_string_campaign_enemies = 0x1046a,
-    _carnage_report_string_campaign_vehicles = 0x1046b,
-    _carnage_report_string_campaign_score = 0x104ad,
-    _carnage_report_string_campaign_deaths = 0x104ae,
-    _carnage_report_string_campaign_betrayals = 0x104af,
-    _carnage_report_string_campaign_friendlyfire = 0x104b0,
-    _carnage_report_string_campaign_kills = 0x104b1,
-    _carnage_report_string_campaign_infantry = 0x104b2,
-    _carnage_report_string_campaign_leader = 0x104b3,
-    _carnage_report_string_campaign_hero = 0x104b4,
-    _carnage_report_string_campaign_specialist = 0x104b5,
-    _carnage_report_string_campaign_light = 0x104b6,
-    _carnage_report_string_campaign_standard = 0x104b7,
-    _carnage_report_string_campaign_heavy = 0x104b8,
-    _carnage_report_string_campaign_giant = 0x104b9,
-    _carnage_report_string_campaign_field_stats = 0x104ba,
-    _carnage_report_string_campaign_medals = 0x104bb,
-    _carnage_report_string_campaign_style = 0x104bc,
-    _carnage_report_string_campaign_kill_percent = 0x104bd,
-    _carnage_report_string_campaign_points = 0x104be,
-    _carnage_report_string_game_summary = 0x105a1,
-    _carnage_report_string_mvp = 0x105a2,
-    _carnage_report_string_victor = 0x105a3,
-    _carnage_report_string_player_medal = 0x105a6,
-    // Datasource, list and widget names (cache string table sets 0 and 1).
-    _carnage_report_string_page = 0x10025,
-    _carnage_report_string_teams = 0x10017,
-    _carnage_report_string_teams_list = 0x10028,
-    _carnage_report_string_top_medals = 0x105a4,
-    _carnage_report_string_map_image = 0x1032a,
-    _carnage_report_string_easy = 0x119,
-    _carnage_report_string_normal = 0xad,
-    _carnage_report_string_heroic = 0x11a,
-    _carnage_report_string_legendary = 0x11b,
-    _carnage_report_string_all = 0x1ba,
-    _carnage_report_string_colors = 0x10009,
-    _carnage_report_string_widget_name = 0x10026,
-    _carnage_report_string_button_key_default = 0x10048,
-    _carnage_report_string_button_key_pgcr_user_saved_film = 0x10055,
-    _carnage_report_string_film_reminder = 0x1030f,
-    _carnage_report_string_film_reminder_saved = 0x10310,
-    _carnage_report_string_difficulty_image = 0x1032d
-};
-
 extern "C" const c_game_results *g_pgcr_sort_game_results;
 
 #include "interface/c_gui_screen_widget.h"
 #include "interface/gui_data.h"
+#include "tag_files/string_ids.h"
 
 struct s_player_configuration;
 

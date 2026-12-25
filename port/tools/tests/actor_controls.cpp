@@ -134,8 +134,8 @@ struct actor_datum {
 int actor_data;
 template<typename T> T *datum_get(int, long index) { assert(index == 6); return &actor; }
 enum { _object_type_biped, _object_type_vehicle, _unit_running_blindly_bit, _unit_possessed_by_recording_bit };
-enum { _string_id_combat = 1, _string_id_patrol, _string_id_asleep, _string_id_armored,
-       _string_id_protected, _string_id_berserk, _string_id_flee, _string_id_flaming, _string_id_stunned };
+enum { _string_id_global__combat = 1, _string_id_global__patrol, _string_id_global__asleep, _string_id_global__armored,
+       _string_id_global__protected, _string_id_global__berserk, _string_id_global__flee, _string_id_global__flaming, _string_id_global__stunned };
 struct object_datum {
     int object_type = _object_type_biped, gamestate_index = 4, parent_object_index = -1, damage_flags = 0;
     throttle3 translational_velocity{};
@@ -247,7 +247,7 @@ static void pose() {
     // Reuse slot 4 with a new handle. The old pose must not leak into the new unit.
     subject.object.gamestate_index = campaign_gameplay::entity_slots + 4;
     auto &remote = g_campaign_state.remote[4];
-    remote = {true, {4, _string_id_patrol, 0, 0, -127}, 900};
+    remote = {true, {4, _string_id_global__patrol, 0, 0, -127}, 900};
     auto &u = subject.unit;
     u.desired_animation_seat = 0;
     u.throttle.k = 0;
@@ -269,7 +269,7 @@ static void pose() {
     assert(sample.valid && sample.attached && u.desired_animation_seat == 0);
     subject.object.parent_object_index = -1;
     simulation_campaign_state_apply_pose(&subject);
-    assert(u.desired_animation_seat == _string_id_patrol && u.throttle.k == 0);
+    assert(u.desired_animation_seat == _string_id_global__patrol && u.throttle.k == 0);
     u.simulation_actor_index = -1;
     u.predicted_simulation_actor_index = 11;
     simulation_campaign_state_apply_pose(&subject);

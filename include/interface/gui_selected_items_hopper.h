@@ -7,18 +7,7 @@
 #include "interface/hopper_information_types.h"
 #include "interface/hopper_category_id_types.h"
 #include <stddef.h>
-
-// String ids of the values the hopper datasources answer; each is named
-// after its string in the cache string table.
-enum e_hopper_string_id
-{
-    _hopper_string_category = 254,
-    _hopper_string_title = 0x29d,
-    _hopper_string_description = 0x29e,
-    _hopper_string_image_index = 0x10327,
-    _hopper_string_category_image = 0x1032e,
-    _hopper_string_hopper_image = 0x1032f,
-};
+#include "tag_files/string_ids.h"
 
 struct s_gui_hopper_category_entry
 {

@@ -51,11 +51,6 @@ enum e_camera_type {
     _camera_type_player = 2
 };
 
-enum e_camera_column {
-    _camera_column_base_color = 0x10127,
-    _camera_column_team_color = 0x10013
-};
-
 struct s_camera_entry {
     __forceinline s_camera_entry() : index(-1), type(_camera_type_player) {}
     long index;
@@ -79,5 +74,6 @@ public:
 };
 
 #include "interface/gui_property_value_datasource.h"
+#include "tag_files/string_ids.h"
 
 #endif // INTERFACE_GUI_SCREENS_DIRECTOR_GUI_SCREEN_OBSERVER_CAMERA_LIST_H

@@ -630,12 +630,12 @@ bool actor_impulse_submit(long actor_index, long animation, unsigned char disall
         }
         switch (animation)
         {
-        case _string_id_dive_front:
-        case _string_id_dive_back:
-        case _string_id_dive_left:
-        case _string_id_dive_right:
-        case _string_id_surprise_front:
-        case _string_id_surprise_back:
+        case _string_id_global__dive_front:
+        case _string_id_global__dive_back:
+        case _string_id_global__dive_left:
+        case _string_id_global__dive_right:
+        case _string_id_global__surprise_front:
+        case _string_id_global__surprise_back:
             request.ai_impulse.interpolation_type = 1;
             break;
         default:

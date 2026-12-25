@@ -57,11 +57,11 @@ extern "C" void start_menu_pane_screen_widget_handle_controller_input(c_start_me
 // @address 0x5024a8 ?update@c_start_menu_pane_screen_widget@@UAAXK@Z
 void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
 {
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_sidebar);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__sidebar);
     if (list && list->within_focus_chain()) {
         c_gui_data *source = list->get_data();
         long value = -1;
-        if (source && source->get_string_id_value(list->get_focused_element_handle(), _string_id_display_group, &value))
+        if (source && source->get_string_id_value(list->get_focused_element_handle(), _string_id_gui__display_group, &value))
             gui_screen_widget_load_display_group_by_name(this, 0, value);
     }
     if (m_automatic_button_key != -1) {
@@ -126,7 +126,7 @@ bool c_start_menu_pane_screen_widget::controller_event_should_go_to_parent(const
         c_gui_widget *focused = get_focused_widget();
         if (parent && focused && focused->m_type == 5 && gui_widget_get_parent_list(focused)) {
             c_gui_widget *list = (c_gui_widget *)gui_widget_get_parent_list(focused);
-            if (list->name == _start_menu_string_sidebar || (unsigned long)(list->name - 0x10594) <= 1) {
+            if (list->name == _string_id_gui__sidebar || (unsigned long)(list->name - 0x10594) <= 1) {
                 bool handle = false;
                 long event = message->m_event_type;
                 long component = message->m_component;
@@ -156,22 +156,22 @@ bool c_start_menu_pane_screen_widget::handle_list_item_chosen(const c_controller
     c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _string_id_sidebar) {
+    if (list_name == _string_id_gui__sidebar) {
         long unused = -1;
         long element = list_item_widget->get_element_handle();
-        if (datasource->get_string_id_value(element, _string_id_name, &unused)) {
+        if (datasource->get_string_id_value(element, _string_id_global__name, &unused)) {
             long name = -1;
-            if (datasource->get_string_id_value(element, _string_id_target, &name) && name != -1 && name != 0) {
+            if (datasource->get_string_id_value(element, _string_id_gui__target, &name) && name != -1 && name != 0) {
                 c_start_menu_screen_widget *screen = (c_start_menu_screen_widget *)get_parent_screen();
                 if (screen) {
                     screen->load_pane(name, false, _screen_transition_type_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
                     list_item_widget->start_animation_at_time(_custom_animation0, (unsigned long)-1, true);
                 }
                 handled = true;
-            } else if (datasource->get_string_id_value(element, _string_id_spinner, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {
+            } else if (datasource->get_string_id_value(element, _string_id_gui__spinner, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {
                 (gui_widget_get_parent_list(list_item_widget))->invoke_submenu(name, -1, false);
                 handled = true;
-            } else if (datasource->get_string_id_value(element, _string_id_alert, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {
+            } else if (datasource->get_string_id_value(element, _string_id_gui__alert, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {
                 g_gui_error_manager.post_error_with_custom_message(name, 0, 0, message->get_controller(), false, true);
                 handled = true;
             }
@@ -203,24 +203,24 @@ extern "C" unsigned char gui_screen_widget_is_start_menu_pane_screen(const c_gui
             return true;
 #endif
         switch (widget->get_name()) {
-        case _start_menu_string_start_menu_hq:
-        case _start_menu_string_start_menu_hq_service_record:
-        case _start_menu_string_start_menu_hq_service_record_file_share:
-        case _start_menu_string_start_menu_hq_service_record_file_share_bungie:
-        case _start_menu_string_start_menu_hq_screenshots:
-        case _start_menu_string_start_menu_hq_transfers:
-        case _start_menu_string_start_menu_settings:
-        case _start_menu_string_start_menu_settings_controls:
-        case _start_menu_string_start_menu_settings_controls_button:
-        case _start_menu_string_start_menu_settings_controls_thumbstick:
-        case _start_menu_string_start_menu_settings_appearance:
-        case _start_menu_string_start_menu_settings_appearance_model:
-        case _start_menu_string_start_menu_settings_appearance_emblem:
-        case _start_menu_string_start_menu_settings_appearance_colors:
-        case _start_menu_string_start_menu_settings_voice:
-        case _start_menu_string_start_menu_settings_camera:
-        case _start_menu_string_start_menu_settings_film_autosave:
-        case _start_menu_string_start_menu_settings_display:
+        case _string_id_gui__start_menu_hq:
+        case _string_id_gui__start_menu_hq_service_record:
+        case _string_id_gui__start_menu_hq_service_record_file_share:
+        case _string_id_gui__start_menu_hq_service_record_file_share_bungie:
+        case _string_id_gui__start_menu_hq_screenshots:
+        case _string_id_gui__start_menu_hq_transfers:
+        case _string_id_gui__start_menu_settings:
+        case _string_id_gui__start_menu_settings_controls:
+        case _string_id_gui__start_menu_settings_controls_button:
+        case _string_id_gui__start_menu_settings_controls_thumbstick:
+        case _string_id_gui__start_menu_settings_appearance:
+        case _string_id_gui__start_menu_settings_appearance_model:
+        case _string_id_gui__start_menu_settings_appearance_emblem:
+        case _string_id_gui__start_menu_settings_appearance_colors:
+        case _string_id_gui__start_menu_settings_voice:
+        case _string_id_gui__start_menu_settings_camera:
+        case _string_id_gui__start_menu_settings_film_autosave:
+        case _string_id_gui__start_menu_settings_display:
             result = true;
             break;
         }

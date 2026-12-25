@@ -44,10 +44,10 @@ extern "C" bool start_menu_pc_controls_view_input(c_gui_screen_widget *pane, con
 namespace {
 const long k_look_inversion = 0x10114;
 const long k_display_group = 0x10012;
-const long k_items = _start_menu_string_sidebar;
-const long k_label = _start_menu_string_item;
-const long k_hint = _start_menu_string_description;
-const long k_value = _string_id_value;
+const long k_items = _string_id_gui__sidebar;
+const long k_label = _string_id_gui__item;
+const long k_hint = _string_id_global__description;
+const long k_value = _string_id_global__value;
 
 class c_pc_settings_data : public c_gui_ordered_data
 {
@@ -72,7 +72,7 @@ public:
     {
         port_settings_row row;
         if (!read(element, row)) return false;
-        const char *text = column == k_label || column == _string_id_name ? row.text :
+        const char *text = column == k_label || column == _string_id_global__name ? row.text :
             column == k_value ? row.detail : column == k_hint ? row.hint : nullptr;
         if (!text) return false;
         if (column == k_hint && row.id == PORT_ROW_SETTING && row.arg == PORT_SETTING_CAMPAIGN_PREDICTED && row.enabled)
@@ -114,7 +114,7 @@ public:
 
     void reload_assets() override
     {
-        m_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
+        m_definition.widget_identifier = _string_id_gui__start_menu_settings_controls;
         c_gui_screen_widget::reload_assets();
         m_name = PORT_SETTINGS_PANE_ID + category;
     }
@@ -132,7 +132,7 @@ public:
         if (stock) {
             for (long h = stock->get_first_element_handle(); h != NONE; h = stock->get_next_element_handle(h)) {
                 long name, group;
-                if (stock->get_string_id_value(h, _string_id_name, &name) &&
+                if (stock->get_string_id_value(h, _string_id_global__name, &name) &&
                     stock->get_string_id_value(h, k_display_group, &group)) {
                     if (name == k_look_inversion) rows->help_group = group;
                 }
@@ -144,7 +144,7 @@ public:
         port_settings_prepare(category);
         if (rows->get_current_item_count() > list->get_item_count(false))
             add_scroll_indicators();
-        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_title)) {
+        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_global__title)) {
             title->definition.value_identifier = PORT_SETTINGS_TITLE_ID + category;
             title->definition.core.flags |= 0x40; // uppercase, like the localized retail titles
         }
@@ -153,7 +153,7 @@ public:
             for (auto *child = item->get_children(); child; child = child->get_next()) {
                 if (child->get_type() != _gui_text) continue;
                 auto *text = (c_gui_text_widget *)child;
-                if (text->definition.value_identifier == _string_id_name || text->definition.value_identifier == k_value)
+                if (text->definition.value_identifier == _string_id_global__name || text->definition.value_identifier == k_value)
                     text->definition.core.flags = (text->definition.core.flags & ~0x100) | 0x80;
             }
         }
@@ -289,7 +289,7 @@ public:
             for (auto *child = item->get_children(); child; child = child->get_next()) {
                 if (child->get_type() != _gui_text || child->get_enabled()) continue;
                 auto *text = static_cast<c_gui_text_widget *>(child);
-                if (text->definition.value_identifier == _string_id_name) label = text;
+                if (text->definition.value_identifier == _string_id_global__name) label = text;
                 if (text->definition.value_identifier == k_value) value = text;
             }
             // The retail skin supplies a disabled tint only for the name column.
@@ -302,7 +302,7 @@ private:
     void add_scroll_indicators()
     {
         // The Emblem picker has Start Menu's vertical scroll arrow art and animations.
-        const auto *groups = port_get_screen_widget_groups(_start_menu_string_start_menu_settings_appearance_emblem);
+        const auto *groups = port_get_screen_widget_groups(_string_id_gui__start_menu_settings_appearance_emblem);
         if (!groups) return;
         auto *group = static_cast<const s_group_widget_block *>((void *)groups->address);
         for (long i = 0; i < groups->count; ++i) {
@@ -527,7 +527,7 @@ controls_map_hit g_map_hits[k_controls_map_hits];      // the render thread's, f
 int g_map_hit_count;
 int g_map_hover;                                       // the target under the mouse (main thread)
 
-const long k_controls_pane = _start_menu_string_start_menu_settings_controls;
+const long k_controls_pane = _string_id_gui__start_menu_settings_controls;
 
 long kbm_pane_name() { return PORT_SETTINGS_PANE_ID + port_settings_kbm_category(); }
 
@@ -547,7 +547,7 @@ c_gui_screen_widget *controls_page()
             if (screen->get_name() != k_controls_pane && screen->get_name() != kbm)
                 break; // something else is on top (a dialog, a submenu's screen)
             c_gui_screen_widget *menu = screen->get_parent_screen();
-            if (menu && menu->get_name() == _start_menu_string_start_menu && !menu->transitioning_out() &&
+            if (menu && menu->get_name() == _string_id_gui__start_menu && !menu->transitioning_out() &&
                 static_cast<c_start_menu_screen_widget *>(menu)->m_requested_pane == screen->get_name())
                 return screen;
         }
@@ -559,7 +559,7 @@ c_gui_screen_widget *controls_page()
 void switch_view(c_gui_screen_widget *pane, bool next)
 {
     auto *menu = static_cast<c_start_menu_screen_widget *>(pane->get_parent_screen());
-    if (!menu || menu->get_name() != _start_menu_string_start_menu || menu->m_breadcrumbs.count() == 0 ||
+    if (!menu || menu->get_name() != _string_id_gui__start_menu || menu->m_breadcrumbs.count() == 0 ||
         pane->transitioning_in() || pane->transitioning_out() || port_settings_listening(pane->get_screen_index()))
         return;
     const long target = pane->get_name() == k_controls_pane ? kbm_pane_name() : k_controls_pane;
@@ -588,7 +588,7 @@ void controls_map_update()
     memset(&view, 0, sizeof(view));
     view.focused_action = view.capture_action = -1;
     c_gui_screen_widget *page = controls_page();
-    c_gui_widget *title = page ? page->get_child_widget(_gui_text, _string_id_title) : nullptr;
+    c_gui_widget *title = page ? page->get_child_widget(_gui_text, _string_id_global__title) : nullptr;
     if (title) {
         static s_gui_text_widget_extra_large_render_data data;
         {

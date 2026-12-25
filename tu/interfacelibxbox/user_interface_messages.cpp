@@ -58,7 +58,7 @@ long c_load_dialog_screen_message::get_dialog_screen_name(long dialog_name)
         for (long i=0;i<shared->gui_dialog_descriptions.count;++i) {
             s_gui_dialog_description *dialog = &((s_gui_dialog_description *)shared->gui_dialog_descriptions.address)[i];
             if (dialog->dialog_name==dialog_name) {
-                screen_name=dialog->choices[2]==-1 ? _string_id_gui_dialog_two_items : _string_id_gui_dialog_four_items;
+                screen_name=dialog->choices[2]==-1 ? _string_id_gui__gui_dialog_two_items : _string_id_gui__gui_dialog_four_items;
                 break;
             }
         }
@@ -205,7 +205,7 @@ void c_load_screen_message::apply_initial_state(c_gui_screen_widget *screen_widg
 
 c_load_alert_screen_message::c_load_alert_screen_message(
     long screen_name, e_controller_index controller, e_window_index window, const c_gui_queued_error *queued_error)
-    : c_load_screen_message(screen_name, controller, window, _string_id_top_most), m_queued_error(*queued_error)
+    : c_load_screen_message(screen_name, controller, window, _string_id_gui__top_most), m_queued_error(*queued_error)
 {
 }
 
@@ -245,7 +245,7 @@ void c_load_dialog_screen_message::apply_initial_state(c_gui_screen_widget *scre
 
 // @address 0x49a700 ??0c_load_in_progress_screen_message@@QAA@W4e_controller_index@@W4e_window_index@@JJ@Z
 c_load_in_progress_screen_message::c_load_in_progress_screen_message(e_controller_index controller, e_window_index window, long title, long message)
-    : c_load_screen_message(_string_id_in_progress, controller, window, _string_id_top_most)
+    : c_load_screen_message(_string_id_gui__in_progress, controller, window, _string_id_gui__top_most)
 {
     m_title = title;
     m_message = message;
@@ -259,7 +259,7 @@ c_load_in_progress_screen_message::c_load_in_progress_screen_message(long screen
     long title, long message, long blocking, long loaded_manually)
     : c_load_screen_message(screen_name, controller,
         // match: 0x49a778: value range assumption guides branch lowering
-        (__assume(window == _console_window), window), _string_id_top_most)
+        (__assume(window == _console_window), window), _string_id_gui__top_most)
 {
     // The screen always shows on the console window, ignoring input, with the progress shown.
     // match: 0x49a778: value range assumption guides branch lowering
@@ -303,7 +303,7 @@ static __forceinline c_xenon_message *user_interface_messages_make_xenon(long ty
 static __forceinline void user_interface_messages_content_changed(c_window_manager *window_manager)
 {
     content_catalogue_storage_devices_changed();
-    c_gui_screen_widget *screen = window_manager->get_screen_by_name(_console_window, _string_id_pregame_selection);
+    c_gui_screen_widget *screen = window_manager->get_screen_by_name(_console_window, _string_id_gui__pregame_selection);
     if (screen)
         screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
@@ -380,7 +380,7 @@ void update_xenon_messages()
                     network_session_interface_handle_message(_network_message_lost_connection_to_live);
                     break;
                 case XONLINE_E_LOGON_KICKED_BY_DUPLICATE_LOGON:
-                    g_gui_error_manager.post_error_with_custom_message(_string_id_kicked_by_duplicate_user, 0, 0, k_any_controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__kicked_by_duplicate_user, 0, 0, k_any_controller, false, true);
                     break;
                 }
                 break;
@@ -388,7 +388,7 @@ void update_xenon_messages()
                 if (get_alpha_is_locked_down() && get_alpha_eula_accepted())
                 {
                     message = new(0, 0, _ui_allocation_marker_dummy) c_load_screen_message(
-                        _start_menu_string_alpha_locked_down, k_any_controller, _console_window, _string_id_top_most);
+                        _string_id_gui__alpha_locked_down, k_any_controller, _console_window, _string_id_gui__top_most);
                 }
                 else
                 {

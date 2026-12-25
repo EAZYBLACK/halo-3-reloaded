@@ -302,9 +302,9 @@ long c_gui_game_variant_category_datasource::get_game_engine_sort_order(c_gui_da
     {
         long engine_type = -1;
         long engine_sort_order = -1;
-        if (datasource->get_integer_value(element_handle, _string_id_game_engine_index, &engine_type) &&
+        if (datasource->get_integer_value(element_handle, _string_id_gui__game_engine_index, &engine_type) &&
             engine_type == game_engine_index &&
-            datasource->get_integer_value(element_handle, _string_id_sort_order, &engine_sort_order))
+            datasource->get_integer_value(element_handle, _string_id_gui__sort_order, &engine_sort_order))
         {
             sort_order = engine_sort_order;
             break;
@@ -325,11 +325,11 @@ bool c_gui_game_variant_category_datasource::get_text_value(long element_handle,
     bool found = false;
     if (element_handle >= 0 && element_handle < m_game_engine_count) {
         switch (value_name) {
-        case _string_id_title:
+        case _string_id_global__title:
             buffer->set(m_game_variants[element_handle].title);
             found = true;
             break;
-        case _string_id_description:
+        case _string_id_global__description:
             buffer->set(m_game_variants[element_handle].description);
             found = true;
             break;
@@ -345,11 +345,11 @@ bool c_gui_game_variant_category_datasource::get_integer_value(long element_hand
     *value = -1;
     if (element_handle >= 0 && element_handle < m_game_engine_count) {
         switch (value_name) {
-        case _string_id_category:
+        case _string_id_global__category:
             *value = m_game_variants[element_handle].game_engine_type;
             valid = true;
             break;
-        case _string_id_image_index:
+        case _string_id_gui__image_index:
             if (m_game_variants[element_handle].special_item_type == 0)
                 *value = 0;
             else if (m_game_variants[element_handle].special_item_type == 1)
@@ -358,7 +358,7 @@ bool c_gui_game_variant_category_datasource::get_integer_value(long element_hand
                 *value = m_game_variants[element_handle].game_engine_type;
             valid = true;
             break;
-        case _string_id_special_status:
+        case _string_id_gui__special_status:
             *value = m_game_variants[element_handle].special_item_type;
             valid = true;
             break;
@@ -370,8 +370,8 @@ bool c_gui_game_variant_category_datasource::get_integer_value(long element_hand
 bool c_gui_game_variant_category_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_gametype_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__gametype_image;
         found = true;
     }
     return found;
@@ -407,26 +407,26 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
     *value = -1;
     if (element_handle >= 0 && element_handle < m_game_variant_count) {
         switch (value_name) {
-        case _string_id_category:
-        case _string_id_image_index: {
+        case _string_id_global__category:
+        case _string_id_gui__image_index: {
             c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
             *value = item->get_game_engine_type();
             valid = true;
             break;
         }
-        case _string_id_locked: {
+        case _string_id_global__locked: {
             c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
             *value = item->get_location() ? -1 : 0;
             valid = true;
             break;
         }
-        case _string_id_corrupt_file: {
+        case _string_id_gui__corrupt_file: {
             c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
             *value = -(item->get_corrupt() == 0);
             valid = true;
             break;
         }
-        case _string_id_item_saved: {
+        case _string_id_gui__item_saved: {
             c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
             if (item->get_location() == _gui_stored_item_location_autosave_queue) {
                 s_ui_saved_game_item_metadata metadata;
@@ -440,7 +440,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
                 break;
             }
         }
-        case _string_id_new: {
+        case _string_id_gui__new: {
             c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
             *value = -(item->get_is_new() == 0);
             valid = true;
@@ -469,26 +469,26 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_text_value(long 
 bool c_gui_game_variant_subitem_selectable_item_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_gametype_variant_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__gametype_variant_image;
         found = true;
-    } else if (value_name == _string_id_no_hdd) {
-        *value = _string_id_recent_games_no_hdd;
+    } else if (value_name == _string_id_gui__no_hdd) {
+        *value = _string_id_gui__recent_games_no_hdd;
         found = true;
-    } else if (value_name == _string_id_no_items) {
-        *value = _string_id_recent_games_no_items;
+    } else if (value_name == _string_id_gui__no_items) {
+        *value = _string_id_gui__recent_games_no_items;
         found = true;
-    } else if (value_name == _string_id_item_can_be_saved) {
-        *value = _string_id_game_variant_can_be_saved;
+    } else if (value_name == _string_id_gui__item_can_be_saved) {
+        *value = _string_id_gui__game_variant_can_be_saved;
         found = true;
-    } else if (value_name == _string_id_item_saved) {
-        *value = _string_id_game_variant_saved;
+    } else if (value_name == _string_id_gui__item_saved) {
+        *value = _string_id_gui__game_variant_saved;
         found = true;
-    } else if (value_name == _string_id_item_built_in) {
-        *value = _string_id_game_variant_built_in;
+    } else if (value_name == _string_id_gui__item_built_in) {
+        *value = _string_id_gui__game_variant_built_in;
         found = true;
-    } else if (value_name == _string_id_item_options) {
-        *value = _string_id_game_variant_options;
+    } else if (value_name == _string_id_gui__item_options) {
+        *value = _string_id_gui__game_variant_options;
         found = true;
     }
     return found;
@@ -630,9 +630,9 @@ extern "C" int game_variant_selected_item_sort_proc(const void *a, const void *b
 void c_gui_game_variant_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[0] = _string_id_category;
-    column_names[++*column_count] = _string_id_title;
-    column_names[++*column_count] = _string_id_description;
+    column_names[0] = _string_id_global__category;
+    column_names[++*column_count] = _string_id_global__title;
+    column_names[++*column_count] = _string_id_global__description;
     ++*column_count;
 }
 
@@ -676,9 +676,9 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
                         if (blf_file.copy_to_and_validate(game_variant, &valid)) {
                             result = true;
                             if (!valid)
-                                g_gui_error_manager.post_error_with_custom_message(_string_id_pregame_selected_game_variant_invalid, 0, 0, (e_controller_index)m_controller_index, false, true);
+                                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__pregame_selected_game_variant_invalid, 0, 0, (e_controller_index)m_controller_index, false, true);
                         } else {
-                            g_gui_error_manager.post_error_with_custom_message(_string_id_pregame_selected_game_variant_invalid, 0, 0, (e_controller_index)m_controller_index, false, true);
+                            g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__pregame_selected_game_variant_invalid, 0, 0, (e_controller_index)m_controller_index, false, true);
                         }
                     }
                 }
@@ -755,15 +755,15 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::initialize(long name
 void c_gui_game_variant_subitem_selectable_item_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[(*column_count)++] = _string_id_title;
-    column_names[(*column_count)++] = _string_id_description;
-    column_names[(*column_count)++] = _string_id_image_index;
-    column_names[(*column_count)++] = _string_id_locked;
-    column_names[(*column_count)++] = _string_id_item_saved;
-    column_names[(*column_count)++] = _string_id_image_name;
-    column_names[(*column_count)++] = _string_id_no_hdd;
-    column_names[(*column_count)++] = _string_id_no_items;
-    column_names[(*column_count)++] = _string_id_item_can_be_saved;
-    column_names[(*column_count)++] = _string_id_item_built_in;
-    column_names[(*column_count)++] = _string_id_item_options;
+    column_names[(*column_count)++] = _string_id_global__title;
+    column_names[(*column_count)++] = _string_id_global__description;
+    column_names[(*column_count)++] = _string_id_gui__image_index;
+    column_names[(*column_count)++] = _string_id_global__locked;
+    column_names[(*column_count)++] = _string_id_gui__item_saved;
+    column_names[(*column_count)++] = _string_id_gui__image_name;
+    column_names[(*column_count)++] = _string_id_gui__no_hdd;
+    column_names[(*column_count)++] = _string_id_gui__no_items;
+    column_names[(*column_count)++] = _string_id_gui__item_can_be_saved;
+    column_names[(*column_count)++] = _string_id_gui__item_built_in;
+    column_names[(*column_count)++] = _string_id_gui__item_options;
 }

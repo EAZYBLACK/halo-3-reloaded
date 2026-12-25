@@ -208,7 +208,7 @@ static __forceinline float oddball_game_ticks_to_seconds(float ticks)
 float c_oddball_engine::compute_object_function(long object_index, long function_name) const
 {
     float result = 0.0f;
-    if (oddball_variant->get_ball_effect_enabled() && function_name == _string_id_oddball_effect
+    if (oddball_variant->get_ball_effect_enabled() && function_name == _string_id_global__oddball_effect
         && oddball_object_get_type(object_index) == _object_type_weapon)
     {
         weapon_datum *weapon = OBJECT_GET(object_index, weapon_datum, _object_mask_weapon);
@@ -553,7 +553,7 @@ bool oddball_reset_ball(long ball_index)
         long parent_index;
         if (oddball_find_ball_spawn_position(ball_index, &position, &spawn_index, &parent_index)) {
             game_engine_multiplayer_weapon_reset(weapon->weapon_index, &position);
-            object_attach_to_marker(parent_index, _string_id_spawn, weapon->weapon_index, _string_id_spawn);
+            object_attach_to_marker(parent_index, _string_id_game_engine__spawn, weapon->weapon_index, _string_id_game_engine__spawn);
             ::simulation_action_object_update(weapon->weapon_index, 2048);
             s_game_engine_globals *globals = tls_game_engine_globals();
             globals->oddball.ball_reset_timer[ball_index] = 0;
@@ -850,7 +850,7 @@ void oddball_create_ball(long ball_index)
                 get_oddball_globals()->ball_spawn_position[ball_index] = position;
                 simulation_action_game_engine_globals_update(384);
                 game_engine_multiplayer_weapon_register(object_index, (short)ball_index);
-                object_attach_to_marker(parent_index, _string_id_spawn, object_index, _string_id_spawn);
+                object_attach_to_marker(parent_index, _string_id_game_engine__spawn, object_index, _string_id_game_engine__spawn);
                 s_game_engine_event_data event;
                 event.event_type = 4; event.event = 1;
                 event.event_identifier = -1; event.audience_player_index = -1; event.cause_player_index = -1; event.cause_team_index = -1;

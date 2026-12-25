@@ -3,26 +3,7 @@
 
 #include "interface/gui_game_mode_types.h"
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_lobby.h"
-
-// String ids the theater lobby screen uses, named after their cache string table entries.
-enum e_pregame_lobby_theater_string_id
-{
-    _pregame_lobby_theater_string_target = 0x10011,
-    _pregame_lobby_theater_string_game_name = 0x1002a,
-    _pregame_lobby_theater_string_film = 0x10213,
-    _pregame_lobby_theater_string_lobby_list = 0x102a7,
-    _pregame_lobby_theater_string_title_theater = 0x102ad,
-    _pregame_lobby_theater_string_header_theater = 0x102b2,
-    _pregame_lobby_theater_string_start_theater = 0x102bb,
-    _pregame_lobby_theater_string_options_leader_theater = 0x102c3,
-    _pregame_lobby_theater_string_options_member_theater = 0x102c8,
-    _pregame_lobby_theater_string_recent_films = 0x102eb,
-    _pregame_lobby_theater_string_theater_no_film = 0x10307,
-    _pregame_lobby_theater_string_theater_invalid_film = 0x10308,
-    _pregame_lobby_theater_string_gametype_image = 0x10328,
-    _pregame_lobby_theater_string_map_image = 0x1032a,
-    _pregame_lobby_theater_string_difficulty_image = 0x1032d,
-};
+#include "tag_files/string_ids.h"
 
 // Functions defined in tu/interfacelibxbox/gui_screen_pregame_lobby_theater.cpp.
 

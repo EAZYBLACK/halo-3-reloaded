@@ -185,8 +185,8 @@ extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
     long map_id;
     long kind;
     if (element_handle >= 0 && element_handle < datasource->get_current_item_count() &&
-        datasource->get_integer_value(element_handle, _start_menu_string_map_id, &map_id) &&
-        datasource->get_integer_value(element_handle, _start_menu_string_type, &kind))
+        datasource->get_integer_value(element_handle, _string_id_gui__map_id, &map_id) &&
+        datasource->get_integer_value(element_handle, _string_id_gui__type, &kind))
     {
         e_custom_map_image_type type = _custom_map_image_type_none;
         switch ((unsigned long)kind)
@@ -215,15 +215,15 @@ extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
 void c_gui_start_menu_hq_service_record_insignia_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _start_menu_string_name;
+    column_names[*column_count] = _string_id_global__name;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_image;
+    column_names[*column_count] = _string_id_global__image;
     ++*column_count;
-    column_names[*column_count] = _file_share_item_string_title;
+    column_names[*column_count] = _string_id_global__title;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_message;
+    column_names[*column_count] = _string_id_gui__message;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_enabled;
+    column_names[*column_count] = _string_id_global__enabled;
     ++*column_count;
 }
 
@@ -231,17 +231,17 @@ void c_gui_start_menu_hq_service_record_insignia_datasource::get_column_names(lo
 void c_gui_start_menu_hq_service_record_pane::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
-    c_gui_data *training = find_data(_start_menu_string_insignia_training, 0);
-    c_gui_data *spartan = find_data(_start_menu_string_insignia_spartan, 0);
-    c_gui_data *officer = find_data(_start_menu_string_insignia_officer, 0);
-    c_gui_data *campaign = find_data(_start_menu_string_insignia_campaign, 0);
+    c_gui_data *training = find_data(_string_id_gui__insignia_training, 0);
+    c_gui_data *spartan = find_data(_string_id_gui__insignia_spartan, 0);
+    c_gui_data *officer = find_data(_string_id_gui__insignia_officer, 0);
+    c_gui_data *campaign = find_data(_string_id_gui__insignia_campaign, 0);
     if (training && spartan && officer && campaign)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_start_menu_hq_service_record_insignia_datasource), 0, 0);
         if (memory != 0)
         {
             c_gui_start_menu_hq_service_record_insignia_datasource *datasource = new (memory) c_gui_start_menu_hq_service_record_insignia_datasource(training, spartan, officer, campaign);
-            if (datasource->initialize(_start_menu_string_insignia_data))
+            if (datasource->initialize(_string_id_gui__insignia_data))
             {
                 m_datasource[m_datasource_count] = datasource;
                 m_datasource_count++;
@@ -292,27 +292,27 @@ long c_gui_file_share_slots_datasource::get_current_item_count_internal()
 void c_gui_file_share_slots_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _start_menu_string_name;
+    column_names[*column_count] = _string_id_global__name;
     ++*column_count;
-    column_names[*column_count] = _file_share_item_string_description;
+    column_names[*column_count] = _string_id_global__description;
     ++*column_count;
-    column_names[*column_count] = _file_share_item_string_author;
+    column_names[*column_count] = _string_id_gui__author;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_filename;
+    column_names[*column_count] = _string_id_gui__filename;
     ++*column_count;
-    column_names[*column_count] = _file_share_item_string_size;
+    column_names[*column_count] = _string_id_gui__size;
     ++*column_count;
-    column_names[*column_count] = _file_share_item_string_date;
+    column_names[*column_count] = _string_id_gui__date;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_type;
+    column_names[*column_count] = _string_id_gui__type;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_game_engine_index;
+    column_names[*column_count] = _string_id_gui__game_engine_index;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_map_id;
+    column_names[*column_count] = _string_id_gui__map_id;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_bnet_pro;
+    column_names[*column_count] = _string_id_gui__bnet_pro;
     ++*column_count;
-    column_names[*column_count] = _start_menu_string_bnet_pro_important;
+    column_names[*column_count] = _string_id_gui__bnet_pro_important;
     ++*column_count;
 }
 
@@ -384,22 +384,22 @@ bool c_gui_file_share_slots_datasource::get_integer_value(long element_handle, l
         const s_gui_file_share_slot *slot = &m_slots[element_handle];
         switch (value_name)
         {
-        case _start_menu_string_item:
+        case _string_id_gui__item:
             *value = element_handle + 1;
             result = true;
             break;
-        case _start_menu_string_status:
+        case _string_id_gui__status:
             if (slot->state == 1)
             {
                 *value = slot->transfer.status_state;
                 result = true;
             }
             break;
-        case _start_menu_string_bnet_pro:
+        case _string_id_gui__bnet_pro:
             *value = slot->state == 3;
             result = true;
             break;
-        case _start_menu_string_bnet_pro_important:
+        case _string_id_gui__bnet_pro_important:
         {
             long controller_index = m_controller_index;
             g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
@@ -424,7 +424,7 @@ bool c_gui_file_share_slots_datasource::get_string_id_value(long element_handle,
     if (element_handle >= 0 && element_handle < m_slot_count)
     {
         const s_gui_file_share_slot *slot = &m_slots[element_handle];
-        if (value_name == _start_menu_string_status)
+        if (value_name == _string_id_gui__status)
         {
             long type = slot->state;
             if (type == 1)
@@ -432,31 +432,31 @@ bool c_gui_file_share_slots_datasource::get_string_id_value(long element_handle,
                 *value = -1;
                 switch (slot->transfer.status_state)
                 {
-                case 1: *value = _start_menu_string_upload_pending; break;
-                case 2: *value = _start_menu_string_preparing_before_upload; break;
+                case 1: *value = _string_id_gui__upload_pending; break;
+                case 2: *value = _string_id_gui__preparing_before_upload; break;
                 case 3:
-                case 4: *value = _start_menu_string_uploading; break;
-                case 5: *value = _start_menu_string_download_pending; break;
-                case 6: *value = _start_menu_string_downloading; break;
+                case 4: *value = _string_id_gui__uploading; break;
+                case 5: *value = _string_id_gui__download_pending; break;
+                case 6: *value = _string_id_gui__downloading; break;
                 case 7:
-                case 8: *value = _start_menu_string_preparing_after_download; break;
+                case 8: *value = _string_id_gui__preparing_after_download; break;
                 }
                 result = *value != -1;
             }
             else if (type == 2)
             {
                 result = true;
-                *value = _start_menu_string_download;
+                *value = _string_id_gui__download;
             }
             else if (type == 3)
             {
                 result = true;
-                *value = _start_menu_string_bnet_pro_help;
+                *value = _string_id_gui__bnet_pro_help;
             }
             else
             {
                 result = true;
-                *value = m_is_owner ? _start_menu_string_empty_owner : _start_menu_string_empty;
+                *value = m_is_owner ? _string_id_gui__empty_owner : _string_id_gui__empty;
             }
         }
     }
@@ -481,7 +481,7 @@ void c_gui_start_menu_hq_service_record_file_share::post_initialize()
 c_gui_bitmap_widget *c_gui_start_menu_hq_service_record_file_share::create_bitmap_widget(
     const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _start_menu_string_map)
+    if (definition->widget_identifier == _string_id_global__map)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -499,7 +499,7 @@ static bool parse_xml_file_share_user_name(void *context, wchar_t *buffer, long 
 void c_gui_start_menu_hq_service_record_file_share::initialize()
 {
     m_owner_xuid = get_owner_xuid();
-    if (m_name == _start_menu_string_start_menu_hq_service_record_file_share)
+    if (m_name == _string_id_gui__start_menu_hq_service_record_file_share)
     {
         add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<quota-used", this, parse_xml_quota_used));
         add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<quota-total", this, parse_xml_quota_total));
@@ -514,7 +514,7 @@ void c_gui_start_menu_hq_service_record_file_share::initialize()
                 c_magic_string_game_tag_parser(L"<bnet-pro-help", this, parse_xml_file_share_user_name));
         m_share_xuid = m_target_player_xuid;
     }
-    else if (m_name == _start_menu_string_start_menu_hq_service_record_file_share_bungie)
+    else if (m_name == _string_id_gui__start_menu_hq_service_record_file_share_bungie)
     {
         add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
                 c_magic_string_game_tag_parser(L"<current-progress", this, (bool (*)(void *, wchar_t *, long))parse_xml_current_progress));
@@ -586,7 +586,7 @@ void c_gui_start_menu_hq_service_record_file_share::initialize_datasource()
     }
     if (datasource)
     {
-        if (((c_gui_data *)datasource)->initialize(_start_menu_string_slots))
+        if (((c_gui_data *)datasource)->initialize(_string_id_gui__slots))
         {
             m_datasource[m_datasource_count++] = (c_gui_data *)datasource;
             return;
@@ -611,9 +611,9 @@ void c_gui_start_menu_hq_service_record_file_share::get_bnet_status_for_slot(
     {
         long first = 0;
         long second = 0;
-        if (!data->get_integer_value(element_handle, _start_menu_string_bnet_pro, &first))
+        if (!data->get_integer_value(element_handle, _string_id_gui__bnet_pro, &first))
             return;
-        if (!data->get_integer_value(element_handle, _start_menu_string_bnet_pro_important, &second))
+        if (!data->get_integer_value(element_handle, _string_id_gui__bnet_pro_important, &second))
             return;
         if (slot_for_bnet_pro)
             *slot_for_bnet_pro = first != 0;
@@ -647,7 +647,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_show_child
 // @address 0x4c8be8 ?update_slots@c_gui_start_menu_hq_service_record_file_share@@AAAXXZ
 void c_gui_start_menu_hq_service_record_file_share::update_slots()
 {
-    c_gui_widget *list = get_child_widget(_gui_list, _start_menu_string_sidebar);
+    c_gui_widget *list = get_child_widget(_gui_list, _string_id_gui__sidebar);
     if (!list)
         return;
     c_gui_data *data = ((c_gui_list_widget *)list)->get_data();
@@ -657,7 +657,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
     s_queued_work_item_status status;
     for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item; item = gui_widget_get_next_list_item_widget(item, true))
     {
-        c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap, _start_menu_string_map);
+        c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap, _string_id_global__map);
         long element_handle = item->get_element_handle();
         const s_file_share_enumerator_slot *slot;
         if (element_handle != -1)
@@ -671,26 +671,26 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
         bool has_first = false;
         bool has_second = false;
         get_bnet_status_for_slot((c_gui_list_widget *)list, element_handle, &has_first, &has_second);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_type, occupied && !has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_game_variant, occupied && !has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_map, occupied && !has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_transfers, transferring && !has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_gui__type, occupied && !has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_global__game_variant, occupied && !has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_global__map, occupied && !has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_gui__transfers, transferring && !has_first);
         long frame = transferring && gui_start_menu_hq_service_record_file_share_is_in_progress(status.status_state);
         c_gui_bitmap_widget *icon =
-            (c_gui_bitmap_widget *)item->get_child_widget(_gui_bitmap, _start_menu_string_transfers);
+            (c_gui_bitmap_widget *)item->get_child_widget(_gui_bitmap, _string_id_gui__transfers);
         if (icon)
             icon->m_override_sprite_frame = frame;
         gui_start_menu_hq_service_record_file_share_set_child_flag(item, _gui_bitmap,
-            _start_menu_string_transfers, transferring && status.status_state != 1 && status.status_state != 5);
+            _string_id_gui__transfers, transferring && status.status_state != 1 && status.status_state != 5);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap,
-            _start_menu_string_background_color, !occupied && !transferring && !has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_empty, !occupied && !transferring && !has_first);
+            _string_id_gui__background_color, !occupied && !transferring && !has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_gui__empty, !occupied && !transferring && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_text,
-            _start_menu_string_item, !occupied && !transferring && !has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_text, _start_menu_string_bnet_pro_text, has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_bnet_pro_background, has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_bnet_pro_logo, has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_bnet_pro_important, has_first && has_second);
+            _string_id_gui__item, !occupied && !transferring && !has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_text, _string_id_gui__bnet_pro_text, has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_gui__bnet_pro_background, has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_gui__bnet_pro_logo, has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_gui__bnet_pro_important, has_first && has_second);
         if (bitmap && !image_requested && bitmap->m_async_task_id == -1)
         {
             gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(bitmap, data, element_handle, 1);
@@ -750,26 +750,26 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_quota(c_gui_s
     if (screen->m_quota_used == -1 || screen->m_meets_file_share_requirements == 0 || (quota_widget_value = 1, screen->m_enumeration_failed != 0)) {
         quota_widget_value = 0;
     }
-    quota_widget = screen->get_child_widget(_gui_bitmap, _start_menu_string_progress);
+    quota_widget = screen->get_child_widget(_gui_bitmap, _string_id_gui__progress);
     if (quota_widget != 0) {
         quota_widget->set_visible(quota_widget_value);
     }
     if (screen->m_quota_used == -1 || screen->m_meets_file_share_requirements == 0 || (quota_widget_value = 1, screen->m_enumeration_failed != 0)) {
         quota_widget_value = 0;
     }
-    quota_widget = screen->get_child_widget(_gui_bitmap, _start_menu_string_progress_border);
+    quota_widget = screen->get_child_widget(_gui_bitmap, _string_id_gui__progress_border);
     if (quota_widget != 0) {
         quota_widget->set_visible(quota_widget_value);
     }
     quota_text_visible = false;
     if (screen->m_quota_used != -1 && screen->m_meets_file_share_requirements != 0 && screen->m_enumeration_failed == 0)
         quota_text_visible = true;
-    quota_widget = screen->get_child_widget(_gui_text, _start_menu_string_quota_remaining);
+    quota_widget = screen->get_child_widget(_gui_text, _string_id_gui__quota_remaining);
     if (quota_widget != 0) {
         quota_widget->set_visible(quota_text_visible);
     }
-    long quota_text_name = quota_bytes_remaining > 0 ? _start_menu_string_quota_remaining : _start_menu_string_no_quota_remaining;
-    c_gui_text_widget *quota_text_widget = (c_gui_text_widget *)screen->get_child_widget(_gui_text, _start_menu_string_quota_remaining);
+    long quota_text_name = quota_bytes_remaining > 0 ? _string_id_gui__quota_remaining : _string_id_gui__no_quota_remaining;
+    c_gui_text_widget *quota_text_widget = (c_gui_text_widget *)screen->get_child_widget(_gui_text, _string_id_gui__quota_remaining);
     if (quota_text_widget != 0) {
         quota_text_widget->set_text_from_string_id(screen, quota_text_name);
     }
@@ -788,7 +788,7 @@ static __forceinline float c_gui_start_menu_hq_service_record_file_share_quota_r
 void c_gui_start_menu_hq_service_record_file_share::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_start_menu_hq_service_record_pane::update_render_state(current_milliseconds);
-    c_gui_widget *quota_bar = get_child_widget(_gui_bitmap, _start_menu_string_progress);
+    c_gui_widget *quota_bar = get_child_widget(_gui_bitmap, _string_id_gui__progress);
     long quota_used = get_quota_used();
     if (quota_used != -1 && quota_bar)
     {
@@ -947,7 +947,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_set_child_
 // @address 0x4c9350 ?update_info_pane@c_gui_start_menu_hq_service_record_file_share@@AAAXXZ
 void c_gui_start_menu_hq_service_record_file_share::update_info_pane()
 {
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _start_menu_string_sidebar);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__sidebar);
     bool has_first = false;
     bool empty_slot = false;
     if (list)
@@ -966,13 +966,13 @@ void c_gui_start_menu_hq_service_record_file_share::update_info_pane()
         get_bnet_status_for_slot(list, element_handle, &has_first, 0);
         empty_slot = !occupied && !transferring && !has_first;
     }
-    gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group, _start_menu_string_empty_owner,
+    gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group, _string_id_gui__empty_owner,
         empty_slot && gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(this) && m_meets_file_share_requirements && !m_enumeration_failed);
-    gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group, _start_menu_string_empty,
+    gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group, _string_id_gui__empty,
         empty_slot && !gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(this) && m_meets_file_share_requirements && !m_enumeration_failed);
-    gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group, _start_menu_string_bnet_pro,
+    gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group, _string_id_gui__bnet_pro,
         has_first && m_meets_file_share_requirements && !m_enumeration_failed);
-    gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group, _start_menu_string_file_info_block,
+    gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group, _string_id_gui__file_info_block,
         !empty_slot && !has_first && m_meets_file_share_requirements && !m_enumeration_failed);
 }
 
@@ -1031,11 +1031,11 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
 {
     bool handled = false;
     long element_handle = list_item_widget->get_element_handle();
-    if (element_handle >= 0 && element_handle < 25 && list_name == _start_menu_string_sidebar)
+    if (element_handle >= 0 && element_handle < 25 && list_name == _string_id_gui__sidebar)
     {
         const s_file_share_enumerator_slot *slot = ((const c_online_files_enumerator *)&m_enumerator)->get_file_share_slot(element_handle);
         long has_saved_film = 0;
-        if (!datasource->get_integer_value(element_handle, _start_menu_string_bnet_pro, &has_saved_film))
+        if (!datasource->get_integer_value(element_handle, _string_id_gui__bnet_pro, &has_saved_film))
             has_saved_film = 0;
 
         if (!has_saved_film)
@@ -1104,14 +1104,14 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                         {
                             c_static_wchar_string<1024> name(marketplace->m_subscription_message[c_player_marketplace::_message_type_over_quota_message].get_string());
                             if (name.length() > 0)
-                                g_gui_error_manager.post_error_with_custom_message(_string_id_bnet_over_limit_custom_message, 0, name.m_string, message->get_controller(), false, true);
+                                g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__bnet_over_limit_custom_message, 0, name.m_string, message->get_controller(), false, true);
                         }
                         else
                             user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
                     }
                 }
                 else
-                    g_gui_error_manager.post_error_with_custom_message(_string_id_file_share_upload_requires_gold_or_pro, 0, 0, message->get_controller(), false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__file_share_upload_requires_gold_or_pro, 0, 0, message->get_controller(), false, true);
             }
             handled = true;
         }
@@ -1130,7 +1130,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                 else if (marketplace->m_subscription_status == c_player_marketplace::_subscription_status_subscribed)
                 {
                     e_controller_index error_controller = get_any_responding_controller();
-                    g_gui_error_manager.post_error_with_custom_message(_string_id_bnet_currently_subscribed_custom_message, 0, marketplace->m_subscription_info_valid ? marketplace->m_subscription_message[c_player_marketplace::_message_type_currently_subscribed_message].get_string() : 0,
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__bnet_currently_subscribed_custom_message, 0, marketplace->m_subscription_info_valid ? marketplace->m_subscription_message[c_player_marketplace::_message_type_currently_subscribed_message].get_string() : 0,
                         error_controller, false, true);
                     handled = true;
                 }
@@ -1143,7 +1143,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
     {
         result = false;
         bool quota_list = false;
-        if (list_name == _start_menu_string_insignia_data)
+        if (list_name == _string_id_gui__insignia_data)
             quota_list = true;
         if (!quota_list)
             return ((::c_start_menu_pane_screen_widget *)this)->c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
@@ -1161,8 +1161,8 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
     e_controller_index controller_index = get_any_responding_controller();
     g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
     long controller_state = g_player_marketplace[controller_index].m_subscription_details_cookie;
-    c_gui_widget *preview_group = get_child_widget(_gui_group, _start_menu_string_file_info_block);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _start_menu_string_sidebar);
+    c_gui_widget *preview_group = get_child_widget(_gui_group, _string_id_gui__file_info_block);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__sidebar);
     c_gui_data *data = list ? list->get_data() : 0;
     long fallback;
     e_controller_index current_controller = get_any_responding_controller();
@@ -1182,34 +1182,34 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
         }
         gui_start_menu_hq_service_record_file_share_update_enumerator(this);
         m_enumeration_failed = m_enumerator.m_request_cookie == 0 && m_enumerator.m_visible_slots == 0;
-        set_child_visible(_gui_group, _start_menu_string_need_live_account, false);
-        set_child_visible(_gui_group, _start_menu_string_need_hdd, false);
-        set_child_visible(_gui_group, _start_menu_string_need_hdd_and_live_account, false);
-        set_child_visible(_gui_group, _start_menu_string_failed, m_enumeration_failed);
+        set_child_visible(_gui_group, _string_id_gui__need_live_account, false);
+        set_child_visible(_gui_group, _string_id_gui__need_hdd, false);
+        set_child_visible(_gui_group, _string_id_gui__need_hdd_and_live_account, false);
+        set_child_visible(_gui_group, _string_id_gui__failed, m_enumeration_failed);
     }
     else
     {
         gui_start_menu_hq_service_record_file_share_update_stop_enumerator(&m_enumerator);
         m_enumeration_failed = false;
         m_enumerator.m_active_transfer_token = 0;
-        set_child_visible(_gui_group, _start_menu_string_need_live_account, fallback == 0);
-        set_child_visible(_gui_group, _start_menu_string_need_hdd, fallback == 1);
-        set_child_visible(_gui_group, _start_menu_string_need_hdd_and_live_account, true);
-        set_child_visible(_gui_group, _start_menu_string_failed, false);
+        set_child_visible(_gui_group, _string_id_gui__need_live_account, fallback == 0);
+        set_child_visible(_gui_group, _string_id_gui__need_hdd, fallback == 1);
+        set_child_visible(_gui_group, _string_id_gui__need_hdd_and_live_account, true);
+        set_child_visible(_gui_group, _string_id_gui__failed, false);
     }
     update_slots();
     gui_start_menu_hq_service_record_file_share_update_quota(this);
     update_info_pane();
-    set_child_enabled(_gui_list, _start_menu_string_sidebar, !m_enumerator.is_busy());
-    set_child_visible(_gui_group, _start_menu_string_in_progress, m_enumerator.is_busy());
+    set_child_enabled(_gui_list, _string_id_gui__sidebar, !m_enumerator.is_busy());
+    set_child_visible(_gui_group, _string_id_gui__in_progress, m_enumerator.is_busy());
     unsigned __int64 owner_xuid = get_owner_xuid();
     bool is_owner = owner_xuid != 0 && owner_xuid == m_share_xuid;
-    c_gui_widget *owner_options = get_child_widget(_gui_group, _start_menu_string_owner);
+    c_gui_widget *owner_options = get_child_widget(_gui_group, _string_id_gui__owner);
     if (owner_options)
         owner_options->set_visible(is_owner);
     owner_xuid = get_owner_xuid();
     is_owner = owner_xuid != 0 && owner_xuid == m_share_xuid;
-    c_gui_widget *other_options = get_child_widget(_gui_group, _start_menu_string_not_owner);
+    c_gui_widget *other_options = get_child_widget(_gui_group, _string_id_gui__not_owner);
     if (other_options)
         other_options->set_visible(!is_owner);
     if (list && data && data->get_current_item_count() > 0)
@@ -1220,12 +1220,12 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
             transfer_focus_to_list(list, m_next_load_target_slot_index, false, false);
             m_next_load_target_slot_index = -1;
         }
-        if (!data->get_integer_value(list->get_focused_element_handle(), _start_menu_string_map_id, &selected_file))
+        if (!data->get_integer_value(list->get_focused_element_handle(), _string_id_gui__map_id, &selected_file))
             selected_file = -1;
         if (preview_group)
         {
             c_gui_custom_bitmap_widget *preview = (c_gui_custom_bitmap_widget *)preview_group->get_child_widget(
-                _gui_bitmap, _start_menu_string_map);
+                _gui_bitmap, _string_id_global__map);
             if (preview)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(preview, data, list->get_focused_element_handle(), 1);
         }

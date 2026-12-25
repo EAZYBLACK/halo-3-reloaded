@@ -528,12 +528,12 @@ void build_gravity_effect_vectors(const real_point3d *point, s_effect_vector eff
     real_vector3d *down_destination = &effect_vectors[0].forward;
     *down_destination = *down;
     effect_vectors[0].position = *point;
-    effect_vectors[0].name = _string_id_gravity;
+    effect_vectors[0].name = _string_id_global__gravity;
     const real_vector3d *up = global_up3d;
     real_vector3d *up_destination = &effect_vectors[1].forward;
     *up_destination = *up;
     effect_vectors[1].position = *point;
-    effect_vectors[1].name = _string_id_up;
+    effect_vectors[1].name = _string_id_global__up;
 }
 
 // @address 0x243c60 ?effects_dispose@@YAXXZ
@@ -1404,7 +1404,7 @@ void effect_ping_from_child_projectile(long effect_index, const real_vector3d *v
         const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         for (long location_index = 0; location_index < definition->locations.count; location_index++) {
             const effect_location_definition *location_definition = &((const effect_location_definition *)definition->locations.address)[location_index];
-            if (location_definition->marker_name == _string_id_child && effect->location_datum_indices[location_index] != -1) {
+            if (location_definition->marker_name == _string_id_global__child && effect->location_datum_indices[location_index] != -1) {
                 effect_location_datum *location = effects_location_get(effect->location_datum_indices[location_index]);
                 effect->flags.set(_effect_child_location_valid_bit, true);
                 location->vector = *vector;
@@ -4013,7 +4013,7 @@ void effect_update_beam_system(c_beam_system *beam_system, float delta_time)
         short secondary_type = render_type;
         if (part->secondary_location_index != -1) {
             fixed_secondary = ((const effect_location_definition *)definition->locations.address)
-                                  [part->secondary_location_index].marker_name == _string_id_child;
+                                  [part->secondary_location_index].marker_name == _string_id_global__child;
             if (fixed_secondary)
                 secondary_type = 0;
             if (!fixed_secondary || effect->flags.test(_effect_child_location_valid_bit))
@@ -4306,7 +4306,7 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
     long effect_vector_count, long effect_vector_node_index, bool refresh_existing)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    long default_vector_index = effects_vector_find(_string_id_any, effect_vector_count, effect_vectors);
+    long default_vector_index = effects_vector_find(_string_id_global__any, effect_vector_count, effect_vectors);
     const effect_definition *definition = (const effect_definition *)global_tag_instances[(unsigned short)(long)effect->definition_index].definition;
     if (!refresh_existing)
         effect_delete_locations(effect_index);
@@ -4332,21 +4332,21 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
                                 &definition->locations, location_block_index, sizeof(effect_location_definition)))
                                ->marker_name;
         long marker_count = 0;
-        if (marker_name == _string_id_replace)
+        if (marker_name == _string_id_global__replace)
             marker_name = effect->input_marker_name;
         if (marker_name != 0) {
             if (effect_vector_count > 0) {
                 long vector_index = effects_vector_find(marker_name, effect_vector_count, effect_vectors);
                 if (vector_index != -1) {
                     effect_marker_list_get_marker(&markers[marker_count], &marker_list, (short)vector_index, effects_effect_get_plane(effect));
-                    if (marker_name == _string_id_child)
+                    if (marker_name == _string_id_global__child)
                         markers[marker_count & 15].node_index = -1;
                     marker_count++;
                 }
             }
             if (marker_count == 0 && object_index != -1) {
                 marker_count = internal_object_get_markers_by_string_id(object_index, marker_name, markers, 16, false);
-                if (marker_count == 0 && marker_name == _string_id_root) {
+                if (marker_count == 0 && marker_name == _string_id_global__root) {
                     marker_count = 1;
                 } else if (marker_count > 0 && effect->explicit_marker_index != 0xff) {
                     markers[0] = markers[effect->explicit_marker_index % marker_count];
@@ -4541,7 +4541,7 @@ extern "C" void effect_new_from_object_explicit(
     object_get_origin(object_index, &origin);
     s_effect_vector vectors[3];
     build_gravity_effect_vectors(&origin, vectors);
-    vectors[2].name = _string_id_child;
+    vectors[2].name = _string_id_global__child;
     creation_data.effect_vectors = vectors;
     creation_data.effect_vector_count = 3;
     creation_data.explicit_marker_index = explicit_marker_index;
@@ -4643,8 +4643,8 @@ void build_common_effect_vectors(const real_point3d *point, const real_vector3d 
 {
     s_water_physics_test_sphere_result water_result;
     long marker_names[] = {
-        _string_id_normal, _string_id_forward, _string_id_backward, _string_id_reflection,
-        _string_id_gravity, _string_id_up, _string_id_water_surface
+        _string_id_global__normal, _string_id_global__forward, _string_id_global__backward, _string_id_global__reflection,
+        _string_id_global__gravity, _string_id_global__up, _string_id_global__water_surface
     };
     for (long i = 0; i < 7; i++) {
         effect_vectors[i].position = *point;
@@ -4760,7 +4760,7 @@ long effect_new_from_object(class c_tag_index definition_index, struct s_damage_
 
     object_get_origin(object_index, &origin);
     build_gravity_effect_vectors(&origin, effect_vectors);
-    effect_vectors[2].name = _string_id_child;
+    effect_vectors[2].name = _string_id_global__child;
     creation_data.effect_vectors = effect_vectors;
     creation_data.effect_vector_count = 3;
     effect_vectors[2].forward = *global_up3d;
@@ -5109,7 +5109,7 @@ extern "C" int effect_new_from_point_vector(c_tag_index definition_index, char *
         if (match_all_markers == 1) {
             effect_vectors[7].position = *point;
             effect_vectors[7].forward = *forward;
-            effect_vectors[7].name = _string_id_any;
+            effect_vectors[7].name = _string_id_global__any;
             effect_vector_count++;
         }
         effect_index = effect_new_unattached_from_markers_lite_inline(
@@ -5174,8 +5174,8 @@ extern "C" long effect_new_breakable_surface(c_tag_index definition_index, long 
     creation_data.scale_a = 1.0f;
     vector.forward = event->impact_vector;
     vector.position = *global_origin3d;
-    vector.name = _string_id_up;
-    creation_data.input_marker_name = _string_id_up;
+    vector.name = _string_id_global__up;
+    creation_data.input_marker_name = _string_id_global__up;
     return effect_new_from_creation_data(&creation_data);
 }
 

@@ -585,7 +585,7 @@ c_gui_text_widget *c_gui_widget::create_and_add_child_text_widget(const s_text_w
 // @address 0x4c64b0 ?create_bitmap_widget@c_gui_start_menu_hq_service_record@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_start_menu_hq_service_record::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _string_id_flavor_image)
+    if (definition->widget_identifier == _string_id_gui__flavor_image)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0)
@@ -702,7 +702,7 @@ void c_gui_widget::create_and_add_child_list_item_widgets(const s_tag_block *lis
         long count = list_items_block->count;
         const s_list_item_widget_block *items = (const s_list_item_widget_block *)list_items_block->address;
         // Grid navigation requires complete rows.
-        if (count == k_retail_swatch_rows * k_swatch_columns && items[0].core.widget_identifier == _start_menu_string_color_swatch_focus &&
+        if (count == k_retail_swatch_rows * k_swatch_columns && items[0].core.widget_identifier == _string_id_gui__color_swatch_focus &&
             get_type() == _gui_list && ((c_gui_list_widget *)this)->m_definition.rows == k_retail_swatch_rows &&
             port_config_extended_colors()) {
             ((c_gui_list_widget *)this)->m_definition.rows++;
@@ -871,7 +871,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
     else
     {
         c_gui_screen_widget *parent_screen = get_parent_screen();
-        if (parent_screen && parent_screen != this && (parent_screen->m_name == _string_id_scoreboard || parent_screen->m_name == _string_id_scoreboard_half))
+        if (parent_screen && parent_screen != this && (parent_screen->m_name == _string_id_gui__scoreboard || parent_screen->m_name == _string_id_gui__scoreboard_half))
             m_needs_disposal = parent_screen->m_needs_disposal;
     }
 
@@ -1920,7 +1920,7 @@ s_animation_transform::s_animation_transform() :
 
 // @address 0x502420 ??0c_start_menu_custom_message@@QAA@W4e_message_type@0@W4e_controller_index@@W4e_window_index@@J@Z
 c_start_menu_custom_message::c_start_menu_custom_message(e_message_type message_type, e_controller_index controller, e_window_index window, long) :
-    c_message(_message_type_screen_custom, _start_menu_string_start_menu, controller, window), m_sub_type(message_type), m_target(-1)
+    c_message(_message_type_screen_custom, _string_id_gui__start_menu, controller, window), m_sub_type(message_type), m_target(-1)
 {
 }
 

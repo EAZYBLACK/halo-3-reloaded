@@ -95,7 +95,7 @@ void c_player_marketplace::transition_state(c_controller_interface *controller, 
         if (m_progress_dialog_start_time != -1)
         {
             success = true;
-            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress);
+            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
             if (screen)
                 screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             m_progress_dialog_start_time = -1;
@@ -119,7 +119,7 @@ void c_player_marketplace::transition_state(c_controller_interface *controller, 
                 break;
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), (char const *)(0), 0);
             c_load_in_progress_screen_message *message = memory
-                ? new (memory) c_load_in_progress_screen_message(m_controller_index, _console_window, _string_id_bnet_pro_updating_subscription_title, _string_id_bnet_pro_updating_subscription_message) : 0;
+                ? new (memory) c_load_in_progress_screen_message(m_controller_index, _console_window, _string_id_gui__bnet_pro_updating_subscription_title, _string_id_gui__bnet_pro_updating_subscription_message) : 0;
             if (message)
             {
                 ::user_interface_messaging_post(message);

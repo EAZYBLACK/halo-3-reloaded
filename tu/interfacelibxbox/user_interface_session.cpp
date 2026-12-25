@@ -1461,9 +1461,9 @@ extern "C" void user_interface_session_string_verify_update()
                   task_slot.name.m_string);
             else
             {
-              user_interface_session_post_verification_error(_string_id_network_string_failed_game_variant_name);
+              user_interface_session_post_verification_error(_string_id_gui_alert__network_string_failed_game_variant_name);
               error_posted = true;
-              if (user_interface_session_global_string(_string_id_game_variant_name_invalid, &text))
+              if (user_interface_session_global_string(_string_id_gui__game_variant_name_invalid, &text))
               {
                 gui_screen_game_options_set_variant_name(user_interface_session_game_writeable(&variant),
                     text.m_string);
@@ -1479,8 +1479,8 @@ extern "C" void user_interface_session_string_verify_update()
             else
             {
               if (!error_posted)
-                user_interface_session_post_verification_error(_string_id_network_string_failed_game_variant_description);
-              if (user_interface_session_global_string(_string_id_game_variant_description_invalid, &text))
+                user_interface_session_post_verification_error(_string_id_gui_alert__network_string_failed_game_variant_description);
+              if (user_interface_session_global_string(_string_id_gui__game_variant_description_invalid, &text))
               {
                 wchar_string_to_utf8_string(text.m_string, description, 128, 0);
                 game_engine_base_variant_set_description(user_interface_session_game_writeable(&variant), description);
@@ -1505,9 +1505,9 @@ extern "C" void user_interface_session_string_verify_update()
               game_engine_set_map_info_name(&variant.metadata, task_slot.name.m_string);
             else
             {
-              user_interface_session_post_verification_error(_string_id_network_string_failed_map_variant_name);
+              user_interface_session_post_verification_error(_string_id_gui_alert__network_string_failed_map_variant_name);
               error_posted = true;
-              if (user_interface_session_global_string(_string_id_map_variant_name_invalid, &text))
+              if (user_interface_session_global_string(_string_id_gui__map_variant_name_invalid, &text))
               {
                 game_engine_set_map_info_name(&variant.metadata, text.m_string);
                 name_valid = true;
@@ -1520,8 +1520,8 @@ extern "C" void user_interface_session_string_verify_update()
             else
             {
               if (!error_posted)
-                user_interface_session_post_verification_error(_string_id_network_string_failed_map_variant_description);
-              if (user_interface_session_global_string(_string_id_map_variant_description_invalid, &text))
+                user_interface_session_post_verification_error(_string_id_gui_alert__network_string_failed_map_variant_description);
+              if (user_interface_session_global_string(_string_id_gui__map_variant_description_invalid, &text))
               {
                 user_interface_session_map_description(&variant, text.m_string);
                 description_valid = true;
@@ -1544,8 +1544,8 @@ extern "C" void user_interface_session_string_verify_update()
             }
             else
             {
-              user_interface_session_post_verification_error(_string_id_network_string_failed_film_name);
-              if (user_interface_session_global_string(_string_id_film_name_invalid, &text))
+              user_interface_session_post_verification_error(_string_id_gui_alert__network_string_failed_film_name);
+              if (user_interface_session_global_string(_string_id_gui__film_name_invalid, &text))
               {
                 memset(film.film_name, 0, sizeof(film.film_name));
                 ustrnzcpy(film.film_name, text.m_string, 128);
@@ -1585,8 +1585,8 @@ extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_vari
         c_static_wchar_string<1024> description;
         result = false;
         c_static_wchar_string<1024> name;
-        if (user_interface_session_global_string(_string_id_game_variant_name_verifying, &name) &&
-            user_interface_session_global_string(_string_id_game_variant_description_verifying, &description))
+        if (user_interface_session_global_string(_string_id_gui__game_variant_name_verifying, &name) &&
+            user_interface_session_global_string(_string_id_gui__game_variant_description_verifying, &description))
         {
           g_ui_session_globals.tasks[0].name.set(
               ((const c_game_engine_base_variant *)source->m_variant_storage)->m_metadata.display_name);
@@ -1642,8 +1642,8 @@ extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const
     {
       c_static_wchar_string<1024> description;
       c_static_wchar_string<1024> name;
-      if (user_interface_session_global_string(_string_id_map_variant_name_verifying, &name) &&
-          user_interface_session_global_string(_string_id_map_variant_description_verifying, &description))
+      if (user_interface_session_global_string(_string_id_gui__map_variant_name_verifying, &name) &&
+          user_interface_session_global_string(_string_id_gui__map_variant_description_verifying, &description))
       {
         g_ui_session_globals.tasks[1].name.set(source->metadata.display_name);
         ::utf8_string_to_wchar_string((utf8 const *)source->metadata.description,
@@ -1705,7 +1705,7 @@ extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_descri
       if (online_is_connected_to_live())
       {
         c_static_wchar_string<1024> name;
-        if (user_interface_session_global_string(_string_id_film_name_verifying, &name))
+        if (user_interface_session_global_string(_string_id_gui__film_name_verifying, &name))
         {
           g_ui_session_globals.tasks[2].name.set(description->film_name);
           g_ui_session_globals.tasks[2].description.set(L"");

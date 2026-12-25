@@ -1673,7 +1673,7 @@ extern "C" bool actor_bring_forward(long actor_index)
     long unit_index = actor_firing_position_relocate_player_unit_index_get(player).value;
     unit_datum *player_unit = actor_firing_position_relocate_object_get(unit_index);
     object_marker marker;
-    internal_object_get_markers_by_string_id(unit_index, _string_id_head, &marker, 1, false);
+    internal_object_get_markers_by_string_id(unit_index, _string_id_global__head, &marker, 1, false);
     real_vector3d direction;
     actor_firing_position_vector_from_points(&marker.matrix.position, &position->world_position, &direction);
     float distance = actor_firing_position_relocate_normalize3d(&direction);

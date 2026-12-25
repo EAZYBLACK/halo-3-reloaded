@@ -139,13 +139,13 @@ static __forceinline bool motor_tasks_common_ai_posture_allow_animation(long act
         {
             switch (animation)
             {
-            case _string_id_dive_front:
-            case _string_id_dive_back:
-            case _string_id_dive_left:
-            case _string_id_dive_right:
-            case _string_id_surprise_front:
-            case _string_id_surprise_back:
-            case _string_id_brace:
+            case _string_id_global__dive_front:
+            case _string_id_global__dive_back:
+            case _string_id_global__dive_left:
+            case _string_id_global__dive_right:
+            case _string_id_global__surprise_front:
+            case _string_id_global__surprise_back:
+            case _string_id_global__brace:
                 result = true;
                 break;
             }
@@ -551,10 +551,10 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
 // @rdata 0x82028b74..0x82028bd4
 static const long k_unit_ping_damage_types[8] = { -1, 0, 1, 2, 2, -1, -1, 3 };
 static const long k_unit_ping_animation_names[8] = {
-    -1, -1, _string_id_h_ping, _string_id_landing_dead, _string_id_landing_dead, _string_id_airborne_dead, _string_id_landing_dead, _string_id_landing_dead
+    -1, -1, _string_id_global__h_ping, _string_id_global__landing_dead, _string_id_global__landing_dead, _string_id_global__airborne_dead, _string_id_global__landing_dead, _string_id_global__landing_dead
 };
 static const long k_unit_ping_animation_classes[8] = {
-    -1, -1, -1, _string_id_combat, _string_id_combat, _string_id_combat, _string_id_combat, _string_id_combat
+    -1, -1, -1, _string_id_global__combat, _string_id_global__combat, _string_id_global__combat, _string_id_global__combat, _string_id_global__combat
 };
 // @rdata-end
 
@@ -943,7 +943,7 @@ bool creature_ground_default_finished(long creature_index, c_motor_task *motor_t
         {
             switch (animation_manager->get_state_name())
             {
-            case _string_id_landing_dead:
+            case _string_id_global__landing_dead:
                 creature->creature.m_flags.set(_creature_ignore_translation_bit, true);
                 animation_manager->pause_playback(true);
                 break;

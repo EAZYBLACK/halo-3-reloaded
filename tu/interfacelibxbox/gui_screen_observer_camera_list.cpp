@@ -98,7 +98,7 @@ void c_camera_list_datasource::get_column_names(long *const column_names, long *
 {
     *column_count = 0;
     ++*column_count;
-    column_names[*column_count] = _string_id_camera_list_datasource;
+    column_names[*column_count] = _string_id_gui__camera_list_datasource;
 }
 
 bool c_camera_list_datasource::get_element(long element_handle, void *element, long element_size)
@@ -116,7 +116,7 @@ bool c_camera_list_datasource::get_integer_value(long element_handle, long value
     bool result = false;
     if (element_handle >= 0 && element_handle < m_camera_entries.count()) {
         switch (value_name) {
-        case _camera_column_base_color:
+        case _string_id_gui__base_color:
             if (m_camera_entries[element_handle].type == _camera_type_player && m_camera_entries[element_handle].index != NONE) {
                 player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
                 if (player) {
@@ -125,7 +125,7 @@ bool c_camera_list_datasource::get_integer_value(long element_handle, long value
                 }
             }
             break;
-        case _camera_column_team_color:
+        case _string_id_gui__team_color:
             if (m_camera_entries[element_handle].type == _camera_type_player && m_camera_entries[element_handle].index != NONE) {
                 player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
                 if (player) {
@@ -207,7 +207,7 @@ void c_observer_camera_list_screen::initialize_datasource()
         long player_index = -1;
         if (m_user_index != -1)
             player_index = tls_player_mapping_globals()->output_user_player_mapping[m_user_index];
-        if (datasource->initialize(_string_id_camera_list_datasource, player_index)) {
+        if (datasource->initialize(_string_id_gui__camera_list_datasource, player_index)) {
             m_datasource[m_datasource_count] = m_camera_list_datasource;
             m_datasource_count++;
             if (player_index != -1) {
@@ -220,7 +220,7 @@ void c_observer_camera_list_screen::initialize_datasource()
                     }
                 }
                 m_initial_focused_widget_element_handle = camera_index;
-                m_initial_focused_widget = _string_id_camera_list;
+                m_initial_focused_widget = _string_id_gui__camera_list;
             }
         } else {
             observer_camera_list_track_delete(m_camera_list_datasource);
@@ -231,18 +231,18 @@ void c_observer_camera_list_screen::initialize_datasource()
 // @address 0x4a0270 observer_camera_list_screen_update_list_widgets
 extern "C" void observer_camera_list_screen_update_list_widgets(c_observer_camera_list_screen *screen, long user_index)
 {
-    c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list, _string_id_camera_list);
+    c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list, _string_id_gui__camera_list);
     if (list != 0 && screen->m_camera_list_datasource != 0) {
         c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(list, _gui_list_item);
         if (widget != 0) {
             do {
-                c_gui_widget *child = widget->get_child_widget(_gui_bitmap, _camera_column_base_color);
+                c_gui_widget *child = widget->get_child_widget(_gui_bitmap, _string_id_gui__base_color);
                 if (child != 0) {
                     long column;
                     if ((unsigned char)game_engine_has_teams() != 0)
-                        column = _camera_column_team_color;
+                        column = _string_id_gui__team_color;
                     else
-                        column = _camera_column_base_color;
+                        column = _string_id_gui__base_color;
                     long color_index = -1;
                     if (screen->m_camera_list_datasource->get_integer_value(widget->get_element_handle(), column, &color_index))
                         tint_widget_to_change_color(child, color_index, game_engine_has_teams());
