@@ -39,19 +39,19 @@ struct s_page_resource_reference_range {
 };
 typedef char external_access_slot_resource_handle_count_offset[(offsetof(s_page_resource_reference_range, resource_handle_count) == 6) ? 1 : -1];
 struct c_tag_resource_inverse_page_table {
-    __forceinline c_tag_resource_inverse_page_table() : flags(0) {}
+    __forceinline c_tag_resource_inverse_page_table() : m_flags(0) {}
     __forceinline void dispose_from_old_map()
     {
         tag_resource_cache_external_access_data_make_invalid(page_resource_references);
         page_resource_references = 0;
         m_resource_handle_storage.set_elements(0, 0);
-        m_allocator->deallocate(m_allocation_base);
+        m_tracking_data_allocator->deallocate(m_allocation_base);
     }
-    c_allocation_base *m_allocator;
+    c_allocation_base *m_tracking_data_allocator;
     void *m_allocation_base;
     c_wrapped_array<long> m_resource_handle_storage;
     s_data_array *page_resource_references;
-    unsigned short flags;
+    unsigned short m_flags;
     unsigned short m_next_resource_handle_index;
 };
 class c_tag_resource_cache_file_datum_handler;

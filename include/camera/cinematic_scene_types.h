@@ -22,7 +22,7 @@ struct s_scene_object {
     long flags;
     long shot_active_flags;
     unsigned long override_creation_flags;
-    s_tag_data import_override_creation_script;
+    s_tag_data custom_override_creation_condition;
     s_tag_block attachments;
 };
 typedef char cinematic_scene_object_size[(sizeof(s_scene_object) == 0x74) ? 1 : -1];
@@ -121,7 +121,7 @@ typedef char hs_cinematic_shot_frame_count_offset[(offsetof(hs_cinematic_shot, f
 typedef char cinematic_attachment_size[(sizeof(s_scene_object_attachment) == 0x38) ? 1 : -1];
 typedef char cinematic_attachment_type_offset[(offsetof(s_scene_object_attachment, attachment_type) == 0x28) ? 1 : -1];
 typedef char cinematic_tag_type_reference_offset[(offsetof(s_scene_object, tag_type) == 0x38) ? 1 : -1];
-typedef char cinematic_object_script_offset[(offsetof(s_scene_object, import_override_creation_script) == 0x54) ? 1 : -1];
+typedef char cinematic_object_script_offset[(offsetof(s_scene_object, custom_override_creation_condition) == 0x54) ? 1 : -1];
 typedef char cinematic_group_source_size[(sizeof(s_cinematics_group_source) == 0x2c) ? 1 : -1];
 typedef char cinematic_shot_forced_exposure_offset[(offsetof(hs_cinematic_shot, forced_exposure) == 0x1c) ? 1 : -1];
 typedef char cinematic_shot_functions_offset[(offsetof(hs_cinematic_shot, functions) == 0x5c) ? 1 : -1];

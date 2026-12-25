@@ -234,7 +234,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
             vector3d_from_euler_angles2d(&forward, &m_orientation_offset);
         else
             player_build_aiming_vector_from_facing(first_person_camera_player_index(user_index),
-                &player_control_globals->output_state[user_index].action.look, &forward);
+                &player_control_globals->output_state[user_index].output.desired_angles, &forward);
         first_person_camera_for_unit_and_vector(m_target_object_index, &forward, command);
         real_point2d crosshair = global_game_globals->player_control[0].crosshair_location;
         // PC: the Crosshair Position setting (camera/camera_crosshair_setting.h); focus_offset.i stays 1.0 for CHUD perspective.

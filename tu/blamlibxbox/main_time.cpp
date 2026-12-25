@@ -118,7 +118,7 @@ void main_time_reset()
 extern "C" void main_time_update_throttle_sample(__int64 target)
 {
     s_rasterizer_timing_globals *globals = &g_rasterizer_timing_globals;
-    globals->next_time_set.vblank_index = target;
+    globals->next_time_set.target_vblank_index = target;
     globals->next_time_set.throttle_vblank_overrun = (long)rasterizer_get_vblank_index() - (long)target;
     globals->next_time_set.present_start_time = GetTickCount();
     void *entry = InterlockedPopEntrySList(&globals->present_free_records);
@@ -132,7 +132,7 @@ extern "C" void main_time_update_throttle_sample(__int64 target)
         __lwsync();
         InterlockedPushEntrySList(&globals->present_pending_overflow_records, entry);
     }
-    long input_collection_milliseconds = (long)globals->last_presented_record.input_collection_milliseconds;
+    long input_collection_milliseconds = (long)globals->last_presented_record.input_collection_time;
     long presented_milliseconds = (long)globals->last_presented_record.present_end_time;
     long input_adjustment_time = (long)globals->last_presented_record.input_adjustment_time;
     long input_lag = presented_milliseconds - input_collection_milliseconds;

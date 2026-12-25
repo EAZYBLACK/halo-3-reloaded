@@ -263,8 +263,8 @@ extern "C" bool fonts_begin_loading(bool block)
 extern "C" void fonts_close(void)
 {
     font_block_until_load_completes(&g_font_globals.package_loading_state);
-    if (g_font_globals.package_loading_state.open)
-        file_close(&g_font_globals.package_loading_state.reference);
+    if (g_font_globals.package_loading_state.file_open)
+        file_close(&g_font_globals.package_loading_state.file_reference);
     memset(&g_font_globals.package_loading_state, 0, sizeof(g_font_globals.package_loading_state));
     memset(&g_font_globals.package_loading_state, 0, sizeof(g_font_globals.package_loading_state));
     g_font_globals.package_file_header = 0;
@@ -338,7 +338,7 @@ long c_font_cache_base::character_data_get_hardware_block_index(e_character_data
     if (character_data_index != -1 && !g_font_globals.emergency_mode) {
         s_lruv_cache *cache = g_font_cache_globals->character_cache;
         s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, character_data_index);
-        result = ((s_character_datum *)(g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits)))->hardware_block_index;
+        result = ((s_character_datum *)(g_font_cache_globals->character_base_address + (block->first_page_index << cache->page_size_bits)))->hardware_block_index;
     }
     return result;
 }
@@ -348,7 +348,7 @@ void c_font_cache_base::character_data_set_hardware_block_index(e_character_data
     if (character_data_index != -1 && !g_font_globals.emergency_mode) {
         s_lruv_cache *cache = g_font_cache_globals->character_cache;
         s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, character_data_index);
-        ((s_character_datum *)(g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits)))->hardware_block_index =
+        ((s_character_datum *)(g_font_cache_globals->character_base_address + (block->first_page_index << cache->page_size_bits)))->hardware_block_index =
             hardware_block_index;
     }
 }
@@ -360,7 +360,7 @@ void c_font_cache_base::character_data_touch(e_character_data_index handle_enum)
         s_font_cache_globals *globals = g_font_cache_globals;
         s_lruv_cache *cache = globals->character_cache;
         s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, handle);
-        ((s_character_datum *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time = globals->time;
+        ((s_character_datum *)(globals->character_base_address + (block->first_page_index << cache->page_size_bits)))->last_used_time = globals->time;
         lruv_block_touch(globals->character_cache, handle);
     }
 }
@@ -388,7 +388,7 @@ extern "C" unsigned char font_cache_pixel_block_is_locked(unsigned long handle)
     s_font_cache_globals *globals = g_font_cache_globals;
     s_lruv_cache *cache = globals->character_cache;
     s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, handle);
-    long value = ((s_character_datum *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time;
+    long value = ((s_character_datum *)(globals->character_base_address + (block->first_page_index << cache->page_size_bits)))->last_used_time;
     return (unsigned char)((globals->time - value) > 1 ? 0 : 1);
 }
 
@@ -422,7 +422,7 @@ void character_data_detach(c_font_cache_base *font_cache, e_character_data_index
 {
     s_lruv_cache *cache = g_font_cache_globals->character_cache;
     s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, character_data_index);
-    char *pixel = g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits);
+    char *pixel = g_font_cache_globals->character_base_address + (block->first_page_index << cache->page_size_bits);
     long handle = ((s_character_datum *)pixel)->hardware_block_index;
     if (handle != -1 && g_rasterizer_text_glyph_cache.entries[handle].key != 0xffffffff)
         hardware_cache_free_character(font_cache, handle);
@@ -449,7 +449,7 @@ enum e_character_data_index character_data_allocate(class c_font_cache_base *fon
         if (allocated != -1) {
             s_lruv_cache *cache = g_font_cache_globals->character_cache;
             s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, allocated);
-            char *pixel = g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits);
+            char *pixel = g_font_cache_globals->character_base_address + (block->first_page_index << cache->page_size_bits);
             long flags = g_font_cache_globals->time;
             memset(pixel + sizeof(short), 0, sizeof(s_character_datum) - sizeof(short));
             ((s_character_datum *)pixel)->key = ((long)character_key);
@@ -476,7 +476,7 @@ static __forceinline bool font_cache_pixel_block_current(long block_index)
     s_font_cache_globals *globals = g_font_cache_globals;
     s_lruv_cache *cache = globals->character_cache;
     s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, block_index);
-    long age = ((s_character_datum *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time;
+    long age = ((s_character_datum *)(globals->character_base_address + (block->first_page_index << cache->page_size_bits)))->last_used_time;
     return (globals->time - age) > 1 ? false : true;
 }
 
@@ -541,8 +541,8 @@ extern "C" void font_cache_initialize_channels(void)
 static __forceinline bool font_cache_get_file_handle(void **file)
 {
     bool result = false;
-    if (g_font_globals.package_loading_state.open != 0) {
-        void *handle = g_font_globals.package_loading_state.reference.handle;
+    if (g_font_globals.package_loading_state.file_open != 0) {
+        void *handle = g_font_globals.package_loading_state.file_reference.handle;
         *file = handle;
         result = handle != 0;
     }
@@ -642,10 +642,10 @@ extern "C" int font_cache_is_metrics_valid(s_font_cache_character_metrics *metri
     bool valid = true;
     valid &= font_cache_abs(metrics->character_width) <= 0x100;
     valid &= metrics->packed_size != 0 && metrics->packed_size <= 0x2000;
-    valid &= metrics->width > 0 && metrics->width <= 0x100;
-    valid &= metrics->height > 0 && metrics->height <= 64;
+    valid &= metrics->bitmap_width > 0 && metrics->bitmap_width <= 0x100;
+    valid &= metrics->bitmap_height > 0 && metrics->bitmap_height <= 64;
     valid &= font_cache_abs(metrics->initial_offset) < 0x100;
-    return valid & (font_cache_abs(metrics->origin_y) < 64);
+    return valid & (font_cache_abs(metrics->bitmap_origin_y) < 64);
 }
 
 // @address 0x202478 font_cache_try_and_get_page
@@ -848,12 +848,12 @@ extern "C" long font_cache_try_and_get_metrics(
                     adjusted = *metrics;
                     int asc = header->ascending_height;
                     int desc = header->descending_height;
-                    int top = (5 * adjusted.height + 4 * asc + 5) / 10;
-                    if (top < adjusted.height - desc)
-                        top = adjusted.height - desc;
+                    int top = (5 * adjusted.bitmap_height + 4 * asc + 5) / 10;
+                    if (top < adjusted.bitmap_height - desc)
+                        top = adjusted.bitmap_height - desc;
                     if (top > asc)
                         top = asc;
-                    adjusted.origin_y = (short)top;
+                    adjusted.bitmap_origin_y = (short)top;
                     *out_character = &adjusted;
                     *out_pixels = metrics + 1;
                     return 2;
@@ -1000,7 +1000,7 @@ static __forceinline s_character_datum *font_cache_character_data_get(long index
 {
     s_lruv_cache *cache = g_font_cache_globals->character_cache;
     s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, index);
-    return (s_character_datum *)(g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits));
+    return (s_character_datum *)(g_font_cache_globals->character_base_address + (block->first_page_index << cache->page_size_bits));
 }
 
 // @address 0x201ec0 font_cache_try_and_get_character

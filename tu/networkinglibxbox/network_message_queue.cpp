@@ -88,13 +88,13 @@ static __forceinline void network_message_queue_begin_writing(c_bitstream *packe
     packet->m_data_size_alignment = 1;
     packet->m_state = 1;
     packet->m_bitstream_data.next_data = packet->m_data;
-    packet->m_bitstream_data.current_stream_bit_position = zero;
     packet->m_bitstream_data.current_memory_bit_position = zero;
+    packet->m_bitstream_data.current_stream_bit_position = zero;
     packet->m_position_stack_depth = zero;
     packet->m_data_error_detected = (bool)zero;
     packet->m_potential_bit_position = zero;
-    packet->m_bitstream_data.window = zero;
-    packet->m_bitstream_data.window_bits_used = zero;
+    packet->m_bitstream_data.accumulator = zero;
+    packet->m_bitstream_data.accumulator_bit_count = zero;
     packet->m_number_of_bits_rewound = zero;
     packet->m_number_of_position_resets = zero;
 }
@@ -646,8 +646,8 @@ bool c_network_message_queue::write_to_packet(long packet_sequence_number, c_bit
                         packet->write_bool("completes-message", false);
                     }
                     packet->write_raw_data("payload", fragment->payload, fragment->bits);
-                    if ((packet->m_data_size_bytes << 3) - packet->m_bitstream_data.window_bits_used -
-                            packet->m_bitstream_data.current_stream_bit_position <
+                    if ((packet->m_data_size_bytes << 3) - packet->m_bitstream_data.accumulator_bit_count -
+                            packet->m_bitstream_data.current_memory_bit_position <
                         must_leave_space_bits + 2)
                     {
                         if (previous_sequence == -1)

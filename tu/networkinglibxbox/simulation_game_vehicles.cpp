@@ -328,7 +328,7 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long object_ind
        global_tag_instances[datum_index_to_absolute_index(object->object.definition)].definition;
    if (definition->count > 0)
    {
-    float *zero_ptr = object->unit.deplete;
+    float *zero_ptr = object->unit.seat_power;
     do {
      *zero_ptr = zero;
      count++;

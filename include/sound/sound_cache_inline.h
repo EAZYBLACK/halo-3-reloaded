@@ -42,7 +42,7 @@ static __forceinline s_lruv_cache_block *lruv_get_block(s_data_array *array, lon
 static __forceinline unsigned long lruv_get_block_address(s_lruv_cache *cache, long index)
 {
     s_lruv_cache_block *block = lruv_get_block((s_data_array *)cache->blocks.block_data, index);
-    unsigned long result = lruv_get_page_address(cache, block->page_index);
+    unsigned long result = lruv_get_page_address(cache, block->first_page_index);
     return result;
 }
 

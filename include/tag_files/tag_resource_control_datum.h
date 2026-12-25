@@ -27,17 +27,17 @@ enum e_tag_resource_control_datum_state { _tag_resource_control_state_valid = 4 
 struct s_tag_resource_control_datum
 {
     s_datum_header header;
-    unsigned char flags;
-    unsigned char state;
+    unsigned char m_flags;
+    unsigned char m_state;
     long page_handle;
-    __forceinline bool test_flag(long bit) const { return (flags & (1 << bit)) != 0; }
+    __forceinline bool test_flag(long bit) const { return (m_flags & (1 << bit)) != 0; }
     __forceinline void set_flag(long bit, bool value)
     {
         unsigned char mask = 1 << bit;
         if (value)
-            flags |= mask;
+            m_flags |= mask;
         else
-            flags &= ~mask;
+            m_flags &= ~mask;
     }
 };
 class c_tag_resource_control_datum {
@@ -60,10 +60,10 @@ public:
     c_basic_buffer<void> get_cache_data();
     c_basic_buffer<void> try_to_get_optional_data();
     void *get_root_address();
-    __forceinline bool active() const { return ((resource_datum->flags >> 1) & 1) != 0 || (resource_datum->flags & 4) != 0; }
-    __forceinline bool not_required() const { return ((resource_datum->flags >> 1) & 1) == 0 && (resource_datum->flags & 8) != 0; }
-    __forceinline bool unneeded() const { return !is_optional && ((resource_datum->flags >> 1) & 1) == 0 && (resource_datum->flags & 8) != 0; }
-    __forceinline bool test_flag_5() const { return (resource_datum->flags & 0x20) != 0; }
+    __forceinline bool active() const { return ((resource_datum->m_flags >> 1) & 1) != 0 || (resource_datum->m_flags & 4) != 0; }
+    __forceinline bool not_required() const { return ((resource_datum->m_flags >> 1) & 1) == 0 && (resource_datum->m_flags & 8) != 0; }
+    __forceinline bool unneeded() const { return !is_optional && ((resource_datum->m_flags >> 1) & 1) == 0 && (resource_datum->m_flags & 8) != 0; }
+    __forceinline bool test_flag_5() const { return (resource_datum->m_flags & 0x20) != 0; }
     __forceinline bool test_flag(long bit) const { return resource_datum->test_flag(bit); }
     bool deferred() const;
     __forceinline void set_flag(long bit, bool value)

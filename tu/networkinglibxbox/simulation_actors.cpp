@@ -20,7 +20,7 @@
 
 __forceinline c_replication_control_view *c_simulation_view::get_control_view()
 {
-    return &m_distributed_view->control;
+    return &m_distributed_view->m_control_view;
 }
 
 bool c_simulation_actor::generate_control(long *unit_index, unit_control_data *control)

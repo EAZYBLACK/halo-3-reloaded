@@ -200,7 +200,7 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
 
     const s_network_session_matchmaking_hopper_list *hopper = parameters->m_parameters.matchmaking_hopper_list.get();
     for (long map_index = 0; map_index < hopper->hopper_count; map_index++) {
-        if (hopper->hoppers[map_index].identifier == hopper_map->hopper_identifier) {
+        if (hopper->hoppers[map_index].hopper_identifier == hopper_map->hopper_identifier) {
             ::utf8_string_to_wchar_string(
                 (utf8 const *)(const unsigned char *)hopper->hoppers[map_index].name, (wchar_t *)(progress->hopper_name), 32, (long *)(0));
             break;

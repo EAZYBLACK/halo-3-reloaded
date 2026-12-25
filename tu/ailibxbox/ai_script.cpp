@@ -1936,7 +1936,7 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
                     actor_datum *path_actor = datum_get<actor_datum>(actor_data, iterator.actor_index);
                     path_actor->path.valid = false;
                     path_actor->path.ignorable_object_index = -1;
-                    path_actor->path.ignorable_object_flags_value = 0;
+                    path_actor->path.ignorable_object_flags.clear();
                     path_actor->path_error_stage = 0;
                     path_actor->path_error_num_thresholds = 0;
                     path_actor->path_status = 0;
@@ -2461,7 +2461,7 @@ extern "C" void squads_test_activation()
             {
                 real_point3d point;
                 s_location location;
-                ai_point_get_position(&actor->path.destination_point, &point);
+                ai_point_get_position(&actor->path.endpoint, &point);
                 ai_find_location(&point, &location);
                 if (location.cluster_reference.bsp_index != NONE)
                     active = game_cluster_bit_vector_test(pvs, location.cluster_reference.bsp_index, location.cluster_reference.cluster_index);

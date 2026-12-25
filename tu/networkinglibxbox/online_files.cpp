@@ -2935,7 +2935,7 @@ bool c_online_files_enumerator::process_request_result()
                         (sizeof(description) / sizeof((description)[0])));
                     success &= parser.read_string("  Author: ", m_online_files[slot_index].description.metadata.author,
                         (sizeof(m_online_files[slot_index].description.metadata.author) / sizeof((m_online_files[slot_index].description.metadata.author)[0])));
-                    success &= parser.read_qword("  AuthorXuid: ", &m_online_files[slot_index].description.metadata.author_id);
+                    success &= parser.read_qword("  AuthorXuid: ", &m_online_files[slot_index].description.metadata.author_xuid);
                     success &= parser.read_long("  AuthorXuidIsOnline: ", &author_xuid_is_online);
                     success &= parser.read_qword("  SizeBytes: ",
                         &m_online_files[slot_index].description.metadata.size_in_bytes);
@@ -2952,7 +2952,7 @@ bool c_online_files_enumerator::process_request_result()
                     wchar_string_to_utf8_string((const unsigned short *)description,
                         (unsigned char *)m_online_files[slot_index].description.metadata.description,
                         (sizeof(m_online_files[slot_index].description.metadata.description) / sizeof((m_online_files[slot_index].description.metadata.description)[0])), 0);
-                    m_online_files[slot_index].description.metadata.author_is_online = author_xuid_is_online != 0;
+                    m_online_files[slot_index].description.metadata.author_is_xuid_online = author_xuid_is_online != 0;
                     m_online_files[slot_index].description.metadata.campaign_id = campaign_id;
                     m_online_files[slot_index].description.metadata.map_id = map_id;
                     m_online_files[slot_index].description.metadata.game_engine_index = game_engine_type;

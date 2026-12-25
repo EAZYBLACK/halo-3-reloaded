@@ -338,16 +338,16 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
             if (memory)
             {
 #ifdef HALO3_64BIT
-                out->pool_size = (int)sizeof(c_havok_memory_pool);
+                out->memory_total = (int)sizeof(c_havok_memory_pool);
 #else
                 out->pool_size = 2672;
 #endif
                 int count = memory->m_current_allocation_count;
-                out->bytes_in_use = 0;
+                out->memory_in_use = 0;
                 out->allocation_count = count;
                 for (int i = 0; i < memory->m_current_allocation_count; ++i)
-                    out->bytes_in_use += memory->get_allocation(i)->count;
-                out->last = 0;
+                    out->memory_in_use += memory->get_allocation(i)->count;
+                out->debug_memory_size = 0;
             }
             else
                 memset(out, 0, sizeof(*out));
@@ -358,17 +358,17 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
             if (memory)
             {
 #ifdef HALO3_64BIT
-                out->pool_size = (int)sizeof(c_havok_memory_pool);
+                out->memory_total = (int)sizeof(c_havok_memory_pool);
 #else
                 out->pool_size = 2672;
 #endif
                 int count = memory->m_current_allocation_count;
-                out->bytes_in_use = 0;
+                out->memory_in_use = 0;
                 out->allocation_count = count;
                 for (int i = 0; i < memory->m_current_allocation_count; ++i)
-                    out->bytes_in_use += memory->get_allocation(i)->count;
+                    out->memory_in_use += memory->get_allocation(i)->count;
                 out->allocation_count = memory->m_current_allocation_count;
-                out->extra = 0;
+                out->debug_memory_size = 0;
             }
             else
                 memset(out, 0, sizeof(*out));
@@ -377,26 +377,26 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
             s_runtime_pool_memory_usage *out = &usage->runtime;
             phys_memory *memory = g_havok_memory_globals.runtime_pool;
             c_runtime_pool *runtime_memory = static_cast<c_runtime_pool *>(memory);
-            out->pool_size = k_runtime_pool_size;
-            out->block_count = k_runtime_pool_page_count;
-            out->bytes_in_use = runtime_memory->m_small_page_count + runtime_memory->m_large_page_count;
-            out->block_size = k_runtime_pool_page_size;
-            out->free_blocks = (int)(runtime_memory->m_page_end - runtime_memory->m_page_next) + 1;
-            out->fragmentation = havok_memory_runtime_pool_memory_fraction(memory);
-            out->record_count = 0;
-            out->maximum_records = 16;
+            out->runtime_memory = k_runtime_pool_size;
+            out->total_pages = k_runtime_pool_page_count;
+            out->pages_in_use = runtime_memory->m_small_page_count + runtime_memory->m_large_page_count;
+            out->page_size = k_runtime_pool_page_size;
+            out->current_page_free_bytes = (int)(runtime_memory->m_page_end - runtime_memory->m_page_next) + 1;
+            out->memory_usage_fraction = havok_memory_runtime_pool_memory_fraction(memory);
+            out->debug_memory_size = 0;
+            out->bucket_count = 16;
             memset(out->records, 0, sizeof(out->records));
         }
         {
             s_startup_pool_memory_usage *out = &usage->startup;
             c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.startup_pool);
-            out->pool_size = k_startup_pool_size;
+            out->memory_total = k_startup_pool_size;
             int count = memory->m_current_allocation_count;
-            out->bytes_in_use = 0;
+            out->memory_in_use = 0;
             out->allocation_count = count;
             for (int i = 0; i < memory->m_current_allocation_count; ++i)
-                out->bytes_in_use += memory->get_allocation(i)->count;
-            out->extra = 0;
+                out->memory_in_use += memory->get_allocation(i)->count;
+            out->debug_memory_size = 0;
         }
     }
 }

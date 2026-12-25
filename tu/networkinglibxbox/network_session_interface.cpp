@@ -1260,7 +1260,7 @@ bool network_session_interface_get_local_user_properties(
         if (configuration)
             memcpy(configuration, &g_network_session_interface_globals.users[user_index].player_data, sizeof(s_player_configuration));
         if (voice_settings)
-            *voice_settings = g_network_session_interface_globals.users[user_index].voice_settings;
+            *voice_settings = g_network_session_interface_globals.users[user_index].player_voice_settings;
         result = true;
     }
     return result;
@@ -1271,12 +1271,12 @@ void network_session_interface_set_local_user_properties(long index, e_controlle
 {
   if (memcmp(&g_network_session_interface_globals.users[index].player_data, data,
         sizeof(g_network_session_interface_globals.users[index].player_data)) != 0
-      || g_network_session_interface_globals.users[index].controller_index != b || g_network_session_interface_globals.users[index].voice_settings != c) {
+      || g_network_session_interface_globals.users[index].controller_index != b || g_network_session_interface_globals.users[index].player_voice_settings != c) {
     g_network_session_interface_globals.users[index].controller_index = b;
     g_network_session_interface_globals.users[index].player_update_number++;
     memcpy(&g_network_session_interface_globals.users[index].player_data, data,
         sizeof(g_network_session_interface_globals.users[index].player_data));
-    g_network_session_interface_globals.users[index].voice_settings = c;
+    g_network_session_interface_globals.users[index].player_voice_settings = c;
   }
 }
 
@@ -2063,7 +2063,7 @@ void network_session_update_peer_properties(c_network_session *session, const s_
     observer->quality_statistics_get_ratings((long *)&properties.connectivity_badness_rating, &properties.host_badness_rating, &properties.client_badness_rating);
     properties.nat_type = online_get_nat_type();
     if (g_network_session_interface_globals.peer.quality_valid) {
-      properties.peer_estimated_downstream_bandwidth_bps = g_network_session_interface_globals.peer.quality.downstream_bandwidth;
+      properties.peer_estimated_downstream_bandwidth_bps = g_network_session_interface_globals.peer.quality.bandwidth_downstream_bps;
       if (observer->m_allocated_upstream_bandwidth != -1) {
         properties.peer_estimated_upstream_bandwidth_bps = observer->m_allocated_upstream_bandwidth;
         properties.peer_upstream_estimate_is_reliable = observer->m_bandwidth_estimate_reliable;
@@ -2144,7 +2144,7 @@ void network_session_update_user_properties(c_network_session *session, long use
       configuration.user_selected_team_index = (unsigned char)user->desired_team_index;
     if (session->peer_request_player_desired_properties_update(user_index,
             g_network_session_interface_globals.users[user_index].player_update_number, (e_controller_index)user->controller_index, &configuration,
-        user->voice_settings))
+        user->player_voice_settings))
       user->user_update_timestamp[update_index] = network_session_interface_system_time_get();
   }
 }
@@ -2403,7 +2403,7 @@ extern "C" void network_leaderboard_update_highest_skill(void)
   for (long user_index = 0; user_index < 4; user_index++) {
     s_network_leaderboard_query_user_statistics *user = (s_network_leaderboard_query_user_statistics *)&network_leaderboard_globals.query_user_stats[user_index];
     if (user->valid) {
-      switch (user->highest_skill_state) {
+      switch (user->highest_skill_update_state) {
       case 0:
         {
         e_hopper_load_status load_status = network_banhammer_loaded_for_controller((e_controller_index)user->controller_index, 0);
@@ -2414,7 +2414,7 @@ extern "C" void network_leaderboard_update_highest_skill(void)
           if (controller->flags & 1)
             highest_skill = controller->highest_skill;
           user->highest_skill = highest_skill;
-          user->highest_skill_state = 1;
+          user->highest_skill_update_state = 1;
         }
         }
         break;
@@ -2440,7 +2440,7 @@ extern "C" void network_leaderboard_update_highest_skill(void)
                         && player->player_data.host.hopper_skill > user->highest_skill) {
                       user->highest_skill = player->player_data.host.hopper_skill;
                       user->downloader.reset();
-                      user->highest_skill_state = 2;
+                      user->highest_skill_update_state = 2;
                     }
                   }
                 }
@@ -2453,26 +2453,26 @@ extern "C" void network_leaderboard_update_highest_skill(void)
         {
           s_network_http_buffer_url url;
           url.url_string[0] = 0;
-          url.service_type = 0;
+          url.m_service_type = 0;
           url.cachable_type = 0;
-          url.lifetime_seconds = 600;
-          url.request_type = 0;
+          url.m_untracked_cache_lifetime_seconds = 600;
+          url.m_request_type = 0;
           ((c_static_string<256> *)url.url_string)->print("/gameapi/UserUpdatePlayerStats.ashx?title=%s&userId=%016I64X&highestSkill=%d", online_url_get_title_id(), user->xuid, user->highest_skill); // TU2: title
           url.cachable_type = 0;
-          url.service_type = 2;
-          url.request_type = 1;
+          url.m_service_type = 2;
+          url.m_request_type = 1;
           http_buffer_downloader_set_url(&user->downloader, &url);
           user->downloader.get_data();
           if (network_http_buffer_downloader_get_public_status(user->downloader.m_internal_status) != 1) {
             e_hopper_load_status load_status = network_banhammer_loaded_for_controller((e_controller_index)user->controller_index, 0);
             _ReadWriteBarrier();
             if (load_status != _hopper_load_status_loaded) {
-              user->highest_skill_state = 0;
+              user->highest_skill_update_state = 0;
             } else {
               s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[user->controller_index];
               if (controller->flags & 1)
                 controller->highest_skill = user->highest_skill;
-              user->highest_skill_state = 1;
+              user->highest_skill_update_state = 1;
               if (user->connection_state == 3)
                 network_leaderboard_notify_user_stats_updated(user_index);
             }
@@ -2868,8 +2868,8 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
       long list_index = player ? user_interface_session_player_get_player_index(&player->player_identifier) : -1;
       long rating = list_index != -1 ? game_engine_get_player_rating(list_index) : -1;
       game_status->details.players[player_count].identifier = player->player_identifier;
-      memcpy(&game_status->details.players[player_count].configuration, player->player_data.client.name,
-        sizeof(game_status->details.players[player_count].configuration));
+      memcpy(&game_status->details.players[player_count].configuration_data, player->player_data.client.name,
+        sizeof(game_status->details.players[player_count].configuration_data));
       if (rating != -1)
         game_status->details.connection_quality += (short)rating;
       if (team_game && player->player_data.host.team_index >= 0 && player->player_data.host.team_index < 16)
@@ -3142,7 +3142,7 @@ void network_session_update_properties(c_network_session *session)
             if (refuse_reason == 21)
               session->peer_request_player_add(user_index, (const s_player_identifier *)user->player_identifier,
                   globals->users[user_index].player_update_number, (e_controller_index)user->controller_index,
-                  (const s_player_configuration_from_client *)&user->player_data, user->voice_settings);
+                  (const s_player_configuration_from_client *)&user->player_data, user->player_voice_settings);
             else {
               network_session_set_player_failure_reason(user_index, refuse_reason);
               session->peer_complete_player_add(user_index, (const s_player_identifier *)user->player_identifier);

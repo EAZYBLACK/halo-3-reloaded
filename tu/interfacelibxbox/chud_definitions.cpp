@@ -6,7 +6,7 @@
 long s_chud_widget_animation_data::compute_type_duration_msec(long animation_index, bool looping)
 {
     int duration_msec = 0;
-    int handle = animations[animation_index].animation.index;
+    int handle = animations[animation_index].animation_tag.index;
     if (handle != -1) {
         s_chud_animation_definition *definition = (s_chud_animation_definition *)tag_get('chad', handle);
         duration_msec = definition->period_msec;

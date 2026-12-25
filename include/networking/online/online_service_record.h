@@ -33,8 +33,8 @@ extern "C" void online_service_record_dispose_downloader(void);
 
 struct c_online_service_record
 {
-    const char *buffer;
-    long buffer_length;
+    const char *m_buffer;
+    long m_buffer_length;
 };
 
 // One service record fetch: state, stored-buffer downloader, owner xuid,

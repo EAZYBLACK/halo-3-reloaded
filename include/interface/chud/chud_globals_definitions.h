@@ -45,7 +45,7 @@ struct player_training_chud_entry
     unsigned short maximum_display_time;
     unsigned short display_count;
     unsigned short disappear_delay;
-    unsigned short delay_seconds;
+    unsigned short redisplay_delay;
     float display_delay;
     unsigned short flags;
 };

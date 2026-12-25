@@ -53,8 +53,8 @@ struct object_marker {
 typedef object_marker s_object_marker;
 
 struct s_object_region_permutation {
-    long region_name;
-    long permutation_name;
+    long region;
+    long permutation;
 };
 
 // Initial state used when creating an object.

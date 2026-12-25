@@ -98,7 +98,7 @@ __forceinline bool c_simulation_entity_database::entity_allocate_state_data(e_si
 
 static __forceinline void simulation_entity_database_gamestate_entity_set_simulation_entity_index(long gamestate_index, long simulation_entity_index) {
   long absolute_index = gamestate_index & 0xffff;
-  ((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index].entity_index = simulation_entity_index;
+  ((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index].simulation_entity_index = simulation_entity_index;
 }
 
 static __forceinline void simulation_entity_database_set_block(s_replication_allocation_block *const &block, long size, unsigned short type, void *data) {

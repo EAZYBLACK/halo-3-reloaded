@@ -26,7 +26,7 @@ struct s_effect_render_location {
     char data[52];
 };
 struct s_location_relocated {
-    long location_index;
+    long m_location_datum_index;
     char data[52];
 };
 

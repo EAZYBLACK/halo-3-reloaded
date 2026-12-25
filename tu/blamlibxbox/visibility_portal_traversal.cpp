@@ -549,7 +549,7 @@ static __forceinline const real_plane3d *vpt_structure_bsp_get_plane(const struc
 {
     const s_structure_bsp_resource *resource = &bsp->resource;
     const s_structure_bsp_resources *resources = resource->use_tag_resource
-        ? resource->collision_resource_interface.get_resources()
+        ? resource->tag_resources.get_resources()
         : (s_structure_bsp_resources *)resource->raw_resources.address;
     return &((real_plane3d *)resources->collision_bsp->planes.address)[plane_index];
 }

@@ -7,7 +7,7 @@
 
 struct s_temporary_team_change
 {
-    bool active;
+    bool temporary_team_change_active;
     long desired_team;
     long set_time;
     unsigned long lying_end_time;

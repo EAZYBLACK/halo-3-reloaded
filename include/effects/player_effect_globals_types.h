@@ -27,9 +27,9 @@ struct scripted_player_effect_definition
 {
     float max_translation[3];
     float max_rotation[3];
-    float intensity;
+    float max_intensity;
     short timer;
-    short total_ticks;
+    short total_time;
 };
 struct s_player_effect_globals {
     long screen_fade_start_time;

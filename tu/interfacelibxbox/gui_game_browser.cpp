@@ -238,8 +238,8 @@ bool c_games_datasource::get_player_appearance(long element_handle, s_player_app
         const s_game_list_data *element = &m_game_indices[element_handle];
         const s_network_squad_status_data *status =
             user_interface_available_squad_get_status(element->squad_index);
-        if (status && status->details.player_count > 0 && player_appearance_valid((const char *)&status->details.players[0].configuration.client.appearance)) {
-            memcpy(appearance, &status->details.players[0].configuration.client.appearance, sizeof(status->details.players[0].configuration.client.appearance));
+        if (status && status->details.player_count > 0 && player_appearance_valid((const char *)&status->details.players[0].configuration_data.client.appearance)) {
+            memcpy(appearance, &status->details.players[0].configuration_data.client.appearance, sizeof(status->details.players[0].configuration_data.client.appearance));
             result = true;
         }
     }
@@ -887,7 +887,7 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
                     }
                     long color;
                     if (team_flag && status->details.player_count > 0)
-                        color = status->details.players[0].configuration.host.team_index;
+                        color = status->details.players[0].configuration_data.host.team_index;
                     else
                         color = appearance.primary_color;
                     tint_widget_to_change_color(first_tint, color, team_flag);

@@ -267,9 +267,9 @@ extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_ind
     case 1: case 2: case 3: case 4: {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (parameter == 0)
-            unit->unit.dual_error_ticks[0] = (unsigned char)game_seconds_to_ticks_round(0.3f);
+            unit->unit.primary_fire_timer = (unsigned char)game_seconds_to_ticks_round(0.3f);
         else
-            unit->unit.dual_error_ticks[1] = (unsigned char)game_seconds_to_ticks_round(0.3f);
+            unit->unit.secondary_fire_timer = (unsigned char)game_seconds_to_ticks_round(0.3f);
         break;
     }
     case _unit_message_weapon_overheating:

@@ -6,7 +6,7 @@
 struct s_render_fullscreen_text_context
 {
     const char *string;
-    const real_rgb_color *color;
+    const real_rgb_color *text_color;
     const real_rgb_color *shadow_color;
     float font_scale;
 };

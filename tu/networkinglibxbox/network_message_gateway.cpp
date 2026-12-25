@@ -83,7 +83,7 @@ bool c_network_message_gateway::send_message_directed(
         m_outgoing_packet.write_integer("size", message_size, 16);
         if (!(definition->flags & 2))
         {
-            definition->encode(&m_outgoing_packet, message_size, message);
+            definition->encode_function(&m_outgoing_packet, message_size, message);
         }
         if (m_outgoing_packet.would_overflow(1))
         {

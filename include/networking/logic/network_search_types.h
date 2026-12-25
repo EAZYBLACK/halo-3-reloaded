@@ -13,7 +13,7 @@
 struct s_player_information
 {
     s_player_identifier identifier;
-    s_player_configuration configuration;
+    s_player_configuration configuration_data;
 };
 struct s_network_squad_status_data_game_details {
   long session_class;
@@ -101,7 +101,7 @@ typedef char network_search_globals_available_sessions_count_offset[(sizeof(void
 typedef char network_search_status_session_type_offset[(offsetof(s_network_squad_status_data, details.session_type) == 0x1c) ? 1 : -1];
 typedef char network_search_status_session_privacy_mode_offset[(offsetof(s_network_squad_status_data, details.session_privacy_mode) == 0x20) ? 1 : -1];
 typedef char network_search_player_user_id_offset[
-    (offsetof(s_player_information, configuration) + offsetof(s_player_configuration_from_client, xuid) == 0x48) ? 1 : -1];
+    (offsetof(s_player_information, configuration_data) + offsetof(s_player_configuration_from_client, xuid) == 0x48) ? 1 : -1];
 typedef char network_search_status_size[(sizeof(s_network_squad_status_data) == 0x13c8) ? 1 : -1];
 typedef char network_search_player_size[(sizeof(s_player_information) == 0x118) ? 1 : -1];
 typedef char network_search_gather_offset[(offsetof(s_network_squad_status_data, details.gather_party_properties) == 0x12f0) ? 1 : -1];

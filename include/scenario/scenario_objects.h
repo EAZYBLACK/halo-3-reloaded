@@ -30,14 +30,14 @@ struct s_scenario_object_datum
     real_point3d position;
     real_euler_angles3d rotation;
     float scale;
-    c_typed_tag_block<s_scenario_object_node_orientations> node_orientations;
+    c_typed_tag_block<s_scenario_object_node_orientations> node_orientations_block;
     unsigned short transform_flags;
     unsigned short manual_bsp_flags;
     long lit_airprobe_name;
     c_object_identifier object_identifier;
     signed char bsp_placement_policy;
     signed char editing_bound_to_bsp;
-    short editor_folder;
+    short editor_folder_index;
     char spare_before_parent_name_index[2];
     short parent_name_index;
     long parent_marker;
@@ -120,8 +120,8 @@ typedef char scenario_scenery_model_variant_layout[(offsetof(s_scenario_scenery,
 typedef char scenario_scenery_pathfinding_policy_layout[(offsetof(s_scenario_scenery, pathfinding_policy) == 0x6c) ? 1 : -1];
 
 typedef char scenario_object_identifier_offset[(offsetof(s_scenario_object_datum, object_identifier) == 0x38) ? 1 : -1];
-typedef char scenario_object_editor_folder_offset[(offsetof(s_scenario_object_datum, editor_folder) == 0x42) ? 1 : -1];
-typedef char scenario_object_node_orientations_offset[(offsetof(s_scenario_object_datum, node_orientations) == 0x24) ? 1 : -1];
+typedef char scenario_object_editor_folder_index_offset[(offsetof(s_scenario_object_datum, editor_folder_index) == 0x42) ? 1 : -1];
+typedef char scenario_object_node_orientations_block_offset[(offsetof(s_scenario_object_datum, node_orientations_block) == 0x24) ? 1 : -1];
 typedef char scenario_object_lit_airprobe_name_offset[(offsetof(s_scenario_object_datum, lit_airprobe_name) == 0x34) ? 1 : -1];
 typedef char scenario_object_can_connect_to_bsp_flags_offset[(offsetof(s_scenario_object_datum, can_connect_to_bsp_flags) == 0x50) ? 1 : -1];
 typedef char scenario_scenery_object_references_offset[(offsetof(s_scenario_scenery, object_references) == 0x70) ? 1 : -1];

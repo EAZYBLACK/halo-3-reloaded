@@ -1221,7 +1221,7 @@ static __forceinline void network_bandwidth_set_online_network_environment(bool 
 #else
     s_network_bandwidth_globals &bandwidth = network_bandwidth_globals;
 #endif
-    bandwidth.online_network_environment = online;
+    bandwidth.online_environment = online;
     bandwidth.observer->set_online_network_environment(online);
     ::network_bandwidth_update_estimate();
 }

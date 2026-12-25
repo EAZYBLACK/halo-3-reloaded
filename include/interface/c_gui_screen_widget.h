@@ -42,8 +42,8 @@ typedef char runtime_screen_widget_definition_size[(sizeof(s_runtime_screen_widg
 struct s_depth_sorted_render_widget {
     long type;
     long render_data_offset;
-    float rendered_depth;
-    long render_depth_bias;
+    float depth;
+    long depth_bias;
 };
 
 struct s_window_manager_screen_render_data {

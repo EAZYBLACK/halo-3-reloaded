@@ -41,7 +41,7 @@ struct s_game_engine_juggernaut_variant_definition
 struct s_juggernaut_variant_storage : c_game_engine_base_variant
 {
     char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
-    short m_score_to_win;
+    short m_score_to_win_round;
     unsigned short m_pad1b2;
     char m_initial_juggernaut;
     char m_next_juggernaut;
@@ -220,7 +220,7 @@ extern "C" void game_engine_juggernaut_variant_set_from_definition(s_juggernaut_
     short score_to_win_round = definition->score_to_win_round;
     if (score_to_win_round < 0 || score_to_win_round > 500)
         score_to_win_round = 15;
-    variant->m_score_to_win = score_to_win_round;
+    variant->m_score_to_win_round = score_to_win_round;
     long initial_juggernaut = definition->initial_juggernaut;
     if ((unsigned long)initial_juggernaut <= 2)
         variant->m_initial_juggernaut = (char)initial_juggernaut;

@@ -2204,7 +2204,7 @@ static void bot_apply_controls(const player_action &from, player_action *to)
     to->throttle = from.throttle;
     to->primary_trigger = from.primary_trigger;
     to->secondary_trigger = from.secondary_trigger;
-    to->extra_short = from.extra_short;
+    to->map_editor_data.flags = from.map_editor_data.flags;
     to->desired_zoom_level = from.desired_zoom_level;
     to->control_flags = from.control_flags;
     to->action_flags = from.action_flags;

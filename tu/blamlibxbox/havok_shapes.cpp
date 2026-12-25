@@ -156,7 +156,7 @@ c_global_material_type c_collision_surface_shape::get_global_material_type(void)
     if (m_model_definition_index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', m_model_definition_index);
         s_model_material *material = &((s_model_material *)model->materials.address)[m_material_index];
-        result = material->material;
+        result = material->runtime_material_type;
     } else if (m_material_index != -1) {
         structure_bsp *bsp = (structure_bsp *)tag_get('sbsp', (unsigned short)surface_shape_bsp_get(m_structure_bsp_index)->structure_bsp.index);
         const s_collision_material *material =
@@ -202,7 +202,7 @@ static __forceinline structure_instanced_geometry_definition *havok_shapes_colli
 static __forceinline s_structure_bsp_resources *havok_shapes25ffd0_resources_get(s_structure_bsp_resource *resource)
 {
     if (resource->use_tag_resource)
-        return resource->collision_resource_interface.get_resources();
+        return resource->tag_resources.get_resources();
     return (s_structure_bsp_resources *)resource->raw_resources.address;
 }
 static __forceinline collision_bsp *havok_shapes25ffd0_collision_bsp_get(s_structure_bsp_resource *resource)

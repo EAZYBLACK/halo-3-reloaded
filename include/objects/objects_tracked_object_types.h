@@ -7,7 +7,7 @@
 // Layout-identical to s_damage_acceleration: damage_acceleration_queue
 // memcpys one wholesale into objects[] and both flush paths cast elements to it.
 struct s_objects_tracked_object {
-    real_point3d point;
+    real_point3d epicenter;
     real_vector3d acceleration;
     long object_index;
     short node_index;

@@ -19,7 +19,7 @@ class c_chud_motion_sensor {
     struct s_motion_sensor_blip { union { float x; long x_bits; }; union { float y; long y_bits; }; long : 32;
         unsigned char blip_type; unsigned char size; unsigned char shape; };
     s_motion_sensor_tracked_entity m_tracked_entities[20];
-    struct s_motion_sensor_history { int active; s_motion_sensor_blip blips[16]; };
+    struct s_motion_sensor_history { int blip_count; s_motion_sensor_blip blips[16]; };
     s_motion_sensor_history m_histories[10];
     s_motion_sensor_blip m_custom_blips[20];
     float m_custom_blip_alphas[20];
@@ -64,7 +64,7 @@ private:
         for (long i = 0; i < 20; ++i)
             invalidate_tracked_entity(i);
         for (long i = 0; i < 10; ++i)
-            m_histories[i].active = 0;
+            m_histories[i].blip_count = 0;
         m_recent_history_index = 0;
     }
     long history_build_geometry(long history_index, float fraction, s_widget_geometry_quad_fancy *quad, long);

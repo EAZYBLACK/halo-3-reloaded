@@ -208,8 +208,8 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         long user_data;
         visibility_collection_objects_object_mark_get_user_data(object_index, &user_data);
         s_visible_object_hierarchy &hierarchy = c_visible_items::get_global_items().root_objects[user_data];
-        if (!TEST_BIT(hierarchy.flags, 2) && hierarchy.region_cluster_bitvector_index != 0xffff)
-            region_cluster_bitvector_add_index(hierarchy.region_cluster_bitvector_index, (short)cluster_index);
+        if (!TEST_BIT(hierarchy.flags, 2) && hierarchy.region_cluster_bitvector_start_index != 0xffff)
+            region_cluster_bitvector_add_index(hierarchy.region_cluster_bitvector_start_index, (short)cluster_index);
         if (get_collection_type() == _visibility_collection_type_camera && !TEST_BIT(hierarchy.flags, 0))
         {
             bool lit = true;

@@ -14,7 +14,7 @@ struct s_character_physics_shape_properties
     float volume;
     float mass;
     short mass_distribution_index;
-    signed char phantom_index;
+    signed char phantom_block_index;
     signed char proxy_collision_group;
 };
 typedef char character_physics_shape_properties_size[(sizeof(s_character_physics_shape_properties) == 0x20) ? 1 : -1];

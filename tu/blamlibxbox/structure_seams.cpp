@@ -238,7 +238,7 @@ static __forceinline s_structure_bsp_resources *structure_seams_resources_get(s_
 {
     s_structure_bsp_resources *result;
     if (resource->use_tag_resource)
-        result = resource->collision_resource_interface.get_resources();
+        result = resource->tag_resources.get_resources();
     else
         result = (s_structure_bsp_resources *)resource->raw_resources.address;
     return result;

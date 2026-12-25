@@ -476,10 +476,10 @@ static __forceinline long next_active_user(long user_index)
 // @address 0xb04b0 ?player_control_set_facing@@YAXJPBTreal_vector3d@@@Z
 void player_control_set_facing(long player_index, const real_vector3d *facing)
 {
-    s_player_control_user_state *user = &((s_player_control_globals *)player_control_globals)->input_state[player_index];
-    euler_angles2d_from_vector3d(&user->action.look, facing);
-    if (user->action.look.yaw < 0.0f)
-        user->action.look.yaw += 6.2831855f;
+    s_player_control_input_state *user = &((s_player_control_globals *)player_control_globals)->input_state[player_index];
+    euler_angles2d_from_vector3d(&user->state.desired_angles, facing);
+    if (user->state.desired_angles.yaw < 0.0f)
+        user->state.desired_angles.yaw += 6.2831855f;
     player_control_propagate_output(player_index);
 }
 
@@ -752,7 +752,7 @@ void players_initialize_for_new_map(void)
     if (main_game_globals.reset_in_progress) {
         globals = players_globals;
         memset(globals->disabled_zone_set_switch_trigger_volume_bytes, 0, sizeof(globals->disabled_zone_set_switch_trigger_volume_bytes));
-        globals->transient_count = 0;
+        globals->terminals_read = 0;
         globals->scripted_dont_allow_respawning = false;
     } else {
         globals = players_globals;
@@ -896,7 +896,7 @@ void player_find_player_character_unit_and_variant_info(long player_index, long 
     if (character >= 0 && character < ((s_game_globals *)global_game_globals)->player_representation.count()) {
         s_game_globals_player_representation *element = &((s_game_globals_player_representation *)((s_game_globals *)global_game_globals)->player_representation.address)[character];
         definition = element->third_person_unit.index;
-        variant = element->third_person_variant;
+        variant = element->third_person_unit_variant;
         if (game_globals->options.game_mode == 1 && character == 4 && player_get(player_index)->campaign_player_slot == 2)
             variant = 1;
     }
@@ -1255,8 +1255,8 @@ void map_editor_process_player_control(long player_index, player_action *input)
     player_datum *player = player_get(player_index);
     long object_index = NONE;
     if (game_engine_is_player_in_edit_mode(player_index, &object_index, 0) && object_index != NONE && input->primary_trigger > 0.1f) {
-        if (input->byte)
-            player->input_extra = input->extra_input;
+        if (input->map_editor_data.rotation_valid)
+            player->input_extra = input->map_editor_data.rotation_input;
         player->input_target = input->target;
         player->input_active = 1;
         input->target.a = 0;
@@ -1708,16 +1708,16 @@ bool c_player_output_user_iterator::next()
     return m_output_user_index != NONE;
 }
 
-struct control;
+struct s_player_control_state;
 
 static __forceinline void players_control_set_unit(long user_index, long unit_index)
 {
     if (user_index != NONE) {
         s_player_control_globals *globals = (s_player_control_globals *)player_control_globals;
-        s_player_control_state *state = &globals->output_state[user_index];
+        s_player_control_output_state *state = &globals->output_state[user_index];
         if (!globals->initialized || state->unit_index != unit_index) {
             state->unit_index = unit_index;
-            player_control_copy_state_from_unit(unit_index, &state->action);
+            player_control_copy_state_from_unit(unit_index, &state->output);
         }
     }
 }
@@ -2873,8 +2873,8 @@ void player_submit_control(long player_index, long unit_index, player_action *ac
     control.facing_vector = aiming;
     control.control_flags = action->control_flags;
     control.throttle = throttle;
-    if (action->extra_short & 1) control.throttle.k = 1.0f;
-    if (action->extra_short & 2) control.throttle.k -= 1.0f;
+    if (action->map_editor_data.flags & 1) control.throttle.k = 1.0f;
+    if (action->map_editor_data.flags & 2) control.throttle.k -= 1.0f;
     control.primary_trigger = action->primary_trigger;
     control.secondary_trigger = action->secondary_trigger;
     control.weapon_set = action->desired_weapon_set;
@@ -3149,12 +3149,12 @@ extern "C" void players_handle_deleted_object(long player_index)
     // Clear targeting information for the deleted object.
     s_player_control_globals *control_globals = player_control_globals;
     for (unsigned int user_index = 0; user_index < 4; user_index++) {
-        if (control_globals->input_state[user_index].action.aim_assist.object_index == player_index)
-            aim_assist_targeting_clear(&control_globals->input_state[user_index].action.aim_assist);
+        if (control_globals->input_state[user_index].state.aim_assist_targeting.object_index == player_index)
+            aim_assist_targeting_clear(&control_globals->input_state[user_index].state.aim_assist_targeting);
     }
     for (unsigned int state_index = 0; state_index < 4; state_index++) {
-        if (control_globals->output_state[state_index].action.aim_assist.object_index == player_index)
-            aim_assist_targeting_clear(&control_globals->output_state[state_index].action.aim_assist);
+        if (control_globals->output_state[state_index].output.aim_assist_targeting.object_index == player_index)
+            aim_assist_targeting_clear(&control_globals->output_state[state_index].output.aim_assist_targeting);
     }
 }
 
@@ -4528,10 +4528,10 @@ static __forceinline void player_suppress_action(long player_index, long action_
         long user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
         player->flags |= FLAG(5);
         if (user_index != NONE) {
-            s_player_control_user_state *state = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
-            if (state->switch_weapon_held)
-                state->switch_weapon_consumed = true;
-            state->action.weapons.set_identifier = NONE;
+            s_player_control_input_state *state = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
+            if (state->rotate_weapons_in_progress)
+                state->rotate_weapons_suppress = true;
+            state->state.desired_weapon_set.set_identifier = NONE;
         }
         break;
     }
@@ -4805,7 +4805,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         bool sprinting = false;
         s_game_globals_player_control *information = (s_game_globals_player_control *)global_game_globals->player_control.address;
         float recovery_rate = information->sprint_decay_rate;
-        long sprint_ticks = players_submit_seconds_to_ticks(information->sprint_ticks_seconds);
+        long sprint_ticks = players_submit_seconds_to_ticks(information->sprint_seconds_to_start);
         long recovery_ticks = players_submit_seconds_to_ticks(information->sprint_seconds_to_full_speed);
         float throttle_angle = (float)atan2(action->throttle.j, action->throttle.i);
         if (magnitude2d(&action->throttle) > information->sprint_pegged_magnitude

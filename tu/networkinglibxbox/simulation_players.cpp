@@ -61,7 +61,7 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
         else
             view = simulation_players_get_authority_view(m_world);
         if (view) {
-            c_replication_control_view *control = &view->m_distributed_view->control;
+            c_replication_control_view *control = &view->m_distributed_view->m_control_view;
             if (control) {
                 s_player_motion motion;
                 if (control->retrieve_motion(m_player_index, &motion)) {
@@ -100,7 +100,7 @@ bool c_simulation_player::generate_prediction(s_player_prediction *prediction)
         c_simulation_view *view = m_world->get_client_view_by_machine_identifier(&m_machine_identifier);
         if (view)
         {
-            c_replication_control_view *control = &view->m_distributed_view->control;
+            c_replication_control_view *control = &view->m_distributed_view->m_control_view;
             if (control && control->retrieve_prediction(control_index, prediction))
                 result = player_prediction_valid(prediction);
         }
@@ -153,7 +153,7 @@ void simulation_player_collection_build(s_player_collection *collection)
             entry->machine_identifier = player->machine_identifier;
             entry->controller_index = player->machine_controller_index;
             entry->user_index = player->machine_user_index;
-            entry->configuration = player->desired_configuration;
+            entry->configuration_data = player->desired_configuration;
         }
     }
 }
@@ -230,10 +230,10 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
         player->machine_identifier = update->machine_identifier;
         player->user_index = update->machine_user_index;
         player->controller_index = update->machine_controller_index;
-        player->configuration = update->player_data;
+        player->configuration_data = update->player_data;
         break;
     case 4:
-        player->configuration = update->player_data;
+        player->configuration_data = update->player_data;
         break;
     default:
         // match: 0x427068: unreachable hint omits dead branch check
@@ -467,7 +467,7 @@ void c_simulation_world::distributed_authority_dispatch_player_actions(unsigned 
             s_machine_identifier view_machine_identifier;
             memcpy(&view_machine_identifier, &view->m_machine_identifier, sizeof(view_machine_identifier));
             if (memcmp(&view_machine_identifier, &machine_identifier, sizeof(machine_identifier)) != 0) {
-                c_replication_control_view *control = &((c_simulation_distributed_view *)view->m_distributed_view)->control;
+                c_replication_control_view *control = &((c_simulation_distributed_view *)view->m_distributed_view)->m_control_view;
                 if (control != 0) {
                     control->send_motion(control_index, &motion);
                 }

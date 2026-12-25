@@ -232,7 +232,7 @@ static __forceinline const s_variant_object_datum *scenario_map_variant_game_opt
 
 void map_variant_set_placement_properties(const s_variant_multiplayer_object_properties_definition *properties, s_scenario_object_placement *placement)
 {
-  placement->engine_flags = properties->game_engine_flags.get_unsafe();
+  placement->game_engine_placement_flags = properties->game_engine_flags.get_unsafe();
   bool symmetric = properties->placement_flags.test(_variant_placement_symmetric_bit);
   if (symmetric && properties->placement_flags.test(_variant_placement_asymmetric_bit))
     placement->game_engine_symmetric_placement = 0;
@@ -247,15 +247,15 @@ void map_variant_set_placement_properties(const s_variant_multiplayer_object_pro
   else
     placement->spawn_flags &= ~2;
   if (properties->team_affiliation != _map_variant_team_designator_invalid)
-    placement->team = properties->team_affiliation;
+    placement->team_designator = properties->team_affiliation;
   placement->teleporter_channel = properties->shared_storage;
   placement->spawn_order = properties->shared_storage;
   placement->spawn_time_seconds = properties->spawn_time_in_seconds;
   placement->override_shape = properties->boundary_shape;
-  placement->boundary_width = properties->boundary_width;
-  placement->boundary_box_length = properties->boundary_box_length;
-  placement->boundary_positive_height = properties->boundary_positive_height;
-  placement->boundary_negative_height = properties->boundary_negative_height;
+  placement->override_boundary_width_or_radius = properties->boundary_width;
+  placement->override_boundary_box_length = properties->boundary_box_length;
+  placement->override_boundary_positive_height = properties->boundary_positive_height;
+  placement->override_boundary_negative_height = properties->boundary_negative_height;
 }
 
 c_map_variant::c_map_variant()
@@ -679,7 +679,7 @@ static __forceinline void scenario_map_variant_object_get_entity_index(long obje
 {
   long gamestate_index = object_get(object_index)->gamestate_index;
   if (gamestate_index != -1) {
-    long index = datum_get<s_simulation_gamestate_entity>(tls_simulation_gamestate_entity_data(), gamestate_index)->entity_index;
+    long index = datum_get<s_simulation_gamestate_entity>(tls_simulation_gamestate_entity_data(), gamestate_index)->simulation_entity_index;
     if (index != -1)
       *entity_index = index;
   }
@@ -1112,11 +1112,11 @@ extern "C" unsigned char map_variant_is_equal_to(const c_map_variant *map_varian
   second_packet.reset(0);
   first_packet.begin_writing();
   map_variant->encode(&first_packet);
-  long first_size = (first_packet.m_bitstream_data.current_stream_bit_position + first_packet.m_bitstream_data.window_bits_used + 7) / 8;
+  long first_size = (first_packet.m_bitstream_data.current_memory_bit_position + first_packet.m_bitstream_data.accumulator_bit_count + 7) / 8;
   first_packet.finish_writing(0);
   second_packet.begin_writing();
   map_variant->encode(&second_packet);
-  long second_size = (second_packet.m_bitstream_data.current_stream_bit_position + second_packet.m_bitstream_data.window_bits_used + 7) / 8;
+  long second_size = (second_packet.m_bitstream_data.current_memory_bit_position + second_packet.m_bitstream_data.accumulator_bit_count + 7) / 8;
   second_packet.finish_writing(0);
   long result;
   if (first_size == second_size && memcmp(first_buffer, second_buffer, first_size) == 0)

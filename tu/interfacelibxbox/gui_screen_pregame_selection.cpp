@@ -146,8 +146,8 @@ extern "C" void saved_game_item_metadata_set(s_saved_game_item_metadata *compact
     wchar_string_to_utf8_string(record->description, compact->description, 128, 0);
     csstrnzcpy(compact->author, record->author, 16);
     compact->file_type = record->file_type;
-    compact->author_is_online = record->author_is_online;
-    compact->author_id = record->author_id;
+    compact->author_is_xuid_online = record->author_is_xuid_online;
+    compact->author_xuid = record->author_xuid;
     compact->size_in_bytes = record->size_in_bytes;
     compact->date = record->date;
     compact->length_seconds = record->length_seconds;

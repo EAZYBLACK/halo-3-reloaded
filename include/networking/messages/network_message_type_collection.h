@@ -71,10 +71,10 @@ struct s_message_type
     long flags;
     long message_size;
     long message_size_maximum;
-    void (*encode)(c_bitstream *, long, const void *);
-    bool (*decode)(c_bitstream *, long, void *);
-    bool (*compare)(long, void *, void *);
-    void (*dispose)(long, void *);
+    void (*encode_function)(c_bitstream *, long, const void *);
+    bool (*decode_function)(c_bitstream *, long, void *);
+    bool (*compare_function)(long, void *, void *);
+    void (*dispose_function)(long, void *);
 };
 
 class c_network_message_type_collection
@@ -93,7 +93,7 @@ public:
 
 typedef char network_message_type_definition_size_check[(sizeof(void *) != 4 || ((sizeof(s_message_type) == 36) )) ? 1 : -1];
 typedef char network_message_type_definition_name_offset[(sizeof(void *) != 4 || ((offsetof(s_message_type, name) == 4) )) ? 1 : -1];
-typedef char network_message_type_definition_encode_offset[(sizeof(void *) != 4 || ((offsetof(s_message_type, encode) == 20) )) ? 1 : -1];
+typedef char network_message_type_definition_encode_function_offset[(sizeof(void *) != 4 || ((offsetof(s_message_type, encode_function) == 20) )) ? 1 : -1];
 typedef char network_message_type_collection_size_check[(sizeof(void *) != 4 || ((sizeof(c_network_message_type_collection) == 0x678) )) ? 1 : -1];
 
 #endif // NETWORKING_MESSAGES_NETWORK_MESSAGE_TYPE_COLLECTION_H

@@ -9,8 +9,8 @@ struct path_point
 {
     short type;
     short flags;
-    c_sector_ref sector;
-    c_hint_ref hint;
+    c_sector_ref sector_ref;
+    c_hint_ref hint_ref;
     c_ai_point3d point;
 };
 

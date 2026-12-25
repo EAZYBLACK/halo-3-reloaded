@@ -500,8 +500,8 @@ c_gui_saved_film_selected_item &c_gui_saved_film_selected_item::operator=(const 
     m_special_item_type = other.m_special_item_type;
     m_location = other.m_location;
     m_enabled = other.m_enabled;
-    m_corrupt_byte = other.m_corrupt_byte;
-    m_is_new_byte = other.m_is_new_byte;
+    m_corrupt = other.m_corrupt;
+    m_is_new = other.m_is_new;
     m_metadata = other.m_metadata;
     controller_index = other.controller_index;
     file_reference = other.file_reference;
@@ -611,9 +611,9 @@ extern "C" void gui_saved_film_subitem_datasource_update_autosave_enumeration(c_
         s_saved_game_queue *queue = &screen->m_autosave_enumerator.queue;
         for (;;)
         {
-            long write_count = queue->write_count.value;
+            long write_count = queue->m_enumerated_file_count.value;
             __lwsync();
-            long read_count = queue->read_count.value;
+            long read_count = queue->m_dequeued_item_count.value;
             __lwsync();
             bool has_items = write_count > read_count;
             if (!has_items || !autosave_queue_enumerator_dequeue_item(queue, &scratch.item))
@@ -631,12 +631,12 @@ extern "C" void gui_saved_film_subitem_datasource_update_autosave_enumeration(c_
             }
         }
         qsort(screen->items, screen->m_saved_film_count, sizeof(c_gui_saved_film_selected_item), (int (*)(const void *, const void *))saved_film_sort_proc);
-        bool busy = queue->state.peek() != 0 && queue->state.peek() != 3;
+        bool busy = queue->m_state.peek() != 0 && queue->m_state.peek() != 3;
         if (!busy)
         {
-            long write_count = queue->write_count.value;
+            long write_count = queue->m_enumerated_file_count.value;
             __lwsync();
-            long read_count = queue->read_count.value;
+            long read_count = queue->m_dequeued_item_count.value;
             __lwsync();
 bool has_more = write_count > read_count;
 if (!has_more)
@@ -653,7 +653,7 @@ typedef char saved_film_category_special_item_type_offset[(offsetof(s_film_categ
 
 typedef char saved_film_m_autosave_enumerator_offset[(sizeof(void *) != 4 || (offsetof(c_gui_saved_film_subitem_datasource, m_autosave_enumerator) == 0x19ba8)) ? 1 : -1];
 typedef char saved_film_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_saved_film_selected_item) == 0x2b8))) ? 1 : -1];
-typedef char saved_film_async_find_data_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, find_file_data) == 0x3680))) ? 1 : -1];
+typedef char saved_film_async_find_data_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, m_find_file_data) == 0x3680))) ? 1 : -1];
 typedef char saved_film_async_task_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, thread_id) == 0x3a08))) ? 1 : -1];
 typedef char saved_film_async_done_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, done) == 0x3a0c))) ? 1 : -1];
-typedef char saved_film_async_cancel_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, cancel) == 0x3a10))) ? 1 : -1];
+typedef char saved_film_async_m_async_cancelled_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, m_async_cancelled) == 0x3a10))) ? 1 : -1];

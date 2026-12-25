@@ -73,7 +73,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
             s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_count];
             long added = 0;
             hierarchy->flags |= 15;
-            hierarchy->region_cluster_bitvector_index = -1;
+            hierarchy->region_cluster_bitvector_start_index = -1;
             for (long processed = 0; processed < globals->model_count; processed++) {
                 render_first_person_model *instance = &globals->models[processed];
                 {
@@ -164,7 +164,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                         item->shader_extern_info = render_state;
                         if (render_state != 0) {
 #ifdef HALO3_64BIT
-                            datum_get<object_render_state>(g_cached_object_render_states, cached_state)->frame_index =
+                            datum_get<object_render_state>(g_cached_object_render_states, cached_state)->render_frame_index =
                                 c_render_globals::get_frame_index();
 #endif
                             render_lighting *lighting = object_update_cached_render_lighting(p1, 10000.0f);
@@ -307,7 +307,7 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
                     unit_index = unit_get_aiming_unit_index(unit_index);
                     if (unit_index != -1) {
                         zoom_magnification = ::unit_get_zoom_magnification(unit_index,
-                            (unsigned short)(player_control_globals)->output_state[current_view_index].action.zoom);
+                            (unsigned short)(player_control_globals)->output_state[current_view_index].output.desired_zoom_level);
                     }
                 }
             }
@@ -390,5 +390,5 @@ static __forceinline void *visibility_render_objects_reset_memory_get(long handl
 
 typedef char visibility_view_index_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, view_index) == 10688))) ? 1 : -1];
 typedef char visibility_zoom_offset[(
-    (offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_state, action) +
-        offsetof(control, zoom) == 1002)) ? 1 : -1];
+    (offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_output_state, output) +
+        offsetof(s_player_control_state, desired_zoom_level) == 1002)) ? 1 : -1];

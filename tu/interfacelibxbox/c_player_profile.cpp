@@ -972,10 +972,10 @@ void c_player_profile_interface::propagate_settings()
     input_abstraction_get_default_preferences(&settings.preferences);
     settings.preferences.vertical_look_sensitivity = vertical_sensitivity[m_controls.look_sensitivity];
     settings.preferences.horizontal_look_sensitivity = horizontal_sensitivity[m_controls.look_sensitivity];
-    settings.camera_control_scheme = (short)m_camera.panning;
+    settings.panning = (short)m_camera.panning;
     settings.preferences.joystick_preset = (short)m_controls.joystick_preset;
-    settings.camera_speed = setting2c_values[m_camera.flying_movement];
-    settings.camera_boost_scale = setting30_values[m_camera.flying_thrust];
+    settings.flying_camera_speed = setting2c_values[m_camera.flying_movement];
+    settings.flying_camera_thrust = setting30_values[m_camera.flying_thrust];
     switch (m_controls.button_preset) {
     case button_preset_south_paw:
         settings.preferences.buttons[7] = 1;

@@ -23,7 +23,7 @@ enum
 // March chud.obj 8363c278 picks dervish_sound (+0x18) instead of sound when its alternate flag is set.
 struct chud_sound_element_definition
 {
-    s_tag_reference sound;
+    s_tag_reference chief_sound;
     long type_flags;
     float scale;
     s_tag_reference dervish_sound;
@@ -34,8 +34,8 @@ typedef char chud_sound_reference_dervish_sound_offset[(offsetof(chud_sound_elem
 struct s_chud_widget_animation_block
 {
     unsigned short flags;
-    short input;
-    s_tag_reference animation;
+    short input_type;
+    s_tag_reference animation_tag;
 };
 
 struct s_chud_widget_animation_data
@@ -45,7 +45,7 @@ struct s_chud_widget_animation_data
 };
 
 typedef char chud_widget_animation_entry_size[(sizeof(s_chud_widget_animation_block) == 20) ? 1 : -1];
-typedef char chud_widget_animation_entry_animation_offset[(offsetof(s_chud_widget_animation_block, animation) == 4) ? 1 : -1];
+typedef char chud_widget_animation_tag_entry_animation_tag_offset[(offsetof(s_chud_widget_animation_block, animation_tag) == 4) ? 1 : -1];
 typedef char chud_widget_animation_data_size[(sizeof(s_chud_widget_animation_data) == 0x78) ? 1 : -1];
 
 struct state

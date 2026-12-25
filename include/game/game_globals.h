@@ -40,7 +40,7 @@ struct s_game_globals_player_representation
     s_tag_reference first_person_hands;
     s_tag_reference first_person_body;
     s_tag_reference third_person_unit;
-    long third_person_variant;
+    long third_person_unit_variant;
     s_tag_reference binoculars_zoom_in_sound;
     s_tag_reference binoculars_zoom_out_sound;
 };
@@ -56,19 +56,19 @@ struct s_game_globals_cinematic_camera
 typedef char game_globals_cinematic_camera_size[(sizeof(s_game_globals_cinematic_camera) == 0x14) ? 1 : -1];
 typedef char game_globals_cinematic_camera_aperture_offset[(offsetof(s_game_globals_cinematic_camera, aperture) == 0x10) ? 1 : -1];
 
-struct s_damage_globals_definition
+struct s_game_globals_havok_cleanup_resources
 {
-    s_tag_reference large_island_cull_effect;
+    s_tag_reference object_culling_cleanup_effect;
 };
 typedef char damage_globals_cull_effect_index_offset[
-    (offsetof(s_damage_globals_definition, large_island_cull_effect)
+    (offsetof(s_game_globals_havok_cleanup_resources, object_culling_cleanup_effect)
         + offsetof(s_tag_reference, index) == 0x0c) ? 1 : -1];
 
 // Global game tag settings.
 struct s_game_globals {
     char pad_000[0xac];
     long language; // Cache language index, validated by its readers.
-    c_typed_tag_block<s_damage_globals_definition> havok_cleanup_resources;
+    c_typed_tag_block<s_game_globals_havok_cleanup_resources> havok_cleanup_resources;
     c_typed_tag_block<sound_globals_reference> sound_globals;  // (64-byte elements)
     c_typed_tag_block<s_ai_globals_definition> ai_globals;  // (428-byte elements)
     s_tag_block damage_table;                              // damage_armor_table_lookup, +0xd4

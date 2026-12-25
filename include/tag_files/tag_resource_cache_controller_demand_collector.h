@@ -10,8 +10,8 @@ struct c_tag_resource_cache_precompiled_predictor;
 // The two external-access tables a demand pass reads: the published table and the one being built.
 struct c_fixed_or_dynamic_resource_predictor
 {
-    c_tag_resource_cache_precompiled_predictor *fixed_predictor;
-    c_tag_resource_cache_dynamic_predictor *dynamic_predictor;
+    c_tag_resource_cache_precompiled_predictor *m_fixed_predictor;
+    c_tag_resource_cache_dynamic_predictor *m_dynamic_predictor;
 };
 
 // The interface a demand pass hands to each demand callback.

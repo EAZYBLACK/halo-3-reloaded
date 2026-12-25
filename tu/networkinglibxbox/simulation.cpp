@@ -395,7 +395,7 @@ void simulation_dispose_from_old_map()
         c_network_observer *observer = watcher->m_observer;
         if (observer) {
             observer->m_owners[3].owner = 0;
-            observer->m_owners[3].session_index = -1;
+            observer->m_owners[3].managed_session_index = -1;
             watcher->m_observer = 0;
         }
         watcher->m_session = 0;

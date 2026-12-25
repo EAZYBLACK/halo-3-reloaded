@@ -250,7 +250,7 @@ c_sector_ref giant_sector_from_point(const real_point3d *point)
 }
 static __forceinline s_structure_bsp_resources *sector_geometry_surface_resources(const s_structure_bsp_resource *data)
 {
-    return data->use_tag_resource ? data->collision_resource_interface.get_resources() : (s_structure_bsp_resources *)data->raw_resources.address;
+    return data->use_tag_resource ? data->tag_resources.get_resources() : (s_structure_bsp_resources *)data->raw_resources.address;
 }
 static __forceinline real_matrix4x3 *sector_geometry_surface_node_matrices(long object_index, long *count)
 {

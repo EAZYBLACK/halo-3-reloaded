@@ -139,7 +139,7 @@ struct bsp3d;
 
 static __forceinline bool error_occurred(const c_bitstream *stream)
 {
-    bool result = stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3);
+    bool result = stream->m_bitstream_data.current_memory_bit_position > (stream->m_data_size_bytes << 3);
     if (stream->m_data_error_detected)
         result = true;
     return result;
@@ -324,13 +324,13 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
     bitstream->write_quantized_real("pitch", action->desired_facing_angles.pitch, -3.1415927f, 3.1415927f, 12, false, false);
     bitstream->write_quantized_real("throttle-x", action->throttle.i, -1.0f, 1.0f, 5, true, false);
     bitstream->write_quantized_real("throttle-y", action->throttle.j, -1.0f, 1.0f, 5, true, false);
-    bitstream->write_bool("map-editor-rotation-valid", action->map_editor_rotation_valid);
-    if (action->map_editor_rotation_valid)
+    bitstream->write_bool("map-editor-rotation-valid", action->map_editor_data.rotation_valid);
+    if (action->map_editor_data.rotation_valid)
     {
-        bitstream->write_quantized_real("map-editor-rotation-yaw", action->extra.x, -1.0f, 1.0f, 5, true, false);
-        bitstream->write_quantized_real("map-editor-rotation-pitch", action->extra.y, -1.0f, 1.0f, 5, true, false);
+        bitstream->write_quantized_real("map-editor-rotation-yaw", action->map_editor_data.rotation_yaw_pitch.i, -1.0f, 1.0f, 5, true, false);
+        bitstream->write_quantized_real("map-editor-rotation-pitch", action->map_editor_data.rotation_yaw_pitch.j, -1.0f, 1.0f, 5, true, false);
     }
-    bitstream->write_integer("extra-short", action->extra_short, 2);
+    bitstream->write_integer("extra-short", action->map_editor_data.flags, 2);
     bitstream->write_quantized_real("trigger", action->primary_trigger, 0.0f, 1.0f, 5, false, false);
     bitstream->write_quantized_real("secondary-trigger", action->secondary_trigger, 0.0f, 1.0f, 5, false, false);
     bitstream->write_integer("weapon-set-identifier", action->desired_weapon_set.set_identifier + 1, 5);
@@ -376,13 +376,13 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
     action->desired_facing_angles.pitch = bitstream->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
     action->throttle.i = bitstream->read_quantized_real("throttle-x", -1.0f, 1.0f, 5, true);
     action->throttle.j = bitstream->read_quantized_real("throttle-y", -1.0f, 1.0f, 5, true);
-    action->map_editor_rotation_valid = bitstream->read_bool("map-editor-rotation-valid");
-    if (action->map_editor_rotation_valid)
+    action->map_editor_data.rotation_valid = bitstream->read_bool("map-editor-rotation-valid");
+    if (action->map_editor_data.rotation_valid)
     {
-        action->extra.x = bitstream->read_quantized_real("map-editor-rotation-yaw", -1.0f, 1.0f, 5, true);
-        action->extra.y = bitstream->read_quantized_real("map-editor-rotation-pitch", -1.0f, 1.0f, 5, true);
+        action->map_editor_data.rotation_yaw_pitch.i = bitstream->read_quantized_real("map-editor-rotation-yaw", -1.0f, 1.0f, 5, true);
+        action->map_editor_data.rotation_yaw_pitch.j = bitstream->read_quantized_real("map-editor-rotation-pitch", -1.0f, 1.0f, 5, true);
     }
-    action->extra_short = (unsigned short)bitstream->read_integer("extra-short", 2);
+    action->map_editor_data.flags = (unsigned short)bitstream->read_integer("extra-short", 2);
     action->primary_trigger = bitstream->read_quantized_real("trigger", 0.0f, 1.0f, 5, false);
     action->secondary_trigger = bitstream->read_quantized_real("secondary-trigger", 0.0f, 1.0f, 5, false);
     action->desired_weapon_set.set_identifier = (short)(bitstream->read_integer("weapon-set-identifier", 5) - 1);

@@ -333,7 +333,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_path *path = &actor->path;
-    if (path->ignorable_object_index == -1 || (_rotl((unsigned short)path->ignorable_object_flags_value, 30) & 1) == 0)
+    if (path->ignorable_object_index == -1 || (_rotl((unsigned short)path->ignorable_object_flags, 30) & 1) == 0)
         return -1;
     if (motor_animation_busy(actor->unit_index) || (actor->flags & 1) == 0)
         return -1;
@@ -453,7 +453,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
             request.melee.smash_blind = 0;
             bool submitted = action_submit(actor->unit_index, &request);
             ignored_obstacle_register(actor_index, path->ignorable_object_index, -1, submitted);
-            actor->path.ignorable_object_flags_value = 0;
+            actor->path.ignorable_object_flags.clear();
             actor->path.ignorable_object_index = -1;
         }
     }

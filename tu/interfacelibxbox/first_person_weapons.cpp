@@ -2276,14 +2276,14 @@ static __forceinline unsigned long first_person_weapons_flags_get(const fpw_firs
 {
     return first_person->flags;
 }
-static __forceinline s_player_control_state *first_person_weapons_control_get(long user_index)
+static __forceinline s_player_control_output_state *first_person_weapons_control_get(long user_index)
 {
     return &player_control_globals->output_state[user_index];
 }
 static __forceinline const real_euler_angles2d *first_person_weapons_facing_get(long user_index)
 {
-    s_player_control_state *state = first_person_weapons_control_get(user_index);
-    return &state->action.look;
+    s_player_control_output_state *state = first_person_weapons_control_get(user_index);
+    return &state->output.desired_angles;
 }
 static __forceinline float first_person_weapons_signed_angular_difference(float from, float to)
 {

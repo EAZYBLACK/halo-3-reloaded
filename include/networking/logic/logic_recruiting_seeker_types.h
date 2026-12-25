@@ -9,9 +9,9 @@ struct s_recruiting_session_search_status {
     long session_count;                     /* (session_search.count in the search) */
     unsigned long start_timestamp;
     unsigned long completed_timestamp;
-    long failures;                  /* (0x10 in the search) */
+    long failure_count;                  /* (0x10 in the search) */
     long retry_count;
-    unsigned long failure_time;
+    unsigned long last_failure_time;
     long qos_desired_count, probe_only_qos_completed_count, full_qos_completed_count, unsuitable_session_count;
     c_static_array<long, 12> unsuitable_reasons_count;
     long undesirable_session_count;

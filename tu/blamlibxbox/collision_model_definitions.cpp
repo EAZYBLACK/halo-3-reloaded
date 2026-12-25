@@ -30,7 +30,7 @@
 
 typedef char instanced_geometry_resource_size[(sizeof(s_structure_instanced_geometry_resource) == 0xb8) ? 1 : -1];
 typedef char instanced_geometry_resource_collision_offset[(offsetof(s_structure_instanced_geometry_resource, bsp) == 0x14) ? 1 : -1];
-typedef char instanced_geometry_resource_mopp_offset[(offsetof(s_structure_instanced_geometry_resource, collision_mopp_codes) == 0x80) ? 1 : -1];
+typedef char instanced_geometry_resource_mopp_offset[(offsetof(s_structure_instanced_geometry_resource, mopp_codes) == 0x80) ? 1 : -1];
 
 #ifdef HALO3_64BIT
 static void unpack_collision_bsp_physics_block_64(s_tag_block *block)
@@ -79,10 +79,10 @@ void collision_model_fixup(long index)
             for (int permutation_index = 0; permutation_index < region->permutations.count; permutation_index = permutation_index + 1) {
                 collision_model_permutation *permutation = &((collision_model_permutation *)region->permutations.address)[permutation_index];
 #ifdef HALO3_64BIT
-                unpack_collision_bsp_physics_block_64(&permutation->physics);
+                unpack_collision_bsp_physics_block_64(&permutation->bsp_physics);
 #endif
-                for (int physics_index = 0; physics_index < permutation->physics.count; physics_index = physics_index + 1) {
-                    s_collision_bsp_physics_definition *physics = (s_collision_bsp_physics_definition *)permutation->physics.address;
+                for (int physics_index = 0; physics_index < permutation->bsp_physics.count; physics_index = physics_index + 1) {
+                    s_collision_bsp_physics_definition *physics = (s_collision_bsp_physics_definition *)permutation->bsp_physics.address;
                     if (permutation->mopp_codes.count > 0) {
                         s_collision_model_bsp *bsps = (s_collision_model_bsp *)permutation->bsps.address;
                         collision_bsp_physics_fixup((s_collision_bsp_physics_definition *)&physics[physics_index],
@@ -105,7 +105,7 @@ bool structure_bsp_fixup_havok_definitions(long handle, void *list)
     for (int i = 0; i < resources->instanced_geometry_definitions.count; i = i + 1) {
         s_structure_instanced_geometry_resource *entries = (s_structure_instanced_geometry_resource *)
             resources_alias->instanced_geometry_definitions.address;
-        ::havok_mopp_code_definitions_fixup(&entries[i].collision_mopp_codes);
+        ::havok_mopp_code_definitions_fixup(&entries[i].mopp_codes);
     }
     for (int attachment_index = 0; attachment_index < definition->instanced_geometry_instances.count; attachment_index = attachment_index + 1) {
         structure_instanced_geometry_instance *instance = &((structure_instanced_geometry_instance *)
@@ -114,7 +114,7 @@ bool structure_bsp_fixup_havok_definitions(long handle, void *list)
             resources->instanced_geometry_definitions.address)[instance->definition_index];
         if (instance->physics_count > 0) {
             collision_bsp_physics_fixup((s_collision_bsp_physics_definition *)instance->physics.address, 0,
-                &entry->collision_mopp_codes, &entry->bsp);
+                &entry->mopp_codes, &entry->bsp);
         }
     }
     for (int marker_index = 0; marker_index < definition->clusters.count; marker_index = marker_index + 1) {

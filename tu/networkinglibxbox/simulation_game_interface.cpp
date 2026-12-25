@@ -120,8 +120,8 @@ extern "C" void simulation_game_reconstruct_simulated_action(const s_player_moti
  SET_BIT(action->control_flags,1,TEST_BIT(motion->flags,1));
  SET_BIT(action->control_flags,11,TEST_BIT(motion->flags,2));
  SET_BIT(action->control_flags,14,TEST_BIT(motion->flags,3));
- SET_BIT(action->extra_short,1,TEST_BIT(motion->flags,5));
- SET_BIT(action->extra_short,0,TEST_BIT(motion->flags,4));
+ SET_BIT(action->map_editor_data.flags,1,TEST_BIT(motion->flags,5));
+ SET_BIT(action->map_editor_data.flags,0,TEST_BIT(motion->flags,4));
  action->desired_weapon_set = *simulation_game_motion_weapon(motion);
  action->desired_zoom_level=motion->zoom;
  SET_BIT(action->control_flags,20,motion->fire[0]);
@@ -521,14 +521,14 @@ extern "C" void simulation_game_build_motion_data_from_action(const player_actio
     motion->control_context = action->control_context;
     motion->identifier = action->control_context_identifier;
     motion->facing = action->desired_facing_angles;
-    if (!action->byte)
+    if (!action->map_editor_data.rotation_valid)
         motion->throttle = action->throttle;
     SET_BIT(motion->flags, 0, TEST_BIT(action->control_flags, 0));
     SET_BIT(motion->flags, 1, TEST_BIT(action->control_flags, 1));
     SET_BIT(motion->flags, 2, TEST_BIT(action->control_flags, 11));
     SET_BIT(motion->flags, 3, TEST_BIT(action->control_flags, 14));
-    SET_BIT(motion->flags, 4, TEST_BIT(action->extra_short, 0));
-    SET_BIT(motion->flags, 5, TEST_BIT(action->extra_short, 1));
+    SET_BIT(motion->flags, 4, TEST_BIT(action->map_editor_data.flags, 0));
+    SET_BIT(motion->flags, 5, TEST_BIT(action->map_editor_data.flags, 1));
     if (unit_index != -1)
     {
         unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);

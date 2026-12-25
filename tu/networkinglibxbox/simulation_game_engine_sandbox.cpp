@@ -166,11 +166,11 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
             mask |= 256;
         }
         if (stream->read_bool("variant-object-count-exists")) {
-            state->variant_object_count = stream->read_integer("variant-object-count", 32);
+            state->number_of_variant_objects = stream->read_integer("variant-object-count", 32);
             mask |= 512;
         }
         if (stream->read_bool("game-type-exists")) {
-            state->game_type = stream->read_integer("game-type", 32);
+            state->game_engine_subtype = stream->read_integer("game-type", 32);
             mask |= 1024;
         }
     } else {

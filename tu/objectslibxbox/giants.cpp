@@ -338,7 +338,7 @@ void giant_clear_foot_tracking_data(long giant_index)
     {
         s_giant_foot_data *foot = &giant->foot_data[foot_index];
 
-        foot->marker = -1;
+        foot->foot_marker_name = -1;
         foot->target_point = *global_origin3d;
         foot->source_point = *global_origin3d;
         foot->test_point = *global_origin3d;
@@ -362,7 +362,7 @@ void giant_setup_foot_tracking_data(long giant_index)
     {
         s_giant_foot_data *foot = &giant->foot_data[foot_index];
 
-        foot->marker = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_giant_foot_tracking_member)->foot_marker_name;
+        foot->foot_marker_name = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_giant_foot_tracking_member)->foot_marker_name;
         foot->state = _foot_tracking_none;
         foot->target_scale = 0.0f;
     }
@@ -420,17 +420,17 @@ void giant_update_foot_tracking(long giant_index)
     for (long foot_index = 0; foot_index < giant->foot_count; foot_index++)
     {
         s_giant_foot_data *foot = &giant->foot_data[foot_index];
-        if (foot->marker != -1)
+        if (foot->foot_marker_name != -1)
         {
             long old_state = foot->state.get();
             if (!((const c_animation_manager *)manager)->get_current_foot_tracking_state(foot_index,
-                &foot->state, &foot->target_scale, &foot->frame))
+                &foot->state, &foot->target_scale, &foot->target_frame_index))
             {
                 const c_model_animation_graph *graph =
                     (const c_model_animation_graph *)tag_get('jmad', manager->m_graph_tag_index);
                 foot->state = graph->find_foot_tracking_default_state(foot_index, manager->m_current_goal.mode);
                 foot->target_scale = 1.0f;
-                foot->frame = (short)(long)manager->m_state_channel.m_frame_position;
+                foot->target_frame_index = (short)(long)manager->m_state_channel.m_frame_position;
             }
             if (foot->state.get() != old_state && foot->state.get() == _foot_tracking_plant)
                 foot->foot_flags.set(0, false);
@@ -440,7 +440,7 @@ void giant_update_foot_tracking(long giant_index)
             {
                 bool success = false;
                 real_matrix4x3 matrix;
-                if (giant_solve_future_marker_position(giant_index, foot->marker, foot->frame, &matrix))
+                if (giant_solve_future_marker_position(giant_index, foot->foot_marker_name, foot->target_frame_index, &matrix))
                 {
                     foot->source_point = matrix.position;
                     success = ::giant_find_ground_point(giant_index, &matrix.position,
@@ -999,7 +999,7 @@ void giant_setup_buckling_parameters(long giant_index)
         return;
 
     object_marker marker;
-    if (!internal_object_get_markers_by_string_id(giant_index, variant->buckle_marker_name, &marker, 1, false))
+    if (!internal_object_get_markers_by_string_id(giant_index, variant->buckle_marker, &marker, 1, false))
         return;
 
     giant->buckling_depth = 0.0f;
@@ -1007,8 +1007,8 @@ void giant_setup_buckling_parameters(long giant_index)
     short frame_count = animation->frame_count;
     real_matrix4x3 best_matrix;
     real_matrix4x3 matrix;
-    if (!giant_solve_future_marker_position(giant_index, variant->buckle_marker_name, 0, &best_matrix) ||
-        !giant_solve_future_marker_position(giant_index, variant->buckle_marker_name, frame_count - 1, &matrix))
+    if (!giant_solve_future_marker_position(giant_index, variant->buckle_marker, 0, &best_matrix) ||
+        !giant_solve_future_marker_position(giant_index, variant->buckle_marker, frame_count - 1, &matrix))
         return;
 
     float x_start = -variant->facing_scan_distance;
@@ -1026,10 +1026,10 @@ void giant_setup_buckling_parameters(long giant_index)
     matrix4x3_from_point_and_nonaxial_vectors(&max_depth_matrix, &matrix.position, &forward, global_up3d);
     setup_buckling_globals(giant_index, x_step_count, y_step_count, &world_center_matrix, x_start, y_start, x_step, y_step);
 
-    float pitch_minimum = variant->buckle_pitch_minimum;
-    float pitch_maximum = variant->buckle_pitch_maximum;
-    float roll_minimum = variant->buckle_roll_minimum;
-    float roll_maximum = variant->buckle_roll_maximum;
+    float pitch_minimum = variant->buckle_pitch_min;
+    float pitch_maximum = variant->buckle_pitch_max;
+    float roll_minimum = variant->buckle_roll_min;
+    float roll_maximum = variant->buckle_roll_max;
     if (pitch_minimum > pitch_maximum)
         pitch_maximum = pitch_minimum;
     if (roll_minimum > roll_maximum)

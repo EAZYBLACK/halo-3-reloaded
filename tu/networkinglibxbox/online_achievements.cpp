@@ -206,7 +206,7 @@ unsigned long c_achievement_write_overlapped_task::start(void *overlapped)
     do {
         storage_index = achievement_index >> 5;
         achievement_id_or_mask = 1 << (achievement_index & 31);
-        if (bit_vector_test(this->achievements.flags, achievement_index)) {
+        if (bit_vector_test(this->achievements.bits, achievement_index)) {
             int achievement_out_of_range = achievement_index < 0 ? 1 : achievement_index >= k_number_of_achievements ? 1 : 0;
             if (!achievement_out_of_range) {
                 unsigned long *word_pointer = &controller->m_achievements.get_writeable_bits_direct()[storage_index];
@@ -225,7 +225,7 @@ unsigned long c_achievement_write_overlapped_task::start(void *overlapped)
             storage_index = 0;
             achievement_index = 0;
             do {
-                if (bit_vector_test(this->achievements.flags, achievement_index)) {
+                if (bit_vector_test(this->achievements.bits, achievement_index)) {
                     if ((unsigned int)achievement_index <= k_number_of_achievements - 1)
                         achievement_id_or_mask = k_online_achievement_ids[achievement_index];
                     if ((unsigned int)achievement_index <= k_number_of_achievements - 1 && (unsigned int)achievement_id_or_mask != 0) {
@@ -283,7 +283,7 @@ void achievements_dispose()
 bool gamer_has_achievement(e_controller_index controller_index, e_achievement achievement)
 {
     return (unsigned char)(controller_has_achievement(controller_get(controller_index), achievement)
-        || BIT_VECTOR_TEST_FLAG(g_achievement_globals.pending_achievement_writes[controller_index].flags, achievement));
+        || BIT_VECTOR_TEST_FLAG(g_achievement_globals.pending_achievement_writes[controller_index].bits, achievement));
 }
 
 void gamer_grant_achievement(e_controller_index controller_index, e_achievement achievement)
@@ -294,7 +294,7 @@ void gamer_grant_achievement(e_controller_index controller_index, e_achievement 
  if (((c_controller_interface *)controller)->is_guest()) return;
  if ((bool)(_rotl(controller->m_state_flags, 30) & 1)) return;
  if (gamer_has_achievement(controller_index, achievement)) return;
- g_achievement_globals.pending_achievement_writes[controller_index].flags[achievement >> 5] |= 1 << (achievement & 31);
+ g_achievement_globals.pending_achievement_writes[controller_index].bits[achievement >> 5] |= 1 << (achievement & 31);
 }
 
 template<class t_task> static __forceinline bool achievement_task_busy(const t_task *task)
@@ -317,9 +317,9 @@ static __forceinline bool achievement_game_suppressed()
 static __forceinline void achievement_write_initialize(c_achievement_write_overlapped_task *task, long controller, const s_launch_and_dlc_achievement_bit_vector *bits)
 {
  task->controller_index = (e_controller_index)controller;
- task->achievements.flags[0] = bits->flags[0];
- task->achievements.flags[1] = bits->flags[1];
- task->achievements.flags[2] = bits->flags[2];
+ task->achievements.bits[0] = bits->bits[0];
+ task->achievements.bits[1] = bits->bits[1];
+ task->achievements.bits[2] = bits->bits[2];
 }
 
 void achievements_update(float elapsed)
@@ -338,7 +338,7 @@ void achievements_update(float elapsed)
  {
   if (enumeration_controller == -1 && globals->pending_enumerations[controller])
    enumeration_controller = controller;
-  if (write_controller == -1 && bit_vector_lowest_bit_set(globals->pending_achievement_writes[controller].flags, k_number_of_achievements) != -1)
+  if (write_controller == -1 && bit_vector_lowest_bit_set(globals->pending_achievement_writes[controller].bits, k_number_of_achievements) != -1)
    write_controller = controller;
  }
  if ((unsigned long)enumeration_controller <= 3 && globals->enumeration_task && !achievement_task_busy(globals->enumeration_task))

@@ -953,7 +953,7 @@ void network_leaderboard_add_users()
                 memset(user->statistics, 0, sizeof(user->statistics));
                 user->downloader = c_http_stored_buffer_downloader<128>();
                 user->downloader.reset();
-                user->retry_count = 0;
+                user->highest_skill_update_state = 0;
                 user->highest_skill = 1;
                 user->valid = true;
             }
@@ -969,12 +969,12 @@ void parse_live_service_qos_string(long, e_utf32 character, c_static_wchar_strin
     float bandwidth_kilobytes = 0.0f;
     if (network_session_interface_get_live_connection_info(&quality, &nat_type, &bandwidth, &flags)) {
         switch (character) {
-        case _ui_character_qprs: value = quality.latency_minimum; break;
-        case _ui_character_qprr: value = quality.latency_average; break;
-        case _ui_character_qpimi: value = quality.latency_maximum; break;
-        case _ui_character_qpime: value = quality.packet_loss; break;
-        case _ui_character_qbwd: bandwidth_kilobytes = (float)quality.downstream_bandwidth / 1024.0f; break;
-        case _ui_character_qbwu: bandwidth_kilobytes = (float)quality.upstream_bandwidth / 1024.0f; break;
+        case _ui_character_qprs: value = quality.probes_sent; break;
+        case _ui_character_qprr: value = quality.probes_received; break;
+        case _ui_character_qpimi: value = quality.ping_msec_minimum; break;
+        case _ui_character_qpime: value = quality.ping_msec_median; break;
+        case _ui_character_qbwd: bandwidth_kilobytes = (float)quality.bandwidth_downstream_bps / 1024.0f; break;
+        case _ui_character_qbwu: bandwidth_kilobytes = (float)quality.bandwidth_upstream_bps / 1024.0f; break;
         case _ui_character_qmaxm: value = flags; break;
         case _ui_character_qebw: value = (long)((float)bandwidth * (1.0f / 1024.0f)); break;
         case _ui_character_qnat: value = nat_type; break;

@@ -147,7 +147,7 @@ bool s_saved_game_item_metadata::get_metadata_text(long metadata_string_id, c_st
     wchar_t description_text[NUMBEROF(description)];
     utf8_string_to_wchar_string((const utf8 *)description, description_text, NUMBEROF(description_text), NULL);
     return get_saved_game_metadata_text(unique_id, display_name, description_text, author,
-        file_type, author_is_online, author_id, size_in_bytes, date, length_seconds, campaign_id, map_id,
+        file_type, author_is_xuid_online, author_xuid, size_in_bytes, date, length_seconds, campaign_id, map_id,
         game_engine_index, campaign_difficulty, hopper_id, game_id, metadata_string_id, output_string);
 }
 void tint_widget_to_change_color(c_gui_widget *widget, long color_index, bool team_color)

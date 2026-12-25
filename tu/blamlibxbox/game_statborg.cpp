@@ -451,9 +451,9 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
     player_datum *player=(player_datum *)datum_try_and_get(tls_player_data(),recent->damage_owner_player_index);
     valid=player && game_team_is_enemy(dead_team,(e_game_team)player->configuration.host.team_index);
    }
-   if(valid && recent->game_time_stamp>(unsigned long)assist_window && recent->damage>best_value) {
+   if(valid && recent->game_time_stamp>(unsigned long)assist_window && recent->damage_inflicted>best_value) {
     best_recent_index=recent_index;
-    best_value=recent->damage;
+    best_value=recent->damage_inflicted;
    }
   }
  }
@@ -469,7 +469,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
   if(statborg_datum_try_and_get(tls_player_data(),best->damage_owner_player_index)) {
    responsible_player_index=best->damage_owner_player_index;
    responsible_unit_index=best->damage_owner_object_index;
-   score=0.4f*best->damage;
+   score=0.4f*best->damage_inflicted;
   }
  }
  if(responsible_player_index!=-1 && responsible_player_index==killer_player_index)
@@ -498,7 +498,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
    if(assist->damage_owner_player_index!=-1) {
     player_datum *player=(player_datum *)statborg_datum_try_and_get(tls_player_data(),assist->damage_owner_player_index);
     if (player && assist->damage_owner_player_index != responsible_player_index &&
-        (assist->damage_owner_player_index == killer_player_index || assist->damage > score) &&
+        (assist->damage_owner_player_index == killer_player_index || assist->damage_inflicted > score) &&
         game_team_is_enemy(dead_team, (e_game_team)player->configuration.host.team_index))
      assist_player_indices[assist_player_count++]=assist->damage_owner_player_index;
    }

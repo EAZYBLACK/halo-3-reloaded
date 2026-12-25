@@ -14,8 +14,8 @@ struct s_font_package_font
 {
     long header_offset;
     long header_size;
-    short first_character;
-    short character_count;
+    short package_table_index;
+    short package_table_count;
 };
 
 struct s_font_package_file_header

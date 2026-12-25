@@ -2718,7 +2718,7 @@ static bool bot_vehicle_act(const s_veh_ctx &c)
     action->throttle.j = clampf(move_left, -1.0f, 1.0f);
     action->primary_trigger = trigger;
     action->secondary_trigger = secondary;
-    action->extra_short = extra_short;
+    action->map_editor_data.flags = extra_short;
     action->control_flags = flags;
     action->action_flags = (unsigned short)(button_flags & 0x3FFFu);
     s_unit_weapon_set weapons = c.my_unit->unit.desired_weapon_set;

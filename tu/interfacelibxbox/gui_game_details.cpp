@@ -164,7 +164,7 @@ void c_gui_game_details_menu_datasource::show_only_necessary_fields(const s_netw
         && online_cached_user_is_silver_or_gold(controller) && online_cached_user_is_online_enabled(controller);
     const s_player_information *player = &config->details.players[player_index];
     bool local_player = ::user_interface_session_player_get_player_index(&player->identifier) != -1;
-    bool live_player = player->configuration.client.is_silver_or_gold_live && player->configuration.client.is_online_enabled;
+    bool live_player = player->configuration_data.client.is_silver_or_gold_live && player->configuration_data.client.is_online_enabled;
     if (!local_player && user_interface_remote_squad_is_joinable(config))
         join = true;
     if (live_player && online) {
@@ -559,7 +559,7 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
   c_gui_widget::update_render_state(current_milliseconds);
   s_network_squad_status_data_game_details *view = &m_game_data.details;
   c_gui_widget *widget = get_child_widget(_gui_bitmap_widget, _game_details_string_connection_quality);
-  s_player_configuration *entry = &view->players[m_selected_player_index].configuration;
+  s_player_configuration *entry = &view->players[m_selected_player_index].configuration_data;
   if (widget) {
     if (view->session_class == 2) {
       short frame_count = 0;
@@ -596,7 +596,7 @@ bool c_gui_game_details::try_and_get_render_data_emblem_info(c_gui_widget *widge
     s_network_squad_status_data_game_details *view = &m_game_data.details;
     if (index >= 0 && index < view->player_count) {
       result = true;
-      *player_id = view->players[index].configuration.client.appearance.emblem;
+      *player_id = view->players[index].configuration_data.client.appearance.emblem;
     }
   }
   if (result) {
@@ -610,7 +610,7 @@ bool c_gui_game_details::try_and_get_render_data_emblem_info(c_gui_widget *widge
 extern "C" bool parse_player_name(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
   ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.details.players[
-      static_cast<c_gui_game_details *>(screen)->m_selected_player_index].configuration.host.player_name, count);
+      static_cast<c_gui_game_details *>(screen)->m_selected_player_index].configuration_data.host.player_name, count);
   return true;
 }
 
@@ -670,7 +670,7 @@ static __forceinline bool gui_game_details_global_string_get(long string_id, c_s
 // @address 0x4b20a0 parse_party_leader
 extern "C" bool parse_party_leader(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.details.players[0].configuration.host.player_name, count);
+  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.details.players[0].configuration_data.host.player_name, count);
   return true;
 }
 
@@ -968,7 +968,7 @@ void c_gui_game_details::initialize_datasource()
       const s_network_squad_status_data_game_details *details = &m_game_data.details;
       for (long i = 0; i < details->player_count; i++) {
         s_player_configuration *configuration = &m_player_configuration_storage[i];
-        memcpy(configuration, &details->players[i].configuration, sizeof(*configuration));
+        memcpy(configuration, &details->players[i].configuration_data, sizeof(*configuration));
         roster
             ->add_player_internal(c_gui_roster_data::_player_row_player, -1, &details->players[i].identifier,
                 (const s_player_configuration *)configuration, k_no_controller, c_gui_roster_data::_voice_not_talking, 0, false, false);
@@ -1035,7 +1035,7 @@ bool c_gui_game_details::handle_controller_input_message(const c_controller_inpu
             void *controller = &g_controller_globals.controllers[input->get_controller()];
             if (controller) {
                 const s_player_identifier *identifier = &details->players[(players)->get_focused_element_handle()].identifier;
-                const s_player_configuration *configuration = &details->players[(players)->get_focused_element_handle()].configuration;
+                const s_player_configuration *configuration = &details->players[(players)->get_focused_element_handle()].configuration_data;
                 s_player_identifier local_identifier;
                 ((const void *)((c_controller_interface const *)controller)->get_player_identifier(&local_identifier));
                 if (identifier && configuration) {
@@ -1072,7 +1072,7 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
     long action = -1;
     long selected_player = m_selected_player_index;
     const s_player_information *player = &m_game_data.details.players[selected_player];
-    unsigned __int64 xuid = player->configuration.client.xuid;
+    unsigned __int64 xuid = player->configuration_data.client.xuid;
     if (list_name == _game_details_string_game_details_menu) {
         if (data->get_string_id_value(item->get_element_handle(), _game_details_string_options_list, &action)) {
             switch (action) {

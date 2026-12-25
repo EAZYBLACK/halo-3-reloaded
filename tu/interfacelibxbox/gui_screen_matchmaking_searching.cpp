@@ -279,8 +279,8 @@ static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long buf
         if (progress) {
             long population;
             const s_hopper_statistics *statistics = screen->get_hopper_statistics();
-            if (statistics && statistics->population >= 0)
-                population = statistics->population;
+            if (statistics && statistics->current_hopper_population >= 0)
+                population = statistics->current_hopper_population;
             else
                 population = 0;
             text.print(game_engine_number_format(), population);
@@ -558,10 +558,10 @@ void c_gui_screen_matchmaking_searching::update_tips()
 {
     s_network_http_buffer_url url;
     url.url_string[0] = 0;
-    url.service_type = 0;
+    url.m_service_type = 0;
     url.cachable_type = 0;
-    url.lifetime_seconds = 600;
-    url.request_type = 0;
+    url.m_untracked_cache_lifetime_seconds = 600;
+    url.m_request_type = 0;
     online_url_set_base_path((c_online_url_string *)&url);
     long language = g_current_language;
     if (language == -1) {
@@ -571,7 +571,7 @@ void c_gui_screen_matchmaking_searching::update_tips()
     const char *suffix = get_language_suffix((e_language)language, false);
     ((c_static_string<256> *)url.url_string)->append_print("%s/matchmaking_tips.bin", suffix);
     url.cachable_type = 2;
-    url.request_type = 1;
+    url.m_request_type = 1;
     http_buffer_downloader_set_url(&m_tips_downloader.downloader, &url);
     if (network_life_cycle_is_squad_host()) {
         long interval = get_constants_datasource_integer(_matchmaking_searching_string_tip_cycle_time);
@@ -620,7 +620,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long time)
     c_gui_widget *roster = this->get_child_widget(_gui_list_widget, _matchmaking_searching_string_roster);
     c_gui_widget *bitmap = this->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_search_stage);
     const s_hopper_statistics *statistics = get_hopper_statistics();
-    long population = statistics && statistics->population > 0 ? statistics->population : -1;
+    long population = statistics && statistics->current_hopper_population > 0 ? statistics->current_hopper_population : -1;
     s_life_cycle_matchmaking_progress progress;
     network_life_cycle_get_matchmaking_progress(&progress);
     g_user_interface_matchmaking_progress = progress;
@@ -966,8 +966,8 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
             if (progress) {
                 long population;
                 const s_hopper_statistics *statistics = screen->get_hopper_statistics();
-                if (statistics && statistics->population >= 0)
-                    population = statistics->population;
+                if (statistics && statistics->current_hopper_population >= 0)
+                    population = statistics->current_hopper_population;
                 else
                     population = 0;
                 text.print(game_engine_number_format(), population);

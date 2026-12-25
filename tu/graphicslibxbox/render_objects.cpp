@@ -180,8 +180,8 @@ struct s_shield_impact_color
 
 struct s_shield_impact_parameters
 {
-    s_tag_reference noise_texture1;
-    s_tag_reference noise_texture2;
+    s_tag_reference m_shield_impact_noise_texture1;
+    s_tag_reference m_shield_impact_noise_texture2;
     float vertex_scale;
     real_vector2d noise_scale;
     real_vector3d noise_offset1;
@@ -703,8 +703,8 @@ static __forceinline void widgets_render_unattached(long entry_point)
 {
     for (long widget_type = 0; widget_type < 4; ++widget_type) {
         widget_type_definition *definition = widget_definition_get((short)widget_type);
-        if ((widget_type_get_flags((short)widget_type) & 4) != 0 && definition->render_unattached)
-            definition->render_unattached(entry_point);
+        if ((widget_type_get_flags((short)widget_type) & 4) != 0 && definition->unattached_visibility_and_render)
+            definition->unattached_visibility_and_render(entry_point);
     }
 }
 
@@ -955,10 +955,10 @@ D3DXPLANE g_render_clip_planes[32];
 
 static __forceinline void render_objects_clip_plane_from_entry(const s_cinematic_clip_global *entry, real_plane3d *plane)
 {
-    float y = entry->start.j;
-    float x = entry->start.i;
-    float z = entry->start.k;
-    const real_vector3d *normal = &entry->end;
+    float y = entry->plane_center.j;
+    float x = entry->plane_center.i;
+    float z = entry->plane_center.k;
+    const real_vector3d *normal = &entry->plane_direction;
     plane->normal = *normal;
     plane->distance = z * plane->normal.k + (x * plane->normal.i + y * plane->normal.j);
 }
@@ -986,7 +986,7 @@ extern "C" void render_objects_update_clip_planes(void *view)
                 D3DXPLANE d3d;
             } transformed_plane;
             D3DXPLANE projected_plane;
-            if (time >= entry->frame0 && time < entry->frame1)
+            if (time >= entry->game_start && time < entry->game_end)
             {
                 render_objects_clip_plane_from_entry(entry, &plane);
                 matrix4x3_transform_plane(&c_player_view::get_current()->get_rasterizer_projection()->world_to_view,
@@ -1492,7 +1492,7 @@ static __forceinline void render_objects_widgets_object_submit_transparents(long
     {
         widget_datum *widget = &((widget_datum *)g_widget_data->data)[(unsigned short)widget_index];
         widget_submit_transparent(widget_index);
-        widget_index = widget->next_widget;
+        widget_index = widget->next_widget_index;
     }
 }
 
@@ -1970,7 +1970,7 @@ extern "C" void object_renderer_render_shield_impact_mesh_part(const void *user_
         s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[part->mesh_index];
         c_object_renderer::setup_shared_state_for_mesh_part(part, _entry_point_default);
         c_rasterizer::set_explicit_shaders(61, static_cast<e_vertex_type>(mesh->vertex_type), _transfer_vector_vertex_none, _entry_point_default);
-        render_method_submit_set_texture(0, shield->noise_texture1.index, 0);
+        render_method_submit_set_texture(0, shield->m_shield_impact_noise_texture1.index, 0);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
         if (g_rasterizer_sampler_filter_modes[0] != 2)
@@ -1978,7 +1978,7 @@ extern "C" void object_renderer_render_shield_impact_mesh_part(const void *user_
             g_rasterizer_sampler_filter_modes[0] = 2;
             rasterizer_device_set_sampler_filter_modes(g_rasterizer_device, 0, 2, 2);
         }
-        render_method_submit_set_texture(1, shield->noise_texture2.index, 0);
+        render_method_submit_set_texture(1, shield->m_shield_impact_noise_texture2.index, 0);
         c_rasterizer::set_sampler_address_mode(
             1, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
         if (g_rasterizer_sampler_filter_modes[1] != 2)

@@ -49,29 +49,29 @@ struct s_cache_files_windows_cached_map {
 };
 
 struct s_cache_file_copy_globals {
-    s_cache_file_header header;
+    s_cache_file_header copy_file_header;
     c_synchronized_long copy_bytes_transferred;
-    long copy_start_time;
+    long copy_start_time_ms;
     long intended_copy_bytes_transferred;
     long total_copy_bytes_transferred;
     unsigned char nuke_cache_file_success;
     bool validify_cache_file_success;
     volatile unsigned long source_file_size;
-    long task_id;
+    long copy_task_id;
     long last_copy_state;
     long copy_state;
     long finish_reason;
-    c_synchronized_long task_done;
+    c_synchronized_long copy_task_is_done;
     long copying_to_map_file_index;
     void *source_file_handle;
     c_synchronized_long copy_abort_signal;
     bool copy_finished_success;
     char *buffer;
     long buffer_size;
-    bool release_copy_buffer;
-    c_static_string<256> m_copying_map_file_path;
+    bool release_buffer;
+    c_static_string<256> copying_map_file_path;
     s_cache_files_windows_cached_map m_cached_maps[2];
-    long checksum;
+    long running_realtime_checksum;
 };
 
 typedef char pending_load_copy_state_offset_check[(offsetof(s_cache_file_copy_globals, copy_state) == 0x3020) ? 1 : -1];
@@ -79,7 +79,7 @@ typedef char pending_load_copy_abort_signal_offset_check[(sizeof(void *) != 4 ||
 STATIC_ASSERT(offsetof(s_cache_file_copy_globals, source_file_size) == 0x3014, pending_load_bytes_total_offset);
 STATIC_ASSERT_ABI32(offsetof(s_cache_file_copy_globals, buffer) == 0x303c, pending_load_copy_buffer_offset);
 STATIC_ASSERT_ABI32(offsetof(s_cache_file_copy_globals, m_cached_maps) == 0x3148, pending_load_cached_maps_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_copy_globals, checksum) == 0x3350, pending_load_checksum_offset);
+STATIC_ASSERT_ABI32(offsetof(s_cache_file_copy_globals, running_realtime_checksum) == 0x3350, pending_load_checksum_offset);
 STATIC_ASSERT_ABI32(sizeof(s_cache_file_copy_globals) == 0x3358, pending_load_size);
 
 #endif

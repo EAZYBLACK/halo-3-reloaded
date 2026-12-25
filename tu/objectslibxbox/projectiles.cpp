@@ -148,7 +148,7 @@ struct translate_collision_result : collision_result {
 struct s_projectile_conical_projection_definition {
     short yaw_count;
     short pitch_count;
-    float exponent;
+    float distribution_exponent;
     float spread;
 };
 
@@ -3141,7 +3141,7 @@ void projectile_initial_update(long projectile_index, bool use_seed, unsigned sh
                         real_vector3d up;
                         _distriubuite_vector_in_cone3d(&local_seed, "conical projectiles", "..\\items\\projectiles.cpp", 1196,
                             &direction, radial_index, distribution->pitch_count, angular_index, distribution->yaw_count,
-                            0.0f, distribution->spread, distribution->exponent, &forward);
+                            0.0f, distribution->spread, distribution->distribution_exponent, &forward);
                         projectiles_initial_normalize3d(perpendicular3d(&forward, &up));
                         memcpy(&projectile->flags, &original.flags, sizeof(original) - sizeof(object_datum));
                         if (projectile->parent != -1)

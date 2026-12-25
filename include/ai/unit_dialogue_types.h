@@ -16,7 +16,7 @@ struct s_unit_speech
     short damage_major_timer;
     long last_speech_finished_time;
     bool played;
-    bool notified;
+    bool notified_ai;
     bool finished;
     short sound_timer;
     short ai_delay_timer;

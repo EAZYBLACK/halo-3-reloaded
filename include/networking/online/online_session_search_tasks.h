@@ -8,7 +8,7 @@
 #include "shell/shell_types.h"
 #include <string.h>
 
-struct s_online_search_query_internal;
+struct s_online_session_search_parameters_internal;
 
 #pragma pack(push, 4)
 class c_session_search_overlapped_task : public c_overlapped_task
@@ -17,7 +17,7 @@ public:
     __forceinline c_session_search_overlapped_task(const char *file, long line) : c_overlapped_task(file, line) {}
     virtual const char *get_context_string() const;
     virtual unsigned long start(void *overlapped);
-    void initialize(const s_online_search_query_internal *parameters);
+    void initialize(const s_online_session_search_parameters_internal *parameters);
     const void *get_results_buffer() const { return m_results_buffer; }
 private:
     unsigned char m_results_buffer[0x11000];

@@ -386,7 +386,7 @@ static __forceinline void actor_firing_position_direction_construct(c_ai_directi
 }
 static __forceinline void actor_firing_position_action_construct(c_ai_action *action)
 {
- actor_firing_position_direction_construct(&action->alignment);
+ actor_firing_position_direction_construct(&action->m_alignment);
  memset(action, 0, sizeof(*action));
 }
 static __forceinline void actor_firing_position_orders_construct(c_destination_orders *orders)
@@ -398,14 +398,14 @@ static __forceinline bool actor_firing_position_perch(c_destination_orders *orde
 {
  bool result = false;
  if (orders->m_destination_type != 0) {
-  orders->action.ai_action = 0;
+  orders->action.m_ai_action = 0;
   c_path_destination destination;
   if (orders->to_raw(actor_index, &destination, 0)) {
-   orders->action.ai_action = 3;
-   orders->action.point_valid = true;
-   orders->action.point = destination.point;
-   orders->action.alignment.direction_type = 5;
-   orders->action.alignment.vector = *normal;
+   orders->action.m_ai_action = 3;
+   orders->action.m_point_valid = true;
+   orders->action.m_point = destination.point;
+   orders->action.m_alignment.direction_type = 5;
+   orders->action.m_alignment.vector = *normal;
    orders->flags.m_storage |= 8;
   }
  }
@@ -1376,13 +1376,13 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
     for (short test_index = 0; test_index < context->attack_vector_count; test_index++) {
      float distance = 0.0f;
      if (context->attack_vectors[test_index].type == 0 || context->attack_vectors[test_index].type == 1) {
-      short blockage = actor_perception_aiming_vector_test_blockage(&context->attack_vectors[test_index].origin,
+      short blockage = actor_perception_aiming_vector_test_blockage(&context->attack_vectors[test_index].point,
           &context->attack_vectors[test_index].vector, &position->world_position, actor->unit_index, 0, &distance);
       if (distance < minimum_distance) minimum_distance = distance;
       if (context->attack_vectors[test_index].type == 0) secondary_blockage = MAX(secondary_blockage, blockage);
       else if (context->attack_vectors[test_index].type == 1) primary_blockage = MAX(primary_blockage, blockage);
       if (blockage == 0 && context->find_direction_from_target) {
-       short reverse = actor_perception_aiming_vector_test_blockage(&context->attack_vectors[test_index].origin, &position->direction_from_target,
+       short reverse = actor_perception_aiming_vector_test_blockage(&context->attack_vectors[test_index].point, &position->direction_from_target,
            &position->world_position, context->attack_vectors[test_index].object_index, 0, 0);
        reverse_blockage = MAX(reverse_blockage, reverse);
       }
@@ -1716,7 +1716,7 @@ extern "C" bool actor_bring_forward(long actor_index)
   actor_datum *relocated_actor = actor_firing_position_relocate_actor_get(actor_index);
   relocated_actor->path.valid = false;
   relocated_actor->path.ignorable_object_index = -1;
-  relocated_actor->path.ignorable_object_flags_value = 0;
+  relocated_actor->path.ignorable_object_flags.clear();
   relocated_actor->path_error_stage = 0;
   relocated_actor->path_error_num_thresholds = 0;
   relocated_actor->path_status = 0;
@@ -2042,7 +2042,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
        actor_player_is_attacking(pd->object_index, &aiming) != 0)
    {
     context->attack_vectors[context->attack_vector_count].type = 1;
-    context->attack_vectors[context->attack_vector_count].origin = sv->body_position;
+    context->attack_vectors[context->attack_vector_count].point = sv->body_position;
     context->attack_vectors[context->attack_vector_count].vector = aiming;
     context->attack_vectors[context->attack_vector_count].object_index = pd->object_index;
     context->attack_vector_count++;
@@ -2059,7 +2059,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
     real_vector3d aiming;
     if (other != actor && other->root_vehicle_index == -1 && actor_attacking_target(idx, &aiming)) {
      context->attack_vectors[context->attack_vector_count].type = 0;
-     context->attack_vectors[context->attack_vector_count].origin = other->position.body;
+     context->attack_vectors[context->attack_vector_count].point = other->position.body;
      context->attack_vectors[context->attack_vector_count].vector = aiming;
      context->attack_vectors[context->attack_vector_count].object_index = other->unit_index;
      context->attack_vector_count++;
@@ -2680,7 +2680,7 @@ void pre_evaluator_attack(long actor_index, firing_position_evaluation_context *
    for (short vector_index = 0; vector_index < context->attack_vector_count; vector_index++) {
     if (context->attack_vectors[vector_index].type == 2) {
      real_vector3d vector;
-     actor_firing_position_combat_vector_from_points3d(&context->attack_vectors[vector_index].origin, &position->world_position, &vector);
+     actor_firing_position_combat_vector_from_points3d(&context->attack_vectors[vector_index].point, &position->world_position, &vector);
      float dot = actor_firing_position_attack_dot(&vector, &context->attack_vectors[vector_index].vector);
      if (dot > 0.0f) {
       actor_firing_position_attack_point_from_line(&vector, &context->attack_vectors[vector_index].vector, -dot, &vector);
@@ -2875,7 +2875,7 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
    bool reject = false;
    for (short influence_index = 0; influence_index < context->influence_point_count; ++influence_index) {
     if (context->influence_point[influence_index].radius > 0.0f) {
-     float distance_squared = actor_firing_position_global_distance_squared3d(&position->world_position, &context->influence_point[influence_index].position);
+     float distance_squared = actor_firing_position_global_distance_squared3d(&position->world_position, &context->influence_point[influence_index].point);
      float scaled_distance = distance_squared / (context->influence_point[influence_index].radius * context->influence_point[influence_index].radius);
      if (scaled_distance < 1.0f && context->influence_point[influence_index].reject) {
       reject = true;

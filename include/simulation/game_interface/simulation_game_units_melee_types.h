@@ -38,9 +38,9 @@ struct s_simulation_unit_melee_damage_target {
     long structure_bsp_index;
     long object_index;
     short breakable_surface_set_index;
-    short breakable_surface_instance_index;
+    short breakable_surface_index;
     long instanced_geometry_instance_index;
-    long breakable_surface_cluster_index;
+    long surface_index;
     long object_material_index;
     short global_material_type;
     float scale;

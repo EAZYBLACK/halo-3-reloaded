@@ -284,7 +284,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
             {
                 unsigned char alternate = false;
                 unsigned long result = 0xFFFFFFFF;
-                if (m_element_set.file_location_table->find_direct(entry->location_index, offset, size, &alternate, &result))
+                if (m_element_set.m_file_location_table->find_direct(entry->location_index, offset, size, &alternate, &result))
                 {
                     success = tag_resource_cache_new_copy_resource_data(&m_resource_cache.m_cache, index, alternate != 0, result, size, buffer);
                     if (success)
@@ -305,7 +305,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
                     request.storage = buffer;
                     unsigned char alternate;
                     unsigned long result;
-                    if (m_element_set.file_location_table->find_with_offset(sel, offset, size, &alternate, &result))
+                    if (m_element_set.m_file_location_table->find_with_offset(sel, offset, size, &alternate, &result))
                     {
                         long location;
                         if (alternate)

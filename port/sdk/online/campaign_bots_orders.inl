@@ -431,7 +431,7 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
         action->desired_facing_angles.yaw = 0.0f;
     action->desired_facing_angles.pitch = b.pitch;
     action->secondary_trigger = 0;
-    action->extra_short = lift;
+    action->map_editor_data.flags = lift;
     action->control_flags = flags;
     action->desired_zoom_level = -1;
     action->player_velocity_exceeds_motion_sensor_threshold = speed > 1.0f;

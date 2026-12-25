@@ -292,7 +292,7 @@ bool encode_object(command &entry, long index, long object_index)
     if (object->gamestate_index != -1) {
         const s_simulation_gamestate_entity *entity = (const s_simulation_gamestate_entity *)
             datum_try_and_get(tls_simulation_gamestate_entity_data(), object->gamestate_index);
-        if (entity && entity->entity_index != -1) {
+        if (entity && entity->simulation_entity_index != -1) {
             // Its replicated entity is another one after a checkpoint load (rebuild_entities): looked up when sent.
             entry.set(index, campaign_protocol::_argument_entity, object->gamestate_index);
             return true;
@@ -313,7 +313,7 @@ long entity_from_gamestate(long gamestate_index)
 {
     const s_simulation_gamestate_entity *entity = (const s_simulation_gamestate_entity *)
         datum_try_and_get(tls_simulation_gamestate_entity_data(), gamestate_index);
-    return entity ? entity->entity_index : -1;
+    return entity ? entity->simulation_entity_index : -1;
 }
 
 bool encode_string(command &entry, long index, long address)
@@ -708,7 +708,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
     if (now < 3 || (unsigned long)(now - peer.last_pose_tick) < 3 || !view->m_distributed_view)
         return;
     peer.last_pose_tick = now;
-    const auto &telemetry = view->m_distributed_view->telemetry_provider.m_telemetry_data;
+    const auto &telemetry = view->m_distributed_view->m_telemetry_provider.m_telemetry_data;
     if (telemetry.number_of_players < 1 || telemetry.number_of_players > 4)
         return;
     s_pose_message message = {};
@@ -731,7 +731,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         const long entity = entity_from_gamestate(o->gamestate_index);
         if (entity == -1) continue;
         const unsigned slot = campaign_gameplay::entity_slot(entity);
-        const auto &entry = view->m_distributed_view->entities.m_entity_data[slot];
+        const auto &entry = view->m_distributed_view->m_entity_view.m_entity_data[slot];
         if (entry.entity_index != entity || entry.state != _replication_entity_view_state_active) continue;
         auto &history = peer.motion[slot];
         history.observe(entity, now, o->parent_object_index);
@@ -798,7 +798,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         // Rebuild changed components on the host. Force unchanged components
         // only for this peer so drift can heal even after motion has stopped.
         simulation_entity_update(refresh, -1, mask);
-        view->m_distributed_view->entities.set_entity_dirty(refresh, mask);
+        view->m_distributed_view->m_entity_view.set_entity_dirty(refresh, mask);
         PD_EVENT(PD_COOP, 7, refresh, age, mask);
         history.last = now;
         history.detached = false;
@@ -1338,7 +1338,7 @@ void rebuild_entities(c_simulation_world *world)
     iterator.begin(tls_simulation_gamestate_entity_data());
     while (iterator.next()) {
         s_simulation_gamestate_entity *entity = iterator.get_datum();
-        const object_datum *object = entity->entity_index != -1 || entity->object_index == -1 ? 0 :
+        const object_datum *object = entity->simulation_entity_index != -1 || entity->object_index == -1 ? 0 :
             (const object_datum *)object_try_and_get_and_verify_type(entity->object_index, ~0ul);
         if (!object || object->gamestate_index != iterator.get_index())
             continue;
@@ -1351,8 +1351,8 @@ void rebuild_entities(c_simulation_world *world)
     // What describes one to a client names others (what it is attached to), so all of them first.
     iterator.begin(tls_simulation_gamestate_entity_data());
     while (iterator.next())
-        if (iterator.get_datum()->entity_index != -1)
-            world->m_distributed_world->m_entity_database.entity_capture_creation_data(iterator.get_datum()->entity_index);
+        if (iterator.get_datum()->simulation_entity_index != -1)
+            world->m_distributed_world->m_entity_database.entity_capture_creation_data(iterator.get_datum()->simulation_entity_index);
 
     long actors = 0;
     c_object_iterator<unit_datum> units;

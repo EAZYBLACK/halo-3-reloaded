@@ -1241,7 +1241,7 @@ static __forceinline void actors_path_clear(long actor_index)
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   actor->path.valid = 0;
   actor->path.ignorable_object_index = -1;
-  actor->path.ignorable_object_flags_value = 0;
+  actor->path.ignorable_object_flags.clear();
   actor->path_error_stage = 0;
   actor->path_error_num_thresholds = 0;
   actor->path_status = 0;
@@ -1563,7 +1563,7 @@ bool actor_get_running_blind_vector(long actor_index, real_vector3d *run_vector)
             *run_vector = actor->moving_towards_vector;
             ok = true;
         } else if (actor->path.valid) {
-            ai_vector_from_points3d(&actor->position.body, &actor->path.destination_point, run_vector);
+            ai_vector_from_points3d(&actor->position.body, &actor->path.endpoint, run_vector);
             ok = true;
         }
     }
@@ -2703,10 +2703,10 @@ extern "C" void actor_handle_weapon_trade_refusal(long actor_index, long object_
     timer = ticks;
   actors_set_attention_to_object(actor, object_index);
   c_ai_action *event = &actor->action;
-  event->ai_action = 9;
-  event->point_valid = false;
-  event->alignment = actor->glance_direction;
-  event->ticks = ticks;
+  event->m_ai_action = 9;
+  event->m_point_valid = false;
+  event->m_alignment = actor->glance_direction;
+  event->m_ticks = ticks;
 }
 
 static __forceinline bool actors_weapon_ammo_reduced()
@@ -3009,7 +3009,7 @@ void actor_handle_deleted_object(long actor_index, long object_index)
   if (actor->path.ignorable_object_index == object_index)
   {
     actor->path.ignorable_object_index = -1;
-    actor->path.ignorable_object_flags_value = 0;
+    actor->path.ignorable_object_flags.clear();
   }
   if (actor->deceleration_object_index == object_index)
   {
@@ -3028,9 +3028,9 @@ void actor_handle_deleted_object(long actor_index, long object_index)
   if (actor->grenade_current_ignore_object_index == object_index)
     actor->grenade_current_ignore_object_index = -1;
   actor_looking_flush_deleted_object(actor_index, object_index);
-  actors_direction_flush_object(&actor->action.alignment, object_index);
+  actors_direction_flush_object(&actor->action.m_alignment, object_index);
   if (actors_path_executing(actor_index) && actor->destination_orders.action.valid())
-    actor->destination_orders.action.alignment.flush_object(object_index);
+    actor->destination_orders.action.m_alignment.flush_object(object_index);
   if (actor->support_object_index == object_index)
     actor_dynamic_firing_set_support_object(actor_index, -1);
   for (short layer = 0; layer <= actor->leaf_layer; layer++)
@@ -3567,13 +3567,13 @@ static __forceinline void actors_new_reset_activity(long actor_index)
 }
 static __forceinline void actors_new_clear_action(c_ai_action *action)
 {
-    action->ai_action = 0;
-    action->point_valid = false;
-    action->b5 = false;
-    action->ticks = 0;
-    action->mode_name = 0;
-    action->point.set(global_origin3d);
-    action->alignment.clear();
+    action->m_ai_action = 0;
+    action->m_point_valid = false;
+    action->m_pad0 = false;
+    action->m_ticks = 0;
+    action->m_posture_name = 0;
+    action->m_point.set(global_origin3d);
+    action->m_alignment.clear();
 }
 static __forceinline void actors_new_clear_interaction(c_interaction_target *target)
 {

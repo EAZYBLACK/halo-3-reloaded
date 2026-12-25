@@ -25,11 +25,11 @@ public:
         e_gui_selected_item_location location, unsigned char corrupt, unsigned char is_new)
     {
         m_selection_type = type;
-        m_corrupt_byte = corrupt;
+        m_corrupt = corrupt;
         m_location = location;
         m_special_item_type = c_gui_selected_item::_special_item_type_none;
         m_enabled = true;
-        m_is_new_byte = is_new;
+        m_is_new = is_new;
         memset(&m_metadata, 0, sizeof(m_metadata));
         memcpy(&m_metadata, metadata, sizeof(m_metadata));
     }
@@ -77,8 +77,8 @@ public:
 
     e_gui_selected_item_location m_location;
     bool m_enabled;
-    union { bool m_corrupt; unsigned char m_corrupt_byte; };
-    union { bool m_is_new; unsigned char m_is_new_byte; };
+    bool m_corrupt;
+    bool m_is_new;
     s_ui_saved_game_item_metadata m_metadata;
 };
 

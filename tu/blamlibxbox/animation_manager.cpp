@@ -296,10 +296,10 @@ bool c_animation_manager::find_next_vehicle_suspension(suspension_animation_iter
         iterator->animation = suspension->animation;
         iterator->compression_distance = suspension->compression_distance;
         iterator->extension_distance = suspension->extension_distance;
-        iterator->marker = suspension->marker;
+        iterator->marker = suspension->marker_name;
         iterator->offset = suspension->offset;
         iterator->suspension_index = suspension_index;
-        iterator->region = suspension->region;
+        iterator->region = suspension->region_name;
         iterator->destroyed_compression_distance = suspension->destroyed_compression_distance;
         iterator->destroyed_extension_distance = suspension->destroyed_extension_distance;
         iterator->destroyed_offset = suspension->destroyed_offset;

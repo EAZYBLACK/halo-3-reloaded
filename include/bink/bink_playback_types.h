@@ -183,8 +183,8 @@ struct s_bink_video_frame
     bool started[2];
     s_bink_prepare_texture_set texture_sets[2];
     s_bink_frame_buffers buffers;
-    void *texture_memory[2];
-    unsigned long texture_memory_size[2];
+    void *buffer_base_addresses[2];
+    unsigned long buffer_sizes[2];
 };
 struct s_bink_runtime
 {
@@ -243,7 +243,7 @@ typedef char bink_globals_runtime_offset[(sizeof(void *) != 4 || ((offsetof(_bin
 typedef char bink_globals_load_procs_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, pending_load_procs) == 0x4cc) )) ? 1 : -1];
 
 
-typedef char bink_runtime_texture_memory_size_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video_frame.texture_memory_size) == 0x264))) ? 1 : -1];
+typedef char bink_runtime_buffer_sizes_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video_frame.buffer_sizes) == 0x264))) ? 1 : -1];
 typedef char bink_runtime_next_frame_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, next_frame) == 0x274))) ? 1 : -1];
 
 typedef char bink_runtime_video_frame_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video_frame) == 0x30))) ? 1 : -1];

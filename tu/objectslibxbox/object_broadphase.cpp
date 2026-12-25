@@ -62,7 +62,7 @@ class phys_axis_sweep;
 struct s_object_broadphase;
 
 typedef char object_broadphase_handle_data_size[(sizeof(s_object_broadphase_handle_data) == 20) ? 1 : -1];
-typedef char object_broadphase_handle_data_cull_offset[(offsetof(s_object_broadphase_handle_data, cull_flags) == 2) ? 1 : -1];
+typedef char object_broadphase_handle_data_cull_offset[(offsetof(s_object_broadphase_handle_data, object_collision_cull_flags) == 2) ? 1 : -1];
 
 typedef char object_broadphase_sweep_nodes_offset[(offsetof(phys_axis_sweep, m_nodes) == 0x70) ? 1 : -1];
 
@@ -435,8 +435,8 @@ float c_object_broadphase_ray_cast_callback::add_broadphase_handle(const phys_br
     const s_object_broadphase_handle_data *data = &handle->m_payload;
     long object_types = (m_flags.object_flags >> 1) & 0x3fff;
     if ((object_types & (1 << data->object_type)) != 0 &&
-        (collision_compute_cull_flags(m_flags) & data->cull_flags) == 0 &&
-        fast_vector_intersects_sphere(m_point, m_vector, &data->center, data->radius) &&
+        (collision_compute_cull_flags(m_flags) & data->object_collision_cull_flags) == 0 &&
+        fast_vector_intersects_sphere(m_point, m_vector, &data->bounding_sphere_center, data->bounding_sphere_radius) &&
         ::object_test_vector_internal(handle->get_object_index(), false, m_flags, m_collision_model_flags, m_point, m_vector,
             m_first_ignore_object_index, m_second_ignore_object_index, m_ignore_index, m_collision))
     {

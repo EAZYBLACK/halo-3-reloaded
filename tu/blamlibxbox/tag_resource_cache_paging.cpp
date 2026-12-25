@@ -473,11 +473,11 @@ extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_tab
          handle = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, handle)->next_block_index)
     {
         s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, handle);
-        if ((unsigned long)block->page_index > page_index)
+        if ((unsigned long)block->first_page_index > page_index)
         {
             if (cache->move_block_proc)
-                cache->move_block_proc(cache->procs.client_data, handle, block->page_index, page_index);
-            block->page_index = page_index;
+                cache->move_block_proc(cache->procs.client_data, handle, block->first_page_index, page_index);
+            block->first_page_index = page_index;
         }
         page_index += block->page_count;
     }
@@ -530,7 +530,7 @@ static __forceinline unsigned long resource_lruv_get_used_size(s_lruv_cache *cac
     {
         s_data_array *data = (s_data_array *)cache->blocks.block_data;
         s_lruv_cache_block *block = datum_get<s_lruv_cache_block>(data, cache->last_block_index);
-        used_pages = block->page_index + block->page_count;
+        used_pages = block->first_page_index + block->page_count;
     }
     return used_pages << cache->page_size_bits;
 }
@@ -1635,7 +1635,7 @@ static __forceinline s_lruv_cache_block *tag_resource_cache_paging_lruv_block(s_
 static __forceinline void *tag_resource_cache_paging_lruv_block_address(c_tag_resource_page_table::c_tag_resource_lruv_cache *lruv, long index)
 {
     s_lruv_cache *cache = lruv->m_lruv_cache;
-    return (char *)lruv->m_buffer.m_address + (tag_resource_cache_paging_lruv_block(cache, index)->page_index << cache->page_size_bits);
+    return (char *)lruv->m_buffer.m_address + (tag_resource_cache_paging_lruv_block(cache, index)->first_page_index << cache->page_size_bits);
 }
 static __forceinline unsigned long tag_resource_cache_paging_lruv_block_size(c_tag_resource_page_table::c_tag_resource_lruv_cache *lruv, long index)
 {

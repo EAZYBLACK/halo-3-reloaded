@@ -24,9 +24,9 @@ public:
     enum e_entry_state { _entry_state_none, _entry_tracked, _entry_state_untracked_success, _entry_state_untracked_file_not_found, _entry_state_no_manifest };
     struct s_untracked_manifest_entry {
         e_entry_state state;
-        s_network_storage_cache_key key;
+        s_network_storage_cache_key cache_key;
         s_network_http_request_hash hash;
-        long expiration_time;
+        long expiration_milliseconds;
     };
     e_entry_state get_entry_state(const s_network_storage_cache_key *key);
     void add_untracked_entry(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash, long lifetime_seconds);

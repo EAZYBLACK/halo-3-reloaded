@@ -783,14 +783,14 @@ static void network_configuration_byte_swap(t_scalar &value)
 
 static void network_configuration_byte_swap(s_bandwidth_configuration_host_preference_table &configuration)
 {
-    network_configuration_byte_swap(configuration.connectivity);
+    network_configuration_byte_swap(configuration.connectivity_multiplier);
     network_configuration_byte_swap(configuration.host_bonus);
     network_configuration_byte_swap(configuration.desired_hostable_peers_multiplier);
     network_configuration_byte_swap(configuration.maximum_hostable_peers_multiplier);
     network_configuration_byte_swap(configuration.unbounded_hostable_peers_multiplier);
-    network_configuration_byte_swap(configuration.latency);
-    network_configuration_byte_swap(configuration.gamestate);
-    network_configuration_byte_swap(configuration.open_nat);
+    network_configuration_byte_swap(configuration.latency_table_multiplier);
+    network_configuration_byte_swap(configuration.gamestate_bonus);
+    network_configuration_byte_swap(configuration.open_nat_bonus);
     network_configuration_byte_swap(configuration.hard_drive_bonus);
     network_configuration_byte_swap(configuration.local_user_table_multiplier);
     network_configuration_byte_swap(configuration.host_rating_multiplier);
@@ -827,12 +827,12 @@ static void network_configuration_byte_swap(s_bandwidth_configuration &configura
 static void network_configuration_byte_swap(s_logic_matchmaking_desirability &configuration)
 {
     network_configuration_byte_swap(configuration.add_to_match_desirability_bonus);
-    network_configuration_byte_swap(configuration.desirability_per_player);
+    network_configuration_byte_swap(configuration.combined_player_count_per_player_desirability_bonus);
     network_configuration_byte_swap(configuration.fill_out_match_desirability_bonus);
     network_configuration_byte_swap(configuration.needed_party_size_desirability_bonus);
-    network_configuration_byte_swap(configuration.gather_seconds_threshold);
+    network_configuration_byte_swap(configuration.gather_time_bonus_threshold_seconds);
     network_configuration_byte_swap(configuration.gather_time_desirability_bonus);
-    network_configuration_byte_swap(configuration.search_seconds_threshold);
+    network_configuration_byte_swap(configuration.search_time_bonus_threshold_seconds);
     network_configuration_byte_swap(configuration.search_time_desirability_bonus);
     network_configuration_byte_swap(configuration.average_skill_range_for_desirability_bonus);
     network_configuration_byte_swap(configuration.average_skill_desirability_bonus_factor);
@@ -1121,8 +1121,8 @@ static void network_configuration_byte_swap(s_channel_configuration &configurati
 
 static void network_configuration_byte_swap(s_lsp_configuration &configuration)
 {
-    network_configuration_byte_swap(configuration.port);
-    network_configuration_byte_swap(configuration.port_count);
+    network_configuration_byte_swap(configuration.port_range_start);
+    network_configuration_byte_swap(configuration.port_range_count);
     network_configuration_byte_swap(configuration.server_retry_count);
     network_configuration_byte_swap(configuration.search_results_fresh_milliseconds);
     network_configuration_byte_swap(configuration.recent_activity_milliseconds);
@@ -1469,13 +1469,13 @@ extern "C" void network_configuration_update(void)
     if (changed) {
         s_network_http_buffer_url url;
         url.url_string[0] = 0;
-        url.service_type = 0;
+        url.m_service_type = 0;
         url.cachable_type = 0;
-        url.request_type = 0;
-        url.lifetime_seconds = 0x258;
+        url.m_request_type = 0;
+        url.m_untracked_cache_lifetime_seconds = 0x258;
         online_url_set_base_path((c_online_url_string *)&url);
         ((c_static_string<256> *)url.url_string)->append_print("network_configuration_%03u.bin", 135);
-        url.request_type = 0;
+        url.m_request_type = 0;
         url.cachable_type = 1;
         http_buffer_downloader_set_url(&g_network_configuration_state.download.m_downloader, &url);
     }
@@ -1566,53 +1566,53 @@ void network_configuration_initialize_private(bool unused)
     block->bandwidth.player_count_scores[1] = 2;
     block->bandwidth.player_count_scores[2] = 1;
     block->bandwidth.player_count_scores[3] = 0;
-    block->bandwidth.host_preferences[0].connectivity = 0x10000000;
+    block->bandwidth.host_preferences[0].connectivity_multiplier = 0x10000000;
     block->bandwidth.host_preferences[0].host_bonus = 1;
     block->bandwidth.host_preferences[0].desired_hostable_peers_multiplier = 0;
     block->bandwidth.host_preferences[0].maximum_hostable_peers_multiplier = 0;
     block->bandwidth.host_preferences[0].unbounded_hostable_peers_multiplier = 0;
-    block->bandwidth.host_preferences[0].latency = 0;
-    block->bandwidth.host_preferences[0].gamestate = 0;
-    block->bandwidth.host_preferences[0].open_nat = 0x100000;
+    block->bandwidth.host_preferences[0].latency_table_multiplier = 0;
+    block->bandwidth.host_preferences[0].gamestate_bonus = 0;
+    block->bandwidth.host_preferences[0].open_nat_bonus = 0x100000;
     block->bandwidth.host_preferences[0].hard_drive_bonus = 0x10000;
     block->bandwidth.host_preferences[0].local_user_table_multiplier = 0;
     block->bandwidth.host_preferences[0].host_rating_multiplier = 0;
     block->bandwidth.host_preferences[0].connectivity_rating_multiplier = 0x1000000;
     block->bandwidth.host_preferences[0].synchronous_hostable_peers_multiplier = 0;
-    block->bandwidth.host_preferences[1].connectivity = 0x10000000;
+    block->bandwidth.host_preferences[1].connectivity_multiplier = 0x10000000;
     block->bandwidth.host_preferences[1].host_bonus = 1;
     block->bandwidth.host_preferences[1].desired_hostable_peers_multiplier = 0x1000000;
     block->bandwidth.host_preferences[1].maximum_hostable_peers_multiplier = 256;
     block->bandwidth.host_preferences[1].unbounded_hostable_peers_multiplier = 16;
-    block->bandwidth.host_preferences[1].latency = 0x1000;
-    block->bandwidth.host_preferences[1].gamestate = 4;
-    block->bandwidth.host_preferences[1].open_nat = 0;
+    block->bandwidth.host_preferences[1].latency_table_multiplier = 0x1000;
+    block->bandwidth.host_preferences[1].gamestate_bonus = 4;
+    block->bandwidth.host_preferences[1].open_nat_bonus = 0;
     block->bandwidth.host_preferences[1].hard_drive_bonus = 2;
     block->bandwidth.host_preferences[1].local_user_table_multiplier = 0x10000;
     block->bandwidth.host_preferences[1].host_rating_multiplier = 0x100000;
     block->bandwidth.host_preferences[1].connectivity_rating_multiplier = 0;
     block->bandwidth.host_preferences[1].synchronous_hostable_peers_multiplier = 0;
-    block->bandwidth.host_preferences[2].connectivity = 0x10000000;
+    block->bandwidth.host_preferences[2].connectivity_multiplier = 0x10000000;
     block->bandwidth.host_preferences[2].host_bonus = 1;
     block->bandwidth.host_preferences[2].desired_hostable_peers_multiplier = 0x1000000;
     block->bandwidth.host_preferences[2].maximum_hostable_peers_multiplier = 2048;
     block->bandwidth.host_preferences[2].unbounded_hostable_peers_multiplier = 128;
-    block->bandwidth.host_preferences[2].latency = 0x8000;
-    block->bandwidth.host_preferences[2].gamestate = 4;
-    block->bandwidth.host_preferences[2].open_nat = 8;
+    block->bandwidth.host_preferences[2].latency_table_multiplier = 0x8000;
+    block->bandwidth.host_preferences[2].gamestate_bonus = 4;
+    block->bandwidth.host_preferences[2].open_nat_bonus = 8;
     block->bandwidth.host_preferences[2].hard_drive_bonus = 2;
     block->bandwidth.host_preferences[2].local_user_table_multiplier = 0x80000;
     block->bandwidth.host_preferences[2].host_rating_multiplier = 0x200000;
     block->bandwidth.host_preferences[2].connectivity_rating_multiplier = 16;
     block->bandwidth.host_preferences[2].synchronous_hostable_peers_multiplier = 0;
-    block->bandwidth.host_preferences[3].connectivity = 0x10000000;
+    block->bandwidth.host_preferences[3].connectivity_multiplier = 0x10000000;
     block->bandwidth.host_preferences[3].host_bonus = 1;
     block->bandwidth.host_preferences[3].desired_hostable_peers_multiplier = 0;
     block->bandwidth.host_preferences[3].maximum_hostable_peers_multiplier = 0;
     block->bandwidth.host_preferences[3].unbounded_hostable_peers_multiplier = 16;
-    block->bandwidth.host_preferences[3].latency = 0x1000;
-    block->bandwidth.host_preferences[3].gamestate = 4;
-    block->bandwidth.host_preferences[3].open_nat = 0;
+    block->bandwidth.host_preferences[3].latency_table_multiplier = 0x1000;
+    block->bandwidth.host_preferences[3].gamestate_bonus = 4;
+    block->bandwidth.host_preferences[3].open_nat_bonus = 0;
     block->bandwidth.host_preferences[3].hard_drive_bonus = 2;
     block->bandwidth.host_preferences[3].local_user_table_multiplier = 0x10000;
     block->bandwidth.host_preferences[3].host_rating_multiplier = 0x100000;
@@ -1704,12 +1704,12 @@ void network_configuration_initialize_private(bool unused)
     block->maximum_qos_target_count = 1;
     block->session_qos_target_limit = 5;
     block->matchmaking_desirability.add_to_match_desirability_bonus = 10;
-    block->matchmaking_desirability.desirability_per_player = 15;
+    block->matchmaking_desirability.combined_player_count_per_player_desirability_bonus = 15;
     block->matchmaking_desirability.fill_out_match_desirability_bonus = 75;
     block->matchmaking_desirability.needed_party_size_desirability_bonus = 50;
-    block->matchmaking_desirability.gather_seconds_threshold = 30;
+    block->matchmaking_desirability.gather_time_bonus_threshold_seconds = 30;
     block->matchmaking_desirability.gather_time_desirability_bonus = 25;
-    block->matchmaking_desirability.search_seconds_threshold = 30;
+    block->matchmaking_desirability.search_time_bonus_threshold_seconds = 30;
     block->matchmaking_desirability.search_time_desirability_bonus = 25;
     block->matchmaking_desirability.average_skill_range_for_desirability_bonus = 2;
     block->matchmaking_desirability.average_skill_desirability_bonus_factor = 50;
@@ -1967,8 +1967,8 @@ void network_configuration_initialize_private(bool unused)
     block->alpha_locked_down = 1;
     block->crash_reporting_enabled = 0;
     block->crash_minidump_mode = 2;
-    block->online_lsp.port = 1001;
-    block->online_lsp.port_count = 2;
+    block->online_lsp.port_range_start = 1001;
+    block->online_lsp.port_range_count = 2;
     block->online_lsp.server_retry_count = 3;
     block->online_lsp.search_results_fresh_milliseconds = 300000;
     block->online_lsp.recent_activity_milliseconds = 60000;

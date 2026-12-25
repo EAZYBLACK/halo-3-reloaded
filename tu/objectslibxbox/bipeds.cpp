@@ -496,7 +496,7 @@ bool biped_verify_surface_reference(short structure_bsp_index, long surface_inde
         {
             s_structure_bsp_resource *resource = &structure_bsp->resource;
             s_structure_bsp_resources *resources = resource->use_tag_resource ?
-                resource->collision_resource_interface.get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
+                resource->tag_resources.get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
             collision_bsp *collision_bsp = &resources->collision_bsp[0];
             valid = surface_index >= 0 && surface_index < collision_bsp->surfaces.count;
         }

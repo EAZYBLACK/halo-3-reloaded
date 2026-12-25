@@ -367,9 +367,9 @@ void main_menu_build_game_options(game_options *options)
                 if (insertion_point >= 0 && insertion_point < 4) {
                     options->campaign_insertion_point = (short)insertion_point;
                     s_level_insertion_datum insertion;
-                    if (levels_try_and_get_campaign_insertion(options->map_id, &insertion) && insertion_point < insertion.insertion_count &&
-                        insertion.zone_sets[insertion_point] != 0xff)
-                        options->initial_zone_set_index = insertion.zone_sets[insertion_point];
+                    if (levels_try_and_get_campaign_insertion(options->map_id, &insertion) && insertion_point < insertion.insertion_point_count &&
+                        insertion.insertion_point_initial_zone_set[insertion_point] != 0xff)
+                        options->initial_zone_set_index = insertion.insertion_point_initial_zone_set[insertion_point];
                 }
             }
             csnzprintf(options->scenario_path, sizeof(options->scenario_path), "%s%s", "d:\\maps\\", probe_map);
@@ -570,21 +570,21 @@ extern "C" void scenario_switch_to_null_zone_set(void)
     if (manager->m_active_game_mode == 3) {
         manager->m_last_ui_prefetch_state = manager->m_zone_names.m_first;
     } else {
-        manager->m_last_game_prefetch_state.m_value = -1;
+        manager->m_last_game_prefetch_state.insertion_point_index = -1;
         long index = xenon_game_state_globals.active_file_index;
         bool valid = true;
         if (index < 0 || index >= 15)
             valid = false;
         if (valid)
-            memcpy(manager->m_last_game_prefetch_state.m_name.get_buffer(), xenon_game_state_globals.files[index].header.source_path,
-                sizeof(manager->m_last_game_prefetch_state.m_name));
+            memcpy(manager->m_last_game_prefetch_state.map_name.get_buffer(), xenon_game_state_globals.files[index].header.source_path,
+                sizeof(manager->m_last_game_prefetch_state.map_name));
     }
     game_globals_storage *game = tls_game_globals();
     s_scenario_zone_change state;
-    state.previous[0] = game->active_designer_zone_mask;
-    state.previous[1] = game->active_cinematic_zone_mask;
-    state.current[0] = 0;
-    state.current[1] = 0;
+    state.original_designer_zone_mask = game->active_designer_zone_mask;
+    state.original_cinematic_zone_mask = game->active_cinematic_zone_mask;
+    state.new_designer_zone_mask = 0;
+    state.new_cinematic_zone_mask = 0;
     scenario_modify_zone_activation_internal(-1, game->active_structure_bsp_mask, 0, 0, &state, 0, true);
     cache_file_tag_resource_reset_active_state();
 }
@@ -711,10 +711,10 @@ bool main_game_start(const game_options *options)
     bool success = false;
     game_initialize_for_new_map(options);
     s_scenario_zone_change state;
-    state.previous[0] = 0;
-    state.previous[1] = 0;
-    state.current[0] = 0;
-    state.current[1] = 0;
+    state.original_designer_zone_mask = 0;
+    state.original_cinematic_zone_mask = 0;
+    state.new_designer_zone_mask = 0;
+    state.new_cinematic_zone_mask = 0;
     scenario_modify_zone_activation_internal(zone_set_index, 0, 0, 0, &state, 0, true);
     game_create_objects(_game_create_from_main);
     game_create_players();
@@ -844,13 +844,13 @@ void main_game_reset_map(bool reset_random_seed)
     unsigned long active_designer_zone_mask = game_globals->active_designer_zone_mask;
     unsigned long active_cinematic_zone_mask = game_globals->active_cinematic_zone_mask;
     s_scenario_zone_change state;
-    state.previous[0] = active_designer_zone_mask;
-    state.previous[1] = active_cinematic_zone_mask;
+    state.original_designer_zone_mask = active_designer_zone_mask;
+    state.original_cinematic_zone_mask = active_cinematic_zone_mask;
     if (zone_set_index != -1)
-        state.current[0] = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].designer_zone_required_mask;
+        state.new_designer_zone_mask = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].designer_zone_required_mask;
     else
-        state.current[0] = 0;
-    state.current[1] = 0;
+        state.new_designer_zone_mask = 0;
+    state.new_cinematic_zone_mask = 0;
     scenario_modify_zone_activation_internal(zone_set_index, old_structure_bsp_mask, zone_set_bsp_mask, 0, &state, 0, true);
     long lock = tag_resources_lock_game();
     game_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);

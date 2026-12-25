@@ -110,7 +110,7 @@ bool user_interface_matchmaking_get_category_name(long category_identifier, unsi
       if (membership->matchmaking_hopper_list.get_allowed()) {
         const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
         for (long i = 0; i < list->category_count; i++) {
-          if (list->hopper_categories[i].identifier == category_identifier) {
+          if (list->hopper_categories[i].category_identifier == category_identifier) {
             ::utf8_string_to_wchar_string((utf8 const *)list->hopper_categories[i].name, (wchar_t *)(category_name), 32, (long *)(0));
             result = true;
             break;
@@ -147,8 +147,8 @@ bool user_interface_matchmaking_get_category_description(long category_identifie
       if (membership->matchmaking_hopper_list.get_allowed()) {
         const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
         for (long i = 0; i < list->category_count; i++) {
-          if (list->hopper_categories[i].identifier == category_identifier) {
-            const utf8 *text = multiplayer_game_hopper_get_description(list->hopper_categories[i].identifier);
+          if (list->hopper_categories[i].category_identifier == category_identifier) {
+            const utf8 *text = multiplayer_game_hopper_get_description(list->hopper_categories[i].category_identifier);
             if (text)
               ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)text, (wchar_t *)(description), 256, (long *)(0));
             else
@@ -181,7 +181,7 @@ int user_interface_matchmaking_get_category_value(long category)
                 const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
                 long count = list->category_count;
                 for (long i = 0; i < count; i++) {
-                    if (list->hopper_categories[i].identifier == category) {
+                    if (list->hopper_categories[i].category_identifier == category) {
                         result = list->hopper_categories[i].category_image_index;
                         break;
                     }
@@ -206,7 +206,7 @@ long user_interface_matchmaking_get_hopper_ids(e_hopper_category_id category, un
             for (long i = 0; i < hopper_count; i++) {
                 // Hopper categories are compared as signed short identifiers.
                 if ((short)list->hoppers[i].category_identifier == category)
-                    ids[count++] = list->hoppers[i].identifier;
+                    ids[count++] = list->hoppers[i].hopper_identifier;
             }
         }
     }
@@ -248,17 +248,17 @@ bool user_interface_matchmaking_get_hopper_information(unsigned short id, s_hopp
       const s_network_session_matchmaking_hopper_list *value = membership->matchmaking_hopper_list.get();
       for (long i = 0; i < value->hopper_count; i++) {
         const s_network_session_matchmaking_hopper_for_list *entry = &value->hoppers[i];
-        if (entry->identifier == id) {
+        if (entry->hopper_identifier == id) {
           utf8_string_to_wchar_string((const utf8 *)value->hoppers[i].name, (wchar_t *)out, 32, 0);
           result = true;
-          out->hopper_identifier = entry->identifier;
+          out->hopper_identifier = entry->hopper_identifier;
           // The hopper information value holds the sign-extended category identifier.
           out->category_identifier = (short)entry->category_identifier;
           out->presence_hopper_identifier = entry->presence_hopper_identifier;
-          out->image_index = entry->image_index;
-          out->visible = entry->is_visible;
-          out->is_playable = entry->is_playable;
-          out->ranked = entry->is_ranked;
+          out->image_index = entry->hopper_image_index;
+          out->visible = entry->is_hopper_visible;
+          out->is_playable = entry->is_hopper_playable;
+          out->ranked = entry->is_hopper_ranked;
           out->has_xp_penalty = entry->has_xp_penalty;
           break;
         }
@@ -345,18 +345,18 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
   if (network_life_cycle_is_squad_host()) {
     s_network_http_buffer_url url;
     url.url_string[0] = 0;
-    url.service_type = 0;
+    url.m_service_type = 0;
     url.cachable_type = 0;
 #if !defined(_XBOX) || defined(__clang__)
-    url.lifetime_seconds = 30;
+    url.m_untracked_cache_lifetime_seconds = 30;
 #else
     url.lifetime_seconds = 600;
 #endif
-    url.request_type = 0;
+    url.m_request_type = 0;
     online_url_set_base_path((c_online_url_string *)&url);
     ((c_static_string<256> *)url.url_string)->append_print("dynamic_hopper_statistics.bin");
     url.cachable_type = 2;
-    url.request_type = 1;
+    url.m_request_type = 1;
     http_buffer_downloader_set_url(downloader->buffer_downloader(), &url);
     long downloaded_size = 0;
     const char *downloaded_data = 0;

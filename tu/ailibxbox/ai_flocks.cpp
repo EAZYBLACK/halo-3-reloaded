@@ -1230,7 +1230,7 @@ void boid_update(long flock_index, long boid_index)
     object_set_scale(boid_index, state->scale * scale, 0.0f, false);
   }
   float steering = definition->ave_throttle;
-  float neighbor_radius = definition->neighbor_radius;
+  float neighbor_radius = definition->neighborhood_radius;
   float half_radius = neighbor_radius * 0.5f;
   short neighbor_count = 0;
   real_vector3d velocity;
@@ -1442,11 +1442,11 @@ void boid_update(long flock_index, long boid_index)
             ai_flocks_vector_from_line3d(&velocity, &to_center, cohesion, &velocity);
             total_weight += cohesion;
           }
-          if (centroid_distance > definition->neighbor_radius) {
+          if (centroid_distance > definition->neighborhood_radius) {
             steering = definition->max_throttle;
           } else if (centroid_distance > half_radius) {
             steering = (definition->max_throttle - steering) * (centroid_distance - half_radius) /
-                    (definition->neighbor_radius - half_radius) + steering;
+                    (definition->neighborhood_radius - half_radius) + steering;
           }
         }
       }
@@ -1517,7 +1517,7 @@ void boid_update(long flock_index, long boid_index)
       if (state->want_to_move_ticks == 0)
         state->perched = 0;
     } else if (state->perched != 0 && closest_distance < ai_flocks_boid_infinite_distance) {
-      float radius = definition->neighbor_radius;
+      float radius = definition->neighborhood_radius;
       state->want_to_move_ticks++;
       if (radius < ai_flocks_boid_radius_epsilon)
         radius = 10.0f;

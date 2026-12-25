@@ -111,7 +111,7 @@ static __forceinline void ai_atoms_path_result_reset(long actor_index, bool rese
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor->path.valid = 0;
     actor->path.ignorable_object_index = -1;
-    actor->path.ignorable_object_flags_value = 0;
+    actor->path.ignorable_object_flags.clear();
     if (reset_time)
     {
         actor->path_error_stage = 0;
@@ -418,7 +418,7 @@ short action_atom_update(long actor_index, long unit_index, cs_command *command,
 {
     short result = 0;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->action.ai_action != 0 && actor->action.ai_action == 5)
+    if (actor->action.m_ai_action != 0 && actor->action.m_ai_action == 5)
         result = 2;
     else if (actor->unit_index != -1 && motor_animation_busy(actor->unit_index))
         result = 2;
@@ -445,7 +445,7 @@ bool vocalize_atom_start(long actor_index, long unit_index, cs_command *command,
 
 static __forceinline void ai_atoms_action_construct(c_ai_action *action)
 {
-    memset(&action->alignment, 0, sizeof(action->alignment));
+    memset(&action->m_alignment, 0, sizeof(action->m_alignment));
     memset(action, 0, sizeof(*action));
 }
 static __forceinline void ai_atoms_orders_construct(c_destination_orders *orders)

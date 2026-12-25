@@ -663,8 +663,8 @@ void sound_stop(long sound_index, e_sound_event_stop_reason stop_reason)
     sound_datum *sound = sound_manager_sound_get(sound_index);
     if (sound_manager_can_delete_sounds())
     {
-        if (sound->tracker && sound->tracker->stop_proc)
-            sound->tracker->stop_proc(sound->source_identifier, sound_index, stop_reason);
+        if (sound->tracker && sound->tracker->on_stop_proc)
+            sound->tracker->on_stop_proc(sound->source_identifier, sound_index, stop_reason);
         sound_manager_sound_delete(sound_index);
     }
     else
@@ -2213,7 +2213,7 @@ static __forceinline real_decibel sound_manager_sound_source_get_outer_cone_gain
 {
     if (sound_manager_source_test(source, 6))
         return source->outer_cone_gain;
-    return sound_manager_sound_playback_parameters(sound_index)->outer_cone_gain;
+    return sound_manager_sound_playback_parameters(sound_index)->outer_cone_gain_db;
 }
 
 // @address 0x1b78f0 ?sound_source_calculate_location_rolloff_factor@@YAMPBUs_sound_source@@JPBTreal_point3d@@PBTreal_vector3d@@PAM@Z
@@ -2486,7 +2486,7 @@ static __forceinline real_decibel sound_definition_random_gain_db(const s_cache_
 {
     const s_sound_definition_playback_parameters *playback = sound_manager_definition_get_impulse_playback(definition);
     float fraction = sound_manager_real_random(get_local_random_seed_address());
-    return playback->gain_base + sound_manager_real_decibel_interpolate_linear(k_sound_manager_zero_gain_db, playback->gain_attenuation_range_db,
+    return playback->gain_base_db + sound_manager_real_decibel_interpolate_linear(k_sound_manager_zero_gain_db, playback->gain_attenuation_range_db,
         fraction);
 }
 static __forceinline float sound_definition_random_pitch(const s_cache_file_sound_definition *definition)
@@ -4160,7 +4160,7 @@ bool sound_definition_can_start_new_impulse_sound(long definition_index, const s
                         const float &gain = gain_quantity.value;
                         real_decibel attenuated_gain = { gain + attenuation_db };
                         real_decibel gain_db = attenuated_gain
-                            + sound_manager_impulse_gate_gestalt_get()->playback_parameters[definition->playback_index].gain_base;
+                            + sound_manager_impulse_gate_gestalt_get()->playback_parameters[definition->playback_index].gain_base_db;
                         if (sound_manager_source_test(source, 11) || sound_manager_source_test(source, 8) ||
                             sound_manager_impulse_gain_audible(gain_db))
                         {

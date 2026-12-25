@@ -1225,7 +1225,7 @@ static __forceinline unsigned long decals_block_offset(const c_decal::c_mesh_all
 {
     const s_lruv_cache *cache = allocator->get_cache();
     const s_lruv_cache_block *block = &((s_lruv_cache_block *)((s_data_array *)cache->blocks.block_data)->data)[datum_index_to_absolute_index(block_index)];
-    return block->page_index << cache->page_size_bits;
+    return block->first_page_index << cache->page_size_bits;
 }
 // @address 0x241108 ?get_vertex_start@c_decal@@ABAJXZ
 long c_decal::get_vertex_start() const

@@ -126,7 +126,7 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
         {
             float far_distance = 5.0f;
             float near_distance = 3.0f;
-            float distance = ai_distance3d(&actor->path.destination_point, &actor->position.body);
+            float distance = ai_distance3d(&actor->path.endpoint, &actor->position.body);
 
             if (morph->throttle_control_distance_outer > 0.0f)
                 far_distance = morph->throttle_control_distance_outer;

@@ -445,7 +445,7 @@ void c_chud_messaging_manager::post_medal(long list_index, long medal_value)
         long medal_index = chud_messaging_manager_get_new_medal_index(this);
         s_chud_medal_message *medal = &m_medals[medal_index];
         medal->valid = true;
-        medal->medal_value = medal_value;
+        medal->medal_index = medal_value;
         medal->updated = false;
         medal->post_time = game_time_globals->time;
         medal->desired_slot_index = 0.0f;
@@ -566,7 +566,7 @@ extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_v
             s_chud_medal_message *medal = &manager->m_medals[chud_messaging_manager_get_new_medal_index(manager)];
             medal->valid = true;
             medal->updated = false;
-            medal->medal_value = medal_value;
+            medal->medal_index = medal_value;
             medal->post_time = game_time_globals->time;
             medal->desired_slot_index = 0.0f;
             medal->current_slot_index = 0.0f;
@@ -628,7 +628,7 @@ void chud_post_action_response(long user_index)
     long player_index = -1;
     if (user_index != -1)
         player_index = player_mapping_globals->output_user_player_mapping[user_index];
-    s_player_interaction *interaction = &player_control_globals->output_state[user_index].action.action_context.interaction;
+    s_player_interaction *interaction = &player_control_globals->output_state[user_index].output.action_context.interaction;
     player_datum *player = &((player_datum *)player_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index)];
     bool secondary_posted = false;
     short state_message = players_globals->respawn_failure_reason;

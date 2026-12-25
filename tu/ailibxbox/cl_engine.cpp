@@ -181,7 +181,7 @@ static __forceinline void cl_engine_actor_path_clear(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     actor->path.valid = 0;
     actor->path.ignorable_object_index = -1;
-    actor->path.ignorable_object_flags_value = 0;
+    actor->path.ignorable_object_flags.clear();
     actor->path_error_stage = 0;
     actor->path_error_num_thresholds = 0;
     actor->path_status = 0;

@@ -81,7 +81,7 @@ static inline void actor_moving_objects_action_request_clear(action_request *req
 static __forceinline void actor_moving_objects_clear_obstacle(actor_datum *actor)
 {
     actor->path.ignorable_object_index = -1;
-    actor->path.ignorable_object_flags_value = 0;
+    actor->path.ignorable_object_flags.clear();
 }
 
 

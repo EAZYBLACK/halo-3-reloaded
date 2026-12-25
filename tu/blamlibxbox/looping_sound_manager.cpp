@@ -94,7 +94,7 @@ struct looping_sound_component_flags
 };
 struct s_looping_sound_component_track_data
 {
-    long controller;
+    long playback_controller_index;
     union
     {
         signed char track;
@@ -103,8 +103,8 @@ struct s_looping_sound_component_track_data
     looping_sound_component_flags component_flags;
     signed char controller_synch_id;
     char interpolate_on_playing_sound_count;
-    unsigned long random_seed, permutation_flags;
-    long next, prev;
+    unsigned long random_seed, range_permutation_flags;
+    long next_track_sound_index, prev_track_sound_index;
 };
 
 
@@ -186,7 +186,7 @@ public:
         m_sound_index = sound_index;
         m_track_data = (s_looping_sound_component_track_data *)looping_sound_get_sound(m_sound_index)->track_data;
     }
-    long get_next_index() const { return m_track_data->next; }
+    long get_next_index() const { return m_track_data->next_track_sound_index; }
 private:
     long m_sound_index;
     s_looping_sound_component_track_data *m_track_data;
@@ -519,15 +519,15 @@ void looping_sound_stop(long loop_index, long sound_index, e_sound_event_stop_re
     s_looping_sound_component_track_data *track = (s_looping_sound_component_track_data *)playing->track_data;
     long track_index = track->track;
     long next_sound = -1;
-    if (track->next != sound_index)
+    if (track->next_track_sound_index != sound_index)
     {
-        sound_datum *previous = looping_sound_stop_sound_get(track->prev);
+        sound_datum *previous = looping_sound_stop_sound_get(track->prev_track_sound_index);
         s_looping_sound_component_track_data *prev = (s_looping_sound_component_track_data *)previous->track_data;
-        sound_datum *next = looping_sound_stop_sound_get(track->next);
+        sound_datum *next = looping_sound_stop_sound_get(track->next_track_sound_index);
         s_looping_sound_component_track_data *next_track = (s_looping_sound_component_track_data *)next->track_data;
-        prev->next = track->next;
-        next_track->prev = track->prev;
-        next_sound = track->next;
+        prev->next_track_sound_index = track->next_track_sound_index;
+        next_track->prev_track_sound_index = track->prev_track_sound_index;
+        next_sound = track->next_track_sound_index;
     }
     if (looping)
     {
@@ -535,9 +535,9 @@ void looping_sound_stop(long loop_index, long sound_index, e_sound_event_stop_re
         if (looping->tracks[track_index].primary_sound_index == sound_index)
             looping->tracks[track_index].primary_sound_index = next_sound;
     }
-    if (track->controller != -1)
+    if (track->playback_controller_index != -1)
     {
-        c_sound_playback_controller *controller = (c_sound_playback_controller *)datum_try_and_get(g_sound_playback_controller_data, track->controller);
+        c_sound_playback_controller *controller = (c_sound_playback_controller *)datum_try_and_get(g_sound_playback_controller_data, track->playback_controller_index);
         if (controller && track->controller_synch_id == -1)
             looping_sound_controller_synchronized_sound_ready(controller);
     }
@@ -624,7 +624,7 @@ long looping_sound_find_sound(long owner_index, long key, long type, short slot)
         if (count > 0 && current != -1)
         {
             s_looping_sound_component_track_data *current_track = (s_looping_sound_component_track_data *)looping_sound_get_sound(current)->track_data;
-            current = current_track->next;
+            current = current_track->next_track_sound_index;
             if (current == first)
                 current = -1;
         }
@@ -1269,11 +1269,11 @@ static __forceinline void looping_sound_new_link(long loop_index, short track_in
     if (track->primary_sound_index != -1)
     {
         s_looping_sound_component_track_data *previous = (s_looping_sound_component_track_data *)looping_sound_new_sound_get(track->primary_sound_index)->track_data;
-        context->next = previous->next;
-        context->prev = track->primary_sound_index;
-        previous->next = sound_index;
-        s_looping_sound_component_track_data *next_context = (s_looping_sound_component_track_data *)looping_sound_new_sound_get(context->next)->track_data;
-        next_context->prev = sound_index;
+        context->next_track_sound_index = previous->next_track_sound_index;
+        context->prev_track_sound_index = track->primary_sound_index;
+        previous->next_track_sound_index = sound_index;
+        s_looping_sound_component_track_data *next_context = (s_looping_sound_component_track_data *)looping_sound_new_sound_get(context->next_track_sound_index)->track_data;
+        next_context->prev_track_sound_index = sound_index;
     }
 }
 
@@ -1325,9 +1325,9 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                 context->track = (signed char)track_index;
                 context->component_flags.clear();
                 context->random_seed = track->deterministic_random_seed;
-                context->permutation_flags = track->deterministic_range_permutation_flags;
-                context->next = result;
-                context->prev = result;
+                context->range_permutation_flags = track->deterministic_range_permutation_flags;
+                context->next_track_sound_index = result;
+                context->prev_track_sound_index = result;
                 if (sound->type == 2 && (cache->flags & 2048))
                     context->component_flags.set(0, true);
                 if (((1 << (signed char)sound->type) & 30) && (definition->flags & 32))
@@ -1335,11 +1335,11 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                     c_sound_playback_controller *controller = looping_sound_get_playback_controller(loop->playback_controller_index);
                     if (controller->controler_identifier != -1)
                         controller->synchronized_sound_count++;
-                    context->controller = loop->playback_controller_index;
+                    context->playback_controller_index = loop->playback_controller_index;
                     context->controller_synch_id = -1;
                 }
                 else
-                    context->controller = -1;
+                    context->playback_controller_index = -1;
                 long selected_range = pitch_range_index;
                 if (selected_range == -1)
                 {
@@ -2370,14 +2370,14 @@ void update_channel_for_looping_sound(short channel_index, real_decibel decibel,
                                     unsigned long permutation_flags = main_sound
                                         ? looping_sound_track_get_range_permutation_flags(
                                               definition, loop_definition, loop, context->track_index, sound->pitch_range_index, false)
-                                        : context->permutation_flags;
+                                        : context->range_permutation_flags;
                                     permutation_index = sound_definition_next_permutation_deterministic(
                                         definition, sound->pitch_range_index, sound->permutation_index, &permutation_flags, seed, 0, false);
                                     if (main_sound)
                                         looping_sound_track_set_range_permutation_flags(definition, loop_definition, loop,
                                             context->track_index, sound->pitch_range_index, permutation_index, permutation_flags);
                                     else
-                                        context->permutation_flags = permutation_flags;
+                                        context->range_permutation_flags = permutation_flags;
                                     chunk_index = 0;
                                 }
                                 else
@@ -2431,7 +2431,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel decibel,
         if (main_sound)
         {
             context->random_seed = track->deterministic_random_seed;
-            context->permutation_flags = track->deterministic_range_permutation_flags;
+            context->range_permutation_flags = track->deterministic_range_permutation_flags;
         }
     }
 }

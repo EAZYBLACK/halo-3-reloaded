@@ -401,10 +401,10 @@ static __forceinline void units_player_handle_weapon_put_away(long player_index,
 {
     long control_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
     if (control_index != NONE) {
-        s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->input_state[control_index];
-        if (control->switch_weapon_held)
-            control->switch_weapon_consumed = true;
-        control->action.weapons.set_identifier = NONE;
+        s_player_control_input_state *control = &((s_player_control_globals *)player_control_globals)->input_state[control_index];
+        if (control->rotate_weapons_in_progress)
+            control->rotate_weapons_suppress = true;
+        control->state.desired_weapon_set.set_identifier = NONE;
     }
 }
 
@@ -1027,18 +1027,18 @@ float unit_get_weapon_dual_error_theta(long unit_index, long weapon_index)
         unit_datum *unit = unit_get(unit_index);
         if (unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index) == weapon_index)
         {
-            if (unit->unit.dual_error_ticks[1] > 0)
+            if (unit->unit.secondary_fire_timer > 0)
             {
-                float seconds = game_ticks_to_seconds((float)unit->unit.dual_error_ticks[1]);
+                float seconds = game_ticks_to_seconds((float)unit->unit.secondary_fire_timer);
                 theta = seconds / 0.3f;
                 theta = PIN(theta, 0.0f, 1.0f);
             }
             else
                 theta = 0.0f;
         }
-        else if (unit->unit.dual_error_ticks[0] > 0)
+        else if (unit->unit.primary_fire_timer > 0)
         {
-            float seconds = game_ticks_to_seconds((float)unit->unit.dual_error_ticks[0]);
+            float seconds = game_ticks_to_seconds((float)unit->unit.primary_fire_timer);
             theta = seconds / 0.3f;
             theta = PIN(theta, 0.0f, 1.0f);
         }
@@ -1897,7 +1897,7 @@ void unit_record_damage(long unit_index, float damage, short damage_type, bool k
         if ((player_index != NONE && record->damage_owner_player_index == player_index) ||
             (object_index != NONE && record->damage_owner_object_index == object_index)) {
             float damage_amount = damage;
-            record->damage = damage_amount + record->damage;
+            record->damage_inflicted = damage_amount + record->damage_inflicted;
             record->game_time_stamp = time;
             unit->unit.attacker_damage_reporting_infos[i] = flags;
             found = true;
@@ -1914,7 +1914,7 @@ void unit_record_damage(long unit_index, float damage, short damage_type, bool k
         if (record_index == NONE) {
             short maximum_damage_index = 0;
             for (long i = 1; i < 4; i++) {
-                if (unit->unit.attackers[i].damage > unit->unit.attackers[maximum_damage_index].damage)
+                if (unit->unit.attackers[i].damage_inflicted > unit->unit.attackers[maximum_damage_index].damage_inflicted)
                     maximum_damage_index = (short)i;
             }
             record_index = NONE;
@@ -1926,7 +1926,7 @@ void unit_record_damage(long unit_index, float damage, short damage_type, bool k
         }
         unit->unit.attackers[record_index].damage_owner_object_index = object_index;
         unit->unit.attackers[record_index].damage_owner_player_index = player_index;
-        unit->unit.attackers[record_index].damage = damage;
+        unit->unit.attackers[record_index].damage_inflicted = damage;
         unit->unit.attackers[record_index].game_time_stamp = time;
         unit->unit.attacker_damage_reporting_infos[record_index] = flags;
     }
@@ -3466,7 +3466,7 @@ void unit_dialogue_set_variant(long object_index, unsigned char alternate)
         return;
     u_unit_dialogue_state *target = units_get_dialogue_state(unit_get(object_index));
     s_dialogue_definition *val_def = (s_dialogue_definition *)tag_get(0, tag);
-    long value = val_def->mission_dialogue_designator;
+    long value = val_def->designator;
     target->live.tag = tag;
     target->live.value = value;
     entry->live.other = definition->default_dialogue_sound_effect_id;
@@ -3798,10 +3798,10 @@ void unit_unzoom(long unit_index, bool unknown)
                 user_index = player_mapping_get_next_output_user(player_index, user_index);
             if (user_index == NONE)
                 break;
-            s_player_control_user_state *state = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
+            s_player_control_input_state *state = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
             any_user = true;
-            state->action.zoom = NONE;
-            state->zoom_held = false;
+            state->state.desired_zoom_level = NONE;
+            state->tracking_temporary_zoom = false;
         }
     }
     if (was_zoomed && any_user) {
@@ -4608,7 +4608,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
     for (unsigned long i = 0; i < 4; ++i)
     {
         unit->unit.attackers[i].game_time_stamp = NONE;
-        unit->unit.attackers[i].damage = 0.0f;
+        unit->unit.attackers[i].damage_inflicted = 0.0f;
         unit->unit.attackers[i].damage_owner_object_index = NONE;
         unit->unit.attackers[i].damage_owner_player_index = NONE;
         unit->unit.attacker_damage_reporting_infos[i] = 0;
@@ -5291,7 +5291,7 @@ void unit_add_starting_profile_equipment(long p0, short p1, bool p2, bool p3)
             }
             for (long i = 0; i < 2; i++)
             {
-                starting_weapon_info *weapon = &profile->weapons[i];
+                starting_weapon_info *weapon = &profile->starting_weapons[i];
                 if (weapon->weapon.index != NONE)
                 {
                     object_placement_data placement;
@@ -5320,7 +5320,7 @@ void unit_add_starting_profile_equipment(long p0, short p1, bool p2, bool p3)
             unit->object.body_vitality = unit->object.body_vitality - profile->starting_health_damage;
             for (long i = 0; i < 4; i++)
             {
-                signed char count = (signed char)(profile->grenade_counts[i] + unit->unit.grenade_counts[i]);
+                signed char count = (signed char)(profile->starting_grenade_counts[i] + unit->unit.grenade_counts[i]);
                 unit->unit.grenade_counts[i] = (unsigned char)count;
                 if (unit->unit.current_grenade_index == NONE && count > 0)
                 {
@@ -5925,14 +5925,14 @@ bool unit_update_weapons(long unit_index)
             }
             changed = true;
         }
-        if (unit->unit.dual_error_ticks[0])
+        if (unit->unit.primary_fire_timer)
         {
-            unit->unit.dual_error_ticks[0]--;
+            unit->unit.primary_fire_timer--;
             changed = true;
         }
-        if (unit->unit.dual_error_ticks[1])
+        if (unit->unit.secondary_fire_timer)
         {
-            unit->unit.dual_error_ticks[1]--;
+            unit->unit.secondary_fire_timer--;
             changed = true;
         }
         if (FLAG_TEST(unit->unit.unit_flags, 1))

@@ -574,7 +574,7 @@ unsigned long c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resour
         const s_cache_file_resource_gestalt *gestalt = (const s_cache_file_resource_gestalt *)m_tags_header->instances[(short)m_cache_file_resource_gestalt_index].definition;
         const s_cache_file_tag_resource_data *entry =
             &((const s_cache_file_tag_resource_data *)gestalt->resources.address)[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)];
-        return m_file_location_table->file_location_table->handles[entry->location_index].pageable_location_offset;
+        return m_file_location_table->m_file_location_table->handles[entry->location_index].pageable_location_offset;
     }
     return 0;
 }
@@ -595,7 +595,7 @@ unsigned long c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resour
         const s_cache_file_resource_gestalt *gestalt = (const s_cache_file_resource_gestalt *)m_tags_header->instances[(short)m_cache_file_resource_gestalt_index].definition;
         const s_cache_file_tag_resource_data *entry =
             &((const s_cache_file_tag_resource_data *)gestalt->resources.address)[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)];
-        return m_file_location_table->file_location_table->handles[entry->location_index].optional_location_offset;
+        return m_file_location_table->m_file_location_table->handles[entry->location_index].optional_location_offset;
     }
     return 0;
 }
@@ -1801,7 +1801,7 @@ static __forceinline s_structure_bsp_resources *cache_file_tag_resource_bsp_get_
 __forceinline const s_structure_bsp_resources *s_structure_bsp_resource::get_resources() const
 {
     if (use_tag_resource)
-        return cache_file_tag_resource_bsp_get_resources(&collision_resource_interface);
+        return cache_file_tag_resource_bsp_get_resources(&tag_resources);
     return (const s_structure_bsp_resources *)raw_resources.address;
 }
 static __forceinline bool scenario_tag_resource_structure_bsp_is_active(long structure_bsp_index)
@@ -2058,7 +2058,7 @@ static __forceinline s_cache_file_runtime_handle_stack &cache_file_tag_resource_
 static __forceinline s_data_array *&cache_file_tag_resource_definitions(c_cache_file_tag_resource_runtime_manager_storage *manager)
 { return manager->m_shared_file_handles; }
 static __forceinline long &cache_file_tag_resource_active_handle(c_cache_file_tag_resource_runtime_manager_storage *manager)
-{ return manager->m_zone_state.m_prefetching_shared_file_index; }
+{ return manager->m_zone_state.prefetching_shared_file_index; }
 static __forceinline bool &cache_file_tag_resource_pending_map(c_cache_file_tag_resource_runtime_manager_storage *manager)
 { return manager->m_active_zone_changed; }
 static __forceinline c_tag_resource_cache_new &cache_file_tag_resource_cache(c_cache_file_tag_resource_runtime_manager_storage *manager)
@@ -2083,12 +2083,12 @@ extern "C" void cache_file_tag_resource_compute_required_flags(c_cache_file_tag_
     cache_file_tag_resource_bit_vector_target_initialize(&target, block->resources.count, buffer,
         g_cache_file_globals.tags_header->instance_count, buffer2, runtime->m_cache_streaming_data);
     cache_file_tag_resource_update_all_bits(&target, &block->global_zone_manifests);
-    cache_file_tag_resource_update_masked_bits(&target, &block->default_bsp_zone_manifests, runtime->m_active_zone_state.m_active_state.active_bsp_mask);
-    cache_file_tag_resource_update_masked_bits(&target, &block->static_bsp_zone_manifests, runtime->m_active_zone_state.m_active_state.active_bsp_mask);
-    cache_file_tag_resource_update_masked_bits(&target, &block->dynamic_bsp_zone_manifests, runtime->m_active_zone_state.m_active_state.touched_bsp_mask);
-    cache_file_tag_resource_update_masked_bits(&target, &block->designer_zone_manifests, runtime->m_active_zone_state.m_active_state.active_designer_zone_mask);
-    cache_file_tag_resource_update_masked_bits(&target, &block->cinematic_zone_manifests, runtime->m_active_zone_state.m_active_state.active_cinematic_zone_mask);
-    if (!runtime->m_active_zone_state.m_active_state.using_designer_zones) {
+    cache_file_tag_resource_update_masked_bits(&target, &block->default_bsp_zone_manifests, runtime->m_active_zone_state.zone_state.active_bsp_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->static_bsp_zone_manifests, runtime->m_active_zone_state.zone_state.active_bsp_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->dynamic_bsp_zone_manifests, runtime->m_active_zone_state.zone_state.touched_bsp_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->designer_zone_manifests, runtime->m_active_zone_state.zone_state.active_designer_zone_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->cinematic_zone_manifests, runtime->m_active_zone_state.zone_state.active_cinematic_zone_mask);
+    if (!runtime->m_active_zone_state.zone_state.using_designer_zones) {
         cache_file_tag_resource_update_all_bits(&target, &block->unattached_designer_zone_manifests);
     }
 }
@@ -2102,11 +2102,11 @@ extern "C" void cache_file_tag_resource_runtime_manager_set_active_zone_set(c_ca
     cache_file_tag_resource_bit_vector_target_initialize(&target, block->resources.count, buffer,
         g_cache_file_globals.tags_header->instance_count, 0, runtime->m_cache_streaming_data);
     cache_file_tag_resource_update_all_bits(&target, &block->global_zone_manifests);
-    cache_file_tag_resource_update_masked_bits(&target, &block->default_bsp_zone_manifests, runtime->m_active_zone_state.m_active_state.pending_bsp_zone_mask);
-    cache_file_tag_resource_update_masked_bits(&target, &block->static_bsp_zone_manifests, runtime->m_active_zone_state.m_active_state.pending_bsp_zone_mask);
-    cache_file_tag_resource_update_masked_bits(&target, &block->dynamic_bsp_zone_manifests, runtime->m_active_zone_state.m_active_state.pending_bsp_zone_mask);
-    cache_file_tag_resource_update_masked_bits(&target, &block->designer_zone_manifests, runtime->m_active_zone_state.m_active_state.pending_designer_zone_mask);
-    cache_file_tag_resource_update_masked_bits(&target, &block->cinematic_zone_manifests, runtime->m_active_zone_state.m_active_state.pending_cinematic_zone_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->default_bsp_zone_manifests, runtime->m_active_zone_state.zone_state.pending_bsp_zone_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->static_bsp_zone_manifests, runtime->m_active_zone_state.zone_state.pending_bsp_zone_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->dynamic_bsp_zone_manifests, runtime->m_active_zone_state.zone_state.pending_bsp_zone_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->designer_zone_manifests, runtime->m_active_zone_state.zone_state.pending_designer_zone_mask);
+    cache_file_tag_resource_update_masked_bits(&target, &block->cinematic_zone_manifests, runtime->m_active_zone_state.zone_state.pending_cinematic_zone_mask);
 }
 
 static __forceinline void cache_file_tag_resource_runtime_scratch_initialize(
@@ -2184,8 +2184,8 @@ static __forceinline void cache_file_resource_optional_cache_backend_initialize(
 
 static __forceinline void cache_file_tag_resource_cursor_reset(s_cache_file_resource_prefetch_map_state *cursor)
 {
-    cursor->m_value = -1;
-    cursor->m_name.clear();
+    cursor->insertion_point_index = -1;
+    cursor->map_name.clear();
 }
 
 // @address 0x1c03e0 cache_file_tag_resource_runtime_manager_initialize
@@ -2223,9 +2223,9 @@ extern "C" void cache_file_tag_resource_set_active_state(c_cache_file_tag_resour
     if (manager->m_locked)
         return;
     manager->m_required_resource_state_changed = !manager->m_state_valid
-        || cache_file_tag_resource_active_state_first_differs(&manager->m_zone_state.m_active_state, state);
-    manager->m_active_resource_state_changed = cache_file_tag_resource_active_state_second_differs(&manager->m_zone_state.m_active_state, state);
-    manager->m_zone_state.m_active_state = *state;
+        || cache_file_tag_resource_active_state_first_differs(&manager->m_zone_state.zone_state, state);
+    manager->m_active_resource_state_changed = cache_file_tag_resource_active_state_second_differs(&manager->m_zone_state.zone_state, state);
+    manager->m_zone_state.zone_state = *state;
 }
 
 // @address 0x1c6ec8 cache_file_tag_resource_reset_active_state
@@ -2321,12 +2321,12 @@ extern "C" void cache_file_tag_resource_page_table_initialize(s_data_array **tab
 // checked the index against the array
 static __forceinline long cache_file_resource_fixed_array_datum_index(const c_cache_file_resource_uber_location_table *set, long index)
 {
-    const c_cache_file_resource_file_location_table *array = set->file_location_table;
+    const c_cache_file_resource_file_location_table *array = set->m_file_location_table;
     // match: 0x22cb20: without it an index == -1 early-out (li r3,-1) appears and the array->elements subtraction drops
     __assume(index >= 0 && index < array->count);
     if (index == -1)
         return -1;
-    const c_cache_file_resource_file_location_table *current = set->file_location_table;
+    const c_cache_file_resource_file_location_table *current = set->m_file_location_table;
     const char *element = reinterpret_cast<const char *>(current->elements) + (current->count - index) * long(sizeof(s_cache_file_resource_file_location));
     return (((element - reinterpret_cast<const char *>(array->elements)) / long(sizeof(s_cache_file_resource_file_location))) << 16) | index;
 }
@@ -2352,25 +2352,25 @@ static __forceinline char *cache_file_resource_data_array_get(const s_data_array
 extern "C" long cache_file_resource_get_datum_index(const c_cache_file_resource_uber_location_table *set, long index)
 {
     long result = -1;
-    if (cache_file_resource_index_in_range(index, 0, set->file_location_table->count))
+    if (cache_file_resource_index_in_range(index, 0, set->m_file_location_table->count))
     {
         result = cache_file_resource_fixed_array_datum_index(set, index);
     }
     else
     {
-        long first_count = set->file_location_table->count;
-        if (cache_file_resource_index_in_range(index, set->file_location_table->count, (*set->shared_location_table)->actual_count))
+        long first_count = set->m_file_location_table->count;
+        if (cache_file_resource_index_in_range(index, set->m_file_location_table->count, (*set->m_shared_location_table)->actual_count))
         {
-            long datum_index = cache_file_resource_data_array_datum_index(*set->shared_location_table, index - first_count);
+            long datum_index = cache_file_resource_data_array_datum_index(*set->m_shared_location_table, index - first_count);
             result = (DATUM_INDEX_TO_ABSOLUTE_INDEX(datum_index) + first_count) | (datum_index & 0xffff0000);
         }
         else
         {
-            long second_count = (*set->shared_location_table)->maximum_count;
+            long second_count = (*set->m_shared_location_table)->maximum_count;
             long third_base = second_count + first_count;
-            if (cache_file_resource_index_in_range(index, third_base, (*set->prefetch_location_table)->actual_count))
+            if (cache_file_resource_index_in_range(index, third_base, (*set->m_prefetch_location_table)->actual_count))
             {
-                long datum_index = cache_file_resource_data_array_datum_index(*set->prefetch_location_table, index - second_count - first_count);
+                long datum_index = cache_file_resource_data_array_datum_index(*set->m_prefetch_location_table, index - second_count - first_count);
                 result = (DATUM_INDEX_TO_ABSOLUTE_INDEX(datum_index) + third_base) | (datum_index & 0xffff0000);
             }
         }
@@ -2388,23 +2388,23 @@ extern "C" s_cache_file_resource_file_location *cache_file_resource_get_element_
     char *data;
     long offset;
     long index = DATUM_INDEX_TO_ABSOLUTE_INDEX(datum_index);
-    if (cache_file_resource_index_in_range(index, 0, set->file_location_table->count))
+    if (cache_file_resource_index_in_range(index, 0, set->m_file_location_table->count))
     {
-        data = reinterpret_cast<char *>(set->file_location_table->elements);
+        data = reinterpret_cast<char *>(set->m_file_location_table->elements);
         offset = index * 88;
     }
     else
     {
-        const long &first_count = set->file_location_table->count;
-        if (cache_file_resource_index_in_range(index, first_count, (*set->shared_location_table)->actual_count))
+        const long &first_count = set->m_file_location_table->count;
+        if (cache_file_resource_index_in_range(index, first_count, (*set->m_shared_location_table)->actual_count))
         {
-            data = (*set->shared_location_table)->data;
+            data = (*set->m_shared_location_table)->data;
             offset = DATUM_INDEX_TO_ABSOLUTE_INDEX(datum_index - first_count) * 88;
         }
         else
         {
-            if (cache_file_resource_index_in_range(index, (*set->shared_location_table)->maximum_count + first_count, (*set->prefetch_location_table)->actual_count))
-                result = cache_file_resource_data_array_get(*set->prefetch_location_table, datum_index - (*set->shared_location_table)->maximum_count - first_count);
+            if (cache_file_resource_index_in_range(index, (*set->m_shared_location_table)->maximum_count + first_count, (*set->m_prefetch_location_table)->actual_count))
+                result = cache_file_resource_data_array_get(*set->m_prefetch_location_table, datum_index - (*set->m_shared_location_table)->maximum_count - first_count);
             return (s_cache_file_resource_file_location *)result;
         }
     }
@@ -2422,25 +2422,25 @@ extern "C" unsigned long cache_file_resource_get_page_offset(const c_cache_file_
     long offset;
     const s_cache_file_resource_file_location *element;
     long index = DATUM_INDEX_TO_ABSOLUTE_INDEX(datum_index);
-    if (cache_file_resource_index_in_range(index, 0, set->file_location_table->count))
+    if (cache_file_resource_index_in_range(index, 0, set->m_file_location_table->count))
     {
-        data = reinterpret_cast<char *>(set->file_location_table->elements);
+        data = reinterpret_cast<char *>(set->m_file_location_table->elements);
         offset = index * 88;
     }
     else
     {
-        const long &first_count = set->file_location_table->count;
-        if (cache_file_resource_index_in_range(index, first_count, (*set->shared_location_table)->actual_count))
+        const long &first_count = set->m_file_location_table->count;
+        if (cache_file_resource_index_in_range(index, first_count, (*set->m_shared_location_table)->actual_count))
         {
-            data = (*set->shared_location_table)->data;
+            data = (*set->m_shared_location_table)->data;
             offset = DATUM_INDEX_TO_ABSOLUTE_INDEX(datum_index - first_count) * 88;
         }
         else
         {
-            if (cache_file_resource_index_in_range(index, (*set->shared_location_table)->maximum_count + first_count, (*set->prefetch_location_table)->actual_count))
+            if (cache_file_resource_index_in_range(index, (*set->m_shared_location_table)->maximum_count + first_count, (*set->m_prefetch_location_table)->actual_count))
             {
                 element = (const s_cache_file_resource_file_location *)cache_file_resource_data_array_get(
-                    *set->prefetch_location_table, datum_index - (*set->shared_location_table)->maximum_count - first_count);
+                    *set->m_prefetch_location_table, datum_index - (*set->m_shared_location_table)->maximum_count - first_count);
                 result = ((unsigned long)(unsigned short)element->shared_file_index << 20) | ((unsigned long)element->file_offset >> 12);
             }
             return result;
@@ -2458,23 +2458,23 @@ extern "C" s_cache_file_resource_file_location *cache_file_resource_get_element_
     const c_cache_file_resource_uber_location_table *set, long index)
 {
     char *result = NULL;
-    if (cache_file_resource_index_in_range(index, 0, set->file_location_table->count))
+    if (cache_file_resource_index_in_range(index, 0, set->m_file_location_table->count))
     {
         result = reinterpret_cast<char *>(set->get_first_element(index));
     }
     else
     {
-        long first_count = set->file_location_table->count;
-        if (cache_file_resource_index_in_range(index, set->file_location_table->count, (*set->shared_location_table)->actual_count))
+        long first_count = set->m_file_location_table->count;
+        if (cache_file_resource_index_in_range(index, set->m_file_location_table->count, (*set->m_shared_location_table)->actual_count))
         {
-            result = cache_file_resource_data_array_get(*set->shared_location_table, cache_file_resource_data_array_datum_index(*set->shared_location_table, index - first_count));
+            result = cache_file_resource_data_array_get(*set->m_shared_location_table, cache_file_resource_data_array_datum_index(*set->m_shared_location_table, index - first_count));
         }
         else
         {
-            long second_count = (*set->shared_location_table)->maximum_count;
-            if (cache_file_resource_index_in_range(index, second_count + first_count, (*set->prefetch_location_table)->actual_count))
+            long second_count = (*set->m_shared_location_table)->maximum_count;
+            if (cache_file_resource_index_in_range(index, second_count + first_count, (*set->m_prefetch_location_table)->actual_count))
                 result = cache_file_resource_data_array_get(
-                    *set->prefetch_location_table, cache_file_resource_data_array_datum_index(*set->prefetch_location_table, index - second_count - first_count));
+                    *set->m_prefetch_location_table, cache_file_resource_data_array_datum_index(*set->m_prefetch_location_table, index - second_count - first_count));
         }
     }
     return (s_cache_file_resource_file_location *)result;
@@ -2483,11 +2483,11 @@ extern "C" s_cache_file_resource_file_location *cache_file_resource_get_element_
 
 extern "C" long cache_file_resource_get_first_handle_datum(const c_cache_file_resource_uber_location_table *set, long index)
 {
-    c_cache_file_resource_file_location_table *array = set->file_location_table;
+    c_cache_file_resource_file_location_table *array = set->m_file_location_table;
     long first = array->handles[index].pageable_file_location_index;
     if (first == -1)
         return -1;
-    c_cache_file_resource_file_location_table *current = set->file_location_table;
+    c_cache_file_resource_file_location_table *current = set->m_file_location_table;
     const char *element = reinterpret_cast<const char *>(current->elements) + (current->count - first) * long(sizeof(s_cache_file_resource_file_location));
     return (((element - reinterpret_cast<const char *>(array->elements)) / long(sizeof(s_cache_file_resource_file_location))) << 16) | first;
 }
@@ -2722,11 +2722,11 @@ void *s_cache_file_tag_resource_handler_table_resolver::resolve(const s_tag_pers
 
 extern "C" long tag_resource_fixed_array_get_second_handle(const c_cache_file_resource_uber_location_table *set, long index)
 {
-    c_cache_file_resource_file_location_table *array = set->file_location_table;
+    c_cache_file_resource_file_location_table *array = set->m_file_location_table;
     long second = array->handles[index].optional_file_location_index;
     if (second == -1)
         return -1;
-    c_cache_file_resource_file_location_table *current = set->file_location_table;
+    c_cache_file_resource_file_location_table *current = set->m_file_location_table;
     const char *element = reinterpret_cast<const char *>(current->elements) + (current->count - second) * long(sizeof(s_cache_file_resource_file_location));
     return (((element - reinterpret_cast<const char *>(array->elements)) / long(sizeof(s_cache_file_resource_file_location))) << 16) | second;
 }
@@ -2773,7 +2773,7 @@ bool c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_
 // @address 0x1c34e8 ?get_request_priority@c_cache_file_tag_resource_location_handler@@UAAKJ@Z
 unsigned long c_cache_file_tag_resource_location_handler::get_request_priority(long handle)
 {
-    return cache_file_resource_get_page_offset(m_element_set, handle);
+    return cache_file_resource_get_page_offset(m_file_location_table, handle);
 }
 
 // 0x1b3498: copy the element's 64-byte hash pair when its tag is unclaimed and it is marked present
@@ -2781,7 +2781,7 @@ unsigned long c_cache_file_tag_resource_location_handler::get_request_priority(l
 bool c_cache_file_tag_resource_location_handler::get_page_hash(long handle, s_tag_resource_page_hash_pair *hash)
 {
     bool result = false;
-    const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(m_element_set, handle);
+    const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(m_file_location_table, handle);
     if ((unsigned short)element->streaming_sublocation_table_index == 0xffff && (element->flags & 1))
     {
         memcpy(hash, element->payload, sizeof(element->payload));
@@ -2798,9 +2798,9 @@ static __forceinline long cache_file_tag_resource_runtime_23_range_begin(const c
     case 0:
         return 0;
     case 1:
-        return elements->file_location_table->count;
+        return elements->m_file_location_table->count;
     default:
-        return (*elements->shared_location_table)->maximum_count + elements->file_location_table->count;
+        return (*elements->m_shared_location_table)->maximum_count + elements->m_file_location_table->count;
     }
 }
 static __forceinline long cache_file_tag_resource_runtime_23_range_end(const c_cache_file_resource_uber_location_table *const &elements, long which)
@@ -2808,11 +2808,11 @@ static __forceinline long cache_file_tag_resource_runtime_23_range_end(const c_c
     switch (which)
     {
     case 0:
-        return elements->file_location_table->count;
+        return elements->m_file_location_table->count;
     case 1:
-        return (*elements->shared_location_table)->actual_count + cache_file_tag_resource_runtime_23_range_begin(elements, 1);
+        return (*elements->m_shared_location_table)->actual_count + cache_file_tag_resource_runtime_23_range_begin(elements, 1);
     default:
-        return (*elements->prefetch_location_table)->actual_count + cache_file_tag_resource_runtime_23_range_begin(elements, 2);
+        return (*elements->m_prefetch_location_table)->actual_count + cache_file_tag_resource_runtime_23_range_begin(elements, 2);
     }
 }
 // @address 0x1c3a30 cache_file_tag_resource_runtime_manager_release_prefetch_shared_file
@@ -2824,7 +2824,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_release_prefetch_shared_
     c_tag_resource_page_table *table;
     long handle;
     s_data_array **definitions;
-    if (manager->m_zone_state.m_prefetching_shared_file_index == -1)
+    if (manager->m_zone_state.prefetching_shared_file_index == -1)
         return;
     set = &manager->m_element_set;
     const c_cache_file_resource_uber_location_table *elements = set;
@@ -2846,7 +2846,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_release_prefetch_shared_
     definitions = &manager->m_pending_locations;
     data_delete_all(*definitions);
     (*definitions)->valid = 0;
-    manager->m_zone_state.m_prefetching_shared_file_index = -1;
+    manager->m_zone_state.prefetching_shared_file_index = -1;
     manager->m_active_zone_changed = 1;
 }
 
@@ -2860,8 +2860,8 @@ extern "C" void cache_file_tag_resource_runtime_manager_release_header_shared_fi
         return;
     const c_cache_file_resource_uber_location_table *set = &manager->m_element_set;
     // match: 0x1c3bf8: reading the range start through manager (not set) keeps the second load of set->first for the range end
-    long index = manager->m_element_set.file_location_table->count;
-    long limit = (*set->shared_location_table)->actual_count + set->file_location_table->count;
+    long index = manager->m_element_set.m_file_location_table->count;
+    long limit = (*set->m_shared_location_table)->actual_count + set->m_file_location_table->count;
     if (index != limit)
     {
         c_tag_resource_cache_new *cache = &manager->m_resource_cache.m_cache;
@@ -2923,7 +2923,7 @@ bool s_cache_file_tag_resource_set_iterator::next_tracked_page_handle(long *out_
     bool found = false;
     do
     {
-        if (m_next_index >= m_resource_location_table->file_location_table->count + (*m_resource_location_table->shared_location_table)->maximum_count + (*m_resource_location_table->prefetch_location_table)->actual_count)
+        if (m_next_index >= m_resource_location_table->m_file_location_table->count + (*m_resource_location_table->m_shared_location_table)->maximum_count + (*m_resource_location_table->m_prefetch_location_table)->actual_count)
             return found;
         if (levels_is_index_in_range(m_resource_location_table, m_next_index) != 0)
         {
@@ -2998,10 +2998,10 @@ static __forceinline bool cache_file_tag_resource_map_file_valid(const char *pat
 // @address 0x1c3808 cache_file_tag_resource_runtime_manager_process_prefetching_requests
 extern "C" void cache_file_tag_resource_runtime_manager_process_prefetching_requests(c_cache_file_tag_resource_runtime_manager_storage *manager)
 {
-    if (!manager->m_zone_names.m_second.m_name.is_empty())
+    if (!manager->m_zone_names.m_second.map_name.is_empty())
     {
-        if (strncmp(manager->m_zone_names.m_first.m_name.get_string(),
-            manager->m_zone_names.m_second.m_name.get_string(), manager->m_zone_names.m_second.m_name.max_length()) != 0)
+        if (strncmp(manager->m_zone_names.m_first.map_name.get_string(),
+            manager->m_zone_names.m_second.map_name.get_string(), manager->m_zone_names.m_second.map_name.max_length()) != 0)
         {
             manager->m_resource_cache.m_cache.m_cache_page_table.m_include_unreferenced = false;
             if (tag_resource_page_table_prefetching_is_idle(&manager->m_resource_cache.m_cache.m_cache_page_table))
@@ -3015,37 +3015,37 @@ extern "C" void cache_file_tag_resource_runtime_manager_process_prefetching_requ
                     xenon_game_state_globals.pending_file_index = -1;
                 datum_delete((s_data_array *)cache_file_tag_resource_definitions(manager), handle);
                 manager->m_zone_names.m_zone_set_index = -1;
-                manager->m_zone_names.m_first.m_name.clear();
+                manager->m_zone_names.m_first.map_name.clear();
             }
             if (manager->m_zone_names.m_zone_set_index != -1
-                || !cache_file_is_ready(manager->m_zone_names.m_second.m_name.get_string()))
+                || !cache_file_is_ready(manager->m_zone_names.m_second.map_name.get_string()))
                 return;
-            long index = cache_file_tag_resource_runtime_manager_find_existing_shared_file_datum_index(manager, manager->m_zone_names.m_second.m_name.get_string());
+            long index = cache_file_tag_resource_runtime_manager_find_existing_shared_file_datum_index(manager, manager->m_zone_names.m_second.map_name.get_string());
             if (index == -1)
             {
                 long new_index = -1;
-                if (cache_file_tag_resource_map_file_valid(manager->m_zone_names.m_second.m_name.get_string()))
+                if (cache_file_tag_resource_map_file_valid(manager->m_zone_names.m_second.map_name.get_string()))
                 {
                     new_index = datum_new_at_absolute_index((s_data_array *)cache_file_tag_resource_definitions(manager), 4);
                     cache_file_tag_resource_runtime_manager_open_cache_file((s_cache_file_runtime_handle_set *)manager, new_index,
-                        manager->m_zone_names.m_second.m_name.get_string(), NULL, true);
+                        manager->m_zone_names.m_second.map_name.get_string(), NULL, true);
                 }
                 index = new_index;
                 if (new_index != -1)
                     manager->m_zone_names.m_zone_set_index = new_index;
             }
             cache_file_tag_resource_runtime_manager_acquire_prefetch_shared_file(manager, index,
-                manager->m_zone_names.m_second.m_name.get_string());
+                manager->m_zone_names.m_second.map_name.get_string());
             manager->m_zone_names.m_first = manager->m_zone_names.m_second;
-            manager->m_zone_names.m_second.m_name.clear();
+            manager->m_zone_names.m_second.map_name.clear();
         }
-        else if (manager->m_zone_names.m_first.m_value != manager->m_zone_names.m_second.m_value)
+        else if (manager->m_zone_names.m_first.insertion_point_index != manager->m_zone_names.m_second.insertion_point_index)
         {
             manager->m_resource_cache.m_cache.m_cache_page_table.m_include_unreferenced = false;
             if (tag_resource_page_table_prefetching_is_idle(&manager->m_resource_cache.m_cache.m_cache_page_table))
             {
                 manager->m_zone_names.m_first = manager->m_zone_names.m_second;
-                manager->m_zone_names.m_second.m_name.clear();
+                manager->m_zone_names.m_second.map_name.clear();
                 cache_file_tag_resource_pending_map(manager) = true;
             }
         }
@@ -3062,7 +3062,7 @@ static __forceinline s_cache_file_runtime_definition *cache_file_tag_resource_sl
 bool c_cache_file_tag_resource_runtime_manager_storage::get_location(unsigned __int64 datum_index, s_indirect_cache_file_location *location)
 {
     const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(
-        m_window_allocator.m_element_set, (long)datum_index);
+        m_window_allocator.m_file_location_table, (long)datum_index);
     location->file_index = cache_file_tag_resource_slot_definition(this, element->shared_file_index)->io_file_index;
     location->offset = cache_file_tag_resource_slot_definition(this, element->shared_file_index)->file_offset + element->file_offset;
     location->size = element->file_size;
@@ -3072,17 +3072,17 @@ bool c_cache_file_tag_resource_runtime_manager_storage::get_location(unsigned __
 bool c_cache_file_tag_resource_runtime_manager_storage::page_is_necessary(long resource_index)
 {
     bool result = false;
-    if (m_zone_state.m_prefetching_shared_file_index != -1) {
+    if (m_zone_state.prefetching_shared_file_index != -1) {
         s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(
             &m_element_set, resource_index);
         if (element->shared_file_index != -1 && (element->flags & 2)) {
             if (!(element->flags & 4) || m_streaming_enabled) {
                 s_cache_file_tag_resource_file_header *file
                     = (s_cache_file_tag_resource_file_header *)cache_file_try_to_get_shared_resource_usage(
-                    m_zone_names.m_first.m_name.get_string());
+                    m_zone_names.m_first.map_name.get_string());
                 bool available = false;
                 if (file) {
-                    long zone_index = m_zone_names.m_first.m_value;
+                    long zone_index = m_zone_names.m_first.insertion_point_index;
                     if (zone_index == -1) zone_index = 0;
                     if (zone_index >= 0 && zone_index < file->zone_count) {
                         const s_cache_file_insertion_point_resource_usage *usage = &file->insertion_point_usages[zone_index];
@@ -3099,7 +3099,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::page_is_necessary(long r
                     }
                 } else {
                     if (cache_file_tag_resource_runtime_handle(this, element->shared_file_index)
-                        == m_zone_state.m_prefetching_shared_file_index)
+                        == m_zone_state.prefetching_shared_file_index)
                         available = true;
                 }
                 if (available)
@@ -3120,7 +3120,7 @@ bool s_cache_file_tag_resource_page_reader::next_page(
     {
         c_cache_file_tag_resource_runtime_manager_storage *manager = m_manager;
         const c_cache_file_resource_uber_location_table *elements = &cache_file_tag_resource_elements(manager);
-        if (m_index >= elements->file_location_table->count + (*elements->shared_location_table)->maximum_count + (*elements->prefetch_location_table)->actual_count)
+        if (m_index >= elements->m_file_location_table->count + (*elements->m_shared_location_table)->maximum_count + (*elements->m_prefetch_location_table)->actual_count)
             break;
         if (levels_is_index_in_range(elements, m_index))
         {
@@ -3423,7 +3423,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::request_data_async(const
     if (!ready)
         return result;
     s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(
-        m_window_allocator.m_element_set, (long)query->location_identifier);
+        m_window_allocator.m_file_location_table, (long)query->location_identifier);
     result = cache_file_async_decompression_task_initiate_decompression_task(&m_page_cursor, state,
         cache_file_tag_resource_get_slot_definition(this, element->shared_file_index),
         element, query,
@@ -3759,7 +3759,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::collect_tag_resources(lo
 // @address 0x151bf0 ?get_page_location@c_cache_file_tag_resource_location_handler@@UAA_NJPAUs_tag_resource_page_location@@@Z
 bool c_cache_file_tag_resource_location_handler::get_page_location(long handle, s_tag_resource_page_location *location)
 {
-    const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(m_element_set, handle);
+    const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(m_file_location_table, handle);
 
     location->offset = 0;
     location->size = element->file_size;
@@ -3793,7 +3793,7 @@ bool c_cache_file_tag_resource_location_handler::get_page_location(long handle, 
     }
     else
     {
-        location->uncompressed_size = m_element_set->file_location_table->shared_pages.begin()[element->streaming_sublocation_table_index].total_memory_size;
+        location->uncompressed_size = m_file_location_table->m_file_location_table->shared_pages.begin()[element->streaming_sublocation_table_index].total_memory_size;
         location->hash_source_index = element->streaming_sublocation_table_index | 0x80000000;
     }
     return true;
@@ -3803,10 +3803,10 @@ bool c_cache_file_tag_resource_location_handler::get_page_location(long handle, 
 // @address 0x1518d0 ?get_page_size@c_cache_file_tag_resource_location_handler@@UAAJI@Z
 long c_cache_file_tag_resource_location_handler::get_page_size(unsigned int handle)
 {
-    const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(m_element_set, handle);
+    const s_cache_file_resource_file_location *element = cache_file_resource_get_element_by_datum(m_file_location_table, handle);
     if (element->streaming_sublocation_table_index == NONE)
         return element->memory_size;
-    return m_element_set->file_location_table->shared_pages.begin()[element->streaming_sublocation_table_index].total_memory_size;
+    return m_file_location_table->m_file_location_table->shared_pages.begin()[element->streaming_sublocation_table_index].total_memory_size;
 }
 static __forceinline void cache_file_tag_resource_window_extend_start(c_basic_buffer<void> *window, unsigned long size)
 {
@@ -3830,7 +3830,7 @@ void * c_cache_file_tag_resource_runtime_manager_storage::try_to_steal_memory(un
         {
             s_data_array *data = (s_data_array *)lruv->blocks.block_data;
             s_lruv_cache_block *block = datum_get<s_lruv_cache_block>(data, lruv->last_block_index);
-            used_pages = block->page_index + block->page_count;
+            used_pages = block->first_page_index + block->page_count;
         }
         unsigned long page_count = MAX(lruv->maximum_page_count - shrink_pages, used_pages);
         tag_resource_lruv_cache_allocate_buffer(cache, page_count << cache->m_allocation_alignment);
@@ -3980,15 +3980,15 @@ extern "C" void cache_file_tag_resource_runtime_manager_dispose_from_old_map(c_c
         manager->m_optional_cache_backend.m_cache_stoler.m_stolen_blocks[index].pending = false;
     cache_file_tag_resource_buffer_clear(&manager->m_buffer);
     cache->dispose_from_old_map();
-    element_set->file_location_table = NULL;
-    element_set->shared_location_table = NULL;
-    element_set->prefetch_location_table = NULL;
+    element_set->m_file_location_table = NULL;
+    element_set->m_shared_location_table = NULL;
+    element_set->m_prefetch_location_table = NULL;
     data_dispose(manager->m_pending_locations);
     data_dispose(manager->m_runtime_locations);
     cache_file_tag_resource_shared_files_clear(&manager->m_shared_files);
     c_cache_file_tag_resource_runtime_listener_storage *allocator = &manager->m_listener_storage;
     manager->m_page_storage.dispose_from_old_map(allocator);
-    manager->m_window_allocator.m_element_set = NULL;
+    manager->m_window_allocator.m_file_location_table = NULL;
     manager->m_datum_handler.dispose_from_old_map();
     allocator->deallocate(manager->m_interop_buffer.m_address);
     cache_file_tag_resource_buffer_clear(&manager->m_interop_buffer);
@@ -4152,8 +4152,8 @@ __forceinline void c_cache_file_resource_rollover_table::reset()
 }
 static __forceinline void cache_file_tag_resource_named_value_reset(s_cache_file_resource_prefetch_map_state *value)
 {
-    value->m_value = NONE;
-    value->m_name.clear();
+    value->insertion_point_index = NONE;
+    value->map_name.clear();
 }
 __forceinline void c_cache_file_resource_rollover_table::sort_by_key()
 {
@@ -4260,7 +4260,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     manager->m_resource_runtime_data.set_elements(runtime_data, gestalt->resources.count);
     manager->m_datum_handler.initialize_for_new_map(manager->m_header, manager->m_cache_file_resource_gestalt_index, manager->m_resource_runtime_data,
             manager->m_streaming_enabled, &manager->m_element_set);
-    manager->m_window_allocator.m_element_set = &manager->m_element_set;
+    manager->m_window_allocator.m_file_location_table = &manager->m_element_set;
     main_loop_pregame();
 
     s_cache_file_tag_interop_bulk_sizer sizer;
@@ -4345,9 +4345,9 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
         if (game_mode == 3)
         {
             if (previous_game_mode == 3)
-                cache_file_tag_resource_runtime_manager_start_prefetching_map(manager, (short)manager->m_first_cursor.m_value, manager->m_first_cursor.m_name.get_string());
+                cache_file_tag_resource_runtime_manager_start_prefetching_map(manager, (short)manager->m_first_cursor.insertion_point_index, manager->m_first_cursor.map_name.get_string());
             else
-                cache_file_tag_resource_runtime_manager_start_prefetching_map(manager, (short)manager->m_second_cursor.m_value, manager->m_second_cursor.m_name.get_string());
+                cache_file_tag_resource_runtime_manager_start_prefetching_map(manager, (short)manager->m_second_cursor.insertion_point_index, manager->m_second_cursor.map_name.get_string());
             cache_file_tag_resource_named_value_reset(&manager->m_first_cursor);
             cache_file_tag_resource_named_value_reset(&manager->m_second_cursor);
             cache_file_tag_resource_runtime_manager_try_to_open_optional_shared_files(manager);

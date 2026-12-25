@@ -10,7 +10,7 @@
 struct s_visible_object_hierarchy
 {
     short flags;
-    unsigned short region_cluster_bitvector_index;
+    unsigned short region_cluster_bitvector_start_index;
     long first_visibility_object_index;
     unsigned short visibility_object_index_count;
     union

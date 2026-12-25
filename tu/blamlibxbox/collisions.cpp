@@ -341,8 +341,8 @@ bool collision_test_point(s_collision_test_flags flags, const real_point3d *poin
                             &tls_collideable_object_cluster_partition(), &iterator, cluster, 20, &payload_data);
                             object_index != -1; object_index = cluster_partition_get_next_datum_and_payload(&iterator, &payload_data)) {
                             const s_object_broadphase_handle_data *payload = (const s_object_broadphase_handle_data *)payload_data;
-                            if ((object_types & (1 << payload->object_type)) && !(cull_flags & payload->cull_flags) &&
-                                point_in_sphere(point, &payload->center, payload->radius) &&
+                            if ((object_types & (1 << payload->object_type)) && !(cull_flags & payload->object_collision_cull_flags) &&
+                                point_in_sphere(point, &payload->bounding_sphere_center, payload->bounding_sphere_radius) &&
                                 object_index != first_ignore_object_index && object_index != second_ignore_object_index &&
                                 object_test_point_internal(object_index, true, flags, point, first_ignore_object_index,
                                     second_ignore_object_index)) {
@@ -477,7 +477,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
     const structure_instanced_geometry_instance *instance =
         &((const structure_instanced_geometry_instance *)structure_bsp->instanced_geometry_instances.address)[instance_index];
     const structure_instanced_geometry_definition *definition =
-        &((const structure_instanced_geometry_definition *)context->resources->instanced_geometry_definitions.address)[instance->definition_index];
+        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_index];
     if (!(instance->flags & 2) &&
         (!(bool)((flags >> 10) & 1) || !(instance->flags & 4)) &&
         collisions_test_instanced_geometry(context, instance_index, instance, definition, flags) &&
@@ -570,7 +570,7 @@ bool instanced_geometry_test_point(const structure_context *context, long instan
     const structure_instanced_geometry_instance *instance =
         &((const structure_instanced_geometry_instance *)structure_bsp->instanced_geometry_instances.address)[instance_index];
     const structure_instanced_geometry_definition *definition =
-        &((const structure_instanced_geometry_definition *)context->resources->instanced_geometry_definitions.address)[instance->definition_index];
+        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_index];
     if (!(instance->flags & 2) &&
         (!(bool)((flags >> 10) & 1) || !(instance->flags & 4)) &&
         collisions_test_instanced_geometry(context, instance_index, instance, definition, flags) &&
@@ -1051,7 +1051,7 @@ void instanced_geometry_get_features_in_sphere(const structure_context *context,
     const structure_instanced_geometry_instance *instance =
         &((const structure_instanced_geometry_instance *)context->structure_bsp->instanced_geometry_instances.address)[instance_index];
     const structure_instanced_geometry_definition *definition =
-        &((const structure_instanced_geometry_definition *)context->resources->instanced_geometry_definitions.address)[instance->definition_index];
+        &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_index];
     if (collisions_test_instanced_geometry(context, instance_index, instance, definition, flags)) {
         if (collisions_features_point_in_sphere(point, &instance->world_bounding_sphere_center, radius
             + instance->world_bounding_sphere_radius)) {
@@ -1543,14 +1543,14 @@ inline void collision_bsp_test_context_initialize(long structure_bsp_index, stru
     context->structure_bsp = (structure_bsp *)tag_get('sbsp', reference->structure_bsp.index);
     s_structure_bsp_resources *resources;
     if (first->use_tag_resource != 0) {
-        resources = first->collision_resource_interface.get_resources();
+        resources = first->tag_resources.get_resources();
     } else {
         resources = (s_structure_bsp_resources *)first->raw_resources.address;
     }
-    context->resources = resources;
+    context->structure_resources = resources;
     const s_structure_bsp_resource *second = &context->structure_bsp->resource;
     if (second->use_tag_resource != 0) {
-        resources = second->collision_resource_interface.get_resources();
+        resources = second->tag_resources.get_resources();
     } else {
         resources = (s_structure_bsp_resources *)second->raw_resources.address;
     }
@@ -1698,7 +1698,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
                 if (plane_count < 256) {
                     const long *leaf_indices = sphere_result.leaf_indices;
                     const pathfinding_data *runtime = context.pf_data;
-                    const s_structure_bsp_resources *resources = context.resources;
+                    const s_structure_bsp_resources *resources = context.structure_resources;
                     const structure_bsp *structure_bsp = context.structure_bsp;
                     do {
                         if (leaf_number >= sphere_result.leaf_count)

@@ -877,8 +877,8 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                         if (asymmetric) allowed &= properties.game_engine_symmetric_placement == 2;
                     }
                 }
-                if (allowed && (properties.engine_flags & 0x3ff))
-                    object_placement_filter_engine(&allowed, properties.engine_flags, engine);
+                if (allowed && (properties.game_engine_placement_flags & 0x3ff))
+                    object_placement_filter_engine(&allowed, properties.game_engine_placement_flags, engine);
             }
             if (allowed && definition_index != -1) {
                 const _object_definition *definition = ((const _object_definition *)tag_get(0, definition_index));

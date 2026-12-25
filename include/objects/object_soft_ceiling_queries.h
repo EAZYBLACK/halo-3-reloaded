@@ -4,19 +4,19 @@
 #include "math/real_math_types.h"
 
 struct objects_soft_ceiling_hit {
-    long bsp_index;
+    long structure_bsp_index;
     unsigned short triangle_index;
     unsigned short ceiling_index;
     void *triangle;
     float plane_distance;
     float distance;
-    real_point3d point;
+    real_point3d position;
 };
 
 struct objects_soft_ceiling_results {
-    long best_index;
+    long best_point_index;
     float best_point_distance;
-    real_point3d best_point;
+    real_point3d best_point_position;
     long contact_point_count;
     objects_soft_ceiling_hit contact_points[256];
 };

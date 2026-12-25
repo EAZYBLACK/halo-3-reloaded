@@ -109,7 +109,7 @@ void widget_type_new_on_object(long object_index, short type, long definition_in
                 widget->type_datum_index = type_definition->new_proc(definition_index, object_index, &matrix);
                 if (widget->type_datum_index != -1)
                 {
-                    widget->next_widget = object->first_widget_index;
+                    widget->next_widget_index = object->first_widget_index;
                     object->first_widget_index = widget_index;
                 }
                 else
@@ -119,7 +119,7 @@ void widget_type_new_on_object(long object_index, short type, long definition_in
             }
             else
             {
-                widget->next_widget = object->first_widget_index;
+                widget->next_widget_index = object->first_widget_index;
                 object->first_widget_index = widget_index;
                 widget->type_datum_index = -1;
             }
@@ -140,8 +140,8 @@ void widget_delete_type_datum(long object_index, long datum_index, bool delete_d
             if (widget->type_datum_index == datum_index)
             {
                 widget_type_definition *type_definition = widgets_type_get(widget->type);
-                long next_widget_index = widget->next_widget;
-                widget->next_widget = -1;
+                long next_widget_index = widget->next_widget_index;
+                widget->next_widget_index = -1;
                 object->first_widget_index = next_widget_index;
                 if (delete_datum)
                 {
@@ -155,14 +155,14 @@ void widget_delete_type_datum(long object_index, long datum_index, bool delete_d
                 while (widget_index != -1)
                 {
                     widget_datum *current = datum_get<widget_datum>(g_widget_data, widget_index);
-                    long next_widget_index = current->next_widget;
+                    long next_widget_index = current->next_widget_index;
                     if (next_widget_index != -1)
                     {
                         widget_datum *next = datum_get<widget_datum>(g_widget_data, next_widget_index);
                         if (next->type_datum_index == datum_index)
                         {
-                            current->next_widget = next->next_widget;
-                            next->next_widget = -1;
+                            current->next_widget_index = next->next_widget_index;
+                            next->next_widget_index = -1;
                             if (delete_datum)
                             {
                                 widget_type_definition *next_type_definition = widgets_type_get(next->type);
@@ -195,13 +195,13 @@ void widget_submit_transparent(long widget_index)
     widget_type_definition *type_definition = widgets_type_get(datum->type);
     bool transparent = (widget_type_table()[datum->type].flags & 2) != 0 ||
         (type_definition->get_is_transparent != 0 && type_definition->get_is_transparent(datum->type_datum_index) != 0);
-    if (transparent && type_definition->render_transparent != 0 && type_definition->get_location != 0)
+    if (transparent && type_definition->transparent_render != 0 && type_definition->get_location != 0)
     {
         real_point3d position;
         s_widgets_submit_query query;
         type_definition->get_location(datum->type_datum_index, &position, &query.location, &query.structure_index);
         render_objects_add_transparent_element(
-            &position, 0, 0.0f, _transparent_sort_layer_normal, type_definition->render_transparent, 0, datum->type_datum_index, 0.0f);
+            &position, 0, 0.0f, _transparent_sort_layer_normal, type_definition->transparent_render, 0, datum->type_datum_index, 0.0f);
     }
 }
 
@@ -217,7 +217,7 @@ void widgets_render_opaque(long object_index, long entry_point)
             (type_definition->get_is_transparent != 0 && type_definition->get_is_transparent(datum->type_datum_index) != 0);
         if (!skip && type_definition->shader_render_proc != 0)
             type_definition->shader_render_proc(datum->type_datum_index, entry_point);
-        datum_index = datum->next_widget;
+        datum_index = datum->next_widget_index;
     }
 }
 

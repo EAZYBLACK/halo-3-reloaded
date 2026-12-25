@@ -1002,7 +1002,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     s_saved_game_file_text_parser_input parse_context = {};
     parse_context.user_index = context.index;
     parse_context.map_variant_name = context.name;
-    parse_context.campaign_difficulty = context.handle;
+    parse_context.difficulty = context.handle;
     saved_game_files_register_text_parsers(&parse_context);
 #else
     saved_game_files_register_text_parsers((const s_saved_game_file_text_parser_input *)&context);

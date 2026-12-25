@@ -83,7 +83,7 @@ static __forceinline void widget_get_type_data(long widget_index, long *type, lo
 static __forceinline long widget_get_next_widget(long widget_index)
 {
     widget_datum *widget = widget_get(widget_index);
-    return widget->next_widget;
+    return widget->next_widget_index;
 }
 namespace {
 static __forceinline void widget_transfer_objects(long widget_index, long old_object_index, long new_object_index)
@@ -94,10 +94,10 @@ static __forceinline void widget_transfer_objects(long widget_index, long old_ob
     object_datum *object = (object_datum *)object_get_and_verify_type(new_object_index, _object_mask_all);
     long next_widget = object->first_widget_index;
     object->first_widget_index = widget_index;
-    widget->next_widget = next_widget;
+    widget->next_widget_index = next_widget;
     widget_type_definition *definition = &widget_type_table()[widget->type];
-    if (definition->transfer)
-        definition->transfer(widget_index, old_object_index, new_object_index);
+    if (definition->transfer_objects_proc)
+        definition->transfer_objects_proc(widget_index, old_object_index, new_object_index);
 }
 }
 
@@ -410,13 +410,13 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
                 real_matrix4x3 *old_node_matrices = object_get_node_matrices(old_object_index, &old_node_count);
                 real_matrix4x3 *new_node_matrices = object_get_node_matrices(new_object_index, &new_node_count);
                 if ((piece_definition->flags & 2) != 0) {
-                    piece->matrix = new_marker.node_matrix;
+                    piece->fixed_node_to_muffin_matrix = new_marker.node_matrix;
                 } else {
                     real_matrix4x3 old_marker_matrix;
                     real_matrix4x3 new_node_inverse;
-                    matrix4x3_compute_product(&old_node_matrices[old_node_index], &piece->matrix, &old_marker_matrix);
+                    matrix4x3_compute_product(&old_node_matrices[old_node_index], &piece->fixed_node_to_muffin_matrix, &old_marker_matrix);
                     matrix4x3_inverse(&new_node_matrices[new_marker.node_index], &new_node_inverse);
-                    matrix4x3_compute_product(&new_node_inverse, &old_marker_matrix, &piece->matrix);
+                    matrix4x3_compute_product(&new_node_inverse, &old_marker_matrix, &piece->fixed_node_to_muffin_matrix);
                 }
             }
         }
@@ -478,15 +478,15 @@ bool muffin_create(long muffin_index, long widget_index)
         piece->mesh_index = (unsigned char)permutation->mesh_start_index;
         piece->event_delay = (unsigned short)MIN(65535.0f,
             game_seconds_to_ticks_real(
-                _real_random_range(get_local_random_seed_address(), piece_definition->minimum_delay, piece_definition->maximum_delay)));
+                _real_random_range(get_local_random_seed_address(), piece_definition->delay_min, piece_definition->delay_max)));
         if (piece->event_delay <= 0)
             piece->flags = 1;
-        float scale = _real_random_range(get_local_random_seed_address(), piece_definition->minimum_scale, piece_definition->maximum_scale);
+        float scale = _real_random_range(get_local_random_seed_address(), piece_definition->scale_min, piece_definition->scale_max);
         scale = PIN(scale * 256.0f, 1.0f, 255.0f);
         piece->marker_name = marker_name;
         piece->birth_time = 0;
         piece->scale = (unsigned char)scale;
-        memcpy(&piece->matrix, &marker.node_matrix, sizeof(real_matrix4x3));
+        memcpy(&piece->fixed_node_to_muffin_matrix, &marker.node_matrix, sizeof(real_matrix4x3));
         muffin->muffin_count++;
     }
     return true;

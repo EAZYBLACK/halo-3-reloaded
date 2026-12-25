@@ -42,7 +42,7 @@ static const float scenario_interpolators_pi = 3.1415927f;
 struct s_scenario_interpolator
 {
     long name;
-    long accelerator_name;
+    long accelerator_interpolator_name;
     unsigned long multiplier_interpolator_name;
     c_function_definition function;
     short runtime_accelerator_interpolator_index;

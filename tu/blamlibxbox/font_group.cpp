@@ -155,10 +155,10 @@ extern "C" void font_load(s_font_loading_state *file, long font_index, const cha
     file->debug_filename[sizeof(file->debug_filename) - 1] = '\0';
     file->font_index = -1;
     if (g_font_globals.cached_to_hard_drive)
-        file_reference_create_from_path(&file->reference, "cache0:\\maps\\cached_fonts\\", true);
+        file_reference_create_from_path(&file->file_reference, "cache0:\\maps\\cached_fonts\\", true);
     else
-        file_reference_create_from_path(&file->reference, "d:\\maps\\fonts\\", true);
-    file_reference_set_name(&file->reference, name);
+        file_reference_create_from_path(&file->file_reference, "d:\\maps\\fonts\\", true);
+    file_reference_set_name(&file->file_reference, name);
     file->started.set(1);
     s_async_task task;
     memset(&task, 0, sizeof(task));
@@ -234,12 +234,12 @@ extern "C" bool font_package_file_header_validate(const s_font_package_file_head
         const s_font_package_font *entry = &package->fonts[index];
         valid &= entry->header_size >= sizeof(s_font_header);
         valid &= entry->header_offset >= (long)offset && entry->header_offset + entry->header_size <= data_end;
-        valid &= entry->first_character >= 0 && entry->first_character + entry->character_count <= character_count;
+        valid &= entry->package_table_index >= 0 && entry->package_table_index + entry->package_table_count <= character_count;
         for (long previous = 0; previous < index; ++previous)
         {
             const s_font_package_font *other = &package->fonts[previous];
             valid &= other->header_offset + other->header_size <= entry->header_offset;
-            valid &= other->first_character + other->character_count - 1 <= entry->first_character;
+            valid &= other->package_table_index + other->package_table_count - 1 <= entry->package_table_index;
         }
     }
     for (long index = 0; index < 16; ++index)
@@ -368,11 +368,11 @@ extern "C" e_async_completion font_load_callback(s_async_task *task)
 {
     s_font_loading_state *file = task->font_loading_task.loading_state;
     bool finished = false;
-    if (!file->open)
+    if (!file->file_open)
     {
         unsigned long error;
-        if (file_open(&file->reference, 1, &error))
-            file->open = true;
+        if (file_open(&file->file_reference, 1, &error))
+            file->file_open = true;
         else
         {
             file->failed.set(1);
@@ -383,7 +383,7 @@ extern "C" e_async_completion font_load_callback(s_async_task *task)
     {
         s_font_globals *font_globals = &g_font_globals;
         bool success = false;
-        if (file_read(&file->reference, sizeof(font_globals->header_storage), false, font_globals->header_storage))
+        if (file_read(&file->file_reference, sizeof(font_globals->header_storage), false, font_globals->header_storage))
         {
             s_font_package_file_header &package = font_globals->package_header;
 #if !defined(_XBOX) || defined(__clang__)

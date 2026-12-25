@@ -19,14 +19,9 @@ struct s_swarm_spawner {
     };
     short node_index;
     short pad4e;
-    union {
-        struct {
-            float yaw_minimum, yaw_maximum, pitch_minimum, pitch_maximum;
-            float random_velocity_minimum, random_velocity_maximum;
-            float form_lifetime_minimum, form_lifetime_maximum;
-        };
-        float spawn_parameters[8];
-    };
+    float yaw_min, yaw_max, pitch_min, pitch_max;
+    float velocity_min, velocity_max;
+    float form_lifetime_min, form_lifetime_max;
     float time_between_min;
     float time_between_max;
 };
@@ -41,6 +36,6 @@ struct s_swarm_spawner_reference {
 
 
 typedef char swarm_spawner_local_transform_offset[(offsetof(s_swarm_spawner, local_transform) == 0x18) ? 1 : -1];
-typedef char swarm_spawner_parameters_offset[(offsetof(s_swarm_spawner, spawn_parameters) == 0x50) ? 1 : -1];
+typedef char swarm_spawner_parameters_offset[(offsetof(s_swarm_spawner, yaw_min) == 0x50) ? 1 : -1];
 
 #endif

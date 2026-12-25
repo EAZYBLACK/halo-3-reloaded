@@ -9,7 +9,7 @@
 
 struct s_game_hopper_custom_category
 {
-  unsigned short identifier;
+  unsigned short category_identifier;
   unsigned short category_image;
   utf8 name[32];
 };
@@ -206,7 +206,7 @@ struct s_game_hopper_description_table_entry
 {
   unsigned short hopper_identifier;
   long type;
-  utf8 description[256];
+  utf8 hopper_description[256];
 };
 
 struct s_game_hopper_description_table { long hopper_description_count; s_game_hopper_description_table_entry hopper_descriptions[64]; };
@@ -233,17 +233,17 @@ struct s_hopper_http_downloader : c_http_buffer_downloader
 };
 
 struct s_game_set_entry {
-  long weight;
+  long game_entry_weight;
   long minimum_player_count;
   bool skip_after_veto;
-  unsigned char optional_content;
+  unsigned char optional;
   long map_id;
-  char game_variant_name[32];
+  char game_variant_file_name[32];
   s_network_http_request_hash game_variant_hash;
-  char map_variant_name[32];
+  char map_variant_file_name[32];
   s_network_http_request_hash map_variant_hash;
 };
-struct s_game_set { long count; s_game_set_entry entries[1]; };
+struct s_game_set { long game_entry_count; s_game_set_entry entries[1]; };
 
 struct s_hopper_game_set_table
 {

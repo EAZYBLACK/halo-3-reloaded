@@ -235,7 +235,7 @@ void initialize_default_shader_extern_info(s_shader_extern_info *info)
 // @address 0x4610d8 ?render_fullscreen_text_internal@@YAXPBUs_render_fullscreen_text_context@@PAVc_draw_string@@PAVc_font_cache_base@@@Z
 void render_fullscreen_text_internal(const s_render_fullscreen_text_context *style, c_draw_string *draw, c_font_cache_base *font_cache)
 {
-    const real_rgb_color *color = style->color;
+    const real_rgb_color *color = style->text_color;
     if (!color)
     {
         color = &global_real_argb_colors[_real_argb_white].rgb;

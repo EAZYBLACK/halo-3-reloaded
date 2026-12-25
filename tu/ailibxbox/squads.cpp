@@ -186,7 +186,7 @@ s_style_flags style_all;
 const float k_real_max = FLT_MAX;
 
 
-struct character_placement_properties { long flags; float few_upgrade_chance[4]; float normal[4]; float many_upgrade_chance[4]; };
+struct character_placement_properties { long flags; float few_upgrade_chance[4]; float normal_upgrade_chance[4]; float many_upgrade_chance[4]; };
 
 struct squad_iterator { squad_datum *datum; s_data_iterator iterator; long index; };
 
@@ -1155,7 +1155,7 @@ extern "C" void major_upgrade_chance(
             break;
         default:
             *is_random = true;
-            *random_chance = properties->normal[difficulty];
+            *random_chance = properties->normal_upgrade_chance[difficulty];
             break;
         }
     } else {

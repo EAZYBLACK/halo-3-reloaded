@@ -322,7 +322,7 @@ extern "C" void bink_close(s_bink_runtime *runtime)
         for (long i = 0; i < 2; i++) {
             if (runtime->video_frame.texture_sets[i].fence_pending)
                 D3DDevice_BlockOnFence(runtime->video_frame.texture_sets[i].fence);
-            bink_free(runtime->video_frame.texture_memory[i]);
+            bink_free(runtime->video_frame.buffer_base_addresses[i]);
         }
         BinkClose(runtime->bink);
         runtime->bink = 0;
@@ -1099,8 +1099,8 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink
                 tracks.list.set_elements(descriptions, 4);
                 // match: 0x9e460: the by-value list is copied through a pointer to the union member
                 c_wrapped_array<s_allocation_description> *list = static_cast<c_wrapped_array<s_allocation_description> *>(&tracks.list);
-                success = allocate_list_contiguous(&allocator, *list, "bink!", &state->video_frame.texture_memory[i],
-                    &state->video_frame.texture_memory_size[i]);
+                success = allocate_list_contiguous(&allocator, *list, "bink!", &state->video_frame.buffer_base_addresses[i],
+                    &state->video_frame.buffer_sizes[i]);
             }
             if (success) {
                 for (long i = 0; i < state->video_frame.buffers.count; i++) {
@@ -1216,7 +1216,7 @@ extern "C" void bink_thread_work_function(s_bink_info *bink, unsigned long frame
 static __forceinline long bink_playback_next_decompression_frame(const s_bink_video_frame *frame)
 {
     long index = frame->buffers.current_frame + 1;
-    if (index >= frame->buffers.count || !frame->texture_memory[index]) index = 0;
+    if (index >= frame->buffers.count || !frame->buffer_base_addresses[index]) index = 0;
     return index;
 }
 // @address 0x21fdb8 ?bink_try_to_decompress_frame@@YAXPAUs_bink_runtime@@@Z
@@ -1228,7 +1228,7 @@ void bink_try_to_decompress_frame(s_bink_runtime *runtime)
     long index = bink_playback_next_decompression_frame(video);
     if (index != -1 && globals->runtime.video_frame.started[index] && !BinkWait(runtime->bink)) {
         long next = bink_playback_next_decompression_frame(video);
-        if (video->texture_memory[next] && video->texture_sets[next].fence_pending)
+        if (video->buffer_base_addresses[next] && video->texture_sets[next].fence_pending)
             D3DDevice_BlockOnFence(video->texture_sets[next].fence);
         bool decompressed = false;
         if ((globals->control_flags & 0x200) && frame->next_frame >= runtime->bink->current_frame + 1) {
@@ -1241,8 +1241,8 @@ void bink_try_to_decompress_frame(s_bink_runtime *runtime)
             decompressed = true;
         }
         if (decompressed) {
-            char *data = (char *)video->texture_memory[index];
-            unsigned long size = video->texture_memory_size[index];
+            char *data = (char *)video->buffer_base_addresses[index];
+            unsigned long size = video->buffer_sizes[index];
             for (unsigned long offset = 0; offset < size; offset += 128) {
                 __dcbst(0, data);
                 data += 128;

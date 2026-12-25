@@ -30,7 +30,7 @@ struct s_equipment_spawner_definition
 struct s_equipment_type_motion_tracker_noise
 {
     float arm_time;
-    float radius;
+    float noise_radius;
     long noise_count;
     float flash_radius;
 };
@@ -63,7 +63,7 @@ struct s_equipment_type_proximity_mine
     float arm_time;
     float self_destruct_time;
     float trigger_time;
-    float trigger_velocity;
+    float minimum_velocity_to_trigger;
 };
 
 typedef char equipment_invincibility_material_offset[(offsetof(s_equipment_type_invincibility, material_type) == 4) ? 1 : -1];

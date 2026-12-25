@@ -247,8 +247,8 @@ bool c_gui_property_value_datasource::get_text_value(long element_handle, long v
     }
     else if (value_name == _object_properties_string_name && element_handle >= 0 && element_handle < number_of_possible_options)
     {
-        if (options[element_handle].value)
-            gui_screen_object_properties_menu_sandbox_get_string(options[element_handle].value, value);
+        if (options[element_handle].string_id_value)
+            gui_screen_object_properties_menu_sandbox_get_string(options[element_handle].string_id_value, value);
         else
             value->print(L"%d", options[element_handle].string_id);
         result = true;
@@ -263,7 +263,7 @@ bool c_gui_property_value_datasource::get_string_id_value(long index, long type,
     {
         if (index >= 0 && index < number_of_possible_options)
         {
-            *value = options[index].value;
+            *value = options[index].string_id_value;
             result = true;
         }
     }
@@ -309,7 +309,7 @@ bool c_gui_property_value_datasource::initialize(long name)
                                 s_property_integer_string_id_pair &pair = options[index];
                                 /* the record's pair type is {value, string_id}; this unit's option is {string_id, value} */
                                 pair.string_id = value_pair->value;
-                                pair.value = value_pair->text_label;
+                                pair.string_id_value = value_pair->text_label;
                             }
                         }
                     }

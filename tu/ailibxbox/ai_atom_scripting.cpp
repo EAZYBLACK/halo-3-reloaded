@@ -132,24 +132,24 @@ static const long k_cs_custom_animation_impulses[21] = {
 
 static __forceinline void ai_atom_scripting_action_clear(c_ai_action *action)
 {
-    action->ai_action = 0;
-    action->point_valid = false;
-    action->b5 = false;
-    action->ticks = 0;
-    action->impulse_index = 0;
-    action->point.set(global_origin3d);
-    action->alignment.clear();
+    action->m_ai_action = 0;
+    action->m_point_valid = false;
+    action->m_pad0 = false;
+    action->m_ticks = 0;
+    action->m_animation_name = 0;
+    action->m_point.set(global_origin3d);
+    action->m_alignment.clear();
 }
 
 static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *action, const c_ai_direction *direction, long animation)
 {
-    action->ai_action = 5;
-    action->point_valid = false;
+    action->m_ai_action = 5;
+    action->m_point_valid = false;
     if (direction)
-        action->alignment = *direction;
+        action->m_alignment = *direction;
     else
-        action->alignment.clear();
-    action->impulse_index = animation;
+        action->m_alignment.clear();
+    action->m_animation_name = animation;
 }
 
 void cs_action_internal(long actor_index, long command_index, bool active, const c_ai_direction *direction, short animation_index)
@@ -646,7 +646,7 @@ void cs_teleport(long actor_index, long script_index, long from_point_ref, long 
             actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             actor->path.valid = 0;
             actor->path.ignorable_object_index = -1;
-            actor->path.ignorable_object_flags_value = 0;
+            actor->path.ignorable_object_flags.clear();
             actor->path_error_stage = 0;
             actor->path_error_num_thresholds = 0;
             actor->path_status = 0;

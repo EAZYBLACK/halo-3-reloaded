@@ -121,7 +121,7 @@ void c_replication_entity_manager::make_all_local() {
             if (simulation_entity->gamestate_index != -1) {
                 s_simulation_gamestate_entity *gamestate_entities =
                     (s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data;
-                gamestate_entities[datum_index_to_absolute_index(simulation_entity->gamestate_index)].entity_index =
+                gamestate_entities[datum_index_to_absolute_index(simulation_entity->gamestate_index)].simulation_entity_index =
                     simulation_entity->entity_index;
             }
             if (!(entity->flags & 4)) {

@@ -69,8 +69,8 @@ void simulation_queue_game_global_event_insert(e_simulation_queue_game_global_ev
         packet.begin_writing(1, 0, false);
         packet.write_integer("game-global-event-type", event_type, 4);
         packet.finish_writing(0);
-        long bit_position = packet.m_bitstream_data.current_stream_bit_position;
-        long window_bits_used = packet.m_bitstream_data.window_bits_used;
+        long bit_position = packet.m_bitstream_data.current_memory_bit_position;
+        long window_bits_used = packet.m_bitstream_data.accumulator_bit_count;
         long data_size = (bit_position + window_bits_used + 7) / 8;
         if (!packet.error_occurred())
         {
@@ -181,8 +181,8 @@ void simulation_queue_game_global_bookkeeping_event_insert(void)
         packet.begin_writing(1, 0, false);
         packet.write_integer("game-simulation", 0, 1);
         packet.finish_writing(0);
-        long bit_position = packet.m_bitstream_data.current_stream_bit_position;
-        long window_bits_used = packet.m_bitstream_data.window_bits_used;
+        long bit_position = packet.m_bitstream_data.current_memory_bit_position;
+        long window_bits_used = packet.m_bitstream_data.accumulator_bit_count;
         long data_size = (bit_position + window_bits_used + 7) / 8;
         if (!packet.error_occurred())
         {
@@ -223,8 +223,8 @@ void simulation_queue_player_event_insert(e_simulation_queue_player_event_type t
             __assume(0);
         }
         packet.finish_writing(0);
-        long window_bits_used = packet.m_bitstream_data.window_bits_used;
-        long bit_position = packet.m_bitstream_data.current_stream_bit_position;
+        long window_bits_used = packet.m_bitstream_data.accumulator_bit_count;
+        long bit_position = packet.m_bitstream_data.current_memory_bit_position;
         long data_size = (bit_position + window_bits_used + 7) / 8;
         if (!packet.error_occurred())
         {
@@ -296,9 +296,9 @@ void simulation_queue_player_update_insert(const simulation_player_update *playe
         packet.begin_writing(1, 0, false);
         simulation_player_update_encode(&packet, player_update);
         packet.finish_writing(0);
-        long *stream_bit_position = &packet.m_bitstream_data.current_stream_bit_position;
+        long *stream_bit_position = &packet.m_bitstream_data.current_memory_bit_position;
         long bit_position = *stream_bit_position;
-        long data_size = (bit_position + packet.m_bitstream_data.window_bits_used + 7) / 8;
+        long data_size = (bit_position + packet.m_bitstream_data.accumulator_bit_count + 7) / 8;
         if (!packet.error_occurred())
         {
             c_simulation_world *world = simulation_get_world();
@@ -358,9 +358,9 @@ void simulation_queue_gamestates_delete_insert(const s_simulation_queue_gamestat
         for (long word_index = 0; word_index < 64; word_index++)
             packet.write_integer("clear-data", clear_data->bits[word_index], 32);
         packet.finish_writing(0);
-        long *stream_bit_position = &packet.m_bitstream_data.current_stream_bit_position;
+        long *stream_bit_position = &packet.m_bitstream_data.current_memory_bit_position;
         long bit_position = *stream_bit_position;
-        long data_size = (bit_position + packet.m_bitstream_data.window_bits_used + 7) / 8;
+        long data_size = (bit_position + packet.m_bitstream_data.accumulator_bit_count + 7) / 8;
         if (!packet.error_occurred())
         {
             c_simulation_world *world = simulation_get_world();
@@ -459,8 +459,8 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
             break;
         }
         packet.finish_writing(0);
-        long window_bits_used = packet.m_bitstream_data.window_bits_used;
-        long bit_position = packet.m_bitstream_data.current_stream_bit_position;
+        long window_bits_used = packet.m_bitstream_data.accumulator_bit_count;
+        long bit_position = packet.m_bitstream_data.current_memory_bit_position;
         long data_size = (bit_position + window_bits_used + 7) / 8;
         if (!packet.error_occurred())
         {

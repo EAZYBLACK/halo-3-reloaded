@@ -139,9 +139,9 @@ struct s_gamepad_input_preferences
 struct s_controller_look_settings
 {
     s_gamepad_input_preferences preferences;
-    short camera_control_scheme;
-    float camera_speed;
-    float camera_boost_scale;
+    short panning;
+    float flying_camera_speed;
+    float flying_camera_thrust;
 };
 
 struct s_game_input_state

@@ -76,18 +76,18 @@ struct unit_dialogue_speech_item
 struct s_vocalization_record
 {
     short identifier;
-    short vocalization;
+    short vocalization_index;
     long speaker_unit_index;
-    long sound_index;
-    short team;
-    signed char response;
+    long sound_definition_index;
+    short dialogue_team_index;
+    signed char same_team_response;
     long creation_time;
     long start_time;
     short notification_delay;
     short post_delay;
     short duration;
     short allowable_queue_delay;
-    s_game_sound_deterministic_permutation permutation;
+    s_game_sound_deterministic_permutation deterministic_permutation;
     short priority;
     long required_dialogue_state;
     unit_dialogue_information_packet ai_packet;
@@ -96,7 +96,7 @@ struct s_vocalization_record
     long responding_to_record_index;
     bool remove;
     long variant_designator;
-    long next;
+    long next_record_index;
 };
 typedef char dialogue_vocalization_record_size[(sizeof(s_vocalization_record) == 0x5c) ? 1 : -1];
 typedef char dialogue_vocalization_record_deletion_offset[(offsetof(s_vocalization_record, remove) == 0x50) ? 1 : -1];
@@ -113,7 +113,7 @@ struct unit_dialogue_update_state
     short damage_major_timer;
     long last_speech_finished_time;
     bool played;
-    bool notified;
+    bool notified_ai;
     bool finished;
     char status_alignment;
     short sound_timer;

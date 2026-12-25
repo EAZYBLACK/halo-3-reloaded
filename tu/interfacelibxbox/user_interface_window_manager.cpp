@@ -1068,8 +1068,8 @@ extern "C" void window_manager_add_widgets_to_render_list_recursive(const rectan
                 widget->assemble_render_data(render_data_assemble, viewport_bounds, (e_controller_index)controller_index, true, true, true);
                 render_data->render_list[render_data->current_count].type = widget->get_type();
                 render_data->render_list[render_data->current_count].render_data_offset = render_data->render_data_buffer_count;
-                render_data->render_list[render_data->current_count].rendered_depth = widget->get_animated_state()->position.z;
-                render_data->render_list[render_data->current_count].render_depth_bias = window_manager_get_render_depth_bias(widget);
+                render_data->render_list[render_data->current_count].depth = widget->get_animated_state()->position.z;
+                render_data->render_list[render_data->current_count].depth_bias = window_manager_get_render_depth_bias(widget);
                 render_data->render_data_buffer_count += render_data_size;
                 render_data->current_count++;
             }
@@ -1135,7 +1135,7 @@ extern "C" void window_manager_render(
             far_plane -= camera_distance;
             for (long entry_index = 0; entry_index < entry_count; entry_index++) {
                 s_depth_sorted_render_widget *entry = &snapshot.render_list[entry_index];
-                if (!(near_plane > entry->rendered_depth) && !(entry->rendered_depth > far_plane)) {
+                if (!(near_plane > entry->depth) && !(entry->depth > far_plane)) {
                     const s_gui_widget_render_data *render_data =
                         buffer.get_as_type_from_offset<const s_gui_widget_render_data>(entry->render_data_offset);
                     if (render_data)
@@ -1719,12 +1719,12 @@ int gui_widget_depth_sort_proc(const void *first_entry, const void *second_entry
     const s_depth_sorted_render_widget *first = static_cast<const s_depth_sorted_render_widget *>(first_entry);
     const s_depth_sorted_render_widget *second = static_cast<const s_depth_sorted_render_widget *>(second_entry);
     float epsilon = k_window_manager_depth_epsilon;
-    float first_depth = first->rendered_depth;
-    float second_depth = second->rendered_depth;
+    float first_depth = first->depth;
+    float second_depth = second->depth;
     float depth_difference = user_interface_window_manager_absolute(first_depth - second_depth);
     if (depth_difference <= epsilon) {
-        if (first->render_depth_bias <= second->render_depth_bias) {
-            if (first->render_depth_bias < second->render_depth_bias)
+        if (first->depth_bias <= second->depth_bias) {
+            if (first->depth_bias < second->depth_bias)
                 return -1;
             if (first->type >= second->type)
                 return first->type > second->type ? -1 : 0;

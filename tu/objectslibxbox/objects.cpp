@@ -1486,9 +1486,9 @@ void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, co
                 sizeof(s_object_cluster_payload), (const void **)&payload))
             {
             if (payload->flags & 8) {
-                if (!list->visited_objects.test(object_index & 0xffff))
+                if (!list->m_visited_objects.test(object_index & 0xffff))
                     objects_hierarchy_list_add_object(list, object_index);
-                list->object_visit_count++;
+                list->m_object_visit_count++;
             }
         }
     }
@@ -1501,9 +1501,9 @@ void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, co
                 sizeof(s_object_cluster_payload), (const void **)&payload))
             {
             if (payload->flags & 8) {
-                if (!list->visited_objects.test(object_index & 0xffff))
+                if (!list->m_visited_objects.test(object_index & 0xffff))
                     objects_hierarchy_list_add_object(list, object_index);
-                list->object_visit_count++;
+                list->m_object_visit_count++;
             }
         }
     }
@@ -1514,9 +1514,9 @@ void objects_hierarchy_list_add_object(c_main_render_object_collector *list, lon
 {
     do {
         object_datum *object = object_get(object_index);
-        list->object_indices.add(object_index);
-        list->definition_indices.add(object);
-        list->visited_objects.set(object_index & 0xffff);
+        list->m_predicted_object_indices.add(object_index);
+        list->m_predicted_object_definition_indices.add(object);
+        list->m_visited_objects.set(object_index & 0xffff);
         if (object->next_object_index != -1)
             objects_hierarchy_list_add_object(list, object->next_object_index);
         object_index = object->first_child_object_index;
@@ -2219,7 +2219,7 @@ void object_compute_instance_bitfield_visible(long object_index)
                 const render_model_permutation *permutation = &((const s_render_model_region
                     *)render_model->regions.address)[region_index].permutations[permutation_indices[region_index]];
                 for (long word_index = 0; word_index < 2; word_index++)
-                    visible_bitfield[word_index] |= permutation->instance_mask[word_index];
+                    visible_bitfield[word_index] |= permutation->instance_bitmask[word_index];
             }
         }
         for (long word_index = 0; word_index < 2; word_index++)
@@ -2657,13 +2657,13 @@ bool object_load_scenario_placement_matrices(long object_index)
     if (object->parent_object_index == -1 && ((1 << object->identifier.get_source()) & 3) != 0) {
         long scenario_datum_index;
         const s_scenario_object_datum *scenario_object = object->identifier.find_scenario_object_from_scenario(global_scenario, &scenario_datum_index);
-        if (scenario_object && scenario_object->node_orientations.count() != 0) {
+        if (scenario_object && scenario_object->node_orientations_block.count() != 0) {
             const _object_definition *object_definition = (const _object_definition *)tag_get('obje', object->definition_index);
             if (object_definition->model.index != -1) {
                 const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', object_definition->model.index);
                 if (model->render_model_index != -1) {
                     const render_model_definition *render_model = (const render_model_definition *)tag_get('mode', model->render_model_index);
-                    const s_scenario_object_node_orientations *scenario_node_orientations = scenario_object->node_orientations.begin();
+                    const s_scenario_object_node_orientations *scenario_node_orientations = scenario_object->node_orientations_block.begin();
                     if (scenario_node_orientations->node_count != 0 && scenario_node_orientations->node_count == render_model->nodes.count) {
                         long node_matrices_count = object->node_matrices.size / sizeof(real_matrix4x3);
                         real_matrix4x3 *node_matrices = (real_matrix4x3 *)((char *)object + object->node_matrices.offset);
@@ -4702,7 +4702,7 @@ void object_delete_recursive(long object_index, bool recursive)
         do {
             widget_datum *widget = &((widget_datum *)g_widget_data->data)[(unsigned short)widget_index];
             long datum_index = widget->type_datum_index;
-            long next_index = widget->next_widget;
+            long next_index = widget->next_widget_index;
             if (datum_index != -1) {
                 widget_type_definition *type = (widget_type_definition *)&g_widget_types[widget->type];
                 type->delete_proc(datum_index);
@@ -5651,7 +5651,7 @@ extern "C" void widgets_initialize_for_new_structure_bsp(unsigned long mask)
                                 if (widget_type->new_proc) {
                                     widget->type_datum_index = widget_type->new_proc(reference->widget.index, -1, &matrix);
                                     if (widget->type_datum_index != -1)
-                                        widget->next_widget = -1;
+                                        widget->next_widget_index = -1;
                                     else
                                         ::datum_delete(g_widget_data, datum_index);
                                 }
@@ -6314,8 +6314,8 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
     data->child_marker = -1;
     for (unsigned long i = 0; i < sizeof(data->model_customization_overrides) / sizeof(data->model_customization_overrides[0]); ++i)
     {
-        data->model_customization_overrides[i].region_name = -1;
-        data->model_customization_overrides[i].permutation_name = -1;
+        data->model_customization_overrides[i].region = -1;
+        data->model_customization_overrides[i].permutation = -1;
     }
     data->model_customization_override_count = 0;
 }
@@ -7668,10 +7668,10 @@ long object_new(object_placement_data *data)
                         object->air_probe_index = cinematic_index;
                     }
                 }
-                if (cinematic->scenery_light_probes.count > 0) {
-                    for (long light_index = 0; light_index < cinematic->scenery_light_probes.count; light_index++) {
+                if (cinematic->scenery_probes.count > 0) {
+                    for (long light_index = 0; light_index < cinematic->scenery_probes.count; light_index++) {
                         if (object->identifier.is_equal(&((const s_lightmap_scenery_probe
-                            *)cinematic->scenery_light_probes.address)[light_index].object_identifier)) {
+                            *)cinematic->scenery_probes.address)[light_index].object_identifier)) {
                             object->stock_probe_index = light_index;
                             break;
                         }

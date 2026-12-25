@@ -975,7 +975,7 @@ bool increment_training_completion(long training_index, struct s_player_training
         ((const player_training_chud_entry *)_sym_p2)->display_count > 3)
     {
         ((s_training_entry *)_sym_p3)->state = 4;
-        ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)_sym_p2)->delay_seconds);
+        ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)_sym_p2)->redisplay_delay);
     } else if (completion_count + 1 >= ((const player_training_chud_entry *)_sym_p2)->display_count) {
         result = true;
         ((s_training_entry *)_sym_p3)->state = 5;
@@ -983,7 +983,7 @@ bool increment_training_completion(long training_index, struct s_player_training
         player_training_profile_data_set_finished((s_player_training_profile_data *)&((s_player_training_entry_data *)_sym_p1)->profile, training_index, 3);
     } else {
         ((s_training_entry *)_sym_p3)->state = 4;
-        ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)_sym_p2)->delay_seconds);
+        ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)_sym_p2)->redisplay_delay);
         player_training_profile_data_set_completion_count(
             (s_player_training_profile_data *)&((s_player_training_entry_data *)_sym_p1)->profile, training_index, completion_count + 1);
     }

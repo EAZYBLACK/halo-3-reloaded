@@ -397,7 +397,7 @@ bool c_game_options_category_datasource::get_string_id_value(long index, long va
             break;
         case _game_options_string_description:
             if (category || template_category)
-                *value = option->description;
+                *value = option->category_description;
             else if (parameter)
                 *value = parameter->description;
             else
@@ -787,7 +787,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     s_saved_game_file_text_parser_input descriptor_context = {};
     descriptor_context.user_index = descriptor.index;
     descriptor_context.game_variant_name = m_edit_game_variant.name;
-    descriptor_context.campaign_difficulty = descriptor.handle;
+    descriptor_context.difficulty = descriptor.handle;
     saved_game_files_register_text_parsers(&descriptor_context);
 #else
     saved_game_files_register_text_parsers((const s_saved_game_file_text_parser_input *)&descriptor);
@@ -877,7 +877,7 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
     s_saved_game_file_text_parser_input key_context = {};
     key_context.user_index = key.f_0;
     key_context.game_variant_name = key.f_8;
-    key_context.campaign_difficulty = key.f_10;
+    key_context.difficulty = key.f_10;
     saved_game_files_register_text_parsers(&key_context);
 #else
     saved_game_files_register_text_parsers((const s_saved_game_file_text_parser_input *)&key);
@@ -1646,8 +1646,8 @@ static __forceinline void gui_screen_game_options_set_variant_author(c_gui_scree
     unsigned __int64 xuid = 0;
     if (controller->m_user_index >= 0 && controller->m_user_index < 4)
         xuid = g_network_session_interface_local_users[controller->m_user_index].xuid;
-    metadata.author_id = xuid;
-    metadata.author_is_online = ((const c_controller_interface *)controller)->is_signed_in_to_live();
+    metadata.author_xuid = xuid;
+    metadata.author_is_xuid_online = ((const c_controller_interface *)controller)->is_signed_in_to_live();
     c_game_engine_base_variant *base = (c_game_engine_base_variant *)screen->m_edit_game_variant.get_active_variant();
     base->set_built_in(false);
     game_engine_base_variant_set_metadata((s_game_engine_base_variant_metadata_view *)base, &metadata);
@@ -2151,8 +2151,8 @@ void c_gui_screen_game_options::update_rename_operation()
     }
 }
 
-typedef char game_options_packed_author_offset[(offsetof(s_saved_game_item_metadata_packed, author_id) == 0xc0) ? 1 : -1];
-typedef char game_options_record_author_offset[(offsetof(s_saved_game_item_metadata, author_id) == 0xc0) ? 1 : -1];
+typedef char game_options_packed_author_offset[(offsetof(s_saved_game_item_metadata_packed, author_xuid) == 0xc0) ? 1 : -1];
+typedef char game_options_record_author_offset[(offsetof(s_saved_game_item_metadata, author_xuid) == 0xc0) ? 1 : -1];
 typedef char game_options_last_setup_type_offset[(0x20 + offsetof(s_gui_game_setup_storage::s_multiplayer_settings::s_game_variant_settings,
     delete_type) == 0x28c) ? 1 : -1];
 typedef char game_options_pending_save_type_offset[(offsetof(s_gui_game_setup_storage::s_multiplayer_settings::s_game_variant_settings,

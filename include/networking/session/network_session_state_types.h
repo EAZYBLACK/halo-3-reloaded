@@ -14,10 +14,10 @@ struct s_local_state_data_host_handoff
     bool handoff_force_selection_for_game;                                           // change_local_state_host_handoff arguments
     bool handoff_use_random_selection;
     bool handoff_initiated;
-    unsigned long handoff_initiated_time;
+    unsigned long handoff_initiated_timestamp;
     unsigned long handoff_initiate_acknowledged_peer_flags;                   // replies OR in peer bits
     bool handoff_transition_sent;
-    unsigned long handoff_transition_time;
+    unsigned long handoff_transition_timestamp;
 };
 
 struct s_local_state_data_host_reestablish
@@ -25,7 +25,7 @@ struct s_local_state_data_host_reestablish
     long reestablish_state;
     bool reestablish_host_leaving;                          // March assert
     bool reestablish_handoff_upon_establishment;
-    long original_host_peer_index;
+    long reestablish_original_host_peer_index;
     unsigned long reestablish_timestamp;
     long reestablish_optional_peer_mask;
     unsigned long reestablish_sent_peer_flags;

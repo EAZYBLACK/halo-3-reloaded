@@ -974,7 +974,7 @@ void network_leaderboard_build_user_stats(long user_index,s_queried_player_stati
  statistics->global.experience_base=network_leaderboard_pin(user->statistics[_leaderboard_statistic_experience_base].value.value.integer,0,0x1ffff);
  statistics->global.experience_penalty=network_leaderboard_pin(user->statistics[_leaderboard_statistic_experience_penalty].value.value.integer,-0x1ffff,0x1ffff);
  statistics->global.highest_skill=network_leaderboard_pin(user->statistics[_leaderboard_statistic_highest_skill].value.value.integer,1,50);
- if (user->highest_skill_valid==1) statistics->global.highest_skill=NETWORK_LEADERBOARD_MAX(statistics->global.highest_skill,user->highest_skill);
+ if (user->highest_skill_update_state==1) statistics->global.highest_skill=NETWORK_LEADERBOARD_MAX(statistics->global.highest_skill,user->highest_skill);
  statistics->displayed.matchmade_ranked_games_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_ranked_games_played].value.value.integer,0,0x1ffff);
  statistics->displayed.matchmade_ranked_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_completed].value.value.integer,0,0x1ffff);
  statistics->displayed.matchmade_ranked_games_won=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_won].value.value.integer,0,0x1ffff);

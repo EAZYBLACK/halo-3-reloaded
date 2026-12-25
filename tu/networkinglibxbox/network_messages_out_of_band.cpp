@@ -111,10 +111,10 @@ inline void c_network_message_type_collection::register_message_type(
         definition->flags = flags;
         definition->message_size = minimum_size;
         definition->message_size_maximum = maximum_size;
-        definition->encode = encode;
-        definition->decode = decode;
-        definition->compare = compare;
-        definition->dispose = dispose;
+        definition->encode_function = encode;
+        definition->decode_function = decode;
+        definition->compare_function = compare;
+        definition->dispose_function = dispose;
         definition->initialized = true;
     }
 

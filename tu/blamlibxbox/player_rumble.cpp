@@ -213,9 +213,9 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
         float add_y = 0.0f;
         if (definition->background_effect_params.count() != 0) {
             s_cortana_background_effect_params *effect = definition->background_effect_params.begin();
-            if (effect != 0 && effect->rumble.count != 0) {
+            if (effect != 0 && effect->rumble_effect.count != 0) {
                 real_point3d offset;
-                chud_compute_follower_value_2d((s_cortana_effect_3d *)effect->rumble.address, cinematic->ticks, &position, &offset, &offset);
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)effect->rumble_effect.address, cinematic->ticks, &position, &offset, &offset);
                 add_x = position.x;
                 add_y = position.y;
             }

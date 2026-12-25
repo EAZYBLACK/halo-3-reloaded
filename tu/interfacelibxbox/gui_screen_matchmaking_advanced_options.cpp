@@ -259,10 +259,10 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         long buffer_size = 0;
         s_network_http_buffer_url url;
         url.url_string[0] = 0;
-        url.service_type = 0;
+        url.m_service_type = 0;
         url.cachable_type = 0;
-        url.lifetime_seconds = 600;
-        url.request_type = 0;
+        url.m_untracked_cache_lifetime_seconds = 600;
+        url.m_request_type = 0;
         long team_index = 0;
         long player_index = user_interface_squad_get_player_at_local_controller(this->get_any_responding_controller());
         if (player_index != -1)
@@ -286,7 +286,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         ((c_static_string<256> *)url.url_string)->append_print("%05u/%s/dynamic_matchmaking_histogram_%02d.jpg", url_hopper,
             get_language_suffix((e_language)language, false), team_index);
         url.cachable_type = 2;
-        url.request_type = 1;
+        url.m_request_type = 1;
         http_buffer_downloader_set_url(&m_histogram_downloader, &url);
         if (m_histogram_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
         {

@@ -204,10 +204,10 @@ void user_interface_update(float elapsed_seconds)
         }
         g_window_manager.update(milliseconds);
         gui_error_manager_update(&g_gui_error_manager, milliseconds);
-        if (g_pregame_setup_manager.get_pending_setup()->mode != -1 && game_in_progress() && tls_game_globals()->options.game_mode == 3)
+        if (g_pregame_setup_manager.get_pending_setup()->game_mode != -1 && game_in_progress() && tls_game_globals()->options.game_mode == 3)
         {
             gui_pregame_setup_manager_restore_game_setup_internal(&g_pregame_setup_manager, g_pregame_setup_manager.get_pending_setup());
-            g_pregame_setup_manager.get_pending_setup()->mode = -1;
+            g_pregame_setup_manager.get_pending_setup()->game_mode = -1;
         }
         user_interface_networking_start_game_when_ready_update();
         user_interface_network_dialogs_update();

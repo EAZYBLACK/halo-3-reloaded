@@ -1097,33 +1097,33 @@ void havok_display_stats(bool display_on_screen)
 
         s_havok_memory_usage havok_memory_usage;
         havok_compute_memory_in_use(&havok_memory_usage);
-        float percent_used = 100.0f * havok_memory_usage.runtime_pool_memory_usage.memory_fraction;
-        float debug_memory_kilobytes = (float)(havok_memory_usage.runtime_pool_memory_usage.debug_memory +
-            havok_memory_usage.overflow_pool_memory_usage.debug_memory +
-            havok_memory_usage.startup_pool_memory_usage.debug_memory) / 1024.0f;
+        float percent_used = 100.0f * havok_memory_usage.runtime_pool_memory_usage.memory_usage_fraction;
+        float debug_memory_kilobytes = (float)(havok_memory_usage.runtime_pool_memory_usage.debug_memory_size +
+            havok_memory_usage.overflow_pool_memory_usage.debug_memory_size +
+            havok_memory_usage.startup_pool_memory_usage.debug_memory_size) / 1024.0f;
         havok_display_stats_printf(true, global_real_argb_green, "Havok Memory (total %.2f KB, debug %.2f KB, percent used %.3f)",
             (float)havok_display_stats_get_maximum_memory_allocated() / 1024.0f, debug_memory_kilobytes, percent_used);
         havok_display_stats_printf(true, global_real_argb_green, "Startup pool: mem(%.2f KB/%.2f KB), allocs(%d)",
-            (float)havok_memory_usage.startup_pool_memory_usage.memory_used / 1024.0f,
-            (float)havok_memory_usage.startup_pool_memory_usage.memory_size / 1024.0f,
+            (float)havok_memory_usage.startup_pool_memory_usage.memory_in_use / 1024.0f,
+            (float)havok_memory_usage.startup_pool_memory_usage.memory_total / 1024.0f,
             havok_memory_usage.startup_pool_memory_usage.allocation_count);
         havok_display_stats_printf(true, global_real_argb_green, "Overflow pool: mem(%.2f KB/%.2f KB), allocs(%d))",
-            (float)havok_memory_usage.overflow_pool_memory_usage.memory_used / 1024.0f,
-            (float)havok_memory_usage.overflow_pool_memory_usage.memory_size / 1024.0f,
+            (float)havok_memory_usage.overflow_pool_memory_usage.memory_in_use / 1024.0f,
+            (float)havok_memory_usage.overflow_pool_memory_usage.memory_total / 1024.0f,
             havok_memory_usage.overflow_pool_memory_usage.allocation_count);
         havok_display_stats_printf(true, global_real_argb_green, "2nd Overflow pool: mem(%.2f KB/%.2f KB), allocs(%d))",
-            (float)havok_memory_usage.second_overflow_pool_memory_usage.memory_used / 1024.0f,
-            (float)havok_memory_usage.second_overflow_pool_memory_usage.memory_size / 1024.0f,
+            (float)havok_memory_usage.second_overflow_pool_memory_usage.memory_in_use / 1024.0f,
+            (float)havok_memory_usage.second_overflow_pool_memory_usage.memory_total / 1024.0f,
             havok_memory_usage.second_overflow_pool_memory_usage.allocation_count);
         havok_display_stats_printf(true, global_real_argb_green, "Runtime Pool(%.2f KB): usage==pages(%d/%d)*size(%.2f KB)+last(%.2f KB)",
-            (float)(havok_memory_usage.runtime_pool_memory_usage.memory_size - havok_memory_usage.runtime_pool_memory_usage.debug_memory) / 1024.0f,
-            havok_memory_usage.runtime_pool_memory_usage.pages_used,
-            havok_memory_usage.runtime_pool_memory_usage.page_count,
+            (float)(havok_memory_usage.runtime_pool_memory_usage.runtime_memory - havok_memory_usage.runtime_pool_memory_usage.debug_memory_size) / 1024.0f,
+            havok_memory_usage.runtime_pool_memory_usage.pages_in_use,
+            havok_memory_usage.runtime_pool_memory_usage.total_pages,
             (float)havok_memory_usage.runtime_pool_memory_usage.page_size / 1024.0f,
-            (float)(havok_memory_usage.runtime_pool_memory_usage.page_size - havok_memory_usage.runtime_pool_memory_usage.last_page_free) / 1024.0f);
+            (float)(havok_memory_usage.runtime_pool_memory_usage.page_size - havok_memory_usage.runtime_pool_memory_usage.current_page_free_bytes) / 1024.0f);
         havok_display_stats_printf(true, global_real_argb_green, "\t\tpage_fraction %.2f, memory_fraction %.2f",
-            (float)havok_memory_usage.runtime_pool_memory_usage.pages_used / (float)havok_memory_usage.runtime_pool_memory_usage.page_count,
-            havok_memory_usage.runtime_pool_memory_usage.memory_fraction);
+            (float)havok_memory_usage.runtime_pool_memory_usage.pages_in_use / (float)havok_memory_usage.runtime_pool_memory_usage.total_pages,
+            havok_memory_usage.runtime_pool_memory_usage.memory_usage_fraction);
         for (long bucket_index = 0; bucket_index < havok_memory_usage.runtime_pool_memory_usage.bucket_count; bucket_index++)
         {
             havok_display_stats_printf(true, global_real_argb_blue, "\t b%d(%d) (%d / %d)", bucket_index,
@@ -1960,13 +1960,13 @@ extern "C" void havok_cleanup_large_simulation_islands()
                     }
                     if (best_object_index != -1)
                     {
-                        s_damage_globals_definition *damage_globals =
-                            (s_damage_globals_definition *)global_game_globals->havok_cleanup_resources.address;
+                        s_game_globals_havok_cleanup_resources *damage_globals =
+                            (s_game_globals_havok_cleanup_resources *)global_game_globals->havok_cleanup_resources.address;
                         s_object_header *header = object_header_get(best_object_index);
                         object_datum *object = header->datum;
-                        if (damage_globals->large_island_cull_effect.index != -1)
+                        if (damage_globals->object_culling_cleanup_effect.index != -1)
                         {
-                            effect_new_from_point_vector(damage_globals->large_island_cull_effect.index, &object->bounding_center,
+                            effect_new_from_point_vector(damage_globals->object_culling_cleanup_effect.index, &object->bounding_center,
                                 &object->forward, global_up3d, 0, 1, NULL, NULL);
                         }
                         object_disconnect_from_physics(best_object_index);

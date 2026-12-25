@@ -2436,7 +2436,7 @@ void task_exhaust(short objective_index, short task_index) {
    global_script_context.current_squad_index = ((0xA000 | (task_index & 0x1fff)) << 16) | (unsigned short)objective_index;
    hs_script *script = (hs_script *)tag_block_get_element_with_size(&global_scenario->hs_scripts,
        task->exhaust_script_index, sizeof(hs_script));
-   hs_runtime_evaluate(script->root_expression, false, true);
+   hs_runtime_evaluate(script->root_expression_index, false, true);
    objectives_cs_global_script_context_clear();
   }
   record->flags.set(_task_record_latched_off_bit, true);
@@ -2454,7 +2454,7 @@ void task_update(short objective_index, short task_index) {
    global_script_context.current_squad_index=encoded;
    hs_script *script=(hs_script *)tag_block_get_element_with_size(
        &global_scenario->hs_scripts,task->script_index,sizeof(hs_script));
-   hs_runtime_evaluate(script->root_expression,false,true);
+   hs_runtime_evaluate(script->root_expression_index,false,true);
    objectives_cs_global_script_context_clear();
   }
   record->flags.set(_task_record_script_has_run_bit,true);
@@ -2525,7 +2525,7 @@ inline bool objectives_objective_task_test_script_activation(short objective_ind
         hs_script *script = (hs_script *)tag_block_get_element_with_size(&scenario->hs_scripts, task->activation_script_index,
             sizeof(hs_script));
         hs_value value;
-        value.long_value = hs_runtime_internal_evaluate(script->root_expression);
+        value.long_value = hs_runtime_internal_evaluate(script->root_expression_index);
         result = value.boolean_value;
     }
     return result;

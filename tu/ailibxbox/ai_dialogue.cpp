@@ -1613,17 +1613,17 @@ static __forceinline void ai_dialogue_direction_clear(c_ai_direction *direction)
 }
 static __forceinline void ai_dialogue_action_setup_animation(c_ai_action *action, const c_ai_direction *direction, long animation)
 {
-    action->ai_action = 5;
-    action->point_valid = false;
+    action->m_ai_action = 5;
+    action->m_point_valid = false;
     if (direction)
     {
-        action->alignment = *direction;
+        action->m_alignment = *direction;
     }
     else
     {
-        ai_dialogue_direction_clear(&action->alignment);
+        ai_dialogue_direction_clear(&action->m_alignment);
     }
-    action->impulse_index = animation;
+    action->m_animation_name = animation;
 }
 static __forceinline void ai_dialogue_actor_look_at(actor_datum *actor, float seconds, const unit_speech_item::s_information *information)
 {
@@ -1844,7 +1844,7 @@ static __forceinline long ai_dialogue_unit_get_dialogue_variant(long unit_index)
     unit_datum *unit = (unit_datum *)dialogue_object_get_and_verify_type(unit_index, 0x1003);
     long dialogue_index = pattern_unit_get_dialogue(unit);
     if (dialogue_index != NONE)
-        variant = ((s_dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->mission_dialogue_designator;
+        variant = ((s_dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->designator;
     return variant;
 }
 static __forceinline bool ai_dialogue_biped_is_stunned(long biped_index)
@@ -2336,7 +2336,7 @@ bool dialogue_reply_event(long unit_index, long object_index, long reply_record_
     s_data_array *record_data = (s_data_array *)g_ai_dialogue_records;
     s_vocalization_record *record = datum_get<s_vocalization_record>(record_data, reply_record_index);
     void *object = object_try_and_get_and_verify_type(object_index, -1);
-    short vocalization_index = record->vocalization;
+    short vocalization_index = record->vocalization_index;
     short option_count = 0;
     c_dialogue_option options[100];
     bool result = false;

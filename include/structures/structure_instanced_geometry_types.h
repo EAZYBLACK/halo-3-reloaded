@@ -6,12 +6,12 @@
 #include "tag_files/tag_types.h"
 
 struct s_structure_instanced_geometry_resource {
-    unsigned long checksum;
+    unsigned long geometry_checksum;
     real_point3d bounding_sphere_center;
     float bounding_sphere_radius;
     collision_bsp bsp;
     s_tag_block render_bsp;
-    s_tag_block collision_mopp_codes;
+    s_tag_block mopp_codes;
     s_tag_block breakable_surface_sets;
     s_tag_block structure_surfaces;
     s_tag_block structure_surface_to_triangle_mappings;

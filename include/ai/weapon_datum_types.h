@@ -23,18 +23,18 @@ struct weapon_magazine
 
 struct weapon_barrel {
     char firing_idle_ticks;
-    char state_1;
+    char state;
     short state_timer;
     unsigned short flags;
     unsigned short fire_count;
     unsigned short firing_effects_used_flags;
-    short current_firing_effect;
-    short current_firing_effect_shots;
+    short firing_effect_index;
+    short firing_effect_shots_remaining;
     short sequential_non_tracer_rounds;
     float rate_of_fire;
-    float ejection_port;
-    float illumination_fraction;
-    float firing_error_fraction;
+    float ejection_port_position;
+    float illumination;
+    float current_error;
     float angle_change_scale;
     float bonus_shot_fraction;
 
@@ -48,7 +48,7 @@ struct weapon_trigger {
     char state;
     unsigned char utility_timer;
     unsigned char recent_spew_timer;
-    short timer;
+    short state_timer;
     unsigned short flags;
     long charging_effect_index;
 };
@@ -115,7 +115,7 @@ typedef char weapon_magazines_offset[(offsetof(weapon_datum, magazines) == 0x234
 
 typedef char weapon_barrel_size[(sizeof(weapon_barrel) == 0x34) ? 1 : -1];
 typedef char weapon_trigger_size[(sizeof(weapon_trigger) == 0xc) ? 1 : -1];
-typedef char weapon_trigger_timer_offset[(offsetof(weapon_trigger, timer) == 4) ? 1 : -1];
+typedef char weapon_trigger_state_timer_offset[(offsetof(weapon_trigger, state_timer) == 4) ? 1 : -1];
 typedef char weapon_alternate_shots_loaded_offset[(offsetof(weapon_datum, alternate_shots_loaded) == 0x1b0) ? 1 : -1];
 typedef char weapon_barrels_offset[(offsetof(weapon_datum, barrels) == 0x1b4) ? 1 : -1];
 typedef char weapon_triggers_offset[(offsetof(weapon_datum, triggers) == 0x21c) ? 1 : -1];

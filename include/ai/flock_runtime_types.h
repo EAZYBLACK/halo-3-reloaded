@@ -59,7 +59,7 @@ struct flock_definition {
   float random_offset_scale;
   float random_offset_period_min;
   float random_offset_period_max;
-  float neighbor_radius;
+  float neighborhood_radius;
   float perception_angle;
   float avoidance_scale;
   float avoidance_radius;

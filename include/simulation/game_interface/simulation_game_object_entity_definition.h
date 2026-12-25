@@ -80,7 +80,7 @@ protected:
     __forceinline bool object_entity_creation_decode(long creation_data_size, void *creation_data, c_bitstream *packet, bool quantize)
     {
         bool decoded = c_simulation_object_entity_definition::object_creation_decode((s_simulation_object_creation_data *)creation_data, packet, quantize);
-        bool overrun = packet->m_bitstream_data.current_stream_bit_position > (packet->m_data_size_bytes << 3);
+        bool overrun = packet->m_bitstream_data.current_memory_bit_position > (packet->m_data_size_bytes << 3);
         return !overrun && decoded;
     }
     void object_entity_build_creation_data(long object_index, long creation_data_size, void *creation_data);

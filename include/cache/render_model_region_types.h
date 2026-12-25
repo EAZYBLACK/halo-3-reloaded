@@ -17,7 +17,7 @@ struct render_model_permutation
     long name;
     short mesh_start_index;
     unsigned short mesh_count;
-    unsigned long instance_mask[2];
+    unsigned long instance_bitmask[2];
 };
 
 typedef char render_model_permutation_size[(sizeof(render_model_permutation) == 16) ? 1 : -1];

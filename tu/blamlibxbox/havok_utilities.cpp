@@ -384,7 +384,7 @@ void c_penetration_collector::add_proxy_pair(const phys_collision_proxy &body_a,
         if (body_b.get_shape()->get_type_id() != 30 && body_b.get_shape()->get_user_data() != 0 &&
             (body_b.get_shape()->get_user_data() < 1 || body_b.get_shape()->get_user_data() > 16)) {
             const s_character_physics_shape_properties *primitive = phys_shape_get_primitive(body_b.get_shape());
-            ignored = primitive->phantom_index + 1 != 0;
+            ignored = primitive->phantom_block_index + 1 != 0;
         }
         if (!ignored) m_early_out = true;
     }
@@ -1764,7 +1764,7 @@ extern "C" bool calculate_havok_surface_collision(bool ignore_surface_side, bool
     } else if (component_index != -1 && body_b->get_shape()->get_type_id() != 30 && body_b->get_shape()->get_user_data() != 0 &&
         (body_b->get_shape()->get_user_data() < 1 || body_b->get_shape()->get_user_data() > 16)) {
         const s_character_physics_shape_properties *primitive = phys_shape_get_primitive(body_b->get_shape());
-        ignored = primitive->phantom_index != -1;
+        ignored = primitive->phantom_block_index != -1;
     }
     if (!invalid && !ignored && shape->get_type_id() == 3 && rigid_body) {
         long structure_bsp_index = havok_entity_get_structure_bsp_index(rigid_body);

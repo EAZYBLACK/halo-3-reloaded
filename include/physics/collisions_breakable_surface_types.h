@@ -7,8 +7,8 @@
 struct s_breakable_surface_impact_decal
 {
     long creation_time;
-    short surface_b;
-    short set_index;
+    short breakable_surface_index;
+    short breakable_surface_set_index;
     short structure_bsp_index;
     short instance_geometry_index;
     short surface_index;
@@ -18,9 +18,9 @@ struct s_breakable_surface_globals
 {
     char enabled;
     char reset_everything_on_bsp_dispose;
-    char dirty;
+    char havok_geometry_dirty;
     char pad3;
-    long next_set_index;
+    long next_breakable_surface_set_index;
     unsigned long initialized_bsp_indices;
     long impact_decal_next_index;
     long impact_decal_last_index;

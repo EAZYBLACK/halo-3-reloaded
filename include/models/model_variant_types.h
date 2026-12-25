@@ -15,7 +15,7 @@ struct s_model_instance_group_member {
 struct c_model_instance_group {
     long group_name;
     long choice;
-    s_tag_block members;
+    s_tag_block member_list;
     float total_probability;
 };
 
@@ -77,8 +77,8 @@ struct s_model_permutation_possibility {
 
 struct s_model_variant_state {
     long permutation_name;
-    signed char permutation_index;
-    unsigned char property;
+    signed char runtime_permutation_index;
+    unsigned char state_property_flags;
     unsigned short state;
     s_tag_reference looping_effect;
     long looping_effect_marker_name;

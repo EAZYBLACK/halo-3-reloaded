@@ -22,7 +22,7 @@ struct s_hs_runtime_globals
     bool initialized;
     bool syntax_data_needs_gc;
     bool object_lists_need_gc;
-    bool globals_initializing;
+    bool globals_initialization;
     long executing_thread_index;
 };
 

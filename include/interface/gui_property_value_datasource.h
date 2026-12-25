@@ -5,7 +5,7 @@
 #include "memory/static_arrays.h"
 #include <stddef.h>
 
-struct s_property_integer_string_id_pair { long string_id; long value; };
+struct s_property_integer_string_id_pair { long string_id; long string_id_value; };
 struct c_gui_property_value_datasource : c_gui_ordered_data {
     __forceinline c_gui_property_value_datasource(long name) : property_name(name), number_of_possible_options(0) {}
     virtual bool initialize(long name);

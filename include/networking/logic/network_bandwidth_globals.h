@@ -6,12 +6,12 @@
 class c_network_observer;
 struct s_bandwidth_configuration;
 struct s_network_bandwidth_persistent_data {
-  long qos_count;
-  long qos[8];
-  long measurement_count;
+  long qos_sample_count;
+  long qos_sample_bps[8];
+  long bandwidth_measurement_count;
   long bandwidth_measurement_successful_bps[8];
-  long unsafe[8];
-  long disputes;
+  long bandwidth_measurement_unsafe_bps[8];
+  long bandwidth_dispute_count;
 };
 
 
@@ -21,8 +21,8 @@ struct s_network_bandwidth_globals
     c_network_observer *observer;
     s_bandwidth_configuration *configuration;
     s_network_bandwidth_persistent_data *history;
-    bool online_network_environment;
-    bool tracking;
+    bool online_environment;
+    bool tracking_bandwidth;
     bool in_game;
     long tracking_start_timestamp;
     bool estimate_based_on_measurement;

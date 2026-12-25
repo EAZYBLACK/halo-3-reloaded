@@ -413,7 +413,7 @@ void c_tag_resource_cache_controller_demand_collector::set_active_slot(long inde
         return;
     }
     m_active_predicted_resource_molecule = index;
-    tag_resource_external_access_table *table = m_actual_predictor->dynamic_predictor;
+    tag_resource_external_access_table *table = m_actual_predictor->m_dynamic_predictor;
     if (table == 0) {
         return;
     }
@@ -436,7 +436,7 @@ void c_tag_resource_cache_controller_demand_collector::predict_resource(long res
     long active_index = m_active_predicted_resource_molecule;
     m_prediction_count++;
     if (active_index != -1) {
-        tag_resource_external_access_table *table = m_actual_predictor->dynamic_predictor;
+        tag_resource_external_access_table *table = m_actual_predictor->m_dynamic_predictor;
         if (table == 0) {
             return;
         }
@@ -471,7 +471,7 @@ void tag_resource_cache_track_element(tag_resource_external_access_set_object *o
     datum_new_at_index(o->m_cache_inverse_page_table.page_resource_references, idx);
     int i = idx & 0xffff;
     s_page_resource_reference_range *e = &((s_page_resource_reference_range *)o->m_cache_inverse_page_table.page_resource_references->data)[i];
-    int rfT0 = o->m_cache_inverse_page_table.flags;
+    int rfT0 = o->m_cache_inverse_page_table.m_flags;
     if (rfT0 & 1) {
         e->first_resource_handle_index = idx;
     } else {
@@ -708,7 +708,7 @@ extern "C" long tag_resource_cache_new_initialize_for_new_map(c_tag_resource_cac
     cache->m_cache_page_table.initialize_for_new_map(maximum_page_count, reader, datum_handler, page_allocator,
         (c_tag_resource_cache_published_location_interface *)cache, allocator, range_allocator);
     c_tag_resource_inverse_page_table *inverse_table = &cache->m_cache_inverse_page_table;
-    inverse_table->m_allocator = allocator;
+    inverse_table->m_tracking_data_allocator = allocator;
     s_allocation_description_holder descriptions[] = {
         { c_wrapped_array_allocation_description<long>(inverse_table->m_resource_handle_storage, count * 2) },
         { c_data_array_allocation_description(inverse_table->page_resource_references, "page reference ranges", maximum_page_count, 8, 1) }
@@ -846,13 +846,13 @@ long c_tag_resource_cache_controller_demand_collector::get_slot_from_lookup(long
     c_fixed_or_dynamic_resource_predictor *lookup = m_actual_predictor;
     if (lookup != 0) {
         long found = -1;
-        long index = tag_resource_cache_hash_find(&lookup->fixed_predictor->molecule_index_table, first, second, third);
+        long index = tag_resource_cache_hash_find(&lookup->m_fixed_predictor->molecule_index_table, first, second, third);
         if (index != -1) {
-            found = lookup->fixed_predictor->molecule_index_table.keys[index].value;
+            found = lookup->m_fixed_predictor->molecule_index_table.keys[index].value;
         }
         result = found;
-        if (found == -1 && lookup->dynamic_predictor != 0) {
-            return tag_resource_cache_get_or_add_slot(lookup->dynamic_predictor, first, second, third);
+        if (found == -1 && lookup->m_dynamic_predictor != 0) {
+            return tag_resource_cache_get_or_add_slot(lookup->m_dynamic_predictor, first, second, third);
         }
     } else {
         result = -1;
@@ -1301,9 +1301,9 @@ void c_tag_resource_cache_controller_demand_collector::set_key_bits(int key)
         s_bit_vector storage;
         storage.bits = m_demanded_resources;
         storage.count = 0xffff;
-        if (tables->dynamic_predictor != 0) {
-            tag_resource_cache_get_or_add_group(tables->dynamic_predictor, m_active_predicted_resource_molecule, key);
-            tag_resource_external_access_table *table = tables->dynamic_predictor;
+        if (tables->m_dynamic_predictor != 0) {
+            tag_resource_cache_get_or_add_group(tables->m_dynamic_predictor, m_active_predicted_resource_molecule, key);
+            tag_resource_external_access_table *table = tables->m_dynamic_predictor;
             int found_index[2];
             found_index[0] = -1;
             if (tag_resource_cache_find_group_handle(&table->tag_to_atom_table, key, found_index)) {
@@ -1321,7 +1321,7 @@ void c_tag_resource_cache_controller_demand_collector::update_active_slot()
     long active_index = m_active_predicted_resource_molecule;
     if (active_index != -1)
     {
-        tag_resource_cache_find_duplicate_slot(m_actual_predictor->dynamic_predictor, active_index);
+        tag_resource_cache_find_duplicate_slot(m_actual_predictor->m_dynamic_predictor, active_index);
         active_index = m_active_predicted_resource_molecule;
 #ifdef HALO3_64BIT
         s_bit_vector key16;
@@ -1331,7 +1331,7 @@ void c_tag_resource_cache_controller_demand_collector::update_active_slot()
         key2010.bits = m_required_resources;
         key2010.count = 0xffff;
         if (active_index != -1)
-            tag_resource_cache_set_bits_from_set(&m_actual_predictor->fixed_predictor->precomputed_prediction_table, active_index, key2010, key16);
+            tag_resource_cache_set_bits_from_set(&m_actual_predictor->m_fixed_predictor->precomputed_prediction_table, active_index, key2010, key16);
 #else
         u_resource_key64 key16;
         u_resource_key64 key2010;
@@ -1554,7 +1554,7 @@ static __forceinline unsigned long tag_resource_cache_external_access_lruv_get_u
     {
         s_data_array *data = (s_data_array *)cache->blocks.block_data;
         s_lruv_cache_block *block = datum_get<s_lruv_cache_block>(data, cache->last_block_index);
-        used_pages = block->page_index + block->page_count;
+        used_pages = block->first_page_index + block->page_count;
     }
     return used_pages << cache->page_size_bits;
 }
@@ -1709,7 +1709,7 @@ unsigned char c_tag_resource_cache_controller_demand_collector::test_active_bit(
     unsigned short bit = (unsigned short)index;
     unsigned char result = tag_resource_external_access_test_bit(m_active_bits, bit);
     if (result == 0) {
-        c_tag_resource_cache_precompiled_predictor *table = m_actual_predictor->fixed_predictor;
+        c_tag_resource_cache_precompiled_predictor *table = m_actual_predictor->m_fixed_predictor;
 #ifdef HALO3_64BIT
         s_bit_vector key16;
         s_bit_vector key2010;

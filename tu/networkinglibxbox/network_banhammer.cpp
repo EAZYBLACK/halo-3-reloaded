@@ -115,7 +115,7 @@ enum e_network_banhammer_download_state
 struct s_files_user_auto_download_queue_item
 {
     unsigned __int64 share_owner;
-    long slot;
+    long share_slot;
     short title_index; // TU2 (guessed name): was padding; only types 0, 1, 2 and 4 are queued for download
     unsigned __int64 server_id;
     wchar_t display_name[16];
@@ -180,10 +180,10 @@ struct network_banhammer7_url : s_network_http_buffer_url
     __forceinline network_banhammer7_url()
     {
         url_string[0] = 0;
-        service_type = 0;
+        m_service_type = 0;
         cachable_type = 0;
-        lifetime_seconds = 600;
-        request_type = 0;
+        m_untracked_cache_lifetime_seconds = 600;
+        m_request_type = 0;
     }
 };
 
@@ -192,7 +192,7 @@ struct network_banhammer8_url : s_network_http_buffer_url
 {
  __forceinline network_banhammer8_url()
  {
-  url_string[0]=0; service_type=0; cachable_type=0; lifetime_seconds=600; request_type=0;
+  url_string[0]=0; m_service_type=0; cachable_type=0; m_untracked_cache_lifetime_seconds=600; m_request_type=0;
  }
 };
 
@@ -299,9 +299,9 @@ void network_banhammer_remote_player_caught_cheating(const unsigned __int64 *pla
         {
             if (memcmp(&cheater->xuid, player_xuid, sizeof(cheater->xuid)) == 0)
             {
-                if (cheater->cheats != cheat_flags)
+                if (cheater->cheat_flags != cheat_flags)
                 {
-                    cheater->cheats |= cheat_flags;
+                    cheater->cheat_flags |= cheat_flags;
                     cheater->reported = false;
                 }
                 break;
@@ -311,10 +311,10 @@ void network_banhammer_remote_player_caught_cheating(const unsigned __int64 *pla
         {
             memset(cheater, 0, sizeof(*cheater));
             ustrnzcpy_inline(cheater->name, player_name, 16);
-            cheater->machine = *player_identifier;
-            transport_secure_address_get_machine_id(secure_address, &cheater->identifier);
+            cheater->game_instance = *player_identifier;
+            transport_secure_address_get_machine_id(secure_address, &cheater->machine_id);
             cheater->xuid = *player_xuid;
-            cheater->cheats = cheat_flags;
+            cheater->cheat_flags = cheat_flags;
             cheater->reported = false;
             cheater->valid = true;
             break;
@@ -455,11 +455,11 @@ void network_banhammer_report_on_cheaters(void)
             cheating_player event;
             memset(&event, 0, sizeof(event));
             network_banhammer_get_local_players_for_web_event(players, 4, &count);
-            event.cheats = data->cheats;
+            event.cheats = data->cheat_flags;
             ustrnzcpy_inline(event.name, data->name, 16);
             event.xuid = data->xuid;
-            event.identifier = data->identifier;
-            data->reported = network_web_event_report_remote_cheater(data->machine, &event,
+            event.identifier = data->machine_id;
+            data->reported = network_web_event_report_remote_cheater(data->game_instance, &event,
                 players, count);
         }
     }
@@ -640,8 +640,8 @@ void network_banhammer_format_xuid(s_network_http_buffer_url *url, unsigned __in
     c_static_string<256> *text = (c_static_string<256> *)url->url_string;
     text->print("/storage/user/%1X/%1X/%02X/%016I64X/", xuid_low >> 4, xuid_low & 15, xuid.bytes[6], value);
     text->append("user.bin");
-    url->service_type = 1;
-    url->request_type = 0;
+    url->m_service_type = 1;
+    url->m_request_type = 0;
 }
 
 
@@ -664,10 +664,10 @@ extern "C" void online_service_record_manager_update(c_online_service_record_man
         {
             s_network_http_buffer_url url;
             url.url_string[0] = 0;
-            url.service_type = 0;
+            url.m_service_type = 0;
             url.cachable_type = 0;
-            url.lifetime_seconds = 600;
-            url.request_type = 0;
+            url.m_untracked_cache_lifetime_seconds = 600;
+            url.m_request_type = 0;
             const char *data = 0;
             long size = 0;
             network_banhammer_format_xuid(&url, download->xuid);
@@ -675,8 +675,8 @@ extern "C" void online_service_record_manager_update(c_online_service_record_man
             long state = download->downloader.get_data(&data, &size);
             if (state == _network_banhammer_download_complete && data != 0 && download->state != _network_banhammer_download_complete)
             {
-                download->current_service_record.buffer = data;
-                download->current_service_record.buffer_length = size;
+                download->current_service_record.m_buffer = data;
+                download->current_service_record.m_buffer_length = size;
                 download->current_service_record_refresh_milliseconds = GetTickCount();
             }
             download->state = state;
@@ -885,10 +885,10 @@ void network_banhammer_update_controllers()
             if (!network_banhammer2_xuid_is_live(&controller_data->xuid))
             {
                 url_user.url_string[0] = 0;
-                url_user.service_type = 0;
+                url_user.m_service_type = 0;
                 url_user.cachable_type = 0;
-                url_user.lifetime_seconds = 600;
-                url_user.request_type = 0;
+                url_user.m_untracked_cache_lifetime_seconds = 600;
+                url_user.m_request_type = 0;
                 downloaders->user_downloader.set_fixed_retries_enabled(true);
                 network_banhammer_format_xuid(&url_user, controller_data->xuid);
                 http_buffer_downloader_set_url(&downloaders->user_downloader, &url_user);
@@ -989,7 +989,7 @@ void network_banhammer_update_controllers()
                                 description.metadata.map_id = entry->map_id;
                                 description.metadata.game_engine_index = entry->game_engine_index;
                                 file_manager->enqueue_for_transfer(_queued_work_item_type_download, &description, hash_string, identifier_copy,
-                                    controller_data->xuid, entry->share_owner, entry->slot, true);
+                                    controller_data->xuid, entry->share_owner, entry->share_slot, true);
                             }
                         }
                     }
@@ -1017,10 +1017,10 @@ void network_banhammer_update_controllers()
             if (!network_banhammer2_xuid_is_live(&controller_data->xuid))
             {
                 url_recent.url_string[0] = 0;
-                url_recent.service_type = 0;
+                url_recent.m_service_type = 0;
                 url_recent.cachable_type = 0;
-                url_recent.lifetime_seconds = 600;
-                url_recent.request_type = 0;
+                url_recent.m_untracked_cache_lifetime_seconds = 600;
+                url_recent.m_request_type = 0;
                 g_network_banhammer_globals.controller_downloaders[controller_index].recent_players.set_fixed_retries_enabled(true);
                 unsigned __int64 xuid = controller_data->xuid;
                 ((c_static_string<256> *)url_recent.url_string)->print(storage,
@@ -1029,8 +1029,8 @@ void network_banhammer_update_controllers()
                              *((const unsigned char *)&xuid + 6),
                              xuid);
                 ((c_static_string<256> *)url_recent.url_string)->append_print(filename);
-                url_recent.service_type = 1;
-                url_recent.request_type = 0;
+                url_recent.m_service_type = 1;
+                url_recent.m_request_type = 0;
                 http_buffer_downloader_set_url(
                     g_network_banhammer_globals.controller_downloaders[controller_index].recent_players.buffer_downloader(), &url_recent);
                 const s_files_user_recent_players *recent_data;
@@ -1081,16 +1081,16 @@ void network_banhammer_update_controllers()
             !controller_flags->test(_network_banhammer_controller_bans_have_been_presented_bit))
         {
             url_messages.url_string[0] = 0;
-            url_messages.service_type = 0;
+            url_messages.m_service_type = 0;
             url_messages.cachable_type = 0;
-            url_messages.lifetime_seconds = 600;
-            url_messages.request_type = 0;
+            url_messages.m_untracked_cache_lifetime_seconds = 600;
+            url_messages.m_request_type = 0;
             g_network_banhammer_globals.message_downloader.set_fixed_retries_enabled(true);
             online_url_set_base_path(&url_messages);
             e_language language = get_current_language();
             ((c_static_string<256> *)url_messages.url_string)->append_print(message_format, get_language_suffix((e_language)language, false));
             url_messages.cachable_type = 1;
-            url_messages.request_type = 0;
+            url_messages.m_request_type = 0;
             http_buffer_downloader_set_url(g_network_banhammer_globals.message_downloader.buffer_downloader(), &url_messages);
             const s_files_user_banhammer_messages *message_data;
             long status = network_banhammer7_simple_get_data(&g_network_banhammer_globals.message_downloader, &message_data, 0, 0x62686d73, 1);
@@ -1141,7 +1141,7 @@ static __forceinline void network_banhammer8_make_machine_url(s_network_http_buf
  unsigned char low=machine.bytes[7];
  ((c_static_string<256> *)url->url_string)->print("/storage/machine/%1X/%1X/%02X/%016I64X/",low>>4,low&15,machine.bytes[6],value);
  ((c_static_string<256> *)url->url_string)->append("machine.bin");
- url->request_type=0;
+ url->m_request_type=0;
 }
 static __forceinline long network_banhammer8_time_since(unsigned long time)
 {
@@ -1195,7 +1195,7 @@ void network_banhammer_update_machine(void)
       c_network_observer *observer=0; network_banhammer_life_cycle_get_observer(&observer);
       if (!observer->m_quality_statistics_are_set) {
        copy=*stats; s_network_bandwidth_persistent_data *history=&copy.bandwidth_data;
-       if ((unsigned long)history->qos_count>8 || history->measurement_count<0 || history->measurement_count>8) memset(history,0,sizeof(*history));
+       if ((unsigned long)history->qos_sample_count>8 || history->bandwidth_measurement_count<0 || history->bandwidth_measurement_count>8) memset(history,0,sizeof(*history));
        observer->m_quality_statistics_are_set=true; observer->m_quality_statistics=copy; ::network_bandwidth_update_estimate();
       }
      }
@@ -1218,7 +1218,7 @@ void network_banhammer_update_machine(void)
    char headers[1024]; headers[0]=0;
    network_banhammer8_url url;
    ((c_static_string<256> *)url.url_string)->print("/gameapi/MachineUpdateNetworkStats.ashx");
-   url.cachable_type=0; url.service_type=2; url.request_type=1;
+   url.cachable_type=0; url.m_service_type=2; url.m_request_type=1;
    http_buffer_downloader_set_url(&globals->machine_uploader,&url);
    source.set_source_as_buffer((const char *)&globals->network_statistics_upload_buffer, sizeof(globals->network_statistics_upload_buffer));
    source.set_content_type("application/x-halo3networkstats");
@@ -1287,7 +1287,7 @@ extern "C" void network_banhammer_update_map_manifest()
     network_banhammer8_url url;
     online_url_set_base_path(&url);
     ((c_static_string<256> *)url.url_string)->append_print(k_banhammer_map_manifest_path);
-    url.request_type = 0;
+    url.m_request_type = 0;
     http_buffer_downloader_set_url(g_network_banhammer_globals.map_file_manifest_downloader.buffer_downloader(), &url);
     g_network_banhammer_globals.map_file_manifest_downloader.buffer_downloader()->get_data();
     long retry_count = g_network_banhammer_globals.map_file_manifest_downloader.get_retry_count();

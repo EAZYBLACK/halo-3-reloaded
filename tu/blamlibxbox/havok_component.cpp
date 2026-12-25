@@ -250,9 +250,9 @@ public:
 // Same 12-byte prefix as s_body_in_phantom: update_phantom consumes these
 // bodies through that type (see the call below).
 struct s_phantom_body {
-    signed char material_index;
-    signed char rigid_body_index;
     signed char physics_model_material_index;
+    signed char rigid_body_index;
+    signed char self_rigid_body_index;
     long object_index;
     long reference_count;
     long body_object_index;
@@ -2672,11 +2672,11 @@ void c_havok_component::build_scenery_component()
                     &collision_model->regions, region->collision_region_index);
                 collision_model_permutation *collision_permutation = tag_block_get_element<collision_model_permutation>(
                     &collision_region->permutations, permutation->collision_permutation_index);
-                if (collision_permutation->bsps.count == 0 || collision_permutation->physics.count == 0)
+                if (collision_permutation->bsps.count == 0 || collision_permutation->bsp_physics.count == 0)
                     continue;
                 s_collision_model_bsp *bsp = tag_block_get_element<s_collision_model_bsp>(&collision_permutation->bsps, 0);
                 s_collision_bsp_physics_definition *bsp_physics = tag_block_get_element<s_collision_bsp_physics_definition>(
-                    &collision_permutation->physics, 0);
+                    &collision_permutation->bsp_physics, 0);
                 phys_vec4 zero;
                 zero.set(0.0f, 0.0f, 0.0f, 0.0f);
                 phys_shape *shape;
@@ -3358,8 +3358,8 @@ void c_havok_component::update_phantoms_which_intersect_shape_phantom()
                 bool found = false;
                 for (long index = 0; index < *bodies_in_phantom_count; index++) {
                     s_phantom_body *body = &bodies[index];
-                    if (body->material_index == (long)shape->m_user_data && body->rigid_body_index == -1 &&
-                        body->physics_model_material_index == rigid_body_index && body->object_index == object_index &&
+                    if (body->physics_model_material_index == (long)shape->m_user_data && body->rigid_body_index == -1 &&
+                        body->self_rigid_body_index == rigid_body_index && body->object_index == object_index &&
                         body->body_object_index == component->get_object_index()) {
                         found = true;
                         break;
@@ -3367,9 +3367,9 @@ void c_havok_component::update_phantoms_which_intersect_shape_phantom()
                 }
                 if (!found) {
                     s_phantom_body *body = &bodies[(*bodies_in_phantom_count)++];
-                    body->material_index = (signed char)shape->m_user_data;
+                    body->physics_model_material_index = (signed char)shape->m_user_data;
                     body->rigid_body_index = -1;
-                    body->physics_model_material_index = (signed char)rigid_body_index;
+                    body->self_rigid_body_index = (signed char)rigid_body_index;
                     body->object_index = object_index;
                     body->body_object_index = component->get_object_index();
                     body->reference_count = 1;
@@ -5179,7 +5179,7 @@ static __forceinline short havok_component_muffin_random_range(short minimum, sh
 }
 static __forceinline float havok_component_muffin_random_ticks(const s_muffin_type *definition)
 {
-    short lifetime = havok_component_muffin_random_range((short)definition->minimum_lifetime, (short)(definition->maximum_lifetime + 1.0f));
+    short lifetime = havok_component_muffin_random_range((short)definition->lifetime_min, (short)(definition->lifetime_max + 1.0f));
     return (float)lifetime * (float)game_time_globals->ticks_per_second;
 }
 static __forceinline float havok_component_muffin_curve(const c_function_definition *curve, float input)
@@ -5211,7 +5211,7 @@ extern "C" void muffin_datum_update(long muffin_index, float time)
             continue;
         {
             const s_muffin_type *piece_definition = &definition->pieces[piece->type_index];
-            matrix4x3_compute_product(object_get_node_matrix(muffin->object_index, piece->attached_node_index), &piece->matrix, &piece->fixed_world_to_muffin_matrices[0]);
+            matrix4x3_compute_product(object_get_node_matrix(muffin->object_index, piece->attached_node_index), &piece->fixed_node_to_muffin_matrix, &piece->fixed_world_to_muffin_matrices[0]);
             piece->flags |= 16;
             if (piece->flags & 1) {
                 point_from_line3d(&piece->fixed_world_to_muffin_matrices[0].position, &piece->fixed_world_to_muffin_matrices[0].rotation.up,

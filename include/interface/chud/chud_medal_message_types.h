@@ -6,7 +6,7 @@
 struct s_chud_medal_message
 {
     bool valid;
-    long medal_value;
+    long medal_index;
     long post_time;
     long update_time;
     unsigned char updated;

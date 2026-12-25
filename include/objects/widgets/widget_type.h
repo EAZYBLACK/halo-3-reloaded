@@ -16,14 +16,14 @@ struct widget_type_definition
     void (*dispose)();
     long (*new_proc)(long, long, real_matrix4x3 *);
     void (*delete_proc)(long);
-    void (*transfer)(long, long, long);
+    void (*transfer_objects_proc)(long, long, long);
     void (*update)(float);
-    void (*render_debug)(long, long);
+    void (*render_debug_proc)(long, long);
     void (*shader_render_proc)(long, long);
     bool (*get_is_transparent)(long);
-    void (*render_transparent)(const void *, long);
+    void (*transparent_render)(const void *, long);
     void (*get_location)(long, real_point3d *, s_location *, long *);
-    void (*render_unattached)(long);
+    void (*unattached_visibility_and_render)(long);
 };
 
 typedef char widget_type_size[(sizeof(void *) != 4 || sizeof(widget_type_definition) == 0x40) ? 1 : -1];

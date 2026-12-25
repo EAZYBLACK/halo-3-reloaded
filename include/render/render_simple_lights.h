@@ -4,13 +4,13 @@
 #include "math/real_math_types.h"
 
 struct s_simple_light {
-    real_point3d position;
-    float light_source_size;
-    real_vector3d inv_direction;
-    float sphere;
-    real_rgb_color color;
-    float cone_smooth;
-    float distance_scale, cone_scale, distance_offset, cone_offset, bounding_radius2;
+    real_point3d m_position;
+    float m_light_source_size;
+    real_vector3d m_inv_direction;
+    float m_sphere;
+    real_rgb_color m_color;
+    float m_cone_smooth;
+    float m_distance_scale, m_cone_scale, m_distance_offset, m_cone_offset, m_bounding_radius2;
     unsigned long : 32;
     unsigned long : 32;
     unsigned long : 32;

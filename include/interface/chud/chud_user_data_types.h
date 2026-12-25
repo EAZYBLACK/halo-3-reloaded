@@ -63,7 +63,7 @@ struct s_chud_shared_persistent_user_data
         };
         real_vector4d saved_film_data[4];
     };
-    long resolution;
+    long thread_safe_current_resolution;
 };
 typedef char chud_persistent_display_state_size[(sizeof(s_chud_shared_persistent_user_data) == 0x72c) ? 1 : -1];
 

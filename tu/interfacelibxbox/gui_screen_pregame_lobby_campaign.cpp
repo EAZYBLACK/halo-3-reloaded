@@ -226,7 +226,7 @@ bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *output, long cap
     if (network_life_cycle_session_get_map(&campaign_id, &map_id))
     {
         short index = (short)network_life_cycle_session_get_campaign_insertion_point();
-        if (levels_try_and_get_campaign_insertion(map_id, &list) && index >= 0 && index < list.insertion_count)
+        if (levels_try_and_get_campaign_insertion(map_id, &list) && index >= 0 && index < list.insertion_point_count)
         {
             ustrnzcpy(output, list.insertion_point_names[index], capacity);
             result = true;

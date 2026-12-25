@@ -138,7 +138,7 @@ static __forceinline vehicle_datum *vehicles_get(long object_index)
 // Returns whether the vehicle is tilted beyond the flip threshold.
 bool vehicle_is_flipped(long object_index)
 {
-    float threshold = (float)cos((double)(1.5707964f - ((s_game_globals_player_control *)global_game_globals->player_control.address)->vehicle_flip_angle));
+    float threshold = (float)cos((double)(1.5707964f - ((s_game_globals_player_control *)global_game_globals->player_control.address)->minimum_vehicle_flipping_angle));
     real_vector3d up;
     ::object_get_orientation(object_index, 0, &up);
     return up.k < threshold;

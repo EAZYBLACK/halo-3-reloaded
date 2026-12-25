@@ -24,7 +24,7 @@ typedef char network_session_parameter_matchmaking_rematch_teams_offset[(offseto
 
 struct s_network_session_matchmaking_hopper_custom_category
 {
-    unsigned short identifier;
+    unsigned short category_identifier;
     unsigned short category_image_index;
     char name[32];
 };
@@ -32,13 +32,13 @@ typedef char network_session_hopper_category_count_offset[(offsetof(s_network_se
 
 struct s_network_session_matchmaking_hopper_for_list
 {
-    unsigned short identifier;
+    unsigned short hopper_identifier;
     unsigned short category_identifier;
     unsigned char presence_hopper_identifier;
-    long image_index;
-    bool is_visible;
-    bool is_playable;
-    bool is_ranked;
+    long hopper_image_index;
+    bool is_hopper_visible;
+    bool is_hopper_playable;
+    bool is_hopper_ranked;
     bool has_xp_penalty;
     char name[32];
 };

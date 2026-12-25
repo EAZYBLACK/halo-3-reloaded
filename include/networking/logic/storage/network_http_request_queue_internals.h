@@ -45,7 +45,7 @@ struct s_start_request_item
         m_request_cookie(request_id),
         m_request_state(0),
         m_queue(queue),
-        m_description(*description),
+        m_request_description(*description),
         m_service_type(service_type),
         m_fill_buffer_length(0),
         m_fill_buffer_progress(0)
@@ -63,7 +63,7 @@ struct s_start_request_item
     long m_request_cookie;
     long m_request_state;
     s_start_request_queue *m_queue;
-    s_start_request_description m_description;
+    s_start_request_description m_request_description;
     long m_client_usage_type;
     long m_service_type;
     char *m_fill_buffer;
@@ -99,8 +99,8 @@ struct s_queue_item
     struct s_network_http_request_queue *m_queue;
     char url[256];
     char description_rest[sizeof(nhrq_http_description) - 256];
-    long client_usage_type;
-    long service_type;
+    long m_client_usage_type;
+    long m_service_type;
     char *m_fill_buffer;
     long m_fill_buffer_length;
     long m_fill_buffer_progress;

@@ -28,19 +28,19 @@ public:
     void set_defaults()
     {
         m_blend_factor = 1.0f;
-        m_current.cluster_reference = invalid_cluster_reference_get();
-        m_current.cubemap_index = -1;
-        m_current.bitmap_index = -1;
-        m_last.cluster_reference = invalid_cluster_reference_get();
-        m_last.cubemap_index = -1;
-        m_last.bitmap_index = -1;
+        m_current.m_cluster_reference = invalid_cluster_reference_get();
+        m_current.m_cluster_cubemap_index = -1;
+        m_current.m_bitmap_index = -1;
+        m_last.m_cluster_reference = invalid_cluster_reference_get();
+        m_last.m_cluster_cubemap_index = -1;
+        m_last.m_bitmap_index = -1;
     }
 
     struct s_cubemap_sample
     {
-        s_cluster_reference cluster_reference;
-        short cubemap_index;
-        short bitmap_index;
+        s_cluster_reference m_cluster_reference;
+        short m_cluster_cubemap_index;
+        short m_bitmap_index;
     };
 
     s_cubemap_sample m_current;

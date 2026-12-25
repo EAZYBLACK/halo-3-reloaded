@@ -142,7 +142,7 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
           s_leaderboard_user *user = &network_leaderboard_globals.query_user_stats[user_index];
           if (user->valid)
           {
-            long state = user->highest_skill_valid;
+            long state = user->highest_skill_update_state;
             if (state == 1 || state == 2)
               skill_available = true;
           }
@@ -358,8 +358,8 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
         if (join_mode == 1) {
           result = false;
           for (long player_index = 0; player_index < squad->details.player_count; player_index++) {
-            unsigned __int64 user_id = squad->details.players[player_index].configuration.client.xuid;
-            if (squad->details.players[player_index].configuration.client.is_online_enabled) {
+            unsigned __int64 user_id = squad->details.players[player_index].configuration_data.client.xuid;
+            if (squad->details.players[player_index].configuration_data.client.is_online_enabled) {
               for (long controller_index = 0; controller_index < 4; controller_index++) {
                 if (g_online_cached_users[controller_index].signed_in &&
                     online_user_is_friend((e_controller_index)controller_index, user_id)) {

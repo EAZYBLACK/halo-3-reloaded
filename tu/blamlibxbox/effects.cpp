@@ -1209,7 +1209,7 @@ void process_xsynced_effect(const s_effect_message *message)
     const s_effect_message *location_message = message;
     const s_location_relocated *location_data = &location_message->m_location_relocated;
     effect_location_datum *location = (effect_location_datum *)effect_datum_try_and_get((const s_data_array *)g_effect_location_data,
-        location_data->location_index);
+        location_data->m_location_datum_index);
     if (location) {
         bool first_person = ((unsigned long)location_message->m_flags >> 4) & 1;
         if (g_effect_render_location_count < 128) {
@@ -1936,9 +1936,9 @@ void effect_start(long effect_index)
         else
             effect_delete_internal(effect_index, true);
     }
-    long sound_definition_index = definition->sound.index;
-    if (sound_definition_index != -1 && definition->location != -1 && !effect->flags.test(_effect_no_sound_bit) && effect->looping_sound_index == -1) {
-        long location_index = effect->location_indices[definition->location];
+    long sound_definition_index = definition->looping_sound.index;
+    if (sound_definition_index != -1 && definition->looping_sound_location_index != -1 && !effect->flags.test(_effect_no_sound_bit) && effect->looping_sound_index == -1) {
+        long location_index = effect->location_indices[definition->looping_sound_location_index];
         effect_location_datum *location = effect_location_get_next_instance(effect, &location_index, 0);
         if (location)
             effect->looping_sound_index = game_looping_sound_new(sound_definition_index, effect_index);
@@ -2233,8 +2233,8 @@ bool effect_update_attached_sound(long effect_index, real_point3d *point, real_v
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     if (effect) {
         const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-        if (definition->location != -1) {
-            long location_index = effect->location_indices[definition->location];
+        if (definition->looping_sound_location_index != -1) {
+            long location_index = effect->location_indices[definition->looping_sound_location_index];
             effect_location_datum *location = effect_location_get_next_instance(effect, &location_index, 0);
             if (location) {
                 real_matrix4x3 matrix;
@@ -4276,7 +4276,7 @@ bool dangerous_effects_near_player()
     {
         effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
         const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-        if (!effect->flags.test(_effect_stopping_bit) && definition->danger_radius != 0.0f) {
+        if (!effect->flags.test(_effect_stopping_bit) && definition->runtime_danger_radius != 0.0f) {
             player_datum_iterator player_iterator;
             player_iterator.begin(player_data);
             while (player_iterator.next()) {
@@ -4294,7 +4294,7 @@ bool dangerous_effects_near_player()
                         } else {
                             point = location->matrix.position;
                         }
-                        if (point_in_sphere(&unit->bounding_center, &point, unit->bounding_radius + definition->danger_radius)) {
+                        if (point_in_sphere(&unit->bounding_center, &point, unit->bounding_radius + definition->runtime_danger_radius)) {
                             result = true;
                             // match: 0x1079a0: goto keeps result in r21 with one shared epilogue;
                             // an early return drops r21 and emits a second __restgprlr epilogue.
@@ -4453,10 +4453,10 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
     long looping_sound_index = effect->looping_sound_index;
     if (looping_sound_index != -1) {
         bool stop_sound = false;
-        if (definition->location == -1) {
+        if (definition->looping_sound_location_index == -1) {
             stop_sound = true;
         } else {
-            long location_index = effect->location_indices[definition->location];
+            long location_index = effect->location_indices[definition->looping_sound_location_index];
             if (!effect_location_get_next_instance(effect, &location_index, 0))
                 stop_sound = true;
         }
@@ -5708,7 +5708,7 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
                         unsigned long *seed = tls_random_seed();
                         _distriubuite_vector_in_cone3d(seed, "effect conical distribution", "..\\effects\\effects.cpp", 6452,
                             &matrix->forward, radial_index, distribution->pitch_count, angular_index, distribution->yaw_count, 0.0f,
-                            distribution->spread, distribution->exponent, &placement.translational_velocity);
+                            distribution->spread, distribution->distribution_exponent, &placement.translational_velocity);
                         scale_vector3d(&placement.translational_velocity,
                             _real_random_range(seed, part->minimum_velocity, part->maximum_velocity), &placement.translational_velocity);
                         *part_counter = effect->conical_distribution_index + 1;

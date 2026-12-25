@@ -45,7 +45,7 @@ struct s_theater_setup_data {
     unsigned char valid;
     long location;
     s_player_identifier owner;
-    s_saved_film_description film;
+    s_saved_film_description film_description;
     char game_options[sizeof(game_options)];
     long length_in_ticks;
     long start_tick;
@@ -61,7 +61,7 @@ union u_pregame_setup_data {
 };
 
 struct s_gui_single_game_setup_storage {
-    long mode;
+    long game_mode;
     u_pregame_setup_data data;
 };
 

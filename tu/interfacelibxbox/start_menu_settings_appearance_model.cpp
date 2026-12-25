@@ -236,7 +236,7 @@ bool c_model_customization_selections_datasource::get_string_id_value(
                             if (value_name != _string_id_description)
                                 break;
                             else {
-                                *value = item->description;
+                                *value = item->selection_description;
                                 success = true;
                                 break;
                             }

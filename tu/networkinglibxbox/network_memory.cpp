@@ -85,13 +85,13 @@ struct s_network_distributed_view {
     s_network_distributed_view();
     // Element header of the distributed_views data array, written by datum_new_at_index.
     s_datum_header m_header;
-    c_replication_scheduler scheduler;
-    __declspec(align(8)) c_replication_entity_manager_view m_table;
-    c_replication_event_manager_view m_events;
-    c_replication_control_view m_control;
+    c_replication_scheduler m_replication_scheduler;
+    __declspec(align(8)) c_replication_entity_manager_view m_entity_view;
+    c_replication_event_manager_view m_event_view;
+    c_replication_control_view m_control_view;
     c_simulation_view_telemetry_provider m_telemetry_provider;
     long m_telemetry_alignment;
-    __declspec(align(8)) c_game_results_replicator m_game_results;
+    __declspec(align(8)) c_game_results_replicator m_game_results_replicator;
 };
 
 struct s_network_memory_database {
@@ -296,10 +296,10 @@ s_network_session_shared_membership::s_network_session_shared_membership()
 // @address 0x45088 ??_7c_replication_entity_manager_view@B@
 // @address 0x55abc8 ?terminator_required_bits@c_replication_entity_manager_view@@UBAJXZ
 // @address 0x450ac ??_7c_replication_control_view@@6B@
-typedef char network_memory_view_table_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_table) == 48))) ? 1 : -1];
-typedef char network_memory_view_events_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_events) == 16624))) ? 1 : -1];
-typedef char network_memory_view_control_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_control) == 16664))) ? 1 : -1];
-typedef char network_memory_view_results_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_game_results) == 21728))) ? 1 : -1];
+typedef char network_memory_view_table_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_entity_view) == 48))) ? 1 : -1];
+typedef char network_memory_view_events_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_event_view) == 16624))) ? 1 : -1];
+typedef char network_memory_view_control_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_control_view) == 16664))) ? 1 : -1];
+typedef char network_memory_view_results_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_game_results_replicator) == 21728))) ? 1 : -1];
 typedef char network_memory_view_size[(sizeof(void *) != 4 || ((sizeof(s_network_distributed_view) == 46472))) ? 1 : -1];
 s_network_distributed_view::s_network_distributed_view()
 {
@@ -455,7 +455,7 @@ inline c_network_observer::c_network_observer()
     m_message_types = 0;
     for (unsigned long i = 0; i < 4; ++i) {
         m_owners[i].owner = 0;
-        m_owners[i].session_index = -1;
+        m_owners[i].managed_session_index = -1;
     }
 }
 

@@ -20,9 +20,9 @@ struct s_anti_gravity_point_definition
     float radius;
     // Reserved bytes in the serialized anti-gravity point definition.
     char pad24[0x32 - 0x24];
-    short damage_source_region_index;
+    short runtime_damage_source_region_index;
     long damage_source_region_name;
-    float runtime_damage_state_errors[5];
+    float damage_error[5];
 };
 
 enum e_friction_point_definition_flags
@@ -163,7 +163,7 @@ struct s_havok_vehicle_physics_instance
 typedef char havok_vehicle_anti_gravity_point_definition_size[
     (sizeof(s_anti_gravity_point_definition) == 0x4c) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_point_region_offset[
-    (offsetof(s_anti_gravity_point_definition, damage_source_region_index) == 0x32) ? 1 : -1];
+    (offsetof(s_anti_gravity_point_definition, runtime_damage_source_region_index) == 0x32) ? 1 : -1];
 typedef char havok_vehicle_friction_point_definition_size[
     (sizeof(s_havok_vehicle_friction_point_definition) == 0x4c) ? 1 : -1];
 typedef char havok_vehicle_physics_definition_size[

@@ -128,7 +128,7 @@ extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, 
         structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
         s_structure_bsp_resource *resource = &bsp->resource;
         s_structure_bsp_resources *resources = resource->use_tag_resource
-            ? resource->collision_resource_interface.get_resources()
+            ? resource->tag_resources.get_resources()
             : (s_structure_bsp_resources *)resource->raw_resources.address;
         s_collision_surface *surface = &((s_collision_surface *)resources->collision_bsp->surfaces.address)[index];
         if (!TEST_BIT(surface->flags, 3) || breakable_surface_extant(structure_bsp_index, -1, surface->breakable_set_index, surface->breakable_surface_index))
@@ -202,7 +202,7 @@ static __forceinline const collision_bsp *havok_runtime_pool_collision_bsp_get(l
 {
     s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource;
     return (resource->use_tag_resource
-        ? resource->collision_resource_interface.get_resources()
+        ? resource->tag_resources.get_resources()
         : (s_structure_bsp_resources *)resource->raw_resources.address)->collision_bsp;
 }
 

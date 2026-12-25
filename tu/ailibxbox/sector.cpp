@@ -128,7 +128,7 @@ bool sector_broken(short structure_bsp_index, pathfinding_data *data, pathfindin
             s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource;
             s_structure_bsp_resources *resources;
             if (resource->use_tag_resource)
-                resources = resource->collision_resource_interface.get_resources();
+                resources = resource->tag_resources.get_resources();
             else
                 resources = (s_structure_bsp_resources *)resource->raw_resources.address;
             collision_bsp *bsp = resources->collision_bsp;

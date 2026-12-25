@@ -6,10 +6,10 @@
 struct s_font_cache_character_metrics {
     short character_width;
     unsigned short packed_size;
-    short width;
-    short height;
+    short bitmap_width;
+    short bitmap_height;
     short initial_offset;
-    short origin_y;
+    short bitmap_origin_y;
 };
 
 struct s_font_cache_range {

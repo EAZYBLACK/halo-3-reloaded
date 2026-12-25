@@ -1250,7 +1250,7 @@ static_assert(offsetof(c_game_results, teams) == offsetof(s_game_results, teams)
     "teams offset must match");
 static_assert(offsetof(c_game_results, statistics) == offsetof(s_game_results, statistics),
     "statistics offset must match");
-static_assert(offsetof(c_game_results, entries) == offsetof(s_game_results, entries),
+static_assert(offsetof(c_game_results, entries) == offsetof(s_game_results, machines),
     "entries offset must match");
 
 // @address 0x255ed0 ?game_results_set_incremental@@YAXPBUs_game_results_incremental@@@Z

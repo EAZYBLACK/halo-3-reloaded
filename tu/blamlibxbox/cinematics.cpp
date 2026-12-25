@@ -532,7 +532,7 @@ void hs_subtitle(long string_id, float delay_seconds)
         }
     }
     if (found) {
-        cinematic_globals->subtitle.string_id = string_id;
+        cinematic_globals->subtitle.string = string_id;
         cinematic_globals->subtitle.total_duration = delay_seconds + 1.5f;
         cinematic_globals->subtitle.current_duration = delay_seconds + 1.5f;
     }
@@ -690,9 +690,9 @@ extern "C" void cinematic_reset(void)
 {
     cinematic_new_globals->clip_count = 0;
     for (long group_index = 0; group_index < 32; ++group_index) {
-        cinematic_new_globals->clip[group_index].count = 0;
+        cinematic_new_globals->clip[group_index].clip_object_count = 0;
         for (long slot = 0; slot < 24; ++slot) {
-            cinematic_new_globals->clip[group_index].object_indices[slot] = -1;
+            cinematic_new_globals->clip[group_index].clip_object_indices[slot] = -1;
         }
     }
     if (cinematic_new_globals->scene_tag_index != -1) {
@@ -1403,17 +1403,17 @@ extern "C" void cinematic_clips_initialize_for_shot(long scene_index)
     for (long group_index = 0; group_index < scene->group_count; ++group_index) {
         s_cinematics_group_source *source = &scene->groups[group_index];
         s_cinematic_clip_global *group = &new_globals->clip[group_index];
-        group->start = source->start;
-        group->end = source->end;
-        group->frame0 = source->frame0 + time;
-        group->frame1 = source->frame1 + time;
-        group->count = source->count;
+        group->plane_center = source->start;
+        group->plane_direction = source->end;
+        group->game_start = source->frame0 + time;
+        group->game_end = source->frame1 + time;
+        group->clip_object_count = source->count;
         for (long slot = 0; slot < source->count; ++slot) {
             long object_index = source->object_indices[slot];
             if (object_index != -1) {
                 long mapped = cinematic_object_try_and_get_by_index(object_index);
                 if (mapped != -1) {
-                    group->object_indices[slot] = mapped;
+                    group->clip_object_indices[slot] = mapped;
                     object_get(mapped)->flags |= 0x8000;
                 }
             }
@@ -1427,14 +1427,14 @@ extern "C" void cinematic_clips_initialize_for_shot(long scene_index)
 extern "C" void cinematic_update(void)
 {
     bool subtitle_done = false;
-    if (cinematic_globals->subtitle.string_id != 0) {
+    if (cinematic_globals->subtitle.string != 0) {
         cinematic_globals->subtitle.current_duration -= game_time_globals->tick_length;
         if (!(cinematic_globals->subtitle.current_duration > 0.0f)) {
             subtitle_done = true;
         }
     }
     if (subtitle_done) {
-        cinematic_globals->subtitle.string_id = 0;
+        cinematic_globals->subtitle.string = 0;
         cinematic_globals->subtitle.total_duration_bits = 0;
         cinematic_globals->subtitle.current_duration_bits = 0;
     }
@@ -1662,10 +1662,10 @@ void cinematic_create_and_attach_players_weapon(long object_index, long parent_m
         const scenario *scenario_definition = global_scenario;
         if (scenario_definition->starting_profiles.count > 0) {
             const scenario_starting_profile *profile = (const scenario_starting_profile *)scenario_definition->starting_profiles.address;
-            if (profile->weapons[0].weapon.index != -1)
-                weapons.push_back(profile->weapons[0].weapon.index);
-            if (profile->weapons[1].weapon.index != -1)
-                weapons.push_back(profile->weapons[1].weapon.index);
+            if (profile->starting_weapons[0].weapon.index != -1)
+                weapons.push_back(profile->starting_weapons[0].weapon.index);
+            if (profile->starting_weapons[1].weapon.index != -1)
+                weapons.push_back(profile->starting_weapons[1].weapon.index);
         }
         if (weapons.count() == 0) {
             const object_header_datum *header = object_header_get(object_index);
@@ -1834,11 +1834,11 @@ void subtitle_render()
                 subtitle_bounds.y0 = title_safe_bounds.y0;
             if (subtitle_bounds.y1 > cinematics_subtitle_bound(title_safe_bounds.y1))
                 subtitle_bounds.y1 = title_safe_bounds.y1;
-            if (subtitle->string_id)
+            if (subtitle->string)
             {
                 c_static_wchar_string<256> text;
                 c_static_wchar_string<1024> full_text;
-                string_list_get_interface_string(scenario->subtitles.index, subtitle->string_id, &full_text);
+                string_list_get_interface_string(scenario->subtitles.index, subtitle->string, &full_text);
                 long line_count = 0;
                 long length = full_text.length();
                 if (length - 1 > 0)

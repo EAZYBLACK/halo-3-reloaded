@@ -141,11 +141,11 @@ short c_gui_insertion_point_data::set_campaign_level_id(long campaign_id, long m
         if (map_id != -1)
         {
             m_insertion_point_unlocked = 0;
-            m_insertion_point_count = insertion.insertion_count;
+            m_insertion_point_count = insertion.insertion_point_count;
             for (short insertion_index = 0; insertion_index < m_insertion_point_count; insertion_index++)
             {
                 ustrnzcpy_inline(m_insertion_point_names[insertion_index], insertion.insertion_point_names[insertion_index], 32);
-                ustrnzcpy_inline(m_descriptions[insertion_index], insertion.descriptions[insertion_index], 128);
+                ustrnzcpy_inline(m_insertion_point_descriptions[insertion_index], insertion.insertion_point_descriptions[insertion_index], 128);
             }
             for (e_controller_index controller_index = first_controller();
                 controller_index != _controller_index_none;
@@ -197,7 +197,7 @@ bool c_gui_insertion_point_data::get_text_value(long element_handle, long value_
             }
             else
             {
-                if (string_list_get_interface_string(m_string_list_tag_index, _campaign_select_level_string_insertion_point_locked, value))
+                if (string_list_get_interface_string(m_string_list_index, _campaign_select_level_string_insertion_point_locked, value))
                 {
                     result = true;
                 }
@@ -206,12 +206,12 @@ bool c_gui_insertion_point_data::get_text_value(long element_handle, long value_
         case _campaign_select_level_string_insertion_point_description:
             if ((m_insertion_point_unlocked & (1 << element_handle)) != 0)
             {
-                value->set(m_descriptions[element_handle]);
+                value->set(m_insertion_point_descriptions[element_handle]);
                 result = true;
             }
             else
             {
-                string_list_get_interface_string(m_string_list_tag_index, _campaign_select_level_string_insertion_point_description_locked, value);
+                string_list_get_interface_string(m_string_list_index, _campaign_select_level_string_insertion_point_description_locked, value);
                 result = true;
             }
             break;

@@ -11,7 +11,7 @@ struct s_simulation_gamestate_entity
 {
     short identifier;
     short pad2;
-    long entity_index;
+    long simulation_entity_index;
     long object_index;
     unsigned char marked_for_deletion;
 };
@@ -22,7 +22,7 @@ struct s_simulation_queue_gamestate_clear_data
 };
 
 typedef char simulation_gamestate_entity_size[(sizeof(s_simulation_gamestate_entity) == 0x10) ? 1 : -1];
-typedef char simulation_gamestate_entity_index_offset[(offsetof(s_simulation_gamestate_entity, entity_index) == 4) ? 1 : -1];
+typedef char simulation_gamestate_simulation_entity_index_offset[(offsetof(s_simulation_gamestate_entity, simulation_entity_index) == 4) ? 1 : -1];
 typedef char simulation_gamestate_entity_object_offset[(offsetof(s_simulation_gamestate_entity, object_index) == 8) ? 1 : -1];
 typedef char simulation_gamestate_entity_deletion_offset[(offsetof(s_simulation_gamestate_entity, marked_for_deletion) == 0xc) ? 1 : -1];
 

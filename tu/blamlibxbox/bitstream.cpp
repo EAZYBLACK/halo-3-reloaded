@@ -49,14 +49,14 @@ void c_bitstream::begin_writing(long data_size_alignment, long debug_mode, bool 
         break;
     }
     m_state = 1;
-    m_bitstream_data.current_stream_bit_position = 0;
     m_bitstream_data.current_memory_bit_position = 0;
+    m_bitstream_data.current_stream_bit_position = 0;
     m_position_stack_depth = 0;
     m_data_error_detected = false;
     m_bitstream_data.next_data = m_data;
     m_potential_bit_position = 0;
-    m_bitstream_data.window = 0;
-    m_bitstream_data.window_bits_used = 0;
+    m_bitstream_data.accumulator = 0;
+    m_bitstream_data.accumulator_bit_count = 0;
     m_number_of_bits_rewound = 0;
     m_number_of_position_resets = 0;
 }
@@ -64,10 +64,10 @@ void c_bitstream::begin_writing(long data_size_alignment, long debug_mode, bool 
 // @address 0xb2ba0 ?finish_writing@c_bitstream@@QAAXPAJ@Z
 void c_bitstream::finish_writing(long *space_used)
 {
-    unsigned long bits_used = m_bitstream_data.window_bits_used;
+    unsigned long bits_used = m_bitstream_data.accumulator_bit_count;
     if (bits_used != 64)
-        m_bitstream_data.window = bitstream_shift_left(m_bitstream_data.window, 64 - bits_used);
-    unsigned __int64 output = m_bitstream_data.window;
+        m_bitstream_data.accumulator = bitstream_shift_left(m_bitstream_data.accumulator, 64 - bits_used);
+    unsigned __int64 output = m_bitstream_data.accumulator;
     if (m_bitstream_data.next_data + 8 <= m_data_max)
     {
         bitstream_store_word(m_bitstream_data.next_data, output);
@@ -82,10 +82,10 @@ void c_bitstream::finish_writing(long *space_used)
             m_bitstream_data.next_data++;
         }
     }
-    m_bitstream_data.current_stream_bit_position += bits_used;
-    m_bitstream_data.window = 0;
-    m_bitstream_data.window_bits_used = 0;
-    m_data_size_bytes = (m_bitstream_data.current_stream_bit_position + 7) / 8;
+    m_bitstream_data.current_memory_bit_position += bits_used;
+    m_bitstream_data.accumulator = 0;
+    m_bitstream_data.accumulator_bit_count = 0;
+    m_data_size_bytes = (m_bitstream_data.current_memory_bit_position + 7) / 8;
     m_data_max = m_data + m_data_size_bytes;
     if (m_data_size_bytes % m_data_size_alignment)
         m_data_size_bytes = m_data_size_bytes - m_data_size_bytes % m_data_size_alignment + m_data_size_alignment;
@@ -411,13 +411,13 @@ bool c_bitstream::compare_axes(const real_vector3d *forward1, const real_vector3
 void c_bitstream::reset(long state)
 {
   m_state = state;
-  m_bitstream_data.current_stream_bit_position = 0;
   m_bitstream_data.current_memory_bit_position = 0;
+  m_bitstream_data.current_stream_bit_position = 0;
   m_position_stack_depth = 0;
   m_data_error_detected = false;
   m_potential_bit_position = 0;
-  m_bitstream_data.window = 0;
-  m_bitstream_data.window_bits_used = 0;
+  m_bitstream_data.accumulator = 0;
+  m_bitstream_data.accumulator_bit_count = 0;
   m_bitstream_data.next_data = m_data;
   if (state == 1) {
     m_number_of_bits_rewound = 0;
@@ -439,8 +439,8 @@ void c_bitstream::reset(long state)
       }
       value <<= (unsigned long)(64 - size);
     }
-    m_bitstream_data.current_stream_bit_position = size;
-    m_bitstream_data.window = value;
+    m_bitstream_data.current_memory_bit_position = size;
+    m_bitstream_data.accumulator = value;
     if ((long)(value >> 32) == 'debg') {
       read_value_internal(32);
       m_data_error_detected = true;
@@ -519,18 +519,18 @@ void c_bitstream::read_bits_internal(unsigned char *data, long size_in_bits)
 
 void c_bitstream::write_bit_internal(bool value)
 {
-  if (m_bitstream_data.window_bits_used < sizeof(m_bitstream_data.window) * 8) {
-    m_bitstream_data.current_memory_bit_position++;
-    m_bitstream_data.window = (m_bitstream_data.window << 1) | (unsigned __int64)(value & 1);
-    m_bitstream_data.window_bits_used++;
+  if (m_bitstream_data.accumulator_bit_count < sizeof(m_bitstream_data.accumulator) * 8) {
+    m_bitstream_data.current_stream_bit_position++;
+    m_bitstream_data.accumulator = (m_bitstream_data.accumulator << 1) | (unsigned __int64)(value & 1);
+    m_bitstream_data.accumulator_bit_count++;
   } else {
-    m_bitstream_data.current_memory_bit_position++;
-    long bits_available = 64 - m_bitstream_data.window_bits_used;
+    m_bitstream_data.current_stream_bit_position++;
+    long bits_available = 64 - m_bitstream_data.accumulator_bit_count;
     unsigned __int64 wide_value = value & 1;
-    unsigned __int64 old_window = m_bitstream_data.window;
-    m_bitstream_data.window = wide_value;
+    unsigned __int64 old_window = m_bitstream_data.accumulator;
+    m_bitstream_data.accumulator = wide_value;
     unsigned __int64 output = (old_window << bits_available) | (wide_value >> (1 - bits_available));
-    m_bitstream_data.window_bits_used = 1 - bits_available;
+    m_bitstream_data.accumulator_bit_count = 1 - bits_available;
     if (m_bitstream_data.next_data + 8 <= m_data_max) {
       bitstream_store_word(m_bitstream_data.next_data, output);
       m_bitstream_data.next_data += 8;
@@ -541,27 +541,27 @@ void c_bitstream::write_bit_internal(bool value)
         m_bitstream_data.next_data++;
       }
     }
-    m_bitstream_data.current_stream_bit_position += 64;
+    m_bitstream_data.current_memory_bit_position += 64;
   }
 }
 
 void c_bitstream::write_value_internal(unsigned long value, long size_in_bits)
 {
-    long bits_used = m_bitstream_data.window_bits_used;
+    long bits_used = m_bitstream_data.accumulator_bit_count;
     if (size_in_bits <= 64 - bits_used)
     {
-        m_bitstream_data.current_memory_bit_position += size_in_bits;
-        m_bitstream_data.window = (m_bitstream_data.window << size_in_bits) | (unsigned __int64)value;
-        m_bitstream_data.window_bits_used = bits_used + size_in_bits;
+        m_bitstream_data.current_stream_bit_position += size_in_bits;
+        m_bitstream_data.accumulator = (m_bitstream_data.accumulator << size_in_bits) | (unsigned __int64)value;
+        m_bitstream_data.accumulator_bit_count = bits_used + size_in_bits;
     }
     else
     {
-        m_bitstream_data.current_memory_bit_position += size_in_bits;
+        m_bitstream_data.current_stream_bit_position += size_in_bits;
         long bits_available = 64 - bits_used;
         unsigned __int64 wide_value = value;
-        unsigned __int64 output = (m_bitstream_data.window << bits_available) | (wide_value >> (size_in_bits - bits_available));
-        m_bitstream_data.window_bits_used = size_in_bits - bits_available;
-        m_bitstream_data.window = wide_value;
+        unsigned __int64 output = (m_bitstream_data.accumulator << bits_available) | (wide_value >> (size_in_bits - bits_available));
+        m_bitstream_data.accumulator_bit_count = size_in_bits - bits_available;
+        m_bitstream_data.accumulator = wide_value;
         if (m_bitstream_data.next_data + 8 <= m_data_max)
         {
             bitstream_store_word(m_bitstream_data.next_data, output);
@@ -576,28 +576,28 @@ void c_bitstream::write_value_internal(unsigned long value, long size_in_bits)
                 m_bitstream_data.next_data++;
             }
         }
-        m_bitstream_data.current_stream_bit_position += 64;
+        m_bitstream_data.current_memory_bit_position += 64;
     }
 }
 
 // @address 0x2320a8 ?write_value_internal@c_bitstream@@QAAX_KJ@Z
 void c_bitstream::write_value_internal(unsigned __int64 value, long size_in_bits)
 {
-    long bits_used = m_bitstream_data.window_bits_used;
+    long bits_used = m_bitstream_data.accumulator_bit_count;
     if (size_in_bits <= 64 - bits_used)
     {
-        m_bitstream_data.window_bits_used = bits_used + size_in_bits;
-        m_bitstream_data.current_memory_bit_position += size_in_bits;
-        m_bitstream_data.window = bitstream_shift_left(m_bitstream_data.window, size_in_bits) | value;
+        m_bitstream_data.accumulator_bit_count = bits_used + size_in_bits;
+        m_bitstream_data.current_stream_bit_position += size_in_bits;
+        m_bitstream_data.accumulator = bitstream_shift_left(m_bitstream_data.accumulator, size_in_bits) | value;
     }
     else
     {
         long bits_available = 64 - bits_used;
-        unsigned __int64 old_window = m_bitstream_data.window;
-        m_bitstream_data.window = value;
-        m_bitstream_data.current_memory_bit_position += size_in_bits;
+        unsigned __int64 old_window = m_bitstream_data.accumulator;
+        m_bitstream_data.accumulator = value;
+        m_bitstream_data.current_stream_bit_position += size_in_bits;
         long bits_remaining = size_in_bits - bits_available;
-        m_bitstream_data.window_bits_used = bits_remaining;
+        m_bitstream_data.accumulator_bit_count = bits_remaining;
         unsigned __int64 output = (old_window << bits_available) | bitstream_shift_right(value, bits_remaining);
         if (m_bitstream_data.next_data + 8 <= m_data_max)
         {
@@ -613,23 +613,23 @@ void c_bitstream::write_value_internal(unsigned __int64 value, long size_in_bits
                 m_bitstream_data.next_data++;
             }
         }
-        m_bitstream_data.current_stream_bit_position += 64;
+        m_bitstream_data.current_memory_bit_position += 64;
     }
 }
 
 unsigned long c_bitstream::read_value_internal(long size_in_bits)
 {
     unsigned long result;
-    long bits_used = m_bitstream_data.window_bits_used;
+    long bits_used = m_bitstream_data.accumulator_bit_count;
     if (size_in_bits <= 64 - bits_used) {
-        result = (unsigned long)bitstream_shift_right(m_bitstream_data.window, (unsigned long)(64 - size_in_bits));
-        m_bitstream_data.current_memory_bit_position += size_in_bits;
-        m_bitstream_data.window_bits_used = bits_used + size_in_bits;
-        m_bitstream_data.window = bitstream_shift_left(m_bitstream_data.window, size_in_bits);
+        result = (unsigned long)bitstream_shift_right(m_bitstream_data.accumulator, (unsigned long)(64 - size_in_bits));
+        m_bitstream_data.current_stream_bit_position += size_in_bits;
+        m_bitstream_data.accumulator_bit_count = bits_used + size_in_bits;
+        m_bitstream_data.accumulator = bitstream_shift_left(m_bitstream_data.accumulator, size_in_bits);
     } else {
         unsigned __int64 value = 0;
         long size;
-        unsigned __int64 old_window = m_bitstream_data.window;
+        unsigned __int64 old_window = m_bitstream_data.accumulator;
         if (m_bitstream_data.next_data + 8 <= m_data_max) {
             value = bitstream_load_word(m_bitstream_data.next_data);
             size = 64;
@@ -643,11 +643,11 @@ unsigned long c_bitstream::read_value_internal(long size_in_bits)
             value <<= (unsigned long)(64 - size);
         }
         long remaining = bits_used + size_in_bits - 64;
-        m_bitstream_data.current_stream_bit_position += size;
-        m_bitstream_data.current_memory_bit_position += size_in_bits;
-        m_bitstream_data.window_bits_used = remaining;
+        m_bitstream_data.current_memory_bit_position += size;
+        m_bitstream_data.current_stream_bit_position += size_in_bits;
+        m_bitstream_data.accumulator_bit_count = remaining;
         result = (unsigned long)(value >> (unsigned long)(64 - remaining)) | (unsigned long)(old_window >> (unsigned long)(64 - size_in_bits));
-        m_bitstream_data.window = value << remaining;
+        m_bitstream_data.accumulator = value << remaining;
     }
     return result;
 }
@@ -669,16 +669,16 @@ bool c_bitstream::compare_logarithmic_quantized_reals(float first, float second,
 extern "C" unsigned __int64 bitstream_read_window_bits(c_bitstream *stream, long size_in_bits)
 {
     unsigned __int64 result;
-    long bits_used = stream->m_bitstream_data.window_bits_used;
+    long bits_used = stream->m_bitstream_data.accumulator_bit_count;
     if (size_in_bits <= 64 - bits_used) {
-        result = bitstream_shift_right(stream->m_bitstream_data.window, (unsigned long)(64 - size_in_bits));
-        stream->m_bitstream_data.current_memory_bit_position += size_in_bits;
-        stream->m_bitstream_data.window_bits_used = bits_used + size_in_bits;
-        stream->m_bitstream_data.window = bitstream_shift_left(stream->m_bitstream_data.window, size_in_bits);
+        result = bitstream_shift_right(stream->m_bitstream_data.accumulator, (unsigned long)(64 - size_in_bits));
+        stream->m_bitstream_data.current_stream_bit_position += size_in_bits;
+        stream->m_bitstream_data.accumulator_bit_count = bits_used + size_in_bits;
+        stream->m_bitstream_data.accumulator = bitstream_shift_left(stream->m_bitstream_data.accumulator, size_in_bits);
     } else {
         unsigned __int64 value = 0;
         long size;
-        unsigned __int64 old_window = stream->m_bitstream_data.window;
+        unsigned __int64 old_window = stream->m_bitstream_data.accumulator;
         if (stream->m_bitstream_data.next_data + 8 <= stream->m_data_max) {
             value = bitstream_load_word(stream->m_bitstream_data.next_data);
             size = 64;
@@ -692,11 +692,11 @@ extern "C" unsigned __int64 bitstream_read_window_bits(c_bitstream *stream, long
             value <<= (unsigned long)(64 - size);
         }
         long remaining = bits_used + size_in_bits - 64;
-        stream->m_bitstream_data.current_stream_bit_position += size;
-        stream->m_bitstream_data.current_memory_bit_position += size_in_bits;
-        stream->m_bitstream_data.window_bits_used = remaining;
+        stream->m_bitstream_data.current_memory_bit_position += size;
+        stream->m_bitstream_data.current_stream_bit_position += size_in_bits;
+        stream->m_bitstream_data.accumulator_bit_count = remaining;
         result = (value >> (unsigned long)(64 - remaining)) | (old_window >> (unsigned long)(64 - size_in_bits));
-        stream->m_bitstream_data.window = bitstream_shift_left(value, remaining);
+        stream->m_bitstream_data.accumulator = bitstream_shift_left(value, remaining);
     }
     return result;
 }

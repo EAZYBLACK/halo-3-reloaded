@@ -161,26 +161,26 @@ extern "C" void render_cpu_light_callback(long light_index, long unused, float s
 void c_lights_view::initialize_simple_light(s_simple_light *light, real_point3d position, real_rgb_color color, float intensity, float radius,
     real_vector3d direction, float angle, float exponent, float diffuse)
 {
- light->position=position;
- light->light_source_size=intensity;
- light->inv_direction.i=-direction.i;
- light->inv_direction.j=-direction.j;
- light->inv_direction.k=-direction.k;
- light->sphere=diffuse;
- real_rgb_color_scale(&color,1.0f/(intensity>0.000001f ? intensity : 0.000001f),&light->color);
- light->cone_smooth=exponent;
+ light->m_position=position;
+ light->m_light_source_size=intensity;
+ light->m_inv_direction.i=-direction.i;
+ light->m_inv_direction.j=-direction.j;
+ light->m_inv_direction.k=-direction.k;
+ light->m_sphere=diffuse;
+ real_rgb_color_scale(&color,1.0f/(intensity>0.000001f ? intensity : 0.000001f),&light->m_color);
+ light->m_cone_smooth=exponent;
  float radius_squared=radius*radius;
  if(angle<0.0001f) {
-  light->cone_scale=0.0f;
-  light->cone_offset=1.0f;
+  light->m_cone_scale=0.0f;
+  light->m_cone_offset=1.0f;
  } else {
   float cosine=render_lights_cos(angle/2.0f);
-  light->cone_scale=render_lights_pow(1.0f-diffuse,1.0f/exponent)/(1.0f-cosine);
-  light->cone_offset=-light->cone_scale*cosine;
+  light->m_cone_scale=render_lights_pow(1.0f-diffuse,1.0f/exponent)/(1.0f-cosine);
+  light->m_cone_offset=-light->m_cone_scale*cosine;
  }
- light->distance_scale=intensity*(intensity+radius_squared)/radius_squared;
- light->distance_offset=-intensity/radius_squared;
- light->bounding_radius2=radius_squared;
+ light->m_distance_scale=intensity*(intensity+radius_squared)/radius_squared;
+ light->m_distance_offset=-intensity/radius_squared;
+ light->m_bounding_radius2=radius_squared;
 }
 
 // match: 0x4742c0: __restrict on items keeps the carried values[] element in fr13 across shift-loop iterations (spills to fr0 + reorders stores without it)

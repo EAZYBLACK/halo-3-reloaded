@@ -222,8 +222,8 @@ void scripted_camera_set_animation_relative_with_speed_loop_offset(long graph_in
                 s_camera_script_globals::s_scripted_camera_animation *state = camera_scripting_get_animation_state();
                 float duration = ((float)animation->get_frame_count() - 1.0f) / 30.0f;
                 duration *= playback_scale;
-                state->graph_index = graph_index;
-                state->animation_name = animation_name;
+                state->animation_graph_index = graph_index;
+                state->animation_name_id = animation_name;
                 state->relative_cutscene_flag_index = flag_index;
                 state->animation_playback_speed = playback_scale;
                 state->start_tick = (long)((float)camera_scripting_get_game_time() - (float)game_seconds_to_ticks_round(duration) * start_fraction);
@@ -680,9 +680,9 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
 {
     bool result = false;
     s_camera_script_globals::s_scripted_camera_animation *animation_state = camera_scripting_get_animation_state();
-    const c_model_animation_graph *graph = camera_scripting_get_animation_graph(animation_state->graph_index);
+    const c_model_animation_graph *graph = camera_scripting_get_animation_graph(animation_state->animation_graph_index);
     if (graph) {
-        c_animation_id animation_id = graph->find_animation(animation_state->animation_name);
+        c_animation_id animation_id = graph->find_animation(animation_state->animation_name_id);
         const long &animation_index = animation_id.m_animation_index;
         if (animation_index >= 0) {
             const c_model_animation *animation = graph->get_animation(animation_id);
@@ -706,17 +706,17 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
             float frame = animation_time * 30.0f;
             last_frame -= 1.0f;
             if (frame >= 1.0f && frame <= last_frame) {
-                animation_graph_get_animation_root_matrix(animation_state->graph_index, animation_id,
+                animation_graph_get_animation_root_matrix(animation_state->animation_graph_index, animation_id,
                     animation_time, NULL, &root_matrix);
             } else {
                 real_orientation orientation;
                 {
                     real_orientation last_orientation;
                     real_orientation first_orientation;
-                    animation_compute_node_orientations(animation_state->graph_index, animation_id, 1, last_frame * (1.0f / 30.0f) * 30.0f,
+                    animation_compute_node_orientations(animation_state->animation_graph_index, animation_id, 1, last_frame * (1.0f / 30.0f) * 30.0f,
                         1.0f, NULL, &last_orientation, 1, false, 0.0f, 0.0f);
                     animation_compute_node_orientations(
-                        animation_state->graph_index, animation_id, 1, 1.0f, 1.0f, NULL, &first_orientation, 1, false, 0.0f, 0.0f);
+                        animation_state->animation_graph_index, animation_id, 1, 1.0f, 1.0f, NULL, &first_orientation, 1, false, 0.0f, 0.0f);
                     float t;
                     if (frame < 1.0f) {
                         t = frame * 0.5f;

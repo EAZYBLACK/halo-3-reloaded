@@ -88,11 +88,11 @@ typedef char particle_definition_size[(sizeof(void *) != 4 || sizeof(c_particle_
 
 // Particle collision entry: tag reference to trigger, collision type it handles, and scale selectors.
 struct s_particle_attachment {
-    s_tag_reference reference;
-    unsigned char type;
-    unsigned char flags;
-    unsigned char primary_scale;
-    unsigned char secondary_scale;
+    s_tag_reference m_tag_reference;
+    unsigned char m_type;
+    unsigned char m_flags;
+    unsigned char m_primary_scale;
+    unsigned char m_secondary_scale;
 };
 typedef char particle_collision_entry_size[(sizeof(s_particle_attachment) == 0x14) ? 1 : -1];
 

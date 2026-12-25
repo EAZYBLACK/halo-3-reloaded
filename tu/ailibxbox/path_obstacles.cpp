@@ -406,7 +406,7 @@ extern "C" void obstacles_compute_effect_clusters(path_obstacle_cluster *cluster
             TAG_GET('effe', const effect_definition, effect->definition_index);
         if (!definition->flags.test(_effect_must_be_deterministic_bit))
             return;
-        if (!effect->flags.test(_effect_stopping_bit) && definition->danger_radius != 0.0f) {
+        if (!effect->flags.test(_effect_stopping_bit) && definition->runtime_danger_radius != 0.0f) {
             if (effect->object_index != -1) {
                 // match: 0xe0050: manual header-table read; accessor calls here shift numbering and flip a downstream fmuls in this function
                 object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect->object_index)].datum;
@@ -426,7 +426,7 @@ extern "C" void obstacles_compute_effect_clusters(path_obstacle_cluster *cluster
                     const effect_location_datum *location;
                     while ((location = iterator.next()) != 0) {
                         real_point3d position;
-                        obstacles_cluster_add_point(clusters, path_obstacles_effect_position(effect, location, &position), definition->danger_radius);
+                        obstacles_cluster_add_point(clusters, path_obstacles_effect_position(effect, location, &position), definition->runtime_danger_radius);
                     }
                 }
             }

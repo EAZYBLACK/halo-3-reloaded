@@ -1121,10 +1121,10 @@ extern "C" void screenshots_uploader_memory_initialize(e_map_memory_configuratio
         new (&downloader) c_http_stored_buffer_downloader<1024>();
         uploader->m_screenshots_uploader_task = _screenshots_uploader_task_none;
         uploader->m_screenshots_uploader_url.url_string[0] = 0;
-        uploader->m_screenshots_uploader_url.service_type = 0;
+        uploader->m_screenshots_uploader_url.m_service_type = 0;
         uploader->m_screenshots_uploader_url.cachable_type = 0;
-        uploader->m_screenshots_uploader_url.lifetime_seconds = 0x258;
-        uploader->m_screenshots_uploader_url.request_type = 0;
+        uploader->m_screenshots_uploader_url.m_untracked_cache_lifetime_seconds = 0x258;
+        uploader->m_screenshots_uploader_url.m_request_type = 0;
         c_screenshots_uploader **slot = &g_screenshots_uploader;
         *slot = uploader;
         uploader->m_content_item_index = -1;
@@ -1184,9 +1184,9 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
                         s_network_http_buffer_url *upload = &uploader->m_screenshots_uploader_url;
                         ((c_static_string<256> *)upload->url_string)->print("/gameapi/FilesUploadBlind.ashx");
                         result = 1;
-                        upload->service_type = 2;
+                        upload->m_service_type = 2;
                         upload->cachable_type = 0;
-                        upload->request_type = result;
+                        upload->m_request_type = result;
                         file_reference_get_name(&uploader->m_screenshot_file, 4, file_name, 256);
                         blf_name.print(k_custom_map_image_filename_format, file_name);
                         c_http_buffer_downloader *downloader = &uploader->m_http_uploader;
@@ -2250,7 +2250,7 @@ extern "C" bool saved_film_encode_simulation_update(const simulation_update *upd
     bool result = false;
     simulation_update_encode(&packet, update);
     packet.finish_writing(0);
-    long size = (packet.m_bitstream_data.current_stream_bit_position + packet.m_bitstream_data.window_bits_used + 7) / 8;
+    long size = (packet.m_bitstream_data.current_memory_bit_position + packet.m_bitstream_data.accumulator_bit_count + 7) / 8;
     if (!packet.overflowed())
         result = true;
     if (result)
@@ -2672,7 +2672,7 @@ extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *file_p
         saved_film_copy_header_string(header->m_start.m_start_of_file.file_type, "halo 3 saved film", 32);
         saved_film_copy_header_string(header->author.program_name, "", 16);
         header->author.program_build_number = 0x100002e4fui64;
-        saved_film_copy_header_string(header->author.build_string, "12070.08.09.05.2031.halo3_ship", 28);
+        saved_film_copy_header_string(header->author.program_build_string, "12070.08.09.05.2031.halo3_ship", 28);
         saved_film_copy_header_string(header->author.user, "", 16);
         saved_film_copy_header_string(header->film_header.build_compatibility, "12070.08.09.05.2031.halo3_ship", 32);
         saved_film_network_build_identifiers(&header->film_header.executable_type, &header->film_header.network_executable_version, &header->film_header.compatible_version);

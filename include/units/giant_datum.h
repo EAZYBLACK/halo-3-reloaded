@@ -34,13 +34,13 @@ struct s_giant_scarab_motor_flags
 
 struct s_giant_foot_data
 {
-    long marker;
+    long foot_marker_name;
     real_point3d target_point;
     real_point3d source_point;
     real_point3d test_point;
     real_vector3d test_vector;
     float target_scale;
-    short frame;
+    short target_frame_index;
     c_flags_no_init<long, unsigned char, 8> foot_flags;
     c_enum<e_foot_tracking_state, unsigned char, 0, 4> state;
 };

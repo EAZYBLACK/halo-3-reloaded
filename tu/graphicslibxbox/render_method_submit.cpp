@@ -443,8 +443,8 @@ extern "C" void render_method_submit_data(long structure_bsp_index, void *shader
     if (extern_info)
     {
         render_method_submit_set_data_from_extern(extern_info->cubemap_state.m_blend_factor, structure_bsp_index, invalid_cluster_reference_get(), -1,
-            extern_info->cubemap_state.m_current.cluster_reference, extern_info->cubemap_state.m_current.bitmap_index,
-            extern_info->cubemap_state.m_last.cluster_reference, extern_info->cubemap_state.m_last.bitmap_index, 0,
+            extern_info->cubemap_state.m_current.m_cluster_reference, extern_info->cubemap_state.m_current.m_bitmap_index,
+            extern_info->cubemap_state.m_last.m_cluster_reference, extern_info->cubemap_state.m_last.m_bitmap_index, 0,
             &extern_info->change_colors, extern_info->context, extern_info->context_interface);
     }
     else
@@ -950,7 +950,7 @@ extern "C" void apply_texture_coordinate_animation(s_animation_transform *transf
     const s_texture_coordinate_keyframe_block *start, const s_texture_coordinate_keyframe_block *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)
-        function = start->custom_function;
+        function = start->transition_function;
     const float zero = 0.0f;
     float progress = zero;
     if (function->m_data.address != 0 && function->m_data.size > 0)
@@ -965,14 +965,14 @@ extern "C" void apply_sprite_animation(s_animation_transform *transform, float t
     const s_sprite_keyframe_block *start, const s_sprite_keyframe_block *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)
-        function = start->custom_function;
+        function = start->transition_function;
     float progress = 0.0f;
     if (function->m_data.address != 0 && function->m_data.size > 0)
         progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
     transform->bitmap_sprite_sequence =
-        (short)((long)((float)(end->sequence_index - start->sequence_index) * progress + 0.5f) + start->sequence_index);
+        (short)((long)((float)(end->sequence - start->sequence) * progress + 0.5f) + start->sequence);
     transform->bitmap_sprite_frame =
-        (short)((long)((float)(end->frame_index - start->frame_index) * progress + 0.5f) + start->frame_index);
+        (short)((long)((float)(end->frame - start->frame) * progress + 0.5f) + start->frame);
 }
 // @address 0x75a1c8 k_d3d_texture_address_modes
 #if !defined(_XBOX) || defined(__clang__)

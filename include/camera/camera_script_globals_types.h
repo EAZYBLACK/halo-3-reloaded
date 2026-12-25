@@ -60,8 +60,8 @@ struct s_camera_script_globals {
   long object_index;
   struct s_scripted_camera_animation {
     long start_tick;
-    long graph_index;
-    long animation_name;
+    long animation_graph_index;
+    long animation_name_id;
     short relative_cutscene_flag_index;
     float animation_playback_speed;
     bool animation_loops;

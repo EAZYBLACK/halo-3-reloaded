@@ -409,14 +409,14 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
     {
         s_network_http_buffer_url url;
         url.url_string[0] = 0;
-        url.service_type = 0;
+        url.m_service_type = 0;
         url.cachable_type = 0;
-        url.lifetime_seconds = 600;
-        url.request_type = 0;
+        url.m_untracked_cache_lifetime_seconds = 600;
+        url.m_request_type = 0;
         online_url_set_base_path((c_online_url_string *)&url);
         ((c_static_string<256> *)url.url_string)->append_print(k_matchmaking_nightmap_url_path);
         url.cachable_type = 2;
-        url.request_type = 1;
+        url.m_request_type = 1;
         http_buffer_downloader_set_url(&m_nightmap_downloader, &url);
     }
     if (m_nightmap_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)

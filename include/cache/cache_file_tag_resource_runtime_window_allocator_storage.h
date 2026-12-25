@@ -16,7 +16,7 @@ public:
     virtual __int64 get_page_position(long handle);
     virtual unsigned long get_request_priority(long handle);
 
-    c_cache_file_resource_uber_location_table *m_element_set;
+    c_cache_file_resource_uber_location_table *m_file_location_table;
 };
 
 #endif

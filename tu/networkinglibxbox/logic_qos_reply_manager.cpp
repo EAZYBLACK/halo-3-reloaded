@@ -174,14 +174,14 @@ extern "C" long session_qos_reply_manager_get_qos_reply_block(const s_network_sq
     packet.begin_writing();
     squad_status_encode(&packet, status_data);
     packet.finish_writing(0);
-    long current_bit_position = packet.m_bitstream_data.current_stream_bit_position;
+    long current_bit_position = packet.m_bitstream_data.current_memory_bit_position;
     bool overflowed;
     if (current_bit_position > packet.m_data_size_bytes * 8)
         overflowed = true;
     else
         overflowed = false;
     if (!overflowed)
-        result = (current_bit_position + packet.m_bitstream_data.window_bits_used + 7) / 8;
+        result = (current_bit_position + packet.m_bitstream_data.accumulator_bit_count + 7) / 8;
     return result;
 }
 

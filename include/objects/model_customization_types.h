@@ -10,7 +10,7 @@
 struct s_multiplayer_customized_model_selection
 {
     long selection_name;
-    long description;
+    long selection_description;
     short flags;
     short padding;
     long unlocked_by_achievement;

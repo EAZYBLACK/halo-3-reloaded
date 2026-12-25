@@ -13,8 +13,8 @@ struct object_render_state
     bool reach_desired_lighting;
     long object_index;
     long refresh_frame_index;
-    union { unsigned long frame_index; long render_frame_index; };
-    real_point3d sample_position;
+    long render_frame_index;
+    real_point3d refresh_sample_position;
     union
     {
         render_lighting desired_lighting;
@@ -41,8 +41,8 @@ typedef char visibility_cached_shader_offset[(offsetof(object_render_state, rend
 typedef char visibility_cached_last_level_of_detail_rendered_offset[(sizeof(void *) != 4 || ((offsetof(object_render_state, last_level_of_detail_rendered) == 0x488))) ? 1 : -1];
 typedef char visibility_cached_object_index_offset[(offsetof(object_render_state, object_index) == 0x8) ? 1 : -1];
 typedef char visibility_cached_refresh_frame_index_offset[(offsetof(object_render_state, refresh_frame_index) == 0xc) ? 1 : -1];
-typedef char visibility_cached_frame_offset[(offsetof(object_render_state, frame_index) == 0x10) ? 1 : -1];
-typedef char visibility_cached_sample_position_offset[(offsetof(object_render_state, sample_position) == 0x14) ? 1 : -1];
+typedef char visibility_cached_frame_offset[(offsetof(object_render_state, render_frame_index) == 0x10) ? 1 : -1];
+typedef char visibility_cached_refresh_sample_position_offset[(offsetof(object_render_state, refresh_sample_position) == 0x14) ? 1 : -1];
 typedef char visibility_cached_target_offset[(offsetof(object_render_state, target_down) == 0x20) ? 1 : -1];
 typedef char visibility_cached_target_sample_offset[(offsetof(object_render_state, target_sample) == 0x2c) ? 1 : -1];
 #endif

@@ -193,7 +193,7 @@ bool c_juggernaut_engine::initialize_for_new_map() const
         juggernaut->juggernaut_delay_ticks = 0;
         juggernaut->juggernaut_player_index = -1;
         new (juggernaut) s_juggernaut_globals;
-        juggernaut->kills.set_all(0);
+        juggernaut->juggernaut_kills.set_all(0);
     }
     if (juggernaut_determinism_version() > 1)
         get_juggernaut_spawn_state()->juggernaut_player_index_at_game_update_start = -1;
@@ -307,7 +307,7 @@ bool c_juggernaut_engine::team_is_enemy(e_game_team team, e_game_team other_team
 void c_juggernaut_engine::player_about_to_spawn(long player_index) const
 {
     long absolute_player_index = player_index & 0xffff;
-    get_juggernaut_spawn_state()->kills[absolute_player_index] = 0;
+    get_juggernaut_spawn_state()->juggernaut_kills[absolute_player_index] = 0;
     game_engine_player_about_to_spawn(player_index);
 }
 
@@ -789,8 +789,8 @@ void c_juggernaut_engine::player_killed_player(
             _game_team_none, _game_results_statistic_juggernaut_kills_as_juggernaut, 1);
             if (killer != -1)
             {
-                get_juggernaut_spawn_state()->kills[killer_absolute_index]++;
-                long kills = get_juggernaut_spawn_state()->kills[killer_absolute_index];
+                get_juggernaut_spawn_state()->juggernaut_kills[killer_absolute_index]++;
+                long kills = get_juggernaut_spawn_state()->juggernaut_kills[killer_absolute_index];
                 const long k_juggernaut_spree_kills = 5;
                 const long k_juggernaut_frenzy_kills = 10;
                 switch (kills)

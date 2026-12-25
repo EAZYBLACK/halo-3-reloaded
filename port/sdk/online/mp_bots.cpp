@@ -5207,7 +5207,7 @@ static bool bot_radar_shows(long unit_index, const real_point3d &my_pos, float r
     if (always)
         return true;
     const unit_datum *u = (const unit_datum *)unit;
-    if (u->unit.dual_error_ticks[0] || u->unit.dual_error_ticks[1])
+    if (u->unit.primary_fire_timer || u->unit.secondary_fire_timer)
         return true; // fired in the last third of a second
     const s_player_equipment_action_state *act = (u->unit.action.offset > 0 &&
         u->unit.action.size >= (short)sizeof(s_player_equipment_action_state))

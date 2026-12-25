@@ -34,7 +34,7 @@ struct s_muffin
     long birth_time;
     real_point3d jiggle_position;
     real_vector3d jiggle_velocity;
-    real_matrix4x3 matrix;
+    real_matrix4x3 fixed_node_to_muffin_matrix;
     real_matrix4x3 fixed_world_to_muffin_matrices[2];
 };
 
@@ -53,7 +53,7 @@ struct s_muffin_datum
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char muffin_piece_size[(sizeof(s_muffin) == 0xc4) ? 1 : -1];
-typedef char muffin_piece_matrix_offset[(offsetof(s_muffin, matrix) == 0x28) ? 1 : -1];
+typedef char muffin_piece_fixed_node_to_muffin_matrix_offset[(offsetof(s_muffin, fixed_node_to_muffin_matrix) == 0x28) ? 1 : -1];
 typedef char muffin_datum_size[(sizeof(s_muffin_datum) == 0x1890) ? 1 : -1];
 typedef char muffin_datum_object_offset[(offsetof(s_muffin_datum, object_index) == 0x1888) ? 1 : -1];
 #endif

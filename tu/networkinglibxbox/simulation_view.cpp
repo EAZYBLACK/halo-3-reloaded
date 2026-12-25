@@ -99,20 +99,20 @@ public:
     __forceinline s_simulation_view_download_url()
     {
         value.url_string[0] = 0;
-        value.service_type = 0;
+        value.m_service_type = 0;
         value.cachable_type = 0;
-        value.lifetime_seconds = 600;
-        value.request_type = 0;
+        value.m_untracked_cache_lifetime_seconds = 600;
+        value.m_request_type = 0;
     }
     __forceinline s_simulation_view_download_url(const char *name)
     {
         s_network_http_buffer_url &url = value;
         strncpy(url.url_string, name, 256);
         url.url_string[255] = 0;
-        url.service_type = 0;
+        url.m_service_type = 0;
         url.cachable_type = 0;
-        url.lifetime_seconds = 600;
-        url.request_type = 0;
+        url.m_untracked_cache_lifetime_seconds = 600;
+        url.m_request_type = 0;
     }
     __forceinline void set(const char *name)
     {
@@ -316,15 +316,15 @@ void c_simulation_view::detach_observer_channel()
     {
         c_replication_event_manager *event_manager = simulation_view_get_event_manager(m_world);
         c_replication_entity_manager *entity_manager = simulation_view_get_entity_manager(m_world);
-        simulation_view_deregister_client(&m_distributed_view->scheduler, 1);
-        simulation_view_deregister_client(&m_distributed_view->scheduler, 0);
-        simulation_view_deregister_telemetry_provider(&m_distributed_view->scheduler);
+        simulation_view_deregister_client(&m_distributed_view->m_replication_scheduler, 1);
+        simulation_view_deregister_client(&m_distributed_view->m_replication_scheduler, 0);
+        simulation_view_deregister_telemetry_provider(&m_distributed_view->m_replication_scheduler);
         simulation_view_deregister_entity_view(entity_manager, m_view_index);
         simulation_view_deregister_event_view(event_manager, m_view_index);
-        ((c_replication_control_view *)&m_distributed_view->control)->destroy();
-        simulation_view_destroy_event_view(&m_distributed_view->events);
-        simulation_view_destroy_entity_view(&m_distributed_view->entities);
-        simulation_view_destroy_scheduler(&m_distributed_view->scheduler);
+        ((c_replication_control_view *)&m_distributed_view->m_control_view)->destroy();
+        simulation_view_destroy_event_view(&m_distributed_view->m_event_view);
+        simulation_view_destroy_entity_view(&m_distributed_view->m_entity_view);
+        simulation_view_destroy_scheduler(&m_distributed_view->m_replication_scheduler);
     }
     simulation_view_observer_channel_release(m_observer, m_observer_channel_index);
     m_channel_connection_identifier = -1;
@@ -393,15 +393,15 @@ void c_simulation_view::update()
 {
     if (!is_dead() && this->is_distributed())
     {
-        if (simulation_view_entity_has_fatal_error(&m_distributed_view->entities))
+        if (simulation_view_entity_has_fatal_error(&m_distributed_view->m_entity_view))
             kill_view(_simulation_view_reason_entity_replication_error);
-        else if (simulation_view_event_has_fatal_error(&m_distributed_view->events))
+        else if (simulation_view_event_has_fatal_error(&m_distributed_view->m_event_view))
             kill_view(_simulation_view_reason_event_replication_error);
-        else if (simulation_view_results_has_fatal_error(&m_distributed_view->game_results))
+        else if (simulation_view_results_has_fatal_error(&m_distributed_view->m_game_results_replicator))
             kill_view(_simulation_view_reason_game_results_replication_error);
     }
     if (!is_dead() && this->is_distributed())
-        m_distributed_view->game_results.update();
+        m_distributed_view->m_game_results_replicator.update();
 }
 
 void c_simulation_view::set_view_establishment(e_simulation_view_establishment_mode establishment_mode, long establishment_identifier)
@@ -699,8 +699,8 @@ void c_simulation_view::update_view_activation_state(void)
                 }
                 else if (this->m_view_type == 4)
                 {
-                    if (this->m_distributed_view->entities.m_replicating)
-                        this->m_distributed_view->entities.m_replicating = false;
+                    if (this->m_distributed_view->m_entity_view.m_replicating)
+                        this->m_distributed_view->m_entity_view.m_replicating = false;
                 }
             }
             else if (this->m_view_type == 1)
@@ -716,7 +716,7 @@ void c_simulation_view::update_view_activation_state(void)
             }
         }
         if (this->is_distributed())
-            this->m_distributed_view->game_results.handle_view_establishment(simulation_established);
+            this->m_distributed_view->m_game_results_replicator.handle_view_establishment(simulation_established);
         c_simulation_world *world = this->m_world;
         if (simulation_established)
         {
@@ -1018,12 +1018,12 @@ static __forceinline long simulation_view_next_active_entity(const c_replication
 extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulation_view *view)
 {
     bool result = false;
-    if (view->m_distributed_view->entities.m_replicating)
+    if (view->m_distributed_view->m_entity_view.m_replicating)
     {
         long entity_index = -1;
         c_replication_entity_manager *manager = &view->m_world->m_distributed_world->m_replication_entity_manager;
         c_simulation_entity_database *database = &view->m_world->m_distributed_world->m_entity_database;
-        while ((entity_index = simulation_view_next_active_entity(&view->m_distributed_view->entities, entity_index)) != -1)
+        while ((entity_index = simulation_view_next_active_entity(&view->m_distributed_view->m_entity_view, entity_index)) != -1)
         {
             long absolute_index = entity_index & 0x3ff;
             if (!(manager->m_entity_data[absolute_index].flags & 2))
@@ -1166,8 +1166,8 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                 if (parser.read_string("InitialUrl: ", (char *)(value), sizeof(value)))
                     name.set(value);
                 url.set(name.get_string());
-                url.value.request_type = 1;
-                url.value.service_type = 2;
+                url.value.m_request_type = 1;
+                url.value.m_service_type = 2;
                 http_buffer_downloader_set_url(&screen->m_image_downloader, &url.value);
                 // TU2: the content request carries a "title" header
                 c_static_string<1024> headers;
@@ -1192,8 +1192,8 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
             "&startPosition=%d&fromAutoQueue=%d&preview=%d", online_url_get_title_id(), // TU2: title
             screen->m_owner_xuid,screen->m_share_xuid, screen->m_slot_index, screen->m_server_identifier, 0, 0, 1);
         url.set(name.get_string());
-        url.value.request_type = 1;
-        url.value.service_type = 2;
+        url.value.m_request_type = 1;
+        url.value.m_service_type = 2;
         http_buffer_downloader_set_url(&screen->m_request_downloader, &url.value);
         screen->m_state = 1;
     
@@ -1365,18 +1365,18 @@ void c_simulation_view::attach_observer_channel(c_network_observer *observer, lo
     {
         c_replication_event_manager *event_manager = simulation_view_get_event_manager(m_world);
         c_replication_entity_manager *entity_manager = simulation_view_get_entity_manager(m_world);
-        simulation_view_initialize_scheduler(&m_distributed_view->scheduler, m_view_index);
-        simulation_view_initialize_telemetry_provider(&m_distributed_view->telemetry_provider, this);
-        simulation_view_register_telemetry_provider(&m_distributed_view->scheduler, &m_distributed_view->telemetry_provider);
-        simulation_view_initialize_event_view(&m_distributed_view->events, m_view_index, event_manager);
-        m_distributed_view->scheduler.register_client(0, &m_distributed_view->events);
-        simulation_view_register_event_view(event_manager, m_view_index, &m_distributed_view->events);
-        simulation_view_initialize_entity_view(&m_distributed_view->entities, m_view_index, entity_manager);
-        m_distributed_view->scheduler.register_client(1, &m_distributed_view->entities);
-        entity_manager->register_view(m_view_index, &m_distributed_view->entities);
-        ((c_replication_control_view *)&m_distributed_view->control)->initialize(&m_distributed_view->telemetry_provider);
-        m_distributed_view->scheduler.register_client(2, (c_replication_scheduler_client *)&m_distributed_view->control);
-        simulation_view_initialize_results_replicator(&m_distributed_view->game_results, this);
+        simulation_view_initialize_scheduler(&m_distributed_view->m_replication_scheduler, m_view_index);
+        simulation_view_initialize_telemetry_provider(&m_distributed_view->m_telemetry_provider, this);
+        simulation_view_register_telemetry_provider(&m_distributed_view->m_replication_scheduler, &m_distributed_view->m_telemetry_provider);
+        simulation_view_initialize_event_view(&m_distributed_view->m_event_view, m_view_index, event_manager);
+        m_distributed_view->m_replication_scheduler.register_client(0, &m_distributed_view->m_event_view);
+        simulation_view_register_event_view(event_manager, m_view_index, &m_distributed_view->m_event_view);
+        simulation_view_initialize_entity_view(&m_distributed_view->m_entity_view, m_view_index, entity_manager);
+        m_distributed_view->m_replication_scheduler.register_client(1, &m_distributed_view->m_entity_view);
+        entity_manager->register_view(m_view_index, &m_distributed_view->m_entity_view);
+        ((c_replication_control_view *)&m_distributed_view->m_control_view)->initialize(&m_distributed_view->m_telemetry_provider);
+        m_distributed_view->m_replication_scheduler.register_client(2, (c_replication_scheduler_client *)&m_distributed_view->m_control_view);
+        simulation_view_initialize_results_replicator(&m_distributed_view->m_game_results_replicator, this);
     }
     long client_count = 0;
     unsigned long client_flags[4];
@@ -1384,7 +1384,7 @@ void c_simulation_view::attach_observer_channel(c_network_observer *observer, lo
     if (this->is_distributed())
     {
         client_flags[client_count] = 26;
-        clients[client_count] = &m_distributed_view->scheduler;
+        clients[client_count] = &m_distributed_view->m_replication_scheduler;
         client_count++;
     }
     m_channel_interface.initialize(simulation_view_world_is_authority(m_world), this,

@@ -130,7 +130,7 @@ static __forceinline bitmap_data *antenna_try_get_bitmap(long bitmap_index, shor
 
 static __forceinline void antenna_initialize_vertex(antenna_vertex_datum *vertex, const real_point3d *position)
 {
-    vertex->flags = 0;
+    vertex->sprite_index = 0;
     set_real_vector3d(&vertex->velocity, 0.0f, 0.0f, 0.0f);
     vertex->position = *position;
 }
@@ -159,7 +159,7 @@ long antenna_new(long tag_index, long object_index, real_matrix4x3 *matrix)
             antenna_initialize_vertex(vertex, &antenna->last_attachment_location);
             real_point3d base = antenna->last_attachment_location;
             vertex = &antenna->vertices[1];
-            vertex->flags = 0;
+            vertex->sprite_index = 0;
             set_real_vector3d(&vertex->velocity, 0.0f, 0.0f, 0.0f);
             float length = definition->runtime_total_length;
             float *tip_z = &vertex->position.z;
@@ -397,7 +397,7 @@ void antenna_update(antenna_datum *antenna, antenna_definition *definition, floa
         {
             antenna_vertex_datum *vertex = &antenna->vertices[vertex_index];
             float spring = definition->spring_strength_coefficient;
-            vertex->flags++;
+            vertex->sprite_index++;
             real_point3d point;
             real_vector3d direction;
             if (vertex_index == 0)

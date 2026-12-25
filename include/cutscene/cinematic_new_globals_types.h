@@ -6,7 +6,7 @@
 
 struct s_cinematics_name_entry { char name[32]; long object_index; unsigned long group_tag; };
 
-struct s_cinematic_clip_global { real_vector3d start; real_vector3d end; long frame0; long frame1; long count; long object_indices[24]; };
+struct s_cinematic_clip_global { real_vector3d plane_center; real_vector3d plane_direction; long game_start; long game_end; long clip_object_count; long clip_object_indices[24]; };
 struct s_cinematic_new_globals_definition
 {
     long cinematic_tag_index;

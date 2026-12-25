@@ -9,7 +9,7 @@ struct s_sound_propagation_definition
 {
     s_tag_reference sound_environment;
     s_tag_reference background_sound;
-    real_decibel gain;
+    real_decibel background_sound_gain_db;
     real_decibel ambience_ducking_db;
     s_tag_reference entry_sound;
     s_tag_reference exit_sound;

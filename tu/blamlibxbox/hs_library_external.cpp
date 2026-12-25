@@ -557,7 +557,7 @@ extern "C" void hs_object_create_folder_internal(int id, s_tag_block *table, s_t
 {
     for (short i = 0; i < table->count; i++) {
         s_scenario_object_datum *entry = (s_scenario_object_datum *)((char *)table->address + i * stride);
-        if (entry->editor_folder != id)
+        if (entry->editor_folder_index != id)
             continue;
         s_object_globals *name_data = tls_object_runtime_globals();
         long first = name_data->scenario_object_to_object_index_type_start_index[entry->object_identifier.m_type];
@@ -596,7 +596,7 @@ extern "C" void hs_object_destroy_folder_internal(int id, s_tag_block *table, vo
         return;
     for (short i = 0; i < table->count; i++) {
         s_scenario_object_datum *entry = (s_scenario_object_datum *)((char *)table->address + i * stride);
-        if (entry->editor_folder != id)
+        if (entry->editor_folder_index != id)
             continue;
         signed char type = entry->object_identifier.m_type;
         s_object_globals *name_data = tls_object_runtime_globals();

@@ -410,15 +410,15 @@ void chud_widget_geometry_add_character(s_widget_geometry *geometry, const real_
         float center_x = bounds->x0 + half_width;
         float center_y = bounds->y0 + half_height;
 
-        set_real_point2d(&character->vertices[0].position, center_x - scale * half_width, center_y - scale * half_height);
-        set_real_point2d(&character->vertices[1].position, center_x + scale * half_width, center_y - scale * half_height);
-        set_real_point2d(&character->vertices[2].position, center_x + scale * half_width, center_y + scale * half_height);
-        set_real_point2d(&character->vertices[3].position, center_x - scale * half_width, center_y + scale * half_height);
+        set_real_point2d(&character->corners[0].position, center_x - scale * half_width, center_y - scale * half_height);
+        set_real_point2d(&character->corners[1].position, center_x + scale * half_width, center_y - scale * half_height);
+        set_real_point2d(&character->corners[2].position, center_x + scale * half_width, center_y + scale * half_height);
+        set_real_point2d(&character->corners[3].position, center_x - scale * half_width, center_y + scale * half_height);
 
-        set_real_point2d(&character->vertices[0].texcoord, uv_scale * texture_bounds->x0, uv_scale * texture_bounds->y0);
-        set_real_point2d(&character->vertices[1].texcoord, uv_scale * texture_bounds->x1, uv_scale * texture_bounds->y0);
-        set_real_point2d(&character->vertices[2].texcoord, uv_scale * texture_bounds->x1, uv_scale * texture_bounds->y1);
-        set_real_point2d(&character->vertices[3].texcoord, uv_scale * texture_bounds->x0, uv_scale * texture_bounds->y1);
+        set_real_point2d(&character->corners[0].texcoord, uv_scale * texture_bounds->x0, uv_scale * texture_bounds->y0);
+        set_real_point2d(&character->corners[1].texcoord, uv_scale * texture_bounds->x1, uv_scale * texture_bounds->y0);
+        set_real_point2d(&character->corners[2].texcoord, uv_scale * texture_bounds->x1, uv_scale * texture_bounds->y1);
+        set_real_point2d(&character->corners[3].texcoord, uv_scale * texture_bounds->x0, uv_scale * texture_bounds->y1);
     }
 }
 
@@ -947,14 +947,14 @@ void chud_widget_build_quads_from_bounds(real_rectangle2d *bounds, real_rectangl
                 float x1 = (float)(column + 1) * inverse_columns;
                 if (extend_edges && column == columns - 1)
                     x1 += 10.0f;
-                set_real_point2d(&geometry->quads[quad_index].vertices[0].position, x + x0 * width, y + y0 * height);
-                set_real_point2d(&geometry->quads[quad_index].vertices[1].position, x + x1 * width, y + y0 * height);
-                set_real_point2d(&geometry->quads[quad_index].vertices[2].position, x + x1 * width, y + y1 * height);
-                set_real_point2d(&geometry->quads[quad_index].vertices[3].position, x + x0 * width, y + y1 * height);
-                set_real_point2d(&geometry->quads[quad_index].vertices[0].texcoord, u + x0 * texture_width, v + y0 * texture_height);
-                set_real_point2d(&geometry->quads[quad_index].vertices[1].texcoord, u + x1 * texture_width, v + y0 * texture_height);
-                set_real_point2d(&geometry->quads[quad_index].vertices[2].texcoord, u + x1 * texture_width, v + y1 * texture_height);
-                set_real_point2d(&geometry->quads[quad_index].vertices[3].texcoord, u + x0 * texture_width, v + y1 * texture_height);
+                set_real_point2d(&geometry->quads[quad_index].corners[0].position, x + x0 * width, y + y0 * height);
+                set_real_point2d(&geometry->quads[quad_index].corners[1].position, x + x1 * width, y + y0 * height);
+                set_real_point2d(&geometry->quads[quad_index].corners[2].position, x + x1 * width, y + y1 * height);
+                set_real_point2d(&geometry->quads[quad_index].corners[3].position, x + x0 * width, y + y1 * height);
+                set_real_point2d(&geometry->quads[quad_index].corners[0].texcoord, u + x0 * texture_width, v + y0 * texture_height);
+                set_real_point2d(&geometry->quads[quad_index].corners[1].texcoord, u + x1 * texture_width, v + y0 * texture_height);
+                set_real_point2d(&geometry->quads[quad_index].corners[2].texcoord, u + x1 * texture_width, v + y1 * texture_height);
+                set_real_point2d(&geometry->quads[quad_index].corners[3].texcoord, u + x0 * texture_width, v + y1 * texture_height);
                 quad_index++;
             }
         }
@@ -1628,7 +1628,7 @@ long c_chud_motion_sensor::history_build_geometry(long history_index, float frac
     if (fabs(range_scale - 150.0f) < 1.0f)
         forward_scale = 0.33f;
 
-    for (long i = 0; i < history->active; i++)
+    for (long i = 0; i < history->blip_count; i++)
     {
         if (drawn < 100)
         {
@@ -1763,16 +1763,16 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw, real_matrix4x3 *
         default: __assume(0);
         }
         s_chud_widget_animation_block *reference = &static_cast<s_chud_widget_animation_block *>(draw->widget_base->base.animations.address)[animation_index];
-        if (reference->animation.index != NONE)
+        if (reference->animation_tag.index != NONE)
         {
             s_chud_aux_animation_data aux;
             aux.alpha_value = 1.0f;
             aux.flash_value = 0.0f;
             s_chud_animation_definition *definition = static_cast<s_chud_animation_definition *>(
-                global_tag_instances[datum_index_to_absolute_index(reference->animation.index)].definition);
+                global_tag_instances[datum_index_to_absolute_index(reference->animation_tag.index)].definition);
             float period = (float)definition->get_period_msec();
             float time = 0.0f;
-            switch ((unsigned long)reference->input)
+            switch ((unsigned long)reference->input_type)
             {
             case 0: time = (float)runtime->state_time; break;
             case 1: time = runtime->input_values[0] * 1000.0f; break;
@@ -1860,7 +1860,7 @@ void port_hud_queue_character(s_widget_geometry *geometry, long font, unsigned l
     const long index = geometry->quad_count;
     chud_widget_geometry_add_character(geometry, texels, position, scale);
     if (geometry->quad_count > index)
-        set_real_point2d(&geometry->quads[index].vertices[1].texcoord, -(float)(font + 1), (float)character);
+        set_real_point2d(&geometry->quads[index].corners[1].texcoord, -(float)(font + 1), (float)character);
 }
 
 static void chud_draw_hd_characters(D3DDevice *device, const s_widget_geometry *geometry, float screen_scale)
@@ -1870,7 +1870,7 @@ static void chud_draw_hd_characters(D3DDevice *device, const s_widget_geometry *
     for (long i = 0; i < geometry->quad_count; ++i) {
         quads[i] = geometry->quads[i];
         textures[i] = 0;
-        s_widget_geometry_vertex *vertices = quads[i].vertices;
+        s_widget_geometry_vertex *vertices = quads[i].corners;
         if (vertices[1].texcoord.x >= 0.0f)
             continue;
         const long font = -(long)vertices[1].texcoord.x - 1;
@@ -2759,7 +2759,7 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
 static __forceinline real_euler_angles2d *chud_draw_view_reference_get(long view_index)
 {
     if (view_index != -1)
-        return &player_control_globals->output_state[view_index].action.look;
+        return &player_control_globals->output_state[view_index].output.desired_angles;
     return 0;
 }
 
@@ -3836,7 +3836,7 @@ void c_chud_messaging_manager::draw(long user_index)
             bool found;
             if (game_globals->options.game_mode == 1)
             {
-                long value = medal->medal_value;
+                long value = medal->medal_index;
                 if (chud_globals->metagame_medals.index != NONE)
                 {
                     sequence_index = MIN(MAX(value, 0),
@@ -3847,7 +3847,7 @@ void c_chud_messaging_manager::draw(long user_index)
             }
             else
             {
-                found = chud_draw_get_medal_sequence_index(user_index, medal->medal_value, &sequence_index);
+                found = chud_draw_get_medal_sequence_index(user_index, medal->medal_index, &sequence_index);
                 animation_index = definition->medal_animation.index;
             }
             if (found)

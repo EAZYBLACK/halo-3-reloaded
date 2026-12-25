@@ -268,7 +268,7 @@ struct __declspec(align(4)) s_blf_chunk_multiplayer_matchmaking_options
 struct s_blf_chunk_multiplayer_game_variant
 {
     s_blf_header header;
-    c_game_variant variant;
+    c_game_variant game_variant;
 
     __forceinline s_blf_chunk_multiplayer_game_variant()
     {
@@ -525,7 +525,7 @@ extern "C" bool game_lsp_submit_matchmaking_quality(const void *data) {
  csstrnzcpy(file.start_of_file.file_type,"halo3 match qual",32);
  csstrnzcpy(file.author.program_name,"",16);
  file.author.program_build_number=0x100002e4fui64;
- csstrnzcpy(file.author.build_string,"12070.08.09.05.2031.halo3_ship", 28);
+ csstrnzcpy(file.author.program_build_string,"12070.08.09.05.2031.halo3_ship", 28);
  csstrnzcpy(file.author.user,"",16);
  memcpy(&file.matchmaking_quality.quality.m_aborted,data,c_matchmaking_quality::k_serialized_data_size);
  file.end_of_file.total_file_size=offsetof(s_blffile_webstats_matchmaking_quality, end_of_file);
@@ -567,7 +567,7 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaing_metagame_
     csstrnzcpy(campaign_file.start_of_file.file_type, "halo3 campaign", 32);
     csstrnzcpy(campaign_file.author.program_name, "", 16);
     campaign_file.author.program_build_number = 0x100002e4fui64;
-    csstrnzcpy(campaign_file.author.build_string, "12070.08.09.05.2031.halo3_ship", 28);
+    csstrnzcpy(campaign_file.author.program_build_string, "12070.08.09.05.2031.halo3_ship", 28);
     csstrnzcpy(campaign_file.author.user, "", 16);
     campaign_file.campaign.state = *options;
     store_local_players(&campaign_file.local_game_lsp);
@@ -692,11 +692,11 @@ bool game_lsp_submit_multiplayer_result(const s_game_results *source) {
  csstrnzcpy(file.start_of_file.file_type,"halo3 multiplayer",32);
  csstrnzcpy(file.author.program_name,"",16);
  file.author.program_build_number=0x100002e4fui64;
- csstrnzcpy(file.author.build_string,"12070.08.09.05.2031.halo3_ship", 28);
+ csstrnzcpy(file.author.program_build_string,"12070.08.09.05.2031.halo3_ship", 28);
  csstrnzcpy(file.author.user,"",16);
  store_game(&file,results);
  game_lsp_statistics_fill_description(&file,results);
- memcpy(&file.game_variant.variant,&results->game_variant,sizeof(results->game_variant));
+ memcpy(&file.game_variant.game_variant,&results->game_variant,sizeof(results->game_variant));
  game_lsp_statistics_fill_players(&file,results);
  game_lsp_statistics_fill_teams(&file,results);
  game_lsp_statistics_fill_machines(&file,results);

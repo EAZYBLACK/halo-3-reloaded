@@ -493,13 +493,13 @@ bool path_state_traverse(path_state *state)
                     {
                         short heap_location = state->heap_count++;
                         state->heap[heap_location].node_index = node_index;
-                        state->heap[heap_location].cost_estimate = (short)quantized_cost;
+                        state->heap[heap_location].quantized_cost_estimate = (short)quantized_cost;
                         path_heap_bubble_up(state, heap_location);
                     }
                 }
                 else
                 {
-                    state->heap[node->heap_location].cost_estimate = (short)quantized_cost;
+                    state->heap[node->heap_location].quantized_cost_estimate = (short)quantized_cost;
                     path_heap_bubble_up(state, node->heap_location);
                 }
                 if (state->destination_valid)
@@ -524,18 +524,18 @@ bool path_state_traverse(path_state *state)
 void path_heap_bubble_up(struct path_state * _sym_p0, short heap_location)
 {
     short node_index = _sym_p0->heap[heap_location].node_index;
-    short node_cost = _sym_p0->heap[heap_location].cost_estimate;
+    short node_cost = _sym_p0->heap[heap_location].quantized_cost_estimate;
 
     while (heap_location > 1)
     {
         short parent_location = heap_location >> 1;
         short parent_node_index = _sym_p0->heap[parent_location].node_index;
-        short parent_cost_estimate = _sym_p0->heap[parent_location].cost_estimate;
+        short parent_cost_estimate = _sym_p0->heap[parent_location].quantized_cost_estimate;
 
         if (node_cost < parent_cost_estimate)
         {
             _sym_p0->heap[heap_location].node_index = parent_node_index;
-            _sym_p0->heap[heap_location].cost_estimate = parent_cost_estimate;
+            _sym_p0->heap[heap_location].quantized_cost_estimate = parent_cost_estimate;
             _sym_p0->node_list[parent_node_index].heap_location = heap_location;
             heap_location = parent_location;
         }
@@ -546,14 +546,14 @@ void path_heap_bubble_up(struct path_state * _sym_p0, short heap_location)
     }
 
     _sym_p0->heap[heap_location].node_index = node_index;
-    _sym_p0->heap[heap_location].cost_estimate = node_cost;
+    _sym_p0->heap[heap_location].quantized_cost_estimate = node_cost;
     _sym_p0->node_list[node_index].heap_location = heap_location;
 }
 
 void path_heap_bubble_down(struct path_state * _sym_p0, short heap_location) {
  heap_location=1;
  short node_index=_sym_p0->heap[heap_location].node_index;
- short node_cost=_sym_p0->heap[heap_location].cost_estimate;
+ short node_cost=_sym_p0->heap[heap_location].quantized_cost_estimate;
  while(true) {
   short best_location=heap_location;
   short best_node=node_index;
@@ -562,17 +562,17 @@ void path_heap_bubble_down(struct path_state * _sym_p0, short heap_location) {
    short child_location=heap_location*2+child;
    if(child_location>=_sym_p0->heap_count) break;
    short child_node=_sym_p0->heap[child_location].node_index;
-   short child_cost=_sym_p0->heap[child_location].cost_estimate;
+   short child_cost=_sym_p0->heap[child_location].quantized_cost_estimate;
    if(child_cost<best_cost) { best_location=child_location; best_node=child_node; best_cost=child_cost; }
   }
   if(best_location==heap_location) break;
   _sym_p0->heap[heap_location].node_index=best_node;
-  _sym_p0->heap[heap_location].cost_estimate=best_cost;
+  _sym_p0->heap[heap_location].quantized_cost_estimate=best_cost;
   _sym_p0->node_list[best_node].heap_location=heap_location;
   heap_location=best_location;
  }
  _sym_p0->heap[heap_location].node_index=node_index;
- _sym_p0->heap[heap_location].cost_estimate=node_cost;
+ _sym_p0->heap[heap_location].quantized_cost_estimate=node_cost;
  _sym_p0->node_list[node_index].heap_location=heap_location;
 }
 
@@ -617,7 +617,7 @@ static __forceinline void path_begin_heap_insert(path_state *state, short node_i
     {
         short location = state->heap_count++;
         state->heap[location].node_index = node_index;
-        state->heap[location].cost_estimate = cost;
+        state->heap[location].quantized_cost_estimate = cost;
         ::path_heap_bubble_up(state, location);
     }
 }
@@ -1382,7 +1382,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
                     if (result->step_count > 0)
                     {
                         result->endpoint.point = result->steps[result->step_count - 1].point;
-                        result->endpoint.sector = result->steps[result->step_count - 1].sector;
+                        result->endpoint.sector = result->steps[result->step_count - 1].sector_ref;
                     }
                     else
                     {

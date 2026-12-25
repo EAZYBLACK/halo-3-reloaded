@@ -120,7 +120,7 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
         info.kind = _bot_equip_flare;
         info.offensive_throw = true;
         info.pickup_value = 0.58f;
-    } else if (mine_def && !info.offensive_throw && mine_def->trigger_velocity > 0.01f &&
+    } else if (mine_def && !info.offensive_throw && mine_def->minimum_velocity_to_trigger > 0.01f &&
                mine_def->explosion_damage_effect.index != NONE)
     {
         info.kind = _bot_equip_trip_mine;

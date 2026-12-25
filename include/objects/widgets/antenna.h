@@ -29,7 +29,7 @@ extern "C" void antenna_render_transparent(void *user_data, unsigned short anten
 struct antenna_vertex_datum {
     real_point3d position;
     real_vector3d velocity;
-    short flags;
+    short sprite_index;
 };
 
 struct antenna_datum {

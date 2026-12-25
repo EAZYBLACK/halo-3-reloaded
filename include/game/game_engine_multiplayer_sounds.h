@@ -9,11 +9,11 @@ enum e_sound_event_stop_reason;
 
 struct s_queued_multiplayer_sound
 {
-    long sound_index;
+    long sound_tag_index;
     long sound_datum_index;
     long queued_tick;
     bool playing;
-    short queued_sound_delay_ticks;
+    short delay_ticks;
 };
 
 struct s_recent_sound_event

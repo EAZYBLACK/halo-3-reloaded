@@ -68,7 +68,7 @@ struct unit_predicted_weapon_state {
 
 struct unit_attacker {
     unsigned long game_time_stamp;
-    float damage;
+    float damage_inflicted;
     long damage_owner_object_index;
     long damage_owner_player_index;
 };

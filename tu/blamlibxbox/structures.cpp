@@ -230,7 +230,7 @@ template bool c_additive_hash<512, 4096, 3307, 3>::add_element(long, long, unsig
 float structure_distance_to_portal(const structure_bsp *bsp, const cluster_portal *portal, const real_point3d *point)
 {
     const s_structure_bsp_resource *resource = &bsp->resource;
-    const c_structure_bsp_resource_interface *resource_interface = &resource->collision_resource_interface;
+    const c_structure_bsp_resource_interface *resource_interface = &resource->tag_resources;
     const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
     const real_plane3d *plane = &((real_plane3d *)resources->collision_bsp->planes.address)[portal->plane_index];
@@ -325,7 +325,7 @@ extern "C" bool sphere_intersects_cluster_portal_internal(const cluster_portal *
 static __forceinline const collision_bsp *structures_bsp_collision_get(const structure_bsp *bsp)
 {
     const s_structure_bsp_resource *resource = &bsp->resource;
-    const c_structure_bsp_resource_interface *resource_interface = &resource->collision_resource_interface;
+    const c_structure_bsp_resource_interface *resource_interface = &resource->tag_resources;
     const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
     return resources->collision_bsp;

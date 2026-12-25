@@ -47,15 +47,15 @@ enum {
 // SLists), copied whole (96 bytes) into the presented list by the vblank callback.
 struct s_rasterizer_timing_data {
     SLIST_ENTRY link;
-    __int64 input_collection_milliseconds;
+    __int64 input_collection_time;
     __int64 input_adjustment_time;
     __int64 publishing_start_time;
     __int64 publishing_end_time;
-    __int64 render_start_milliseconds;
-    __int64 render_end_milliseconds;
+    __int64 render_start_time;
+    __int64 render_end_time;
     __int64 present_start_time;
     __int64 present_end_time;
-    __int64 vblank_index;
+    __int64 target_vblank_index;
     __int64 throttle_vblank_overrun;
     __int64 swap_vblank_overrun;
 };
@@ -78,7 +78,7 @@ struct s_rasterizer_timing_globals {
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char timing_record_size[(sizeof(void *) != 4 || ((sizeof(s_rasterizer_timing_data) == 0x60))) ? 1 : -1];
-typedef char timing_record_input_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_data, input_collection_milliseconds) == 8))) ? 1 : -1];
+typedef char timing_record_input_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_data, input_collection_time) == 8))) ? 1 : -1];
 typedef char timing_record_present_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_data, present_start_time) == 0x38))) ? 1 : -1];
 typedef char timing_globals_current_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_globals, next_time_set) == 0x1300))) ? 1 : -1];
 typedef char timing_globals_size[(sizeof(void *) != 4 || ((sizeof(s_rasterizer_timing_globals) == 0x1360))) ? 1 : -1];

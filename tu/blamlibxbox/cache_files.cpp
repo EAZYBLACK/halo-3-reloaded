@@ -492,9 +492,9 @@ extern "C" float main_load_map_loading_progress(int scenario_type, short map_ind
             {
                 c_static_string<256> name;
                 canonicalize_map_path(path, &name);
-                if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_zone_names.m_first.m_name.m_string, name.m_string, 256) == 0)
+                if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_zone_names.m_first.map_name.m_string, name.m_string, 256) == 0)
                 {
-                    if (map_index == -1 || manager->m_zone_names.m_first.m_value == map_index)
+                    if (map_index == -1 || manager->m_zone_names.m_first.insertion_point_index == map_index)
                         result = tag_resource_page_table_prefetch_paging_progress(&manager->m_threaded_tag_resource_cache.m_cache.m_cache_page_table);
                 }
             }

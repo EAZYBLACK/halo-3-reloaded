@@ -46,7 +46,7 @@ struct players_global_data {
     long zone_set_switch_previous_zone_set_index;
     union { char disabled_zone_set_switch_trigger_volume_bytes[44]; unsigned long disabled_zone_set_switch_trigger_volume_flags[11]; };
     long pseudo_killed_unit_index;
-    union { unsigned short transient_count; short terminals_read; };
+    short terminals_read;
     short terminals_accessed;
     bool reading_terminal;
     unsigned char : 8;

@@ -102,12 +102,12 @@ struct s_leaf_system_datum {
 
 struct s_leaf_type
 {
-    unsigned short sprite_index;
+    unsigned short bitmap_sprite_index;
     float frequency;
     float mass;
     real_bounds geometry_scale;
     float flitteriness;
-    float swing_length;
+    float flitteriness_swing_arm_length;
     float flittery_random_scale;
     float flittery_random_speed;
     float flittery_random_phase;
@@ -218,7 +218,7 @@ static __forceinline bool lsv_get_cluster_visible(c_visibility_collection *c, co
     unsigned char cluster = ref->cluster_index;
     const s_visibility_region_build *region = (const s_visibility_region_build *)c->get_region();
     unsigned long bit = 1UL << (cluster & 31);
-    return (region->visible_cluster_bits[ref->bsp_index][cluster >> 5] & bit) != 0;
+    return (region->visible_cluster_bitvector[ref->bsp_index][cluster >> 5] & bit) != 0;
 }
 // @address 0x380300 ?leaf_system_visible@@YA_NJ@Z
 bool leaf_system_visible(long index)
@@ -668,7 +668,7 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                                 leaf->axis = rasterizer_pack_vector_dhenn3(&global_forward3d->i);
                         }
                         real_vector3d offset = direction;
-                        float length = type->swing_length;
+                        float length = type->flitteriness_swing_arm_length;
                         const float k_flatten_height = 0.2f;
                         bool upright = true;
                         if (offset.k < 0.0f)
@@ -833,7 +833,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
                     if (leaf->type < definition->leaf_types.count)
                     {
                         s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->type, s_leaf_type);
-                        sprite_index = type->sprite_index;
+                        sprite_index = type->bitmap_sprite_index;
                         if (type->geometry_scale.lower != 0.0f && type->geometry_scale.upper != 0.0f)
                             scale = type->geometry_scale.lower + leaf_system_seeded_real_random(&seed) * (type->geometry_scale.upper - type->geometry_scale.lower);
                     }

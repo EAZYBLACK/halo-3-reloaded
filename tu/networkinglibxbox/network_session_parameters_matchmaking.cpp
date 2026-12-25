@@ -43,8 +43,8 @@ struct s_matchmaking_criteria_ranked {
     long countdown_timer;
     long current_veto_count;
     long max_veto_count;
-    long game_map_index;
-    bool load_failure_encountered;
+    long current_game_map_index;
+    bool encountered_load_failure;
 };
 
 struct s_matchmaking_search_variant {
@@ -118,20 +118,20 @@ void matchmaking_hopper_list_encode_function(c_bitstream *stream,const void *dat
  stream->write_integer("mask",list->visible_category_mask,16);
  stream->write_integer("category-count",list->category_count,3);
  for(long index=0;index<list->category_count;index++) {
-  stream->write_integer("category-identifier",list->hopper_categories[index].identifier,16);
+  stream->write_integer("category-identifier",list->hopper_categories[index].category_identifier,16);
   stream->write_string("category-name",list->hopper_categories[index].name,32);
   stream->write_integer("category-image-index",list->hopper_categories[index].category_image_index,6);
  }
  stream->write_integer("hopper-count",list->hopper_count,6);
  for(long index=0;index<list->hopper_count;index++) {
   const s_network_session_matchmaking_hopper_for_list *h=&list->hoppers[index];
-  stream->write_integer("hopper-identifier",h->identifier,16);
+  stream->write_integer("hopper-identifier",h->hopper_identifier,16);
   stream->write_integer("category-identifier",h->category_identifier,16);
   stream->write_integer("presence-hopper-identifier",h->presence_hopper_identifier,16);
-  stream->write_integer("image-index",h->image_index,6);
-  stream->write_bool("visible",h->is_visible);
-  stream->write_bool("playable",h->is_playable);
-  stream->write_bool("ranked",h->is_ranked);
+  stream->write_integer("image-index",h->hopper_image_index,6);
+  stream->write_bool("visible",h->is_hopper_visible);
+  stream->write_bool("playable",h->is_hopper_playable);
+  stream->write_bool("ranked",h->is_hopper_ranked);
   stream->write_bool("has-xp-penalty",h->has_xp_penalty);
   stream->write_string("hopper-name",h->name,32);
  }
@@ -147,20 +147,20 @@ bool matchmaking_hopper_list_decode_function(c_bitstream *stream, void *data, lo
     list->visible_category_mask = stream->read_integer("visible_category_mask", 16);
     list->category_count = stream->read_integer("category_count", 3);
     for (long category_index = 0; category_index < list->category_count; ++category_index) {
-        list->hopper_categories[category_index].identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
+        list->hopper_categories[category_index].category_identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
         stream->read_string("name", list->hopper_categories[category_index].name, 32);
         list->hopper_categories[category_index].category_image_index = (unsigned short)stream->read_integer("category-image-index", 6);
     }
     list->hopper_count = stream->read_integer("hopper_count", 6);
     for (long hopper_index = 0; hopper_index < list->hopper_count; ++hopper_index) {
         s_network_session_matchmaking_hopper_for_list *h = &list->hoppers[hopper_index];
-        h->identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
+        h->hopper_identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
         h->category_identifier = (unsigned short)stream->read_integer("category-identifier", 16);
         h->presence_hopper_identifier = (unsigned char)stream->read_integer("presence-hopper-identifier", 16);
-        h->image_index = stream->read_integer("image_index", 6);
-        h->is_visible = stream->read_bool("is_visible");
-        h->is_playable = stream->read_bool("is_playable");
-        h->is_ranked = stream->read_bool("is_ranked");
+        h->hopper_image_index = stream->read_integer("image_index", 6);
+        h->is_hopper_visible = stream->read_bool("is_visible");
+        h->is_hopper_playable = stream->read_bool("is_playable");
+        h->is_hopper_ranked = stream->read_bool("is_ranked");
         h->has_xp_penalty = stream->read_bool("has_xp_penalty");
         char *name = h->name;
         stream->read_string("name", name, 32);
@@ -181,7 +181,7 @@ bool matchmaking_requested_hopper_decode_function(c_bitstream *stream, void *dat
   unsigned short *value = (unsigned short *)data;
   unsigned char overflow;
   *value = ((c_bitstream *)(stream))->read_integer("requested_hopper_identifier", 16);
-  overflow = (stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3)) ? 1 : 0;
+  overflow = (stream->m_bitstream_data.current_memory_bit_position > (stream->m_data_size_bytes << 3)) ? 1 : 0;
   if (stream->m_data_error_detected)
     overflow = 1;
   return (!overflow && 1) ? 1 : 0;
@@ -301,8 +301,8 @@ bool matchmaking_progress_decode_configuring_match(c_bitstream *stream, s_matchm
     criteria->countdown_timer = stream->read_integer("countdown_timer", 10);
     criteria->current_veto_count = stream->read_integer("current_veto_count", 5);
     criteria->max_veto_count = stream->read_integer("max_veto_count", 5);
-    criteria->game_map_index = stream->read_integer("game_map_index", 2);
-    criteria->load_failure_encountered = stream->read_bool("load_failure_encountered");
+    criteria->current_game_map_index = stream->read_integer("game_map_index", 2);
+    criteria->encountered_load_failure = stream->read_bool("load_failure_encountered");
     bool success = true;
     success = success && !stream->error_occurred();
     success = success && criteria->map_load_progress_percentage >= 0 && criteria->map_load_progress_percentage <= 100;
@@ -335,8 +335,8 @@ void matchmaking_progress_encode_function(c_bitstream *stream, const void *data,
         stream->write_integer("countdown_timer", criteria->ranked.countdown_timer, 10);
         stream->write_integer("current_veto_count", criteria->ranked.current_veto_count, 5);
         stream->write_integer("max_veto_count", criteria->ranked.max_veto_count, 5);
-        stream->write_integer("game_map_index", criteria->ranked.game_map_index, 2);
-        stream->write_bool("load_failure_encountered", criteria->ranked.load_failure_encountered);
+        stream->write_integer("game_map_index", criteria->ranked.current_game_map_index, 2);
+        stream->write_bool("load_failure_encountered", criteria->ranked.encountered_load_failure);
         break;
     case 5:
         stream->write_bool("countdown_running", criteria->flagged.countdown_running);
@@ -348,7 +348,7 @@ void matchmaking_progress_encode_function(c_bitstream *stream, const void *data,
 // 0x4148e0
 static __forceinline bool network_session_parameters_matchmaking_progress_overflowed(c_bitstream *stream)
 {
-    bool overflowed = stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3);
+    bool overflowed = stream->m_bitstream_data.current_memory_bit_position > (stream->m_data_size_bytes << 3);
     if (stream->m_data_error_detected)
         overflowed = true;
     return overflowed;
@@ -564,7 +564,7 @@ static __forceinline bool network_session_parameters_matchmaking_valid_type(cons
 }
 static __forceinline bool network_session_parameters_matchmaking_stream_overflow(c_bitstream *stream)
 {
-    bool overflow = stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3);
+    bool overflow = stream->m_bitstream_data.current_memory_bit_position > (stream->m_data_size_bytes << 3);
     if (stream->m_data_error_detected)
         overflow = true;
     return overflow;

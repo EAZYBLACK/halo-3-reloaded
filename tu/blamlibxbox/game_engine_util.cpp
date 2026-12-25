@@ -285,7 +285,7 @@ long game_engine_weapon_item_definition_index_from_absolute_weapons_selection_bl
             scenario_starting_profile *profile = scenario->starting_profiles.count > 0
                 ? (scenario_starting_profile *)scenario->starting_profiles.address : 0;
             if (profile) {
-                long weapon = profile->weapons[weapon_set].weapon.index;
+                long weapon = profile->starting_weapons[weapon_set].weapon.index;
                 for (long index = 0; index < weapon_selections->weapon_selection_count; index++) {
                     if (weapon_selections->weapon_selections[index].weapon.index == weapon) {
                         absolute_index = (short)index;

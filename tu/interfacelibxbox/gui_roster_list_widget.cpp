@@ -31,7 +31,7 @@ c_gui_roster_list_widget::c_gui_roster_list_widget(bool game_roster_is_local_par
     m_show_party_bar_internal = false;
     for (long i = 0; i < 16; i = i + 1)
     {
-        m_teams[i].active = false;
+        m_teams[i].temporary_team_change_active = false;
         m_teams[i].desired_team = -1;
         m_teams[i].set_time = 0;
         m_teams[i].lying_end_time = 0;
@@ -49,9 +49,9 @@ __forceinline void c_gui_roster_list_widget::update_team_mode()
     {
         for (long team_index = 0; team_index < 16; team_index++)
         {
-            if (m_teams[team_index].active)
+            if (m_teams[team_index].temporary_team_change_active)
             {
-                m_teams[team_index].active = false;
+                m_teams[team_index].temporary_team_change_active = false;
                 m_teams[team_index].set_time = 0;
                 m_teams[team_index].lying_end_time = 0;
             }
@@ -244,7 +244,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
 
                 if (team_game)
                 {
-                    bool team_valid = team_index != -1 && m_teams[team_index].active;
+                    bool team_valid = team_index != -1 && m_teams[team_index].temporary_team_change_active;
                     if (team_valid)
                     {
                         c_static_wchar_string<1024> team_text;
@@ -315,7 +315,7 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
             party_bitmap->set_visible(player_present && m_show_party_bar_internal && party_index > 0);
             if (team_game)
             {
-                bool team_active = team_index != -1 && (m_teams[team_index].active || m_teams[team_index].lying_end_time >= current_milliseconds);
+                bool team_active = team_index != -1 && (m_teams[team_index].temporary_team_change_active || m_teams[team_index].lying_end_time >= current_milliseconds);
                 if (team_active)
                 {
                     team_color = m_teams[team_index].desired_team;

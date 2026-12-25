@@ -105,7 +105,8 @@ struct _unit_datum {
     signed char left_eye_node;
     signed char right_eye_node;
     unsigned char horizontal_aiming_change;
-    unsigned char dual_error_ticks[2];
+    unsigned char primary_fire_timer;
+    unsigned char secondary_fire_timer;
     short parent_seat_index;
     float ambient_illumination;
     float self_illumination;
@@ -162,16 +163,11 @@ struct _unit_datum {
     // Enabled seat-acceleration definitions, one bit per definition.
     signed char seat_power_valid_flags;
     union {
-        struct {
-            union {
-                float seat_power[2];
-                float throttle_scale;
-            };
-            float integrated_light_power;
-            float integrated_light_battery;
-        };
-        float deplete[4];
+        float seat_power[2];
+        float throttle_scale;
     };
+    float integrated_light_power;
+    float integrated_light_battery;
     float integrated_night_vision_power;
     real_vector3d seat_acceleration;
     real_point3d seat_acceleration_memory[6];
@@ -229,8 +225,7 @@ struct _unit_datum {
     long debug_unit_input[16];
 };
 
-typedef char unit_types_deplete_offset[(offsetof(_unit_datum, deplete) == 0x14c) ? 1 : -1];
-typedef char unit_types_deplete_size[(sizeof(((_unit_datum *)0)->deplete) == 0x10) ? 1 : -1];
+typedef char unit_types_seat_power_offset[(offsetof(_unit_datum, seat_power) == 0x14c) ? 1 : -1];
 typedef char unit_types_game_time_at_last_unit_effect_offset[(offsetof(_unit_datum, game_time_at_last_unit_effect) == 0x24) ? 1 : -1];
 typedef char unit_types_last_unit_effect_type_offset[(offsetof(_unit_datum, last_unit_effect_type) == 0x128) ? 1 : -1];
 typedef char unit_types_secondary_camouflage_fade_offset[(offsetof(_unit_datum, active_camouflage_super_amount) == 0x200) ? 1 : -1];

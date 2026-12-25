@@ -2109,7 +2109,7 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
     long user_index = g_controller_globals.controllers[controller_index].m_user_index;
     if ((unsigned long)user_index <= 3) {
         const s_leaderboard_user *user = &network_leaderboard_globals.query_user_stats[user_index];
-        if (user->valid && (user->highest_skill_valid == 1 || user->highest_skill_valid == 2)) {
+        if (user->valid && (user->highest_skill_update_state == 1 || user->highest_skill_update_state == 2)) {
             // statistics[10] is the leaderboard's highest skill (_leaderboard_statistic_highest_skill).
             long highest_skill = user->statistics[10].value.value.integer;
             if (highest_skill <= 1)
@@ -3738,7 +3738,7 @@ extern "C" void main_demand_update()
         c_main_render_demand_callback context(scenario_index, global_scenario_game_globals_index, global_zone_set_index, g_main_resource_demands_invalidated);
         c_fixed_or_dynamic_resource_predictor tables = { &manager->m_precomputed_resource_predictor, 0 };
         main_update_resource_demands(manager->get_resource_cache(),
-            tables.fixed_predictor ? &tables : 0,
+            tables.m_fixed_predictor ? &tables : 0,
             &context);
         g_main_resource_demands_invalidated = false;
     }

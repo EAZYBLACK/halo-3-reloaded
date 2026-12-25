@@ -11,8 +11,8 @@
 
 struct s_depth_of_field_focus {
   int flags;
-  float near_distance;
-  float far_distance;
+  float near_focal_plane_distance;
+  float far_focal_plane_distance;
   float focal_depth;
   float blur_amount;
 };

@@ -98,7 +98,7 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     if (peer_index == membership->host_peer_index())
         score += weights->host_bonus;
     *peer_connection_count = (unsigned char)count_bits<long>(connectivity_mask);
-    score += MAX(0, *peer_connection_count - 1) * weights->connectivity;
+    score += MAX(0, *peer_connection_count - 1) * weights->connectivity_multiplier;
     if (connectivity_mask == valid_peer_mask)
         *connected_peer_mask |= peer_flag;
     long bounded_desired_hostable_peers = MAX(MIN(desired_capacity, maximum_peer_count), 1);
@@ -109,11 +109,11 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     long bounded_bandwidth_hostable_peers = MAX(MIN(bandwidth_capacity, maximum_peer_count), 1);
     score += (MAX(bounded_bandwidth_hostable_peers, 1) - 1) * weights->synchronous_hostable_peers_multiplier;
     unsigned long latency_score = configuration->host_preference_latency_table[MIN(latency_bucket, 19)];
-    score += latency_score * weights->latency;
+    score += latency_score * weights->latency_table_multiplier;
     if (session->does_peer_have_gamestate(peer_index))
-        score += weights->gamestate;
+        score += weights->gamestate_bonus;
     if (peer->properties.nat_type == 1)
-        score += weights->open_nat;
+        score += weights->open_nat_bonus;
     if (probe_mask != valid_peer_mask)
         *all_peers_connected = false;
     if (bandwidth == 0)
@@ -131,14 +131,14 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
 static __forceinline void network_session_host_log_score_key(const s_bandwidth_configuration_host_preference_table *weights, const unsigned long *peer_scores)
 {
     unsigned long score_key[12];
-    score_key[0] = weights->connectivity * 15;
+    score_key[0] = weights->connectivity_multiplier * 15;
     score_key[1] = weights->host_bonus;
     score_key[2] = weights->desired_hostable_peers_multiplier * 15;
     score_key[3] = weights->maximum_hostable_peers_multiplier * 15;
     score_key[4] = weights->unbounded_hostable_peers_multiplier * 15;
-    score_key[5] = weights->latency * 15;
-    score_key[6] = weights->gamestate;
-    score_key[7] = weights->open_nat;
+    score_key[5] = weights->latency_table_multiplier * 15;
+    score_key[6] = weights->gamestate_bonus;
+    score_key[7] = weights->open_nat_bonus;
     score_key[8] = weights->hard_drive_bonus;
     score_key[9] = weights->local_user_table_multiplier * 3;
     score_key[10] = weights->host_rating_multiplier * 7;
@@ -481,8 +481,8 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         long current_host_peer_index = membership->host_peer_index();
         if (host_peer_index != current_host_peer_index && host_peer_index != NONE)
         {
-            unsigned long current_score = peer_scores[current_host_peer_index] & (configuration->host_preferences[0].connectivity * 15);
-            unsigned long host_score = peer_scores[host_peer_index] & (configuration->host_preferences[0].connectivity * 15);
+            unsigned long current_score = peer_scores[current_host_peer_index] & (configuration->host_preferences[0].connectivity_multiplier * 15);
+            unsigned long host_score = peer_scores[host_peer_index] & (configuration->host_preferences[0].connectivity_multiplier * 15);
             if (host_score <= current_score)
                 host_peer_index = current_host_peer_index;
         }

@@ -200,7 +200,7 @@ c_global_material_type object_get_material(long object_index, long material_inde
         if (definition->model.index != 0xffffffff) {
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             s_model_material *model_material = TAG_BLOCK_GET_ELEMENT(&model->materials, material_index, s_model_material);
-            material = model_material->material;
+            material = model_material->runtime_material_type;
         }
     }
     return material;
@@ -2745,7 +2745,7 @@ static __forceinline float apply_body_damage_to_damage_section(const s_model_dam
     float scaled_damage = inverse_vitality * damage;
     long section_index = info->indirect_damage_section_index;
     if (material)
-        section_index = material->damage_section;
+        section_index = material->damage_section_index;
     if (section_index >= 0 && section_index < info->damage_sections.count)
     {
         s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_damage_section);
@@ -2775,7 +2775,7 @@ void object_damage_body(long object_index, const damage_definition *damage, s_da
         bool headshot = false;
         if (info && material)
         {
-            short section_index = material->damage_section;
+            short section_index = material->damage_section_index;
             if (section_index >= 0 && section_index < info->damage_sections.count &&
                 ((TAG_BLOCK_GET_ELEMENT(&info->damage_sections, section_index, s_damage_section)->flags) & (1 << 7)))
                 headshot = true;
@@ -3902,7 +3902,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
             if (damaged_object_index == object_index && material_index != NONE)
             {
                 const s_model_material *material = TAG_BLOCK_GET_ELEMENT(&model->materials, material_index, s_model_material);
-                damage_data->material_type = material->material;
+                damage_data->material_type = material->runtime_material_type;
                 response.material = material;
             }
             else if (damaged_object_index == object_index && !TEST_BIT(damage_data->flags, 0))
@@ -3913,7 +3913,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
             {
                 if (damage_data->secret_melee_material_index != NONE &&
                     VALID_INDEX(damage_data->secret_melee_material_index, model->materials.count) &&
-                    damage_data->material_type == TAG_BLOCK_GET_ELEMENT(&model->materials, damage_data->secret_melee_material_index, s_model_material)->material)
+                    damage_data->material_type == TAG_BLOCK_GET_ELEMENT(&model->materials, damage_data->secret_melee_material_index, s_model_material)->runtime_material_type)
                 {
                     response.material = TAG_BLOCK_GET_ELEMENT(&model->materials, damage_data->secret_melee_material_index, s_model_material);
                     material_index = (short)damage_data->secret_melee_material_index;
@@ -3938,7 +3938,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
                 response.object_normal = 0;
             }
 
-            long section_index = response.material ? response.material->damage_section : damage_info->indirect_damage_section_index;
+            long section_index = response.material ? response.material->damage_section_index : damage_info->indirect_damage_section_index;
             if (VALID_INDEX(section_index, damage_info->damage_sections.count) &&
                 TEST_BIT(TAG_BLOCK_GET_ELEMENT(&damage_info->damage_sections, section_index, s_damage_section)->flags, 8))
                 ignores_shields = true;

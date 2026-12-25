@@ -15,7 +15,7 @@ struct s_color_keyframe_block
     long time;
     real_argb_color color;
     long transition_type;
-    TAG_POINTER(const c_function_definition) custom_function;
+    TAG_POINTER(const c_function_definition) transition_function;
 };
 
 struct s_position_keyframe_block
@@ -23,17 +23,17 @@ struct s_position_keyframe_block
     long time;
     real_point3d position;
     long transition_type;
-    TAG_POINTER(const c_function_definition) custom_function;
+    TAG_POINTER(const c_function_definition) transition_function;
 };
 
 struct s_scale_keyframe_block
 {
     long time;
-    short anchoring;
-    real_point2d origin;
+    short coordinate_system_positioning;
+    real_point2d local_scale_origin;
     real_vector2d scale;
     long transition_type;
-    TAG_POINTER(const c_function_definition) custom_function;
+    TAG_POINTER(const c_function_definition) transition_function;
 };
 
 struct s_rotation_keyframe_block
@@ -43,7 +43,7 @@ struct s_rotation_keyframe_block
     real_point2d origin;
     float rotation;
     long transition_type;
-    TAG_POINTER(const c_function_definition) custom_function;
+    TAG_POINTER(const c_function_definition) transition_function;
 };
 
 struct s_texture_coordinate_keyframe_block
@@ -51,21 +51,21 @@ struct s_texture_coordinate_keyframe_block
     long time;
     real_point2d offset;
     long transition_type;
-    TAG_POINTER(const c_function_definition) custom_function;
+    TAG_POINTER(const c_function_definition) transition_function;
 };
 
 struct s_sprite_keyframe_block
 {
     long time;
-    short sequence_index;
-    short frame_index;
+    short sequence;
+    short frame;
     long transition_type;
-    TAG_POINTER(const c_function_definition) custom_function;
+    TAG_POINTER(const c_function_definition) transition_function;
 };
 
 typedef char gui_texture_offset_keyframe_size[(sizeof(s_texture_coordinate_keyframe_block) == 0x14) ? 1 : -1];
-typedef char gui_texture_offset_keyframe_function_offset[(offsetof(s_texture_coordinate_keyframe_block, custom_function) == 0x10) ? 1 : -1];
+typedef char gui_texture_offset_keyframe_function_offset[(offsetof(s_texture_coordinate_keyframe_block, transition_function) == 0x10) ? 1 : -1];
 typedef char gui_bitmap_keyframe_size[(sizeof(s_sprite_keyframe_block) == 0x10) ? 1 : -1];
-typedef char gui_bitmap_keyframe_function_offset[(offsetof(s_sprite_keyframe_block, custom_function) == 0xc) ? 1 : -1];
+typedef char gui_bitmap_keyframe_function_offset[(offsetof(s_sprite_keyframe_block, transition_function) == 0xc) ? 1 : -1];
 
 #endif // INTERFACE_GUI_WIDGET_KEYFRAMES_H

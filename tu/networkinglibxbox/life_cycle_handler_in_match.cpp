@@ -167,7 +167,7 @@ void c_life_cycle_state_handler_in_match::update()
                 options.is_team_game = hopper->team_game;
                 for (long i = 0; i < hopper_list->hopper_count; i++)
                 {
-                    if (hopper_list->hoppers[i].identifier == options.hopper_identifier)
+                    if (hopper_list->hoppers[i].hopper_identifier == options.hopper_identifier)
                     {
                         ::utf8_string_to_wchar_string((utf8 const *)hopper_list->hoppers[i].name, options.hopper_name, 32, (long *)(0));
                         break;

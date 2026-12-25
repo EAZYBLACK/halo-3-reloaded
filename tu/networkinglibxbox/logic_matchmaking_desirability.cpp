@@ -436,7 +436,7 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
             result = _matchmaking_desirability_temporarily_undesirable;
         else {
             score = g_network_configuration.matchmaking_desirability.add_to_match_desirability_bonus +
-                g_network_configuration.matchmaking_desirability.desirability_per_player * total_count;
+                g_network_configuration.matchmaking_desirability.combined_player_count_per_player_desirability_bonus * total_count;
             if (gather_count < minimum_count && total_count >= minimum_count)
                 score += g_network_configuration.matchmaking_desirability.fill_out_match_desirability_bonus;
         }
@@ -493,9 +493,9 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
     if (result == _matchmaking_desirability_desirable) {
         if (gather->session_properties.party_needed_mask & (1 << (search->session_properties.player_count - 1)))
             score += g_network_configuration.matchmaking_desirability.needed_party_size_desirability_bonus;
-        if (gather->gather_seconds >= g_network_configuration.matchmaking_desirability.gather_seconds_threshold)
+        if (gather->gather_seconds >= g_network_configuration.matchmaking_desirability.gather_time_bonus_threshold_seconds)
             score += g_network_configuration.matchmaking_desirability.gather_time_desirability_bonus;
-        if (search->seconds >= g_network_configuration.matchmaking_desirability.search_seconds_threshold)
+        if (search->seconds >= g_network_configuration.matchmaking_desirability.search_time_bonus_threshold_seconds)
             score += g_network_configuration.matchmaking_desirability.search_time_desirability_bonus;
         long skill_difference = ABS(gather->session_properties.average_skill_level - search->session_properties.average_skill_level);
         if (skill_difference <= g_network_configuration.matchmaking_desirability.average_skill_range_for_desirability_bonus)

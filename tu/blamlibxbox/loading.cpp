@@ -273,8 +273,8 @@ static __forceinline unsigned char loading_resources_loaded(c_cache_file_tag_res
         char name[256];
         name[0] = 0;
         canonicalize_map_path(path, (c_static_string<256> *)name);
-        if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_zone_names.m_first.m_name.get_string(), name, 256) == 0 &&
-            (map_index == -1 || manager->m_zone_names.m_first.m_value == map_index))
+        if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_zone_names.m_first.map_name.get_string(), name, 256) == 0 &&
+            (map_index == -1 || manager->m_zone_names.m_first.insertion_point_index == map_index))
             result = tag_resource_page_table_all_pending_pages_processed(&manager->m_threaded_tag_resource_cache.m_geometry_storage.m_cache_page_table);
     }
     return result;

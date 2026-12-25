@@ -9,11 +9,11 @@
 struct s_level_insertion_datum
 {
     short identifier;
-    short insertion_count;
+    short insertion_point_count;
     long map_id;
     wchar_t insertion_point_names[4][32];
-    wchar_t descriptions[4][128];
-    unsigned char zone_sets[4];
+    wchar_t insertion_point_descriptions[4][128];
+    unsigned char insertion_point_initial_zone_set[4];
 };
 struct c_cache_file_resource_uber_location_table;
 struct s_data_array;

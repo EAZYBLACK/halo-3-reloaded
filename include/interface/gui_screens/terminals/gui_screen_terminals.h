@@ -15,7 +15,7 @@ struct terminal_difficulty_setting
     s_tag_reference story_strings;
     unsigned short dummy_content_flags;
     unsigned short story_content_flags;
-    unsigned short image_a;
+    unsigned short dummy_image_frame_index;
     unsigned short story_image_frame_index;
     s_tag_reference error_strings;
 };

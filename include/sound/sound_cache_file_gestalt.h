@@ -106,19 +106,19 @@ struct s_sound_override_playback_location
 struct s_sound_definition_playback_parameters
 {
     unsigned long flags;
-    float silence_distance;
+    float inner_silence_distance;
     float attack_distance;
     float minimum_distance;
     float maximum_distance;
     float skip_fraction;
     float maximum_bend;
-    real_decibel gain_base;
+    real_decibel gain_base_db;
     real_decibel gain_attenuation_range_db;
     short pitch_lower;
     short pitch_upper;
     float inner_cone_angle;
     float outer_cone_angle;
-    real_decibel outer_cone_gain;
+    real_decibel outer_cone_gain_db;
     s_sound_override_playback_location override_location;
 
     __forceinline bool test(long bit) const { bool result = (flags & (1 << bit)) != 0; return result; }
@@ -198,7 +198,7 @@ struct sound_chunk_flags_and_size
 // One chunk of sample data (gestalt chunks element, 20 bytes). runtime_offset is -1 until the chunk is loaded.
 struct sound_chunk
 {
-    long file_offset;
+    long file_offset_internal;
     sound_chunk_flags_and_size chunk_size_and_flags;
     long cache_block_index;
     long xma2_source_buffer_sample_start;
@@ -257,7 +257,7 @@ typedef char sound_promotion_runtime_timers_offset[
 typedef char sound_playback_parameters_size[
     (sizeof(s_sound_definition_playback_parameters) == 0x44) ? 1 : -1];
 typedef char sound_playback_gain_offset[
-    (offsetof(s_sound_definition_playback_parameters, gain_base) == 0x1c) ? 1 : -1];
+    (offsetof(s_sound_definition_playback_parameters, gain_base_db) == 0x1c) ? 1 : -1];
 typedef char sound_scale_modifiers_size[
     (sizeof(s_sound_scale_modifiers) == 0x14) ? 1 : -1];
 typedef char sound_pitch_bend_offset[

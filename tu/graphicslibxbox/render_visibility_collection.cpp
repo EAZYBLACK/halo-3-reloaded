@@ -93,9 +93,9 @@ static __forceinline float render_visibility_collection_equipment_fraction(long 
 static __forceinline bool render_visibility_collection_group_contains(const s_cinematic_clip_global *group, long object_index)
 {
     bool found = false;
-    for (long index = 0; index < group->count; index++)
+    for (long index = 0; index < group->clip_object_count; index++)
     {
-        if (group->object_indices[index] == object_index)
+        if (group->clip_object_indices[index] == object_index)
         {
             found = true;
             break;
@@ -395,7 +395,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
                         object_render_state *entry =
                             datum_get_typed<object_render_state>(g_cached_object_render_states, cache_index);
                         if (entry->object_index == object_index)
-                            entry->frame_index = c_render_globals::get_frame_index();
+                            entry->render_frame_index = c_render_globals::get_frame_index();
                     }
                 }
             }
@@ -443,7 +443,7 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
     if (hierarchy_index != NONE)
     {
         s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_index];
-        hierarchy->region_cluster_bitvector_index = 0xffff;
+        hierarchy->region_cluster_bitvector_start_index = 0xffff;
         SET_BIT(hierarchy->flags, 3, true);
         SET_BIT(hierarchy->flags, 2, true);
         SET_BIT(hierarchy->flags, 0, lit);

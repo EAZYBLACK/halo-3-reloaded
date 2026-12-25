@@ -13,7 +13,7 @@ struct s_game_globals_player_control
     float magnetism_inconsequential_target_scale;
     char padc[0x18 - 0xc];
     real_point2d crosshair_location;
-    float sprint_ticks_seconds;
+    float sprint_seconds_to_start;
     float sprint_seconds_to_full_speed;
     float sprint_decay_rate;
     float sprint_full_speed_multiplier;
@@ -33,9 +33,9 @@ struct s_game_globals_player_control
     float gravity_scale;
     char pad6c[2];
     short minimum_autolevel_enabled_ticks;
-    float vehicle_flip_angle;
+    float minimum_vehicle_flipping_angle;
     s_tag_block look_function;
-    float minimum_hold_time;
+    float minimum_action_hold_time;
     float pegged_zoom_suppression_threshold;
 };
 
@@ -45,13 +45,13 @@ typedef char player_control_magnetism_inconsequential_target_scale_offset[(offse
 
 typedef char player_control_look_autolevel_scale_offset[(offsetof(s_game_globals_player_control, look_autolevel_scale) == 0x5c) ? 1 : -1];
 
-typedef char player_control_vehicle_flip_offset[(offsetof(s_game_globals_player_control, vehicle_flip_angle) == 0x70) ? 1 : -1];
+typedef char player_control_vehicle_flip_offset[(offsetof(s_game_globals_player_control, minimum_vehicle_flipping_angle) == 0x70) ? 1 : -1];
 
-typedef char player_control_sprint_ticks_offset[(offsetof(s_game_globals_player_control, sprint_ticks_seconds) == 0x20) ? 1 : -1];
+typedef char player_control_sprint_ticks_offset[(offsetof(s_game_globals_player_control, sprint_seconds_to_start) == 0x20) ? 1 : -1];
 typedef char player_control_sprint_full_speed_multiplier_offset[(offsetof(s_game_globals_player_control, sprint_full_speed_multiplier) == 0x2c) ? 1 : -1];
 typedef char player_control_sprint_angle_offset[(offsetof(s_game_globals_player_control, sprint_pegged_angular_threshold) == 0x34) ? 1 : -1];
 typedef char player_control_look_function_offset[(offsetof(s_game_globals_player_control, look_function) == 0x74) ? 1 : -1];
-typedef char player_control_minimum_hold_time_offset[(offsetof(s_game_globals_player_control, minimum_hold_time) == 0x80) ? 1 : -1];
+typedef char player_control_minimum_action_hold_time_offset[(offsetof(s_game_globals_player_control, minimum_action_hold_time) == 0x80) ? 1 : -1];
 
 // Addressable turn constants shared with biped and HUD angle wrapping.
 extern float k_player_control_full_turn;

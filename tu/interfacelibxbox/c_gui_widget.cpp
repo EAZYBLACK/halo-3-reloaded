@@ -1566,15 +1566,15 @@ static __forceinline void gui_keyframe_anchor_point(c_gui_widget *widget, short 
 extern "C" void apply_scale_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
     const s_scale_keyframe_block *start, const s_scale_keyframe_block *end, const c_function_definition *function)
 {
-    float progress = gui_keyframe_transition_progress(start->transition_type, start->custom_function, function, time);
+    float progress = gui_keyframe_transition_progress(start->transition_type, start->transition_function, function, time);
 
     transform->scale.i = ((end->scale.i - start->scale.i) * progress + start->scale.i) * (combine ? transform->scale.i : 1.0f);
     transform->scale.j = ((end->scale.j - start->scale.j) * progress + start->scale.j) * (combine ? transform->scale.j : 1.0f);
 
     real_point2d start_origin;
-    gui_keyframe_anchor_point(widget, start->anchoring, &start->origin, &start_origin);
+    gui_keyframe_anchor_point(widget, start->coordinate_system_positioning, &start->local_scale_origin, &start_origin);
     real_point2d end_origin;
-    gui_keyframe_anchor_point(widget, end->anchoring, &end->origin, &end_origin);
+    gui_keyframe_anchor_point(widget, end->coordinate_system_positioning, &end->local_scale_origin, &end_origin);
     transform->local_scale_origin.x =
         (end_origin.x - start_origin.x) * progress + (combine ? transform->local_scale_origin.x : 0.0f) + start_origin.x;
     transform->local_scale_origin.y =
@@ -1586,7 +1586,7 @@ extern "C" void apply_position_animation(s_animation_transform *transform, float
     const real_vector2d *aspect_ratio_scale, const s_position_keyframe_block *start, const s_position_keyframe_block *end,
     const c_function_definition *function)
 {
-    float progress = gui_keyframe_transition_progress(start->transition_type, start->custom_function, function, time);
+    float progress = gui_keyframe_transition_progress(start->transition_type, start->transition_function, function, time);
 
     transform->position.x = (end->position.x - start->position.x) * progress + start->position.x + (combine ? transform->position.x : 0.0f);
     transform->position.y = (end->position.y - start->position.y) * progress + start->position.y + (combine ? transform->position.y : 0.0f);
@@ -1608,7 +1608,7 @@ static const float k_c_gui_widget_radians_to_degrees = 57.295779513f;
 static const float k_c_gui_widget_degrees_to_radians = 0.017453292519943295f;
 static __forceinline float c_gui_widget_rotation_progress(const s_rotation_keyframe_block *start, const c_function_definition *function, float time)
 {
-    if (start->transition_type == 1) function = start->custom_function;
+    if (start->transition_type == 1) function = start->transition_function;
     float progress = 0.0f;
     if ((const void *)function->m_data.address && function->m_data.size > 0)
         progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
@@ -1651,7 +1651,7 @@ extern "C" void apply_color_animation(s_animation_transform *transform, float ti
     const s_color_keyframe_block *start, const s_color_keyframe_block *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)
-        function = start->custom_function;
+        function = start->transition_function;
     float progress = 0.0f;
     if ((const void *)function->m_data.address && function->m_data.size > 0)
         progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
@@ -2047,7 +2047,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             case 0:
                 if (animation_definition->color_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->color_animation.group, animation_definition->color_animation.index);
+                        animation_definition->color_animation.group_tag, animation_definition->color_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 32;
@@ -2055,7 +2055,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             case 1:
                 if (animation_definition->position_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->position_animation.group, animation_definition->position_animation.index);
+                        animation_definition->position_animation.group_tag, animation_definition->position_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 28;
@@ -2063,7 +2063,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             case 2:
                 if (animation_definition->scale_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->scale_animation.group, animation_definition->scale_animation.index);
+                        animation_definition->scale_animation.group_tag, animation_definition->scale_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 36;
@@ -2071,7 +2071,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             case 3:
                 if (animation_definition->rotation_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->rotation_animation.group, animation_definition->rotation_animation.index);
+                        animation_definition->rotation_animation.group_tag, animation_definition->rotation_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 32;
@@ -2079,7 +2079,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             case 4:
                 if (animation_definition->texture_coordinate_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->texture_coordinate_animation.group, animation_definition->texture_coordinate_animation.index);
+                        animation_definition->texture_coordinate_animation.group_tag, animation_definition->texture_coordinate_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 24;
@@ -2087,7 +2087,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             case 5:
                 if (animation_definition->sprite_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->sprite_animation.group, animation_definition->sprite_animation.index);
+                        animation_definition->sprite_animation.group_tag, animation_definition->sprite_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 20;
@@ -2095,7 +2095,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             case 6:
                 if (animation_definition->font_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->font_animation.group, animation_definition->font_animation.index);
+                        animation_definition->font_animation.group_tag, animation_definition->font_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 20;

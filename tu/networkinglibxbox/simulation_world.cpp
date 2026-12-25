@@ -721,7 +721,7 @@ void c_simulation_world::distributed_authority_dispatch_actor_control(unsigned l
             c_simulation_view *view;
             iterator_begin(&iterator, 16);
             while (iterator_next(&iterator, &view)) {
-                c_replication_control_view *control_view = &view->m_distributed_view->control;
+                c_replication_control_view *control_view = &view->m_distributed_view->m_control_view;
                 if (control_view != 0) {
                     control_view->m_motion[control_index] = motion;
                     unsigned long pending_mask = control_view->m_motion_available_send;
@@ -1863,14 +1863,14 @@ static __forceinline void simulation_world_input_begin_writing(c_bitstream *stre
 {
     stream->m_data_size_alignment = 1;
     stream->m_state = 1;
-    stream->m_bitstream_data.current_stream_bit_position = 0;
     stream->m_bitstream_data.current_memory_bit_position = 0;
+    stream->m_bitstream_data.current_stream_bit_position = 0;
     stream->m_position_stack_depth = 0;
     stream->m_data_error_detected = false;
     stream->m_bitstream_data.next_data = stream->m_data;
     stream->m_potential_bit_position = 0;
-    stream->m_bitstream_data.window = 0;
-    stream->m_bitstream_data.window_bits_used = 0;
+    stream->m_bitstream_data.accumulator = 0;
+    stream->m_bitstream_data.accumulator_bit_count = 0;
     stream->m_number_of_bits_rewound = 0;
     stream->m_number_of_position_resets = 0;
 }
@@ -1883,7 +1883,7 @@ void c_simulation_player::handle_local_input(const player_action *action, unsign
         c_replication_control_view *control = 0;
         c_simulation_view *view = player->m_world->get_authority_view();
         if (view)
-            control = &view->m_distributed_view->control;
+            control = &view->m_distributed_view->m_control_view;
         s_player_motion motion;
         bool motion_valid = player->build_motion_data(action, true, &motion);
         s_player_prediction prediction;
@@ -2435,8 +2435,8 @@ void c_simulation_world::apply_simulation_queue(const c_simulation_queue *simula
 static __forceinline bool simulation_world_distributed_join_initiate(c_simulation_view *view)
 {
     c_simulation_distributed_view *distributed_view = view->m_distributed_view;
-    distributed_view->entities.m_replication_start_time = network_time_get();
-    distributed_view->entities.m_replicating = true;
+    distributed_view->m_entity_view.m_replication_start_time = network_time_get();
+    distributed_view->m_entity_view.m_replicating = true;
     return true;
 }
 

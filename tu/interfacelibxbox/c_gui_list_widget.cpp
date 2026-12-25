@@ -218,7 +218,7 @@ void c_gui_list_widget::create_and_add_additional_items_indicators_bitmaps()
 {
     s_bitmap_widget_block block;
     memset(&block, 0, sizeof(block));
-    block.bitmap_widget_template.group = 'bmp3';
+    block.bitmap_widget_template.group_tag = 'bmp3';
     block.bitmap_widget_template.index = -1;
     if (this->m_definition.previous_indicator_bitmap_reference_index != -1) {
         memcpy(&block.definition, tag_get('bmp3', this->m_definition.previous_indicator_bitmap_reference_index), sizeof(block.definition));

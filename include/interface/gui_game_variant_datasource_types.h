@@ -14,16 +14,16 @@ struct s_gv_enumeration_queue : s_saved_game_queue
 {
     __forceinline s_gv_enumeration_queue() : s_saved_game_queue(-1, -1) {}
     ~s_gv_enumeration_queue() { cancel_and_wait(); }
-    bool active_reload() const { return state.peek() != 0 && state.peek() != 3; }
-    void request_cancel() { cancel.set(1); }
+    bool active_reload() const { return m_state.peek() != 0 && m_state.peek() != 3; }
+    void request_cancel() { m_async_cancelled.set(1); }
     void cancel_and_wait()
     {
         request_cancel();
         internal_async_yield_until_done(&done, simple_yield_function, true, false, 0, 0);
     }
 };
-typedef char gv_queue_write_count_offset[(sizeof(void *) != 4 || ((offsetof(s_gv_enumeration_queue, write_count) == 0x3678))) ? 1 : -1];
-typedef char gv_queue_find_file_offset[(sizeof(void *) != 4 || ((offsetof(s_gv_enumeration_queue, find_file_data) == 0x3680))) ? 1 : -1];
+typedef char gv_queue_m_enumerated_file_count_offset[(sizeof(void *) != 4 || ((offsetof(s_gv_enumeration_queue, m_enumerated_file_count) == 0x3678))) ? 1 : -1];
+typedef char gv_queue_find_file_offset[(sizeof(void *) != 4 || ((offsetof(s_gv_enumeration_queue, m_find_file_data) == 0x3680))) ? 1 : -1];
 typedef char gv_queue_thread_id_offset[(sizeof(void *) != 4 || ((offsetof(s_gv_enumeration_queue, thread_id) == 0x3a08))) ? 1 : -1];
 typedef char gv_queue_done_offset[(sizeof(void *) != 4 || ((offsetof(s_gv_enumeration_queue, done) == 0x3a0c))) ? 1 : -1];
 typedef char gv_queue_size[(sizeof(void *) != 4 || ((sizeof(s_gv_enumeration_queue) == 0x3a18))) ? 1 : -1];

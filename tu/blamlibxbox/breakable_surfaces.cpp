@@ -234,7 +234,7 @@ void breakable_surfaces_initialize_for_new_map(void)
     breakable_surfaces_reset();
     data_delete_all(g_breakable_surface_event_data);
     s_breakable_surface_globals *globals = (s_breakable_surface_globals *)g_breakable_surface_globals;
-    globals->next_set_index = 0;
+    globals->next_breakable_surface_set_index = 0;
     globals->initialized_bsp_indices = 0;
 }
 
@@ -264,8 +264,8 @@ void breakable_surfaces_initialize_for_new_structure_bsp(unsigned long structure
                 ((s_breakable_surface_globals *)g_breakable_surface_globals)->structure_first_breakable_surface_set_index[slot_index] = -1;
             } else {
                 ((s_breakable_surface_globals *)g_breakable_surface_globals)->structure_first_breakable_surface_set_index[slot_index] =
-                    (short)((s_breakable_surface_globals *)g_breakable_surface_globals)->next_set_index;
-                ((s_breakable_surface_globals *)g_breakable_surface_globals)->next_set_index += count;
+                    (short)((s_breakable_surface_globals *)g_breakable_surface_globals)->next_breakable_surface_set_index;
+                ((s_breakable_surface_globals *)g_breakable_surface_globals)->next_breakable_surface_set_index += count;
             }
             for (long variant_index = 0; variant_index < 4096; variant_index++) {
                 long count = breakable_surface_get_surface_set_count(slot_index, variant_index);
@@ -273,8 +273,8 @@ void breakable_surfaces_initialize_for_new_structure_bsp(unsigned long structure
                     ((s_breakable_surface_globals *)g_breakable_surface_globals)->instance_first_breakable_surface_set_index[slot_index][variant_index] = -1;
                 } else {
                     ((s_breakable_surface_globals *)g_breakable_surface_globals)->instance_first_breakable_surface_set_index[slot_index][variant_index] =
-                        (short)((s_breakable_surface_globals *)g_breakable_surface_globals)->next_set_index;
-                    ((s_breakable_surface_globals *)g_breakable_surface_globals)->next_set_index += count;
+                        (short)((s_breakable_surface_globals *)g_breakable_surface_globals)->next_breakable_surface_set_index;
+                    ((s_breakable_surface_globals *)g_breakable_surface_globals)->next_breakable_surface_set_index += count;
                 }
             }
             ((s_breakable_surface_globals *)g_breakable_surface_globals)->initialized_bsp_indices |= 1 << slot_index;
@@ -458,7 +458,7 @@ void breakable_surface_flags_internal_set(long slot_index, long variant_index, l
         if (set) {
             unsigned long *flags = set->extant_flags.get_writeable_bits_direct();
             flags[surface_index >> 5] &= ~(1UL << (surface_index & 31));
-            globals->dirty = 1;
+            globals->havok_geometry_dirty = 1;
         }
     }
 }
@@ -606,7 +606,7 @@ long breakle_surface_impact_decal_allocate(void)
     s_breakable_surface_impact_decal *slot = &((s_breakable_surface_globals *)g_breakable_surface_globals)->impact_decals[slot_index];
     s_breakable_surface_set *entry = ::breakable_surface_get_first_set(slot->structure_bsp_index, slot->instance_geometry_index);
     if (entry)
-        entry += slot->set_index;
+        entry += slot->breakable_surface_set_index;
     for (long index = 0; index < 16; index++) {
         if (entry->impact_decal_indices[index] == slot_index)
             entry->impact_decal_indices[index] = -1;
@@ -641,7 +641,7 @@ real_matrix4x3 *breakable_surface_get_collision_bsp(long object_index, long node
     s_structure_bsp_resource *resource = &definition->resource;
     s_structure_bsp_resources *reference;
     if (resource->use_tag_resource)
-        reference = resource->collision_resource_interface.get_resources();
+        reference = resource->tag_resources.get_resources();
     else
         reference = (s_structure_bsp_resources *)resource->raw_resources.address;
     return (real_matrix4x3 *)reference->collision_bsp;
@@ -790,12 +790,12 @@ void breakable_surface_create_impact_decal(const real_point3d *position, long sl
             long new_slot_index = breakle_surface_impact_decal_allocate();
             set->impact_decal_indices[free_material_index] = (char)new_slot_index;
             slot->creation_time = game_time_globals->time;
-            slot->surface_b = record->breakable_surface_index;
+            slot->breakable_surface_index = record->breakable_surface_index;
             short set_index_value = record->breakable_surface_set_index;
             slot->structure_bsp_index = slot_index;
             slot->instance_geometry_index = variant_index;
             slot->surface_index = record_index;
-            slot->set_index = set_index_value;
+            slot->breakable_surface_set_index = set_index_value;
             slot->position = *position;
         }
     }
@@ -1097,7 +1097,7 @@ void breakable_surface_break_unsupported_surfaces(long bsp_index, long variant_i
 void breakable_surfaces_update_support(void)
 {
     s_breakable_surface_globals *globals = (s_breakable_surface_globals *)g_breakable_surface_globals;
-    long count = globals->next_set_index;
+    long count = globals->next_breakable_surface_set_index;
     long index = 0;
     if (index < count) {
         s_breakable_surface_set *entry = &globals->breakable_surface_sets[0];
@@ -1148,16 +1148,16 @@ extern "C" void breakable_surface_damage_area_of_effect(const s_breakable_surfac
                     for (long hit_index = 0; hit_index < hits.getSize(); hit_index++) {
                         s_structure_physics_breakable_surface_key_value *record = &((s_structure_physics_breakable_surface_key_value
                             *)breakable_surfaces->breakable_surface_key_table.address)[hits[hit_index].ID];
-                        breakable_surface_break(structure_bsp_index, record->instanced_geometry_index, record->set_index,
-                            record->surface_index, record->seed_surface_index, position, material, 0);
+                        breakable_surface_break(structure_bsp_index, record->instanced_geometry_index, record->breakable_surface_set_index,
+                            record->breakable_surface_index, record->seed_surface_index, position, material, 0);
                     }
                 }
             }
         }
     }
-    if (((s_breakable_surface_globals *)g_breakable_surface_globals)->dirty) {
+    if (((s_breakable_surface_globals *)g_breakable_surface_globals)->havok_geometry_dirty) {
         havok_notify_static_geometry_modfied(-1, -1, -1, -1, -1);
-        ((s_breakable_surface_globals *)g_breakable_surface_globals)->dirty = 0;
+        ((s_breakable_surface_globals *)g_breakable_surface_globals)->havok_geometry_dirty = 0;
     }
 }
 
@@ -1448,9 +1448,9 @@ void breakable_surface_damage(long bsp_index, long variant_index, long set_index
             edge_index = edge->edges[side];
         } while (edge_index != record->first_edge);
     } while (false);
-    if (((s_breakable_surface_globals *)g_breakable_surface_globals)->dirty != 0) {
+    if (((s_breakable_surface_globals *)g_breakable_surface_globals)->havok_geometry_dirty != 0) {
         havok_notify_static_geometry_modfied(-1, -1, -1, -1, -1);
-        ((s_breakable_surface_globals *)g_breakable_surface_globals)->dirty = 0;
+        ((s_breakable_surface_globals *)g_breakable_surface_globals)->havok_geometry_dirty = 0;
     }
 }
 class phys_bvh_bytecode;
@@ -1532,9 +1532,9 @@ extern "C" void breakable_surfaces_update(void)
     float area;
     s_breakable_surface_sound_location location;
     breakable_surfaces_update_support();
-    if (((s_breakable_surface_globals *)g_breakable_surface_globals)->dirty) {
+    if (((s_breakable_surface_globals *)g_breakable_surface_globals)->havok_geometry_dirty) {
         havok_notify_static_geometry_modfied(-1, -1, -1, -1, -1);
-        ((s_breakable_surface_globals *)g_breakable_surface_globals)->dirty = 0;
+        ((s_breakable_surface_globals *)g_breakable_surface_globals)->havok_geometry_dirty = 0;
     }
     s_breakable_surfaces_dispose_iterator iterator;
     iterator.iterator.absolute_index = -1;

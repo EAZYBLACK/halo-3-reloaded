@@ -74,7 +74,7 @@ bool unit_test_speech(long unit_index, short speech_type, short marker_index, lo
             } else {
                 switch (speech_type) {
                 case _dialogue_priority_involuntary:
-                    if (current_type >= _dialogue_priority_act && !entry->notified)
+                    if (current_type >= _dialogue_priority_act && !entry->notified_ai)
                         result = false;
                     else
                         result = speech_type > current_type;
@@ -153,7 +153,7 @@ void unit_speak(long unit_index, struct unit_speech_item *speech_item)
             unit_dialogue_interrupt(unit_index);
         entry->current = *((unit_dialogue_speech_item *)speech_item);
         entry->played = 0;
-        entry->notified = 0;
+        entry->notified_ai = 0;
         entry->finished = 0;
         entry->impulse_sound_index = -1;
         entry->post_delay_timer = entry->current.pause_time;
@@ -314,16 +314,16 @@ static __forceinline void unit_dialogue_update_speech(long unit_index, unit_dial
                 --speech->post_delay_timer;
         }
     }
-    if (speech->current.priority > 0 && speech->ai_delay_timer == 0 && !speech->notified) {
+    if (speech->current.priority > 0 && speech->ai_delay_timer == 0 && !speech->notified_ai) {
         if (tls_actor_globals()->ai_initialized_for_map)
             unit_dialogue_ai_notify(unit_index, speech->current, &speech->current.ai);
-        speech->notified = true;
+        speech->notified_ai = true;
     }
     if (speech->current.priority > 0 && speech->sound_timer == 0 && speech->post_delay_timer == 0) {
-        if (!speech->notified) {
+        if (!speech->notified_ai) {
             if (tls_actor_globals()->ai_initialized_for_map)
                 unit_dialogue_ai_notify(unit_index, speech->current, &speech->current.ai);
-            speech->notified = true;
+            speech->notified_ai = true;
         }
         unit_dialogue_ai_finished(unit_index, speech->current, &speech->current.ai);
         speech->current.priority = 0;
@@ -353,7 +353,7 @@ static __forceinline s_vocalization_record *unit_dialogue_next_vocalization_for_
             vocalization = record;
             break;
         }
-        index = record->next;
+        index = record->next_record_index;
     }
     return vocalization;
 }

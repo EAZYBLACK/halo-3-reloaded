@@ -169,7 +169,7 @@ struct s_looping_sound_attachment_record {
     c_enum<e_game_looping_sound_state, char, 0, 4> state;
     c_enum<e_game_looping_sound_type, char, 0, 5> type;
     game_looping_sound_flags flags;
-    short attachment_index;
+    short object_attachment_index;
     float scale;
     long definition_index, playback_designator;
     union {
@@ -243,7 +243,7 @@ struct s_looping_sound_update_snapshot
     long definition_index, sound_index, object_index, source_identifier;
     __forceinline s_looping_sound_update_snapshot(const s_looping_sound_attachment_record &sound)
         : type(sound.type), identifier(sound.identifier), state(sound.state), flags(sound.flags.m_storage),
-          attachment_index(sound.attachment_index), scale(sound.scale), definition_index(sound.definition_index),
+          attachment_index(sound.object_attachment_index), scale(sound.scale), definition_index(sound.definition_index),
           sound_index(sound.playback_designator), object_index(sound.source.object.object_index), source_identifier(sound.source.object.identifier) {}
     __forceinline s_looping_sound_update_snapshot(const s_looping_sound_update_snapshot &sound)
         : type(sound.type), identifier(sound.identifier), state(sound.state), flags(sound.flags),
@@ -460,9 +460,9 @@ long game_looping_sound_attachment_new(long object_index, long definition_index,
                 sound->type = _game_looping_sound_type_object;
                 sound->source.object.object_index = object_index;
                 sound->source.object.identifier = identifier;
-                sound->attachment_index = (short)attachment_index;
+                sound->object_attachment_index = (short)attachment_index;
             } else {
-                sound->attachment_index = -1;
+                sound->object_attachment_index = -1;
                 sound->type = _game_looping_sound_type_unattached;
                 sound->source.unattached.marker_name = 0;
                 sound->source.unattached.background_sound_palette_index = -1;
@@ -2337,8 +2337,8 @@ static __forceinline long game_sound_looping_source_object_index(const s_looping
 static __forceinline long game_sound_looping_source_marker_name(const s_looping_sound_attachment_record *datum)
 {
     long result = 0;
-    if (datum->type.m_value == _game_looping_sound_type_object && datum->attachment_index != -1)
-        result = object_get_attachment_marker_name(game_sound_looping_source_object_index(datum), datum->attachment_index);
+    if (datum->type.m_value == _game_looping_sound_type_object && datum->object_attachment_index != -1)
+        result = object_get_attachment_marker_name(game_sound_looping_source_object_index(datum), datum->object_attachment_index);
     return result;
 }
 static __forceinline long game_sound_looping_source_object_get_type(long object_index) { return object_header_get(object_index)->object_type; }
@@ -2866,9 +2866,9 @@ static __forceinline long game_looping_sound_attachment_new_(long object_index, 
                 sound->type = _game_looping_sound_type_object;
                 sound->source.object.object_index = object_index;
                 sound->source.object.identifier = identifier;
-                sound->attachment_index = (short)attachment_index;
+                sound->object_attachment_index = (short)attachment_index;
             } else {
-                sound->attachment_index = -1;
+                sound->object_attachment_index = -1;
                 sound->type = _game_looping_sound_type_unattached;
                 sound->source.unattached.marker_name = 0;
                 sound->source.unattached.background_sound_palette_index = -1;
@@ -3009,7 +3009,7 @@ extern "C" void game_sound_update_background_sound(const s_cluster_reference &cl
             active.push();
             s_active_background_sound *background = active.get_top();
             background->definition_index = override_sound->background_sound.index;
-            background->gain = override_sound->gain;
+            background->gain = override_sound->background_sound_gain_db;
             background->scale = 1.0f;
             background->max_gain_speed = 1.0f;
             background->palette_index = -1;

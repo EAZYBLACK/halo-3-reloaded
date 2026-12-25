@@ -5,7 +5,7 @@
 
 struct s_impact_array_datum {
     unsigned short identifier;
-    short impact_count;
+    short impact_indexes_count;
     long impact_indexes[32];
     long object_index;
 };

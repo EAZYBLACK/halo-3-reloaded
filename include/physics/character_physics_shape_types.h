@@ -25,7 +25,7 @@ struct s_character_physics_dead_sphere
     float volume;
     float mass;
     short mass_distribution_index;
-    signed char phantom_index;
+    signed char phantom_block_index;
     signed char proxy_collision_group;
     phys_sphere_shape shape;
     phys_convex_offset_shape transform;

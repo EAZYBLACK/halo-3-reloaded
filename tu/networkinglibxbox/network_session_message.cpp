@@ -336,10 +336,10 @@ bool c_network_session::handle_host_reestablish(
                     (e_transport_platform)network_message_host_reestablish->secure_key_platform);
             if (*state == _network_session_state_peer_leaving || leaving) {
                 change_local_state_peer_leaving();
-                m_local_state_data.peer_leaving.peer_reestablish_state = (e_peer_reestablish_state)1;
+                m_local_state_data.peer_leaving.peer_reestablishment_state = (e_peer_reestablish_state)1;
             } else {
                 change_local_state_peer_established();
-                m_local_state_data.peer_leaving.peer_reestablish_state = (e_peer_reestablish_state)1;
+                m_local_state_data.peer_leaving.peer_reestablishment_state = (e_peer_reestablish_state)1;
             }
             reestablished = true;
             result = true;

@@ -110,7 +110,7 @@ void rasterizer_globals_vblank_callback(unsigned long swap_index)
         }
         record->link.Next = 0;
         record->present_end_time = GetTickCount();
-        record->swap_vblank_overrun = (long)(__int64)rasterizer_globals.vblank_index - (long)record->vblank_index;
+        record->swap_vblank_overrun = (long)(__int64)rasterizer_globals.vblank_index - (long)record->target_vblank_index;
 
         PSLIST_ENTRY free_entry = InterlockedPopEntrySList(&g_rasterizer_timing_globals.free_records);
         __lwsync();

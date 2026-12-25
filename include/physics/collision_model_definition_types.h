@@ -6,7 +6,7 @@
 
 struct collision_model_pathfinding_sphere
 {
-    short node;
+    short node_index;
     unsigned short flags;
     real_point3d center;
     float radius;
@@ -20,7 +20,7 @@ struct s_collision_model_bsp {
 struct collision_model_permutation {
     long name;
     s_tag_block bsps;
-    s_tag_block physics;
+    s_tag_block bsp_physics;
     s_tag_block mopp_codes;
 };
 struct s_collision_model_region {
@@ -45,7 +45,7 @@ typedef char collision_model_region_size[(sizeof(void *) != 4 || sizeof(s_collis
 typedef char collision_model_definition_size[(sizeof(void *) != 4 || sizeof(collision_model_definition) == 56) ? 1 : -1];
 typedef char collision_model_pathfinding_spheres_offset[(offsetof(collision_model_definition, pathfinding_spheres) == 0x2c) ? 1 : -1];
 typedef char collision_model_bsp_bsp_offset[(offsetof(s_collision_model_bsp, bsp) == 4) ? 1 : -1];
-typedef char collision_model_permutation_physics_offset[(offsetof(collision_model_permutation, physics) == 16) ? 1 : -1];
+typedef char collision_model_permutation_bsp_physics_offset[(offsetof(collision_model_permutation, bsp_physics) == 16) ? 1 : -1];
 typedef char collision_model_permutation_mopp_codes_offset[(offsetof(collision_model_permutation, mopp_codes) == 28) ? 1 : -1];
 typedef char collision_model_definition_flags_offset[(offsetof(collision_model_definition, flags) == 16) ? 1 : -1];
 typedef char collision_model_definition_regions_offset[(offsetof(collision_model_definition, regions) == 32) ? 1 : -1];

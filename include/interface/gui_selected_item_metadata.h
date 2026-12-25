@@ -13,8 +13,8 @@ struct s_ui_saved_game_item_metadata
     wchar_t description[128];
     char author[16];
     long file_type;
-    bool author_is_online;
-    unsigned __int64 author_id;
+    bool author_is_xuid_online;
+    unsigned __int64 author_xuid;
     unsigned __int64 size_in_bytes;
     unsigned __int64 date;
     long length_seconds;

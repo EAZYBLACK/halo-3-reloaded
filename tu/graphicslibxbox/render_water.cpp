@@ -174,8 +174,8 @@ struct s_ripple_particle
     float size;
     float spread;
     float pendulum_phase;               // pendulum
-    float pendulum_revolution;
-    float pendulum_repeat;
+    float pendulum_phase_revolution;
+    float pendulum_phase_repeat;
     float pendulum_unused;
     float pattern_start_index;          // pattern
     float pattern_end_index;
@@ -1638,8 +1638,8 @@ extern "C" void water_renderer_ripple_add(unsigned long event_count)
             ripple->spread = PIN(spread * scale, 0.0f, render_water_ripple_motion_scale);
 
             ripple->pendulum_phase = real_random_range_from_seed(get_local_random_seed_address(), 0.0f, render_water_ripple_two_pi);
-            ripple->pendulum_revolution = definition->pendulum_revolution * 0.20734511f;
-            ripple->pendulum_repeat = definition->pendulum_repeat * render_water_ripple_two_pi;
+            ripple->pendulum_phase_revolution = definition->pendulum_revolution * 0.20734511f;
+            ripple->pendulum_phase_repeat = definition->pendulum_repeat * render_water_ripple_two_pi;
             ripple->pattern_start_index = definition->pattern_start_index;
             ripple->pattern_end_index = definition->pattern_end_index;
             ripple->foam_out_radius = definition->foam_out_radius;

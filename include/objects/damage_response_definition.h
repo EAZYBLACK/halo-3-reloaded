@@ -17,7 +17,7 @@ struct s_damage_response_directional_flash_definition
     float size;
     float inner_scale;
     float outer_scale;
-    real_argb_color color;
+    real_argb_color flash_color;
 };
 struct s_damage_response_class_definition
 {

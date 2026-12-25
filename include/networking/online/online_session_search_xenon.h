@@ -28,11 +28,11 @@ struct s_online_session_search_parameters;
 void online_session_search_initialize();
 bool online_session_search_initiate(const s_online_session_search_parameters *parameters);
 
-struct s_online_search_query_internal;
+struct s_online_session_search_parameters_internal;
 
 extern "C" bool online_session_search_build_internal_search_parameters(
     // match: 0x3eb728: restricted parameter pointers prevent alias reloads.
-    const s_online_session_search_parameters *__restrict parameters, s_online_search_query_internal *__restrict internal_parameters);
+    const s_online_session_search_parameters *__restrict parameters, s_online_session_search_parameters_internal *__restrict internal_parameters);
 
 // Data defined in tu/networkinglibxbox/online_session_search_xenon.cpp that other units use.
 extern s_online_session_search_globals online_session_search_globals;

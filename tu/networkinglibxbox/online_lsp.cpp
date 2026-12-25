@@ -320,8 +320,8 @@ bool c_online_lsp_manager::register_best_server(e_online_lsp_service_type servic
 static __forceinline unsigned short online_lsp3_random_port()
 {
     s_lsp_configuration *configuration = &g_network_configuration.online_lsp;
-    short lower = (short)configuration->port;
-    long upper = configuration->port + configuration->port_count;
+    short lower = (short)configuration->port_range_start;
+    long upper = configuration->port_range_start + configuration->port_range_count;
     return (unsigned short)random_range(get_local_random_seed_address(), (short)lower, (short)upper);
 }
 static __forceinline void online_lsp3_initialize_configuration()
@@ -330,8 +330,8 @@ static __forceinline void online_lsp3_initialize_configuration()
     memset(&empty, 0, sizeof(empty));
     s_lsp_configuration *configuration = &g_network_configuration.online_lsp;
     if (memcmp(configuration, &empty, sizeof(empty)) == 0) {
-        configuration->port = 1001;
-        configuration->port_count = 2;
+        configuration->port_range_start = 1001;
+        configuration->port_range_count = 2;
         configuration->server_retry_count = 3;
         configuration->search_results_fresh_milliseconds = 300000;
         configuration->recent_activity_milliseconds = 60000;

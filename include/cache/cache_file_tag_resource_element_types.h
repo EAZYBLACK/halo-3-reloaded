@@ -9,7 +9,7 @@
 // Shared 88-byte resource element used by the fixed and dynamic page arrays.
 struct s_cache_file_resource_file_location
 {
-    short salt;
+    short header_salt_at_runtime;
     unsigned char flags;
     signed char codec_index;
     short shared_file_index;

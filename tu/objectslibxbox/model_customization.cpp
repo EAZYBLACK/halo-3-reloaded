@@ -69,8 +69,8 @@ void model_customization_get_overrides_for_placement(struct s_player_appearance 
                 s_multiplayer_customized_model_selection *choice = &region_data->permutations[choices[region_index]];
                 for (long i = 0; i < choice->customized_bits.count(); ++i) {
                     s_object_region_permutation *override_data = &choice->customized_bits[i];
-                    _sym_p1->model_customization_overrides[_sym_p1->model_customization_override_count].region_name = override_data->region_name;
-                    _sym_p1->model_customization_overrides[_sym_p1->model_customization_override_count].permutation_name = override_data->permutation_name;
+                    _sym_p1->model_customization_overrides[_sym_p1->model_customization_override_count].region = override_data->region;
+                    _sym_p1->model_customization_overrides[_sym_p1->model_customization_override_count].permutation = override_data->permutation;
                     ++_sym_p1->model_customization_override_count;
                 }
             }

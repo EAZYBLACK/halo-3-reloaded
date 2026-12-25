@@ -12,7 +12,7 @@ struct s_juggernaut_globals {
     char padding;
     int juggernaut_delay_ticks;
     c_area_set<c_area, 12> zones;
-    c_static_array<long, 16> kills;
+    c_static_array<long, 16> juggernaut_kills;
     // TU2: the juggernaut as of the last engine update (-1 while a new juggernaut's delay timer runs).
     // Local only (not in the simulation update); kills and team_is_enemy use it when the game's
     // determinism version is newer than 1.

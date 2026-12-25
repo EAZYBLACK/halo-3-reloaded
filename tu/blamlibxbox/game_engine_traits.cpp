@@ -49,7 +49,7 @@ struct s_game_engine_sandbox_variant_definition {
     unsigned long flags;
     short edit_mode;
     short respawn_time;
-    long traits;
+    long player_traits;
 };
 struct s_game_engine_zone_variant : c_game_engine_base_variant {
     char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
@@ -659,5 +659,5 @@ extern "C" void game_engine_zone_variant_set(const s_game_engine_sandbox_variant
         variant->m_flags |= 1;
     else
         variant->m_flags &= ~1;
-    variant->m_traits.set(game_engine_settings_player_traits_get_by_name(definition->traits), true);
+    variant->m_traits.set(game_engine_settings_player_traits_get_by_name(definition->player_traits), true);
 }

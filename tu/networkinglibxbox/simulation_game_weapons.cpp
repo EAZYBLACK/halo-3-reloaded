@@ -285,7 +285,7 @@ bool c_simulation_weapon_entity_definition::build_baseline_state_data(
     if (c_simulation_item_entity_definition::build_baseline_state_data(
             sizeof(s_simulation_object_creation_data), creation_data, sizeof(s_simulation_item_state_data), state_data))
     {
-        ((s_simulation_weapon_state_data *)state_data)->multiplayer_flags = 0;
+        ((s_simulation_weapon_state_data *)state_data)->multiplayer_state_flags = 0;
         ((s_simulation_weapon_state_data *)state_data)->multiplayer_weapon_identifier = -1;
         built = true;
     }
@@ -318,9 +318,9 @@ unsigned long c_simulation_weapon_entity_definition::handle_object_update(long o
             byte flags = 0;
             for (long bit = 0; bit < 4; bit++)
                 SET_BIT(flags, bit, (weapon->flags & (1 << (bit + 9))) != 0);
-            if (state->multiplayer_flags != flags)
+            if (state->multiplayer_state_flags != flags)
             {
-                state->multiplayer_flags = flags;
+                state->multiplayer_state_flags = flags;
                 result |= 0x40000;
             }
         }
@@ -405,7 +405,7 @@ void c_simulation_weapon_entity_definition::apply_object_update(long object_inde
             if (update_mask & 0x40000)
             {
                 for (long bit = 0; bit < 4; bit++)
-                    SET_BIT(weapon->flags, bit + 9, (state->multiplayer_flags & (1 << bit)) != 0);
+                    SET_BIT(weapon->flags, bit + 9, (state->multiplayer_state_flags & (1 << bit)) != 0);
             }
             if ((update_mask & 0x80000) && (unsigned short)weapon->multiplayer_weapon_identifier != (unsigned short)state->multiplayer_weapon_identifier)
             {
@@ -480,7 +480,7 @@ bool c_simulation_weapon_entity_definition::entity_update_encode(bool initial_up
         if (helper.make_room_for_update(packet, maximum_bits, 18, 3, update_mask & 0x1c0000))
         {
             if (helper.write_component_header(18, k_multiplayer_flags_exist))
-                packet->write_integer("multiplayer-state-flags", weapon_state->multiplayer_flags, 4);
+                packet->write_integer("multiplayer-state-flags", weapon_state->multiplayer_state_flags, 4);
             helper.finish_component();
             if (helper.write_component_header(19, k_multiplayer_weapon_identifier_exists))
                 packet->write_integer("multiplayer-weapon-identifier", weapon_state->multiplayer_weapon_identifier + 1, 5);
@@ -510,7 +510,7 @@ bool c_simulation_weapon_entity_definition::entity_update_decode(
     success = success && item_success;
     if (packet->read_bool("multiplayer-flags-exist"))
     {
-        state->multiplayer_flags = (unsigned char)packet->read_integer("multiplayer-flags", 4);
+        state->multiplayer_state_flags = (unsigned char)packet->read_integer("multiplayer-flags", 4);
         *update_mask |= 1UL << 18;
     }
     if (packet->read_bool("multiplayer-weapon-identifier-exists"))
@@ -551,9 +551,9 @@ long c_simulation_weapon_fire_event_definition::minimum_required_bits(const c_re
     int first_header_bits = (slot_count == 1) ? 12 : 4;
     for (int slot_index = 0; slot_index < slot_count; slot_index++) {
       required_bits += 6;
-      if (fire_data->predicted_projectile_fire_data[slot_index].impact_valid)
+      if (fire_data->predicted_projectile_fire_data[slot_index].impact_data_valid)
         required_bits += first_header_bits + 16;
-      if (fire_data->predicted_projectile_fire_data[slot_index].conical_valid)
+      if (fire_data->predicted_projectile_fire_data[slot_index].conical_data_valid)
         required_bits += 16;
     }
   }
@@ -592,28 +592,28 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
     for (long target_index = 0; target_index < data->predicted_impact_target_count; target_index++)
     {
         const s_simulation_projectile_fire_predicted_impact_target *target = &data->predicted_impact_targets[target_index];
-        packet->write_integer("encoding-type", target->encoding_type, 1);
+        packet->write_integer("encoding-type", target->impact_encoding_type, 1);
         if (quantize)
-            replication_entity_index_encode(packet, target->entity_index);
+            replication_entity_index_encode(packet, target->impact_entity_index);
         else
-            packet->write_integer("predicted-gamestate-index", target->gamestate_index, 32);
+            packet->write_integer("predicted-gamestate-index", target->impact_gamestate_index, 32);
     }
     packet->write_integer("proj-data-count", data->predicted_projectile_fire_data_count, 4);
     for (long projectile_index = 0; projectile_index < data->predicted_projectile_fire_data_count; projectile_index++)
     {
         long position_bits = data->predicted_projectile_fire_data_count == 1 ? 12 : 4;
         const s_simulation_projectile_fire_predicted_data *projectile = &data->predicted_projectile_fire_data[projectile_index];
-        packet->write_integer("projectile-id", projectile->projectile_id, 4);
-        packet->write_bool("impact-valid", projectile->impact_valid);
-        if (projectile->impact_valid)
+        packet->write_integer("projectile-id", projectile->projectile_creation_id, 4);
+        packet->write_bool("impact-valid", projectile->impact_data_valid);
+        if (projectile->impact_data_valid)
         {
             packet->write_integer("target-index", projectile->target_index, 4);
             packet->write_integer("obj-node-index", projectile->impact_node_index, 8);
             simulation_write_quantized_node_space_position(packet, &projectile->impact_position,
-                (e_simulation_node_space_encoding_type)data->predicted_impact_targets[projectile->target_index].encoding_type, position_bits);
+                (e_simulation_node_space_encoding_type)data->predicted_impact_targets[projectile->target_index].impact_encoding_type, position_bits);
         }
-        packet->write_bool("conical-valid", projectile->conical_valid);
-        if (projectile->conical_valid)
+        packet->write_bool("conical-valid", projectile->conical_data_valid);
+        if (projectile->conical_data_valid)
             packet->write_integer("conical-random-seed", projectile->conical_random_seed, 16);
     }
     if (quantize)
@@ -648,28 +648,28 @@ bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payloa
     for (long target_index = 0; target_index < data->predicted_impact_target_count; target_index++)
     {
         s_simulation_projectile_fire_predicted_impact_target *target = &data->predicted_impact_targets[target_index];
-        target->encoding_type = packet->read_integer("encoding-type", 1);
+        target->impact_encoding_type = packet->read_integer("encoding-type", 1);
         if (quantize)
-            replication_entity_index_decode(packet, &target->entity_index);
+            replication_entity_index_decode(packet, &target->impact_entity_index);
         else
-            target->gamestate_index = packet->read_integer("predicted-gamestate-index", 32);
+            target->impact_gamestate_index = packet->read_integer("predicted-gamestate-index", 32);
     }
     data->predicted_projectile_fire_data_count = packet->read_integer("proj-data-count", 4);
     for (long projectile_index = 0; projectile_index < data->predicted_projectile_fire_data_count; projectile_index++)
     {
         long position_bits = data->predicted_projectile_fire_data_count == 1 ? 12 : 4;
         s_simulation_projectile_fire_predicted_data *projectile = &data->predicted_projectile_fire_data[projectile_index];
-        projectile->projectile_id = packet->read_integer("projectile-id", 4);
-        projectile->impact_valid = packet->read_bool("impact-valid");
-        if (projectile->impact_valid)
+        projectile->projectile_creation_id = packet->read_integer("projectile-id", 4);
+        projectile->impact_data_valid = packet->read_bool("impact-valid");
+        if (projectile->impact_data_valid)
         {
             projectile->target_index = packet->read_integer("target-index", 4);
             projectile->impact_node_index = packet->read_integer("obj-node-index", 8);
             simulation_read_quantized_node_space_position(
-                packet, &projectile->impact_position, data->predicted_impact_targets[projectile->target_index].encoding_type, position_bits);
+                packet, &projectile->impact_position, data->predicted_impact_targets[projectile->target_index].impact_encoding_type, position_bits);
         }
-        projectile->conical_valid = packet->read_bool("conical-valid");
-        if (projectile->conical_valid)
+        projectile->conical_data_valid = packet->read_bool("conical-valid");
+        if (projectile->conical_data_valid)
             projectile->conical_random_seed = (unsigned short)packet->read_integer("conical-random-seed", 16);
     }
     valid = valid && data->predicted_projectile_fire_data_count >= 0;
@@ -711,8 +711,8 @@ void c_simulation_weapon_fire_event_definition::prepare_event_data_for_gameworld
         aim_target);
     for (long i = 0; i < fire->predicted_impact_target_count; ++i) {
         s_simulation_projectile_fire_predicted_impact_target *entry = &fire->predicted_impact_targets[i];
-        if (entry->entity_index != -1) {
-            entry->gamestate_index = simulation_entity_get_gamestate_index(entry->entity_index);
+        if (entry->impact_entity_index != -1) {
+            entry->impact_gamestate_index = simulation_entity_get_gamestate_index(entry->impact_entity_index);
         }
     }
 }
@@ -1273,7 +1273,7 @@ bool c_simulation_weapon_entity_definition::entity_creation_decode(long creation
     bool decoded = c_simulation_item_entity_definition::entity_creation_decode(16, creation_data, packet, quantize);
     ((s_simulation_weapon_creation_data *)creation_data)->simulation_weapon_identifier = (unsigned short)packet->read_integer(
         "simulation-weapon-identifier", 12);
-    bool overrun = packet->m_bitstream_data.current_stream_bit_position > (packet->m_data_size_bytes << 3);
+    bool overrun = packet->m_bitstream_data.current_memory_bit_position > (packet->m_data_size_bytes << 3);
     return !overrun && decoded;
 }
 
@@ -1460,16 +1460,16 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                             if ((unsigned long)predicted_fire_count < 4)
                             {
                                 const s_simulation_projectile_fire_predicted_data *projectile = &weapon_fire_data->predicted_projectile_fire_data[projectile_index];
-                                if (projectile->projectile_id >= 0 && projectile->projectile_id < 4 && (projectile->conical_valid || projectile->impact_valid))
+                                if (projectile->projectile_creation_id >= 0 && projectile->projectile_creation_id < 4 && (projectile->conical_data_valid || projectile->impact_data_valid))
                                 {
                                     s_predicted_weapon_fire_data *predicted = &predicted_fire_data[predicted_fire_count];
-                                    if (projectile->impact_valid && projectile->target_index >= 0 &&
+                                    if (projectile->impact_data_valid && projectile->target_index >= 0 &&
                                         projectile->target_index < weapon_fire_data->predicted_impact_target_count)
                                     {
                                         const s_simulation_projectile_fire_predicted_impact_target *target = &weapon_fire_data->predicted_impact_targets[projectile->target_index];
-                                        if (target->gamestate_index != -1)
+                                        if (target->impact_gamestate_index != -1)
                                         {
-                                            long target_object_index = simulation_gamestate_entity_get_object_index(target->gamestate_index);
+                                            long target_object_index = simulation_gamestate_entity_get_object_index(target->impact_gamestate_index);
                                             if (target_object_index != -1)
                                             {
                                                 object_datum *target_object =
@@ -1486,14 +1486,14 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                                             }
                                         }
                                     }
-                                    if (projectile->conical_valid)
+                                    if (projectile->conical_data_valid)
                                     {
                                         predicted->conical_random_seed = projectile->conical_random_seed;
                                         predicted->conical_valid = true;
                                     }
                                     if (predicted->impact_valid || predicted->conical_valid)
                                     {
-                                        predicted->projectile_id = projectile->projectile_id;
+                                        predicted->projectile_id = projectile->projectile_creation_id;
                                         ++predicted_fire_count;
                                     }
                                 }

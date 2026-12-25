@@ -17,7 +17,7 @@ struct firing_position_definition;
 // Combat tests and evaluation state for selecting an actor's firing position.
 struct firing_position_attack_vector {
  short type;
- real_point3d origin;
+ real_point3d point;
  real_vector3d vector;
  long object_index;
 };
@@ -25,7 +25,7 @@ struct firing_position_influence_point {
  bool reject;
  bool attract;
  float radius;
- real_point3d position;
+ real_point3d point;
 };
 struct firing_position_evaluation_context {
  short evaluation_mode;
@@ -204,7 +204,7 @@ extern short global_temporary_sort_firing_position_count;
 
 // Member boundaries around implicit alignment gaps.
 typedef char actor_firing_position_combat_test_origin_layout[
-    (offsetof(firing_position_attack_vector, origin) == 4) ? 1 : -1];
+    (offsetof(firing_position_attack_vector, point) == 4) ? 1 : -1];
 typedef char actor_firing_position_influence_radius_layout[
     (offsetof(firing_position_influence_point, radius) == 4) ? 1 : -1];
 typedef char firing_position_evaluation_context_mode_data_layout[

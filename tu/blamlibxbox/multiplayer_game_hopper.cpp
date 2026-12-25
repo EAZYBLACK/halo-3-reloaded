@@ -106,10 +106,10 @@ struct s_hopper_http_url : s_network_http_buffer_url
 {
     __forceinline s_hopper_http_url()
     {
-        service_type = 0;
+        m_service_type = 0;
         cachable_type = 0;
-        lifetime_seconds = 600;
-        request_type = 0;
+        m_untracked_cache_lifetime_seconds = 600;
+        m_request_type = 0;
         url_string[0] = 0;
     }
 };
@@ -289,7 +289,7 @@ static __forceinline bool multiplayer_game_hopper_game_entry_excluded(const s_ga
   for (long index = 0; index < picked_count; ++index) {
     if (entry->map_id == collection->games[index].map_id)
       map_picked = true;
-    if (strcmp(entry->game_variant_name, collection->games[index].game_variant_name) == 0)
+    if (strcmp(entry->game_variant_file_name, collection->games[index].game_variant_name) == 0)
       variant_picked = true;
   }
   bool in_mask = false;
@@ -326,7 +326,7 @@ extern "C" s_game_set_entry *multiplayer_game_hoppers_pick_one_entry(s_game_hopp
     bool allow_duplicate_variant, bool allow_duplicate_both)
 {
   s_game_set_entry *result = 0;
-  long count = game_set->count;
+  long count = game_set->game_entry_count;
   long total_weight = 0;
   for (long index = 0; index < count; ++index) {
     s_game_set_entry *entry = &game_set->entries[index];
@@ -335,7 +335,7 @@ extern "C" s_game_set_entry *multiplayer_game_hoppers_pick_one_entry(s_game_hopp
         entry, collection, picked_count, map_mask, allow_duplicate_map, allow_duplicate_variant, allow_duplicate_both);
     if ((!picked || !entry->skip_after_veto) && player_count >= entry->minimum_player_count && !excluded &&
         multiplayer_game_hopper_level_exists(entry->map_id, &level))
-      total_weight += entry->weight;
+      total_weight += entry->game_entry_weight;
   }
   if (total_weight > 0) {
     long roll = random_range(0, (short)total_weight);
@@ -346,9 +346,9 @@ extern "C" s_game_set_entry *multiplayer_game_hoppers_pick_one_entry(s_game_hopp
           entry, collection, picked_count, map_mask, allow_duplicate_map, allow_duplicate_variant, allow_duplicate_both);
       if ((!picked || !entry->skip_after_veto) && player_count >= entry->minimum_player_count && !excluded &&
           multiplayer_game_hopper_level_exists(entry->map_id, &level)) {
-        if (roll < entry->weight)
+        if (roll < entry->game_entry_weight)
           { result = entry; break; }
-        roll -= entry->weight;
+        roll -= entry->game_entry_weight;
       }
     }
   }
@@ -387,10 +387,10 @@ bool multiplayer_game_hoppers_pick_random_game_collection(long player_count, lon
   bool picked = false;
   memset(collection, 0, sizeof(*collection));
   s_game_set *game_set = &hopper_update_globals().game_set.decoded;
-  if (game_set->count <= 0) {
+  if (game_set->game_entry_count <= 0) {
     result = false;
   } else {
-    for (long i = 0; i < game_set->count; ++i) {
+    for (long i = 0; i < game_set->game_entry_count; ++i) {
       s_datum datum;
       levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, game_set->entries[i].map_id, (s_datum *)&datum);
     }
@@ -420,9 +420,9 @@ bool multiplayer_game_hoppers_pick_random_game_collection(long player_count, lon
         result = false;
         break;
       }
-      csstrnzcpy(collection->games[pick_index].game_variant_name, entry->game_variant_name, 32);
+      csstrnzcpy(collection->games[pick_index].game_variant_name, entry->game_variant_file_name, 32);
       collection->games[pick_index].game_variant_hash = entry->game_variant_hash;
-      csstrnzcpy(collection->games[pick_index].map_variant_name, entry->map_variant_name, 32);
+      csstrnzcpy(collection->games[pick_index].map_variant_name, entry->map_variant_file_name, 32);
       collection->games[pick_index].map_variant_hash = entry->map_variant_hash;
       collection->games[pick_index].map_id = entry->map_id;
       picked = true;
@@ -439,7 +439,7 @@ extern "C" unsigned long port_multiplayer_game_hopper_playable_content_mask(void
 {
   unsigned long mask = 0;
   const s_game_set *game_set = &hopper_update_globals().game_set.decoded;
-  for (long index = 0; index < game_set->count; ++index) {
+  for (long index = 0; index < game_set->game_entry_count; ++index) {
     const s_game_set_entry *entry = &game_set->entries[index];
     s_datum level;
     if (entry->skip_after_veto || !multiplayer_game_hopper_level_exists(entry->map_id, &level))
@@ -845,7 +845,7 @@ const utf8 *multiplayer_game_hopper_get_description(unsigned short hopper_identi
     for (long index = 0; index < hopper_update_globals().description.hopper_description_count; ++index) {
       const s_game_hopper_description_table_entry *entry = &hopper_update_globals().description.hopper_descriptions[index];
       if (entry->hopper_identifier == hopper_identifier) {
-        description = entry->description;
+        description = entry->hopper_description;
         break;
       } else { continue; }
     }
@@ -868,7 +868,7 @@ bool multiplayer_game_hopper_decode(c_bitstream *stream, s_hopper_configuration_
   valid = valid && table->category_count >= 0 && (unsigned int)table->category_count <= 4;
   for (long category_index = 0; valid && category_index < table->category_count; ++category_index) {
     s_game_hopper_custom_category *category = &table->categories[category_index];
-    category->identifier = (unsigned short)stream->read_integer("category-identifier", 16);
+    category->category_identifier = (unsigned short)stream->read_integer("category-identifier", 16);
     category->category_image = (unsigned short)stream->read_integer("category-image", 6);
     stream->read_string("category-name", (char *)category->name, 32);
   }
@@ -1043,7 +1043,7 @@ extern "C" bool multiplayer_game_hopper_description_decode(c_bitstream *stream, 
     s_game_hopper_description_table_entry *entry = &table->hopper_descriptions[index];
     entry->hopper_identifier = (unsigned short)stream->read_integer("hopper-identifier", 16);
     entry->type = stream->read_integer("type", 1);
-    stream->read_string("description", (char *)entry->description, 256);
+    stream->read_string("description", (char *)entry->hopper_description, 256);
   }
   return valid;
 }
@@ -1052,23 +1052,23 @@ extern "C" bool multiplayer_game_hopper_description_decode(c_bitstream *stream, 
 extern "C" unsigned char multiplayer_game_set_decode(c_bitstream *stream, s_game_set *game_set)
 {
     long entry_count = stream->read_integer("game-count", 6);
-    game_set->count = entry_count;
+    game_set->game_entry_count = entry_count;
     bool valid = entry_count >= 0 && (unsigned long)entry_count < 128;
     long entry_index = 0;
     if (!valid)
         return valid;
     while (valid) {
-        if (entry_index >= game_set->count)
+        if (entry_index >= game_set->game_entry_count)
             break;
         s_game_set_entry *entry = &game_set->entries[entry_index];
-        entry->weight = stream->read_integer("weight", 32);
+        entry->game_entry_weight = stream->read_integer("weight", 32);
         entry->minimum_player_count = stream->read_integer("minimum-player-count", 4);
         entry->skip_after_veto = stream->read_bool("skip-after-veto");
-        entry->optional_content = stream->read_bool("optional-content");
+        entry->optional = stream->read_bool("optional-content");
         entry->map_id = stream->read_integer("map-id", 32);
-        stream->read_string("game-variant-name", entry->game_variant_name, sizeof(entry->game_variant_name));
+        stream->read_string("game-variant-name", entry->game_variant_file_name, sizeof(entry->game_variant_file_name));
         stream->read_raw_data("data", &entry->game_variant_hash, 160);
-        stream->read_string("map-variant-name", entry->map_variant_name, sizeof(entry->map_variant_name));
+        stream->read_string("map-variant-name", entry->map_variant_file_name, sizeof(entry->map_variant_file_name));
         stream->read_raw_data("data", &entry->map_variant_hash, 160);
         valid = valid && entry->minimum_player_count >= 0 && entry->minimum_player_count < 16;
         ++entry_index;
@@ -1300,7 +1300,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
     if (multiplayer_game_hopper_game_set_load_status() == 2)
     {
         const s_game_set *game_set = &hopper_update_globals().game_set.decoded;
-        for (long game_index = 0; game_index < game_set->count; game_index++)
+        for (long game_index = 0; game_index < game_set->game_entry_count; game_index++)
         {
             if (!game_set->entries[game_index].skip_after_veto)
             {

@@ -789,35 +789,35 @@ extern "C" long autosave_queue_enumerator_async_do_enumerate(s_async_autosave_qu
     s_saved_game_queue *queue = task->queue;
     s_file_reference directory;
 
-    if (queue->state.peek() == _autosave_queue_purge_state_start)
+    if (queue->m_state.peek() == _autosave_queue_purge_state_start)
     {
-        if (queue->cancel.peek() == 0)
+        if (queue->m_async_cancelled.peek() == 0)
         {
             file_reference_create_from_path(&directory, k_saved_game_autosave_directory, true);
-            find_files_start(&queue->find_file_data, 0, &directory, "*.*");
-            queue->state.set(_autosave_queue_purge_state_find);
+            find_files_start(&queue->m_find_file_data, 0, &directory, "*.*");
+            queue->m_state.set(_autosave_queue_purge_state_find);
             task->find_started = true;
         }
         else
         {
-            queue->state.set(_autosave_queue_purge_state_done);
+            queue->m_state.set(_autosave_queue_purge_state_done);
         }
     }
-    else if (queue->state.peek() == _autosave_queue_purge_state_find)
+    else if (queue->m_state.peek() == _autosave_queue_purge_state_find)
     {
-        if (queue->cancel.peek() == 0)
+        if (queue->m_async_cancelled.peek() == 0)
         {
             s_saved_game_queue_item item;
 
-            if (find_files_next(&queue->find_file_data, &item.file, &item.modification_date))
+            if (find_files_next(&queue->m_find_file_data, &item.file, &item.modification_date))
             {
-                if (saved_game_files_filename_match(queue->category, &item.file))
+                if (saved_game_files_filename_match(queue->m_game_file_type, &item.file))
                 {
                     if (saved_game_read_metadata_from_file(&item.file, &item.metadata))
                     {
                         item.state = 1;
-                        queue->items[queue->write_count.peek()] = item;
-                        queue->write_count.increment();
+                        queue->m_enumerated_files[queue->m_enumerated_file_count.peek()] = item;
+                        queue->m_enumerated_file_count.increment();
                     }
                     else
                     {
@@ -827,21 +827,21 @@ extern "C" long autosave_queue_enumerator_async_do_enumerate(s_async_autosave_qu
             }
             else
             {
-                queue->state.set(_autosave_queue_purge_state_done);
+                queue->m_state.set(_autosave_queue_purge_state_done);
             }
         }
         else
         {
-            queue->state.set(_autosave_queue_purge_state_done);
+            queue->m_state.set(_autosave_queue_purge_state_done);
         }
     }
 
-    if ((unsigned long)queue->write_count.peek() == 26)
-        queue->state.set(_autosave_queue_purge_state_done);
+    if ((unsigned long)queue->m_enumerated_file_count.peek() == 26)
+        queue->m_state.set(_autosave_queue_purge_state_done);
 
-    long done = queue->state.peek() != _autosave_queue_purge_state_find;
+    long done = queue->m_state.peek() != _autosave_queue_purge_state_find;
     if (done == 1 && task->find_started)
-        find_files_end(&queue->find_file_data);
+        find_files_end(&queue->m_find_file_data);
 
     return done;
 }
@@ -852,8 +852,8 @@ extern "C" unsigned char autosave_queue_enumerator_dequeue_item(s_saved_game_que
     bool result = false;
     if (queue->has_items())
     {
-        long index = queue->read_count.increment() - 1;
-        memcpy(item, &queue->items[index], sizeof(s_saved_game_queue_item));
+        long index = queue->m_dequeued_item_count.increment() - 1;
+        memcpy(item, &queue->m_enumerated_files[index], sizeof(s_saved_game_queue_item));
         result = true;
     }
     return result;
@@ -911,11 +911,11 @@ extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long 
     {
         s_autosave_queue_async_task task;
         memset(&task, 0, sizeof(task));
-        task.save_item.category = queue->category;
+        task.save_item.category = queue->m_game_file_type;
         task.save_item.queue = queue;
-        queue->category = category;
-        queue->cancel.set(0);
-        queue->state.set(_autosave_queue_purge_state_start);
+        queue->m_game_file_type = category;
+        queue->m_async_cancelled.set(0);
+        queue->m_state.set(_autosave_queue_purge_state_start);
         queue->thread_id = async_task_add_ex(_async_priority_important_non_blocking,
         &task.async_task, _async_category_saved_games,
         reinterpret_cast<e_async_completion (*)(s_async_task *)>(autosave_queue_enumerator_async_do_enumerate),
@@ -925,7 +925,7 @@ extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long 
 
 s_async_state::~s_async_state()
 {
-    queue.cancel.set(1);
+    queue.m_async_cancelled.set(1);
     internal_async_yield_until_done(&queue.done, simple_yield_function, 1, 0, 0, 0);
 }
 
@@ -942,7 +942,7 @@ bool c_gui_saved_film_subitem_datasource::initialize(long name)
 void c_gui_saved_film_subitem_datasource::dispose()
 {
     s_saved_game_queue *queue = &m_autosave_enumerator.queue;
-    queue->cancel.set(1);
+    queue->m_async_cancelled.set(1);
     internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
 }
 
@@ -1158,7 +1158,7 @@ extern "C" bool enumerate_synchronously(
     long category, s_saved_game_queue_item *items, long *file_sizes, long maximum_count, long *count, long *total_size)
 {
     s_saved_game_queue queue;
-    queue.category = -1;
+    queue.m_game_file_type = -1;
     queue.thread_id = -1;
     *count = 0;
 
@@ -1186,7 +1186,7 @@ extern "C" bool enumerate_synchronously(
 
     while (true)
     {
-        bool running = queue.state.peek() != 0 && queue.state.peek() != 3;
+        bool running = queue.m_state.peek() != 0 && queue.m_state.peek() != 3;
         if (!running)
         {
             if (!queue.has_items())
@@ -1209,7 +1209,7 @@ extern "C" bool enumerate_synchronously(
         break;
     }
 
-    queue.cancel.set(1);
+    queue.m_async_cancelled.set(1);
     internal_async_yield_until_done(&queue.done, simple_yield_function, 1, 0, 0, 0);
     return true;
 }

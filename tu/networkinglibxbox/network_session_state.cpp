@@ -135,7 +135,7 @@ void c_network_session::change_local_state_peer_leaving()
     leaving_state.time = current_time;
     leaving_state.peer_index = -1;
     if (m_local_state == 4)
-        leaving_state.reason = (int)m_local_state_data.peer_leaving.peer_reestablish_state;
+        leaving_state.reason = (int)m_local_state_data.peer_leaving.peer_reestablishment_state;
     memset(((char *)&m_local_state_data), 0, sizeof(m_local_state_data));
     memcpy(((char *)&m_local_state_data), &leaving_state, sizeof(leaving_state));
     m_local_state = _network_session_state_peer_leaving;
@@ -207,10 +207,10 @@ void c_network_session::change_local_state_peer_joining(long channel, const s_tr
     s_local_state_data_peer_joining state;
     memset(&state, 0, sizeof(state));
     state.observer_channel_index = channel;
-    state.join_address = *address;
+    state.join_remote_address = *address;
     state.join_usable_address = *usable_address;
-    state.join_start_timestamp = network_session_state_time_get();
-    state.join_holding_in_queue_timestamp = -1;
+    state.join_initiated_timestamp = network_session_state_time_get();
+    state.join_ping_from_host_timestamp = -1;
     state.join_secure_connection_timestamp = 0;
     state.use_join_nonce = use_join_nonce;
     state.join_nonce = join_nonce;
@@ -240,15 +240,15 @@ void c_network_session::change_local_state_peer_join_abort()
 {
     s_local_state_data_peer_join_abort state;
     memset(&state, 0, sizeof(state));
-    state.join_address = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_address;
+    state.join_remote_address = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_remote_address;
     state.join_usable_address = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_usable_address;
-    state.local_address = g_transport_security_globals.secure_address;
+    state.joining_local_address = g_transport_security_globals.secure_address;
     if (((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->use_join_nonce)
         state.join_nonce = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_nonce;
     else
         state.join_nonce = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_request.join_nonce;
-    state.join_start_timestamp = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_start_timestamp;
-    state.join_abort_start_timestamp = network_session_state_time_get();
+    state.join_initiated_timestamp = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_initiated_timestamp;
+    state.join_abort_initiated_timestamp = network_session_state_time_get();
     reset_connection_state();
     m_session_membership.reset_membership();
     change_local_state_inline(this, _network_session_state_peer_join_abort, sizeof(state), &state);
@@ -288,7 +288,7 @@ void c_network_session::idle_peer_creating()
                 error = true;
             } else {
                 change_local_state_peer_joining(channel, &description.secure_address, &address,
-                    ((s_local_state_data_peer_creating *)((char *)&m_local_state_data))->unknown,
+                    ((s_local_state_data_peer_creating *)((char *)&m_local_state_data))->connect_not_join,
                     ((s_local_state_data_peer_creating *)((char *)&m_local_state_data))->join_nonce,
                     &((s_local_state_data_peer_creating *)((char *)&m_local_state_data))->join_request);
             }
@@ -307,12 +307,12 @@ void c_network_session::idle_peer_joining()
     bool send_request = false;
     unsigned long last, now;
     long elapsed = -1;
-    if (((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_holding_in_queue_timestamp != -1) {
-        last = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_holding_in_queue_timestamp;
+    if (((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_ping_from_host_timestamp != -1) {
+        last = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_ping_from_host_timestamp;
         now = network_session_state_time_get();
         elapsed = (long)(now - last);
     } else {
-        last = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_start_timestamp;
+        last = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_initiated_timestamp;
         now = network_session_state_time_get();
         elapsed = (long)(now - last);
     }
@@ -374,7 +374,7 @@ void c_network_session::change_local_state_host_reestablish(bool use_election, l
     state.reestablish_sent_peer_flags = 1 << m_session_membership.m_local_peer_index;
     state.reestablish_acknowledged_peer_flags = 1 << m_session_membership.m_local_peer_index;
     state.reestablish_handoff_upon_establishment = use_election;
-    state.original_host_peer_index = original_host_peer_index;
+    state.reestablish_original_host_peer_index = original_host_peer_index;
     change_local_state_inline(this, _network_session_state_host_reestablish, sizeof(state), &state);
     if (set_default_parameters)
         set_default_session_parameters();
@@ -440,8 +440,8 @@ void c_network_session::change_local_state_election()
     } else election_membership = &m_session_membership;
     s_local_state_data_election state;
     memset(&state, 0, sizeof(state));
-    state.start_time = network_session_state_time_get();
-    state.decision_time = network_session_state_time_get();
+    state.initiate_timestamp = network_session_state_time_get();
+    state.last_election_message_timestamp = network_session_state_time_get();
     network_session_state_generate_election_data(election_membership, &state);
     reset_connection_state();
     change_local_state_inline(this, _network_session_state_election, sizeof(state), &state);
@@ -483,13 +483,13 @@ __forceinline void c_network_session::network_session_state_generate_election_da
         if (transport_secure_address_compare(host_address, &state->peers[i])) host_peer = i;
     }
     state->host_address = *network_session_state_host_peer_address(&m_session_membership);
-    state->local_peer_index = local_peer;
+    state->current_local_index = local_peer;
     state->peer_count = count;
     state->local_mask = 1 << local_peer;
     state->peer_votes[local_peer] = 1 << local_peer;
     if (host_peer != -1 && host_peer != local_peer) state->host_mask = 1 << host_peer;
     for (long i = 0; i < count; ++i)
-        state->peer_times[i] = network_session_state_time_get();
+        state->peer_decision_receive_timestamps[i] = network_session_state_time_get();
 }
 static __forceinline bool network_session_state_decode_election_address(
     const s_transport_secure_address *secure_address, const s_transport_session_description *description, transport_address *address)
@@ -628,8 +628,8 @@ void c_network_session::idle_election()
     s_local_state_data_election *state = &m_local_state_data.election;
     unsigned long mask = 1;
     for (long peer = 0; peer < state->peer_count; mask <<= 1, ++peer) {
-        if (peer != state->local_peer_index && !(state->host_mask & mask)) {
-            unsigned long last = state->peer_times[peer];
+        if (peer != state->current_local_index && !(state->host_mask & mask)) {
+            unsigned long last = state->peer_decision_receive_timestamps[peer];
             if ((long)(network_session_state_time_get() - last) >= g_network_configuration.election_peer_timeout) {
                 state->host_mask |= mask;
                 state->peer_votes[peer] = 0;
@@ -639,8 +639,8 @@ void c_network_session::idle_election()
     c_network_session_membership *election_membership = &m_session_membership;
     if (network_session_state_peer_channel(election_membership, election_membership->m_shared_network_membership.host_peer_index) != -1 &&
         !network_session_state_host_connected(m_observer, &m_session_membership))
-        state->decision_mask |= 1 << state->local_peer_index;
-    unsigned long last_message = state->decision_time;
+        state->decision_mask |= 1 << state->current_local_index;
+    unsigned long last_message = state->last_election_message_timestamp;
     if ((long)(network_session_state_time_get() - last_message) >= g_network_configuration.election_message_interval) {
         s_network_session_election_message message;
         memset(&message, 0, sizeof(message));
@@ -653,7 +653,7 @@ void c_network_session::idle_election()
                 index, false, &description, &platform))
         {
             for (long peer = 0; peer < state->peer_count; ++peer) {
-                if (peer != state->local_peer_index) {
+                if (peer != state->current_local_index) {
                     transport_address address;
                     if (network_session_state_decode_election_address(&state->peers[peer], &description, &address)) {
                         e_transport_secure_connection status = transport_secure_connection_status(&address);
@@ -673,9 +673,9 @@ void c_network_session::idle_election()
                 }
             }
         }
-        state->decision_time = network_session_state_time_get();
+        state->last_election_message_timestamp = network_session_state_time_get();
     }
-    unsigned long start_time = state->start_time;
+    unsigned long start_time = state->initiate_timestamp;
     if ((long)(network_session_state_time_get() - start_time) >= g_network_configuration.election_timeout) {
         handle_disconnection();
     } else if ((state->host_mask | state->local_mask) == (1u << state->peer_count) - 1) {
@@ -693,9 +693,9 @@ void c_network_session::idle_election()
                 best_peer = peer;
             }
         }
-        if (best_peer == state->local_peer_index) {
+        if (best_peer == state->current_local_index) {
             unsigned long agreeing_peers = 0;
-            unsigned long votes = state->peer_votes[state->local_peer_index];
+            unsigned long votes = state->peer_votes[state->current_local_index];
             peer_mask = 1;
             for (long peer = 0; peer < state->peer_count; peer_mask <<= 1, ++peer) {
                 if (network_session_state_has_vote(votes, peer_mask)) {
@@ -798,7 +798,7 @@ void c_network_session::idle_host_handoff()
             memcpy(&message.address, &m_session_membership.m_shared_network_membership.peers[peer_index].secure_address, sizeof(message.address));
             send_message_to_all_peers(_session_message_reliable, _network_message_type_host_handoff, sizeof(message), &message);
             state->handoff_initiated = true;
-            state->handoff_initiated_time = network_session_state_time_get();
+            state->handoff_initiated_timestamp = network_session_state_time_get();
             state->handoff_initiate_acknowledged_peer_flags = 1 << m_session_membership.m_local_peer_index;
             for (long peer = (&m_session_membership)->get_first_peer(); peer != -1;
                 peer = (&m_session_membership)->get_next_peer(peer))
@@ -814,7 +814,7 @@ void c_network_session::idle_host_handoff()
 #endif
         }
         if (state->handoff_initiated && !state->handoff_transition_sent) {
-            unsigned long reply_start = state->handoff_initiated_time;
+            unsigned long reply_start = state->handoff_initiated_timestamp;
             unsigned long now = network_session_state_time_get();
             bool send_transition = false;
             if (state->handoff_initiate_acknowledged_peer_flags == m_session_membership.get_peer_valid_mask())
@@ -833,12 +833,12 @@ void c_network_session::idle_host_handoff()
                     m_observer->observer_channel_send_message((e_network_observer_owner)m_session_index, channel, false,
                         _network_message_type_host_transition, sizeof(transition_id), &transition_id);
                 state->handoff_transition_sent = true;
-                state->handoff_transition_time = network_session_state_time_get();
+                state->handoff_transition_timestamp = network_session_state_time_get();
                 m_session_membership.m_host_transition_peer_index = state->handoff_peer_index;
             }
         }
         if (state->handoff_transition_sent) {
-            unsigned long transition_start = state->handoff_transition_time;
+            unsigned long transition_start = state->handoff_transition_timestamp;
             if ((long)(network_session_state_time_get() - transition_start) >=
                 g_network_configuration.host_handoff_transition_timeout)
                 handoff_remove_peer_from_consideration(state->handoff_peer_index);

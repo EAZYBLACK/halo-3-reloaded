@@ -12,7 +12,7 @@ struct s_game_variant_category_block
     s_tag_reference player_trait_template_tag;
     long player_trait_category;
     long category_name;
-    long description;
+    long category_description;
     s_tag_reference value_pair_tag;
 };
 

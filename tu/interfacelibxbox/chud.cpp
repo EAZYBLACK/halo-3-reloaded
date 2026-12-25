@@ -502,7 +502,7 @@ extern "C" void chud_update_progress_timer(s_saved_film_hud_interface_state *tim
         state == _saved_film_snippet_state_commiting_initiate_metadata_update ||
         state == _saved_film_snippet_state_commiting_wait_for_metadata_update ||
         state == _saved_film_snippet_state_resetting) {
-        float duration = timer->duration;
+        float duration = timer->duration_in_seconds;
         float elapsed = game_time_globals->tick_length * (float)saved_film_snippet_globals.recording_start_tick;
         timer->recording = true;
         if (duration < 0.0001f)
@@ -1135,18 +1135,18 @@ void chud_play_sound(long unused, long mask, s_tag_block *block, long *sounds, u
         chud_sound_element_definition *reference = chud_sound_block_get_element(block, i);
         if ((reference->type_flags & mask) != 0)
         {
-            switch (reference->sound.group_tag)
+            switch (reference->chief_sound.group_tag)
             {
             case 'lsnd':
                 if (sounds[i] == -1)
-                    sounds[i] = ::unattached_looping_sound_start(reference->sound.index, -1, reference->scale);
+                    sounds[i] = ::unattached_looping_sound_start(reference->chief_sound.index, -1, reference->scale);
                 break;
             case 'snd!':
                 if (sounds[i] == -1 || ((1 << i) & *flags) == 0)
                 {
                     if (sounds[i] != -1)
                         sound_stop_impulse(sounds[i]);
-                    sounds[i] = ::unspatialized_impulse_sound_new(reference->sound.index, reference->scale);
+                    sounds[i] = ::unspatialized_impulse_sound_new(reference->chief_sound.index, reference->scale);
                 }
                 break;
             }
@@ -1154,7 +1154,7 @@ void chud_play_sound(long unused, long mask, s_tag_block *block, long *sounds, u
         }
         else if (sounds[i] != -1)
         {
-            if (reference->sound.group_tag == 0x6c736e64u)
+            if (reference->chief_sound.group_tag == 0x6c736e64u)
                 chud_unattached_looping_sound_stop(sounds[i]);
             sounds[i] = -1;
             *flags &= ~(1 << i);
@@ -1559,16 +1559,16 @@ static __forceinline void chud_strip_add_quad(s_widget_geometry *geometry, const
     const s_cortana_tentacle_point *b = &points[index + 1];
     long quad_index = geometry->quad_count++;
     s_widget_geometry_quad_simple *quad = &geometry->quads[quad_index];
-    quad->vertices[0].position = a->position;
-    chud_strip_set_point2d(&quad->vertices[0].texcoord, u0, 1.0f);
+    quad->corners[0].position = a->position;
+    chud_strip_set_point2d(&quad->corners[0].texcoord, u0, 1.0f);
     float a_width = a->width;
-    point_from_line2d(&a->position, &a->tangent, a_width * side, &quad->vertices[1].position);
-    chud_strip_set_point2d(&quad->vertices[1].texcoord, u0, 0.0f);
+    point_from_line2d(&a->position, &a->tangent, a_width * side, &quad->corners[1].position);
+    chud_strip_set_point2d(&quad->corners[1].texcoord, u0, 0.0f);
     float b_width = b->width;
-    point_from_line2d(&b->position, &b->tangent, b_width * side, &quad->vertices[2].position);
-    chud_strip_set_point2d(&quad->vertices[2].texcoord, u1, 0.0f);
-    quad->vertices[3].position = b->position;
-    chud_strip_set_point2d(&quad->vertices[3].texcoord, u1, 1.0f);
+    point_from_line2d(&b->position, &b->tangent, b_width * side, &quad->corners[2].position);
+    chud_strip_set_point2d(&quad->corners[2].texcoord, u1, 0.0f);
+    quad->corners[3].position = b->position;
+    chud_strip_set_point2d(&quad->corners[3].texcoord, u1, 1.0f);
 }
 
 // @address 0x49f0e0 cortana_effect_build_tentacle_geometry
@@ -1650,7 +1650,7 @@ extern "C" void chud_get_saved_film_progress(s_saved_film_hud_interface_state *p
     long length = saved_film_history_globals.estimated_length_in_ticks;
     // match: 0x140b60: plain peek() load swaps two registers at +0x61/+0x6d; the tick is read as a volatile long
     long tick = const_cast<const volatile long &>(g_universal_saved_film_tick.value);
-    progress->duration = game_ticks_to_seconds(length);
+    progress->duration_in_seconds = game_ticks_to_seconds(length);
     progress->marker_position_in_seconds = game_ticks_to_seconds(tick);
     progress->number_of_chapters_available = saved_film_history_record_manager_chapter_count(saved_film_history_globals.archive_records);
     progress->buffered_theta = 0.0f;
@@ -1664,7 +1664,7 @@ extern "C" void chud_get_saved_film_progress(s_saved_film_hud_interface_state *p
         if (entry->valid)
         {
             if (entry->chapter)
-                *marker++ = game_ticks_to_seconds(entry->film_tick) / progress->duration;
+                *marker++ = game_ticks_to_seconds(entry->film_tick) / progress->duration_in_seconds;
             if (!entry->chapter && entry->film_tick < earliest)
                 earliest = entry->film_tick;
         }
@@ -1673,7 +1673,7 @@ extern "C" void chud_get_saved_film_progress(s_saved_film_hud_interface_state *p
     progress->current_position_theta = fraction;
     progress->buffered_theta = fraction;
     if (earliest != length)
-        progress->buffered_theta = length > 0 ? game_ticks_to_seconds(earliest) / progress->duration : 0.0f;
+        progress->buffered_theta = length > 0 ? game_ticks_to_seconds(earliest) / progress->duration_in_seconds : 0.0f;
     progress->recording_start_theta = 0.0f;
     progress->recording = false;
 }
@@ -2211,7 +2211,7 @@ typedef char chud_persistent_user_size[(sizeof(c_chud_persistent_user_data) == 0
 typedef char chud_persistent_display_offset[(offsetof(c_chud_persistent_user_data, m_shared_data) == 0xf08) ? 1 : -1];
 typedef char chud_display_tracker_offset[(offsetof(s_chud_shared_persistent_user_data, lockable_target_tracker) == 0x524) ? 1 : -1];
 typedef char chud_display_constants_offset[(offsetof(s_chud_shared_persistent_user_data, saved_film_data) == 0x6e8) ? 1 : -1];
-typedef char chud_display_resolution_offset[(offsetof(s_chud_shared_persistent_user_data, resolution) == 0x728) ? 1 : -1];
+typedef char chud_display_thread_safe_current_resolution_offset[(offsetof(s_chud_shared_persistent_user_data, thread_safe_current_resolution) == 0x728) ? 1 : -1];
 
 /* ---- 0x12cdf0: per-user chud update -------------------------------------------- */
 static __forceinline unsigned __int64 user_interface_get_player_hash_bits(e_controller_index controller_index, long bit_count)
@@ -2562,7 +2562,7 @@ extern "C" void chud_persistent_user_data_initialize(c_chud_persistent_user_data
     for (long i = 0; i < 20; i++)
         sensor->m_tracked_entities[i].tracked_object_index = -1;
     for (long i = 0; i < 10; i++)
-        sensor->m_histories[i].active = 0;
+        sensor->m_histories[i].blip_count = 0;
     sensor->m_recent_history_index = 0;
     sensor->m_multiplayertracking_flags = 0;
     memset(data->m_last_sound_handles, 255, sizeof(data->m_last_sound_handles));
@@ -2837,7 +2837,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
     m_flags[1] = update_data->has_primary_weapons();
     if (display->campaign_objective_timer > 0)
         display->campaign_objective_timer--;
-    display->resolution = chud_get_layout_index(user_index);
+    display->thread_safe_current_resolution = chud_get_layout_index(user_index);
 }
 
 static __forceinline unsigned long chud_game_campaign_skulls()
@@ -2978,7 +2978,7 @@ static __forceinline void chud_metagame_post_debug_medal(long medal_value)
         {
             s_chud_medal_message *medal = &manager->m_medals[chud_messaging_manager_get_new_medal_index(manager)];
             medal->valid = true;
-            medal->medal_value = medal_value;
+            medal->medal_index = medal_value;
             medal->updated = false;
             medal->post_time = game_time_globals->time;
             medal->desired_slot_index = 0.0f;
@@ -3024,7 +3024,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
                         state->transient_score += owner_slot->last_delta;
                         state->active_player_subtotals[slot] -= owner_slot->last_delta;
                     }
-                    state->multiplier = campaign_metagame_scenario_subtotal_multiplier_get();
+                    state->score_multiplier = campaign_metagame_scenario_subtotal_multiplier_get();
                     state->time_multiplier = campaign_metagame_get_time_multiplier(g_campaign_metagame_player_globals.total_elapsed_tick_count, 0);
                     state->multikill_available = owner_slot->timer0 > 0;
                     state->negative_transient_score = owner_slot->points;
@@ -3049,7 +3049,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
         state->game_timer = 123.45f;
         state->active_player_count = 3;
         state->active_player_subtotals[0] = 123;
-        state->multiplier = 3.0f;
+        state->score_multiplier = 3.0f;
         state->active_player_subtotals[2] = 0x786450;
         for (long i = 0; i < 4; i++)
         {
@@ -3095,7 +3095,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
 
 static __forceinline real_euler_angles2d *chud_player_control_get_facing_angles(long user_index)
 {
-    return &player_control_globals->output_state[user_index].action.look;
+    return &player_control_globals->output_state[user_index].output.desired_angles;
 }
 static __forceinline c_chud_persistent_user_data *chud_external_user_state_get(long user_index)
 {
@@ -3290,7 +3290,7 @@ float c_chud_update_user_data::evaluate_external_input(long input_type, long wea
         result = saved_film_progress.current_position_theta;
         break;
     case _chud_external_input_saved_film_duration:
-        result = saved_film_progress.duration;
+        result = saved_film_progress.duration_in_seconds;
         break;
     case _chud_external_input_saved_film_position:
         result = saved_film_progress.marker_position_in_seconds;
@@ -3323,7 +3323,7 @@ float c_chud_update_user_data::evaluate_external_input(long input_type, long wea
         result = metagame_state.time_multiplier;
         break;
     case _chud_external_input_metagame_multiplier:
-        result = metagame_state.multiplier;
+        result = metagame_state.score_multiplier;
         break;
     case _chud_external_input_metagame_bonus_round_index:
         result = (float)metagame_state.negative_transient_score;
@@ -3813,7 +3813,7 @@ extern "C" bool chud_should_draw_motion_sensor(long user_index)
     if ((unsigned long)user_index <= 3 && user_index != -1) {
         long player_index = player_mapping_globals->output_user_player_mapping[user_index];
         if (player_index != -1) {
-            if ((unsigned short)player_control_globals->output_state[user_index].action.zoom == 0xffff
+            if ((unsigned short)player_control_globals->output_state[user_index].output.desired_zoom_level == 0xffff
                 || ((s_controllers *)g_director_globals)->slots[user_index].perspective != 0) {
                 if (c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(6, user_index))
                     result = true;
@@ -4661,7 +4661,7 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
 
     g_chud_draw_globals.user_index = user_index;
     g_chud_draw_globals.user_skin_index = chud_get_active_skin_index(user_index);
-    g_chud_draw_globals.current_resolution = persistent_user_data->resolution;
+    g_chud_draw_globals.current_resolution = persistent_user_data->thread_safe_current_resolution;
     g_chud_draw_globals.current_curvature_info = chud_compute_curvature_info(user_index, g_chud_draw_globals.current_resolution);
     g_chud_draw_globals.current_sensor_origin = g_chud_draw_globals.current_curvature_info->origin;
     g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds = rasterizer_camera->window_title_safe_pixel_bounds;

@@ -122,7 +122,7 @@ short guardian_danger_surge_get_impulse(long actor_index, c_behavior_state *)
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             actor->path.valid = false;
             actor->path.ignorable_object_index = NONE;
-            actor->path.ignorable_object_flags_value = 0;
+            actor->path.ignorable_object_flags.clear();
             actor->path_error_stage = 0;
             actor->path_error_num_thresholds = 0;
             actor->path_status = 0;
@@ -153,7 +153,7 @@ static __forceinline void actor_type_guardian_path_clear(long actor_index)
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   actor->path.valid = false;
   actor->path.ignorable_object_index = NONE;
-  actor->path.ignorable_object_flags_value = 0;
+  actor->path.ignorable_object_flags.clear();
   actor->path_error_stage = 0;
   actor->path_error_num_thresholds = 0;
   actor->path_status = 0;
@@ -217,13 +217,13 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     c.evaluation_mode = 0;
     c.use_straight_line_distance_to_fp = true;
     c.influence_point[c.influence_point_count].reject = true;
-    c.influence_point[c.influence_point_count].position = a->position.body;
+    c.influence_point[c.influence_point_count].point = a->position.body;
     c.influence_point[c.influence_point_count].radius = self_radius;
     c.influence_point_count++;
     if (a->target_prop_index != -1) {
       prop_state *p = (prop_state *)prop_state_get_by_index(a->target_prop_index);
       c.influence_point[c.influence_point_count].reject = true;
-      c.influence_point[c.influence_point_count].position = p->body_position;
+      c.influence_point[c.influence_point_count].point = p->body_position;
       c.influence_point[c.influence_point_count].radius = target_radius;
       c.influence_point_count++;
     }

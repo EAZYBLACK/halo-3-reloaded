@@ -78,7 +78,7 @@ struct s_structure_bsp_resource
     union
     {
         long collision_resource_handle;
-        c_structure_bsp_resource_interface collision_resource_interface;
+        c_structure_bsp_resource_interface tag_resources;
     };
     TAG_POINTER(void) collision_resource_definition;
     long use_tag_resource;

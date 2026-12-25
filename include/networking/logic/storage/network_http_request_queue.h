@@ -51,7 +51,7 @@ public:
         m_source_type(0),
         m_content_type("text/plain"),
         m_filename("blob"),
-        m_contents(0),
+        m_contents_buffer(0),
         m_contents_file(0),
         m_contents_length(0),
         m_start_position(0)
@@ -61,7 +61,7 @@ private:
     long m_source_type;
     c_static_string<32> m_content_type;
     c_static_string<260> m_filename;
-    const char *m_contents;
+    const char *m_contents_buffer;
     s_file_reference *m_contents_file;
     long m_contents_length;
     long m_start_position;
@@ -73,7 +73,7 @@ public:
     __forceinline nhrq_http_description() :
         m_url(),
         m_request_type(_http_request_type_get),
-        m_has_hash(false),
+        m_has_file_hash(false),
         m_extra_headers(),
         m_post_source()
     {
@@ -85,7 +85,7 @@ public:
 private:
     c_static_string<256> m_url;
     e_http_request_type m_request_type;
-    bool m_has_hash;
+    bool m_has_file_hash;
     unsigned char m_hash[20];
     c_static_string<1024> m_extra_headers;
     nhrq_http_post_source m_post_source;

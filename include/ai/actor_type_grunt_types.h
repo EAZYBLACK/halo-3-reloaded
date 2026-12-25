@@ -18,12 +18,12 @@ struct s_pursuit_position
         s_cluster_reference static_cluster_ref;
         struct { unsigned char bsp_index, cluster_index; };
     };
-    c_sector_ref sector;
+    c_sector_ref sector_ref;
     c_ai_point3d position;
 };
 
 typedef char pursuit_position_size[(sizeof(s_pursuit_position) == 0x18) ? 1 : -1];
-typedef char pursuit_position_sector_offset[(offsetof(s_pursuit_position, sector) == 4) ? 1 : -1];
+typedef char pursuit_position_sector_ref_offset[(offsetof(s_pursuit_position, sector_ref) == 4) ? 1 : -1];
 typedef char pursuit_position_point_offset[(offsetof(s_pursuit_position, position) == 8) ? 1 : -1];
 
 struct joint_invitation_iterator { long actor_index; short index; short behavior_index; bool checking_clump; };

@@ -20,41 +20,41 @@ class c_ai_action
 public:
     __forceinline void clear()
     {
-        ai_action = 0;
-        point_valid = false;
-        b5 = false;
-        ticks = 0;
-        mode_name = -1;
-        impulse_index = 0;
-        point.set(global_origin3d, -1, -1);
-        alignment.clear();
+        m_ai_action = 0;
+        m_point_valid = false;
+        m_pad0 = false;
+        m_ticks = 0;
+        m_posture_name = -1;
+        m_animation_name = 0;
+        m_point.set(global_origin3d, -1, -1);
+        m_alignment.clear();
     }
-    __forceinline bool valid() { return ai_action != 0; }
+    __forceinline bool valid() { return m_ai_action != 0; }
     __forceinline bool setup_corner(const c_ai_point3d *corner_point, const c_ai_direction *corner_direction, short corner_type, bool corner_flag)
     {
-        ai_action = 2;
-        point_valid = corner_point != 0;
+        m_ai_action = 2;
+        m_point_valid = corner_point != 0;
         if (corner_point)
-            point = *corner_point;
+            m_point = *corner_point;
         if (corner_direction)
-            alignment = *corner_direction;
+            m_alignment = *corner_direction;
         else
-            alignment.clear();
-        this->corner_type = corner_type;
-        this->open = corner_flag;
+            m_alignment.clear();
+        m_corner.m_corner_type = corner_type;
+        m_corner.m_open = corner_flag;
         return true;
     }
     __forceinline bool setup_posture(const c_ai_point3d *posture_point, const c_ai_direction *posture_direction, long posture_name)
     {
-        ai_action = 1;
-        point_valid = posture_point != 0;
+        m_ai_action = 1;
+        m_point_valid = posture_point != 0;
         if (posture_point)
-            point = *posture_point;
+            m_point = *posture_point;
         if (posture_direction)
-            alignment = *posture_direction;
+            m_alignment = *posture_direction;
         else
-            alignment.clear();
-        this->mode_name = posture_name;
+            m_alignment.clear();
+        this->m_posture_name = posture_name;
         return true;
     }
     __forceinline bool setup_perch(const c_ai_point3d *perch_point, const real_vector3d *normal)
@@ -62,10 +62,10 @@ public:
         bool result = false;
         if (perch_point && normal)
         {
-            ai_action = 3;
-            point_valid = true;
-            point = *perch_point;
-            alignment.to_vector(normal);
+            m_ai_action = 3;
+            m_point_valid = true;
+            m_point = *perch_point;
+            m_alignment.to_vector(normal);
             result = true;
         }
         return result;
@@ -75,50 +75,49 @@ public:
         bool result = false;
         if (land_point)
         {
-            ai_action = 4;
-            point_valid = true;
-            point = *land_point;
-            alignment.clear();
+            m_ai_action = 4;
+            m_point_valid = true;
+            m_point = *land_point;
+            m_alignment.clear();
             result = true;
         }
         return result;
     }
     __forceinline bool setup_animation(const c_ai_direction *animation_direction, long impulse_index)
     {
-        ai_action = 5;
-        point_valid = false;
+        m_ai_action = 5;
+        m_point_valid = false;
         if (animation_direction)
-            alignment = *animation_direction;
+            m_alignment = *animation_direction;
         else
-            alignment.clear();
-        this->impulse_index = impulse_index;
+            m_alignment.clear();
+        this->m_animation_name = impulse_index;
         return true;
     }
     bool get_entry_point(long actor_index, const c_ai_point3d *point, const c_sector_ref *sector,
         c_ai_point3d *out_point, real_vector3d *out_vector, c_sector_ref *out_sector);
     e_ai_action_result execute(long actor_index);
 
-    long ai_action;
-    bool point_valid;                             // setup_*: point given (posture, corner), always (perch, land), never (animation)
-    bool b5;                                      // only ever cleared
-    short ticks;                                  // type 9 counts it down (March: two cleared bytes)
+    long m_ai_action;
+    bool m_point_valid;                             // setup_*: point given (posture, corner), always (perch, land), never (animation)
+    bool m_pad0;                                      // only ever cleared
+    short m_ticks;                                  // type 9 counts it down (March: two cleared bytes)
     union                                         // 0x08 per type
     {
-        long mode_name;                        // type 1: posture_info_get_by_name
-        long impulse_index;                       // type 5: actor_impulse_submit
+        long m_posture_name;                        // type 1: posture_info_get_by_name
+        long m_animation_name;                       // type 5: actor_impulse_submit
         struct                                    // type 2: runtime_cornering_get_entry
         {
-            short corner_type;
-            bool open;
-            char pad_b;
-        };
+            short m_corner_type;
+            bool m_open;
+        } m_corner;
     };
-    c_ai_point3d point;
-    c_ai_direction alignment;
+    c_ai_point3d m_point;
+    c_ai_direction m_alignment;
 };
 
 typedef char ai_action_size[(sizeof(c_ai_action) == 0x30) ? 1 : -1];
-typedef char ai_action_alignment_offset[((offsetof(c_ai_action, alignment)) == 0x1c) ? 1 : -1];
+typedef char ai_action_m_alignment_offset[((offsetof(c_ai_action, m_alignment)) == 0x1c) ? 1 : -1];
 
 
 // Functions defined in tu/ailibxbox/ai_actions.cpp that other units call.

@@ -449,7 +449,7 @@ void hs_thread_main(long thread_index)
             memset(&destination, 0, sizeof(destination));
             destination.destination_type = 1;
             destination.stack_offset = offset;
-            hs_evaluate(thread_index, script->root_expression, destination, 0);
+            hs_evaluate(thread_index, script->root_expression_index, destination, 0);
             scenario = global_scenario_get();
         }
     }
@@ -476,7 +476,7 @@ void hs_thread_main(long thread_index)
         scenario = global_scenario_get();
     }
     s_hs_runtime_globals *globals = tls_hs_runtime_globals();
-    if (globals->object_lists_need_gc && !globals->globals_initializing) {
+    if (globals->object_lists_need_gc && !globals->globals_initialization) {
         object_list_gc();
         globals->object_lists_need_gc = false;
     }
@@ -1309,7 +1309,7 @@ long hs_runtime_script_begin(short script_index, e_hs_script_type script_type, e
             hs_destination_pointer destination;
             memset(&destination, 0, sizeof(destination));
             destination.destination_type = 3;
-            hs_evaluate(thread_index, script->root_expression, destination, 0);
+            hs_evaluate(thread_index, script->root_expression_index, destination, 0);
         }
     }
     return thread_index;
@@ -1891,14 +1891,14 @@ void hs_runtime_initialize_for_new_map()
     tls_hs_runtime_globals()->initialized = true;
     tls_hs_runtime_globals()->object_lists_need_gc = false;
     tls_hs_runtime_globals()->syntax_data_needs_gc = false;
-    tls_hs_runtime_globals()->globals_initializing = false;
+    tls_hs_runtime_globals()->globals_initialization = false;
     tls_hs_runtime_globals()->executing_thread_index = -1;
     if (global_scenario_index == -1)
         return;
     scenario *scenario = hs_runtime_initialize_scenario_get();
     long thread_index = hs_thread_new(_hs_thread_type_global_initialize, -1, true);
     hs_thread *thread = hs_runtime_thread_get(thread_index);
-    globals->globals_initializing = true;
+    globals->globals_initialization = true;
     int index = 0;
     for (; index < scenario->hs_globals.count; index++) {
         hs_global_internal *global = hs_runtime_initialize_global_get(index);
@@ -1925,7 +1925,7 @@ void hs_runtime_initialize_for_new_map()
         }
         hs_global_reconcile_write((short)masked);
     }
-    tls_hs_runtime_globals()->globals_initializing = false;
+    tls_hs_runtime_globals()->globals_initialization = false;
     hs_thread_delete(thread_index, true);
     hs_runtime_initialize_threads();
 }
@@ -2511,7 +2511,7 @@ void hs_script_evaluate(short script_index, long thread_index, bool initialize)
                     memset(&destination, 0, sizeof(destination));
                     destination.destination_type = 1;
                     destination.stack_offset = value_offset;
-                    if (hs_evaluate(thread_index, script->root_expression, destination, 0)) {
+                    if (hs_evaluate(thread_index, script->root_expression_index, destination, 0)) {
                         if (thread->flags & 16) {
                             char buffer[10240];
                             char value_buffer[100];

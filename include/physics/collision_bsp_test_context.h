@@ -9,7 +9,7 @@ struct structure_context
 {
     long structure_bsp_index;
     structure_bsp *structure_bsp;
-    s_structure_bsp_resources *resources;
+    s_structure_bsp_resources *structure_resources;
     void *collision_bsp;
     pathfinding_data *pf_data;
 };

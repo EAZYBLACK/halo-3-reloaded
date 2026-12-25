@@ -20,10 +20,10 @@ public:
     __forceinline c_main_render_demand_callback(long scenario_index, long first_person_hands_tag, long zone_set_index, bool print_messages)
         : m_scenario_index(scenario_index), m_game_globals_index(first_person_hands_tag), m_zone_set_index(zone_set_index), m_print_this_frame(print_messages)
     {
-        m_objects.object_visit_count = 0;
-        m_objects.object_indices.count = 0;
-        m_objects.definition_indices.count = 0;
-        memset(m_objects.visited_objects.bits, 0, sizeof(m_objects.visited_objects.bits));
+        m_objects.m_object_visit_count = 0;
+        m_objects.m_predicted_object_indices.count = 0;
+        m_objects.m_predicted_object_definition_indices.count = 0;
+        memset(m_objects.m_visited_objects.bits, 0, sizeof(m_objects.m_visited_objects.bits));
     }
 
     virtual unsigned long get_maximum_priority_count();

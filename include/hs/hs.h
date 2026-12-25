@@ -18,13 +18,13 @@ struct hs_script
     char name[32];
     unsigned short script_type;
     short return_type;
-    long root_expression;
+    long root_expression_index;
     s_tag_block parameters;
 };
 
 typedef char hs_script_parameter_size[(sizeof(s_hs_script_parameter) == 36) ? 1 : -1];
 typedef char hs_script_definition_size[(sizeof(hs_script) == 52) ? 1 : -1];
-typedef char hs_script_root_offset[(offsetof(hs_script, root_expression) == 36) ? 1 : -1];
+typedef char hs_script_root_offset[(offsetof(hs_script, root_expression_index) == 36) ? 1 : -1];
 typedef char hs_script_parameters_offset[(offsetof(hs_script, parameters) == 40) ? 1 : -1];
 
 struct hs_global_internal

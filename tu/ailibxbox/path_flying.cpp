@@ -362,9 +362,9 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
             path_point *point = &result->steps[count];
             const real_point3d *position = path_flying_hint_point(hint, point_index);
             point->type = -1;
-            point->hint.clear();
+            point->hint_ref.clear();
             point->point.set(position);
-            point->sector.clear();
+            point->sector_ref.clear();
             point->flags = 0;
             count++;
             if (point_index == best_end_point_index)
@@ -375,9 +375,9 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
           {
             path_point *point = &result->steps[count];
             point->type = -1;
-            point->hint.clear();
+            point->hint_ref.clear();
             point->point.set(&destination);
-            point->sector.clear();
+            point->sector_ref.clear();
             point->flags = 0;
             count++;
             result->steps_finish_path = true;
@@ -431,11 +431,11 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     ultimate_parent_index = -1;
   }
   memset(result, 0, sizeof(*result));
-  if (destination_orders->action.ai_action == 3)
+  if (destination_orders->action.m_ai_action == 3)
   {
     ai_point = path_destination->point;
     real_vector3d direction;
-    if (destination_orders->action.alignment.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
+    if (destination_orders->action.m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
     {
       ai_point2 = ai_point;
       ai_point2.point.x = ai_point2.point.x + direction.i * 1.5f;
@@ -468,8 +468,8 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     {
       result->steps[0].type = -1;
       result->steps[0].point = ai_point;
-      result->steps[0].sector.clear();
-      result->steps[0].hint.clear();
+      result->steps[0].sector_ref.clear();
+      result->steps[0].hint_ref.clear();
       result->step_count = 1;
       result->steps_finish_path = true;
       path_available = true;
@@ -492,8 +492,8 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
         {
           result->steps[result->step_count - 1].type = -1;
           result->steps[result->step_count - 1].point = ai_point;
-          result->steps[result->step_count - 1].sector.clear();
-          result->steps[result->step_count - 1].hint.clear();
+          result->steps[result->step_count - 1].sector_ref.clear();
+          result->steps[result->step_count - 1].hint_ref.clear();
         }
       }
       else
@@ -521,9 +521,9 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     }
     path_point *entry = &result->steps[index];
     entry->type = -1;
-    entry->hint.clear();
+    entry->hint_ref.clear();
     entry->point = ai_point2;
-    entry->sector.clear();
+    entry->sector_ref.clear();
     entry->flags = 0;
   }
   result->valid = path_available;

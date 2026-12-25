@@ -91,8 +91,8 @@ struct s_weapon_trigger_definition {
 };
 /* one barrel firing effect: its shot count range and the effect/damage/rider damage per firing kind (fire, misfire, empty, secondary) */
 struct barrel_firing_effect {
-    short shot_count_lower_bound;
-    short shot_count_upper_bound;
+    short shots_lower_bound;
+    short shots_upper_bound;
     s_tag_reference effects[4];
     s_tag_reference damage_effects[4];
     s_tag_reference rider_damage_effects[4]; /* (0xc4 bytes) */

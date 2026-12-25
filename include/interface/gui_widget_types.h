@@ -41,13 +41,13 @@ struct s_gui_rectangle {
 #pragma pack(pop)
 
 struct s_gui_tag_reference {
-    unsigned long group;
+    unsigned long group_tag;
     TAG_POINTER(const char) name;
     long name_length;
     long index;
     __forceinline s_gui_tag_reference() { memset(this, 0, sizeof(*this)); }
 #if defined(_WIN64) || defined(__LP64__)
-    __forceinline s_gui_tag_reference(unsigned long tag) : group(tag), name_length(0), index(-1) { name = ""; }
+    __forceinline s_gui_tag_reference(unsigned long tag) : group_tag(tag), name_length(0), index(-1) { name = ""; }
 #else
     __forceinline s_gui_tag_reference(unsigned long tag) : group(tag), name(""), name_length(0), index(-1) {}
 #endif

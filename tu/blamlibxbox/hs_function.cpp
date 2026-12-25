@@ -344,11 +344,11 @@ extern "C" bool player0_set_pitch(long player_number, float pitch, long ticks)
     short player = 0;
     for (; user != -1; user = players_get_next_user_with_player(user), ++player) {
         if (player == player_number) {
-            s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user];
+            s_player_control_input_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user];
             float angle = pitch * 0.01745329238474369f;
-            float delta = hs_function_pin(angle, -1.4922565f, 1.4922565f) - control->action.look.pitch;
-            control->pitch_kick_ticks = ticks < 1 ? 1 : ticks;
-            control->pitch_kick = delta / (float)control->pitch_kick_ticks;
+            float delta = hs_function_pin(angle, -1.4922565f, 1.4922565f) - control->state.desired_angles.pitch;
+            control->scripted_set_pitch_ticks = ticks < 1 ? 1 : ticks;
+            control->scripted_set_pitch_velocity = delta / (float)control->scripted_set_pitch_ticks;
             success = true;
             break;
         }
@@ -1061,10 +1061,10 @@ static __forceinline void cinematic_show_letterbox_immediate(bool show)
 }
 static __forceinline void scripted_player_effect_start(float scale, float duration)
 {
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.intensity = scale;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.max_intensity = scale;
     short ticks = (short)(long)((float)game_time_globals->ticks_per_second * duration + 0.5f);
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.timer = ticks;
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_ticks = ticks;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_time = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->global_flags =
         (((s_player_effect_globals *)g_player_effect_globals)->global_flags & ~3) | 1;
 }
@@ -1072,7 +1072,7 @@ static __forceinline void scripted_player_effect_stop(float duration)
 {
     short ticks = (short)(long)((float)game_time_globals->ticks_per_second * duration + 0.5f);
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.timer = ticks;
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_ticks = ticks;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_time = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->global_flags |= 2;
 }
 }
@@ -11045,9 +11045,9 @@ void player_control_unzoom_all_evaluate(short function_index, long thread_index,
 {
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (user_index != -1) {
-            s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
-            control->action.zoom = -1;
-            control->zoom_held = false;
+            s_player_control_input_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
+            control->state.desired_zoom_level = -1;
+            control->tracking_temporary_zoom = false;
         }
     }
     hs_return(thread_index, 0);
@@ -14430,9 +14430,9 @@ extern "C" void unit_scripting_player_unlock_gaze_evaluate(short function_index,
             else
                 user_index = *(int *)user_mapping_storage;
             if (user_index != -1) {
-                s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
-                control->active = 0;
-                control->angle = 0.0f;
+                s_player_control_input_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
+                control->gaze_at_point = 0;
+                control->gaze_max_velocity = 0.0f;
             }
         }
         hs_return(thread_index, 0);
@@ -16418,11 +16418,11 @@ extern "C" void cinematic_lighting_rebuild_all_evaluate(short function_index, lo
     s_cinematic_light_globals *globals = g_cinematic_light_globals;
     for (long index = 0; index < globals->sh_light_count; ++index) {
         s_sh_light_state *entry = &globals->object_sh_entries[index];
-        entry->scale = 1.0f;
+        entry->sampled_lighting_scale = 1.0f;
         memset(entry->sh0, 0, sizeof(entry->sh0));
         memset(entry->sh1, 0, sizeof(entry->sh1));
         memset(entry->sh2, 0, sizeof(entry->sh2));
-        apply_cinematic_sh_lighting(entry, entry->definition_index, &entry->matrix);
+        apply_cinematic_sh_lighting(entry, entry->cinematic_lighting_tag_index, &entry->camera_matrix);
     }
     hs_return(thread_index, 0);
 }

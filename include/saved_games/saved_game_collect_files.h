@@ -22,22 +22,22 @@ typedef char saved_game_queue_item_size[(sizeof(void *) != 4 || ((sizeof(s_saved
 
 struct s_saved_game_queue
 {
-    s_saved_game_queue() : state(0), write_count(0), read_count(0), done(1), cancel(0) {}
+    s_saved_game_queue() : m_state(0), m_enumerated_file_count(0), m_dequeued_item_count(0), done(1), m_async_cancelled(0) {}
     s_saved_game_queue(long initial_category, long initial_thread_id) :
-        category(initial_category), state(0), write_count(0), read_count(0),
-        thread_id(initial_thread_id), done(1), cancel(0) {}
+        m_game_file_type(initial_category), m_state(0), m_enumerated_file_count(0), m_dequeued_item_count(0),
+        thread_id(initial_thread_id), done(1), m_async_cancelled(0) {}
 
-    long category;
-    c_synchronized_long state;
-    s_saved_game_queue_item items[26];
-    c_synchronized_long write_count;
-    c_synchronized_long read_count;
-    s_find_file_data find_file_data;
+    long m_game_file_type;
+    c_synchronized_long m_state;
+    s_saved_game_queue_item m_enumerated_files[26];
+    c_synchronized_long m_enumerated_file_count;
+    c_synchronized_long m_dequeued_item_count;
+    s_find_file_data m_find_file_data;
     long thread_id;
     c_synchronized_long done;
-    c_synchronized_long cancel;
+    c_synchronized_long m_async_cancelled;
 
-    __forceinline bool has_items() const { return write_count.peek() > read_count.peek(); }
+    __forceinline bool has_items() const { return m_enumerated_file_count.peek() > m_dequeued_item_count.peek(); }
 };
 
 extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long category);

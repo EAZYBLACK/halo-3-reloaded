@@ -10,8 +10,8 @@ struct s_font_loading_state
 {
     char debug_filename[32];
     long font_index;
-    bool open;
-    s_file_reference reference;
+    bool file_open;
+    s_file_reference file_reference;
     unsigned char alignment[3];
     long task_id;
     c_synchronized_long started;

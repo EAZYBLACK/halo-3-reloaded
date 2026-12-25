@@ -103,7 +103,7 @@ struct s_widget_geometry_vertex
 };
 struct s_widget_geometry_quad_simple
 {
-    s_widget_geometry_vertex vertices[4];
+    s_widget_geometry_vertex corners[4];
 };
 struct s_widget_geometry
 {

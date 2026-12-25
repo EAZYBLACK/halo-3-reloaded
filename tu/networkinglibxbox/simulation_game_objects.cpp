@@ -158,7 +158,7 @@ namespace
     static __forceinline long simulation_gamestate_entity_get_simulation_entity_index(long gamestate_index)
     {
         s_simulation_gamestate_entity *entity = datum_get<s_simulation_gamestate_entity>(tls_simulation_gamestate_entity_data(), gamestate_index);
-        long entity_index = entity->entity_index;
+        long entity_index = entity->simulation_entity_index;
         return entity_index;
     }
     static __forceinline bool simulation_object_entity_is_local(c_simulation_entity_database *database, long entity_index)

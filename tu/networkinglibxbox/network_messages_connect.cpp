@@ -83,7 +83,7 @@ static __forceinline void network_message_connect_register_type(c_network_messag
 {
  s_message_type *type=&c->m_message_types[id];
  type->name=name;type->flags=flags;type->message_size=size;type->message_size_maximum=maximum;
- type->encode=encode;type->decode=decode;type->compare=compare;type->dispose=dispose;
+ type->encode_function=encode;type->decode_function=decode;type->compare_function=compare;type->dispose_function=dispose;
  type->initialized=true;
 }
 // @address 0x408318 network_message_types_register_connect

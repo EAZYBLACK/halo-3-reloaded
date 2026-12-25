@@ -131,7 +131,7 @@ long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_e
                     if (requirements.reference_delays_entity_deletion) {
                         index = entity_reference & 1023;
                         marked = false;
-                        table = &telemetry_provider->m_view->m_distributed_view->entities;
+                        table = &telemetry_provider->m_view->m_distributed_view->m_entity_view;
                         if (index >= 0 && (unsigned int)index < 1024 && table->m_entity_data[index].entity_index == entity_reference) {
                             entry_flags = table->m_entity_manager->m_entity_data[index].flags;
                             if ((entry_flags & 4) != 0) {

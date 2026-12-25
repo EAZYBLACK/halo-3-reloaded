@@ -746,7 +746,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     image_widget = (c_gui_custom_bitmap_widget *)child;
     image_index = -1;
     if (state == 1) {
-        image_id = display->image_a;
+        image_id = display->dummy_image_frame_index;
         if (image_id == 0xffff)
             child->set_visible(false);
         else

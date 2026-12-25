@@ -776,8 +776,8 @@ extern "C" void online_guide_update_service_record(void)
         {
             g_online_service_record_manager.downloader.reset();
             g_online_service_record_manager.xuid = key;
-            g_online_service_record_manager.current_service_record.buffer = 0;
-            g_online_service_record_manager.current_service_record.buffer_length = 0;
+            g_online_service_record_manager.current_service_record.m_buffer = 0;
+            g_online_service_record_manager.current_service_record.m_buffer_length = 0;
             g_online_service_record_manager.current_service_record_refresh_milliseconds = now;
             g_online_service_record_manager.state = 0;
         }
@@ -795,14 +795,14 @@ extern "C" void online_guide_update_service_record(void)
             if (g_online_guide_globals.service_record_mode == 1)
             {
                 void *identity = network_blf_buffer_reader_find_chunk(
-                    session_data->buffer, session_data->buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
+                    session_data->m_buffer, session_data->m_buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
                 c_start_menu_screen_widget::load_start_menu_for_service_record(
                     g_online_guide_globals.controller_index, 0, &g_online_guide_globals.xuid, (const s_service_record_identity *)identity, true);
             }
             else
             {
                 void *identity = network_blf_buffer_reader_find_chunk(
-                    session_data->buffer, session_data->buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
+                    session_data->m_buffer, session_data->m_buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
                 c_start_menu_screen_widget::load_start_menu_for_file_share(g_online_guide_globals.controller_index, 0,
         &g_online_guide_globals.xuid, (const s_service_record_identity *)identity, -1, true);
             }
@@ -887,7 +887,7 @@ void online_guide_update_get_game_details(void)
                 if (online_guide_xenon_build_compatible(status.type, status.version, status.build, minimum_build)) {
                     long player_index = 0;
                     for (long i = 0; i < status.details.player_count; ++i) {
-                        if (status.details.players[i].configuration.client.xuid == g_online_guide_globals.xuid)
+                        if (status.details.players[i].configuration_data.client.xuid == g_online_guide_globals.xuid)
                             player_index = i;
                     }
                     void *memory = user_interface_malloc_tracked(sizeof(c_load_game_details_screen_message), 0, 0);

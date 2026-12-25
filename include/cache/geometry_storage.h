@@ -94,8 +94,8 @@ struct s_cache_file_tag_resource_buffer
 
 struct s_cache_file_resource_prefetch_map_state
 {
-    long m_value;
-    c_static_string<256> m_name;
+    long insertion_point_index;
+    c_static_string<256> map_name;
 };
 struct s_scenario_zone_state
 {
@@ -114,11 +114,11 @@ struct s_cache_file_resource_runtime_active_zone_state
         {
             for (long index = 0; index < NUMBEROF(m_state_words); index++)
                 m_state_words[index] = 0;
-            m_prefetching_shared_file_index = NONE;
+            prefetching_shared_file_index = NONE;
         }
 
-        union { long m_state_words[8]; s_scenario_zone_state m_active_state; };
-        long m_prefetching_shared_file_index;
+        union { long m_state_words[8]; s_scenario_zone_state zone_state; };
+        long prefetching_shared_file_index;
 };
 struct s_cache_file_tag_resource_zone_names
 {
@@ -130,8 +130,8 @@ struct s_cache_file_tag_resource_zone_names
         }
         static __forceinline void reset_name(s_cache_file_resource_prefetch_map_state *name)
         {
-            name->m_value = NONE;
-            name->m_name.clear();
+            name->insertion_point_index = NONE;
+            name->map_name.clear();
         }
 
         long m_zone_set_index;

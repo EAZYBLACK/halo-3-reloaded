@@ -211,7 +211,7 @@ struct s_pregame_setup_selection
 
 typedef char theater_setup_size[(sizeof(s_theater_setup_data) == 64064) ? 1 : -1];
 
-typedef char theater_setup_film_offset[(offsetof(s_theater_setup_data, film) == 0x10) ? 1 : -1];
+typedef char theater_setup_film_description_offset[(offsetof(s_theater_setup_data, film_description) == 0x10) ? 1 : -1];
 
 typedef char pregame_campaign_setup_size[(sizeof(s_pregame_stored_campaign_setup) == 0x1c) ? 1 : -1];
 
@@ -493,9 +493,9 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
     u_pregame_setup_data &request_setup = work_data.request_setup;
     for (unsigned int remaining = 8; remaining != 0; --remaining)
         *item_locked++ = false;
-    if (!network_squad_session_set_ui_game_mode((e_gui_game_mode)setup->mode))
+    if (!network_squad_session_set_ui_game_mode((e_gui_game_mode)setup->game_mode))
         return;
-    request_mode = setup->mode;
+    request_mode = setup->game_mode;
     switch (request_mode) {
     case _gui_game_mode_campaign: {
         s_campaign_setup_data *campaign = &setup->data.campaign;
@@ -734,12 +734,12 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         break;
     }
     case _gui_game_mode_theater: {
-        memset(&request_setup.theater.film, 0, sizeof(request_setup.theater.film));
-        request_setup.theater.film.category = 0;
-        request_setup.theater.film.campaign_id = -1;
-        request_setup.theater.film.map_id = -1;
-        request_setup.theater.film.difficulty = _campaign_difficulty_level_normal;
-        request_setup.theater.film.controller_index = -1;
+        memset(&request_setup.theater.film_description, 0, sizeof(request_setup.theater.film_description));
+        request_setup.theater.film_description.category = 0;
+        request_setup.theater.film_description.campaign_id = -1;
+        request_setup.theater.film_description.map_id = -1;
+        request_setup.theater.film_description.difficulty = _campaign_difficulty_level_normal;
+        request_setup.theater.film_description.controller_index = -1;
         request_setup.theater.valid = 1;
         global_preferences_update_last_game_setup(&request_mode);
         long controller = 0;
@@ -762,7 +762,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         } while (next != -1);
         ::user_interface_squad_set_start_mode(_network_game_start_mode_film);
         e_network_session_class session_class = network_squad_session_get_session_class();
-        user_interface_squad_set_film_internal(&request_setup.theater.film.category, session_class == _network_session_class_xbox_live);
+        user_interface_squad_set_film_internal(&request_setup.theater.film_description.category, session_class == _network_session_class_xbox_live);
         break;
     }
     // match: 0x4ba4e8: unreachable hint omits dead branch check
@@ -898,7 +898,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void 
         const s_saved_film_description *film = ((s_saved_film_description *)::user_interface_game_settings_get_film());
         if (film != 0)
         {
-            memcpy(&theater->film, film, sizeof(*film));
+            memcpy(&theater->film_description, film, sizeof(*film));
             theater->valid = 1;
         }
         break;

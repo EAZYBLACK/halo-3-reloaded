@@ -13,7 +13,7 @@ struct s_aim_assist_targeting_result;
 
 struct s_saved_film_hud_interface_state
 {
-    float duration;
+    float duration_in_seconds;
     float marker_position_in_seconds;
     long number_of_chapters_available;
     float buffered_theta;
@@ -67,7 +67,7 @@ struct s_campaign_metagame_interface_state
     };
     short change_color[4];
     float game_timer;
-    float multiplier;
+    float score_multiplier;
     float time_multiplier;
     long transient_score;
     bool multikill_available;

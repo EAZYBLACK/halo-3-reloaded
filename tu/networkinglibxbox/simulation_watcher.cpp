@@ -1171,7 +1171,7 @@ void c_simulation_watcher::generate_player_updates(
                                 &network_player->player_data, joined_in_progress);
                         }
                     }
-                    else if (memcmp(&network_player->player_data, &collection_player->configuration,
+                    else if (memcmp(&network_player->player_data, &collection_player->configuration_data,
                         sizeof(network_player->player_data)) != 0)
                     {
                         simulation_player_update *update = player_update_allocate(player_update_count, maximum_player_update_count,

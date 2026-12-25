@@ -8,10 +8,10 @@ class c_http_buffer_downloader;
 struct s_network_http_buffer_url
 {
     char url_string[256];
-    long service_type;
+    long m_service_type;
     long cachable_type;
-    long lifetime_seconds;
-    long request_type;
+    long m_untracked_cache_lifetime_seconds;
+    long m_request_type;
 };
 
 // Defined in tu/networkinglibxbox/network_http_buffer_downloader.cpp: resets the downloader when the URL changes.

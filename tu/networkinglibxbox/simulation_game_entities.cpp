@@ -42,7 +42,7 @@ static __forceinline bool simulation_game_entities_entity_is_local(c_simulation_
 static __forceinline void simulation_game_entities_set_simulation_entity_index(long gamestate_index, long simulation_entity_index)
 {
     long absolute_index = gamestate_index & 0xffff;
-    ((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index].entity_index = simulation_entity_index;
+    ((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index].simulation_entity_index = simulation_entity_index;
 }
 
 long simulation_entity_create(e_simulation_entity_type entity_type, long object_index, long gamestate_index)

@@ -128,7 +128,7 @@ void simulation_gamestate_entities_notify_simulation_world_reset(void)
     c_data_iterator<s_simulation_gamestate_entity> iterator;
     iterator.begin(tls_simulation_gamestate_entity_data());
     while (iterator.next())
-        iterator.get_datum()->entity_index = -1;
+        iterator.get_datum()->simulation_entity_index = -1;
 }
 
 long simulation_gamestate_entity_create(void)
@@ -137,7 +137,7 @@ long simulation_gamestate_entity_create(void)
     if (index != -1) {
         s_simulation_gamestate_entity *datum = simulation_gamestate_entity_datum_get(index);
         datum->object_index = -1;
-        datum->entity_index = -1;
+        datum->simulation_entity_index = -1;
         datum->marked_for_deletion = 0;
     }
     return index;
@@ -208,7 +208,7 @@ bool c_simulation_object_refresh_event_definition::apply_game_event(long referen
         if (exists) {
             s_simulation_gamestate_entity *datum =
                 datum_get_typed<s_simulation_gamestate_entity>(data, handle);
-            long latch_index = datum->entity_index;
+            long latch_index = datum->simulation_entity_index;
             if (latch_index != -1)
                 simulation_entity_latch_update(latch_index, handle, 54);
             result = true;

@@ -93,10 +93,10 @@ struct s_game_engine_player_state_data
     unsigned char waypoint_action;
     long respawn_timer;
     long last_living_location[3];
-    c_player_traits traits;
+    c_player_traits player_traits;
     unsigned char blocking_teleporter;
     short lives_remaining;
-    long last_betrayer;
+    long last_betrayer_absolute_index;
     short respawn_timer_seconds;
     unsigned char vehicle_entrance_ban;
     unsigned char active_in_game;
@@ -732,10 +732,10 @@ void c_game_engine::build_player_baseline(short player_index, long state_data_si
     baseline->waypoint_action = 0;
     baseline->respawn_timer = 0;
     memset(baseline->last_living_location, 0, sizeof(baseline->last_living_location));
-    baseline->traits.initialize();
+    baseline->player_traits.initialize();
     baseline->blocking_teleporter = 0;
     baseline->lives_remaining = 0;
-    baseline->last_betrayer = -1;
+    baseline->last_betrayer_absolute_index = -1;
     baseline->respawn_timer_seconds = 0;
     baseline->vehicle_entrance_ban = 0;
     baseline->active_in_game = 0;

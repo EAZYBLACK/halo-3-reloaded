@@ -338,7 +338,7 @@ static __forceinline bool simulation_game_projectiles_targeting_valid(const s_pr
 static __forceinline long simulation_game_projectiles_gamestate_entity_index(long gamestate_index)
 {
     s_simulation_gamestate_entity *entity = datum_get<s_simulation_gamestate_entity>(g_simulation_gamestate_entity_data, gamestate_index);
-    return entity->entity_index;
+    return entity->simulation_entity_index;
 }
 void c_simulation_projectile_entity_definition::build_object_creation_data(long object_index, long size, void *creation_data)
 {

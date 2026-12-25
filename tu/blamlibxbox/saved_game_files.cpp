@@ -450,7 +450,7 @@ void saved_game_files_reset(void)
     g_saved_game_files_globals.saved_game_file_text_parse_data.map_variant_name = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.game_variant_name = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_map_name = 0;
-    g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_difficulty = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.difficulty = 0;
     saved_film_manager_initialize_for_new_map();
 }
 
@@ -1052,7 +1052,7 @@ bool saved_game_files_get_default_film_save_name(long controller_index, unsigned
     context.map_variant_name = first_string;
     context.game_variant_name = second_string;
     context.campaign_map_name = first_string;
-    context.campaign_difficulty = campaign_difficulty;
+    context.difficulty = campaign_difficulty;
     short user_index = controller_globals().controllers[controller_index].m_user_index;
     context.user_index = user_index;
     saved_game_files_register_text_parsers(&context);
@@ -1089,7 +1089,7 @@ bool saved_game_files_get_default_film_save_description(long controller_index, u
     context.map_variant_name = first_string;
     context.game_variant_name = second_string;
     context.campaign_map_name = first_string;
-    context.campaign_difficulty = campaign_difficulty;
+    context.difficulty = campaign_difficulty;
     short user_index = controller_globals().controllers[controller_index].m_user_index;
     context.user_index = user_index;
     saved_game_files_register_text_parsers(&context);
@@ -1195,8 +1195,8 @@ void saved_game_item_metadata_initialize(s_saved_game_item_metadata_record *out,
         } while (c != 0 && n > 0);
     }
     out->file_type = value;
-    out->author_is_online = author_is_online;
-    out->author_id = author_id;
+    out->author_is_xuid_online = author_is_online;
+    out->author_xuid = author_id;
     out->size_in_bytes = size_in_bytes;
     out->date = _time64(0);
     out->length_seconds = 0;
@@ -1369,8 +1369,8 @@ void saved_game_item_metadata_encode(const s_saved_game_item_metadata_packed *me
     }
     stream->write_string("author", metadata->author, 16);
     stream->write_integer("file_type", metadata->file_type + 1, 5);
-    stream->write_bool("author_is_online", metadata->author_is_online);
-    stream->write_value_internal(metadata->author_id, 64);
+    stream->write_bool("author_is_online", metadata->author_is_xuid_online);
+    stream->write_value_internal(metadata->author_xuid, 64);
     stream->write_value_internal(metadata->size_in_bytes, 64);
     stream->write_value_internal(metadata->date, 64);
     stream->write_integer("length_seconds", metadata->length_seconds, 32);
@@ -1391,8 +1391,8 @@ void saved_game_item_metadata_decode(s_saved_game_item_metadata_packed *metadata
     stream->read_string("description", metadata->description, 128);
     stream->read_string("author", metadata->author, 16);
     metadata->file_type = stream->read_integer("file_type", 5) - 1;
-    metadata->author_is_online = stream->read_bool("author_is_online");
-    metadata->author_id = bitstream_read_window_bits(stream, 64);
+    metadata->author_is_xuid_online = stream->read_bool("author_is_online");
+    metadata->author_xuid = bitstream_read_window_bits(stream, 64);
     metadata->size_in_bytes = bitstream_read_window_bits(stream, 64);
     metadata->date = bitstream_read_window_bits(stream, 64);
     metadata->length_seconds = stream->read_integer("length_seconds", 32);
@@ -1408,7 +1408,7 @@ void saved_game_item_metadata_decode(s_saved_game_item_metadata_packed *metadata
 extern "C" bool ui_saved_game_item_metadata_get_metadata_text(const s_ui_saved_game_item_metadata *metadata, long string_id, c_static_wchar_string<1024> *string)
 {
     return get_saved_game_metadata_text(metadata->unique_id, metadata->display_name, metadata->description, metadata->author,
-        metadata->file_type, metadata->author_is_online, metadata->author_id, metadata->size_in_bytes,
+        metadata->file_type, metadata->author_is_xuid_online, metadata->author_xuid, metadata->size_in_bytes,
         metadata->date, metadata->length_seconds, metadata->campaign_id, metadata->map_id,
         metadata->game_engine_index, metadata->campaign_difficulty, metadata->hopper_id,
         metadata->game_id, string_id, string);
@@ -1547,7 +1547,7 @@ void saved_game_files_unregister_text_parsers(void)
     g_saved_game_files_globals.saved_game_file_text_parse_data.map_variant_name = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.game_variant_name = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_map_name = 0;
-    g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_difficulty = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.difficulty = 0;
 }
 // 0x1eaea0
 // @address 0x1fb368 saved_game_files_parse_map_variant_name
@@ -1594,7 +1594,7 @@ bool saved_game_files_parse_difficulty_string(void *context, wchar_t *output, lo
 {
     const s_saved_game_file_text_parser_input *files_context = static_cast<const s_saved_game_file_text_parser_input *>(context);
     long string_id;
-    switch (files_context->campaign_difficulty) {
+    switch (files_context->difficulty) {
     case 0:
         string_id = _string_id_easy;
         break;

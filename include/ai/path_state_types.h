@@ -30,7 +30,7 @@ struct path_node
     short pad42;
 };
 
-struct path_heap_element { short node_index; short cost_estimate; };
+struct path_heap_element { short node_index; short quantized_cost_estimate; };
 
 struct path_state
 {

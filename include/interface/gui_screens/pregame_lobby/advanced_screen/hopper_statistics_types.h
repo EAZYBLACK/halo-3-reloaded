@@ -4,7 +4,7 @@
 struct s_hopper_statistics
 {
     long total_online_population;
-    long population;
+    long current_hopper_population;
 };
 
 #endif // INTERFACE_GUI_SCREENS_PREGAME_LOBBY_ADVANCED_SCREEN_HOPPER_STATISTICS_TYPES_H

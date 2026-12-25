@@ -96,7 +96,7 @@
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 
 typedef char particle_system_player_zoom_offset[
-    (offsetof(s_player_control_state, action) + offsetof(control, zoom) == 0x2a) ? 1 : -1];
+    (offsetof(s_player_control_output_state, output) + offsetof(s_player_control_state, desired_zoom_level) == 0x2a) ? 1 : -1];
 typedef char particle_system_player_states_offset[
     (offsetof(s_player_control_globals, output_state) == 0x3c0) ? 1 : -1];
 
@@ -502,7 +502,7 @@ extern "C" long particle_system_compute_visibility(const c_particle_system *syst
     if (in_player_mask && visible) {
         short zoom_level = -1;
         if (player_index != -1)
-            zoom_level = player_control_globals->output_state[player_index].action.zoom;
+            zoom_level = player_control_globals->output_state[player_index].output.desired_zoom_level;
         if (zoom_level != -1)
             visible_final = definition->get_bit8() & 1;
     }

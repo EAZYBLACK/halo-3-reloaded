@@ -48,13 +48,13 @@ extern "C" bool player_marketplace_start_subscription_get_details(s_player_marke
     unsigned __int64 xuid = 0;
 
     user->pending = false;
-    url.lifetime_seconds = 600;
+    url.m_untracked_cache_lifetime_seconds = 600;
     user->state = 1;
     short user_index = controller->get_user_index();
     url.url_string[0] = 0;
-    url.service_type = 0;
+    url.m_service_type = 0;
     url.cachable_type = 0;
-    url.request_type = 0;
+    url.m_request_type = 0;
     if (user_index >= 0 && user_index < 4)
         xuid = g_network_session_interface_local_users[user_index].xuid;
 
@@ -63,8 +63,8 @@ extern "C" bool player_marketplace_start_subscription_get_details(s_player_marke
     ((c_static_string<256> *)url.url_string)->print("/gameapi/UserGetBnetSubscription.ashx?title=%s&userId=%016I64X&locale=%s",
         online_url_get_title_id(), xuid, get_language_suffix(language, false));
     url.cachable_type = 0;
-    url.request_type = 1;
-    url.service_type = 2;
+    url.m_request_type = 1;
+    url.m_service_type = 2;
     g_marketplace_http_downloader.reset();
     http_buffer_downloader_set_url(&g_marketplace_http_downloader, &url);
     return true;
@@ -86,15 +86,15 @@ extern "C" bool player_marketplace_start_asset_consume_pre_updating_website(s_pl
     s_network_http_buffer_url url;
     long asset_id = user->asset.asset_id;
     url.url_string[0] = 0;
-    url.service_type = 0;
+    url.m_service_type = 0;
     url.cachable_type = 0;
-    url.lifetime_seconds = 600;
-    url.request_type = 0;
+    url.m_untracked_cache_lifetime_seconds = 600;
+    url.m_request_type = 0;
     ((c_static_string<256> *)url.url_string)->print("/gameapi/UserBeginConsume.ashx?title=%s&userId=%016I64X&consumableId=%08X",
         online_url_get_title_id(), c_player_marketplace_xuid(controller), asset_id);
     url.cachable_type = 0;
-    url.service_type = 2;
-    url.request_type = 1;
+    url.m_service_type = 2;
+    url.m_request_type = 1;
     g_marketplace_http_downloader.reset();
     http_buffer_downloader_set_url(&g_marketplace_http_downloader, &url);
     return true;
@@ -106,15 +106,15 @@ extern "C" bool player_marketplace_start_asset_consume_post_updating_website(s_p
     s_network_http_buffer_url url;
     long asset_id = user->asset.asset_id;
     url.url_string[0] = 0;
-    url.service_type = 0;
+    url.m_service_type = 0;
     url.cachable_type = 0;
-    url.lifetime_seconds = 600;
-    url.request_type = 0;
+    url.m_untracked_cache_lifetime_seconds = 600;
+    url.m_request_type = 0;
     ((c_static_string<256> *)url.url_string)->print("/gameapi/UserCompleteConsume.ashx?title=%s&userId=%016I64X&consumableId=%08X",
         online_url_get_title_id(), c_player_marketplace_xuid(controller), asset_id);
     url.cachable_type = 0;
-    url.service_type = 2;
-    url.request_type = 1;
+    url.m_service_type = 2;
+    url.m_request_type = 1;
     g_marketplace_http_downloader.reset();
     http_buffer_downloader_set_url(&g_marketplace_http_downloader, &url);
     return true;

@@ -84,7 +84,10 @@ struct character_look_properties
     float pad1c;
     real_bounds noncombat_looking_delta_angles;
     real_bounds combat_looking_delta_angles;
-    float idle_time_range[4][2];
+    real_bounds noncombat_looking_times;
+    real_bounds noncombat_aiming_times;
+    real_bounds combat_looking_times;
+    real_bounds combat_aiming_times;
 };
 
 static __forceinline character_look_properties *character_definition_look_properties_get(long character_index)
@@ -386,24 +389,24 @@ long idle_time_get(long actor_index, bool scale_up, bool combat)
         {
             if (combat)
             {
-                minimum = look_properties->idle_time_range[3][0];
-                maximum = look_properties->idle_time_range[3][1];
+                minimum = look_properties->combat_aiming_times.lower;
+                maximum = look_properties->combat_aiming_times.upper;
             }
             else
             {
-                minimum = look_properties->idle_time_range[2][0];
-                maximum = look_properties->idle_time_range[2][1];
+                minimum = look_properties->combat_looking_times.lower;
+                maximum = look_properties->combat_looking_times.upper;
             }
         }
         else if (combat)
         {
-            minimum = look_properties->idle_time_range[1][0];
-            maximum = look_properties->idle_time_range[1][1];
+            minimum = look_properties->noncombat_aiming_times.lower;
+            maximum = look_properties->noncombat_aiming_times.upper;
         }
         else
         {
-            minimum = look_properties->idle_time_range[0][0];
-            maximum = look_properties->idle_time_range[0][1];
+            minimum = look_properties->noncombat_looking_times.lower;
+            maximum = look_properties->noncombat_looking_times.upper;
         }
         result = game_seconds_to_ticks_round(
             _real_random_range(tls_random_seed(), minimum, maximum));

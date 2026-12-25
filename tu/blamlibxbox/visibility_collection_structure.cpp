@@ -221,7 +221,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                     &bsp->clusters, cluster->cluster_index, sizeof(structure_cluster));
                 const s_render_geometry *geometry = visibility_collection_structure_region_geometry_get(bsp_index);
                 if (bsp_cluster->mesh_index >= 0 && bsp_cluster->mesh_index < geometry->meshes.count) {
-                    m_input->visible_cluster_bits[bsp_index][cluster->cluster_index >> 5] |= 1 << (cluster->cluster_index & 31);
+                    m_input->visible_cluster_bitvector[bsp_index][cluster->cluster_index >> 5] |= 1 << (cluster->cluster_index & 31);
                     m_input->cluster_to_visibility_cluster_lookup[cluster->bsp_index][cluster->cluster_index] = (unsigned char)region_index;
                     long cluster_entry_index = items.clusters.add();
                     if (cluster_entry_index != -1) {

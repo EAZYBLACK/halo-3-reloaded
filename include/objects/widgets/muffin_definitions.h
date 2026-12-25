@@ -20,10 +20,10 @@ struct s_muffin_type
 {
     short permutation_index;
     unsigned short flags;
-    float minimum_delay;
-    float maximum_delay;
-    float minimum_scale;
-    float maximum_scale;
+    float delay_min;
+    float delay_max;
+    float scale_min;
+    float scale_max;
     c_function_definition growth_function;
     float growth_time;
     c_function_definition scale_noise_function;
@@ -32,8 +32,8 @@ struct s_muffin_type
     float jiggle_spring_strength;
     float jiggle_velocity_damp;
     float jiggle_max_velocity;
-    float minimum_lifetime;
-    float maximum_lifetime;
+    float lifetime_min;
+    float lifetime_max;
     float immortal_percentage;
     s_tag_reference death_effect;
 };

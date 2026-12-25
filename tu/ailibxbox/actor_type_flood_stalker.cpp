@@ -136,7 +136,7 @@ static __forceinline void actor_type_flood_stalker_path_result_reset(long actor_
     actor_datum *actor = stalker_actor_get(actor_index);
     actor->path.valid = false;
     actor->path.ignorable_object_index = -1;
-    actor->path.ignorable_object_flags_value = 0;
+    actor->path.ignorable_object_flags.clear();
     if (reset_time)
     {
         actor->path_error_stage = 0;
@@ -154,7 +154,7 @@ static __forceinline void actor_type_flood_stalker_actor_path_clear(actor_datum 
 {
     actor->path.valid = false;
     actor->path.ignorable_object_index = NONE;
-    actor->path.ignorable_object_flags_value = 0;
+    actor->path.ignorable_object_flags.clear();
     actor->path_error_stage = 0;
     actor->path_error_num_thresholds = 0;
     actor->path_status = 0;
@@ -242,7 +242,7 @@ bool pathfind_to_tank(long index, bool * finished)
         if (target != -1)
         {
             c_destination_orders orders;
-            memset(&orders.action.alignment, 0, sizeof(orders.action.alignment));
+            memset(&orders.action.m_alignment, 0, sizeof(orders.action.m_alignment));
             memset(&orders.action, 0, sizeof(orders.action));
             memset(&orders, 0, sizeof(orders));
             orders.to_prop(target);
@@ -261,9 +261,9 @@ bool pathfind_to_tank(long index, bool * finished)
             short count = p->step_count;
             for (short i = 0; i < count; i++)
             {
-                if (p->steps[i].sector.valid())
+                if (p->steps[i].sector_ref.valid())
                 {
-                    pathfinding_sector *sector_data = pathfinding_sector_get(p->steps[i].sector);
+                    pathfinding_sector *sector_data = pathfinding_sector_get(p->steps[i].sector_ref);
                     all &= sector_data && (sector_data->flags & 16);
                     if (!all)
                         break;
@@ -547,7 +547,7 @@ short behavior_stealth_stalk_group_decide(long actor_index, short state_index, c
                 actor_datum *path_actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
                 path_actor->path.valid = 0;
                 path_actor->path.ignorable_object_index = -1;
-                path_actor->path.ignorable_object_flags_value = 0;
+                path_actor->path.ignorable_object_flags.clear();
                 path_actor->path_error_stage = 0;
                 path_actor->path_error_num_thresholds = 0;
                 path_actor->path_status = 0;
@@ -577,7 +577,7 @@ bool behavior_charge_recover_activate(long actor_index, c_behavior_state *state)
     actor_datum *actor = stalker_actor_get(actor_index);
     actor->path.valid = false;
     actor->path.ignorable_object_index = -1;
-    actor->path.ignorable_object_flags_value = 0;
+    actor->path.ignorable_object_flags.clear();
     actor->path_error_stage = 0;
     actor->path_error_num_thresholds = 0;
     actor->path_status = 0;

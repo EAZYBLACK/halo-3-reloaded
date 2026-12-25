@@ -616,7 +616,7 @@ bool equipment_update(long equipment_index)
                                     NULL, NULL, NULL);
                                 float i_squared = velocity.i * velocity.i;
                                 float speed_squared = (i_squared + velocity.j * velocity.j) + velocity.k * velocity.k;
-                                if (speed_squared >= mine->trigger_velocity * mine->trigger_velocity)
+                                if (speed_squared >= mine->minimum_velocity_to_trigger * mine->minimum_velocity_to_trigger)
                                 {
                                     triggered = true;
                                     break;
@@ -665,7 +665,7 @@ bool equipment_update(long equipment_index)
                 const s_equipment_type_motion_tracker_noise *orbit = equipment_get_orbit_definition(equipment->item.object.definition_index);
                 real_point3d center;
                 object_get_center_of_mass(equipment_index, &center);
-                c_chud_manager::x_persistent_global_data->m_equipment_effect_manager.add_noisemaker_zone(equipment_index, &center, orbit->radius,
+                c_chud_manager::x_persistent_global_data->m_equipment_effect_manager.add_noisemaker_zone(equipment_index, &center, orbit->noise_radius,
                     orbit->flash_radius, orbit->noise_count);
                 ai_handle_noisemaker(equipment_index);
                 break;

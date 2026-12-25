@@ -411,14 +411,14 @@ extern "C" long scenario_zone_set_get_data(void)
 // @address 0x1a9860 scenario_attach_game_to_new_non_bsp_zones
 extern "C" bool scenario_attach_game_to_new_non_bsp_zones(s_scenario_zone_change *state)
 {
-    bool changed = state->previous[1] != state->current[1] || state->previous[0] != state->current[0];
+    bool changed = state->original_cinematic_zone_mask != state->new_cinematic_zone_mask || state->original_designer_zone_mask != state->new_designer_zone_mask;
     if (changed)
     {
         long lock_token = ::tag_resources_lock_game();
         s_game_non_bsp_zone_set delta;
-        delta.designer_zone_mask = state->current[0] & ~state->previous[0];
+        delta.designer_zone_mask = state->new_designer_zone_mask & ~state->original_designer_zone_mask;
         game_globals_storage *globals = game_globals;
-        delta.cinematic_zone_mask = state->current[1] & ~state->previous[1];
+        delta.cinematic_zone_mask = state->new_cinematic_zone_mask & ~state->original_cinematic_zone_mask;
         globals->active_designer_zone_mask = g_active_designer_zone_mask;
         globals->active_cinematic_zone_mask = g_active_cinematic_zone_mask;
         for (unsigned int system_index = 0; system_index < 92; ++system_index)
@@ -515,7 +515,7 @@ extern "C" bool scenario_load_resources_blocking(int reserved)
 // @address 0x1a96a0 scenario_detach_game_from_old_non_bsp_zones
 extern "C" void scenario_detach_game_from_old_non_bsp_zones(s_scenario_zone_change *state, bool force)
 {
-    bool changed = state->previous[1] != state->current[1] || state->previous[0] != state->current[0];
+    bool changed = state->original_cinematic_zone_mask != state->new_cinematic_zone_mask || state->original_designer_zone_mask != state->new_designer_zone_mask;
     if (changed || force)
     {
         long lock_token = ::tag_resources_lock_game();
@@ -524,23 +524,23 @@ extern "C" void scenario_detach_game_from_old_non_bsp_zones(s_scenario_zone_chan
         s_game_non_bsp_zone_set current;
         c_scenario_resource_registry pending_zone_registry;
         cache_file_tag_resource_compute_scenario_flags(g_geometry_globals.storage,
-            g_active_structure_bsp_mask, g_touched_structure_bsp_mask, state->current[0] & state->previous[0],
-            state->previous[1] & state->current[1], &pending_zone_registry);
-        previous.designer_zone_mask = state->previous[0];
-        previous.cinematic_zone_mask = state->previous[1];
-        current.designer_zone_mask = state->current[0];
-        current.cinematic_zone_mask = state->current[1];
+            g_active_structure_bsp_mask, g_touched_structure_bsp_mask, state->new_designer_zone_mask & state->original_designer_zone_mask,
+            state->original_cinematic_zone_mask & state->new_cinematic_zone_mask, &pending_zone_registry);
+        previous.designer_zone_mask = state->original_designer_zone_mask;
+        previous.cinematic_zone_mask = state->original_cinematic_zone_mask;
+        current.designer_zone_mask = state->new_designer_zone_mask;
+        current.cinematic_zone_mask = state->new_cinematic_zone_mask;
         for (unsigned int system_index = 0; system_index < 92; ++system_index)
         {
             if (g_game_systems[system_index].prepare_for_non_bsp_zone_set_switch_proc)
                 g_game_systems[system_index].prepare_for_non_bsp_zone_set_switch_proc(&previous, &current, &pending_zone_registry);
         }
         ::objects_purge_deleted_objects();
-        bool cleared = state->previous[1] != state->current[1] || state->previous[0] != state->current[0];
+        bool cleared = state->original_cinematic_zone_mask != state->new_cinematic_zone_mask || state->original_designer_zone_mask != state->new_designer_zone_mask;
         if (cleared)
         {
-            delta.cinematic_zone_mask = state->previous[1] & ~state->current[1];
-            delta.designer_zone_mask = state->previous[0] & ~state->current[0];
+            delta.cinematic_zone_mask = state->original_cinematic_zone_mask & ~state->new_cinematic_zone_mask;
+            delta.designer_zone_mask = state->original_designer_zone_mask & ~state->new_designer_zone_mask;
             (&g_havok_monitor_globals)->can_modify_state++;
             for (long system_index = NUMBEROF(g_game_systems) - 1; system_index >= 0; system_index--)
             {
@@ -567,20 +567,20 @@ extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *__restrict out)
     unsigned long c = g_active_cinematic_zone_mask;
     long index = global_zone_set_index;
     out->using_designer_zones = true;
-    out->touched_structure_bsp_mask = a;
+    out->touched_bsp_mask = a;
     out->active_designer_zone_mask = b;
     out->active_cinematic_zone_mask = c;
     if (index != NONE)
     {
         s_scenario_zone_set *entry = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[index];
-        out->active_structure_bsp_mask = g_active_structure_bsp_mask;
+        out->active_bsp_mask = g_active_structure_bsp_mask;
         out->pending_designer_zone_mask = entry->designer_zone_required_mask | out->active_designer_zone_mask;
         out->pending_cinematic_zone_mask = entry->cinematic_zones & ~g_touched_cinematic_zone_mask;
         out->pending_bsp_zone_mask = entry->bsp_zone_flags;
     }
     else
     {
-        out->active_structure_bsp_mask = 0;
+        out->active_bsp_mask = 0;
         out->pending_designer_zone_mask = 0;
         out->pending_cinematic_zone_mask = 0;
         out->pending_bsp_zone_mask = 0;
@@ -694,9 +694,9 @@ extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, un
         cache_file_tag_resource_reset_active_state();
         global_zone_set_index = zone_set_index;
         result = true;
-        g_active_designer_zone_mask = state->current[0];
+        g_active_designer_zone_mask = state->new_designer_zone_mask;
         g_active_structure_bsp_mask = new_structure_bsp_mask;
-        g_active_cinematic_zone_mask = state->current[1];
+        g_active_cinematic_zone_mask = state->new_cinematic_zone_mask;
         g_touched_structure_bsp_mask = touched_structure_bsp_mask;
         g_touched_cinematic_zone_mask = touched_cinematic_zone_mask;
         scenario_bsp_state_out out_state;
@@ -755,15 +755,15 @@ extern "C" void scenario_modify_active_zones(const s_scenario_zone_activation *c
     unsigned long structure_bsp_mask = game_globals->active_structure_bsp_mask;
     unsigned long designer_zone_mask = g_active_designer_zone_mask;
     unsigned long cinematic_zone_mask = g_active_cinematic_zone_mask;
-    unsigned long new_designer_zone_mask = (designer_zone_mask & ~changes[0].clear_mask) | changes[0].set_mask;
-    unsigned long new_cinematic_zone_mask = (cinematic_zone_mask & ~changes[1].clear_mask) | changes[1].set_mask;
+    unsigned long new_designer_zone_mask = (designer_zone_mask & ~changes->deactivating_designer_zone_mask) | changes->activating_designer_zone_mask;
+    unsigned long new_cinematic_zone_mask = (cinematic_zone_mask & ~changes->deactivating_cinematic_zone_mask) | changes->activating_cinematic_zone_mask;
     unsigned long touched_structure_bsp_mask = g_touched_structure_bsp_mask | structure_bsp_mask;
     unsigned long touched_cinematic_zone_mask = g_touched_cinematic_zone_mask | new_cinematic_zone_mask;
     s_scenario_zone_change state;
-    state.previous[0] = designer_zone_mask;
-    state.previous[1] = cinematic_zone_mask;
-    state.current[0] = new_designer_zone_mask;
-    state.current[1] = new_cinematic_zone_mask;
+    state.original_designer_zone_mask = designer_zone_mask;
+    state.original_cinematic_zone_mask = cinematic_zone_mask;
+    state.new_designer_zone_mask = new_designer_zone_mask;
+    state.new_cinematic_zone_mask = new_cinematic_zone_mask;
     scenario_modify_zone_activation_internal(
         zone_set_index, structure_bsp_mask, structure_bsp_mask, touched_structure_bsp_mask, &state, touched_cinematic_zone_mask, false);
 }
@@ -779,10 +779,10 @@ extern "C" bool scenario_switch_zone_set_internal(long zone_set_index, bool unkn
     unsigned long new_designer_zone_mask = (scenario_zone_set_designer_zone_required_mask_get(zone_set_index) | active_designer_zone_mask) &
         ~scenario_zone_set_designer_zone_forbidden_mask_get(zone_set_index);
     s_scenario_zone_change state;
-    state.previous[0] = active_designer_zone_mask;
-    state.previous[1] = globals->active_cinematic_zone_mask;
-    state.current[0] = new_designer_zone_mask;
-    state.current[1] = globals->active_cinematic_zone_mask;
+    state.original_designer_zone_mask = active_designer_zone_mask;
+    state.original_cinematic_zone_mask = globals->active_cinematic_zone_mask;
+    state.new_designer_zone_mask = new_designer_zone_mask;
+    state.new_cinematic_zone_mask = globals->active_cinematic_zone_mask;
     return scenario_modify_zone_activation_internal(zone_set_index, old_structure_bsp_mask, new_structure_bsp_mask, touched_structure_bsp_mask,
         &state, g_touched_structure_bsp_mask, true);
 }
@@ -808,10 +808,10 @@ extern "C" bool scenario_prepare_for_game_state_revert(const s_scenario_game_sta
         game_globals_storage *globals = game_globals;
         const unsigned long *zone_masks = &globals->active_designer_zone_mask;
         s_scenario_zone_change state;
-        state.current[0] = p0->active_designer_zone_mask;
-        state.current[1] = p0->active_cinematic_zone_mask;
-        state.previous[0] = zone_masks[0];
-        state.previous[1] = zone_masks[1];
+        state.new_designer_zone_mask = p0->active_designer_zone_mask;
+        state.new_cinematic_zone_mask = p0->active_cinematic_zone_mask;
+        state.original_designer_zone_mask = zone_masks[0];
+        state.original_cinematic_zone_mask = zone_masks[1];
         if (scenario_modify_zone_activation_internal(p0->zone_set_index, globals->active_structure_bsp_mask,
                 scenario_game_state_structure_bsp_mask_get(p0), p0->touched_structure_bsp_mask, &state,
                     p0->touched_cinematic_zone_mask, false))
@@ -834,10 +834,10 @@ extern "C" unsigned char scenario_activate_initial_zone_set(long zone_set_index)
         unsigned long new_designer_zone_mask = active_designer_zone_mask &
             ~scenario_zone_set_designer_zone_forbidden_mask_get(zone_set_index);
         s_scenario_zone_change state;
-        state.previous[0] = active_designer_zone_mask;
-        state.previous[1] = globals->active_cinematic_zone_mask;
-        state.current[0] = new_designer_zone_mask;
-        state.current[1] = globals->active_cinematic_zone_mask;
+        state.original_designer_zone_mask = active_designer_zone_mask;
+        state.original_cinematic_zone_mask = globals->active_cinematic_zone_mask;
+        state.new_designer_zone_mask = new_designer_zone_mask;
+        state.new_cinematic_zone_mask = globals->active_cinematic_zone_mask;
         result = scenario_modify_zone_activation_internal(zone_set_index, old_structure_bsp_mask, new_structure_bsp_mask, touched_structure_bsp_mask,
             &state, g_touched_structure_bsp_mask, true);
     } else {

@@ -232,8 +232,8 @@ struct s_transparent_sort_workspace {
     unsigned short after_back[c_transparency_renderer::k_maximum_transparent_count];
     unsigned short after_front_count, after_back_count;
 };
-typedef char render_view_zoom_offset[(offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_state, action) + offsetof(control,
-    zoom) == 0x3ea) ? 1 : -1];
+typedef char render_view_zoom_offset[(offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_output_state, output) + offsetof(s_player_control_state,
+    desired_zoom_level) == 0x3ea) ? 1 : -1];
 
 // @address 0x162680 particle_system_begin_view
 extern "C" void particle_system_begin_view(int particle_user)
@@ -1925,7 +1925,7 @@ void c_player_view::render_first_person()
 {
     short zoom = -1;
     if (view_index != -1)
-        zoom = player_control_globals->output_state[view_index].action.zoom;
+        zoom = player_control_globals->output_state[view_index].output.desired_zoom_level;
     if (zoom == -1)
     {
         g_render_first_person_active = true;
@@ -2502,7 +2502,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
 {
     short zoom = -1;
     if (view->view_index != -1)
-        zoom = player_control_globals->output_state[view->view_index].action.zoom;
+        zoom = player_control_globals->output_state[view->view_index].output.desired_zoom_level;
     if (zoom != -1)
         return;
 

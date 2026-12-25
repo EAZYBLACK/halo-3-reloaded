@@ -651,7 +651,7 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
                     life_cycle_handler_pre_game_get_category_from_index(category_index);
                 if (category == NULL)
                     break;
-                category_entry->identifier = category->identifier;
+                category_entry->category_identifier = category->category_identifier;
                 memcpy(category_entry->name, category->name,
                     life_cycle_handler_pre_game_min<unsigned int>(sizeof(category_entry->name), strlen(category->name) + 1));
                 category_entry->category_image_index = category->category_image_index;
@@ -665,18 +665,18 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
                     break;
                 const c_hopper_configuration *hopper_configuration = multiplayer_game_hoppers_get_hopper_configuration(hopper_identifier);
                 long hopper_category = hopper_configuration->get_hopper_category();
-                hopper_entry->identifier = hopper_identifier;
+                hopper_entry->hopper_identifier = hopper_identifier;
                 hopper_entry->category_identifier = (short)hopper_category;
                 hopper_entry->presence_hopper_identifier = hopper_configuration->get_rich_presence_context_id();
-                hopper_entry->image_index = hopper_configuration->get_image_index();
-                hopper_entry->is_visible = multiplayer_game_hopper_is_hopper_visible(hopper_identifier, session_membership);
-                hopper_entry->is_playable = multiplayer_game_is_playable(hopper_identifier, true, true, session_membership, NULL) ==
+                hopper_entry->hopper_image_index = hopper_configuration->get_image_index();
+                hopper_entry->is_hopper_visible = multiplayer_game_hopper_is_hopper_visible(hopper_identifier, session_membership);
+                hopper_entry->is_hopper_playable = multiplayer_game_is_playable(hopper_identifier, true, true, session_membership, NULL) ==
                     _session_game_start_error_none;
-                hopper_entry->is_ranked = hopper_configuration->is_ranked();
+                hopper_entry->is_hopper_ranked = hopper_configuration->is_ranked();
                 hopper_entry->has_xp_penalty = hopper_configuration->get_experience_penalty_per_drop() > 0;
                 memcpy(hopper_entry->name, hopper_configuration->get_name(),
                     ((strlen(hopper_configuration->get_name()) + 1) > 32) ? 32 : (strlen(hopper_configuration->get_name()) + 1));
-                if (hopper_entry->is_visible)
+                if (hopper_entry->is_hopper_visible)
                     hopper_list.visible_category_mask |= FLAG(hopper_category);
                 hopper_entry++;
                 hopper_list.hopper_count++;

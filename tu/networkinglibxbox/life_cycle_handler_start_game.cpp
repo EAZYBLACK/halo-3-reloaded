@@ -102,7 +102,7 @@ bool c_life_cycle_state_handler_start_game::check_host(
     if ((session)->is_host())
     {
         bool can_delegate = allow_delegation;
-        if (!network_bandwidth_globals.online_network_environment)
+        if (!network_bandwidth_globals.online_environment)
             can_delegate = false;
 
         if (!can_delegate)

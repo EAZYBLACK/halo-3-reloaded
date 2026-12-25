@@ -153,7 +153,7 @@ long actor_ground_path_step_movement(long actor_index, const real_vector3d *dire
                                 float length = normalize3d(&test_vector);
                                 if (!(length <= zero)) {
                                     bool blocked = pathfinding_test_pill2d(false, 0, -1, 2, true, &start, actor->pathfinding_sector_ref,
-                                        target->sector, &test_vector, prop_value, length, false, true, false, 0, &test_result);
+                                        target->sector_ref, &test_vector, prop_value, length, false, true, false, 0, &test_result);
                                     if (!blocked) {
                                         result = true;
                                     }
@@ -680,7 +680,7 @@ e_movement_result actor_move_calculate_ground_movement(
     }
 
     if (actor_path_executing(actor_index) && !motor_animation_busy(actor->unit_index) && current_step->type != -1) {
-        c_hint_ref *hint_ref = &current_step->hint;
+        c_hint_ref *hint_ref = &current_step->hint_ref;
         pathfinding_hint *hint_data = 0;
         if (hint_ref->valid()) {
             hint_data = &((pathfinding_hint *)pathfinding_data_get(hint_ref->structure_bsp_index)->hints.address)[hint_ref->hint_index];
@@ -695,7 +695,7 @@ e_movement_result actor_move_calculate_ground_movement(
             *out_throttle = *global_zero_vector3d;
             actor->flags |= (1 << 10);
             actor->flags &= ~(1 << 9);
-            if (actor->pathfinding_sector_ref == current_step->sector) {
+            if (actor->pathfinding_sector_ref == current_step->sector_ref) {
                 result = _movement_complete;
             } else {
                 bool can_jump = false;
@@ -714,7 +714,7 @@ e_movement_result actor_move_calculate_ground_movement(
                 if (can_jump) {
                     bool parabolic = (hint_data != 0 && !TEST_BIT(hint_data->raw_data[2], 2) && hint_data->jump_geometry_end != hint_data->jump_geometry_start);
                     char force_velocity = hint_data != 0 ? hint_data->jump_height : 0;
-                    if (actor_moving_jump(actor_index, hint_ref, hint_data != 0, force_velocity, &current_step->point, current_step->sector, !parabolic)) {
+                    if (actor_moving_jump(actor_index, hint_ref, hint_data != 0, force_velocity, &current_step->point, current_step->sector_ref, !parabolic)) {
                         *out_throttle = *global_forward3d;
                     } else if (parabolic) {
                         *out_throttle = *global_zero_vector3d;
@@ -841,7 +841,7 @@ e_movement_result actor_move_calculate_ground_movement(
             game_time_get() - actor->last_hop_time > actor_ground_game_seconds_integer_to_ticks(3)) {
             real_point3d jump_point;
             if (TEST_BIT(movement_props->flags, 4) && actor->allow_path_jump) {
-                ai_point_get_position(&actor->path.destination_point, &jump_point);
+                ai_point_get_position(&actor->path.endpoint, &jump_point);
                 if (distance_squared3d(&jump_point, &actor->position.body) > 16.0f &&
                     actor_moving_jump(actor_index, &jump_point, false)) {
                     actor->last_hop_time = game_time_get();

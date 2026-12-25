@@ -1573,7 +1573,7 @@ bool c_network_observer::stream_check_stream_channel_connections(bool *all_strea
         bool group_session = false;
         for (long owner_index = 0; owner_index <= 2; owner_index++)
         {
-            long session_index = m_owners[owner_index].session_index;
+            long session_index = m_owners[owner_index].managed_session_index;
             if (session_index != -1 && network_observer_session_class_is_squad_established(session_index) && !network_observer_session_is_squad(session_index))
             {
                 group_session = true;
@@ -1716,7 +1716,7 @@ bool c_network_observer::initialize_observer(c_network_observer *observer, c_net
     for (unsigned long owner_index = 0; owner_index < 4; owner_index++)
     {
         observer->m_owners[owner_index].owner = 0;
-        observer->m_owners[owner_index].session_index = -1;
+        observer->m_owners[owner_index].managed_session_index = -1;
     }
     observer->m_bandwidth_statistics.initialize(observer->m_configuration->bandwidth_interval);
     observer->m_stream_period_restart_flag = true;
@@ -2639,8 +2639,8 @@ void c_network_observer::update_observer_qos(long observer_index)
             for (long owner_index = 0; owner_index < k_network_observer_owner_count; owner_index++)
             {
                 s_transport_session_description description;
-                if (TEST_BIT(observer->owner_flags, owner_index) && m_owners[owner_index].session_index != -1 &&
-                    ::managed_session_get_security_information(m_owners[owner_index].session_index, false, &description, 0))
+                if (TEST_BIT(observer->owner_flags, owner_index) && m_owners[owner_index].managed_session_index != -1 &&
+                    ::managed_session_get_security_information(m_owners[owner_index].managed_session_index, false, &description, 0))
                 {
                     target.session_id = description.secure_identifier;
                     memcpy(&target.key, &description.secure_key, sizeof(target.key));
@@ -2781,7 +2781,7 @@ bool c_network_observer::build_secure_connection(e_network_observer_owner owner,
     const s_transport_secure_address *secure_address, transport_address *address) const
 {
     bool result = false;
-    long session_index = m_owners[owner].session_index;
+    long session_index = m_owners[owner].managed_session_index;
     s_transport_session_description description;
     transport_address remote_address;
     if (session_index != -1 &&
@@ -2897,7 +2897,7 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                         observer->secure_connection_owner = -1;
                         for (long owner_index = 0; owner_index < k_network_observer_owner_count; owner_index++)
                         {
-                            if (m_owners[owner_index].session_index == session_index)
+                            if (m_owners[owner_index].managed_session_index == session_index)
                             {
                                 observer->secure_connection_owner = owner_index;
                                 break;
@@ -3082,7 +3082,7 @@ long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *ob
     if (network_session_interface_get_live_connection_info(&quality, &latency, &loss, &flags))
     {
         long scaled_upstream_bps = network_observer_clamp_bps_64(
-            (int64)quality.upstream_bandwidth * (int64)observer->m_configuration->bandwidth_estimate_multiplier_qos / 100);
+            (int64)quality.bandwidth_upstream_bps * (int64)observer->m_configuration->bandwidth_estimate_multiplier_qos / 100);
         bandwidth_cap = bandwidth_cap > scaled_upstream_bps ? scaled_upstream_bps : bandwidth_cap;
     }
     if (observer->m_bandwidth_congestion_bps != -1)

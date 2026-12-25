@@ -11,11 +11,11 @@ struct s_dialogue_definition
     s_tag_reference global_dialogue_reference;
     unsigned long flags;
     s_tag_block vocalizations;
-    long mission_dialogue_designator;
+    long designator;
 };
 
 typedef char dialogue_definition_flags_offset[(offsetof(s_dialogue_definition, flags) == 0x10) ? 1 : -1];
 typedef char dialogue_definition_vocalizations_offset[(offsetof(s_dialogue_definition, vocalizations) == 0x14) ? 1 : -1];
-typedef char dialogue_definition_designator_offset[(offsetof(s_dialogue_definition, mission_dialogue_designator) == 0x20) ? 1 : -1];
+typedef char dialogue_definition_designator_offset[(offsetof(s_dialogue_definition, designator) == 0x20) ? 1 : -1];
 
 #endif // UNITS_DIALOGUE_DEFINITIONS_H

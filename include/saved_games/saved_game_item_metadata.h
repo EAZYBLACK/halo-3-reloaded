@@ -22,7 +22,7 @@ typedef s_saved_game_item_metadata s_saved_game_item_metadata_record;
 
 typedef char saved_game_metadata_size[(sizeof(s_saved_game_item_metadata) == 0xf8) ? 1 : -1];
 typedef char saved_game_metadata_description_offset[(offsetof(s_saved_game_item_metadata, description) == 0x28) ? 1 : -1];
-typedef char saved_game_metadata_author_offset[(offsetof(s_saved_game_item_metadata, author_id) == 0xc0) ? 1 : -1];
+typedef char saved_game_metadata_author_offset[(offsetof(s_saved_game_item_metadata, author_xuid) == 0xc0) ? 1 : -1];
 typedef char saved_game_metadata_game_id_offset[(offsetof(s_saved_game_item_metadata, game_id) == 0xf0) ? 1 : -1];
 
 #endif // SAVED_GAMES_SAVED_GAME_ITEM_METADATA_H

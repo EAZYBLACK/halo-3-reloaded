@@ -60,16 +60,16 @@ bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_re
         structure_cluster *cluster = (structure_cluster *)cubemap_sample_block_get(
             &bsp->clusters, cluster_reference.cluster_index, sizeof(structure_cluster));
         s_structure_cluster_cubemap_info *previous_point = 0;
-        if (cluster_reference_valid(&m_current.cluster_reference) && m_current.cubemap_index != -1)
+        if (cluster_reference_valid(&m_current.m_cluster_reference) && m_current.m_cluster_cubemap_index != -1)
         {
-            structure_bsp *previous_bsp = cubemap_sample_bsp_try_get(m_current.cluster_reference.bsp_index);
-            if (previous_bsp && m_current.cluster_reference.cluster_index < previous_bsp->clusters.count)
+            structure_bsp *previous_bsp = cubemap_sample_bsp_try_get(m_current.m_cluster_reference.bsp_index);
+            if (previous_bsp && m_current.m_cluster_reference.cluster_index < previous_bsp->clusters.count)
             {
                 structure_cluster *previous_cluster = (structure_cluster *)cubemap_sample_block_get(
-                    &previous_bsp->clusters, m_current.cluster_reference.cluster_index, sizeof(structure_cluster));
-                if (m_current.cubemap_index < previous_cluster->cluster_cubemaps.count)
+                    &previous_bsp->clusters, m_current.m_cluster_reference.cluster_index, sizeof(structure_cluster));
+                if (m_current.m_cluster_cubemap_index < previous_cluster->cluster_cubemaps.count)
                     previous_point = (s_structure_cluster_cubemap_info *)cubemap_sample_block_get(
-                        &previous_cluster->cluster_cubemaps, m_current.cubemap_index, sizeof(s_structure_cluster_cubemap_info));
+                        &previous_cluster->cluster_cubemaps, m_current.m_cluster_cubemap_index, sizeof(s_structure_cluster_cubemap_info));
             }
         }
 
@@ -94,8 +94,8 @@ bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_re
         {
             replace = false;
         }
-        else if (previous_point && m_current.cluster_reference.bsp_index == cluster_reference.bsp_index &&
-            m_current.cluster_reference.cluster_index == cluster_reference.cluster_index)
+        else if (previous_point && m_current.m_cluster_reference.bsp_index == cluster_reference.bsp_index &&
+            m_current.m_cluster_reference.cluster_index == cluster_reference.cluster_index)
         {
             float previous_distance_squared = distance_squared3d(&previous_point->position, point);
             // the only caller (0x15c608) passes a tolerance of 0.1f
@@ -110,10 +110,10 @@ bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_re
         {
             m_last = m_current;
             m_blend_factor = 0.0f;
-            m_current.cluster_reference = cluster_reference;
-            m_current.cubemap_index = best_index;
-            m_current.bitmap_index = best_point->cubemap_bitmap_index;
-            if ((unsigned long)m_last.cubemap_index == 0xffff || !previous_point)
+            m_current.m_cluster_reference = cluster_reference;
+            m_current.m_cluster_cubemap_index = best_index;
+            m_current.m_bitmap_index = best_point->cubemap_bitmap_index;
+            if ((unsigned long)m_last.m_cluster_cubemap_index == 0xffff || !previous_point)
             {
                 m_last = m_current;
                 m_blend_factor = 1.0f;

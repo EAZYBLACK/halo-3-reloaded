@@ -180,9 +180,9 @@ public:
     long m_current_async_task_id;
     c_synchronized_long m_current_async_task_signal;
     struct s_sync_word {
-        volatile long value;
-        __forceinline s_sync_word() : value(0) {}
-        __forceinline long *operator&() { return (long *)&value; }
+        volatile long m_value;
+        __forceinline s_sync_word() : m_value(0) {}
+        __forceinline long *operator&() { return (long *)&m_value; }
     };
     s_sync_word m_current_async_task_success;
     s_sync_word m_current_async_task_cancelled;

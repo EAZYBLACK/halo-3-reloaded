@@ -6,10 +6,10 @@
 
 struct s_network_banhammer_remote_cheater_data {
     bool valid;
-    unsigned __int64 xuid, identifier;
+    unsigned __int64 xuid, machine_id;
     wchar_t name[16];
-    unsigned __int64 machine;
-    unsigned long cheats;
+    unsigned __int64 game_instance;
+    unsigned long cheat_flags;
     unsigned char reported;
 };
 

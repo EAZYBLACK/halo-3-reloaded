@@ -308,7 +308,7 @@ extern "C" void player_effect_start_response(long unit_index, long user_index, l
                     player_effect_update_screen_flash(user_index, effect, &r->screen_flash, magnitude);
                     player_effect_start_chud_directional_damage(
                         user_index, direction, r->directional_flash.duration, r->directional_flash.fade_function,
-                            r->directional_flash.size, r->directional_flash.inner_scale, r->directional_flash.outer_scale, &r->directional_flash.color);
+                            r->directional_flash.size, r->directional_flash.inner_scale, r->directional_flash.outer_scale, &r->directional_flash.flash_color);
                 }
                 player_effect_update_screen_tint(user_index, effect, &r->motion_blur, scale);
                 rumble_player_impulse(user_index, response_index, i, scale);
@@ -683,11 +683,11 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
     unsigned long scripted_flags = globals->global_flags;
     if (scripted_flags & 1) {
         g_damage_camera_interpolation[user_index].valid = false;
-        float intensity = script->intensity;
+        float intensity = script->max_intensity;
         effect = k_real_math_identity_matrix_storage;
         if (script->timer > 0) {
             const float ticks = player_effect_camera_ticks(script->timer, leftover);
-            intensity *= (scripted_flags & 2) ? ticks / script->total_ticks : 1.0f - ticks / script->total_ticks;
+            intensity *= (scripted_flags & 2) ? ticks / script->total_time : 1.0f - ticks / script->total_time;
         }
         intensity = PIN(intensity, 0.0f, 1.0f);
         ((s_rumble_globals *)g_rumble_globals)->scripted_scale = intensity;
@@ -737,11 +737,11 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
     real_matrix4x3 effect;
     unsigned long scripted_flags = globals->global_flags;
     if (scripted_flags & 1) {
-        float intensity = script->intensity;
+        float intensity = script->max_intensity;
         effect = k_real_math_identity_matrix_storage;
         if (script->timer > 0)
-            intensity *= (scripted_flags & 2) ? (float)script->timer / script->total_ticks
-                                              : 1.0f - (float)script->timer / script->total_ticks;
+            intensity *= (scripted_flags & 2) ? (float)script->timer / script->total_time
+                                              : 1.0f - (float)script->timer / script->total_time;
         intensity = PIN(intensity, 0.0f, 1.0f);
         ((s_rumble_globals *)g_rumble_globals)->scripted_scale = intensity;
         matrix4x3_rotation_from_angles(&effect, player_effect_camera_random() * script->max_rotation[0] * intensity,
@@ -899,15 +899,15 @@ void player_effect_render(long user_index)
 
 
 
-static __forceinline s_player_control_state *player_effects_control_get_state(long user_index)
+static __forceinline s_player_control_output_state *player_effects_control_get_state(long user_index)
 {
     return &player_control_globals->output_state[user_index];
 }
 
 static __forceinline const real_euler_angles2d *player_effects_control_get_facing_angles(long user_index)
 {
-    s_player_control_state *player_control = player_effects_control_get_state(user_index);
-    return &player_control->action.look;
+    s_player_control_output_state *player_control = player_effects_control_get_state(user_index);
+    return &player_control->output.desired_angles;
 }
 
 

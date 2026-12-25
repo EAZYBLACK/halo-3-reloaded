@@ -62,10 +62,10 @@ static inline unsigned __int64 bitstream_shift_right(unsigned __int64 value, uns
 
 struct s_bitstream_stack_entry
 {
-    long current_stream_bit_position;
     long current_memory_bit_position;
-    unsigned __int64 window;
-    long window_bits_used;
+    long current_stream_bit_position;
+    unsigned __int64 accumulator;
+    long accumulator_bit_count;
     unsigned char *next_data;
 };
 
@@ -141,13 +141,13 @@ public:
     void finish_reading() { m_state = 5; }
     void discard_remaining_data()
     {
-        m_bitstream_data.current_stream_bit_position = m_data_size_bytes << 3;
-        m_bitstream_data.window = 0;
-        m_bitstream_data.window_bits_used = 0;
+        m_bitstream_data.current_memory_bit_position = m_data_size_bytes << 3;
+        m_bitstream_data.accumulator = 0;
+        m_bitstream_data.accumulator_bit_count = 0;
     }
     long get_space_used_in_bytes() const
     {
-        return (m_bitstream_data.current_stream_bit_position + m_bitstream_data.window_bits_used + 7) / 8;
+        return (m_bitstream_data.current_memory_bit_position + m_bitstream_data.accumulator_bit_count + 7) / 8;
     }
     void write_logarithmic_quantized_real(const char *name,
         float value,
@@ -243,27 +243,27 @@ public:
         m_data_size_alignment = data_size_alignment;
         if (m_data_size_alignment != 1 && m_data_size_alignment != 2 && m_data_size_alignment != 4)
             m_data_size_alignment = 1;
-        m_state = 1; m_bitstream_data.current_stream_bit_position = 0; m_bitstream_data.current_memory_bit_position = 0;
+        m_state = 1; m_bitstream_data.current_memory_bit_position = 0; m_bitstream_data.current_stream_bit_position = 0;
         m_position_stack_depth = 0; m_data_error_detected = false; m_bitstream_data.next_data = m_data; m_potential_bit_position = 0;
-        m_bitstream_data.window = 0; m_bitstream_data.window_bits_used = 0; m_number_of_bits_rewound = 0; m_number_of_position_resets = 0;
+        m_bitstream_data.accumulator = 0; m_bitstream_data.accumulator_bit_count = 0; m_number_of_bits_rewound = 0; m_number_of_position_resets = 0;
     }
     bool reading() const { return m_state == 2 || m_state == 3; }
     bool read_only_for_consistency() const { return m_state == 4; }
-    bool overflowed() const { return m_bitstream_data.current_stream_bit_position > m_data_size_bytes * 8; }
+    bool overflowed() const { return m_bitstream_data.current_memory_bit_position > m_data_size_bytes * 8; }
     bool error_occurred() const { bool result = overflowed(); if (m_data_error_detected) result = true; return result; }
     bool would_overflow(long size_in_bits) const
     {
-        return m_bitstream_data.current_stream_bit_position + size_in_bits > m_data_size_bytes * 8;
+        return m_bitstream_data.current_memory_bit_position + size_in_bits > m_data_size_bytes * 8;
     }
     long get_space_left_in_bits() const
     {
-        return m_data_size_bytes * 8 - m_bitstream_data.window_bits_used - m_bitstream_data.current_stream_bit_position;
+        return m_data_size_bytes * 8 - m_bitstream_data.accumulator_bit_count - m_bitstream_data.current_memory_bit_position;
     }
-    long get_space_used_in_bits() const { return m_bitstream_data.current_stream_bit_position + m_bitstream_data.window_bits_used; }
+    long get_space_used_in_bits() const { return m_bitstream_data.current_memory_bit_position + m_bitstream_data.accumulator_bit_count; }
     void append(const c_bitstream *was_writing)
     {
-        write_bits_internal(was_writing->m_data, was_writing->m_bitstream_data.current_stream_bit_position);
-        m_potential_bit_position += was_writing->m_bitstream_data.current_stream_bit_position;
+        write_bits_internal(was_writing->m_data, was_writing->m_bitstream_data.current_memory_bit_position);
+        m_potential_bit_position += was_writing->m_bitstream_data.current_memory_bit_position;
         m_number_of_bits_rewound += was_writing->m_number_of_bits_rewound;
         m_number_of_position_resets += was_writing->m_number_of_position_resets;
     }

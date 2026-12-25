@@ -20,10 +20,10 @@
 #include "cseries/async_xoverlapped_allocation.h"
 #include "networking/online/online_session_search_tasks.h"
 
-struct s_online_search_query_internal
+struct s_online_session_search_parameters_internal
 {
-    unsigned long query_id;
-    long unknown;
+    unsigned long procedure_index;
+    long controller_index;
     long context_count;
     s_online_context contexts[6];
     long property_count;
@@ -77,10 +77,10 @@ void online_session_search_initialize()
     online_session_search_globals.initialized = true;
 }
 
-__forceinline void c_session_search_overlapped_task::initialize(const s_online_search_query_internal *parameters)
+__forceinline void c_session_search_overlapped_task::initialize(const s_online_session_search_parameters_internal *parameters)
 {
-    m_procedure = parameters->query_id;
-    m_user_index = (unsigned long)parameters->unknown;
+    m_procedure = parameters->procedure_index;
+    m_user_index = (unsigned long)parameters->controller_index;
     m_context_count = (unsigned long)parameters->context_count;
     memcpy(m_contexts, parameters->contexts, sizeof(m_contexts));
     m_property_count = (unsigned long)parameters->property_count;
@@ -90,9 +90,9 @@ __forceinline void c_session_search_overlapped_task::initialize(const s_online_s
 bool online_session_search_initiate(const s_online_session_search_parameters *parameters)
 {
     bool result = false;
-    s_online_search_query_internal internal_parameters;
-    internal_parameters.query_id = 0;
-    memset(&internal_parameters.unknown, 0, sizeof(internal_parameters) - sizeof(internal_parameters.query_id));
+    s_online_session_search_parameters_internal internal_parameters;
+    internal_parameters.procedure_index = 0;
+    memset(&internal_parameters.controller_index, 0, sizeof(internal_parameters) - sizeof(internal_parameters.procedure_index));
     if (online_session_search_build_internal_search_parameters(parameters, &internal_parameters))
     {
         online_session_search_globals.search_task->initialize(&internal_parameters);
@@ -139,11 +139,11 @@ static __forceinline unsigned long online_session_search_xenon_get_context_value
 static __forceinline unsigned long online_session_search_xenon_get_property_id(long id) { return k_online_property_id_map[id]; }
 
 extern "C" bool online_session_search_build_internal_search_parameters(
-    const s_online_session_search_parameters *parameters, s_online_search_query_internal *__restrict internal_parameters)
+    const s_online_session_search_parameters *parameters, s_online_session_search_parameters_internal *__restrict internal_parameters)
 {
     bool success = true;
-    internal_parameters->query_id = online_session_search_xenon_get_query_id(parameters->query_type);
-    internal_parameters->unknown = parameters->controller_index;
+    internal_parameters->procedure_index = online_session_search_xenon_get_query_id(parameters->query_type);
+    internal_parameters->controller_index = parameters->controller_index;
     internal_parameters->context_count = parameters->context_count;
     for (long context_index = 0; context_index < parameters->context_count; context_index++)
     {

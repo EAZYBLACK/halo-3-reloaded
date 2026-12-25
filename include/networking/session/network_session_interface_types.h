@@ -77,7 +77,7 @@ struct s_network_session_interface_user
     s_player_configuration player_data;
     long player_update_number;
     char override_hopper_directory[64];
-    unsigned long voice_settings;
+    unsigned long player_voice_settings;
     long session_to_change_teams_on;
     long desired_team_index;
     long user_update_timestamp[3];

@@ -18,11 +18,11 @@ struct s_animation_damage_direction { s_tag_block region; };
 struct c_vehicle_suspension {
     long name;
     c_animation_id animation;
-    long marker;
+    long marker_name;
     float offset;
     float extension_distance;
     float compression_distance;
-    long region;
+    long region_name;
     float destroyed_offset;
     float destroyed_extension_distance;
     float destroyed_compression_distance;
@@ -96,7 +96,7 @@ struct s_foot_lock_cycle {
     short lock;
     short begin_unlocking;
     short unlock;
-    real_point3d lock_point;
+    real_point3d lock_location;
 };
 struct s_foot_tracking_foot {
     short type;
@@ -172,7 +172,7 @@ public:
     float average_pivot_magnitude;
 };
 
-typedef char foot_tracking_lock_point_offset[(offsetof(s_foot_lock_cycle, lock_point) == 8) ? 1 : -1];
+typedef char foot_tracking_lock_location_offset[(offsetof(s_foot_lock_cycle, lock_location) == 8) ? 1 : -1];
 typedef char foot_tracking_cycle_size[(sizeof(s_foot_lock_cycle) == 0x14) ? 1 : -1];
 typedef char model_animation_size[(sizeof(c_model_animation) == 0x88) ? 1 : -1];
 typedef char model_animation_checksum_offset[(offsetof(c_model_animation, node_list_checksum) == 0x18) ? 1 : -1];

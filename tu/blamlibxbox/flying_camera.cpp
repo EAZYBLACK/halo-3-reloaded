@@ -187,7 +187,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                         PIN(boost_time / g_camera_globals.boost_time, 0.0f, k_flying_camera_one));
                     boost = interpolate_linear(k_flying_camera_one, boost, t);
                 }
-                movement_scale *= MAX(settings.camera_boost_scale * boost, k_flying_camera_one);
+                movement_scale *= MAX(settings.flying_camera_thrust * boost, k_flying_camera_one);
                 boost_time += elapsed_time;
             }
             else
@@ -200,7 +200,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         }
 
         movement_scale *= g_debug_camera_speed;
-        movement_scale *= settings.camera_speed;
+        movement_scale *= settings.flying_camera_speed;
 
         real_point3d position = m_position;
         real_vector3d forward;
@@ -209,7 +209,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         flying_camera_cross_product3d(global_up3d, &forward, &left);
         normalize3d(&left);
 
-        short scheme = settings.camera_control_scheme;
+        short scheme = settings.panning;
         if (scheme == 0)
         {
             m_flags.set(_panning_enabled, input_state->abstract_gamepad_buttons[8].down_amount() == k_flying_camera_one);

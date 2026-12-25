@@ -49,7 +49,7 @@ struct s_replication_entity_request_data
 {
     long entity_count;
     long entity_index;
-    long entity_type;
+    long entity_creation_type;
     unsigned long entity_update_mask;
 };
 

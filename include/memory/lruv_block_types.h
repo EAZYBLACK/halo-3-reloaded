@@ -8,7 +8,7 @@ struct s_lruv_cache_block
     unsigned short identifier;
     unsigned short flags;
     long page_count;
-    long page_index;
+    long first_page_index;
     long next_block_index;
     long previous_block_index;
     long last_used_frame;

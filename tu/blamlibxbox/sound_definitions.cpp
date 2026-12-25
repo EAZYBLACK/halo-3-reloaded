@@ -59,7 +59,7 @@ float sound_definition_get_silence_distance(long sound_index)
     if (playback->test(0))
         result = sound_class_get(definition->sound_class)->silence_distance;
     else
-        result = sound_definition_get_playback_parameters(definition)->silence_distance;
+        result = sound_definition_get_playback_parameters(definition)->inner_silence_distance;
     return result;
 }
 float sound_definition_get_minimum_distance(long sound_index)

@@ -157,17 +157,17 @@ bool c_gui_map_category_datasource::initialize(long mode) __restrict
     this->m_name = mode;
     this->m_map_count = 0;
     this->m_maps[this->m_map_count].type = 0;
-    this->m_maps[this->m_map_count].id = -1;
-    this->m_maps[this->m_map_count].name.set(this->m_recent_item_name);
-    this->m_maps[this->m_map_count].text.set(this->m_recent_item_description);
-    this->m_maps[this->m_map_count].value = -2;
+    this->m_maps[this->m_map_count].map_id = -1;
+    this->m_maps[this->m_map_count].title.set(this->m_recent_item_name);
+    this->m_maps[this->m_map_count].description.set(this->m_recent_item_description);
+    this->m_maps[this->m_map_count].sort_order = -2;
     this->m_map_count++;
     if (content_file_share_enabled()) {
         this->m_maps[this->m_map_count].type = 1;
-        this->m_maps[this->m_map_count].id = -1;
-        this->m_maps[this->m_map_count].name.set(this->m_file_share_name);
-        this->m_maps[this->m_map_count].text.set(this->m_file_share_description);
-        this->m_maps[this->m_map_count].value = -1;
+        this->m_maps[this->m_map_count].map_id = -1;
+        this->m_maps[this->m_map_count].title.set(this->m_file_share_name);
+        this->m_maps[this->m_map_count].description.set(this->m_file_share_description);
+        this->m_maps[this->m_map_count].sort_order = -1;
         this->m_map_count++;
     }
     long unique_ids[52];
@@ -179,10 +179,10 @@ bool c_gui_map_category_datasource::initialize(long mode) __restrict
         long id = unique_ids[i];
         if (levels_get_multiplayer_map_is_allowed(id) && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, id, &level)) {
             this->m_maps[this->m_map_count].type = 2;
-            this->m_maps[this->m_map_count].id = id;
-            this->m_maps[this->m_map_count].name.set(level.name);
-            this->m_maps[this->m_map_count].text.set(level.description);
-            this->m_maps[this->m_map_count].value = level.sort_order;
+            this->m_maps[this->m_map_count].map_id = id;
+            this->m_maps[this->m_map_count].title.set(level.name);
+            this->m_maps[this->m_map_count].description.set(level.description);
+            this->m_maps[this->m_map_count].sort_order = level.sort_order;
             this->m_map_count++;
         }
     }
@@ -212,11 +212,11 @@ bool c_gui_map_category_datasource::get_text_value(long context, long string_id,
     if (context >= 0 && context < m_map_count) {
         switch (string_id) {
         case _string_id_title:
-            value->set(m_maps[context].name);
+            value->set(m_maps[context].title);
             found = true;
             break;
         case _string_id_description:
-            value->set(m_maps[context].text.m_string);
+            value->set(m_maps[context].description.m_string);
             found = true;
             break;
         }
@@ -555,7 +555,7 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
 void c_gui_map_subitem_selectable_item_datasource::cancel()
 {
     s_gui_map_saved_game_queue *queue = &m_autosave_enumerator;
-    queue->cancel.set(1);
+    queue->m_async_cancelled.set(1);
     internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
 }
 
@@ -649,7 +649,7 @@ int map_selected_item_sort_proc(const void *a, const void *b)
 // Runs from the datasource's implicit destructor, inlined into its scalar deleting destructor (0x4ec1a8).
 inline s_gui_map_saved_game_queue::~s_gui_map_saved_game_queue()
 {
-    cancel.set(1);
+    m_async_cancelled.set(1);
     internal_async_yield_until_done(&done, simple_yield_function, 1, 0, 0, 0);
 }
 
@@ -662,7 +662,7 @@ bool c_gui_map_category_datasource::get_integer_value(long element_handle, long 
         switch (value_name) {
         case _string_id_category:
         case _string_id_map_id:
-            *value = m_maps[element_handle].id;
+            *value = m_maps[element_handle].map_id;
             _ReadWriteBarrier();
             result = true;
             break;

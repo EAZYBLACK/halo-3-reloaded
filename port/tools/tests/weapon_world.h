@@ -127,7 +127,7 @@ struct unit_datum {
         long weapon_object_indices[4];
         short current_weapon_index, secondary_weapon_index, current_weapon_indices[2];
 #ifdef REPLAY_HANDS
-        unsigned char dual_error_ticks[2];
+        unsigned char primary_fire_timer, secondary_fire_timer;
 #endif
         s_aim_assist_targeting_result aim_assist_data;
     } unit;

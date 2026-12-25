@@ -708,8 +708,8 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                             continue;
                         real_point3d center;
                         float radius;
-                        if (sphere->node != -1) {
-                            real_matrix4x3 *node_matrix = obstacle_object_get_node_matrix(object_index, sphere->node);
+                        if (sphere->node_index != -1) {
+                            real_matrix4x3 *node_matrix = obstacle_object_get_node_matrix(object_index, sphere->node_index);
                             matrix4x3_transform_point(node_matrix, &sphere->center, &center);
                             radius = sphere->radius * node_matrix->scale;
                         }

@@ -633,9 +633,9 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.campaign_metagame_enabled = scoring != 0;
                 s_level_insertion_datum insertion;
                 if (levels_try_and_get_campaign_insertion(options.map_id, &insertion) && options.campaign_insertion_point >= 0 &&
-                    options.campaign_insertion_point < insertion.insertion_count)
+                    options.campaign_insertion_point < insertion.insertion_point_count)
                 {
-                    long zone_set = (unsigned char)insertion.zone_sets[options.campaign_insertion_point];
+                    long zone_set = (unsigned char)insertion.insertion_point_initial_zone_set[options.campaign_insertion_point];
                     if (zone_set != -1)
                         options.initial_zone_set_index = (unsigned char)zone_set;
                 }

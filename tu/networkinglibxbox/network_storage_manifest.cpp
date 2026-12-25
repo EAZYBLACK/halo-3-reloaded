@@ -48,7 +48,7 @@ c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_
             {
                 if (m_untracked_entries[entry_index].state != _entry_state_none
                     && m_untracked_entries[entry_index].state != _entry_tracked
-                    && key_string.is_equal(m_untracked_entries[entry_index].key.value))
+                    && key_string.is_equal(m_untracked_entries[entry_index].cache_key.value))
                 {
                     result = m_untracked_entries[entry_index].state;
                     break;
@@ -64,7 +64,7 @@ void c_network_storage_manifest::add_untracked_entry(const s_network_storage_cac
     long oldest_expiration_time = 0x7fffffff;
     c_static_string<80> key_string(key->value);
     for (unsigned long entry_index = 0; entry_index < 32; entry_index++) {
-        if (slot_valid(entry_index) && key_string.is_equal(m_untracked_entries[entry_index].key.value)) {
+        if (slot_valid(entry_index) && key_string.is_equal(m_untracked_entries[entry_index].cache_key.value)) {
             entry_to_use_index = entry_index;
             break;
         }
@@ -74,20 +74,20 @@ void c_network_storage_manifest::add_untracked_entry(const s_network_storage_cac
             if (!slot_valid(entry_index)) {
                 entry_to_use_index = entry_index;
                 break;
-            } else if (m_untracked_entries[entry_index].expiration_time < oldest_expiration_time) {
+            } else if (m_untracked_entries[entry_index].expiration_milliseconds < oldest_expiration_time) {
                 entry_to_use_index = entry_index;
-                oldest_expiration_time = m_untracked_entries[entry_index].expiration_time;
+                oldest_expiration_time = m_untracked_entries[entry_index].expiration_milliseconds;
             }
         }
     }
-    m_untracked_entries[entry_to_use_index].key = *key;
+    m_untracked_entries[entry_to_use_index].cache_key = *key;
     if (hash != 0) {
         m_untracked_entries[entry_to_use_index].hash = *hash;
         m_untracked_entries[entry_to_use_index].state = _entry_state_untracked_success;
     } else {
         m_untracked_entries[entry_to_use_index].state = _entry_state_untracked_file_not_found;
     }
-    m_untracked_entries[entry_to_use_index].expiration_time = GetTickCount() + lifetime_seconds * 1000;
+    m_untracked_entries[entry_to_use_index].expiration_milliseconds = GetTickCount() + lifetime_seconds * 1000;
 }
 
 extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *m, const s_network_storage_cache_key *key, s_network_http_request_hash *out)
@@ -115,8 +115,8 @@ extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *m,
     {
         for (unsigned long i = 0; i < 32; i++)
         {
-            if (m->slot_valid(i) && now <= m->m_untracked_entries[i].expiration_time
-                && name.is_equal(m->m_untracked_entries[i].key.value))
+            if (m->slot_valid(i) && now <= m->m_untracked_entries[i].expiration_milliseconds
+                && name.is_equal(m->m_untracked_entries[i].cache_key.value))
             {
                 memcpy(out, &m->m_untracked_entries[i].hash, sizeof(*out));
                 result = true;
@@ -180,9 +180,9 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
     }
     for (long i = 0; i < 32; i++) {
         if (manifest->slot_valid(i)) {
-            long *expiration_time = &manifest->m_untracked_entries[i].expiration_time;
+            long *expiration_time = &manifest->m_untracked_entries[i].expiration_milliseconds;
             if (*expiration_time != -1 && now > *expiration_time) {
-                g_network_storage_cache.remove(&manifest->m_untracked_entries[i].key);
+                g_network_storage_cache.remove(&manifest->m_untracked_entries[i].cache_key);
                 memset(&manifest->m_untracked_entries[i], 0, sizeof(manifest->m_untracked_entries[i]));
             }
         }

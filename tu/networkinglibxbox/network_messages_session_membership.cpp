@@ -87,7 +87,7 @@ void c_network_message_player_properties::encode(c_bitstream *stream, long messa
 
 static __forceinline bool bitstream_overflowed(c_bitstream *stream)
 {
-    bool overflowed = stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3);
+    bool overflowed = stream->m_bitstream_data.current_memory_bit_position > (stream->m_data_size_bytes << 3);
     if (stream->m_data_error_detected)
         overflowed = true;
     return overflowed;
@@ -282,11 +282,11 @@ void c_network_message_peer_properties::encode(c_bitstream *stream, long message
     stream->write_string_wchar("peer-name", (const unsigned short *)message->properties.peer_name, 16);
     stream->write_string_wchar("peer-session-name", (const unsigned short *)message->properties.peer_session_name, 32);
     stream->write_bool("peer-has-hard-drive", message->properties.has_hard_drive);
-    stream->write_integer("ready-hopper-id", message->properties.ready_hopper_id, 16);
+    stream->write_integer("ready-hopper-id", message->properties.ready_hopper_identifier, 16);
     stream->write_integer("game-start-error", message->properties.game_start_error, 6);
     stream->write_integer("peer-map-id", message->properties.peer_map_id, 32);
-    stream->write_integer("peer-map-status", message->properties.map_status, 3);
-    stream->write_integer("peer-map-progress-percentage", message->properties.map_progress_percentage, 7);
+    stream->write_integer("peer-map-status", message->properties.peer_map_status, 3);
+    stream->write_integer("peer-map-progress-percentage", message->properties.peer_map_progress_percentage, 7);
     stream->write_integer("available-multiplayer-map-mask", message->properties.available_multiplayer_map_mask, 32);
     stream->write_raw_data("peer-game-instance", &message->properties.peer_game_instance, 64);
     stream->write_raw_data("peer-estimated-downstream-bandwidth-bps", &message->properties.peer_estimated_downstream_bandwidth_bps, 32);
@@ -295,7 +295,7 @@ void c_network_message_peer_properties::encode(c_bitstream *stream, long message
     stream->write_integer("connectivity-badness-rating", message->properties.connectivity_badness_rating, 7);
     stream->write_integer("host-badness-rating", message->properties.host_badness_rating, 7);
     stream->write_integer("client-badness-rating", message->properties.client_badness_rating, 7);
-    stream->write_integer("nat-type", message->properties.nat_type, 2);
+    stream->write_integer("nat-type", message->properties.peer_nat_type, 2);
     stream->write_integer("peer-connectivity-mask", message->properties.connectivity_mask, 16);
     stream->write_integer("peer-probe-mask", message->properties.probe_mask, 16);
     stream->write_integer("peer-latency-min", message->properties.latency_min, 11);
@@ -316,11 +316,11 @@ bool c_network_message_peer_properties::decode(c_bitstream *stream, long message
     stream->read_string_wchar("peer-name", (unsigned short *)out->properties.peer_name, 16);
     stream->read_string_wchar("peer-session-name", (unsigned short *)out->properties.peer_session_name, 32);
     out->properties.has_hard_drive = stream->read_bool("peer-has-hard-drive");
-    out->properties.ready_hopper_id = stream->read_integer("ready-hopper-id", 16);
+    out->properties.ready_hopper_identifier = stream->read_integer("ready-hopper-id", 16);
     out->properties.game_start_error = stream->read_integer("game-start-error", 6);
     out->properties.peer_map_id = stream->read_integer("peer-map-id", 32);
-    out->properties.map_status = stream->read_integer("peer-map-status", 3);
-    out->properties.map_progress_percentage = stream->read_integer("peer-map-progress-percentage", 7);
+    out->properties.peer_map_status = stream->read_integer("peer-map-status", 3);
+    out->properties.peer_map_progress_percentage = stream->read_integer("peer-map-progress-percentage", 7);
     out->properties.available_multiplayer_map_mask = stream->read_integer("available-multiplayer-map-mask", 32);
     stream->read_raw_data("data", (void *)&out->properties.peer_game_instance, 64);
     read_bytes32(stream, out->properties.peer_estimated_downstream_bandwidth_bps.bytes);
@@ -329,7 +329,7 @@ bool c_network_message_peer_properties::decode(c_bitstream *stream, long message
     out->properties.connectivity_badness_rating = stream->read_integer("connectivity-badness-rating", 7);
     out->properties.host_badness_rating = stream->read_integer("host-badness-rating", 7);
     out->properties.client_badness_rating = stream->read_integer("client-badness-rating", 7);
-    out->properties.nat_type = stream->read_integer("nat-type", 2);
+    out->properties.peer_nat_type = stream->read_integer("nat-type", 2);
     out->properties.connectivity_mask = (short)stream->read_integer("peer-connectivity-mask", 16);
     out->properties.probe_mask = (short)stream->read_integer("peer-probe-mask", 16);
     out->properties.latency_min = stream->read_integer("peer-latency-min", 11);
@@ -344,8 +344,8 @@ bool c_network_message_peer_properties::decode(c_bitstream *stream, long message
     valid = valid && out->properties.connectivity_badness_rating >= 0 && out->properties.connectivity_badness_rating <= 100;
     valid = valid && out->properties.host_badness_rating >= 0 && out->properties.host_badness_rating <= 100;
     valid = valid && out->properties.client_badness_rating >= 0 && out->properties.client_badness_rating <= 100;
-    valid = valid && out->properties.map_status >= 0 && out->properties.map_status < 5;
-    valid = valid && out->properties.map_progress_percentage >= 0 && out->properties.map_progress_percentage <= 100;
+    valid = valid && out->properties.peer_map_status >= 0 && out->properties.peer_map_status < 5;
+    valid = valid && out->properties.peer_map_progress_percentage >= 0 && out->properties.peer_map_progress_percentage <= 100;
     valid = valid && (((out->properties.flags & ~0x1ffff) == 0) & 1u);
     return valid;
 }
@@ -596,10 +596,10 @@ static __forceinline void session_membership_register_type(c_network_message_typ
     type->flags = flags;
     type->message_size = minimum_size;
     type->message_size_maximum = maximum_size;
-    type->encode = encode;
-    type->decode = decode;
-    type->compare = compare;
-    type->dispose = dispose;
+    type->encode_function = encode;
+    type->decode_function = decode;
+    type->compare_function = compare;
+    type->dispose_function = dispose;
     type->initialized = 1;
 }
 // @address 0x40b978 network_message_types_register_session_membership

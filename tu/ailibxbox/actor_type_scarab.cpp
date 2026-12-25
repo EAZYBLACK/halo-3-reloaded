@@ -278,7 +278,7 @@ static __forceinline void actor_type_scarab_path_result_reset(long actor_index, 
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor->path.valid = 0;
     actor->path.ignorable_object_index = -1;
-    actor->path.ignorable_object_flags_value = 0;
+    actor->path.ignorable_object_flags.clear();
     if (reset_time) {
         actor->path_error_stage = 0;
         actor->path_error_num_thresholds = 0;
@@ -376,7 +376,7 @@ bool behavior_scarab_search_pause_activate(long actor_index, c_behavior_state *s
     actor_datum *path_actor = datum_get<actor_datum>(actor_data, actor_index);
     path_actor->path.valid = 0;
     path_actor->path.ignorable_object_index = -1;
-    path_actor->path.ignorable_object_flags_value = 0;
+    path_actor->path.ignorable_object_flags.clear();
     path_actor->path_error_stage = 0;
     path_actor->path_error_num_thresholds = 0;
     path_actor->path_status = 0;
@@ -461,7 +461,7 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
                     s_cluster_reference cluster = scenario_cluster_reference_from_point(sector.structure_bsp_index, &point);
                     view->pursuit.type = 1;
                     actor_type_scarab_pursuit_set_point(&view->pursuit.position, &point, -1, sector.structure_bsp_index);
-                    view->pursuit.sector = sector;
+                    view->pursuit.sector_ref = sector;
                     view->pursuit.static_cluster_ref = cluster;
                     result = true;
                 }
@@ -570,7 +570,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
             prop_find_pathfinding_location(actor_index, actor->target_prop_index);
             if (prop->pathfinding_sector.valid()) {
                 c_destination_orders orders;
-                memset(&orders.action.alignment, 0, sizeof(orders.action.alignment));
+                memset(&orders.action.m_alignment, 0, sizeof(orders.action.m_alignment));
                 memset(&orders.action, 0, sizeof(orders.action));
                 memset(&orders, 0, sizeof(orders));
                 orders.to_prop(actor->target_prop_index);

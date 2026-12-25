@@ -92,7 +92,7 @@ void c_dead_camera::set_target(long target)
 			long best = 0;
 			for (long i = 1; i < 4; i++)
 			{
-				if (unit->unit.attackers[i].damage > unit->unit.attackers[best].damage)
+				if (unit->unit.attackers[i].damage_inflicted > unit->unit.attackers[best].damage_inflicted)
 					best = i;
 			}
 			const unit_attacker *record = &unit->unit.attackers[best];

@@ -858,7 +858,7 @@ void c_sandbox_engine::build_simulation_baseline(long unused, void *state) const
   for (int i = 0; i < 16; i++)
     ((game_engine_sandbox_update_data *)state)->edited_object_ids[i] = -1;
   ((game_engine_sandbox_update_data *)state)->edited_map_variant_index = -1;
-  ((game_engine_sandbox_update_data *)state)->currently_spent_budget_signed = 0;
+  ((game_engine_sandbox_update_data *)state)->currently_spent_budget = 0;
   ((game_engine_sandbox_update_data *)state)->game_engine_subtype = 10;
 }
 
@@ -1351,16 +1351,16 @@ void c_sandbox_engine::build_simulation_update(unsigned long *flags, long state_
   }
   if (*flags & 0x100) {
     short round_time = (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.budget_spent;
-    if (data->currently_spent_budget_signed != round_time) {
+    if (data->currently_spent_budget != round_time) {
       changed |= 0x100;
-      data->currently_spent_budget_signed = round_time;
+      data->currently_spent_budget = round_time;
     }
   }
   if (*flags & 0x200) {
     long value = (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.variant_object_count;
-    if (data->variant_object_count != value) {
+    if (data->number_of_variant_objects != value) {
       changed |= 0x200;
-      data->variant_object_count = value;
+      data->number_of_variant_objects = value;
     }
   }
   if (*flags & 0x400) {
@@ -1402,11 +1402,11 @@ bool c_sandbox_engine::apply_simulation_update(unsigned long flags, long state_d
     }
   }
   if (flags & 0x100) {
-    if (data->currently_spent_budget_signed != (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.budget_spent)
-      ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.budget_spent = (float)data->currently_spent_budget_signed;
+    if (data->currently_spent_budget != (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.budget_spent)
+      ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.budget_spent = (float)data->currently_spent_budget;
   }
   if (flags & 0x200)
-    ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.variant_object_count = (short)data->variant_object_count;
+    ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.variant_object_count = (short)data->number_of_variant_objects;
   if (flags & 0x400)
     ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.game_engine_subtype = data->game_engine_subtype;
   return result;

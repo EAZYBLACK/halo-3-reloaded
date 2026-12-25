@@ -176,15 +176,15 @@ static __forceinline s_impact_array_datum *impact_array_get(long array_index)
 static __forceinline long impact_array_impact_count(long array_index)
 {
     s_impact_array_datum *array = impact_array_get(array_index);
-    return array->impact_count;
+    return array->impact_indexes_count;
 }
 static __forceinline void impact_array_remove_impact(long array_index, long impact_index)
 {
     s_impact_array_datum *array = impact_array_get(array_index);
-    for (long index = 0; index < array->impact_count; ++index) {
+    for (long index = 0; index < array->impact_indexes_count; ++index) {
         if (array->impact_indexes[index] == impact_index) {
-            array->impact_indexes[index] = array->impact_indexes[array->impact_count - 1];
-            --array->impact_count;
+            array->impact_indexes[index] = array->impact_indexes[array->impact_indexes_count - 1];
+            --array->impact_indexes_count;
             break;
         } else {
             continue;
@@ -200,14 +200,14 @@ static __forceinline long impacts_impact_array_new(long object_index)
     long array_index = datum_new(TLS_IMPACT_ARRAY_DATA);
     s_impact_array_datum *array = impact_array_get(array_index);
     array->object_index = object_index;
-    array->impact_count = 0;
+    array->impact_indexes_count = 0;
     return array_index;
 }
 static __forceinline void impacts_impact_array_add_impact(long array_index, long impact_index)
 {
     s_impact_array_datum *array = impact_array_get(array_index);
-    array->impact_indexes[array->impact_count] = impact_index;
-    array->impact_count = array->impact_count + 1;
+    array->impact_indexes[array->impact_indexes_count] = impact_index;
+    array->impact_indexes_count = array->impact_indexes_count + 1;
 }
 }
 
@@ -817,7 +817,7 @@ void impacts_create_orphaned_impacts(void)
             c_havok_component *component = havok_component_get(object->havok_component);
             long datum_index = iterator.get_index();
             if (havok_component_is_active(component)) {
-                if (component->m_impact_array_index == -1 || impact_array_get(component->m_impact_array_index)->impact_count < 32) {
+                if (component->m_impact_array_index == -1 || impact_array_get(component->m_impact_array_index)->impact_indexes_count < 32) {
                     c_havok_contact_point_iterator contact_iterator(datum_index, false);
                     if (contact_iterator.valid()) {
                         do {

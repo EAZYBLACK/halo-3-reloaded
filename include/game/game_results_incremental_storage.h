@@ -13,23 +13,23 @@ struct s_game_results
 {
     bool initialized;
     bool finalized;
-    bool aborted;
+    bool unreliable;
     unsigned short hopper_identifier;
     unsigned short hopper_name[32];
     bool hopper_ranked;
     bool hopper_team_based;
     unsigned char xlast_index;
-    long trueskill_draw_probability;
-    float trueskill_beta_performance_variation;
-    float trueskill_tau_dynamics_factor;
+    long draw_probability;
+    float beta;
+    float tau;
     long experience_base_increment;
     long experience_penalty_decrement;
-    bool teams_enabled;
-    unsigned __int64 unique_id;
+    bool team_game;
+    unsigned __int64 instance;
     c_game_variant game_variant;
-    unsigned short map_name[32];
+    unsigned short map_variant_name[32];
     long map_id;
-    union { char scenario_path[260]; char map_path[260]; };
+    char scenario_path[260];
     bool started;
     long start_time;
     bool finished;
@@ -39,14 +39,14 @@ struct s_game_results
     s_game_results_teams teams;
     s_game_results_statistics statistics;
     char events[36000];
-    s_entry entries[16];
+    s_entry machines[16];
 };
 
 extern "C" s_game_results g_game_results_incremental_storage;
 
 typedef char incremental_hopper_identifier_offset[(offsetof(s_game_results, hopper_identifier) == 4) ? 1 : -1];
-typedef char incremental_hopper_mode_offset[(offsetof(s_game_results, trueskill_draw_probability) == 0x4c) ? 1 : -1];
-typedef char incremental_unique_id_offset[(offsetof(s_game_results, unique_id) == 0x68) ? 1 : -1];
+typedef char incremental_hopper_mode_offset[(offsetof(s_game_results, draw_probability) == 0x4c) ? 1 : -1];
+typedef char incremental_instance_offset[(offsetof(s_game_results, instance) == 0x68) ? 1 : -1];
 typedef char incremental_game_variant_offset[(offsetof(s_game_results, game_variant) == 0x70) ? 1 : -1];
 typedef char incremental_map_id_offset[(offsetof(s_game_results, map_id) == 0x314) ? 1 : -1];
 typedef char incremental_scenario_path_offset[(offsetof(s_game_results, scenario_path) == 0x318) ? 1 : -1];

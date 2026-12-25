@@ -1556,10 +1556,10 @@ void game_engine_get_universal_string(long string_index, c_static_wchar_string<2
     }
 }
 
-typedef char game_engine_target_player_offset[(offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_state, action) +
-    offsetof(control, aim_assist) + offsetof(s_aim_assist_targeting_result, player_index) == 0x3f8) ? 1 : -1];
-typedef char game_engine_scoreboard_zoom_offset[(offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_state, action) +
-    offsetof(control, zoom) == 0x3ea) ? 1 : -1];
+typedef char game_engine_target_player_offset[(offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_output_state, output) +
+    offsetof(s_player_control_state, aim_assist_targeting) + offsetof(s_aim_assist_targeting_result, player_index) == 0x3f8) ? 1 : -1];
+typedef char game_engine_scoreboard_zoom_offset[(offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_output_state, output) +
+    offsetof(s_player_control_state, desired_zoom_level) == 0x3ea) ? 1 : -1];
 namespace {
 static __forceinline float target_seconds_to_ticks_real(float seconds)
 {
@@ -1568,7 +1568,7 @@ static __forceinline float target_seconds_to_ticks_real(float seconds)
 static __forceinline long target_player_from_user(long user_index)
 {
     long result = -1;
-    long target = ((s_player_control_globals *)player_control_globals)->output_state[user_index].action.aim_assist.player_index;
+    long target = ((s_player_control_globals *)player_control_globals)->output_state[user_index].output.aim_assist_targeting.player_index;
     if (target != -1) {
         player_datum *player = (player_datum *)datum_try_and_get(player_data, target);
         if (player && player->unit_index != -1)
@@ -3455,7 +3455,7 @@ static __forceinline short game_engine_user_scoreboard_state(long user_index)
 {
     short state = -1;
     if (user_index != -1)
-        state = ((s_player_control_globals *)player_control_globals)->output_state[user_index].action.zoom;
+        state = ((s_player_control_globals *)player_control_globals)->output_state[user_index].output.desired_zoom_level;
     return state;
 }
 

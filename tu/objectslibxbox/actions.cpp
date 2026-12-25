@@ -2369,14 +2369,14 @@ bool unit_action_infection_spew_submit(long unit_index,const action_request *req
     object_marker marker;
     if(spawner.reference.marker_name==0 || internal_object_get_markers_by_string_id(unit_index,spawner.reference.marker_name,&marker,1,false)==0)
      spawner.reference.marker_name=157;
-    spawner.values[4]=actions_infection_velocity_min;
-    spawner.values[5]=actions_infection_velocity_max;
-    spawner.values[0]=actions_infection_minimum_angle;
-    spawner.values[1]=actions_infection_maximum_angle;
-    spawner.values[2]=actions_infection_minimum_angle;
-    spawner.values[3]=actions_infection_zero;
-    spawner.values[6]=actions_infection_lifetime_min;
-    spawner.values[7]=actions_infection_lifetime_max;
+    spawner.velocity_min=actions_infection_velocity_min;
+    spawner.velocity_max=actions_infection_velocity_max;
+    spawner.yaw_min=actions_infection_minimum_angle;
+    spawner.yaw_max=actions_infection_maximum_angle;
+    spawner.pitch_min=actions_infection_minimum_angle;
+    spawner.pitch_max=actions_infection_zero;
+    spawner.form_lifetime_min=actions_infection_lifetime_min;
+    spawner.form_lifetime_max=actions_infection_lifetime_max;
     short spawner_index=swarm_spawner_new(&spawner);
     if(spawner_index!=-1) {
      s_action_state *state=(s_action_state *)((char *)unit+unit->unit.action_offset);

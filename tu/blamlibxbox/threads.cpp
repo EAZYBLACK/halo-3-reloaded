@@ -219,7 +219,7 @@ extern "C" int initialize_thread(int thread_index)
     set_current_thread_index(thread_index);
     __try
     {
-        result = definition->start_routine(definition->parameter);
+        result = definition->start_routine(definition->user_parameter);
     }
     __except (thread_execution_crash_handler(GetExceptionInformation(), thread_index))
     {
@@ -296,7 +296,7 @@ void start_thread(long thread_index)
         g_thread_globals.thread_ids[thread_index] = thread_id;
         g_thread_globals.thread_parameters[thread_index] = 0;
         SetThreadName(g_thread_globals.thread_ids[thread_index], name);
-        XSetThreadProcessor((HANDLE)g_thread_globals.handles[thread_index], k_thread_default_definitions[thread_index].processor);
+        XSetThreadProcessor((HANDLE)g_thread_globals.handles[thread_index], k_thread_default_definitions[thread_index].processor_index);
         thread_set_priority(thread_index, priority_default);
     }
 }

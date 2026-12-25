@@ -33,7 +33,7 @@ static void unpack_havok_vehicle_physics_shapes_64(s_tag_block *block)
         memcpy(&dst[i].list_shape.m_aabb_center, src + 0x40, sizeof(phys_vec4));
         memcpy(&dst[i].multisphere_count, src + 0x50, sizeof(long));
         memcpy(&dst[i].flags, src + 0x54, sizeof(long));
-        memcpy(&dst[i].phantom_aabb, src + 0x58, sizeof(real_rectangle3d));
+        memcpy(&dst[i].aabb_phantom_rectangle, src + 0x58, sizeof(real_rectangle3d));
 
         for (long s = 0; s < 4; s++)
         {
@@ -46,9 +46,9 @@ static void unpack_havok_vehicle_physics_shapes_64(s_tag_block *block)
         for (long c = 0; c < 4; c++)
         {
             const char *child_src = src + 0x2f0 + (size_t)c * 0x10;
-            memcpy(&dst[i].child_infos[c].m_collision_filter_info, child_src + 0x04, sizeof(unsigned int));
-            memcpy(&dst[i].child_infos[c].m_shape_size, child_src + 0x08, sizeof(int));
-            memcpy(&dst[i].child_infos[c].m_child_shape_count, child_src + 0x0c, sizeof(int));
+            memcpy(&dst[i].list_shape_children[c].m_collision_filter_info, child_src + 0x04, sizeof(unsigned int));
+            memcpy(&dst[i].list_shape_children[c].m_shape_size, child_src + 0x08, sizeof(int));
+            memcpy(&dst[i].list_shape_children[c].m_child_shape_count, child_src + 0x0c, sizeof(int));
         }
     }
     block->address = dst;
@@ -64,7 +64,7 @@ bool havok_vehicle_physics_get_phantom_aabb(const s_havok_vehicle_physics_defini
         s_vehicle_phantom_shape_definition *shapes = (s_vehicle_phantom_shape_definition *)tag_block_get_element_with_size(
             &definition->shapes, 0, sizeof(s_vehicle_phantom_shape_definition));
         if ((shapes->flags & 1) != 0) {
-            *aabb = shapes->phantom_aabb;
+            *aabb = shapes->aabb_phantom_rectangle;
             result = true;
         }
     }
@@ -88,7 +88,7 @@ void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *
 
         if (shapes->multisphere_count > 0)
         {
-            phys_list_shape::child_shape_entry *child_infos = shapes->child_infos;
+            phys_list_shape::child_shape_entry *child_infos = shapes->list_shape_children;
 
             for (long shape_index = 0; shape_index < shapes->multisphere_count; shape_index++)
             {
@@ -98,7 +98,7 @@ void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *
             }
 
             c_list_shape *list_shape = new (&shapes->list_shape) c_list_shape(phys_fixup_tag());
-            shapes->list_shape.m_child_info.m_data = shapes->child_infos;
+            shapes->list_shape.m_child_info.m_data = shapes->list_shape_children;
             shapes->list_shape.recompute_bounds_extents();
         }
     }

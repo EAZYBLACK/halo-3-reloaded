@@ -24,21 +24,21 @@ struct cheating_event
 };
 struct s_network_web_event_payload_remote_cheater
 {
-    unsigned __int64 machine;
+    unsigned __int64 machine_id;
     unsigned __int64 game_instance;
     long local_player_count;
     s_network_web_event_local_player local_players[4];
-    cheating_player cheating;
+    cheating_player cheating_remote_player;
 };
 #pragma pack(pop)
-struct s_network_web_event { unsigned long safety_begin; unsigned short version,minor_version; long build; unsigned long payload_type; char payload[512]; unsigned long safety_end; };
+struct s_network_web_event { unsigned long safety_begin; unsigned short major_version,minor_version; long build_number; unsigned long payload_type; char payload[512]; unsigned long safety_end; };
 
 static __forceinline void network_web_event_build(s_network_web_event *event,unsigned long type,const void *payload,long length) {
  memset(event,0,sizeof(*event));
  event->safety_begin=0x626e7765;
- event->version=2;
+ event->major_version=2;
  event->minor_version=0;
- event->build=12070;
+ event->build_number=12070;
  event->safety_end=0x656e7765;
  event->payload_type=type;
  memcpy(event->payload,payload,length);
@@ -67,9 +67,9 @@ extern "C" bool network_web_event_report_remote_cheater(unsigned __int64 remote_
     if (::online_is_connected_to_live())
     {
         s_network_web_event_payload_remote_cheater payload = {0};
-        payload.machine = transport_secure_address_get_local_machine_id();
+        payload.machine_id = transport_secure_address_get_local_machine_id();
         payload.game_instance = remote_machine_id;
-        memcpy(&payload.cheating, cheating, sizeof(payload.cheating));
+        memcpy(&payload.cheating_remote_player, cheating, sizeof(payload.cheating_remote_player));
         payload.local_player_count = count;
         if (count > 0)
             memcpy(payload.local_players, players, count * sizeof(s_network_web_event_local_player));

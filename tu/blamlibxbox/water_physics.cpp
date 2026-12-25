@@ -41,8 +41,8 @@ struct s_structure_physics_water_instance {
     short pad;
     real_vector3d direction;
     float angle;
-    s_tag_block water_planes;
-    s_tag_block water_debug_triangles;
+    s_tag_block planes;
+    s_tag_block debug_triangles;
 };
 struct s_water_physics_material { long name; };
 #include "structures/structure_design_types.h"
@@ -210,9 +210,9 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                     long best_plane_index = -1;
                     bool surface_valid = false;
                     real_plane3d surface_plane;
-                    for (long plane_index = 0; plane_index < instance->water_planes.count; plane_index++)
+                    for (long plane_index = 0; plane_index < instance->planes.count; plane_index++)
                     {
-                        const real_plane3d *plane = TAG_BLOCK_GET_ELEMENT(&instance->water_planes, plane_index, const real_plane3d);
+                        const real_plane3d *plane = TAG_BLOCK_GET_ELEMENT(&instance->planes, plane_index, const real_plane3d);
                         float distance = water_physics_plane_distance(plane, point);
                         if (distance > radius)
                         {
@@ -256,7 +256,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                     if (intersects && best_plane_index != -1 &&
                         (result->water_instance_index == -1 || best_fraction > result->underwater_t))
                     {
-                        const real_plane3d *best_plane = TAG_BLOCK_GET_ELEMENT(&instance->water_planes, best_plane_index,
+                        const real_plane3d *best_plane = TAG_BLOCK_GET_ELEMENT(&instance->planes, best_plane_index,
                             const real_plane3d);
                         result->water_instance_index = instance_index;
                         result->underwater_t = best_fraction;
@@ -276,9 +276,9 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                     const s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(
                         &design->water_instances, hits[hit_index].ID, const s_structure_physics_water_instance);
                     bool inside = true;
-                    for (long plane_index = 0; plane_index < instance->water_planes.count; plane_index++)
+                    for (long plane_index = 0; plane_index < instance->planes.count; plane_index++)
                     {
-                        if (water_physics_plane_distance(TAG_BLOCK_GET_ELEMENT(&instance->water_planes, plane_index,
+                        if (water_physics_plane_distance(TAG_BLOCK_GET_ELEMENT(&instance->planes, plane_index,
                             const real_plane3d), point) > 0.0f)
                         {
                             inside = false;
@@ -379,9 +379,9 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
                 real_vector3d normal;
                 real_point3d intersection;
                 float end_fraction = 1.0f;
-                for (long plane_index = 0; plane_index < instance->water_planes.count; ++plane_index)
+                for (long plane_index = 0; plane_index < instance->planes.count; ++plane_index)
                 {
-                    const real_plane3d *plane = TAG_BLOCK_GET_ELEMENT(&instance->water_planes, plane_index, const real_plane3d);
+                    const real_plane3d *plane = TAG_BLOCK_GET_ELEMENT(&instance->planes, plane_index, const real_plane3d);
                     float distance = water_physics_plane_distance(plane, point);
                     float fraction = water_physics_vector_intersect_plane(point, vector, plane);
                     if (distance > -0.001f)
@@ -406,7 +406,7 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
                         ++inside_plane_count;
                     }
                 }
-                if (inside_plane_count == instance->water_planes.count)
+                if (inside_plane_count == instance->planes.count)
                 {
                     inside = true;
                     found = false;

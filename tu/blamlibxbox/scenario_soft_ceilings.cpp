@@ -43,7 +43,7 @@
 typedef unsigned int uint;
 
 struct s_soft_ceiling_contact_point {
-  long bsp_index;
+  long structure_bsp_index;
   unsigned short triangle_index;
   unsigned short ceiling_index;
   s_structure_soft_ceiling_triangle *triangle;
@@ -65,19 +65,19 @@ struct s_soft_ceiling_contact {
 };
 
 struct s_soft_ceiling_query_hit {
-  long bsp_index;
+  long structure_bsp_index;
   unsigned short triangle_index;
   unsigned short ceiling_index;
   s_structure_soft_ceiling_triangle *triangle;
   float plane_distance;
   float distance;
-  real_point3d point;
+  real_point3d position;
 };
 
 struct s_soft_ceiling_query_results {
-  long best_index;
+  long best_point_index;
   float best_point_distance;
-  real_point3d best_point;
+  real_point3d best_point_position;
   long contact_point_count;
   s_soft_ceiling_query_hit contact_points[256];
 };
@@ -88,7 +88,7 @@ typedef char soft_ceiling_contacts_count_offset_check[(offsetof(s_soft_ceiling_c
 typedef char soft_ceiling_contacts_points_offset_check[(offsetof(s_soft_ceiling_contact, contact_points) == offsetof(s_soft_ceiling_query_results, contact_points)) ? 1 : -1];
 typedef char soft_ceiling_contact_point_size_check[(sizeof(s_soft_ceiling_contact_point) == sizeof(s_soft_ceiling_query_hit)) ? 1 : -1];
 typedef char soft_ceiling_contact_point_triangle_offset_check[(offsetof(s_soft_ceiling_contact_point, triangle) == offsetof(s_soft_ceiling_query_hit, triangle)) ? 1 : -1];
-typedef char soft_ceiling_contact_point_position_offset_check[(offsetof(s_soft_ceiling_contact_point, position) == offsetof(s_soft_ceiling_query_hit, point)) ? 1 : -1];
+typedef char soft_ceiling_contact_point_position_offset_check[(offsetof(s_soft_ceiling_contact_point, position) == offsetof(s_soft_ceiling_query_hit, position)) ? 1 : -1];
 #endif
 
 // 0x2268a8
@@ -371,7 +371,7 @@ extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_po
   real_point3d position = { x, y, z };
   return (count >= 1 || normal_i * normal_i +
              (shape->plane.normal.j * shape->plane.normal.j + shape->plane.normal.k * shape->plane.normal.k) != 0.0f) &&
-         distance3d(&shape->center, &position) - shape->radius < tolerance &&
+         distance3d(&shape->bounding_sphere_center, &position) - shape->bounding_sphere_radius < tolerance &&
          fabs(plane_distance) < tolerance;
 }
 
@@ -612,7 +612,7 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_query_result
   results->contact_point_count = 0;
   results->best_point_distance = FLT_MAX;
   point_quad.m_simd_quad.v[3] = 0.0f;
-  results->best_index = -1;
+  results->best_point_index = -1;
   float max_dist = max_distance;
     long bsp = scenario_soft_ceilings_query_first_bsp();
   if (bsp != -1) {
@@ -684,8 +684,8 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_query_result
             float plane_distance = scenario_soft_ceilings_query_plane_distance(point, plane);
             if (fabs(plane_distance) >= max_dist)
               continue;
-            float rr = plane->radius + max_dist;
-            if (scenario_soft_ceilings_query_distance_squared(&plane->center, point) >= rr * rr)
+            float rr = plane->bounding_sphere_radius + max_dist;
+            if (scenario_soft_ceilings_query_distance_squared(&plane->bounding_sphere_center, point) >= rr * rr)
               continue;
             real_point3d closest;
             float clearance = point_to_triangle_distance3d(point, plane->vertices, &closest);
@@ -713,16 +713,16 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_query_result
               continue;
             s_soft_ceiling_query_hit *hit = &results->contact_points[slot];
             hit->plane_distance = plane_distance;
-            hit->bsp_index = bsp;
+            hit->structure_bsp_index = bsp;
             hit->distance = clearance;
             hit->triangle_index = key_lo;
             hit->ceiling_index = (unsigned short)key_hi;
             hit->triangle = plane;
-            hit->point = *closest_point;
+            hit->position = *closest_point;
             if (clearance < results->best_point_distance) {
               results->best_point_distance = clearance;
-              results->best_index = slot;
-              results->best_point = *closest_point;
+              results->best_point_index = slot;
+              results->best_point_position = *closest_point;
               float tightened = clearance + k_soft_ceiling_clearance_margin;
               if (max_dist > tightened)
                 max_dist = tightened;
@@ -730,8 +730,8 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_query_result
           }
           else {
             if ((*hit_mask & (1UL << type)) == 0) {
-              float rr = plane->radius + max_d;
-              if (scenario_soft_ceilings_query_distance_squared(&plane->center, point) < rr * rr &&
+              float rr = plane->bounding_sphere_radius + max_d;
+              if (scenario_soft_ceilings_query_distance_squared(&plane->bounding_sphere_center, point) < rr * rr &&
                   point_to_triangle_distance3d(point, plane->vertices, 0) < max_d)
                 *hit_mask |= 1UL << type;
             }

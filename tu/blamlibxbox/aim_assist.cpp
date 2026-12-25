@@ -1502,7 +1502,7 @@ static __forceinline short user_zoom_level(long user_index)
 {
     short zoom_level = -1;
     if (user_index != -1)
-        zoom_level = player_control_globals->output_state[user_index].action.zoom;
+        zoom_level = player_control_globals->output_state[user_index].output.desired_zoom_level;
     return zoom_level;
 }
 static __forceinline long aim_assist_crosshair_player_index(long user_index)
@@ -1516,7 +1516,7 @@ static __forceinline long aim_assist_crosshair_player_index(long user_index)
 static __forceinline void aim_assist_player_control_get_aiming_vector(long user_index, real_vector3d *aiming_vector)
 {
     player_build_aiming_vector_from_facing(aim_assist_crosshair_player_index(user_index),
-        &player_control_globals->output_state[user_index].action.look, aiming_vector);
+        &player_control_globals->output_state[user_index].output.desired_angles, aiming_vector);
 }
 
 

@@ -26,17 +26,17 @@ struct s_visibility_region
 
 struct s_visibility_region_build : s_visibility_region
 {
-    s_cluster_reference sphere_cluster_reference;
+    s_cluster_reference cluster_reference;
     long user_index;
     long player_window_index;
     long flags;
-    short original_projection_count;
+    short projection_count;
     real_point3d sphere_center;
     float sphere_radius;
     long collection_type;
     long collection_shape;
-    long marker_index;
-    unsigned long visible_cluster_bits[16][8];
+    long visible_items_marker_index;
+    unsigned long visible_cluster_bitvector[16][8];
     c_static_array<c_static_array<char, 256>, 16> cluster_to_visibility_cluster_lookup;
 };
 
@@ -46,6 +46,6 @@ typedef char layout_check_3[(offsetof(s_visibility_region, clusters) == 0xd32) ?
 typedef char layout_check_4[(offsetof(s_visibility_region, volumes) == 0x1c40) ? 1 : -1];
 typedef char layout_check_5[(offsetof(s_visibility_region_build, flags) == 0x2fc4c) ? 1 : -1];
 typedef char layout_check_6[(offsetof(s_visibility_region_build, sphere_center) == 0x2fc54) ? 1 : -1];
-typedef char layout_check_7[(offsetof(s_visibility_region_build, visible_cluster_bits) == 0x2fc70) ? 1 : -1];
+typedef char layout_check_7[(offsetof(s_visibility_region_build, visible_cluster_bitvector) == 0x2fc70) ? 1 : -1];
 
 #endif

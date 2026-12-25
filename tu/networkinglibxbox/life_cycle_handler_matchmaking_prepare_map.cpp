@@ -149,7 +149,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
             const s_network_session_matchmaking_hopper *hopper_map = parameters->m_parameters.matchmaking_hopper.get();
             for (long map_index = 0; map_index < hopper->hopper_count; map_index++)
             {
-                if (hopper->hoppers[map_index].identifier == hopper_map->hopper_identifier)
+                if (hopper->hoppers[map_index].hopper_identifier == hopper_map->hopper_identifier)
                 {
                     ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)hopper->hoppers[map_index].name,
                         (wchar_t *)(progress->hopper_name), 32, (long *)(NULL));
@@ -647,10 +647,10 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
 static __forceinline void prepare_map_initialize_http_url(s_network_http_buffer_url *url)
 {
     url->url_string[0] = 0;
-    url->service_type = 0;
+    url->m_service_type = 0;
     url->cachable_type = 0;
-    url->lifetime_seconds = 600;
-    url->request_type = 0;
+    url->m_untracked_cache_lifetime_seconds = 600;
+    url->m_request_type = 0;
     online_url_set_base_path((c_online_url_string *)url);
 }
 
@@ -673,7 +673,7 @@ extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking
         prepare_map_initialize_http_url(&game_url);
         const s_game_hopper_picked_game *game = &picked_games->games[game_index];
         ((c_static_string<256> *)game_url.url_string)->append_print("%05u/%s_%03u.bin", hopper_id, game->game_variant_name, 10);
-        game_url.request_type = 0;
+        game_url.m_request_type = 0;
         game_url.cachable_type = 1;
         http_buffer_downloader_set_url(prepare_map_game_variant_downloader(), &game_url);
         prepare_map_game_variant_downloader()->set_hash(&game->game_variant_hash);
@@ -686,7 +686,7 @@ extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking
         prepare_map_initialize_http_url(&map_url);
         ((c_static_string<256> *)map_url.url_string)->append_print("%05u/map_variants/%s_%03u.bin", map_hopper_id, game->map_variant_name, 12);
         map_url.cachable_type = 1;
-        map_url.request_type = 0;
+        map_url.m_request_type = 0;
         http_buffer_downloader_set_url(prepare_map_map_variant_downloader(), &map_url);
         prepare_map_map_variant_downloader()->set_hash(&game->map_variant_hash);
         prepare_map_map_variant_downloader()->get_data();

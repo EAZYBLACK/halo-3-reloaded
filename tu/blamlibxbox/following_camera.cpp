@@ -213,7 +213,7 @@ void following_camera_update_acceleration(float seconds, real_vector3d *result, 
     matrix4x3_transform_vector(&matrix, &adjusted, result);
 }
 
-static __forceinline s_player_control_state *following_camera_player_state(long user_index)
+static __forceinline s_player_control_output_state *following_camera_player_state(long user_index)
 {
     return &((s_player_control_globals *)player_control_globals)->output_state[user_index];
 }
@@ -363,7 +363,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     if (m_target_object_index == controller_unit)
     {
         unit_get_camera_info(following_camera_player_state(user_index)->unit_index, &camera_info);
-        angles = following_camera_player_state(user_index)->action.look;
+        angles = following_camera_player_state(user_index)->output.desired_angles;
         object_header_datum *header = object_header_get(m_target_object_index);
         if (header->object_type == 0)
         {

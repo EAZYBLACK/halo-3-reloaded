@@ -61,8 +61,8 @@ extern "C" void game_engine_play_multiplayer_sound(long sound_index, long sound_
             }
             if ((unsigned long)count > 4)
                 return;
-            g_game_engine_multiplayer_sound_queue.sound_queue[count].sound_index = sound_index;
-            g_game_engine_multiplayer_sound_queue.sound_queue[g_game_engine_multiplayer_sound_queue.sound_queue_count].queued_sound_delay_ticks = (short)sound_param;
+            g_game_engine_multiplayer_sound_queue.sound_queue[count].sound_tag_index = sound_index;
+            g_game_engine_multiplayer_sound_queue.sound_queue[g_game_engine_multiplayer_sound_queue.sound_queue_count].delay_ticks = (short)sound_param;
             g_game_engine_multiplayer_sound_queue.sound_queue[g_game_engine_multiplayer_sound_queue.sound_queue_count].queued_tick = game_time_get();
             g_game_engine_multiplayer_sound_queue.sound_queue_count = g_game_engine_multiplayer_sound_queue.sound_queue_count + 1;
             return;
@@ -89,7 +89,7 @@ extern "C" void remove_stale_sounds()
     while (index < count)
     {
         s_queued_multiplayer_sound *entry = &g_game_engine_multiplayer_sound_queue.sound_queue[index];
-        if (!entry->playing && game_time_get() - entry->queued_tick + entry->queued_sound_delay_ticks >= (long)((float)game_tick_rate() * 5.0f + 0.5f))
+        if (!entry->playing && game_time_get() - entry->queued_tick + entry->delay_ticks >= (long)((float)game_tick_rate() * 5.0f + 0.5f))
         {
             game_engine_delete_queued_multiplayer_sound(index);
             count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
@@ -103,9 +103,9 @@ extern "C" void game_engine_intialize_queued_sounds()
 {
     memset(&g_game_engine_multiplayer_sound_queue, 0, sizeof(g_game_engine_multiplayer_sound_queue));
     g_game_engine_multiplayer_sound_queue.sound_queue_count = 1;
-    g_game_engine_multiplayer_sound_queue.sound_queue[0].sound_index = -1;
+    g_game_engine_multiplayer_sound_queue.sound_queue[0].sound_tag_index = -1;
     g_game_engine_multiplayer_sound_queue.sound_queue[0].playing = false;
-    g_game_engine_multiplayer_sound_queue.sound_queue[0].queued_sound_delay_ticks = (short)(long)((float)game_tick_rate() * 2.0f + 0.5f);
+    g_game_engine_multiplayer_sound_queue.sound_queue[0].delay_ticks = (short)(long)((float)game_tick_rate() * 2.0f + 0.5f);
     g_game_engine_multiplayer_sound_queue.sound_queue[0].queued_tick = game_time_get();
     for (long slot_index = 0; slot_index < 4; slot_index++)
         g_game_engine_multiplayer_sound_queue.saved_events[slot_index].event_time = -1000;
@@ -186,14 +186,14 @@ void game_engine_update_multiplayer_sound(void)
     remove_stale_sounds();
     if (g_game_engine_multiplayer_sound_queue.sound_queue_count != 0)
     {
-        short delay = g_game_engine_multiplayer_sound_queue.sound_queue[0].queued_sound_delay_ticks;
+        short delay = g_game_engine_multiplayer_sound_queue.sound_queue[0].delay_ticks;
         if (delay >= 0)
         {
             short next_delay = (short)(delay - 1);
-            g_game_engine_multiplayer_sound_queue.sound_queue[0].queued_sound_delay_ticks = next_delay;
+            g_game_engine_multiplayer_sound_queue.sound_queue[0].delay_ticks = next_delay;
             if (next_delay == -1)
             {
-                long sound_index = g_game_engine_multiplayer_sound_queue.sound_queue[0].sound_index;
+                long sound_index = g_game_engine_multiplayer_sound_queue.sound_queue[0].sound_tag_index;
                 long impulse = -1;
                 if (sound_index != -1)
                     impulse = game_engine_multiplayer_sound_impulse_new(sound_index, 1.0f, &k_game_engine_multiplayer_sound_tracker);

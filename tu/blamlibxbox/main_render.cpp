@@ -1053,7 +1053,7 @@ void main_render_pregame(e_main_pregame_frame frame, const char *text)
     s_render_fullscreen_text_context style;
     style.string = text;
     bool draw_text = true;
-    style.color = &k_main_pregame_frame_colors[frame].text;
+    style.text_color = &k_main_pregame_frame_colors[frame].text;
     style.shadow_color = &k_main_pregame_frame_colors[frame].shadow;
     style.font_scale = g_main_pregame_frame_scales[frame];
     if (frame != _main_pregame_frame_crash && frame != _main_pregame_frame_crash_upload_succeeded)
@@ -1309,9 +1309,9 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                                 objects_hierarchy_list_add_cluster(&m_objects, &cluster_reference);
                             }
                             const c_main_render_object_collector *objects = &m_objects;
-                            long object_count = objects->object_indices.count;
+                            long object_count = objects->m_predicted_object_indices.count;
                             for (long index = 0; index < object_count; index++)
-                                predicted_resources_add_resources_from_object_index(&predictor, objects->object_indices.indices[index]);
+                                predicted_resources_add_resources_from_object_index(&predictor, objects->m_predicted_object_indices.indices[index]);
                         }
                         break;
                     case 4:
@@ -1328,9 +1328,9 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         if (g_main_render_predict_objects) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             const c_main_render_object_collector *objects = &m_objects;
-                            long definition_count = objects->definition_indices.count;
+                            long definition_count = objects->m_predicted_object_definition_indices.count;
                             for (long index = 0; index < definition_count; index++)
-                                predicted_resources_add_resources_from_bitmap(&predictor, objects->definition_indices.indices[index]);
+                                predicted_resources_add_resources_from_bitmap(&predictor, objects->m_predicted_object_definition_indices.indices[index]);
                         }
                         break;
                     case 7:
@@ -1366,9 +1366,9 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                                 objects_hierarchy_list_add_cluster(&m_objects, &pvs_cluster_reference);
                             }
                             const c_main_render_object_collector *objects = &m_objects;
-                            long object_count = objects->object_indices.count;
+                            long object_count = objects->m_predicted_object_indices.count;
                             for (long index = 0; index < object_count; index++)
-                                predicted_resources_add_resources_from_object_index(&predictor, objects->object_indices.indices[index]);
+                                predicted_resources_add_resources_from_object_index(&predictor, objects->m_predicted_object_indices.indices[index]);
                         }
                         break;
                     case 9:
@@ -1392,11 +1392,11 @@ void main_render()
     int render_frame = 1;
     unsigned long wait = _internal_halt_render_thread_and_lock_resources("..\\main\\main_render.cpp", 281);
     s_rasterizer_timing_data *timing = &g_rasterizer_timing_globals.next_time_set;
-    timing->input_collection_milliseconds = g_main_time_globals->last_input_timestamp;
+    timing->input_collection_time = g_main_time_globals->last_input_timestamp;
     timing->input_adjustment_time = g_main_time_globals->last_input_timestamp;
     timing->publishing_start_time = g_main_time_globals->last_publish_start_timestamp;
     timing->publishing_end_time = g_main_time_globals->last_publish_end_timestamp;
-    timing->render_start_milliseconds = GetTickCount();
+    timing->render_start_time = GetTickCount();
     main_render_process_messages();
 #if !defined(_XBOX) || defined(__clang__)
     // PC inter-tick rendering already replaces pending snapshots. A single
@@ -1410,7 +1410,7 @@ void main_render()
             render_frame = 0;
             g_main_render_lag_counter = 0;
         }
-        if ((long)(int)timing->render_start_milliseconds - (long)(int)timing->publishing_end_time > 10)
+        if ((long)(int)timing->render_start_time - (long)(int)timing->publishing_end_time > 10)
             ++g_main_render_lag_counter;
         else
             g_main_render_lag_counter = 0;
@@ -1434,7 +1434,7 @@ void main_render()
         }
         c_render_globals::set_frame_index(c_render_globals::get_frame_index() + 1);
     }
-    g_rasterizer_timing_globals.next_time_set.render_end_milliseconds = GetTickCount();
+    g_rasterizer_timing_globals.next_time_set.render_end_time = GetTickCount();
     unlock_resources_and_resume_render_thread(wait);
     if ((unsigned char)render_frame) {
         __int64 target_vblank;
@@ -1523,10 +1523,10 @@ static __forceinline bool main_render_async_available(c_tag_resource_page_table 
 {
     return table->m_async_requests->actual_count < table->m_async_requests->maximum_count;
 }
-static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.resource_datum->state != 0; }
+static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.resource_datum->m_state != 0; }
 static __forceinline bool main_render_control_active(s_tag_resource_control_datum *data)
 {
-    return (data->flags & 2) != 0 || (data->flags & 4) != 0;
+    return (data->m_flags & 2) != 0 || (data->m_flags & 4) != 0;
 }
 static __forceinline bool main_render_page_has_io(s_tag_resource_page_datum *page)
 {
@@ -1556,7 +1556,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_reso
     s_tag_resource_control_datum *data = main_render_resource_get(resources, handle);
     c_tag_resource_control_datum datum(controller->m_optional_caching_enabled, handle, &controller->m_control_datum_info, data,
         (c_resource_buffer_handler *)controller->m_resource_datum_handler);
-    if ((data->flags & 0x20) == 0)
+    if ((data->m_flags & 0x20) == 0)
         return;
     if (main_render_control_active(data)
         && (!main_render_datum_has_state(datum) || main_render_page_is_idle(controller, data->page_handle))
@@ -1564,8 +1564,8 @@ extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_reso
         && (!controller->m_throttle_demand_to_io
             || main_render_async_available(controller->m_resource_page_table->m_table)))
     {
-        if (!data->state)
-            data->state = 1;
+        if (!data->m_state)
+            data->m_state = 1;
         controller->m_resource_page_table->m_table->demand_page(data->page_handle, listener);
         *load = !main_render_page_is_idle(controller, data->page_handle);
     }

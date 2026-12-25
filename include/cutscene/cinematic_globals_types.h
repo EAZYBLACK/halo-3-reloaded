@@ -7,7 +7,7 @@
 // The subtitle on screen: its string, its full display time, and the time it has left.
 struct s_subtitle
 {
-    long string_id;
+    long string;
     union
     {
         float total_duration;

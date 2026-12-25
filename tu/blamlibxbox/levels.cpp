@@ -77,9 +77,9 @@ struct s_blf_chunk_campaign
     s_blf_header header;
     unsigned long campaign_id;
     unsigned long flags;
-    wchar_t names[12][64];
-    wchar_t descriptions[12][128];
-    unsigned long map_ids[64];
+    wchar_t name[12][64];
+    wchar_t description[12][128];
+    unsigned long scenarios[64];
 };
 
 struct s_levels_insertion_source
@@ -97,8 +97,8 @@ struct s_blf_chunk_scenario
     s_blf_header header;
     unsigned long map_id;
     unsigned long flags;
-    wchar_t names[12][32];
-    wchar_t descriptions[12][128];
+    wchar_t name[12][32];
+    wchar_t description[12][128];
     char image_file_base[256];
     char scenario_file[256];
     unsigned long presence_context_id;
@@ -107,7 +107,7 @@ struct s_blf_chunk_scenario
     unsigned char mp_maximum_desired_players;
     signed char maximum_teams[11];
     char insertion_alignment[7]; // Align the insertion records to an eight-byte boundary.
-    s_levels_insertion_source insertions[4];
+    s_levels_insertion_source insertion_points[4];
 };
 
 
@@ -531,17 +531,17 @@ static __forceinline bool levels_index_in_range(long index, long base, long coun
 extern "C" unsigned char levels_is_index_in_range(const c_cache_file_resource_uber_location_table *set, long index)
 {
     bool result = false;
-    if (levels_index_in_range(index, 0, set->file_location_table->count)) {
+    if (levels_index_in_range(index, 0, set->m_file_location_table->count)) {
         result = true;
     } else {
-        long base = set->file_location_table->count;
-        if (levels_index_in_range(index, base, (*set->shared_location_table)->actual_count)) {
-            result = index >= base && index < (*set->shared_location_table)->actual_count + base;
+        long base = set->m_file_location_table->count;
+        if (levels_index_in_range(index, base, (*set->m_shared_location_table)->actual_count)) {
+            result = index >= base && index < (*set->m_shared_location_table)->actual_count + base;
         } else {
-            long size = (*set->shared_location_table)->maximum_count;
+            long size = (*set->m_shared_location_table)->maximum_count;
             long start = size + base;
-            if (levels_index_in_range(index, start, (*set->prefetch_location_table)->actual_count)) {
-                result = index >= start && index < (*set->prefetch_location_table)->actual_count + size + base;
+            if (levels_index_in_range(index, start, (*set->m_prefetch_location_table)->actual_count)) {
+                result = index >= start && index < (*set->m_prefetch_location_table)->actual_count + size + base;
             }
         }
     }
@@ -674,22 +674,22 @@ extern "C" void levels_add_campaign_from_configuration_file(const s_blf_chunk_ca
         if (byte_swap)
         {
             campaign->campaign_id = byte_swap_long(source->campaign_id);
-            ustrnzcpy_inline(campaign->name, source->names[language], 64);
+            ustrnzcpy_inline(campaign->name, source->name[language], 64);
             levels_byte_swap_wide_string(campaign->name, 64);
-            ustrnzcpy_inline(campaign->description, source->descriptions[language], 128);
+            ustrnzcpy_inline(campaign->description, source->description[language], 128);
             levels_byte_swap_wide_string(campaign->description, 128);
             for (long i = 0; i < 64; i++)
-                campaign->map_ids[i] = (source->map_ids[i] >> 24) | ((source->map_ids[i] >> 8) & 0xff00) |
-                    ((source->map_ids[i] << 8) & 0xff0000) | (source->map_ids[i] << 24);
+                campaign->map_ids[i] = (source->scenarios[i] >> 24) | ((source->scenarios[i] >> 8) & 0xff00) |
+                    ((source->scenarios[i] << 8) & 0xff0000) | (source->scenarios[i] << 24);
         }
         else
         {
             campaign->campaign_id = source->campaign_id;
-            ustrnzcpy_inline(campaign->name, source->names[language], 64);
-            ustrnzcpy_inline(campaign->description, source->descriptions[language], 128);
+            ustrnzcpy_inline(campaign->name, source->name[language], 64);
+            ustrnzcpy_inline(campaign->description, source->description[language], 128);
             memset(campaign->map_ids, -1, sizeof(campaign->map_ids));
             for (long i = 0; i < 64; i++)
-                campaign->map_ids[i] = source->map_ids[i];
+                campaign->map_ids[i] = source->scenarios[i];
         }
     }
     levels_critical_section_leave(22);
@@ -780,26 +780,26 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
         if (byte_swap)
         {
             map->map_id = byte_swap_long(source->map_id);
-            levels_map_ustrnzcpy(map->name, source->names[language], 32);
+            levels_map_ustrnzcpy(map->name, source->name[language], 32);
             levels_byte_swap_wide_string(map->name, 32);
-            levels_map_ustrnzcpy(map->description, source->descriptions[language], 128);
+            levels_map_ustrnzcpy(map->description, source->description[language], 128);
             levels_byte_swap_wide_string(map->description, 128);
             map->presence_context_id = byte_swap_long(source->presence_context_id);
             map->sort_order = byte_swap_long(source->sort_order);
-            map->mp_minimum_desired_players = source->mp_minimum_desired_players;
-            map->mp_maximum_desired_players = source->mp_maximum_desired_players;
+            map->minimum_desired_players = source->mp_minimum_desired_players;
+            map->maximum_desired_players = source->mp_maximum_desired_players;
             for (long i = 0; i < 11; i++)
                 map->maximum_teams[i] = source->maximum_teams[i];
         }
         else
         {
             map->map_id = source->map_id;
-            levels_map_ustrnzcpy(map->name, source->names[language], 32);
-            levels_map_ustrnzcpy(map->description, source->descriptions[language], 128);
+            levels_map_ustrnzcpy(map->name, source->name[language], 32);
+            levels_map_ustrnzcpy(map->description, source->description[language], 128);
             map->presence_context_id = source->presence_context_id;
             map->sort_order = source->sort_order;
-            map->mp_minimum_desired_players = source->mp_minimum_desired_players;
-            map->mp_maximum_desired_players = source->mp_maximum_desired_players;
+            map->minimum_desired_players = source->mp_minimum_desired_players;
+            map->maximum_desired_players = source->mp_maximum_desired_players;
             for (long i = 0; i < 11; i++)
                 map->maximum_teams[i] = source->maximum_teams[i];
         }
@@ -814,30 +814,30 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
                 short insertion_count = 0;
                 for (short insertion_index = 0; insertion_index < 4; insertion_index++)
                 {
-                    const s_levels_insertion_source *entry = &source->insertions[insertion_index];
+                    const s_levels_insertion_source *entry = &source->insertion_points[insertion_index];
                     if (entry->valid)
                     {
                         if (byte_swap)
                         {
                             wchar_t *name = insertion->insertion_point_names[insertion_index];
-                            wchar_t *description = insertion->descriptions[insertion_index];
+                            wchar_t *description = insertion->insertion_point_descriptions[insertion_index];
                             levels_map_ustrnzcpy(name, entry->names[language], 32);
                             levels_byte_swap_wide_string(name, 32);
                             levels_map_ustrnzcpy(description, entry->descriptions[language], 128);
                             levels_byte_swap_wide_string(description, 128);
-                            insertion->zone_sets[insertion_index] = (unsigned char)levels_byte_swap_word(entry->zone_set_index);
+                            insertion->insertion_point_initial_zone_set[insertion_index] = (unsigned char)levels_byte_swap_word(entry->zone_set_index);
                         }
                         else
                         {
                             levels_map_ustrnzcpy(insertion->insertion_point_names[insertion_index], entry->names[language], 32);
-                            levels_map_ustrnzcpy(insertion->descriptions[insertion_index], entry->descriptions[language], 128);
-                            insertion->zone_sets[insertion_index] = (unsigned char)entry->zone_set_index;
+                            levels_map_ustrnzcpy(insertion->insertion_point_descriptions[insertion_index], entry->descriptions[language], 128);
+                            insertion->insertion_point_initial_zone_set[insertion_index] = (unsigned char)entry->zone_set_index;
                         }
                         insertion_count++;
                     }
                 }
                 insertion->map_id = map->map_id;
-                insertion->insertion_count = insertion_count;
+                insertion->insertion_point_count = insertion_count;
             }
         }
 
@@ -881,7 +881,7 @@ static void __cdecl levels_read_local_mod(const char *name, const unsigned char 
 {
     unsigned int length = 0;
     const unsigned char *chunk = map_mod_blf(data, size, campaign != 0, &length);
-    if (!chunk || length < (campaign ? sizeof(s_blf_chunk_campaign) : offsetof(s_blf_chunk_scenario, insertions)))
+    if (!chunk || length < (campaign ? sizeof(s_blf_chunk_campaign) : offsetof(s_blf_chunk_scenario, insertion_points)))
         return cache_file_mod_log(name, "invalid or truncated Xbox 360 BLF");
     const unsigned long id = map_mod_be32(chunk + 12);
     if (id == 0xffffffffu || id == 0x10231971)
@@ -908,7 +908,7 @@ static void __cdecl levels_read_local_mod(const char *name, const unsigned char 
         if (length < sizeof(*source))
             return cache_file_mod_log(name, "missing campaign insertion data");
         for (unsigned int i = 0; i < 4; ++i)
-            if (chunk[offsetof(s_blf_chunk_scenario, insertions) + i * sizeof(s_levels_insertion_source)] > 1)
+            if (chunk[offsetof(s_blf_chunk_scenario, insertion_points) + i * sizeof(s_levels_insertion_source)] > 1)
                 return cache_file_mod_log(name, "invalid campaign insertion flag");
     }
     if (!map_mod_stem_valid(source->scenario_file) || !map_mod_stem_valid(source->image_file_base, true))

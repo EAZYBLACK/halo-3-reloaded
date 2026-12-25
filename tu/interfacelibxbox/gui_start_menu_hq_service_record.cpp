@@ -68,10 +68,10 @@
 
 struct s_service_record_url
 {
-    c_static_string<256> m_string;
+    c_static_string<256> m_url_string;
     long m_service_type;
     long m_cachable_type;
-    long m_lifetime_seconds;
+    long m_untracked_cache_lifetime_seconds;
     long m_request_type;
 };
 
@@ -235,13 +235,13 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         s_service_record_url url;
         url.m_service_type = 0;
         url.m_cachable_type = 0;
-        url.m_lifetime_seconds = 0x258;
+        url.m_untracked_cache_lifetime_seconds = 0x258;
         url.m_request_type = 0;
         online_url_set_base_path((c_online_url_string *)&url);
         // TU2 (12070): the alternate title fetches "blue_motd.bin".
         const char *prefix = g_user_interface_is_alternate_title ? "blue_" : "";
         long language = get_current_language();
-        url.m_string.append_print("%s/%smotd.bin", get_language_suffix((e_language)language, false), prefix);
+        url.m_url_string.append_print("%s/%smotd.bin", get_language_suffix((e_language)language, false), prefix);
         url.m_cachable_type = 2;
         url.m_request_type = 1;
         http_buffer_downloader_set_url(m_motd_downloader.buffer_downloader(), (const s_network_http_buffer_url *)&url);
@@ -304,13 +304,13 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
             s_service_record_url url;
             url.m_service_type = 0;
             url.m_cachable_type = 0;
-            url.m_lifetime_seconds = 0x258;
+            url.m_untracked_cache_lifetime_seconds = 0x258;
             url.m_request_type = 0;
             online_url_set_base_path((c_online_url_string *)&url);
             // TU2 (12070): the alternate title fetches "blue_motd_image.jpg".
             const char *prefix = g_user_interface_is_alternate_title ? "blue_" : "";
             long language = get_current_language();
-            url.m_string.append_print("%s/%smotd_image.jpg", get_language_suffix((e_language)language, false), prefix);
+            url.m_url_string.append_print("%s/%smotd_image.jpg", get_language_suffix((e_language)language, false), prefix);
             url.m_cachable_type = 2;
             url.m_request_type = 1;
             http_buffer_downloader_set_url(&m_image_downloader, (const s_network_http_buffer_url *)&url);

@@ -411,14 +411,14 @@ extern "C" void swarm_spawner_new_from_defintion(swarm_spawner_definition *__res
     spawner->lifetime_ticks = definition->lifetime_ticks;
     spawner->time_between_min = definition->time_between_min;
     spawner->time_between_max = definition->time_between_max;
-    spawner->spawn_parameters[0] = definition->values[0];
-    spawner->spawn_parameters[1] = definition->values[1];
-    spawner->spawn_parameters[2] = definition->values[2];
-    spawner->spawn_parameters[3] = definition->values[3];
-    spawner->spawn_parameters[4] = definition->values[4];
-    spawner->spawn_parameters[5] = definition->values[5];
-    spawner->spawn_parameters[6] = definition->values[6];
-    spawner->spawn_parameters[7] = definition->values[7];
+    spawner->yaw_min = definition->yaw_min;
+    spawner->yaw_max = definition->yaw_max;
+    spawner->pitch_min = definition->pitch_min;
+    spawner->pitch_max = definition->pitch_max;
+    spawner->velocity_min = definition->velocity_min;
+    spawner->velocity_max = definition->velocity_max;
+    spawner->form_lifetime_min = definition->form_lifetime_min;
+    spawner->form_lifetime_max = definition->form_lifetime_max;
     spawner->ticks_until_next_creation = (short)game_seconds_to_ticks_round(_real_random_range(seed, definition->time_between_min, definition->time_between_max));
     if (definition->lifetime_ticks <= 1) spawner->flags |= 2;
 }
@@ -790,8 +790,8 @@ void spawner_initialize_creature(short spawner_index, long object_index)
     s_swarm_spawner *spawner = &g_swarm_spawners[spawner_index];
     creature_datum *creature = swarm_object_get(object_index);
     swarm_spawner_accelerate_creature(spawner_index, object_index);
-    if (spawner->form_lifetime_minimum > 0.0f && spawner->form_lifetime_maximum > 0.0f) {
-        float lifetime = _real_random_range(tls_random_seed(), spawner->form_lifetime_minimum, spawner->form_lifetime_maximum);
+    if (spawner->form_lifetime_min > 0.0f && spawner->form_lifetime_max > 0.0f) {
+        float lifetime = _real_random_range(tls_random_seed(), spawner->form_lifetime_min, spawner->form_lifetime_max);
         creature->creature.lifetime_ticks = (short)game_seconds_to_ticks_round(lifetime);
     }
 }
@@ -1015,10 +1015,10 @@ bool swarm_spawner_starting_location_new(actor_starting_location_definition *sta
         swarms_starting_location_point_set(&starting_location->position, &position);
         euler_angles2d_from_vector3d(&starting_location->facing, &facing);
         starting_location->facing.yaw = swarms_spawner_random_range(
-                                            tls_random_seed(), spawner->yaw_minimum, spawner->yaw_maximum) +
+                                            tls_random_seed(), spawner->yaw_min, spawner->yaw_max) +
             starting_location->facing.yaw;
         starting_location->facing.pitch = swarms_spawner_random_range(
-                                              tls_random_seed(), spawner->pitch_minimum, spawner->pitch_maximum) +
+                                              tls_random_seed(), spawner->pitch_min, spawner->pitch_max) +
             starting_location->facing.pitch;
         starting_location->roll = 0.0f;
         starting_location->flags = 2;
@@ -1088,8 +1088,8 @@ void swarm_spawner_accelerate_creature(short spawner_index, long object_index)
     float vz = 0.0f;
     real_vector3d velocity;
     ::object_get_orientation(object_index, &velocity, 0);
-    float minimum = spawner->random_velocity_minimum;
-    float maximum = spawner->random_velocity_maximum;
+    float minimum = spawner->velocity_min;
+    float maximum = spawner->velocity_max;
     float speed = _real_random_range(tls_random_seed(), minimum, maximum);
     float vx = velocity.i * speed;
     float vy = velocity.j * speed;

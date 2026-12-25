@@ -558,11 +558,11 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     if (!have_position)
         return;
     long contact_index = (m_recent_history_index + 1) % 10;
-    float yaw = player_control_globals->output_state[m_user_index].action.look.yaw + 1.5707964f;
+    float yaw = player_control_globals->output_state[m_user_index].output.desired_angles.yaw + 1.5707964f;
     float sin_forward = (float)sin((double)-yaw);
     float cos_forward = (float)cos((double)-yaw);
     s_motion_sensor_history *contact = &m_histories[contact_index];
-    contact->active = 0;
+    contact->blip_count = 0;
     m_custom_blip_count = 0;
     for (long navpoint_index = 0; navpoint_index < NUMBEROF(chud_navpoint_manager->navpoints); navpoint_index++)
     {
@@ -586,13 +586,13 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
             skip = true;
         if (skip)
             continue;
-        long contact_active = contact->active;
+        long contact_active = contact->blip_count;
         if (contact_active >= 16)
             continue;
         if (!entity_create_blip(entity_index, &contact->blips[contact_active], &head_position, 0, sin_forward, cos_forward))
             continue;
-        long new_active = contact->active + 1;
-        contact->active = new_active;
+        long new_active = contact->blip_count + 1;
+        contact->blip_count = new_active;
         if (new_active >= 16)
             continue;
         long delay = tracked->ping_timer;
@@ -606,7 +606,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
             new_blip->blip_type = 7;
             new_blip->size = old_blip->size;
             new_blip->shape = 3;
-            contact->active = contact->active + 1;
+            contact->blip_count = contact->blip_count + 1;
         }
     }
     c_chud_equipment_effect_manager *effect_manager = &c_chud_manager::x_persistent_global_data->m_equipment_effect_manager;
@@ -617,10 +617,10 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
         for (long blip_index = 0; blip_index < blip_count; blip_index++)
         {
             effect_manager->noisemaker_zone_calculate_blip(zone_index, blip_index, &blip_position);
-            long active = contact->active;
+            long active = contact->blip_count;
             if (active < 16 &&
                 entity_create_blip(-1, &contact->blips[active], &head_position, &blip_position.xy, sin_forward, cos_forward))
-                contact->active = contact->active + 1;
+                contact->blip_count = contact->blip_count + 1;
         }
     }
     m_recent_history_index = contact_index;
@@ -659,7 +659,7 @@ bool c_chud_motion_sensor::entity_create_blip(
     bool occupied = false;
     if (object && ((1 << object->type) & 0x1003))
     {
-        if (((unit_datum *)object)->unit.dual_error_ticks[0] || ((unit_datum *)object)->unit.dual_error_ticks[1])
+        if (((unit_datum *)object)->unit.primary_fire_timer || ((unit_datum *)object)->unit.secondary_fire_timer)
             activity = true;
         object_datum *unit = sensor_blip_object_get(entity->tracked_object_index);
         const s_player_equipment_action_state *action = (const s_player_equipment_action_state *)object_header_block_get(unit, &((unit_datum

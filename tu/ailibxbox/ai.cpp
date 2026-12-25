@@ -533,19 +533,19 @@ void ai_handle_effect_creation(int p0, short p1, int p2, short p3, float p7, flo
         if ((props->flags & 1) != 0) {
             swarm_spawner_definition def;
             def.reference.marker_name = 0;
-            def.values[4] = p7;
-            def.values[5] = p8;
+            def.velocity_min = p7;
+            def.velocity_max = p8;
             def.reference.character_definition_index = p0;
             def.lifetime_ticks = p1;
             def.reference.object_index = p2;
             def.node_index = p3;
             def.local_transform = p6;
-            def.values[0] = 0.0f;
-            def.values[1] = 0.0f;
-            def.values[2] = 0.0f;
-            def.values[3] = 0.0f;
-            def.values[6] = 0.0f;
-            def.values[7] = 0.0f;
+            def.yaw_min = 0.0f;
+            def.yaw_max = 0.0f;
+            def.pitch_min = 0.0f;
+            def.pitch_max = 0.0f;
+            def.form_lifetime_min = 0.0f;
+            def.form_lifetime_max = 0.0f;
             def.time_between_min = ai_swarm_spawner_minimum_delay;
             def.time_between_max = ai_swarm_spawner_maximum_delay;
             short spawner = swarm_spawner_new(&def);
@@ -1590,7 +1590,7 @@ extern "C" void ai_handle_noisemaker(long object_index)
                             float dx = actor->position.body.x - center_x;
                             float dz = actor->position.body.z - center_z;
                             float dy = actor->position.body.y - center_y;
-                            if (dy * dy + (dz * dz + dx * dx) < orbit->radius) {
+                            if (dy * dy + (dz * dz + dx * dx) < orbit->noise_radius) {
                                 squad_datum *task_squad = datum_get<squad_datum>(squad_data, actor->squad_index);
                                 objective_task_break(task_squad->objective_index, task_squad->task_index);
                             }
@@ -1862,7 +1862,7 @@ static __forceinline void ai_death_remove_dialogue(long unit_index)
     long index = team->first;
     while (index != -1) {
         s_vocalization_record *record = ai_death_record_get(index);
-        long next = record->next;
+        long next = record->next_record_index;
         if (record->speaker_unit_index == unit_index && queue_remove_record(team, index))
             record_delete(index);
         index = next;
@@ -1877,7 +1877,7 @@ static __forceinline void ai_death_obsess(long unit_index)
         long index = team->first;
         while (index != -1) {
             s_vocalization_record *record = ai_death_record_get(index);
-            index = record->next;
+            index = record->next_record_index;
             record->remove = true;
         }
         multi_deletion_remove_marked(team);

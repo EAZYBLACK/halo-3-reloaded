@@ -81,8 +81,8 @@ struct actor_danger_zone {
 struct actor_path_point {
     short type;                            // (-1 when absolute)
     short flags;
-    c_sector_ref sector;
-    c_hint_ref hint;
+    c_sector_ref sector_ref;
+    c_hint_ref hint_ref;
     c_ai_point3d point;
 };
 
@@ -92,12 +92,12 @@ struct actor_path {
     bool steps_finish_path;                             // (path_result: reaches the requested destination)
     bool obstacle_on_goal;
     c_ai_point3d start_point;
-    c_ai_point3d destination_point;
+    c_ai_point3d endpoint;
     real_vector3d destination_alignment;             // (c_path_destination::vector)
     c_sector_ref destination_sector_ref;
     float destination_target_radius;                   // (c_path_destination distance)
     long ignorable_object_index;
-    union { short ignorable_object_flags_value; c_flags_no_init<long, short, 8> ignorable_object_flags; };
+    c_flags_no_init<long, short, 8> ignorable_object_flags;
     signed char step_count;
     signed char step_index;
     actor_path_point steps[4];
@@ -390,7 +390,7 @@ struct actor_datum {
         bool order_jump_leap;
         bool jump_boosted;
         bool order_jump_targeted;
-        union { real_point2d order_jump_alignment_vector_as_point; real_vector2d order_jump_alignment_vector; };
+        real_vector2d order_jump_alignment_vector;
         float order_jump_target_horizontal_velocity;
         float order_jump_target_vertical_velocity;
         long order_jump_target_prop_ref_index;
@@ -591,7 +591,7 @@ typedef char actor_datum_off_path_failures[((int)&((actor_datum *)0)->path_failu
 typedef char actor_datum_off_persistent[((int)&((actor_datum *)0)->persistent_movement == 0x820) ? 1 : -1];
 typedef char actor_datum_off_obstacle[((int)&((actor_datum *)0)->deceleration_object_index == 0x850) ? 1 : -1];
 typedef char actor_datum_off_obstacle_ticks[((int)&((actor_datum *)0)->deceleration_ticks == 0x854) ? 1 : -1];
-typedef char actor_path_point_off_hint[((int)&((actor_path_point *)0)->hint == 8) ? 1 : -1];
+typedef char actor_path_point_off_hint[((int)&((actor_path_point *)0)->hint_ref == 8) ? 1 : -1];
 typedef char actor_datum_off_jump_aim[((int)&((actor_datum *)0)->jump_alignment_vector == 0x83c) ? 1 : -1];
 typedef char actor_datum_off_jump_horizontal[((int)&((actor_datum *)0)->jump_target_horizontal_velocity == 0x844) ? 1 : -1];
 typedef char actor_datum_off_jump_vertical[((int)&((actor_datum *)0)->jump_target_vertical_velocity == 0x848) ? 1 : -1];

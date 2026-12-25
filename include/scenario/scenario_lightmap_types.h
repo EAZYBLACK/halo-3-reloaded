@@ -36,11 +36,11 @@ struct s_scenario_lightmap_bsp_data
 struct s_scenario_lightmap
 {
     unsigned long job_guid;
-    s_tag_block lightmaps;
+    s_tag_block lightmap_bsps;
     s_tag_block object_pervertex_blocks;
     s_tag_block lightmap_objects;
     s_tag_block airprobes;
-    s_tag_block scenery_light_probes;
+    s_tag_block scenery_probes;
     s_tag_block device_probes;
     s_tag_block errors;
 };

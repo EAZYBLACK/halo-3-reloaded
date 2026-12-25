@@ -216,8 +216,8 @@ long lruv_block_new_at_index(s_lruv_cache *cache, long datum_index, long block_i
         long current = index;
         s_lruv_cache_block *block = lruv_cache_get_block(cache, current);
         index = block->next_block_index;
-        if ((unsigned long)block->page_index >= (unsigned long)(hole->page_index + count) ||
-            (unsigned long)(block->page_index + block->page_count) <= (unsigned long)hole->page_index)
+        if ((unsigned long)block->first_page_index >= (unsigned long)(hole->page_index + count) ||
+            (unsigned long)(block->first_page_index + block->page_count) <= (unsigned long)hole->page_index)
             break;
         lruv_block_delete(cache, current, true);
     }
@@ -283,7 +283,7 @@ extern "C" void lruv_block_initialize(s_lruv_cache *cache, const s_lruv_cache_ho
             block->next_block_index = previous_block->next_block_index;
             previous_block->next_block_index = block_index;
         }
-        block->page_index = hole->page_index;
+        block->first_page_index = hole->page_index;
         block->page_count = count;
         block->last_used_frame = cache->frame_index;
         if (scope.entered)
@@ -348,7 +348,7 @@ bool lruv_cache_find_hole(
         {
             s_lruv_cache_block *block = lruv_cache_get_block(cache, block_index);
             s_lruv_cache_block *tail_block = lruv_cache_get_block(cache, block_index);
-            if ((unsigned long)page == (unsigned long)block->page_index)
+            if ((unsigned long)page == (unsigned long)block->first_page_index)
             {
                 frame = block->last_used_frame;
                 page_count = block->page_count;
@@ -361,13 +361,13 @@ bool lruv_cache_find_hole(
                 previous_block_index = block_index;
                 block_index = block->next_block_index;
                 page = tail_block->page_count;
-                page += block->page_index;
+                page += block->first_page_index;
                 __dcbt(((unsigned short)block_index) * sizeof(s_lruv_cache_block), cache->blocks.block_data->data);
             }
             else
             {
-                page_count = block->page_index - page;
-                page = block->page_index;
+                page_count = block->first_page_index - page;
+                page = block->first_page_index;
                 frame = 0;
                 unavailable = false;
             }
@@ -543,7 +543,7 @@ extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long datum
             while (block_index != -1)
             {
                 s_lruv_cache_block *block = lruv_cache_get_block(cache, block_index);
-                long start = block->page_index;
+                long start = block->first_page_index;
                 long end = start + block->page_count;
                 block_index = block->next_block_index;
                 if ((page_index >= start && page_index < end) || (end_page > start && end_page <= end))

@@ -15,7 +15,7 @@ public:
     long m_priority;
     long m_category_count;
     char *format;
-    char *output;
+    char *m_external_game_info;
     void *m_event_buffer;
     char *position;
 };

@@ -53,7 +53,7 @@ struct s_range_source {
 };
 
 struct s_screen_effect_settings {
-    float ex_positionure_boost;
+    float exposure_boost;
     float hue_left;
     float hue_right;
     float saturate;

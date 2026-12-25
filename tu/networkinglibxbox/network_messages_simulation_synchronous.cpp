@@ -328,10 +328,10 @@ static __forceinline void network_messages_simulation_synchronous_register_type(
     type->flags = flags;
     type->message_size = minimum_size;
     type->message_size_maximum = maximum_size;
-    type->encode = encode;
-    type->decode = decode;
-    type->compare = compare;
-    type->dispose = dispose;
+    type->encode_function = encode;
+    type->decode_function = decode;
+    type->compare_function = compare;
+    type->dispose_function = dispose;
     type->initialized = true;
 }
 

@@ -12,9 +12,11 @@ struct player_action
     unsigned long control_flags;
     real_euler_angles2d desired_facing_angles;
     union { real_vector2d throttle; s_player_input_pair target; };
-    union { unsigned char byte; bool map_editor_rotation_valid; };
-    union { real_point2d extra; s_player_input_pair extra_input; };
-    unsigned short extra_short;
+    struct {
+        bool rotation_valid;
+        union { real_vector2d rotation_yaw_pitch; s_player_input_pair rotation_input; };
+        unsigned short flags;
+    } map_editor_data;
     float primary_trigger, secondary_trigger;
     unsigned short action_flags;
     s_unit_weapon_set desired_weapon_set;
@@ -34,6 +36,6 @@ typedef char player_action_velocity_offset[(offsetof(player_action, player_veloc
 
 typedef char player_action_target_offset[(offsetof(player_action, target) == 0x14) ? 1 : -1];
 typedef char player_action_throttle_offset[(offsetof(player_action, throttle) == 0x14) ? 1 : -1];
-typedef char player_action_extra_input_offset[(offsetof(player_action, extra_input) == 0x20) ? 1 : -1];
+typedef char player_action_map_editor_rotation_offset[(offsetof(player_action, map_editor_data.rotation_yaw_pitch) == 0x20) ? 1 : -1];
 
 #endif // SIMULATION_PLAYER_ACTION_H

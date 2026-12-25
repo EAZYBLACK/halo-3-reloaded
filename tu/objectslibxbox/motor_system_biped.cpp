@@ -265,7 +265,7 @@ extern "C" float biped_get_player_specific_scale(long unit_index)
         float ramp = 0.0f;
         s_game_globals_player_control *globals = (s_game_globals_player_control *)global_game_globals->player_control.address;
         player_datum *player = datum_get<player_datum>(player_data, unit->unit.player_index);
-        long delay_ticks = game_seconds_to_ticks_round(globals->sprint_ticks_seconds);
+        long delay_ticks = game_seconds_to_ticks_round(globals->sprint_seconds_to_start);
         long elapsed_ticks = player->sprint_timer - (long)((float)player->sprint_decay_timer * globals->sprint_decay_rate + 0.5f);
         float trait_speed = player->traits.get_movement_traits()->get_speed();
         if (elapsed_ticks > delay_ticks) {

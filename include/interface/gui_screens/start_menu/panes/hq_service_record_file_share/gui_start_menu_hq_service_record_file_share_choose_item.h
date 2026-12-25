@@ -33,7 +33,7 @@ struct s_saved_game_item_enumeration_data
     s_saved_game_item_metadata metadata;
     s_file_last_modification_date modification_date;
 };
-typedef char file_share_metadata_author_id_offset[(offsetof(s_saved_game_item_metadata, author_id) == 0xc0) ? 1 : -1];
+typedef char file_share_metadata_author_xuid_offset[(offsetof(s_saved_game_item_metadata, author_xuid) == 0xc0) ? 1 : -1];
 typedef char file_share_content_metadata_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_item_enumeration_data, metadata) == 0x118) )) ? 1 : -1];
 typedef char file_share_content_modification_date_offset[
     (sizeof(void *) != 4 || ((offsetof(s_saved_game_item_enumeration_data, modification_date) == 0x210))) ? 1 : -1];

@@ -136,7 +136,7 @@ bool behavior_scared_by_leader_perform(long actor_index, c_behavior_state *behav
                     actor_datum *leader = (actor_datum *)datum_try_and_get(tls_actor_data(), second_leader);
                     if (leader != 0) {
                         c_destination_orders orders;
-                        memset(&orders.action.alignment, 0, sizeof(orders.action.alignment));
+                        memset(&orders.action.m_alignment, 0, sizeof(orders.action.m_alignment));
                         memset(&orders.action, 0, sizeof(orders.action));
                         memset(&orders, 0, sizeof(orders));
                         actor_find_pathfinding_location(second_leader);

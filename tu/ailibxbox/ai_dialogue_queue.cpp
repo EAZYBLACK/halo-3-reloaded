@@ -50,18 +50,18 @@ struct s_data_array;
 
 struct s_ai_dialogue_queue_entry {
     short identifier;
-    short vocalization;
+    short vocalization_index;
     long speaker_unit_index;
-    long sound_index;
-    short team;
-    signed char response;
+    long sound_definition_index;
+    short dialogue_team_index;
+    signed char same_team_response;
     long creation_time;
     long start_time;
     short notification_delay;
     short post_delay;
     short duration;
     short allowable_queue_delay;
-    s_game_sound_deterministic_permutation permutation;
+    s_game_sound_deterministic_permutation deterministic_permutation;
     short priority;
     long required_dialogue_state;
     ai_information_packet ai_packet;
@@ -70,7 +70,7 @@ struct s_ai_dialogue_queue_entry {
     long responding_to_record_index;
     bool remove;
     long variant_designator;
-    long next;
+    long next_record_index;
 };
 typedef char dialogue_queue_entry_size[(sizeof(s_ai_dialogue_queue_entry) == 92) ? 1 : -1];
 
@@ -110,12 +110,12 @@ void multi_deletion_remove_marked(team_dialogue_state *team)
     while (*link != -1) {
         s_ai_dialogue_queue_entry *record = vocalization_record_get(*link);
         if (record->remove) {
-            next = record->next;
+            next = record->next_record_index;
             vocalization_record_delete(*link);
             *link = next;
             team->queued_records--;
         } else {
-            link = &record->next;
+            link = &record->next_record_index;
         }
     }
 }
@@ -157,7 +157,7 @@ float ai_dialogue_queue_unit_vocalization_weight(long unit_index, short vocaliza
                     weight = 0.5f;
                     break;
                 } else {
-                    record_index = record->next;
+                    record_index = record->next_record_index;
                 }
             }
         }
@@ -174,7 +174,7 @@ extern "C" void queued_vocalization_push_back(s_ai_dialogue_queue_entry *record,
         bool push_back = false;
         bool close_start = abs(pushed_record->start_time - record->start_time) < 3;
         s_dialogue_vocalization *vocalization = (s_dialogue_vocalization *)tag_block_get_element_with_size(
-            &dialogue_definitions->vocalizations, pushed_record->vocalization, sizeof(s_dialogue_vocalization));
+            &dialogue_definitions->vocalizations, pushed_record->vocalization_index, sizeof(s_dialogue_vocalization));
 
         if (record->started && record->speaker_unit_index == pushed_record->speaker_unit_index && pushed_record->priority < 11)
         {
@@ -210,11 +210,11 @@ bool queue_remove_record(struct team_dialogue_state * list, long index)
     while (*link != -1) {
         s_ai_dialogue_queue_entry *node = vocalization_record_get(*link);
         if (*link == index) {
-            *link = node->next;
+            *link = node->next_record_index;
             removed = true;
             break;
         }
-        link = &node->next;
+        link = &node->next_record_index;
     }
     if (removed)
         list->queued_records--;
@@ -263,7 +263,7 @@ extern "C" bool dialogue_still_desirable(ai_dialogue_definitions *defs, long ind
     bool result = false;
     long now = dialogue_queue_time_get();
     s_ai_dialogue_queue_entry *record = vocalization_record_get(index);
-    s_dialogue_vocalization *def = &defs->vocalizations[record->vocalization];
+    s_dialogue_vocalization *def = &defs->vocalizations[record->vocalization_index];
     if (retry)
         *retry = false;
     if (!dialogue_queue_enabled())
@@ -322,7 +322,7 @@ extern "C" void multi_deletion_mark(team_dialogue_state *, long index)
 {
     s_ai_dialogue_queue_entry *head = vocalization_record_get(index);
     head->remove = true;
-    long next = head->next;
+    long next = head->next_record_index;
     while (next != -1) {
         s_ai_dialogue_queue_entry *record = vocalization_record_get(next);
         if (record->responding_to_record_index != -1) {
@@ -330,7 +330,7 @@ extern "C" void multi_deletion_mark(team_dialogue_state *, long index)
             if (linked && linked->remove)
                 record->remove = true;
         }
-        next = record->next;
+        next = record->next_record_index;
     }
 }
 
@@ -349,20 +349,20 @@ void ai_dialogue_queue_update(void)
                     break;
                 if (!record->started) {
                     s_dialogue_vocalization *definition =
-                        (s_dialogue_vocalization *)defs->vocalizations.address + record->vocalization;
+                        (s_dialogue_vocalization *)defs->vocalizations.address + record->vocalization_index;
                     bool retry = false;
                     if (dialogue_still_desirable((ai_dialogue_definitions *)defs, index, &retry)) {
                         if (::unit_test_speech(record->speaker_unit_index, record->priority, -1, (long *)(0), (long *)(0))) {
                             unit_speech_item item;
                             memset(&item, 0, sizeof(item));
-                            item.vocalization = record->vocalization;
+                            item.vocalization = record->vocalization_index;
                             item.priority = (unsigned char)definition->priority;
-                            item.sound_index = record->sound_index;
+                            item.sound_index = record->sound_definition_index;
                             item.ai_notification_delay = record->notification_delay;
                             item.pause_time = record->post_delay;
                             item.vocalization_record_index = index;
                             memcpy(&item.ai, &record->ai_packet, sizeof(item.ai));
-                            memcpy(&item.permutation, &record->permutation, sizeof(item.permutation));
+                            memcpy(&item.permutation, &record->deterministic_permutation, sizeof(item.permutation));
                             ::unit_speak(record->speaker_unit_index, (unit_speech_item *)&item);
 #if !defined(_XBOX) || defined(__clang__)
                             simulation_campaign_state_send_speech(record->speaker_unit_index, &item);
@@ -376,7 +376,7 @@ void ai_dialogue_queue_update(void)
                     }
                 }
             }
-            index = record->next;
+            index = record->next_record_index;
         }
         multi_deletion_remove_marked(team);
     }
@@ -418,7 +418,7 @@ void ai_dialogue_queue_handle_object_deleted(long object_index)
             long record_index = team->first;
             while (record_index != -1) {
                 record = vocalization_record_get(record_index);
-                next = record->next;
+                next = record->next_record_index;
                 remove = false;
                 if (record->speaker_unit_index == object_index) {
                     remove = true;
@@ -443,7 +443,7 @@ void ai_dialogue_queue_handle_object_deleted(long object_index)
 static __forceinline bool dq_add_record_fits(s_ai_dialogue_queue_entry *record, long previous)
 {
     if (record->start_time - record->creation_time <= record->allowable_queue_delay) {
-        if (record->response && record->responding_to_record_index != -1 && record->responding_to_record_index != previous)
+        if (record->same_team_response && record->responding_to_record_index != -1 && record->responding_to_record_index != previous)
             return false;
         return true;
     }
@@ -473,17 +473,17 @@ bool queue_add_record(team_dialogue_state *team, long index)
                 break;
             }
             previous = current;
-            current = other->next;
+            current = other->next_record_index;
         }
         if (dq_add_record_fits(record, previous)) {
             s_ai_dialogue_queue_entry *before = 0;
             if (previous != -1)
                 before = vocalization_record_get(previous);
             if (before)
-                before->next = index;
+                before->next_record_index = index;
             else
                 team->first = index;
-            record->next = following;
+            record->next_record_index = following;
             team->queued_records++;
             if (following != -1) {
                 s_ai_dialogue_queue_entry *tail = vocalization_record_get(index);
@@ -496,14 +496,14 @@ bool queue_add_record(team_dialogue_state *team, long index)
                     queued_vocalization_push_back((s_ai_dialogue_queue_entry *)tail, (s_ai_dialogue_queue_entry *)other);
                     if (!other->remove) {
                         if (other->start_time - other->creation_time <= other->allowable_queue_delay &&
-                            !(other->response && other->responding_to_record_index != -1 && other->responding_to_record_index != previous)) {
+                            !(other->same_team_response && other->responding_to_record_index != -1 && other->responding_to_record_index != previous)) {
                             tail = other;
                             previous = following;
                         } else {
                             multi_deletion_mark(team, following);
                         }
                     }
-                    following = other->next;
+                    following = other->next_record_index;
                 } while (following != -1);
             }
             result = true;
@@ -538,7 +538,7 @@ static __forceinline long ai_dialogue_queue_variant_get(long unit_index)
     long dialogue_index = unit_dialogue_state_get(unit)->dialogue_index;
     long result = 0;
     if (dialogue_index != -1)
-        result = ((s_dialogue_definition *)tag_get('udlg', dialogue_index))->mission_dialogue_designator;
+        result = ((s_dialogue_definition *)tag_get('udlg', dialogue_index))->designator;
     return result;
 }
 static __forceinline short ai_dialogue_queue_duration(short speech, short delay)
@@ -561,30 +561,30 @@ long ai_queue_dialogue(c_dialogue_event *event, long unit_index, short vocalizat
         bool exhausted = false;
         unit_datum *unit = dialogue_unit_get(unit_index);
         record->speaker_unit_index = unit_index;
-        record->vocalization = vocalization;
-        record->sound_index = sound_index;
-        record->response = false;
-        record->next = -1;
+        record->vocalization_index = vocalization;
+        record->sound_definition_index = sound_index;
+        record->same_team_response = false;
+        record->next_record_index = -1;
         short team = ai_dialogue_queue_team_get((short)unit->unit.team);
-        record->team = team;
+        record->dialogue_team_index = team;
         record->required_dialogue_state = event->required_state;
         if (response_index != -1)
-            record->response = vocalization_record_get(response_index)->team == team;
+            record->same_team_response = vocalization_record_get(response_index)->dialogue_team_index == team;
         record->started = false;
         record->notified = false;
         record->responding_to_record_index = response_index;
         record->remove = false;
         record->priority = definition->priority;
-        game_sound_deterministic_pick_permutation(sound_index, &record->permutation, &exhausted);
+        game_sound_deterministic_pick_permutation(sound_index, &record->deterministic_permutation, &exhausted);
         record->creation_time = ai_dialogue_queue_ticks(definition->pre_vocalization_delay) + delay;
         record->start_time = record->creation_time;
         record->notification_delay = (short)ai_dialogue_queue_ticks(definition->notification_delay);
         record->post_delay = (short)ai_dialogue_queue_ticks(definition->post_vocalization_delay);
         record->allowable_queue_delay = (short)ai_dialogue_queue_ticks(definition->allowable_queue_delay);
-        short duration = unit_dialogue_get_speech_duration(record->priority, record->sound_index, &record->permutation);
+        short duration = unit_dialogue_get_speech_duration(record->priority, record->sound_definition_index, &record->deterministic_permutation);
         record->duration = ai_dialogue_queue_duration(duration, record->post_delay);
         record->ai_packet = *information;
-        if (response_index != -1 && !record->response)
+        if (response_index != -1 && !record->same_team_response)
             record->allowable_queue_delay = (short)ai_dialogue_queue_ticks(0.25f);
         record->variant_designator = ai_dialogue_queue_variant_get(unit_index);
         if (!ai_dialogue_queue_add_record((short)unit->unit.team, index)) {

@@ -644,8 +644,8 @@ extern "C" void ui_saved_game_item_metadata_set(s_ui_saved_game_item_metadata *m
     ::utf8_string_to_wchar_string((utf8 const *)packed->description, (wchar_t *)((unsigned short *)metadata->description), 128, (long *)(0));
     csstrnzcpy(metadata->author, packed->author, 16);
     metadata->file_type = packed->file_type;
-    metadata->author_is_online = packed->author_is_online;
-    metadata->author_id = packed->author_id;
+    metadata->author_is_xuid_online = packed->author_is_xuid_online;
+    metadata->author_xuid = packed->author_xuid;
     metadata->size_in_bytes = packed->size_in_bytes;
     metadata->date = packed->date;
     metadata->length_seconds = packed->length_seconds;

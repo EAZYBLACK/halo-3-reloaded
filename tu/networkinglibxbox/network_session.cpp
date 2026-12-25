@@ -612,19 +612,19 @@ const char k_network_peer_leave_quality_reason[24] = "peer left gracefully";
 // @rdata-end
 void c_network_session::check_to_send_peer_join_abort(void)
 {
-    if (network_time_since_inline(m_local_state_data.peer_join_abort.join_abort_request_timestamp) > g_network_configuration.peer_join_abort_check_interval) {
+    if (network_time_since_inline(m_local_state_data.peer_join_abort.last_join_abort_timestamp) > g_network_configuration.peer_join_abort_check_interval) {
         s_network_message_join_abort message;
         memset(&message, 0, sizeof(message));
         managed_session_get_id(m_managed_session_index, &message.session_id);
         message.join_nonce = m_local_state_data.peer_join_abort.join_nonce;
         m_message_gateway->send_message_directed(
             &m_local_state_data.peer_join_abort.join_usable_address, _network_message_type_join_abort, sizeof(message), &message);
-        m_local_state_data.peer_join_abort.join_abort_request_timestamp = network_time_get();
+        m_local_state_data.peer_join_abort.last_join_abort_timestamp = network_time_get();
     }
 }
 void c_network_session::check_to_send_peer_leave_request(void)
 {
-    long last_leave_request_time = m_local_state_data.peer_leaving.leave_request_timestamp;
+    long last_leave_request_time = m_local_state_data.peer_leaving.last_leave_attempt_timestamp;
     if (last_leave_request_time == -1 ||
         network_time_since_inline(last_leave_request_time) > g_network_configuration.peer_leave_request_check_interval)
     {
@@ -634,7 +634,7 @@ void c_network_session::check_to_send_peer_leave_request(void)
         send_message_to_peer(_session_message_fastest, m_session_membership.m_shared_network_membership.host_peer_index,
             _network_message_type_leave_session,
             sizeof(message), &message);
-        m_local_state_data.peer_leaving.leave_request_timestamp = network_time_get();
+        m_local_state_data.peer_leaving.last_leave_attempt_timestamp = network_time_get();
     }
 }
 // @address 0x3e7800 ?check_to_send_time_synchronization@c_network_session@@AAAXXZ
@@ -1600,8 +1600,8 @@ bool c_network_session::create_session_for_remote_join(c_flags<e_session_creatio
         s_local_state_data_peer_creating state;
         unsigned int state_size = sizeof(state);
         memset(&state, 0, state_size);
-        state.transport_platform = (e_transport_platform)transport_platform;
-        state.unknown = unknown;
+        state.secure_key_platform = (e_transport_platform)transport_platform;
+        state.connect_not_join = unknown;
         state.join_nonce = nonce;
         state.join_request = *join_request;
         memset(&m_local_state_data, 0, sizeof(m_local_state_data));
@@ -1653,7 +1653,7 @@ void c_network_session::host_connection_refused(const transport_address *address
         waiting_for_host = transport_address_equivalent(address, &m_local_state_data.peer_joining.join_usable_address, false);
     if (waiting_for_host) {
         if (refuse_reason == _network_join_refuse_reason_holding_in_queue && state == _network_session_state_peer_joining) {
-            m_local_state_data.peer_joining.join_holding_in_queue_timestamp = network_time_get();
+            m_local_state_data.peer_joining.join_ping_from_host_timestamp = network_time_get();
         } else {
             m_join_refuse_reason = refuse_reason;
             disconnect();
@@ -1961,11 +1961,11 @@ bool c_network_session::desire_channel_heartbeat(long observer_channel_index) co
 
 void c_network_session::check_to_send_peer_join_request(void)
 {
-    if (m_session_membership.m_shared_network_membership.update_number != -1 || m_local_state_data.peer_joining.join_holding_in_queue_timestamp != -1)
+    if (m_session_membership.m_shared_network_membership.update_number != -1 || m_local_state_data.peer_joining.join_ping_from_host_timestamp != -1)
         return;
     if (m_observer->get_secure_connection_status(m_local_state_data.peer_joining.observer_channel_index) != 2)
         return;
-    long last_time = m_local_state_data.peer_joining.join_request_timestamp;
+    long last_time = m_local_state_data.peer_joining.last_join_attempt_timestamp;
     long now;
     if (g_network_time_globals.time_locked)
         now = g_network_time_globals.time_locked_timestamp;
@@ -1986,8 +1986,8 @@ void c_network_session::check_to_send_peer_join_request(void)
         message.join_nonce = m_local_state_data.peer_joining.join_nonce;
         m_message_gateway->send_message_directed(
             &m_local_state_data.peer_joining.join_usable_address, _network_message_type_peer_connect, sizeof(message), &message);
-        ++m_local_state_data.peer_joining.join_request_count;
-        m_local_state_data.peer_joining.join_request_timestamp = network_time_get();
+        ++m_local_state_data.peer_joining.join_attempt_count;
+        m_local_state_data.peer_joining.last_join_attempt_timestamp = network_time_get();
         return;
     } else {
         struct s_peer_join_abort_message {
@@ -2007,8 +2007,8 @@ void c_network_session::check_to_send_peer_join_request(void)
         message.join_request = m_local_state_data.peer_joining.join_request;
         m_message_gateway->send_message_directed(
             &m_local_state_data.peer_joining.join_usable_address, _network_message_type_join_request, sizeof(message), &message);
-        ++m_local_state_data.peer_joining.join_request_count;
-        m_local_state_data.peer_joining.join_request_timestamp = network_time_get();
+        ++m_local_state_data.peer_joining.join_attempt_count;
+        m_local_state_data.peer_joining.last_join_attempt_timestamp = network_time_get();
         return;
     }
 }
@@ -2085,14 +2085,14 @@ void c_network_session::check_to_send_host_reestablish(void)
     int last_time;
     int now;
     long peer_index;
-    if ((unsigned int)((1 << local_state->original_host_peer_index) | local_state->reestablish_leaving_peer_flags | local_state->reestablish_acknowledged_peer_flags) == (unsigned
+    if ((unsigned int)((1 << local_state->reestablish_original_host_peer_index) | local_state->reestablish_leaving_peer_flags | local_state->reestablish_acknowledged_peer_flags) == (unsigned
         int)m_session_membership.m_shared_network_membership.peer_valid_flags.m_storage[0]
         || (last_time = local_state->reestablish_timestamp, now = network_time_get(), now - last_time >= g_network_configuration.host_reestablish_message_interval))
         send_to_all = true;
     for (peer_index = (&m_session_membership)->get_first_peer(); peer_index != -1;
         peer_index = (&m_session_membership)->get_next_peer(peer_index))
     {
-        if ((peer_index != local_state->original_host_peer_index || send_to_all) && (((unsigned int)local_state->reestablish_sent_peer_flags & (1 <<
+        if ((peer_index != local_state->reestablish_original_host_peer_index || send_to_all) && (((unsigned int)local_state->reestablish_sent_peer_flags & (1 <<
             peer_index)) == 0)) {
             long channel = m_session_membership.get_observer_channel_index(peer_index);
             if (channel != -1) {
@@ -2503,7 +2503,7 @@ __forceinline void c_network_session_membership::idle()
 
 __forceinline void c_network_session::idle_peer_join_abort()
 {
-    long elapsed = network_time_since_inline(m_local_state_data.peer_join_abort.join_abort_start_timestamp);
+    long elapsed = network_time_since_inline(m_local_state_data.peer_join_abort.join_abort_initiated_timestamp);
     if (elapsed > g_network_configuration.peer_join_abort_timeout)
         disconnect();
     else
@@ -2512,21 +2512,21 @@ __forceinline void c_network_session::idle_peer_join_abort()
 
 __forceinline void c_network_session::idle_peer_established()
 {
-    if (m_local_state_data.peer_leaving.peer_reestablish_state != _peer_reestablish_state_none)
-        m_local_state_data.peer_leaving.peer_reestablish_state = check_to_send_peer_reestablish(m_local_state_data.peer_leaving.peer_reestablish_state);
+    if (m_local_state_data.peer_leaving.peer_reestablishment_state != _peer_reestablish_state_none)
+        m_local_state_data.peer_leaving.peer_reestablishment_state = check_to_send_peer_reestablish(m_local_state_data.peer_leaving.peer_reestablishment_state);
 }
 
 __forceinline void c_network_session::idle_peer_leaving()
 {
-    if (m_local_state_data.peer_leaving.peer_reestablish_state != _peer_reestablish_state_none)
+    if (m_local_state_data.peer_leaving.peer_reestablishment_state != _peer_reestablish_state_none)
     {
-        m_local_state_data.peer_leaving.peer_reestablish_state = check_to_send_peer_reestablish(m_local_state_data.peer_leaving.peer_reestablish_state);
-        if (m_local_state_data.peer_leaving.peer_reestablish_state == _peer_reestablish_state_none)
-            m_local_state_data.peer_leaving.leave_start_timestamp = network_time_get();
+        m_local_state_data.peer_leaving.peer_reestablishment_state = check_to_send_peer_reestablish(m_local_state_data.peer_leaving.peer_reestablishment_state);
+        if (m_local_state_data.peer_leaving.peer_reestablishment_state == _peer_reestablish_state_none)
+            m_local_state_data.peer_leaving.leave_initiated_timestamp = network_time_get();
     }
-    if (m_local_state_data.peer_leaving.peer_reestablish_state == _peer_reestablish_state_none)
+    if (m_local_state_data.peer_leaving.peer_reestablishment_state == _peer_reestablish_state_none)
     {
-        long elapsed = network_time_since_inline(m_local_state_data.peer_leaving.leave_start_timestamp);
+        long elapsed = network_time_since_inline(m_local_state_data.peer_leaving.leave_initiated_timestamp);
         if (elapsed > g_network_configuration.peer_leave_timeout)
             disconnect();
         else

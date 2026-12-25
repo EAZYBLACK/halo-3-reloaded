@@ -323,7 +323,7 @@ void hands(const Profile &p,int hz) {
     if(!p.data.m_flags.test(_weapon_definition_can_be_dual_wielded)) return;
     p.start(hz,1);
     world.paired=true;
-    world.unit.unit.dual_error_ticks[1]=game_seconds_to_ticks_round(.3f);
+    world.unit.unit.secondary_fire_timer=game_seconds_to_ticks_round(.3f);
     weapon_barrel_fire(gun,0,false);
     weapons_fire_barrels();
     assert(launch.updates==1);

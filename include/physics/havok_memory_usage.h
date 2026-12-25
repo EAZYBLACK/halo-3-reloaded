@@ -10,30 +10,30 @@ struct s_bucket_stats
 
 struct s_startup_pool_memory_usage
 {
-    union { int pool_size; long memory_size; };
-    union { int bytes_in_use; long memory_used; };
+    long memory_total;
+    long memory_in_use;
     int allocation_count;
-    union { int extra; long debug_memory; };
+    long debug_memory_size;
 };
 struct s_2nd_overflow_pool_memory_usage
 {
-    union { int pool_size; long memory_size; };
-    union { int bytes_in_use; long memory_used; };
+    long memory_total;
+    long memory_in_use;
     union { int extra; long debug_memory; };
     int allocation_count;
-    union { int last; long last_allocation_size; };
+    long debug_memory_size;
 };
 struct s_runtime_pool_memory_usage
 {
-    union { int pool_size; long memory_size; };
-    union { int block_count; long page_count; };
-    union { int bytes_in_use; long pages_used; };
-    union { int block_size; long page_size; };
-    union { int free_blocks; long last_page_free; };
-    union { float fragmentation; float memory_fraction; };
+    long runtime_memory;
+    long total_pages;
+    long pages_in_use;
+    long page_size;
+    long current_page_free_bytes;
+    float memory_usage_fraction;
     union { char records[192]; s_bucket_stats buckets[16]; };
-    union { int record_count; long debug_memory; };
-    union { int maximum_records; long bucket_count; };
+    long debug_memory_size;
+    long bucket_count;
 };
 struct s_havok_memory_usage
 {

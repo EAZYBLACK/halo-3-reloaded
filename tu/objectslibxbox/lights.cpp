@@ -578,10 +578,10 @@ static __forceinline float lights_negate_and_power(real_vector3d *direction, con
 void apply_cinematic_sh_lighting(s_sh_light_state *light, long definition_index, const real_matrix4x3 *matrix)
 {
     s_cinematic_lighting_definition *definition = (s_cinematic_lighting_definition *)tag_get(0, definition_index);
-    light->definition_index = definition_index;
-    memcpy(&light->matrix, matrix, sizeof(light->matrix));
+    light->cinematic_lighting_tag_index = definition_index;
+    memcpy(&light->camera_matrix, matrix, sizeof(light->camera_matrix));
     long index = 0;
-    light->scale *= definition->scale;
+    light->sampled_lighting_scale *= definition->scale;
     if (definition->sh_light_count <= 0)
         return;
     float red_coefficients[12];

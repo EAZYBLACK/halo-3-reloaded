@@ -8,8 +8,8 @@
 struct s_structure_physics_breakable_surface_key_value
 {
     short instanced_geometry_index;
-    unsigned char set_index;
-    unsigned char surface_index;
+    unsigned char breakable_surface_set_index;
+    unsigned char breakable_surface_index;
     long seed_surface_index;
     real_rectangle3d bounding_rectangle;
 };

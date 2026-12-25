@@ -2353,9 +2353,9 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                 damage_target.structure_bsp_index = -1;
                                 damage_target.object_index = -1;
                                 damage_target.breakable_surface_set_index = -1;
-                                damage_target.breakable_surface_instance_index = -1;
+                                damage_target.breakable_surface_index = -1;
                                 damage_target.instanced_geometry_instance_index = -1;
-                                damage_target.breakable_surface_cluster_index = -1;
+                                damage_target.surface_index = -1;
                                 damage_target.object_material_index = -1;
                                 memset(&damage_target, 0, sizeof(damage_target));
                                 s_damage_owner owner;
@@ -2368,10 +2368,10 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                 damage_target.structure_bsp_index = bsp_index;
                                 damage_target.object_index = target_index;
                                 damage_target.impact_point = event_data->impact_point;
-                                damage_target.breakable_surface_instance_index = (short)breakable_surface_b;
+                                damage_target.breakable_surface_index = (short)breakable_surface_b;
                                 damage_target.breakable_surface_set_index = (short)breakable_surface_a;
                                 damage_target.instanced_geometry_instance_index = variant_index;
-                                damage_target.breakable_surface_cluster_index = set_index;
+                                damage_target.surface_index = set_index;
                                 damage_target.global_material_type = material_index;
                                 damage_target.damage_reporting_info = (unsigned char)reporting_info;
                                 damage_target.object_material_index = event_data->object_material_index;

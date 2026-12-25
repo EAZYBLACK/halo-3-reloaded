@@ -424,8 +424,8 @@ extern "C" long network_http_buffer_downloader_get_public_status(unsigned long v
 }
 static __forceinline bool network_http_buffer_downloader_url_equal(const s_network_http_buffer_url *a, const s_network_http_buffer_url *b)
 {
-    return a->service_type == b->service_type && a->cachable_type == b->cachable_type && a->lifetime_seconds == b->lifetime_seconds &&
-        strncmp(a->url_string, b->url_string, 256) == 0 && a->request_type == b->request_type;
+    return a->m_service_type == b->m_service_type && a->cachable_type == b->cachable_type && a->m_untracked_cache_lifetime_seconds == b->m_untracked_cache_lifetime_seconds &&
+        strncmp(a->url_string, b->url_string, 256) == 0 && a->m_request_type == b->m_request_type;
 }
 // @address 0xa3260 http_buffer_downloader_set_url
 extern "C" void http_buffer_downloader_set_url(c_http_buffer_downloader *downloader, const s_network_http_buffer_url *url)
@@ -436,9 +436,9 @@ extern "C" void http_buffer_downloader_set_url(c_http_buffer_downloader *downloa
         current->cachable_type = url->cachable_type;
         strncpy(current->url_string, url->url_string, 256);
         current->url_string[255] = 0;
-        current->lifetime_seconds = url->lifetime_seconds;
-        current->service_type = url->service_type;
-        current->request_type = url->request_type;
+        current->m_untracked_cache_lifetime_seconds = url->m_untracked_cache_lifetime_seconds;
+        current->m_service_type = url->m_service_type;
+        current->m_request_type = url->m_request_type;
         downloader->reset();
     }
 }

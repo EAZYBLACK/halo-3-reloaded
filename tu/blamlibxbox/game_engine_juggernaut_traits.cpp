@@ -154,7 +154,7 @@ void game_engine_vip_variant_set_from_definition(
     update_flag(&settings->m_variant_flags.m_storage, 1, (unsigned char)((unsigned int)definition->flags >> 0 & 1));
     update_flag(&settings->m_variant_flags.m_storage, 2, (unsigned char)((unsigned int)definition->flags >> 1 & 1));
     update_flag(&settings->m_variant_flags.m_storage, 4, (unsigned char)((unsigned int)definition->flags >> 2 & 1));
-    score_limit = (unsigned short)definition->score_to_win;
+    score_limit = (unsigned short)definition->score_to_win_round;
     signed_score_limit = ((short)score_limit);
     if (signed_score_limit < 0 || signed_score_limit > 500)
         score_limit = 15;
@@ -215,19 +215,19 @@ void game_engine_vip_variant_set_from_definition(
     } else {
         settings->m_betrayal_points = 0;
     }
-    selection_mode = (short)definition->selection;
+    selection_mode = (short)definition->vip_selection;
     if (!(((unsigned int)selection_mode > 3))) {
         settings->m_vip_selection = selection_mode;
     } else {
         settings->m_vip_selection = 0;
     }
-    movement_mode = (short)definition->movement;
+    movement_mode = (short)definition->zone_movement;
     if (!(((unsigned int)movement_mode > 10))) {
         settings->m_zone_movement = movement_mode;
     } else {
         settings->m_zone_movement = 0;
     }
-    zone_order = (short)definition->order;
+    zone_order = (short)definition->zone_order;
     if (!(((unsigned int)zone_order <= 1))) {
         zone_order = 1;
     }
@@ -239,8 +239,8 @@ void game_engine_vip_variant_set_from_definition(
     } else {
         settings->m_influence_radius = 0;
     }
-    settings->m_vip_team_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->team_traits), true);
-    settings->m_vip_influence_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->influence_traits), true);
+    settings->m_vip_team_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->vip_team_traits), true);
+    settings->m_vip_influence_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->vip_influence_traits), true);
     settings->m_vip_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->vip_traits), true);
     return;
 }

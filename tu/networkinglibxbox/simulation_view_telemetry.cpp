@@ -90,7 +90,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
             if (object->object.gamestate_index != -1)
               entity_index = ((s_simulation_gamestate_entity *)
                   tls_simulation_gamestate_entity_data()->data)[
-                      datum_index_to_absolute_index(object->object.gamestate_index)].entity_index;
+                      datum_index_to_absolute_index(object->object.gamestate_index)].simulation_entity_index;
             m_telemetry_data.players[m_telemetry_data.number_of_players].entity_index = entity_index;
             object_get_origin(object_index, &m_telemetry_data.players[m_telemetry_data.number_of_players].position);
             m_telemetry_data.players[m_telemetry_data.number_of_players].desired_aiming_vector = object->unit.desired_aiming_vector;
@@ -164,7 +164,7 @@ bool c_simulation_view_telemetry_provider::entity_is_active(long handle) const
   long index = handle & 0x3ff;
   bool result = false;
   const c_simulation_view *owner = m_view;
-  c_replication_entity_manager_view *table = &((c_simulation_distributed_view *)owner->m_distributed_view)->entities;
+  c_replication_entity_manager_view *table = &((c_simulation_distributed_view *)owner->m_distributed_view)->m_entity_view;
   if (index >= 0 && (unsigned long)index < 1024) {
     s_replication_entity_view_data *entry = &table->m_entity_data[index];
     if (entry->entity_index == handle) {

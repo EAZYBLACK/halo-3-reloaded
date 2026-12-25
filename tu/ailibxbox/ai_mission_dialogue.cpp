@@ -39,7 +39,7 @@ struct s_unit_dialogue_tag_definition
     s_tag_reference global_dialogue_reference;
     unsigned long flags;
     s_tag_block vocalizations;
-    long mission_dialogue_designator;
+    long designator;
 };
 
 
@@ -100,7 +100,7 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                                 for (short k = 0; k < variant_count; k++)
                                 {
                                     mission_dialogue_variant *variant = &line->variants.begin()[k];
-                                    if (variant->variant_name == tag->mission_dialogue_designator)
+                                    if (variant->variant_name == tag->designator)
                                     {
                                         if (variant->sound.index != -1)
                                         {

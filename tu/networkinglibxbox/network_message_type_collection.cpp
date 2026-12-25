@@ -21,7 +21,7 @@ void c_network_message_type_collection::encode_message(c_bitstream *packet, e_ne
     const s_message_type *definition = &m_message_types[type];
     encode_message_header(packet, type, size);
     if (!(definition->flags & 2))
-        definition->encode(packet, size, message);
+        definition->encode_function(packet, size, message);
 }
 bool c_network_message_type_collection::decode_message(
     // match: 0x4078c0: __restrict reuses *size from r30 for memset/decode args (one lwz) instead of two lwz reloads + r28/r29 swap
@@ -35,7 +35,7 @@ bool c_network_message_type_collection::decode_message(
         if (!(type_definition->flags & 2))
         {
             memset(message_storage, 0, *message_storage_size);
-            result = type_definition->decode(packet, *message_storage_size, message_storage);
+            result = type_definition->decode_function(packet, *message_storage_size, message_storage);
         }
     }
     return result;

@@ -256,9 +256,9 @@ long object_get_cached_render_state(long object_index)
                             result = next_index;
                             break;
                         }
-                        if (entry->frame_index != current_frame && entry->last_access_frame != current_frame)
+                        if (entry->render_frame_index != current_frame && entry->last_access_frame != current_frame)
                         {
-                            unsigned long age_source = (entry->render_frame_index == -1) ? entry->last_access_frame : entry->frame_index;
+                            unsigned long age_source = (entry->render_frame_index == -1) ? entry->last_access_frame : entry->render_frame_index;
                             long age = (long)(current_frame - age_source);
                             long candidate = age >= 0 ? age : 1000;
                             if (candidate > max_diff)
@@ -1662,7 +1662,7 @@ extern "C" long visibility_collection_add_root_object(long object_index, const r
             render_objects_static_lighting_object_mark_set_data(object_index, hierarchy_index);
 
         hierarchy->flags = (lit ? 1 : 0) | (shadow ? 2 : 0) | (fully_contained ? 4 : 0);
-        hierarchy->region_cluster_bitvector_index = -1;
+        hierarchy->region_cluster_bitvector_start_index = -1;
         hierarchy->visibility_object_index_count = 0;
         hierarchy->lod_transparency = levels;
 
@@ -1781,7 +1781,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
                     (const s_scenario_lightmap
                         *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
                 probe = &((const s_lightmap_scenery_probe
-                    *)lightmap->scenery_light_probes.address)[lighting->stock_probe_index].probe;
+                    *)lightmap->scenery_probes.address)[lighting->stock_probe_index].probe;
                 render_objects_static_lighting_sample_compressed(probe, object_index, sample);
                 sampled = true;
             }
@@ -1945,7 +1945,7 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
         bool invalid = !state->valid_lighting || !state->valid_sample_has_been_made;
         if (frames_since_sample < 0)
             frames_since_sample = 1;
-        float distance = render_objects_static_lighting_refresh_distance3d(&state->sample_position,
+        float distance = render_objects_static_lighting_refresh_distance3d(&state->refresh_sample_position,
             &object->bounding_center);
         bool stale;
         if (state->render_frame_index == -1 || frames_since_update > 1)
@@ -2007,7 +2007,7 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
             if (lights_prepare_for_object_static_new(object_index, invalid, &state->target_sample, state->valid_lighting))
             {
                 state->valid_sample_has_been_made = true;
-                state->sample_position = object->bounding_center;
+                state->refresh_sample_position = object->bounding_center;
                 s_geometry_sample *sample = &state->target_sample;
                 state->target_down.i = -sample->dominant_light_direction.i;
                 state->target_down.j = -sample->dominant_light_direction.j;

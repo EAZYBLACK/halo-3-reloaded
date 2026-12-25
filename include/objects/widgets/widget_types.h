@@ -11,7 +11,7 @@ struct widget_datum
     short identifier;
     short type;
     long type_datum_index;
-    long next_widget;
+    long next_widget_index;
 };
 
 extern "C" { extern widget_type_definition g_widget_types[]; }
@@ -19,7 +19,7 @@ extern "C" { extern widget_type_definition g_widget_types[]; }
 static __forceinline widget_type_definition *widget_type_table() { return g_widget_types; }
 
 typedef char widget_datum_size[(sizeof(widget_datum) == 0xc) ? 1 : -1];
-typedef char widget_type_transfer_offset[(sizeof(void *) != 4 || offsetof(widget_type_definition, transfer) == 0x20) ? 1 : -1];
-typedef char widget_type_render_unattached_offset[(sizeof(void *) != 4 || offsetof(widget_type_definition, render_unattached) == 0x3c) ? 1 : -1];
+typedef char widget_type_transfer_objects_proc_offset[(sizeof(void *) != 4 || offsetof(widget_type_definition, transfer_objects_proc) == 0x20) ? 1 : -1];
+typedef char widget_type_unattached_visibility_and_render_offset[(sizeof(void *) != 4 || offsetof(widget_type_definition, unattached_visibility_and_render) == 0x3c) ? 1 : -1];
 
 #endif // OBJECTS_WIDGETS_WIDGET_TYPES_H

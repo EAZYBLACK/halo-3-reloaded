@@ -11,7 +11,7 @@ struct s_blf_chunk_author_data
     s_blf_header header;
     char program_name[16];
     unsigned __int64 program_build_number;
-    char build_string[28];
+    char program_build_string[28];
     char user[16];
 };
 
@@ -23,7 +23,7 @@ struct s_blf_chunk_author : s_blf_chunk_author_data
         header.setup('athr', sizeof(*this), 3, 1);
         memset(program_name, 0, sizeof(program_name));
         program_build_number = 0;
-        memset(build_string, 0, sizeof(build_string));
+        memset(program_build_string, 0, sizeof(program_build_string));
         memset(user, 0, sizeof(user));
     }
 };

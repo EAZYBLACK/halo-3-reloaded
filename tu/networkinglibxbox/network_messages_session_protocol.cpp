@@ -504,10 +504,10 @@ static __forceinline void network_messages_session_protocol_register_type(c_netw
     type->flags = flags;
     type->message_size = minimum_size;
     type->message_size_maximum = maximum_size;
-    type->encode = encode;
-    type->decode = decode;
-    type->compare = compare;
-    type->dispose = dispose;
+    type->encode_function = encode;
+    type->decode_function = decode;
+    type->compare_function = compare;
+    type->dispose_function = dispose;
     type->initialized = 1;
 }
 // @address 0x409670 ?network_message_types_register_session_protocol@@YAXPAVc_network_message_type_collection@@@Z

@@ -299,7 +299,7 @@ void c_particle::spawn_sound(const s_particle_attachment *entry, const c_particl
     scenario_location_from_point(&frame.loc, &frame.sound.position);
     float magnitude = sqrtf(m_velocity.i * m_velocity.i + m_velocity.j * m_velocity.j + m_velocity.k * m_velocity.k) - 0.5f;
     float volume = magnitude > 0.0f ? (magnitude < 1.0f ? magnitude : 1.0f) : 0.0f;
-    unattached_impulse_sound_new(entry->reference.index, &frame.sound, volume);
+    unattached_impulse_sound_new(entry->m_tag_reference.index, &frame.sound, volume);
 }
 
 extern "C" {
@@ -356,7 +356,7 @@ extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_
         float intensity = magnitude > 0.0f ? (magnitude < 1.0f ? magnitude : 1.0f) : 0.0f;
         const real_vector3d *direction = &impact->collision_normal;
         const real_vector3d *normal = &impact->collision_forward;
-        material_effect_find_effects(false, &impact->collision_point, source->reference.index,
+        material_effect_find_effects(false, &impact->collision_point, source->m_tag_reference.index,
             k_global_material_type_invalid, particle_material_from_index(target_material_index), true, _material_effect_collision_small,
             (e_sweetener_size)sweetener_size, material_effect_values);
         material_effect_create_effects(material_effect_values, &impact->collision_point, normal, direction, &location, 0);
@@ -388,8 +388,8 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
     float zero = 0.0f;
     for (long count = 0; (unsigned)count < def->count; count++) {
         const s_particle_attachment *entry = &def->entries[count];
-        if (type == (long)entry->type) {
-            long owner = entry->reference.index;
+        if (type == (long)entry->m_type) {
+            long owner = entry->m_tag_reference.index;
             if (owner != -1) {
                 unsigned long group_tag = g_cache_file_globals.tags_header->groups[global_tag_instances[(short)owner].group_index].group_tags[0];
                 if (group_tag != 0x65666665) {
@@ -412,12 +412,12 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
                         direction = &particle->m_velocity;
                         velocity = &global_identity4x3->up;
                     }
-                    unsigned char flag_a = entry->primary_scale;
+                    unsigned char flag_a = entry->m_primary_scale;
                     float scale_a = zero;
                     float scale_b = zero;
                     if (((1 << flag_a) & 0xffefffff) != 0)
                         scale_a = state_list->get_state_value(flag_a);
-                    unsigned char flag_b = entry->secondary_scale;
+                    unsigned char flag_b = entry->m_secondary_scale;
                     if (((1 << flag_b) & 0xffefffff) != 0)
                         scale_b = state_list->get_state_value(flag_b);
                     long effect_storage;

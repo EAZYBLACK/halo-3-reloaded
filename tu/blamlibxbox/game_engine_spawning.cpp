@@ -307,7 +307,7 @@ void game_engine_add_starting_equipment(long unit_index)
   if (profile && weapons->m_grenade_count != 2)
   {
     for (long index = 0; index < 4; index++)
-      initial_grenade_counts[index] = profile->grenade_counts[index];
+      initial_grenade_counts[index] = profile->starting_grenade_counts[index];
   }
   for (long index = 0; index < 4; index++)
     unit->unit.grenade_counts[index] = initial_grenade_counts[index] > maximum_grenade_counts[index]

@@ -12,9 +12,9 @@ struct s_saved_game_item_metadata_packed
     char description[128];
     char author[16];
     long file_type;
-    bool author_is_online;
+    bool author_is_xuid_online;
     char author_flag_zero_fill[3]; // Required zero bytes in stored metadata.
-    unsigned __int64 author_id;
+    unsigned __int64 author_xuid;
     unsigned __int64 size_in_bytes;
     unsigned __int64 date;
     long length_seconds;

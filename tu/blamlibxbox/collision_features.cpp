@@ -701,7 +701,7 @@ extern "C" void collision_features_from_surface(const collision_bsp *bsp, long s
 static __forceinline s_structure_bsp_resources *collision_features_structure_bsp_resources_get(structure_bsp *bsp)
 {
     const s_structure_bsp_resource *resource = &bsp->resource;
-    const c_structure_bsp_resource_interface *resource_interface = &resource->collision_resource_interface;
+    const c_structure_bsp_resource_interface *resource_interface = &resource->tag_resources;
     return resource->use_tag_resource ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
 }
 

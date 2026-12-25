@@ -14,7 +14,7 @@ struct s_player_collection_player
     s_machine_identifier machine_identifier;
     long user_index;
     long controller_index;
-    s_player_configuration configuration;
+    s_player_configuration configuration_data;
 };
 
 struct s_player_collection
@@ -25,7 +25,7 @@ struct s_player_collection
 };
 
 typedef char simulation_player_entry_size[(sizeof(s_player_collection_player) == 0x130) ? 1 : -1];
-typedef char simulation_player_entry_configuration_offset[(offsetof(s_player_collection_player, configuration) == 0x20) ? 1 : -1];
+typedef char simulation_player_entry_configuration_data_offset[(offsetof(s_player_collection_player, configuration_data) == 0x20) ? 1 : -1];
 typedef char simulation_player_collection_size[(sizeof(s_player_collection) == 0x1308) ? 1 : -1];
 typedef char simulation_player_collection_players_offset[(offsetof(s_player_collection, players) == 8) ? 1 : -1];
 

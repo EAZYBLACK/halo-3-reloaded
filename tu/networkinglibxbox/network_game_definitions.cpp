@@ -71,15 +71,15 @@ struct s_network_squad_status_data;
 bool c_bitstream::read_bit_internal()
 {
     bool result;
-    if (m_bitstream_data.window_bits_used < sizeof(m_bitstream_data.window) * 8) {
-        result = (m_bitstream_data.window & 0x8000000000000000ui64) != 0;
-        m_bitstream_data.window <<= 1;
-        m_bitstream_data.window_bits_used++;
-        m_bitstream_data.current_memory_bit_position++;
+    if (m_bitstream_data.accumulator_bit_count < sizeof(m_bitstream_data.accumulator) * 8) {
+        result = (m_bitstream_data.accumulator & 0x8000000000000000ui64) != 0;
+        m_bitstream_data.accumulator <<= 1;
+        m_bitstream_data.accumulator_bit_count++;
+        m_bitstream_data.current_stream_bit_position++;
     } else {
         unsigned __int64 value = 0;
         long size;
-        unsigned __int64 old_window = m_bitstream_data.window;
+        unsigned __int64 old_window = m_bitstream_data.accumulator;
         if (m_bitstream_data.next_data + 8 <= m_data_max) {
             value = bitstream_load_word(m_bitstream_data.next_data);
             size = 64;
@@ -92,11 +92,11 @@ bool c_bitstream::read_bit_internal()
             }
             value <<= (unsigned long)(64 - size);
         }
-        long remaining = m_bitstream_data.window_bits_used - 63;
-        m_bitstream_data.window = value << remaining;
-        m_bitstream_data.window_bits_used = remaining;
-        m_bitstream_data.current_stream_bit_position += size;
-        m_bitstream_data.current_memory_bit_position++;
+        long remaining = m_bitstream_data.accumulator_bit_count - 63;
+        m_bitstream_data.accumulator = value << remaining;
+        m_bitstream_data.accumulator_bit_count = remaining;
+        m_bitstream_data.current_memory_bit_position += size;
+        m_bitstream_data.current_stream_bit_position++;
         result = ((value >> (unsigned long)(64 - remaining)) | (old_window >> 63)) != 0;
     }
     return result;
@@ -788,11 +788,11 @@ __assume(packet != 0);
             {
                 packet->write_raw_data("player-identifier", &status_data->details.players[player_index].identifier, 64);
                 network_game_definitions_player_configuration_client_encode(packet,
-                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration).client_configuration,
+                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration_data).client_configuration,
                     _player_configuration_encoding_squad_status);
                 player_configuration_host_encode(
                     packet,
-                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration).host_configuration,
+                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration_data).host_configuration,
                     _player_configuration_encoding_squad_status);
             }
             else
@@ -801,16 +801,16 @@ __assume(packet != 0);
                 if (player_index > 0)
                 {
                     player->identifier = status_data->details.players[0].identifier;
-                    ((s_network_squad_status_player_configuration &)player->configuration)
-                        = ((s_network_squad_status_player_configuration &)status_data->details.players[0].configuration);
+                    ((s_network_squad_status_player_configuration &)player->configuration_data)
+                        = ((s_network_squad_status_player_configuration &)status_data->details.players[0].configuration_data);
                 }
                 s_player_configuration_from_host *fake_host_configuration
-                    = &((s_network_squad_status_player_configuration &)player->configuration).host_configuration;
+                    = &((s_network_squad_status_player_configuration &)player->configuration_data).host_configuration;
                 usnzprintf((wchar_t *)fake_host_configuration->name, 16, k_fake_host_name_digits);
                 packet->write_raw_data("player-identifier", &player->identifier, 64);
                 network_game_definitions_player_configuration_client_encode(
                     packet,
-                    &((s_network_squad_status_player_configuration &)player->configuration).client_configuration,
+                    &((s_network_squad_status_player_configuration &)player->configuration_data).client_configuration,
                     _player_configuration_encoding_squad_status);
                 player_configuration_host_encode(packet, fake_host_configuration, _player_configuration_encoding_squad_status);
             }
@@ -909,12 +909,12 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
                 packet->read_raw_data("player-identifier", &status_data->details.players[player_index].identifier, 64);
                 player_configuration_client_decode(packet,
                     (s_player_configuration_from_client *)&((s_network_squad_status_player_configuration &)
-                        status_data->details.players[player_index].configuration)
+                        status_data->details.players[player_index].configuration_data)
                     .client_configuration,
                     _player_configuration_encoding_squad_status);
                 player_configuration_host_decode(
                     packet,
-                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration).host_configuration,
+                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration_data).host_configuration,
                     _player_configuration_encoding_squad_status);
             }
         }

@@ -16,8 +16,8 @@ struct s_level_datum
     char image_file_base[256];
     unsigned long presence_context_id;
     unsigned long sort_order;
-    unsigned char mp_minimum_desired_players;
-    unsigned char mp_maximum_desired_players;
+    unsigned char minimum_desired_players;
+    unsigned char maximum_desired_players;
     signed char maximum_teams[11];
     // TU2 (guessed name; was padding): set by levels_add_level_from_configuration_file for maps on the disc (not downloadable); such maps
     // can be redirected to a map pack package by the network configuration's map table

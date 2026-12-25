@@ -700,10 +700,10 @@ static __forceinline void network_globals_register_message(c_network_message_typ
     definition->flags = flags;
     definition->message_size = minimum_size;
     definition->message_size_maximum = maximum_size;
-    definition->encode = encode;
-    definition->decode = decode;
-    definition->compare = compare;
-    definition->dispose = dispose;
+    definition->encode_function = encode;
+    definition->decode_function = decode;
+    definition->compare_function = compare;
+    definition->dispose_function = dispose;
     definition->initialized = true;
 }
 static __forceinline bool network_globals_initialize_link(c_network_link *link)
@@ -813,7 +813,7 @@ static __forceinline bool network_globals_initialize_bandwidth(c_network_observe
     s_network_bandwidth_globals &storage = network_globals_online_storage().bandwidth;
     storage.observer = observer;
     storage.configuration = &g_network_configuration.bandwidth;
-    storage.online_network_environment = false;
+    storage.online_environment = false;
     storage.estimate_based_on_measurement = false;
     storage.estimated_bps = -1;
     storage.estimated_max_machine_count = 16;
@@ -1011,7 +1011,7 @@ void network_initialize()
             }
             if (success)
             {
-                network_globals_online_storage().bandwidth.online_network_environment = false;
+                network_globals_online_storage().bandwidth.online_environment = false;
                 network_globals_online_storage().bandwidth.observer->set_online_network_environment(false);
                 network_bandwidth_update_estimate();
                 transport_reset();

@@ -78,7 +78,7 @@ public:
         for (long owner_index = 0; owner_index < 4; ++owner_index)
         {
             m_owners[owner_index].owner = 0;
-            m_owners[owner_index].session_index = -1;
+            m_owners[owner_index].managed_session_index = -1;
         }
         m_configuration = 0;
         m_message_types = 0;
@@ -87,11 +87,11 @@ public:
     __forceinline void register_owner(e_network_observer_owner owner, c_network_channel_owner *channel_owner)
     {
         m_owners[owner].owner = (c_network_observer_owner *)channel_owner;
-        m_owners[owner].session_index = -1;
+        m_owners[owner].managed_session_index = -1;
     }
     __forceinline void update_owner(e_network_observer_owner owner, long managed_session_index)
     {
-        m_owners[owner].session_index = managed_session_index;
+        m_owners[owner].managed_session_index = managed_session_index;
     }
     s_channel_observer *get_observer(e_network_observer_owner owner, long observer_index)
     {
@@ -398,7 +398,7 @@ private:
     struct s_observer_owner
     {
         c_network_observer_owner *owner;
-        long session_index;
+        long managed_session_index;
     };
 public:
     c_network_link *m_link;

@@ -35,11 +35,11 @@ struct effect_definition {
     char : 8;
     char : 8;
     short loop_start_index;
-    float danger_radius;
+    float runtime_danger_radius;
     s_tag_block locations;
     s_tag_block events;
-    s_tag_reference sound;
-    signed char location;
+    s_tag_reference looping_sound;
+    signed char looping_sound_location_index;
     unsigned char looping_sound_event_index;
     float always_play_distance;
     float never_play_distance;
@@ -51,7 +51,7 @@ struct s_effect_conical_distribution
 {
     short yaw_count;
     short pitch_count;
-    float exponent;
+    float distribution_exponent;
     float spread;
 };
 struct event_datum {            // 20 bytes
@@ -68,9 +68,9 @@ typedef char event_datum_next_datum_index_offset[(offsetof(event_datum, next_dat
 typedef char event_datum_size[(sizeof(event_datum) == 0x14) ? 1 : -1];
 
 #if defined(_XBOX)
-typedef char s_effect_definition_sound_offset[(offsetof(effect_definition, sound) == 0x38) ? 1 : -1];
+typedef char s_effect_definition_looping_sound_offset[(offsetof(effect_definition, looping_sound) == 0x38) ? 1 : -1];
 typedef char s_effect_definition_always_play_distance_offset[(offsetof(effect_definition, always_play_distance) == 0x4c) ? 1 : -1];
-typedef char s_effect_definition_danger_radius_offset[(offsetof(effect_definition, danger_radius) == 0x1c) ? 1 : -1];
+typedef char s_effect_definition_runtime_danger_radius_offset[(offsetof(effect_definition, runtime_danger_radius) == 0x1c) ? 1 : -1];
 typedef char s_effect_definition_size[(sizeof(effect_definition) == 0x68) ? 1 : -1];
 #endif
 

@@ -196,18 +196,18 @@ public:
 
 struct s_simulation_projectile_fire_predicted_impact_target
 {
-    long encoding_type;
-    long entity_index;
-    long gamestate_index;
+    long impact_encoding_type;
+    long impact_entity_index;
+    long impact_gamestate_index;
 };
 struct s_simulation_projectile_fire_predicted_data
 {
-    long projectile_id;
-    bool impact_valid;
+    long projectile_creation_id;
+    bool impact_data_valid;
     real_point3d impact_position;
     long impact_node_index;
     long target_index;
-    bool conical_valid;
+    bool conical_data_valid;
     unsigned short conical_random_seed;
 };
 struct s_simulation_weapon_fire_event_data
@@ -240,7 +240,7 @@ struct s_simulation_weapon_creation_data
 struct s_simulation_weapon_state_data
 {
     s_simulation_item_state_data item_state;
-    unsigned char multiplayer_flags;
+    unsigned char multiplayer_state_flags;
     char multiplayer_flags_padding[3];
     short multiplayer_weapon_identifier;
     unsigned short rounds_loaded;
