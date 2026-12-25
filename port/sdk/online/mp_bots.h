@@ -38,6 +38,8 @@ bool port_bot_sim_enabled(void);
 // Once a frame from the main loop: in a simulation run, opens the Custom Games lobby from the main menu and
 // starts a match whenever the lobby is ready, so matches run back to back with nobody at the controls.
 void port_bot_sim_director_tick(void);
+// The dice a match starts with: `rolled`, or the fixed ones of a seeded simulation (HALO3_BOT_SIM_SEED).
+unsigned long port_bot_sim_match_seed(unsigned long rolled);
 
 #ifdef __cplusplus
 }

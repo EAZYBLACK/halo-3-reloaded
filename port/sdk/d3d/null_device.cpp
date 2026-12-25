@@ -2615,8 +2615,13 @@ DWORD WINAPI vblank_thread(LPVOID)
     const bool fast_sim = !gpu() && fast_env != 0 && fast_env[0] != '\0' && fast_env[0] != '0';
     for (;;) {
         const unsigned fps = port_vk_frame_rate();
-        if (fast_sim || fps == 0) {
-            Sleep(1); // callbacks only, these modes do not use a precise cap
+        if (fast_sim) {
+            // A millisecond by the precise timer: Sleep(1) can take sixteen, which holds a simulation down to real time.
+            QueryPerformanceCounter(&now);
+            port_sleep_until_counter(now.QuadPart + frequency.QuadPart / 1000);
+            clock.rate = 0;
+        } else if (fps == 0) {
+            Sleep(1); // callbacks only, this mode does not use a precise cap
             clock.rate = 0;
         } else {
             QueryPerformanceCounter(&now);
