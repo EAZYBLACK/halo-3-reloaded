@@ -41,7 +41,7 @@ void reset(int rate) {
     world = {};
     world.mass = 2;
     world.world_matrix.rotation.up = up_axis;
-    world.physics = &definition.havok_vehicle_physics;
+    world.physics = &definition.physics;
     world.physics->friction_points = {4,points};
     for (auto &p : world.friction_points) p.on_ground = true;
     for (auto &g : gears) {

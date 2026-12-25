@@ -25,7 +25,7 @@ struct vehicle_datum {
 void set_input(float x, float y) { car.unit.throttle = {{x,y},x}; }
 struct s_friction_point_definition { unsigned flags; } points[4];
 struct s_havok_vehicle_physics_definition { s_tag_block friction_points, anti_gravity_points; };
-struct vehicle_definition { s_havok_vehicle_physics_definition havok_vehicle_physics; } definition;
+struct vehicle_definition { s_havok_vehicle_physics_definition physics; } definition;
 struct s_friction_vehicle_physics_point_datum {
     float ground_friction_velocity;
     bool on_ground, sliding, braking;

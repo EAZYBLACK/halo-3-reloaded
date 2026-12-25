@@ -112,7 +112,7 @@ struct s_projectile_material_response_definition {
     short default_response, possible_response, scale_effects_by;
     long possible_response_flags;
     float possible_response_chance_fraction, penetration_initial_friction, reflection_perpendicular_friction, reflection_parallel_friction, velocity_noise, angle_noise;
-    struct { float lower, upper; } incidence_angle, velocity;
+    struct { float lower, upper; } possible_response_angle, possible_response_velocity;
 } default_projectile_material_response;
 struct projectile_definition {
     unsigned long targeting_flags, damage_reporting_type;

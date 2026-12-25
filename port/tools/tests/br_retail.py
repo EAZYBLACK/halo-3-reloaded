@@ -134,6 +134,7 @@ CORRECTED_MEMBERS = {
         "misfire_chance": "age_misfire_chance", "misfire_start": "age_misfire_start",
         "heat_detonation_fraction": "overheated_explosion_fraction",
         "heat_loss_age_scale": "age_heat_recovery_penalty", "reload_interrupt_mode": "weapon_type",
+        "turn_off_effect": "weapon_power_off_effect", "turn_on_effect": "weapon_power_on_effect",
         "turn_off_speed": "runtime_weapon_power_off_velocity",
         "turn_on_speed": "runtime_weapon_power_on_velocity"},
     "event_data.": {"primary_trigger_byte": "barrel_should_recover",

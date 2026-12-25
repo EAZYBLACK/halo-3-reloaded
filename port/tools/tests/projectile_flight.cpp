@@ -505,7 +505,7 @@ void check_responses() {
         scene.objects[target].unit.player_index=5;
         response.possible_response_flags=mask;
         response.possible_response=2;
-        response.velocity={100,200};
+        response.possible_response_velocity={100,200};
         response.possible_response_chance_fraction=.5f;
         def.initial_velocity=speed;
         scene.roll=roll;

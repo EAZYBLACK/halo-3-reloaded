@@ -18,7 +18,7 @@ struct c_synchronized_long {
 };
 struct s_file_handle { void *handle; };
 struct s_cache_file_header {
-    char source_path[128];
+    char path[128];
     unsigned long size;
     int creation_date, shared_map_usage, shared_creation_date[3], footer_signature;
     struct { int hashes[4]; } digest;
@@ -101,7 +101,7 @@ bool cached_map_file_open_for_running_off_dvd(long i, const char *path)
     CHECK(i >= 0 && i < 15);
     ++opens;
     auto &header = cache_file_table_of_contents.cached_map_files[i].header;
-    std::snprintf(header.source_path, sizeof(header.source_path), "%s", path);
+    std::snprintf(header.path, sizeof(header.path), "%s", path);
     header.size = 4096;
     return cached_map_file_read_header(i);
 }
@@ -119,15 +119,15 @@ int main()
         CHECK(!g_cache_files_stopping && deletes == 0);
         CHECK(opens == 3 && checks == 3);
         auto &state = cache_file_table_of_contents;
-        CHECK(!std::strcmp(state.cached_map_files[0].header.source_path, "levels\\ui\\mainmenu\\mainmenu"));
-        CHECK(!std::strcmp(state.cached_map_files[1].header.source_path, "levels\\shared\\shared\\shared"));
-        CHECK(!std::strcmp(state.cached_map_files[2].header.source_path, "levels\\shared\\shared\\campaign"));
+        CHECK(!std::strcmp(state.cached_map_files[0].header.path, "levels\\ui\\mainmenu\\mainmenu"));
+        CHECK(!std::strcmp(state.cached_map_files[1].header.path, "levels\\shared\\shared\\shared"));
+        CHECK(!std::strcmp(state.cached_map_files[2].header.path, "levels\\shared\\shared\\campaign"));
         CHECK(cache_file_get_maximum_size(1) == (offline ? 0x7fffffffUL : 0x9600000UL));
         state.open_map_file_index = 3;
         state.locked_map_file_index = 4;
         s_cache_file_header header;
         CHECK(cache_file_open("maps/test.map", &header));
-        CHECK(state.open_map_file_index == 5 && !std::strcmp(header.source_path, "maps/test.map"));
+        CHECK(state.open_map_file_index == 5 && !std::strcmp(header.path, "maps/test.map"));
         CHECK(opens == 4 && checks == 4);
 
         auto &request = cache_file_copy_globals.pending_request;
@@ -135,7 +135,7 @@ int main()
         request.action = 1;
         cache_files_copy_do_work();
         CHECK(!request.map_name.m_string[0] && state.pending_map_file_index == 6);
-        CHECK(!std::strcmp(state.cached_map_files[6].header.source_path, "maps/next.map"));
+        CHECK(!std::strcmp(state.cached_map_files[6].header.path, "maps/next.map"));
         CHECK(opens == 5 && checks == 5);
 
         // A truncated file must fail before validation, even with no mods enabled.

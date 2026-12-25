@@ -79,7 +79,7 @@ struct weapon_definition {
     weapon_trigger_definition triggers[2];
     mutable weapon_barrel_definition barrels[2];
     struct : s_tag_block { weapon_magazine_definition data[2]; } magazines;
-    long depleted_effect, overheated_effect, overheated_damage_effect, turn_on_effect, turn_off_effect;
+    long aged_effect, overheated_effect, overheated_damage_effect, weapon_power_on_effect, weapon_power_off_effect;
     float age_rate_of_fire_penalty, heat_overheated_threshold, heat_recovery_threshold, age_heat_recovery_penalty;
     float heat_loss_per_second, overheated_heat_loss_per_second, runtime_weapon_power_on_velocity, runtime_weapon_power_off_velocity;
     float heat_detonation_threshold, overheated_explosion_fraction, age_misfire_start, age_misfire_chance;
