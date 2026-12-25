@@ -435,6 +435,10 @@ async function linking(a, b) {
     assert.strictEqual((await call('POST', `${T}/sessions`, { ...host, sessionId: theirs }, b.token))[0], 200);
     const theirPlayers = (action, sent) => call('POST', `${T}/sessions/${theirs}/${action}`, sent, b.token);
     await theirPlayers('join', { players: [{ xuid: a.xuid }] });
+    assert.strictEqual((await register(mac.token, true))[0], 200, 'being named in a lobby is not being in it');
+    assert.strictEqual((await register(pc, true))[0], 200);
+    await theirPlayers('join', { players: [{ xuid: a.xuid }] });
+    assert.strictEqual((await call('POST', `${T}/sessions/${theirs}/join`, { players: [{ xuid: b.xuid }, { xuid: a.xuid }] }, pc))[0], 200);
     assert.strictEqual((await register(mac.token, true))[0], 409);
     await theirPlayers('leave', { xuids: [a.xuid] });
     assert.strictEqual((await register(mac.token, true))[0], 200);
@@ -921,6 +925,150 @@ async function lastAccount() {
     assert.ok(!fs.existsSync(path.join(dir, 'data', 'server.pid')));
 }
 
+// Who is in a session (see "sessions" in server.js): a player counts as there once their own game and the lobby both
+// say so, in either order. Everybody here plays from an address of their own.
+async function lobbyPlayers({ report, upload, web }) {
+    const player = async (name, n, console = console_(name, n), address = `198.51.100.${n}`) => {
+        const who = { ...console, name, hdr: { 'X-Forwarded-For': address } };
+        const [made, account] = await call('POST', '/xlive/v1/accounts', { gamertag: name }, undefined, who.hdr);
+        assert.strictEqual(made, 201);
+        return Object.assign(who, { xuid: account.xuid, token: account.token });
+    };
+    const online = async (who, hdr = who.hdr) => assert.strictEqual((await call('POST', '/xlive/v1/players', { xuid: who.xuid,
+        gamertag: who.name, machineId: who.machineId, macAddress: who.macHex, hostAddress: '127.0.0.1', port: 3074 },
+    who.token, hdr))[0], 200);
+    const host = await player('Lobby Host', 101), joiner = await player('Lobby Joiner', 102);
+    const second = await player('Lobby Second', 102, joiner), stranger = await player('Lobby Stranger', 103);
+    for (const who of [host, joiner, second, stranger])
+        await online(who);
+    const address = { xnaddr: b64(36, 7), xnkey: b64(16, 9) };
+    const create = async (who, sid) => (await call('POST', `${T}/sessions`, { sessionId: sid, flags: 0x3b, publicSlots: 6,
+        privateSlots: 0, ...address }, who.token, who.hdr))[0];
+    const act = async (who, sid, action, body = {}) =>
+        (await call('POST', `${T}/sessions/${sid}/${action}`, body, who.token, who.hdr))[0];
+    const names = (...people) => ({ players: people.map((x) => ({ xuid: x.xuid })) });
+    const look = async (sid) => (await call('GET', `${T}/sessions/${sid}`, undefined, host.token, host.hdr))[1];
+    const listed = async (sid) => (await look(sid)).members.map((x) => x.xuid);
+    const exp = async (who) => (await call('POST', `${T}/stats/read`, { xuids: [who.xuid], specs: [{ viewId: 1,
+        columnIds: [4] }] }, host.token, host.hdr))[1].views[0].rows[0]?.columns[0].value || 0;
+    const result = (who, value) => ({ xuid: who.xuid, views: [{ viewId: 1, properties: [{ id: '10000006', value }] }] });
+
+    // somebody the lobby has not named: speaks for nobody else, and changes nothing
+    const sid = '10BB400000000001';
+    assert.strictEqual(await create(host, sid), 200);
+    await act(host, sid, 'join', names(host));
+    assert.strictEqual(await act(stranger, sid, 'join', names(host, joiner, stranger)), 200);
+    assert.deepStrictEqual(await listed(sid), [host.xuid]);
+    for (const [action, body] of [['modify', { publicSlots: 1 }], ['properties', {}], ['start'], ['end'], ['bots', { count: 4 }],
+        ['migrate', { hostXuid: stranger.xuid, ...address }], ['stats', result(host, 1)], ['stats', result(stranger, 1)]])
+        assert.strictEqual(await act(stranger, sid, action, body), 403, action);
+    await act(stranger, sid, 'leave', { xuids: [host.xuid, 'x', null] });
+    assert.deepStrictEqual(await listed(sid), [host.xuid]);
+    assert.strictEqual((await call('DELETE', `${T}/sessions/${sid}`, undefined, stranger.token, stranger.hdr))[0], 403);
+    assert.strictEqual(await create(stranger, sid), 409);
+    assert.strictEqual((await look(sid)).hostXuid, host.xuid);
+
+    // named by the lobby alone: takes a slot, and nothing else counts for them
+    await act(host, sid, 'join', names(host, joiner, second));
+    assert.deepStrictEqual(await listed(sid), [host.xuid, joiner.xuid, second.xuid]);
+    await act(host, sid, 'stats', result(joiner, 3));
+    assert.strictEqual(await exp(joiner), 0);
+    // then their own game says so too, for both players on that console (it signs with the first one's sign-in)
+    await act(joiner, sid, 'join', names(host, joiner, second));
+    await act(joiner, sid, 'stats', result(second, 2));
+    await act(host, sid, 'stats', result(joiner, 3));
+    assert.deepStrictEqual([await exp(joiner), await exp(second)], [3, 2]);
+    // the other way round: the stranger's game spoke first, above
+    await act(joiner, sid, 'join', names(stranger));
+    await act(stranger, sid, 'stats', result(host, 1));
+    await act(host, sid, 'stats', result(stranger, 4));
+    assert.deepStrictEqual([await exp(host), await exp(stranger)], [1, 4]);
+
+    // a game result counts for those who were there. The host's own game says who that is
+    const career = async (who) => (await web('/web/v1/players/' + encodeURIComponent(who.name)))[1].career?.games || 0;
+    const absent = await player('Lobby Absent', 104);
+    await act(host, sid, 'join', names(absent));
+    const row = (who) => ({ name: who.name, xuid: who.xuid, won: false, kills: 1, deaths: 1, doubles: 0 });
+    // (the game sends this file from the console's own address: here, the one address this test has)
+    await online(host, {});
+    await upload(report(0x10BB1n, [host, joiner, absent].map(row)));
+    await new Promise((r) => setTimeout(r, 100));
+    assert.deepStrictEqual([await career(host), await career(joiner), await career(absent)], [1, 1, 0]);
+    await online(host);
+    const alone = '10BB400000000002'; // naming others in a lobby of one's own is not enough either
+    assert.strictEqual(await create(stranger, alone), 200);
+    await act(stranger, alone, 'join', names(stranger, host, absent));
+    await act(stranger, alone, 'stats', result(host, 50));
+    assert.strictEqual(await exp(host), 1);
+
+    // the host's place: a player inside takes it for themselves, only the host gives it to another
+    assert.strictEqual(await act(joiner, sid, 'migrate', { hostXuid: stranger.xuid, ...address }), 403);
+    assert.strictEqual(await act(joiner, sid, 'migrate', { hostXuid: 'nobody', ...address }), 400);
+    assert.strictEqual((await call('DELETE', `${T}/sessions/${sid}`, undefined, joiner.token, joiner.hdr))[0], 403);
+    assert.strictEqual(await act(joiner, sid, 'migrate', { hostXuid: joiner.xuid, ...address }), 200);
+    assert.strictEqual((await look(sid)).hostXuid, joiner.xuid);
+    await act(host, sid, 'leave', { xuids: [host.xuid] });
+    assert.ok(!(await listed(sid)).includes(host.xuid));
+    await act(joiner, sid, 'stats', result(host, 2));
+    assert.strictEqual(await exp(host), 2, 'a match still counts for a player who left it');
+    assert.strictEqual((await call('DELETE', `${T}/sessions/${sid}`, undefined, joiner.token, joiner.hdr))[0], 200);
+    assert.strictEqual(await create(stranger, sid), 409, 'its results are still coming in');
+    await act(joiner, sid, 'stats', result(second, 5));
+    assert.strictEqual(await exp(second), 5);
+
+    // a guest plays on their sponsor's console, at its address
+    const guest = { name: 'Lobby Joiner (1)', xuid: '0049' + joiner.xuid.slice(4), machineId: joiner.machineId, macHex: joiner.macHex };
+    assert.strictEqual((await call('POST', '/xlive/v1/players', { xuid: guest.xuid, gamertag: guest.name,
+        machineId: guest.machineId, macAddress: guest.macHex }, undefined, stranger.hdr))[0], 403);
+    await online(guest, joiner.hdr);
+
+    // the relay: a console that is connected keeps its address, whoever plays on it
+    const connect = async (who, mac, from) => {
+        const [, { ticket }] = await call('POST', '/xlive/v1/relay/ticket', {}, who.token, who.hdr);
+        const sock = dgram.createSocket('udp4');
+        await new Promise((r) => sock.bind(0, from, r));
+        try {
+            const t = Buffer.from(ticket, 'latin1');
+            await relayRequest(sock, Buffer.concat([header(1, mac), Buffer.from(who.xuid, 'hex'), Buffer.alloc(8),
+                Buffer.from([0, t.length]), t]), 2);
+            return true;
+        } catch {
+            return false;
+        } finally {
+            sock.close();
+        }
+    };
+    assert.ok(await connect(joiner, joiner.mac, '127.0.0.1'));
+    assert.ok(await connect(second, joiner.mac, '127.0.0.1'), 'another player of that console');
+    if (process.platform !== 'darwin') { // (which has only the one local address)
+        assert.ok(!await connect(stranger, joiner.mac, '127.0.0.2'));
+        assert.ok(await connect(second, joiner.mac, '127.0.0.2'), 'the same player from a new address');
+    }
+
+    // one account's sessions: the oldest makes room
+    for (let i = 1; i <= 9; i++)
+        assert.strictEqual(await create(absent, `10BB40000000010${i}`), 200);
+    const left = await Promise.all([1, 2, 9].map(async (i) => (await call('GET', `${T}/sessions/10BB40000000010${i}`,
+        undefined, absent.token, absent.hdr))[0]));
+    assert.deepStrictEqual(left, [404, 200, 200]);
+
+    // a name outside the title's files
+    fs.writeFileSync(path.join(storageDir, 'outside.txt'), 'OUTSIDE');
+    const file = await rawStorage('GET /storage/title/tracked/11855/default_hoppers/00109\\..\\..\\outside.txt HTTP/1.0\r\n\r\n');
+    assert.ok(file.startsWith('HTTP/1.1 404') && !file.includes('OUTSIDE'), file);
+
+    // matches kept by a server from before this rule go on as they were
+    await restart({}, undefined, () => {
+        const kept = path.join(dir, 'data', 'matches.json');
+        const list = JSON.parse(fs.readFileSync(kept, 'utf8'));
+        for (const m of Object.values(list))
+            delete m.own;
+        fs.writeFileSync(kept, JSON.stringify(list));
+    });
+    await act(host, sid, 'stats', result(second, 6));
+    assert.strictEqual(await exp(second), 6);
+}
+
 async function main() {
     await started();
     const a = console_('Alpha One', 1), b = console_('Bravo Two', 2);
@@ -1114,6 +1262,8 @@ async function main() {
         properties: props, contexts: ctxs }, c.token);
     assert.strictEqual(st, 200);
     [st] = await call('POST', `${T}/sessions/${bsid}/join`, { players: [{ xuid: c.xuid }, { xuid: b.xuid }] }, c.token);
+    assert.strictEqual(st, 200);
+    [st] = await call('POST', `${T}/sessions/${bsid}/join`, { players: [{ xuid: c.xuid }, { xuid: b.xuid }] }, b.token);
     assert.strictEqual(st, 200);
     const botWrite = (token, xuid, exp, completed, won) => call('POST', `${T}/sessions/${bsid}/stats`, { xuid,
         flush: false, views: [{ viewId: 1, properties: [int('10000006', exp), int('10000008', 30), int('1000000A', completed),
@@ -1573,7 +1723,8 @@ async function main() {
             host.token, ours1);
         assert.deepStrictEqual(body.ports, { [other.xuid]: 'other', [mate.xuid]: 'halo3online', '0009B07000000501': 'unknown',
             [a.xuid]: 'other' }, 'an account made without saying which game is another port');
-        [st] = await call('POST', `${T}/sessions/${xsid}/join`, { players: [{ xuid: other.xuid, private: false }] }, other.token);
+        for (const who of [other, host])
+            [st] = await call('POST', `${T}/sessions/${xsid}/join`, { players: [{ xuid: other.xuid, private: false }] }, who.token, who.hdr);
         assert.strictEqual(st, 200);
         [st] = await call('POST', `${T}/sessions/${xsid}/migrate`, { hostXuid: other.xuid, hostAddress: '127.0.0.1',
             macAddress: other.macHex, port: 3074, xnaddr: b64(36, 5), xnkey: b64(16, 6) }, other.token);
@@ -1593,7 +1744,8 @@ async function main() {
             hostAddress: '127.0.0.1', macAddress: b.macHex, port: 3074, xnaddr: b64(36, 7), xnkey: b64(16, 8),
             publicSlots: 8, privateSlots: 0, properties: [], contexts: ctxs }, b.token);
         assert.strictEqual(st, 200);
-        [st] = await call('POST', `${T}/sessions/${osid}/join`, { players: [{ xuid: oldMate.xuid, private: false }] }, oldMate.token);
+        for (const who of [oldMate, b])
+            [st] = await call('POST', `${T}/sessions/${osid}/join`, { players: [{ xuid: oldMate.xuid, private: false }] }, who.token);
         assert.strictEqual(st, 200);
         [st] = await call('POST', `${T}/sessions/${osid}/migrate`, { hostXuid: oldMate.xuid, hostAddress: '127.0.0.1',
             macAddress: oldMate.macHex, port: 3074, xnaddr: b64(36, 9), xnkey: b64(16, 10) }, oldMate.token);
@@ -1632,12 +1784,16 @@ async function main() {
         assert.strictEqual(await ffFinds(other, T, {}), 0, 'Halo 3 never finds an ODST lobby');
         [st] = await call('GET', `${T}/sessions/${fsid}`, undefined, other.token);
         assert.strictEqual(st, 404, "an ODST session is not Halo 3's");
-        [st] = await call('POST', `${OT}/sessions/${fsid}/join`, { players: [{ xuid: firefighter.xuid, private: false }] },
-            firefighter.token, summer);
+        for (const [who, hdr] of [[firefighter, summer], [mate, odstR]])
+            [st] = await call('POST', `${OT}/sessions/${fsid}/join`, { players: [{ xuid: firefighter.xuid, private: false }] },
+                who.token, hdr);
         assert.strictEqual(st, 200);
         [st] = await call('POST', `${OT}/sessions/${fsid}/migrate`, { hostXuid: firefighter.xuid, hostAddress: '127.0.0.1',
             macAddress: firefighter.macHex, port: 3074, xnaddr: b64(36, 13), xnkey: b64(16, 14) }, firefighter.token, summer);
         assert.strictEqual(st, 200, 'ODST ports take over from each other freely');
+        [st] = await call('POST', `${OT}/sessions`, { sessionId: fsid, flags: 0x3b, publicSlots: 4, privateSlots: 0,
+            xnaddr: b64(36, 11), xnkey: b64(16, 12) }, mate.token, odstR);
+        assert.strictEqual(st, 409, 'and the session is its new host\'s');
         assert.strictEqual(await ffFinds(host, T, ours1), 0, 'nor does a Halo 3 search see it after the move');
         // ODST keeps no statistics: a write is taken and dropped, a read finds nothing
         const before = await call('POST', `${T}/stats/read`, { xuids: [mate.xuid], specs: [{ viewId: 1, columnIds: [4, 5, 7] }] }, mate.token, ours1);
@@ -1801,7 +1957,8 @@ async function main() {
         macAddress: a.macHex, port: 3074, xnaddr: b64(36, 3), xnkey: b64(16, 4), publicSlots: 4, privateSlots: 0,
         properties: props, contexts: ctxs }, a.token);
     assert.strictEqual(st, 200);
-    [st] = await call('POST', `${T}/sessions/${ssid}/join`, { players: [{ xuid: a.xuid }, { xuid: c.xuid }] }, a.token);
+    for (const t of [a.token, c.token])
+        [st] = await call('POST', `${T}/sessions/${ssid}/join`, { players: [{ xuid: a.xuid }, { xuid: c.xuid }] }, t);
     assert.strictEqual(st, 200);
     const rankedWrite = (token, xuid, team, place, completed, view = 4, weight = 100) => call('POST', `${T}/sessions/${ssid}/stats`, { xuid,
         flush: false, views: [
@@ -1857,7 +2014,8 @@ async function main() {
     // quitting is a loss whichever team won: a and b on team 0 beat c on team 1, but b leaves before the end. a wins,
     // and b loses at least what c does (more here: b's team was the bigger one, so its loss is the bigger upset). A
     // quitter used to be a one-player side tied with c, and gained a lot.
-    [st] = await call('POST', `${T}/sessions/${ssid}/join`, { players: [{ xuid: b.xuid }] }, a.token);
+    for (const t of [a.token, b.token])
+        [st] = await call('POST', `${T}/sessions/${ssid}/join`, { players: [{ xuid: b.xuid }] }, t);
     assert.strictEqual(st, 200);
     for (const t of [a.token, b.token, c.token]) {
         await rankedWrite(t, a.xuid, 0, 0, 0, 6);
@@ -2565,6 +2723,7 @@ async function main() {
         }
     }
 
+    await lobbyPlayers({ report, upload, web });
     await linking(a, b);
     await saving(a, b);
     await downloadLimits(a);
@@ -2577,7 +2736,11 @@ async function main() {
     console.log('smoke test passed');
 }
 
-main().then(() => 0, (e) => { console.error(e); return 1; }).then((code) => {
+main().then(() => 0, (e) => { console.error(e); return 1; }).then(async (code) => {
+    const stopped = new Promise((r) => server.once('exit', r));
     server.kill();
+    await stopped;
+    if (code === 0) // (a failed run leaves its files to look at)
+        fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
     process.exit(code);
 });

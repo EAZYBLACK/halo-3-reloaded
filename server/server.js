@@ -268,9 +268,10 @@ try {
 // What each player of a session had before the match being played there, so that every machine's copy of a result
 // counts once. Kept on disk and apart from the sessions themselves: a result still counts when it arrives after its
 // session is gone (the host left first, or this server was restarted in the middle of the match).
-// session id -> { players: Set of xuids that were in it, hosts: Set of xuids that hosted it (their machine runs its
-// bots), stats: Map xuid -> { before, closed, matchNo, skill, idle }, matchNo: the match being played (each one numbered
-// when its opening results come), opened: when they last came, ended: its closing results have come, skillSettings: the playlist's TrueSkill settings,
+// session id -> { players: Set of xuids its lobby named, own: Set of xuids whose own game said they were in it (see
+// confirmedIn), hosts: Set of xuids that hosted it (their machine runs its bots), stats: Map xuid -> { before, closed,
+// matchNo, skill, idle }, matchNo: the match being played (each one numbered when its opening results come), opened:
+// when they last came, ended: its closing results have come, skillSettings: the playlist's TrueSkill settings,
 // touched: time }
 const MATCHES_FILE = path.join(DATA_DIR, 'matches.json');
 const MATCH_KEEP_MS = 6 * 3600000;
@@ -278,7 +279,7 @@ const matches = new Map();
 try {
     for (const [sid, m] of Object.entries(JSON.parse(fs.readFileSync(MATCHES_FILE, 'utf8'))))
         if (Date.now() - m.touched < MATCH_KEEP_MS)
-            matches.set(sid, { players: new Set(m.players), hosts: new Set(m.hosts || []),
+            matches.set(sid, { players: new Set(m.players), own: new Set(m.own || m.players), hosts: new Set(m.hosts || []),
                 stats: new Map(Object.entries(m.stats)), touched: m.touched, matchNo: m.matchNo || 0,
                 opened: m.opened || 0, ended: !!m.ended, skillSettings: m.skillSettings || null });
 } catch (e) {
@@ -297,7 +298,7 @@ let statsTimer = null;
 function writeStatsFiles() {
     statsTimer = null;
     const kept = Object.fromEntries([...matches].map(([sid, m]) =>
-        [sid, { players: [...m.players], hosts: [...m.hosts], stats: Object.fromEntries(m.stats), touched: m.touched,
+        [sid, { players: [...m.players], own: [...m.own], hosts: [...m.hosts], stats: Object.fromEntries(m.stats), touched: m.touched,
             matchNo: m.matchNo || 0, opened: m.opened || 0, ended: !!m.ended, skillSettings: m.skillSettings || null }]));
     for (const [file, value] of [[STATS_FILE, Object.fromEntries(stats)], [MATCHES_FILE, kept]]) {
         const tmp = file + '.tmp';
@@ -476,20 +477,26 @@ for (const signal of ['SIGTERM', 'SIGINT'])
         process.exit(0);
     });
 
-function matchPlayers(sid, xuids, hosts = []) {
+function matchPlayers(sid, xuids, own, hosts = []) {
     let match = matches.get(sid);
     if (!match)
-        matches.set(sid, match = { players: new Set(), hosts: new Set(), stats: new Map(), touched: 0, matchNo: 0,
+        matches.set(sid, match = { players: new Set(), own: new Set(), hosts: new Set(), stats: new Map(), touched: 0, matchNo: 0,
             opened: 0, ended: false, skillSettings: null });
     match.touched = Date.now();
     for (const xuid of xuids)
         if (match.players.size < 64)
             match.players.add(xuid);
+    for (const xuid of own)
+        if (match.own.size < 256)
+            match.own.add(xuid);
     for (const xuid of hosts)
         if (match.hosts.size < 16)
             match.hosts.add(xuid);
     saveStats();
 }
+
+// Whether both words are in for a player: the lobby's and that of their own game (see "Who is in a session")
+const confirmedIn = (match, xuid) => match.players.has(xuid) && match.own.has(xuid);
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
@@ -928,6 +935,7 @@ function routeDeviceRemove(req, body) {
 function leaveSessions(xuid) {
     for (const [sid, s] of sessions) {
         s.members.delete(xuid);
+        s.own.delete(xuid);
         if (s.hostXuid === xuid)
             deleteSession(sid, 'machine changed');
     }
@@ -1508,7 +1516,7 @@ function routePlayers(req, body, res) {
     } else {
         // a guest: its sponsor must be online from the same console
         const sponsor = players.get(sponsorOf(xuid));
-        if (!sponsor || sponsor.machineId !== machineId || !online(sponsor.xuid))
+        if (!sponsor || sponsor.machineId !== machineId || sponsor.ip !== plainIp(req.clientIp) || !online(sponsor.xuid))
             throw new HttpError(403, 'forbidden', 'The guest\'s sponsor is not signed in on this console.');
         title = sponsor.title;
     }
@@ -1584,11 +1592,19 @@ function routeRelayTicket(req) {
 }
 
 // ---- sessions ----
+//
+// Who is in a session. Every game in a lobby tells the server about all of the lobby's players, so there are two words
+// for each: that of the player's own game, and that of somebody who was in the session before them, the first of whom
+// is the host. The lobby's word fills a slot (members). A player counts as there, for their results, their career and
+// their friends, only with both: a player cannot put themselves in a stranger's lobby, nor somebody else in their own.
+
+const SESSIONS_PER_ACCOUNT = 8; // what the game itself keeps track of (LIVE_MAX_HOSTED_SESSIONS)
+const PROPS_PER_SESSION = 64;
 
 function propsMap(list, map = new Map()) {
     if (Array.isArray(list))
         for (const p of list)
-            if (p && HEX8.test(p.id || ''))
+            if (p && HEX8.test(p.id || '') && (map.size < PROPS_PER_SESSION || map.has(upper(p.id))))
                 map.set(upper(p.id), { id: upper(p.id), type: p.type, value: p.value });
     return map;
 }
@@ -1641,17 +1657,23 @@ function routeCreate(req, body) {
     const hostXuid = upper(body.hostXuid || account.xuid);
     if (hostXuid !== account.xuid && sponsorOf(hostXuid) !== account.xuid)
         throw new HttpError(403, 'forbidden', 'Not your session.');
+    const earlier = sessions.get(sid), match = matches.get(sid);
+    if ((earlier && !leads(account, earlier)) || (match && !match.hosts.has(account.xuid)))
+        throw new HttpError(409, 'taken', 'Another player has this session.');
+    const mine = [...sessions.values()].filter((x) => x.ownerXuid === account.xuid && x.sid !== sid);
+    if (mine.length >= SESSIONS_PER_ACCOUNT)
+        deleteSession(mine.sort((x, y) => x.created - y.created)[0].sid, 'too many by one player');
     const s = {
         sid, title: req.title || TITLE, ownerXuid: account.xuid, hostXuid, flags: +body.flags || 0,
         publicSlots: Math.min(32, Math.max(0, +body.publicSlots || 0)),
         privateSlots: Math.min(32, Math.max(0, +body.privateSlots || 0)),
-        members: new Map(), properties: propsMap(body.properties), contexts: propsMap(body.contexts),
+        members: new Map(), own: new Set(), properties: propsMap(body.properties), contexts: propsMap(body.contexts),
         qosEnabled: false, state: 'lobby', created: now(),
     };
     hostFields(s, body);
     sessions.set(sid, s); // a session with this id from an earlier run is replaced
     if (s.title === TITLE) // only Halo 3's matches count towards statistics and careers
-        matchPlayers(sid, [hostXuid, account.xuid], [hostXuid, account.xuid]);
+        matchPlayers(sid, [hostXuid, account.xuid], [hostXuid, account.xuid], [hostXuid, account.xuid]);
     if (VERBOSE)
         log('session', sid, 'created by', account.gamertag, 'flags', s.flags, 'slots', s.publicSlots);
     return [200, {}];
@@ -1664,8 +1686,22 @@ function sessionFor(sid) {
     return s;
 }
 
-function requireHost(account, s) {
-    if (account.xuid !== s.hostXuid && account.xuid !== s.ownerXuid && !s.members.has(account.xuid))
+// Whether the account's game plays for this player too: its own, a guest of theirs, or somebody with an account of
+// their own on the same console (split screen: one game, which signs its calls with the first player's sign-in).
+function speaksFor(account, xuid) {
+    const who = sponsorOf(xuid);
+    if (who === account.xuid)
+        return true;
+    const p = players.get(who), mine = players.get(account.xuid);
+    return !!p && !!mine && p.machineId === mine.machineId && p.ip === mine.ip;
+}
+
+const leads = (account, s) => account.xuid === s.hostXuid || account.xuid === s.ownerXuid;
+const inside = (account, s) => leads(account, s) || s.members.has(account.xuid);
+const isIn = (s, xuid) => s.hostXuid === xuid || (s.members.has(xuid) && s.own.has(xuid));
+
+function requireInside(account, s) {
+    if (!inside(account, s))
         throw new HttpError(403, 'forbidden', 'Not your session.');
 }
 
@@ -2188,7 +2224,7 @@ function routeSession(req, sid, action, body) {
     switch (action) {
     case 'modify': {
         const s = sessionFor(sid);
-        requireHost(account, s);
+        requireInside(account, s);
         if (body.flags !== undefined)
             s.flags = +body.flags || 0;
         if (body.publicSlots !== undefined)
@@ -2201,7 +2237,7 @@ function routeSession(req, sid, action, body) {
     }
     case 'properties': {
         const s = sessionFor(sid);
-        requireHost(account, s);
+        requireInside(account, s);
         propsMap(body.properties, s.properties);
         propsMap(body.contexts, s.contexts);
         return [200, {}];
@@ -2220,46 +2256,66 @@ function routeSession(req, sid, action, body) {
         }
         if (pub > s.publicSlots || priv > s.privateSlots)
             throw new HttpError(409, 'full', 'The session is full.');
-        for (const p of incoming)
+        // somebody the lobby has not named yet speaks for themselves only, and waits for the lobby's word
+        const named = inside(account, s) ? incoming : [];
+        for (const p of named)
             if (!s.members.has(upper(p.xuid)))
                 s.members.set(upper(p.xuid), !!p.private);
+        const own = incoming.map((p) => upper(p.xuid)).filter((xuid) => speaksFor(account, xuid));
+        for (const xuid of own)
+            if (s.own.size < 256)
+                s.own.add(xuid);
         if (s.title === TITLE)
-            matchPlayers(sid, incoming.map((p) => upper(p.xuid)));
+            matchPlayers(sid, named.map((p) => upper(p.xuid)), own);
         return [200, {}];
     }
     case 'leave': {
         const s = sessions.get(sid);
-        if (s && Array.isArray(body.xuids))
-            for (const x of body.xuids)
-                s.members.delete(upper(x));
+        if (s && Array.isArray(body.xuids)) {
+            const lobby = inside(account, s); // (before this takes the account itself out)
+            for (const xuid of body.xuids.slice(0, 32).map(upper).filter((x) => HEX16.test(x))) {
+                const theirs = speaksFor(account, xuid);
+                if (lobby || theirs)
+                    s.members.delete(xuid);
+                if (theirs)
+                    s.own.delete(xuid);
+            }
+        }
         return [200, {}];
     }
     case 'start':
     case 'end': {
         const s = sessionFor(sid);
-        requireHost(account, s);
+        requireInside(account, s);
         s.state = action === 'start' ? 'in_game' : 'lobby';
         return [200, {}];
     }
     case 'migrate': {
         const s = sessionFor(sid);
-        requireHost(account, s);
+        requireInside(account, s);
+        const hostXuid = upper(body.hostXuid || account.xuid);
+        if (!HEX16.test(hostXuid))
+            throw new HttpError(400, 'invalid', 'hostXuid must be a player.');
+        if (!leads(account, s) && !speaksFor(account, hostXuid)) // the host may hand it to anybody
+            throw new HttpError(403, 'forbidden', 'Only the host names another host.');
         // cross-play: another port's game may not take a match from a host that is still there (one that lost sight
         // of the host takes it otherwise, and the host's own calls then fail); a host that has gone is replaced. Only
         // a host whose game names itself (X-Halo3-Client) is kept: a game from before cross-play is left as it was.
         if (s.title === TITLE && account.xuid !== s.hostXuid && account.xuid !== s.ownerXuid && online(s.hostXuid) &&
             clientFor(s.hostXuid).named && clientFor(account.xuid).port !== clientFor(s.hostXuid).port)
             throw new HttpError(409, 'host_present', 'The host is still in this session.');
-        const hostXuid = upper(body.hostXuid || account.xuid);
         hostFields(s, body);
         s.hostXuid = hostXuid;
         s.ownerXuid = account.xuid;
         if (s.title === TITLE)
-            matchPlayers(sid, [hostXuid, account.xuid], [hostXuid, account.xuid]);
+            matchPlayers(sid, [hostXuid, account.xuid], [hostXuid, account.xuid].filter((x) => speaksFor(account, x)),
+                [hostXuid, account.xuid]);
         return [200, {}];
     }
     case 'arbitration': {
         const s = sessionFor(sid);
+        if (!s.own.has(account.xuid))
+            requireInside(account, s);
         const machines = new Map();
         for (const xuid of s.members.keys()) {
             const p = players.get(xuid) || players.get(sponsorOf(xuid));
@@ -2279,7 +2335,7 @@ function routeSession(req, sid, action, body) {
             return [200, {}]; // ODST keeps no statistics here
         // the session itself may be gone by now; what counts is who was in it
         const match = matches.get(sid);
-        if (!match || !match.players.has(account.xuid)) {
+        if (!match || !confirmedIn(match, account.xuid)) {
             statsRefused(sid, account, match ? 'was not in that session' : 'session not known');
             throw match ? new HttpError(403, 'forbidden', 'Not your session.')
                 : new HttpError(404, 'not_found', 'No such session.');
@@ -2288,14 +2344,14 @@ function routeSession(req, sid, action, body) {
         const xuid = upper(body.xuid || '');
         if (xuid === '0000000000000000' && match.hosts.has(account.xuid))
             noteSkillSettings(match, body); // the match's own numbers, for no player
-        else if (accounts.has(xuid) ? match.players.has(xuid) : isBotXuid(xuid) && match.hosts.has(account.xuid))
+        else if (accounts.has(xuid) ? confirmedIn(match, xuid) : isBotXuid(xuid) && match.hosts.has(account.xuid))
             writeStats(match, xuid, body);
         return [200, {}];
     }
     case 'bots': {
         // Halo 3 Online's host: how many of its bots the session has now, so other ports' searches pass it by
         const s = sessionFor(sid);
-        requireHost(account, s);
+        requireInside(account, s);
         s.bots = Math.min(32, Math.max(0, Math.floor(+body.count) || 0));
         return [200, {}];
     }
@@ -2432,7 +2488,7 @@ function makeFriends(a, b) {
 
 function inMatch(xuid) {
     for (const s of sessions.values())
-        if (s.state === 'in_game' && (s.hostXuid === xuid || s.members.has(xuid)))
+        if (s.state === 'in_game' && isIn(s, xuid))
             return true;
     return false;
 }
@@ -2449,7 +2505,7 @@ function requestsFor(xuid) {
 function sessionsOf(xuid) {
     const ids = new Set();
     for (const [sid, s] of sessions)
-        if (s.hostXuid === xuid || s.members.has(xuid))
+        if (isIn(s, xuid))
             ids.add(sid);
     return ids;
 }
@@ -3780,7 +3836,8 @@ async function handleApi(req, res, raw) {
             const account = authPlaying(req);
             const s = sessions.get(sid);
             if (s) {
-                requireHost(account, s);
+                if (!leads(account, s))
+                    throw new HttpError(403, 'forbidden', 'Not your session.');
                 deleteSession(sid, 'deleted by host');
             }
             return [200, {}];
@@ -3846,7 +3903,10 @@ function apiReply(req, res, path0, status, body) {
 
 const apiHandler = (req, res) => {
     const path0 = String(req.url || '').split('?')[0];
-    req.clientIp = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    // the player's address: as the proxy in front of this server says (always the last one named), or the connection's own
+    const from = plainIp(req.socket.remoteAddress);
+    const named = from === '127.0.0.1' || from === '::1' ? req.headers['x-forwarded-for'] : '';
+    req.clientIp = String(named || from).split(',').pop().trim();
     if (path0.startsWith('/sync/v1/')) {
         serveSave(req, res, path0).catch((e) => log('error', req.method, path0, e.stack));
         return;
@@ -3983,6 +4043,11 @@ relay.on('message', (msg, rinfo) => {
         if (n > 128 || msg.length < 30 + n)
             return;
         if (!checkTicket(msg.subarray(30, 30 + n).toString('latin1'), xuid))
+            return;
+        // a console's address stays with the player who has it. A player who moves keeps it, and so does a console that
+        // changes players: that is still the same connection
+        const held = relayByMac.get(mac);
+        if (held && held.expires > now() && held.xuid !== xuid && held.address !== rinfo.address)
             return;
         relayByMac.set(mac, { xuid, address: rinfo.address, port: rinfo.port, expires: now() + RELAY_REGISTRATION_MS });
         const ack = Buffer.alloc(20);
@@ -4219,22 +4284,25 @@ function routeGameResult(body, ip) {
     if (countedGames.has(game.id))
         return 'counted already';
     const seen = new Set();
-    const known = game.players.filter((p) => {
+    const named = game.players.filter((p) => {
         const account = accounts.get(p.xuid);
         if (seen.has(p.xuid) || !account || guestNumber(p.xuid) !== 0 || account.gamertag.toLowerCase() !== p.name.toLowerCase())
             return false;
         seen.add(p.xuid);
         return true;
     });
-    if (!known.length)
+    if (!named.length)
         return 'no players with accounts';
-    const senders = known.filter((p) => players.has(p.xuid) && players.get(p.xuid).ip === ip);
+    const senders = named.filter((p) => players.has(p.xuid) && players.get(p.xuid).ip === ip);
     if (!senders.length)
         return 'not sent by a player in it';
     if (senders.every((p) => titleOf(p.xuid) !== TITLE))
         return 'not a Halo 3 game'; // ODST's games are not kept in Halo 3's careers
-    if (![...matches.values()].some((m) => known.every((p) => m.players.has(p.xuid))))
+    const match = [...matches.values()].find((m) => named.every((p) => m.players.has(p.xuid)) &&
+        senders.some((p) => confirmedIn(m, p.xuid)));
+    if (!match)
         return 'its players were not in a session together';
+    const known = named.filter((p) => confirmedIn(match, p.xuid));
     const t = now();
     countedGames.set(game.id, t);
     for (const [id, when] of countedGames)
@@ -4738,7 +4806,7 @@ function storageFile(rel, root = STORAGE_DIR) {
     if (storageCache.has(key) && !(storageExpiry.get(key) <= Date.now()))
         return storageCache.get(key);
     let data = null;
-    if (!rel.split('/').some((part) => part === '..' || part === '' || part.startsWith('.'))) {
+    if (!rel.split(/[/\\]/).some((part) => part === '..' || part === '' || part.startsWith('.'))) {
         try {
             data = fs.readFileSync(path.join(root, 'default_hoppers', ...rel.split('/')));
         } catch { /* 404 */ }
@@ -4767,7 +4835,8 @@ function storageFile(rel, root = STORAGE_DIR) {
             data = stripManifestEntries(data, dynamic);
         }
     }
-    storageCache.set(key, data);
+    if (data) // (a name with no file is not kept: anybody can ask for any number of them)
+        storageCache.set(key, data);
     return data;
 }
 
