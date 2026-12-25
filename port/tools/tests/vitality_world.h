@@ -65,7 +65,7 @@ void ai_adjust_damage(long,long,s_damage_data *,float *) {}
 struct s_tag_block { long count; void *address; };
 #define TAG_BLOCK_GET_ELEMENT(b,i,t) (static_cast<t *>((b)->address)+(i))
 struct reference { int index; };
-struct s_armor_modifier_definition { long key; float modifier; };
+struct s_armor_modifier_definition { long key; float adjustment; };
 struct s_damage_material_modifiers { long key, count; s_armor_modifier_definition *modifiers; };
 struct s_global_material_definition { long general_armor, specific_armor; };
 struct s_game_globals_falling_damage { reference falling_damage; };
@@ -84,8 +84,8 @@ struct s_damage_effect_definition { damage_definition damage; float aoe_spike_da
 struct s_model_material { int damage_section_index; c_global_material_type runtime_material_type; } hit_material;
 struct s_model_damage_section {
     unsigned flags;
-    float vitality, recharge_rate, damage_stun_time;
-    s_tag_block responses;
+    float vitality, runtime_recharge_velocity, stun_time;
+    s_tag_block instantaneous_health_responses;
 } section;
 struct s_instantaneous_damage_response {
     float damage_threshold, total_damage_threshold, skip_fraction, response_delay_seconds;

@@ -18,7 +18,7 @@ SOURCES = (
 )
 DEFINITION = re.compile(
     r"static const s_hs_function_definition_storage<(\d+)> (k_hs_fn_\w+) = "
-    r"\{ _hs_type_(\w+), (\w+), (\w+), .*?, (\d+), \{ ([\w, ]+) \} \};"
+    r"\{ _hs_(?:type_)?(\w+), (\w+), (\w+), .*?, (\d+), \{ ([\w, ]+) \} \};"
 )
 BODY = re.compile(r'^(?:extern "C" )?void (\w+)\([^;{}]*\)\s*\{', re.M)
 FIELDS = ("slot", "evaluator", "source", "relay", "result", "parameters", "flags", "definition_line")

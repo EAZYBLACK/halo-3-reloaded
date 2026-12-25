@@ -44,8 +44,8 @@ struct s_game_results_team_data_update {
     s_game_results_team_data data[1];
 };
 struct s_game_results_player_statistics_update {
-    bool exists,statistics_valid,statistics_58_valid,statistics_49_valid;
-    Stat statistics[51],statistics_58[58],statistics_49[49];
+    bool valid,statistics_valid,medals_valid,achievements_valid;
+    Stat statistics[51],medals[58],achievements[49];
     struct { bool valid; Stat statistics[5]; } damage[61];
 };
 struct s_game_results_player_vs_player_statistics_update { bool valid; Stat statistics[2]; };

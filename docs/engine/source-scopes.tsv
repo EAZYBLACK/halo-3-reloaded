@@ -141,7 +141,7 @@ tu/blamlibxbox/collision_instanced_geometry.cpp	22	c_instanced_geometry_ray_hit_
 tu/blamlibxbox/collision_instanced_geometry_definitions.cpp	159	c_instanced_geometry_shape::get_aabb_impl	Instance bounding boxes
 tu/blamlibxbox/collision_model_definitions.cpp	72	collision_model_fixup	Collision model fixups
 tu/blamlibxbox/collision_models.cpp	230	collision_model_get_features_in_sphere	Collision model sphere queries
-tu/blamlibxbox/collisions.cpp	778	collision_structure_ground_plane_calculate	Ground plane calculation
+tu/blamlibxbox/collisions.cpp	779	collision_structure_ground_plane_calculate	Ground plane calculation
 tu/blamlibxbox/collisions_simple.cpp	39	collision_point_in_cylinder	Point in cylinder tests
 tu/blamlibxbox/color_math.cpp	112	pixel32_to_real_argb_color	Pixel colour unpacking
 tu/blamlibxbox/content_catalogue.cpp	799	content_catalogue_content_item_is_new	Content creation status
@@ -304,7 +304,7 @@ tu/blamlibxbox/particle_system_definitions.cpp	73	c_particle_emitter_definition:
 tu/blamlibxbox/periodic_functions.cpp	1347	transition_function_evaluate	Transition curves
 tu/blamlibxbox/physical_memory_map.cpp	26	physical_memory_resize_region_initialize	Memory region resizing
 tu/blamlibxbox/physics_constants.cpp	105	physics_constants_initialize	Physics defaults
-tu/blamlibxbox/physics_model_definitions.cpp	391	c_mopp_bv_tree_shape::get_aabb_impl	Physics tree bounds
+tu/blamlibxbox/physics_model_definitions.cpp	390	c_mopp_bv_tree_shape::get_aabb_impl	Physics tree bounds
 tu/blamlibxbox/physics_variables.cpp	17	physics_variable_speed_update	Physics speed changes
 tu/blamlibxbox/player_control.cpp	2059	player_control_update_player	Player control update
 tu/blamlibxbox/player_effects.cpp	294	player_effect_start_response	Player effect responses
@@ -390,7 +390,7 @@ tu/blamlibxbox/unicode.cpp	532	wchar_string_to_utf32_string	Converting wide text
 tu/blamlibxbox/upload_debug.cpp	32	upload_debug_report_progress	Diagnostic upload progress
 tu/blamlibxbox/visibility_collection.cpp	281	c_visibility_collection::compute	Visibility collection
 tu/blamlibxbox/visibility_collection_filters.cpp	9	c_visibility_collection::postprocess_filter_unlight_non_visible_items	Lighting visibility filter
-tu/blamlibxbox/visibility_collection_objects.cpp	48	c_visibility_collection::generate_objects_visible_subparts	Visible object subparts
+tu/blamlibxbox/visibility_collection_objects.cpp	49	c_visibility_collection::generate_objects_visible_subparts	Visible object subparts
 tu/blamlibxbox/visibility_collection_structure.cpp	473	c_visibility_collection::compute_instance_alpha	Structure instance opacity
 tu/blamlibxbox/visibility_portal_activation.cpp	109	portal_activation_initialize	Portal setup
 tu/blamlibxbox/visibility_portal_traversal.cpp	251	vpt_pvs_get_visible_clusters	Portal visibility traversal
@@ -451,7 +451,7 @@ tu/graphicslibxbox/render_lightmap_shadows.cpp	350	atmosphere_fog_interface_comp
 tu/graphicslibxbox/render_lights.cpp	507	fade_and_process_highest_priority_visible_lights	Light iteration
 tu/graphicslibxbox/render_mesh.cpp	88	render_mesh_submit_rigid_matrix	Rigid mesh transforms
 tu/graphicslibxbox/render_method_definitions.cpp	35	s_render_method_postprocess_definition::sample_texture	Material texture sampling
-tu/graphicslibxbox/render_method_submit.cpp	336	render_method_submit_valid	Render submission validity
+tu/graphicslibxbox/render_method_submit.cpp	325	render_method_submit_valid	Render submission validity
 tu/graphicslibxbox/render_objects.cpp	1267	player_view_queue_patchy_fog	Submitting patchy fog
 tu/graphicslibxbox/render_objects_static_lighting.cpp	179	render_object_is_first_person	First person lighting classification
 tu/graphicslibxbox/render_occlusions.cpp	51	rasterizer_setup_targets_shadow_generate	Occlusion depth target
@@ -1034,7 +1034,7 @@ tu/objectslibxbox/object_placement.cpp	695	simulation_object_entity_definition_o
 tu/objectslibxbox/object_recycling.cpp	160	get_player_head_positions	Player positions for object recycling
 tu/objectslibxbox/object_scripting.cpp	96	object_scripting_initialize	Object script setup
 tu/objectslibxbox/object_types.cpp	466	object_types_initialize	Object type registration
-tu/objectslibxbox/objects.cpp	1135	objects_handle_deleted_player	Deleted player cleanup
+tu/objectslibxbox/objects.cpp	1136	objects_handle_deleted_player	Deleted player cleanup
 tu/objectslibxbox/objects_profile.cpp	7	c_animation_data::valid	Animation data validity
 tu/objectslibxbox/projectiles.cpp	1373	projectile_get_target_point	Projectile target position
 tu/objectslibxbox/reference_lists.cpp	24	reference_list_new	Allocating reference lists

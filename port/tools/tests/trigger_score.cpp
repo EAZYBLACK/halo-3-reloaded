@@ -76,13 +76,13 @@ void run(const Scenario &test, Trace &r) {
         for (auto &s:shooters) s=player_datum{};
     }
     simulation.options={5,2};
-    bd.prediction_type=1; // immediate local creation on the authority
+    bd.barrel_prediction_type=1; // immediate local creation on the authority
     projectile_def.initial_velocity=300;
     projectile_def.targeting_flags=(1<<5)|(1<<4);
     projectile_def.reporting_type=r.phase ? 14 : 11;
     world.unit.unit.player_index=2-r.phase;
     world.paired=test.paired && !r.phase;
-    bd.dual_damage_scale=.9375f;
+    bd.dual_weapon_damage_scale=.9375f;
     ticks.time=3000+r.phase;
     step(test.released_at==r.phase ? 0 : down);
     r.rounds=30-mag.rounds_loaded;

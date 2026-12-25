@@ -51,8 +51,8 @@ class TypeTests(unittest.TestCase):
         source = (hs.ROOT / "tu/blamlibxbox/hs.cpp").read_text(encoding="utf8")
         rows = list(hs.identifiers(source, self.names))
         self.assertEqual(len(rows), 127)
-        self.assertEqual(rows[0][1:5], ("game_difficulty", 0, "easy", 1))
-        self.assertEqual(rows[-1][1:5], ("character_physics", 2, "biped", 3))
+        self.assertEqual(rows[0][1:5], ("enum_game_difficulty", 0, "easy", 1))
+        self.assertEqual(rows[-1][1:5], ("enum_character_physics_override", 2, "biped", 3))
         for row in rows:
             self.assertIn(f'"{row[3]}"', source.splitlines()[row[5] - 1])
         changed = source.replace("{ 4, global_campaign_difficulty_level_names }",

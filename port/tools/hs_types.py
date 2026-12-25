@@ -26,7 +26,7 @@ def types(header):
     values = {}
     names = []
     for line in body.strip().splitlines():
-        m = re.fullmatch(r"(_hs_type_\w+|NUMBER_OF_HS_NODE_TYPES) = (\w+),?", line.strip())
+        m = re.fullmatch(r"(_hs_\w+|(?:FIRST|LAST)_HS_ENUM_TYPE|NUMBER_OF_HS_NODE_TYPES) = (\w+),?", line.strip())
         if not m or m[1] in values:
             raise ValueError(f"Unexpected HS type: {line}")
         key, value = m.groups()
@@ -35,7 +35,7 @@ def types(header):
             if key != "NUMBER_OF_HS_NODE_TYPES":
                 if int(value) != len(names):
                     raise ValueError(f"Non-contiguous HS type {key}")
-                names.append(key.removeprefix("_hs_type_"))
+                names.append(key.removeprefix("_hs_").removeprefix("type_"))
         elif value in values:
             values[key] = values[value]
         else:
@@ -160,7 +160,7 @@ def identifiers(source, names, data=None):
     xbox, _, pc = body.partition("#else")
     addresses = re.findall(r"\{ (\d+), \(const char \*\*\)(0x\w+) \}", xbox)
     records = re.findall(r"\{ (\d+), (\w+) \}", pc)
-    first, last = names.index("game_difficulty"), names.index("character_physics")
+    first, last = names.index("enum_game_difficulty"), names.index("enum_character_physics_override")
     if len(addresses) != last - first + 1 or len(records) != len(addresses):
         raise ValueError("Review the HS enum table")
     xml = {} if data is None else {
@@ -197,7 +197,7 @@ def catalog(header, runtime, names, sizes):
     if unexpected:
         raise ValueError(f"Unknown types: {unexpected}")
     for i, name in enumerate(names):
-        line = header.count("\n", 0, header.index(f"_hs_type_{name} = ")) + 1
+        line = header.count("\n", 0, re.search(rf"_hs_(?:type_)?{name} = ", header).start()) + 1
         yield (i, name, line, inspectors[i], results[name], parameters[name],
                globals_[name], backed[name], sizes.get(i, ""))
 

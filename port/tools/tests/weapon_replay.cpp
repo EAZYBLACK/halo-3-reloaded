@@ -47,32 +47,32 @@ struct Profile {
         if (!(in>>name>>level)) return false;
         reset();
         in>>def.magazines.count>>def.magazines.data[0].rounds_loaded_maximum
-          >>def.magazines.data[0].rounds_reload>>def.m_flags.bits
+          >>def.magazines.data[0].rounds_reloaded>>def.m_flags.bits
           >>def.heat_recovery_threshold>>def.overheated_threshold>>def.heat_detonation_threshold
           >>def.overheated_explosion_fraction>>def.heat_loss_per_second>>def.age_heat_recovery_penalty>>def.age_rate_of_fire_penalty
           >>def.misfire_start>>def.misfire_chance>>def.weapon_type>>def.trigger_count;
         for (int i=0;i<def.trigger_count;++i) {
             auto &t=def.triggers[i];
-            in>>t.flags>>t.input>>t.behavior>>t.primary_barrel>>t.barrel_index>>t.prediction_type
+            in>>t.flags>>t.input>>t.behavior>>t.primary_barrel_index>>t.secondary_barrel_index>>t.prediction_type
               >>t.autofire_time>>t.autofire_throw>>t.secondary_action>>t.primary_action
-              >>t.charging_time>>t.charged_time>>t.overcharged_action>>t.cancelled_trigger_throw
-              >>t.spew_time>>t.lock_time>>t.lock_on_acquire_time>>t.lock_on_grace_period;
+              >>t.charging_time>>t.charged_time>>t.overcharged_action>>t.cancel_trigger_throw_cutoff
+              >>t.spew_time>>t.lock_on_hold_time>>t.lock_on_acquire_time>>t.lock_on_grace_period;
         }
         in>>def.barrel_count;
         for (int i=0;i<def.barrel_count;++i) {
             auto &x=def.barrels[i];
             int kind,present;
-            in>>x.flags>>x.initial_rate_of_fire>>x.final_rate_of_fire>>x.shots_minimum
-              >>x.shots_maximum>>x.recovery_time>>x.recovery_fraction>>x.magazine_index
-              >>x.rounds_per_shot>>x.minimum_rounds_loaded_per_shot>>x.rounds_between_tracers>>x.prediction_type
-              >>x.damage_error_lower_bound>>x.damage_error_upper_bound>>x.dual_error_rate>>x.runtime_dual_error_deceleration_rate
-              >>x.projectile_dual_error_inner_cone_angle>>x.dual_error_lower>>x.dual_error_upper>>x.dual_damage_scale
-              >>x.distribution_function>>x.projectiles_per_shot>>x.projectile_distribution_angle>>x.projectile_error_inner_cone_angle
-              >>x.error_lower>>x.error_upper>>kind>>x.heat_generated_per_round>>x.age_generated_per_round>>x.age_generated_per_round_campaign
-              >>x.runtime_angle_change_acceleration_rate>>x.runtime_angle_change_deceleration_rate>>x.illumination_recovery_rate>>x.ejection_port_recovery_rate
-              >>x.rate_of_fire_acceleration>>x.rate_of_fire_deceleration>>x.runtime_error_acceleration_rate>>x.runtime_error_deceleration_rate
+            in>>x.flags>>x.initial_rate_of_fire>>x.final_rate_of_fire>>x.minimum_shots_per_fire
+              >>x.maximum_shots_per_fire>>x.fire_recovery_time>>x.soft_recovery_fraction>>x.magazine_index
+              >>x.rounds_per_shot>>x.minimum_rounds_loaded_per_shot>>x.rounds_between_tracers>>x.barrel_prediction_type
+              >>x.damage_error_lower_bound>>x.damage_error_upper_bound>>x.runtime_dual_error_acceleration_rate>>x.runtime_dual_error_deceleration_rate
+              >>x.projectile_dual_error_inner_cone_angle>>x.projectile_dual_error_angle_lower_bound>>x.projectile_dual_error_angle_upper_bound>>x.dual_weapon_damage_scale
+              >>x.projectile_distribution_function>>x.projectiles_per_shot>>x.projectile_distribution_angle>>x.projectile_error_inner_cone_angle
+              >>x.projectile_error_angle_lower_bound>>x.projectile_error_angle_upper_bound>>kind>>x.heat_generated_per_round>>x.age_generated_per_round>>x.age_generated_per_round_campaign
+              >>x.runtime_angle_change_acceleration_rate>>x.runtime_angle_change_deceleration_rate>>x.runtime_illumination_recovery_rate>>x.runtime_ejection_port_recovery_rate
+              >>x.runtime_rate_of_fire_acceleration_rate>>x.runtime_rate_of_fire_deceleration_rate>>x.runtime_error_acceleration_rate>>x.runtime_error_deceleration_rate
               >>present;
-            x.damage_reporting_type=kind;
+            x.damage_effect_reporting_type=kind;
             if (present) in>>flags[i]>>report[i]>>speed[i];
             else x.projectile_index=NONE;
             assert(in && x.magazine_index>=-1 && x.magazine_index<def.magazines.count);
@@ -129,9 +129,9 @@ void barrels(const fire::Profile &p) {
             std::cout<<' '<<debit<<'/'<<l.updates<<'/'<<l.events;
             assert(l.updates==l.spawned);
             assert(debit==(x.magazine_index<0 ? 0 : x.rounds_per_shot));
-            bool local=mode==1 || x.prediction_type==1 || (mode==4 && x.prediction_type==2);
+            bool local=mode==1 || x.barrel_prediction_type==1 || (mode==4 && x.barrel_prediction_type==2);
             assert(l.spawned==(local && x.projectile_index!=fire::NONE ? x.projectiles_per_shot : 0));
-            assert(l.events==(mode!=1 && x.prediction_type!=1));
+            assert(l.events==(mode!=1 && x.barrel_prediction_type!=1));
         }
         std::cout<<'\n';
     }
@@ -153,8 +153,8 @@ struct Request {
     void enqueue(bool deny=false,bool missing=false,bool lost_target=false) const {
         events::reset(local ? 5 : 4);
         auto &x=events::definition.barrels[0];
-        x.prediction_type=fire::bd.prediction_type;
-        x.damage_reporting_type=fire::bd.damage_reporting_type;
+        x.barrel_prediction_type=fire::bd.barrel_prediction_type;
+        x.damage_effect_reporting_type=fire::bd.damage_effect_reporting_type;
         x.flags=fire::bd.flags;
         events::input.allocation_failure=deny;
         events::input.missing_ref=missing;
@@ -327,7 +327,7 @@ void hands(const Profile &p,int hz) {
     weapon_barrel_fire(gun,0,false);
     weapons_fire_barrels();
     assert(launch.updates==1);
-    assert(std::fabs(launch.initial[0].damage_scale-bd.dual_damage_scale)<.00001f);
+    assert(std::fabs(launch.initial[0].damage_scale-bd.dual_weapon_damage_scale)<.00001f);
     std::cout<<"paired "<<p.name<<' '<<hz<<' '<<launch.initial[0].damage_scale<<'\n';
     if(!def.magazines.count || !bd.rounds_per_shot) return;
     for(bool melee:{false,true}) {

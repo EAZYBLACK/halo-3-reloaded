@@ -6,8 +6,8 @@ enum e_simulation_event_type { _simulation_event_type_weapon_fire,
 #include "simulation/simulation_node_space_encoding_types.h"
 enum { _weapon_barrel_fires_locked_projectiles_bit=13 };
 struct weapon_barrel_definition {
-    short prediction_type;
-    unsigned char damage_reporting_type;
+    short barrel_prediction_type;
+    unsigned char damage_effect_reporting_type;
     struct Flags { unsigned long bits; bool test(int i) const { return (bits>>i)&1; } };
     union { unsigned long flags; Flags barrel_flags; };
 };

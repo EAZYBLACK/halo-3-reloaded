@@ -42,10 +42,10 @@ template<class E=int, class T=unsigned long, int N=32> struct c_flags {
 };
 struct s_projectile_targeting_data { long object_index; short model_target_index; };
 struct weapon_trigger_definition {
-    short behavior, input, primary_barrel, barrel_index, primary_action, secondary_action, prediction_type;
-    long flags, charging_damage_response, charging_effect, cancelled_trigger_throw;
-    long charging_damage, release_damage, release_effect, overcharged_action;
-    float charging_time, charged_time, spew_time, lock_time, lock_on_acquire_time;
+    short behavior, input, primary_barrel_index, secondary_barrel_index, primary_action, secondary_action, prediction_type;
+    long flags, charging_continuous_damage_effect_index, charging_effect_index, cancel_trigger_throw_cutoff;
+    long charging_damage_effect_index, discharge_damage_effect_index, discharge_effect_index, overcharged_action;
+    float charging_time, charged_time, spew_time, lock_on_hold_time, lock_on_acquire_time;
     float autofire_time, autofire_throw, lock_on_grace_period, charged_drain_rate;
 };
 struct barrel_firing_effect {
@@ -54,23 +54,23 @@ struct barrel_firing_effect {
 };
 struct weapon_barrel_definition {
     unsigned long flags;
-    short rounds_per_shot, minimum_rounds_loaded_per_shot, magazine_index, shots_minimum, shots_maximum;
-    short prediction_type, firing_noise, angle_change_function, rounds_between_tracers, distribution_function, projectiles_per_shot;
-    long marker_name, projectile_index, secondary_projectile_index, damage_effect_index, crate_index, first_person_offset_count;
-    real_point3d *first_person_offsets;
-    unsigned char damage_reporting_type;
-    long firing_effect_count;
+    short rounds_per_shot, minimum_rounds_loaded_per_shot, magazine_index, minimum_shots_per_fire, maximum_shots_per_fire;
+    short barrel_prediction_type, firing_noise, angle_change_function, rounds_between_tracers, projectile_distribution_function, projectiles_per_shot;
+    long barrel_marker_name, projectile_index, optional_secondary_projectile_index, damage_effect_index, crate_projectile_index, first_person_weapon_offset_block_count;
+    real_point3d *first_person_weapon_offset_block;
+    unsigned char damage_effect_reporting_type;
+    long firing_effects_count;
     barrel_firing_effect *firing_effects;
-    float initial_rate_of_fire, final_rate_of_fire, recovery_time, recovery_fraction;
-    float runtime_angle_change_acceleration_rate, runtime_error_acceleration_rate, dual_error_rate, runtime_dual_error_deceleration_rate, runtime_angle_change_deceleration_rate, runtime_error_deceleration_rate;
+    float initial_rate_of_fire, final_rate_of_fire, fire_recovery_time, soft_recovery_fraction;
+    float runtime_angle_change_acceleration_rate, runtime_error_acceleration_rate, runtime_dual_error_acceleration_rate, runtime_dual_error_deceleration_rate, runtime_angle_change_deceleration_rate, runtime_error_deceleration_rate;
     float heat_generated_per_round, age_generated_per_round, age_generated_per_round_campaign, initial_angle_change_per_shot, final_angle_change_per_shot;
-    float illumination_recovery_time, ejection_port_recovery_rate, illumination_recovery_rate;
-    float rate_of_fire_acceleration, rate_of_fire_deceleration, blurred_rate_of_fire, barrel_spin_scale;
-    float damage_error_lower_bound, damage_error_upper_bound, dual_error_lower, dual_error_upper, projectile_dual_error_inner_cone_angle;
-    float error_lower, error_upper, projectile_error_inner_cone_angle, projectile_distribution_angle, dual_damage_scale, crate_projectile_speed;
+    float illumination_recovery_time, runtime_ejection_port_recovery_rate, runtime_illumination_recovery_rate;
+    float runtime_rate_of_fire_acceleration_rate, runtime_rate_of_fire_deceleration_rate, blurred_rate_of_fire, barrel_spin_scale;
+    float damage_error_lower_bound, damage_error_upper_bound, projectile_dual_error_angle_lower_bound, projectile_dual_error_angle_upper_bound, projectile_dual_error_inner_cone_angle;
+    float projectile_error_angle_lower_bound, projectile_error_angle_upper_bound, projectile_error_inner_cone_angle, projectile_distribution_angle, dual_weapon_damage_scale, crate_projectile_speed;
 };
-struct weapon_magazine_definition { long flags; short rounds_loaded_maximum, rounds_recharged, rounds_reload;
-    long chamber_effect, reload_effect;
+struct weapon_magazine_definition { long flags; short rounds_loaded_maximum, rounds_recharged_per_second, rounds_reloaded;
+    long chambering_effect_index, reloading_effect_index;
     float chamber_time; };
 struct s_tag_block { long count; };
 struct weapon_definition {
@@ -100,7 +100,7 @@ struct weapon_datum {
     short state;
     struct {
         struct { void clear() {} } animation_id;
-        long animation_graph_index, state_name, weapon_slot;
+        long graph_index, state_name, weapon_slot;
         float animation_time;
     } first_person_emulation;
     short state_timer, weapon_disabled_by_reload_timer, ready_for_use_timer, turn_on_timer, alternate_shots_loaded;

@@ -63,7 +63,7 @@ struct action_request {
 struct s_player_navpoint_data {};
 struct c_chud_manager { struct Nav { s_player_navpoint_data m_campaign_player_navpoint_data[1]; }; static Nav *x_persistent_global_data; };
 c_chud_manager::Nav *c_chud_manager::x_persistent_global_data;
-struct s_game_globals_player_information { float stun_penalty_minimum_time, stun_penalty_maximum_time; };
+struct s_game_globals_player_information { float minimum_stun_time, maximum_stun_time; };
 void *tag_block_get_element_with_size(...) { std::abort(); }
 bool game_is_cooperative() { std::abort(); }
 bool unit_secondary_skull_test(...) { std::abort(); }

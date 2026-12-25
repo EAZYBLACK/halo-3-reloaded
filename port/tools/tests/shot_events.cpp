@@ -31,7 +31,7 @@ void reset(int mode=4) {
     weapon={}; weapon.item.inventory_state=true; weapon.item.inventory_unit_index=1;
     weapon.tracked_object_index=NONE;
     definition={}; definition.barrel_count=1;
-    definition.barrels[0].prediction_type=2; definition.barrels[0].damage_reporting_type=11;
+    definition.barrels[0].barrel_prediction_type=2; definition.barrels[0].damage_effect_reporting_type=11;
     owner={}; owner.unit.player_index=6; owner.unit.weapon_control_unit_index=NONE;
     owner.unit.weapon_object_indices[0]=2; owner.unit.aiming_vector.i=1;
     owner.unit.aim_assist_data.object_index=NONE;
@@ -67,7 +67,7 @@ bool receive(int mode=5) {
 void routing() {
     for (int i:{1,2,3}) { reset(i); send(); assert(!seen.sent); }
     reset(); input.cooperative=true; send(); assert(!seen.sent);
-    reset(); definition.barrels[0].prediction_type=1; send(); assert(!seen.sent);
+    reset(); definition.barrels[0].barrel_prediction_type=1; send(); assert(!seen.sent);
     reset(); input.local=false; send(); assert(!seen.sent);
     reset(); owner.unit.player_index=NONE; send(); assert(!seen.sent);
     owner.unit.weapon_control_unit_index=4; send();
@@ -118,8 +118,8 @@ void admission() {
     }
     for (int kind:{11,12,14,15,5}) for (int prediction:{0,2}) {
         reset(5); input.ready=false;
-        definition.barrels[0].prediction_type=prediction;
-        definition.barrels[0].damage_reporting_type=kind;
+        definition.barrels[0].barrel_prediction_type=prediction;
+        definition.barrels[0].damage_effect_reporting_type=kind;
         send(true);
         assert(seen.queued==1 && !seen.sent && seen.event.generated_from_host_live_fire);
         assert(receive() && seen.interrupts==1 && !seen.checks && !seen.debits && !seen.recovery);

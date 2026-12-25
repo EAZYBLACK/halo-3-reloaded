@@ -25,17 +25,17 @@ void start(int hz,int mode) {
     identifiers.global_shot_id=701;
     shooters[1]={};
     trigger.behavior=4;
-    trigger.primary_barrel=trigger.barrel_index=0;
+    trigger.primary_barrel_index=trigger.secondary_barrel_index=0;
     bd.flags=3584;
-    bd.damage_reporting_type=11;
-    bd.prediction_type=2;
+    bd.damage_effect_reporting_type=11;
+    bd.barrel_prediction_type=2;
     bd.initial_rate_of_fire=bd.final_rate_of_fire=15;
-    bd.shots_minimum=bd.shots_maximum=3;
-    bd.recovery_time=.28f;
+    bd.minimum_shots_per_fire=bd.maximum_shots_per_fire=3;
+    bd.fire_recovery_time=.28f;
     bd.minimum_rounds_loaded_per_shot=0;
     bd.rounds_between_tracers=2;
-    bd.error_lower=.15f*.017453293f;
-    bd.error_upper=.50f*.017453293f;
+    bd.projectile_error_angle_lower_bound=.15f*.017453293f;
+    bd.projectile_error_angle_upper_bound=.50f*.017453293f;
     bd.runtime_error_acceleration_rate=5;
     bd.runtime_error_deceleration_rate=10;
     projectile_def.initial_velocity=180;
@@ -274,7 +274,7 @@ void transitions(int hz,Report r) {
     for (bool recovering:{false,true}) for (int offset:{0,1}) {
         fire::start(hz,5);
         fire::mag.rounds_loaded=0;
-        fire::def.magazines.data[0].rounds_reload=36;
+        fire::def.magazines.data[0].rounds_reloaded=36;
         assert(fire::weapon_magazine_start_or_continue_reload(fire::gun,0));
         fire::mag.reload_timer=hz/10+offset;
         if (recovering) { fire::b.state=2; fire::b.state_timer=hz/5; }

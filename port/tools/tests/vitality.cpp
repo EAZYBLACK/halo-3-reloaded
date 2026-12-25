@@ -439,7 +439,7 @@ void materials_and_sections() {
     section.vitality = 0.5f;
     fire(50);
     // The single-precision reciprocal of 100 yields 50.999996 before truncation.
-    assert(victim.state.damage == 50 && victim.body_vitality == 1);
+    assert(victim.state.current_damage == 50 && victim.body_vitality == 1);
     assert(near(seen.aftermath.body_damage,0) && near(seen.aftermath.shield_damage,1.25f));
     fire(10);
     assert(victim.body_vitality == 1 && near(seen.aftermath.body_damage,0.1f));
@@ -496,18 +496,18 @@ void section_responses(int rate) {
     reset(rate);
     section.vitality = 1;
     section.flags = FLAG(0);
-    section.responses = {3,responses};
+    section.instantaneous_health_responses = {3,responses};
     responses[0].damage_threshold = responses[1].damage_threshold = 0.5f;
     fire(90);
     assert(victim.state.response_flags == 3 && seen.response_count == 2 && seen.response_mask == 3);
-    assert(victim.state.damage == 0 && victim.body_vitality == 1);
+    assert(victim.state.current_damage == 0 && victim.body_vitality == 1);
     fire(50);
     assert(victim.state.response_flags == 7 && seen.response_count == 3 && seen.response_mask == 7);
 
     reset(rate);
     section.vitality = 1;
     section.flags = FLAG(0);
-    section.responses = {1,responses};
+    section.instantaneous_health_responses = {1,responses};
     responses[0].response_delay_seconds = 0.5f;
     victim.damage_owner.set(1,1,1);
     fire(140);
@@ -520,7 +520,7 @@ void section_responses(int rate) {
     reset(rate);
     section.vitality = 1;
     section.flags = FLAG(0);
-    section.responses = {1,responses};
+    section.instantaneous_health_responses = {1,responses};
     responses[0].response_delay_seconds = 0.5f;
     responses[0].region_a = 0;
     responses[0].transition_region_new_state = 1;
@@ -535,18 +535,18 @@ void section_responses(int rate) {
     section.flags = FLAG(0) | FLAG(2);
     passengers = true;
     fire(140);
-    assert(victim.state.damage == 254 && victim.body_vitality == 1);
+    assert(victim.state.current_damage == 254 && victim.body_vitality == 1);
     reset(rate);
     section.vitality = 1;
     section.flags = FLAG(0);
-    section.recharge_rate = 0.5f;
-    section.damage_stun_time = 0.5f;
+    section.runtime_recharge_velocity = 0.5f;
+    section.stun_time = 0.5f;
     fire(90);
-    assert(victim.state.damage == 127);
+    assert(victim.state.current_damage == 127);
     advance(rate/2);
-    assert(victim.state.damage == 127 && victim.state.recharge_delay_ticks == 0);
+    assert(victim.state.current_damage == 127 && victim.state.damage_section_recharge_ticks == 0);
     advance(1);
-    assert(victim.state.damage == (rate == 30 ? 123 : 125));
+    assert(victim.state.current_damage == (rate == 30 ? 123 : 125));
 }
 
 void recovery(int rate) {
